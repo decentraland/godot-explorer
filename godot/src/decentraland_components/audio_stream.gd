@@ -134,7 +134,30 @@ func _calculate_effective_volume() -> float:
 	var config = Global.get_config()
 	var master_volume: float = config.audio_general_volume / 100.0
 	var scene_volume: float = config.audio_scene_volume / 100.0
-	return master_volume * scene_volume * dcl_volume
+	return master_volume * scene_volume * dcl_volume * _spatial_gain()
+
+
+## Unity's linear rolloff for spatial media, folded into the volume because the
+## native player mixes outside Godot's audio graph (#2800). Panning needs the
+## decoded PCM in a Godot AudioStreamPlayer3D, which these backends never have.
+func _spatial_gain() -> float:
+	return spatial_gain(_listener_distance())
+
+
+## Distance to the audio listener, resolved the way Godot's own 3D players do it.
+## Zero when it cannot be resolved, which leaves the stream at full volume.
+func _listener_distance() -> float:
+	if not is_inside_tree():
+		return 0.0
+
+	var listener: Node3D = get_viewport().get_audio_listener_3d()
+	if listener == null:
+		listener = get_viewport().get_camera_3d()
+	var source := get_parent() as Node3D
+	if listener == null or source == null:
+		return 0.0
+
+	return source.global_position.distance_to(listener.global_position)
 
 
 func _update_volume():

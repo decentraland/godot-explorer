@@ -15,6 +15,7 @@ pub mod gltf_node_modifiers;
 pub mod input_modifier;
 pub mod light_source;
 pub mod material;
+pub mod media_spatial_audio;
 pub mod mesh_collider;
 pub mod mesh_renderer;
 pub mod nft_shape;

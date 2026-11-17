@@ -1,4 +1,6 @@
-use crate::av::backend::BackendType;
+use crate::{
+    av::backend::BackendType, scene_runner::components::media_spatial_audio::MediaSpatialAudio,
+};
 use godot::classes::AudioStreamPlayer;
 use godot::prelude::*;
 
@@ -36,6 +38,9 @@ pub struct DclAudioStream {
 
     backend_type: BackendType,
 
+    /// Resolved `spatial*` fields of `PBAudioStream`.
+    spatial_audio: MediaSpatialAudio,
+
     base: Base<AudioStreamPlayer>,
 }
 
@@ -69,6 +74,14 @@ impl DclAudioStream {
         );
     }
 
+    /// Gain for a listener at `distance`. The native players mix outside Godot's
+    /// audio graph, so this node cannot position itself; GDScript folds the gain
+    /// into the volume it hands them.
+    #[func]
+    pub fn spatial_gain(&self, distance: f32) -> f32 {
+        self.spatial_audio.gain_at(distance)
+    }
+
     #[func]
     pub fn backend_play(&mut self) {
         self.base_mut().call("_backend_play", &[]);
@@ -87,6 +100,10 @@ impl DclAudioStream {
 
     pub fn set_muted(&mut self, value: bool) {
         self.dcl_muted = value;
+    }
+
+    pub fn set_spatial_audio(&mut self, value: MediaSpatialAudio) {
+        self.spatial_audio = value;
     }
 
     pub fn set_volume(&mut self, value: f32) {
