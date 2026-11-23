@@ -7,6 +7,7 @@ import {
   fonts,
   Icon,
   LinearFill,
+  minTouchTarget,
   RadialFill,
   u,
 } from '@dcl/ui-native';
@@ -18,6 +19,8 @@ import { landscapeAbout } from './logic';
 import { ProfileHeader } from './ProfileHeader';
 import { ProfileSkeleton } from './ProfileSkeleton';
 import type { EquippedItem, Profile } from './types';
+
+const CLOSE_SIZE = u(29);
 
 const CARD_STOPS = [
   { offset: 0, color: '#431478' },
@@ -79,6 +82,7 @@ export function ProfileLandscape({
                     accessibilityRole="button"
                     accessibilityLabel={t('PROFILE_CLOSE')}
                     onPress={onClose}
+                    hitSlop={(minTouchTarget - CLOSE_SIZE) / 2}
                     style={styles.close}
                   >
                     <Icon name="close" size={14} strokeWidth={2.4} />
@@ -114,6 +118,7 @@ export function ProfileLandscape({
                     accessibilityRole="button"
                     accessibilityLabel={toggleLabel}
                     onPress={() => setExpanded(!expanded)}
+                    hitSlop={(minTouchTarget - u(12)) / 2}
                     style={styles.toggle}
                   >
                     <AppText variant="label" style={styles.toggleText}>
@@ -206,8 +211,8 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between' },
   buttons: { flexDirection: 'row', gap: u(10), alignItems: 'flex-start' },
   close: {
-    width: u(29),
-    height: u(29),
+    width: CLOSE_SIZE,
+    height: CLOSE_SIZE,
     borderRadius: u(8),
     alignItems: 'center',
     justifyContent: 'center',
