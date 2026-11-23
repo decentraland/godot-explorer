@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet } from 'react-native';
-import { AppText, colors, Icon, u } from '@dcl/ui-native';
+import { AppText, colors, fonts, Icon, u } from '@dcl/ui-native';
 import { t } from '../i18n';
 
 /** EDIT PROFILE: outlined, dark fill; `compact` is the landscape size. */
@@ -40,11 +40,11 @@ const styles = StyleSheet.create({
     borderRadius: u(8),
     borderWidth: 1,
     borderColor: colors.white30,
-    backgroundColor: 'rgba(20,0,40,0.55)',
+    backgroundColor: colors.black40,
     gap: u(8),
   },
   large: { height: u(48), alignSelf: 'stretch' },
   compact: { height: u(30), paddingHorizontal: u(12) },
-  label: { fontFamily: 'Inter-Bold', textTransform: 'uppercase' },
+  label: { fontFamily: fonts.bold, textTransform: 'uppercase' },
   pressed: { opacity: 0.8 },
 });
