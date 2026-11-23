@@ -48,7 +48,7 @@ const styles = StyleSheet.create({
     gap: u(9),
     paddingHorizontal: u(24),
     paddingTop: u(9),
-    backgroundColor: colors.purple450,
+    backgroundColor: colors.brand,
   },
   button: {
     flex: 1,

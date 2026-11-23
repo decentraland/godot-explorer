@@ -49,4 +49,17 @@ describe('profile design-system tokens', () => {
     expect(footer(false)).toContain(colors.rubyDisabled);
     expect(footer(true)).toContain(colors.ruby);
   });
+
+  it('paints the SAVE bar with the brand fill the edit screen ends on', () => {
+    expect(
+      render(
+        <EditFooter
+          canSave
+          bottomInset={0}
+          onCancel={() => {}}
+          onSave={() => {}}
+        />,
+      ),
+    ).toContain(colors.brand);
+  });
 });
