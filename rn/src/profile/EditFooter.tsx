@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import { AppText, colors, u } from '@dcl/ui-native';
+import { AppText, colors, fonts, u } from '@dcl/ui-native';
 import { t } from '../i18n';
 
 /** CANCEL / SAVE bar that replaces the bottom navigation while editing. */
@@ -59,9 +59,9 @@ const styles = StyleSheet.create({
   },
   cancel: { backgroundColor: colors.black40 },
   save: { backgroundColor: colors.ruby },
-  disabled: { opacity: 0.5 },
+  disabled: { backgroundColor: colors.rubyDisabled },
   label: {
-    fontFamily: 'Inter-Bold',
+    fontFamily: fonts.bold,
     fontSize: u(15),
     textTransform: 'uppercase',
   },

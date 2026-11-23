@@ -13,6 +13,7 @@ import {
   AppText,
   colors,
   Dialog,
+  fonts,
   Icon,
   LinearFill,
   TextField,
@@ -247,7 +248,7 @@ export function EditProfile({
           counterBelow
         />
         <View>
-          <AppText variant="body" style={styles.label}>
+          <AppText variant="H5">
             {t('PROFILE_LINKS')}
           </AppText>
           <AppText variant="caption" style={styles.helper}>
@@ -365,7 +366,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.lavender,
   },
   face: { width: '100%', height: '100%' },
-  label: { fontSize: u(15), fontFamily: 'Inter-Medium', color: colors.snow },
   helper: { fontSize: u(10), color: colors.pearl, marginVertical: u(5) },
   add: {
     alignSelf: 'flex-start',
@@ -379,5 +379,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.black40,
   },
   addGap: { marginTop: u(12) },
-  addLabel: { fontFamily: 'Inter-Bold', fontSize: u(11) },
+  addLabel: { fontFamily: fonts.bold, fontSize: u(11) },
 });

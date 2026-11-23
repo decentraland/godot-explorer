@@ -12,6 +12,7 @@ import {
   AppText,
   BottomSheet,
   colors,
+  fonts,
   Icon,
   radii,
   Snap,
@@ -217,7 +218,7 @@ const styles = StyleSheet.create({
   section: { marginTop: u(30) },
   sectionTitle: {
     fontSize: u(12),
-    fontFamily: 'Inter-Bold',
+    fontFamily: fonts.bold,
     color: colors.lavender,
     marginBottom: u(8),
   },
