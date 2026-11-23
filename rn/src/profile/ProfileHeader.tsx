@@ -1,5 +1,12 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import { AppText, colors, fonts, Icon, u } from '@dcl/ui-native';
+import {
+  AppText,
+  colors,
+  fonts,
+  Icon,
+  minTouchTarget,
+  u,
+} from '@dcl/ui-native';
 import { t } from '../i18n';
 import { shortAddress } from './logic';
 import type { Profile } from './types';
@@ -79,7 +86,7 @@ function CopyButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      hitSlop={10}
+      hitSlop={(minTouchTarget - size) / 2}
       onPress={onPress}
       style={styles.copy}
     >
