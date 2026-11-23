@@ -1,6 +1,15 @@
 import { Pressable, StyleSheet } from 'react-native';
-import { AppText, colors, fonts, Icon, u } from '@dcl/ui-native';
+import {
+  AppText,
+  colors,
+  fonts,
+  Icon,
+  minTouchTarget,
+  u,
+} from '@dcl/ui-native';
 import { t } from '../i18n';
+
+const COMPACT_HEIGHT = u(30);
 
 /** EDIT PROFILE: outlined, dark fill; `compact` is the landscape size. */
 export function EditButton({
@@ -15,6 +24,10 @@ export function EditButton({
       accessibilityRole="button"
       accessibilityLabel={t('PROFILE_EDIT_PROFILE_CAPS')}
       onPress={onPress}
+      hitSlop={{
+        top: (minTouchTarget - COMPACT_HEIGHT) / 2,
+        bottom: (minTouchTarget - COMPACT_HEIGHT) / 2,
+      }}
       style={({ pressed }) => [
         styles.button,
         compact ? styles.compact : styles.large,
@@ -44,7 +57,7 @@ const styles = StyleSheet.create({
     gap: u(8),
   },
   large: { height: u(48), alignSelf: 'stretch' },
-  compact: { height: u(30), paddingHorizontal: u(12) },
+  compact: { height: COMPACT_HEIGHT, paddingHorizontal: u(12) },
   label: { fontFamily: fonts.bold, textTransform: 'uppercase' },
   pressed: { opacity: 0.8 },
 });

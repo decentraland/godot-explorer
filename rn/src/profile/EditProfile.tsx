@@ -16,6 +16,7 @@ import {
   fonts,
   Icon,
   LinearFill,
+  minTouchTarget,
   TextField,
   u,
 } from '@dcl/ui-native';
@@ -82,6 +83,7 @@ const optionList = (options: OptionId[]) =>
 
 const countryOptions = COUNTRIES.map(c => ({ value: c, label: c }));
 
+const ADD_LINK_HEIGHT = u(34);
 const TEXT_FIELDS = [
   ['employmentStatus', 'PROFILE_EMPLOYMENT_STATUS'],
   ['profession', 'PROFILE_PROFESSION'],
@@ -268,6 +270,10 @@ export function EditProfile({
               accessibilityRole="button"
               accessibilityLabel={t('PROFILE_ADD_LINK_CAPS')}
               onPress={() => setDialog('link')}
+              hitSlop={{
+                top: (minTouchTarget - ADD_LINK_HEIGHT) / 2,
+                bottom: (minTouchTarget - ADD_LINK_HEIGHT) / 2,
+              }}
               style={[styles.add, draft.links.length > 0 && styles.addGap]}
             >
               <Icon name="plus" size={10} strokeWidth={2} />
@@ -372,7 +378,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: u(6),
-    height: u(34),
+    height: ADD_LINK_HEIGHT,
     paddingHorizontal: u(12),
     marginTop: u(5),
     borderRadius: u(8),
