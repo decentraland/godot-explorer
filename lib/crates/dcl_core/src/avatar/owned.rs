@@ -228,7 +228,8 @@ async fn fetch_all<T>(
     Ok((items, tokens))
 }
 
-/// Every wearable the account owns (on-chain and third-party; the base ones are the base catalog).
+/// Every wearable the account owns, newest first (on-chain and third-party; the base ones are the
+/// base catalog). The lambda's own order is by rarity.
 pub async fn owned_wearables(
     transport: &dyn Transport,
     endpoints: &Endpoints,
@@ -240,7 +241,8 @@ pub async fn owned_wearables(
         |page| {
             format!(
                 "{base}{address}/wearables?pageNum={page}&pageSize={PAGE_SIZE}\
-                 &collectionType=on-chain&collectionType=third-party"
+                 &collectionType=on-chain&collectionType=third-party\
+                 &orderBy=date&direction=DESC"
             )
         },
         |payload| parse_owned_wearables(payload, &endpoints.content),

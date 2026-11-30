@@ -1,5 +1,5 @@
 import { ReactElement, useState } from 'react';
-import { Dimensions } from 'react-native';
+import { Dimensions, FlatList, ScrollView } from 'react-native';
 import {
   act,
   create,
@@ -201,6 +201,61 @@ describe('Backpack wearables', () => {
       await nextFrames();
       expectKeptRows(tree, before);
     }
+  });
+
+  it('shares the slot row offset between slots and starts it over with the tab', async () => {
+    const { tree } = await mount({ initial: { tab: 'face' } });
+    await settleKept(tree);
+    const slotRow = () =>
+      tree.root
+        .findAllByType(ScrollView)
+        .filter(
+          node =>
+            node.props.horizontal &&
+            node.props.onScroll &&
+            !offScreen(node as unknown as Node),
+        )[0];
+    // The mock is shared by every ScrollView; only the horizontal rows scroll by `x`.
+    const rowScrolls = () =>
+      (slotRow().instance.scrollTo as jest.Mock).mock.calls
+        .map(([to]) => to)
+        .filter(to => to && 'x' in to);
+    act(() =>
+      slotRow().props.onScroll({ nativeEvent: { contentOffset: { x: 90 } } }),
+    );
+    press(tree, 'Mouth');
+    await nextFrames();
+    expect(rowScrolls().pop()).toEqual({ x: 90, animated: false });
+    // The emotes only cover the tab: nothing moves.
+    const calls = rowScrolls().length;
+    press(tree, 'Emotes');
+    await nextFrames();
+    press(tree, 'Wearables');
+    await nextFrames();
+    expect(rowScrolls()).toHaveLength(calls);
+    press(tree, 'CLOTHING');
+    await nextFrames();
+    press(tree, 'FACE');
+    await nextFrames();
+    expect(rowScrolls().length).toBeGreaterThan(calls);
+    expect(rowScrolls().pop()).toEqual({ x: 0, animated: false });
+  });
+
+  it('puts a grid back at its top when its slot or tab is left', async () => {
+    const toTop = jest.spyOn(FlatList.prototype, 'scrollToOffset');
+    const { tree } = await mount({ initial: { tab: 'face' } });
+    await settleKept(tree);
+    for (const label of ['Mouth', 'CLOTHING']) {
+      const left = tree.root
+        .findAllByType(FlatList)
+        .filter(node => !offScreen(node as unknown as Node))[0].instance;
+      toTop.mockClear();
+      press(tree, label);
+      await nextFrames();
+      expect(toTop.mock.contexts).toContain(left);
+      expect(toTop).toHaveBeenCalledWith({ offset: 0, animated: false });
+    }
+    toTop.mockRestore();
   });
 
   it('draws the grid once the avatar is known, with the worn items first', async () => {

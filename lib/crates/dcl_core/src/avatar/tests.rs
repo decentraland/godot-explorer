@@ -467,6 +467,9 @@ async fn owned_wearables_page_through_the_explorer_lambdas() {
         "https://peer.test/explorer/0xabc/wearables?pageNum=1&pageSize=100&collectionType=on-chain"
     ));
     assert!(urls[1].contains("pageNum=2"));
+    assert!(urls
+        .iter()
+        .all(|url| url.ends_with("&orderBy=date&direction=DESC")));
     assert_eq!(items.len(), 2);
     assert_eq!(tokens.len(), 1);
 }

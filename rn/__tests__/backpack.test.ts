@@ -89,6 +89,29 @@ describe('selection', () => {
     );
   });
 
+  it('lists worn, then owned (in catalog order), then base items under All', () => {
+    const newer = w('urn:newer', 'hat', [], 'rare');
+    const older = w('urn:older', 'mask', [], 'common');
+    const worn = w('urn:worn', 'tiara', [], 'epic');
+    const me = avatar({ wearables: [BASE_PREFIX + 'hoodie', worn.id] });
+    const all = gridItems(
+      'all',
+      null,
+      [...catalog.slice(0, 5), newer, worn, older],
+      me,
+      'all',
+    );
+    expect(all.map(item => item.id.replace(BASE_PREFIX, ''))).toEqual([
+      'BaseMale',
+      'hoodie',
+      'urn:worn',
+      'urn:newer',
+      'urn:older',
+      'BaseFemale',
+      'cap',
+    ]);
+  });
+
   it('finds the thumbnail worn in a slot', () => {
     expect(equippedThumbnail(SLOTS.clothing[0], catalog, avatar())).toBe(
       'https://t/hoodie',
@@ -119,17 +142,24 @@ describe('selection', () => {
 });
 
 describe('reduceBackpack', () => {
-  it('remembers the slot per tab and drops the color editor on navigation', () => {
+  it('opens a tab on its first slot and drops the color editor on navigation', () => {
     let state = reduceBackpack(initialBackpack, { type: 'tab', tab: 'body' });
     expect(activeSlot(state)?.key).toBe('shape');
     state = reduceBackpack(state, { type: 'slot', slot: SLOTS.body[1] });
     expect(state.colorTarget).toBeNull();
     state = reduceBackpack(state, { type: 'openColor', target: 'skin' });
     expect(state.colorTarget).toBe('skin');
-    state = reduceBackpack(state, { type: 'tab', tab: 'face' });
-    expect(state.colorTarget).toBeNull();
+    // Tapping the open tab, or a trip to the emotes, keeps the slot.
     state = reduceBackpack(state, { type: 'tab', tab: 'body' });
+    expect(state.colorTarget).toBeNull();
+    state = reduceBackpack(state, { type: 'mode', mode: 'emotes' });
+    state = reduceBackpack(state, { type: 'mode', mode: 'wearables' });
     expect(activeSlot(state)?.key).toBe('skin');
+    state = reduceBackpack(state, { type: 'tab', tab: 'face' });
+    // The tab being left keeps its slot until it is opened again.
+    expect(activeSlot({ ...state, tab: 'body' })?.key).toBe('skin');
+    state = reduceBackpack(state, { type: 'tab', tab: 'body' });
+    expect(activeSlot(state)?.key).toBe('shape');
   });
 
   it('closes menus on mode change and does not mutate', () => {

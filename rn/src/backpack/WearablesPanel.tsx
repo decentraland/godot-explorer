@@ -1,4 +1,13 @@
-import { memo, startTransition, useEffect, useRef, useState } from 'react';
+import {
+  ComponentRef,
+  memo,
+  RefObject,
+  startTransition,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import {
   AppText,
@@ -18,7 +27,7 @@ import type { I18nKey } from '../i18n';
 import { Wearable } from './catalog';
 import type { SubRow } from './BackpackChrome';
 import { EmptyBlock, SkeletonGrid } from './GridStates';
-import { ItemGrid } from './ItemGrid';
+import { ItemGrid, ItemGridRef } from './ItemGrid';
 import { KeptLayer } from './KeptLayer';
 import type { EmptyCopy } from './platformPolicy';
 import {
@@ -53,6 +62,8 @@ export type WearablesPanelProps = {
   tab: TabKey;
   /** Kept mounted behind the visible tab: it skips renders until it shows again. */
   hidden?: boolean;
+  /** Its tab is the open one, even while the emotes or the colour editor hide it. */
+  current: boolean;
   /** The tab the row highlights, ahead of `tab` while the new grid renders. */
   activeTab?: TabKey;
   slot: Slot | null;
@@ -80,7 +91,7 @@ export const WearablesPanel = memo(
 );
 
 function WearablesPanelView(props: WearablesPanelProps) {
-  const { avatar, tab, slot } = props;
+  const { avatar, current, tab, slot } = props;
   const hidden = !!props.hidden;
   // "All" orders by what was worn when the tab opened, so a tile never jumps away from the finger
   // on equip or unequip (as in 1.x).
@@ -99,6 +110,13 @@ function WearablesPanelView(props: WearablesPanelProps) {
   order.current.hidden = hidden;
   const drag = useSheetDrag();
   const pills = props.subRow === 'pills';
+  // Every slot's grid draws its own slot row: they share one offset, which starts over with the tab.
+  const rowX = useRef(0);
+  useLayoutEffect(() => {
+    if (!current) {
+      rowX.current = 0;
+    }
+  }, [current]);
 
   // Once the tab shows, its other slots' grids mount hidden at low priority: picking a slot then
   // shows a grid whose cards and images are already there.
@@ -139,6 +157,8 @@ function WearablesPanelView(props: WearablesPanelProps) {
               <SlotGrid
                 {...props}
                 hidden={hidden || !shown}
+                current={current && shown}
+                rowX={rowX}
                 gridSlot={entry}
                 wornFirst={order.current?.avatar ?? avatar}
               />
@@ -153,6 +173,8 @@ function WearablesPanelView(props: WearablesPanelProps) {
 type SlotGridProps = WearablesPanelProps & {
   /** The slot this grid lists (null under All); `slot` is the one selected in the row. */
   gridSlot: Slot | null;
+  /** The slot row's horizontal offset, shared by the tab's grids. */
+  rowX: RefObject<number>;
   wornFirst: AvatarState | null;
 };
 
@@ -166,6 +188,17 @@ function SlotGridView(props: SlotGridProps) {
   const { catalog, avatar, tab, gridSlot, filter, columns, bottomInset, busy } =
     props;
   const hidden = !!props.hidden;
+  const { current, rowX } = props;
+  const list: ItemGridRef = useRef(null);
+  const row = useRef<ComponentRef<typeof ScrollView>>(null);
+  // A grid goes back to its top when left, so it already shows its first items when picked again.
+  useLayoutEffect(() => {
+    if (current) {
+      row.current?.scrollTo({ x: rowX.current, animated: false });
+    } else {
+      list.current?.scrollToOffset({ offset: 0, animated: false });
+    }
+  }, [current, rowX]);
   const items = catalog
     ? gridItems(tab, gridSlot, catalog, avatar, filter, props.wornFirst)
     : [];
@@ -202,6 +235,13 @@ function SlotGridView(props: SlotGridProps) {
       )}
       {tab !== 'all' && !pills && (
         <ScrollView
+          ref={row}
+          scrollEventThrottle={16}
+          onScroll={event => {
+            if (current) {
+              rowX.current = event.nativeEvent.contentOffset.x;
+            }
+          }}
           removeClippedSubviews={false}
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -255,6 +295,7 @@ function SlotGridView(props: SlotGridProps) {
 
   return (
     <ItemGrid
+      listRef={list}
       items={items}
       keyOf={item => item.id}
       // A hidden grid keeps only its first rows ready.

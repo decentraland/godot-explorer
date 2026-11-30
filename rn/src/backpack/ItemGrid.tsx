@@ -1,4 +1,4 @@
-import { ReactElement } from 'react';
+import { ComponentRef, ReactElement, RefObject } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { layout } from '@dcl/ui-native';
 
@@ -12,6 +12,8 @@ export function padToColumns<T>(items: T[], columns: number): Cell<T>[] {
   return [...items, ...fillers];
 }
 
+export type ItemGridRef = RefObject<ComponentRef<typeof FlatList> | null>;
+
 /** Three-column grid of square cells with an optional header (tabs, slots, ...). */
 export function ItemGrid<T>({
   items,
@@ -24,6 +26,7 @@ export function ItemGrid<T>({
   overhang = 0,
   windowSize = 7,
   initialNumToRender = 12,
+  listRef,
 }: {
   items: T[];
   keyOf: (item: T) => string;
@@ -38,10 +41,12 @@ export function ItemGrid<T>({
   /** Screens of rows kept rendered around the visible ones (FlatList `windowSize`). */
   windowSize?: number;
   initialNumToRender?: number;
+  listRef?: ItemGridRef;
 }) {
   const cells = padToColumns(items, columns);
   return (
     <FlatList
+      ref={listRef}
       removeClippedSubviews={false}
       data={cells}
       numColumns={columns}

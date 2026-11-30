@@ -70,6 +70,7 @@ export function SheetContent({
       <KeptLayer key={tab} shown={tab === gridTab}>
         <WearablesPanel
           hidden={hidden}
+          current={tab === gridTab}
           catalog={ready ? catalog.wearables : null}
           avatar={avatar}
           tab={tab}

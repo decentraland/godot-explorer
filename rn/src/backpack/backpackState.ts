@@ -63,13 +63,21 @@ export function reduceBackpack(
         pendingEmote: null,
         equippedToast: false,
       };
-    case 'tab':
+    case 'tab': {
+      // A tab opens on its first slot. Only its own entry goes: the tab being left is still on
+      // screen while the new grid renders.
+      const slotByTab = { ...state.slotByTab };
+      if (action.tab !== state.tab) {
+        delete slotByTab[action.tab];
+      }
       return {
         ...state,
         tab: action.tab,
+        slotByTab,
         filterMenuOpen: false,
         colorTarget: null,
       };
+    }
     case 'slot':
       return {
         ...state,

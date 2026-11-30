@@ -32,7 +32,8 @@ export function visibleWearables(
   });
 }
 
-/** Items for the grid under a tab; "All" lists first what `wornFirst` (default: `avatar`) wears. */
+/** Items for the grid under a tab. "All" lists what `wornFirst` (default: `avatar`) wears, then the
+ * owned items (the catalog has them newest first), then the base ones. */
 export function gridItems(
   tab: TabKey,
   slot: Slot | null,
@@ -43,9 +44,11 @@ export function gridItems(
 ): Wearable[] {
   const visible = visibleWearables(catalog, avatar, filter);
   if (tab === 'all') {
+    const rest = visible.filter(item => !isEquipped(wornFirst, item.id));
     return [
       ...visible.filter(item => isEquipped(wornFirst, item.id)),
-      ...visible.filter(item => !isEquipped(wornFirst, item.id)),
+      ...rest.filter(item => item.collectible),
+      ...rest.filter(item => !item.collectible),
     ];
   }
   if (!slot?.category) {
