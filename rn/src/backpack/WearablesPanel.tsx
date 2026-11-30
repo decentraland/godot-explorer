@@ -20,6 +20,7 @@ import type { SubRow } from './BackpackChrome';
 import { EmptyBlock, SkeletonGrid } from './GridStates';
 import { ItemGrid } from './ItemGrid';
 import { KeptLayer } from './KeptLayer';
+import { itemArt } from './placeholderArt';
 import type { EmptyCopy } from './platformPolicy';
 import {
   equippedItem,
@@ -218,6 +219,7 @@ function SlotGridView(props: SlotGridProps) {
                   style={styles.entryCard}
                   label={t(entry.label)}
                   thumbnail={worn?.thumbnail}
+                  art={worn && itemArt(worn.category, worn.name)}
                   empty={!worn}
                   state={selected === entry.key ? 'selected' : 'default'}
                   onPress={() => props.onSlot(entry)}
@@ -231,6 +233,7 @@ function SlotGridView(props: SlotGridProps) {
                 key={entry.key}
                 label={t(entry.label)}
                 thumbnail={worn?.thumbnail}
+                art={worn && itemArt(worn.category, worn.name)}
                 selected={selected === entry.key}
                 onPress={() => props.onSlot(entry)}
               />
@@ -283,6 +286,7 @@ function SlotGridView(props: SlotGridProps) {
             <ItemCard
               label={item.name}
               thumbnail={item.thumbnail}
+              art={itemArt(item.category, item.name)}
               rarity={item.rarity}
               state={equipped ? 'unequip' : 'default'}
               actionLabel={

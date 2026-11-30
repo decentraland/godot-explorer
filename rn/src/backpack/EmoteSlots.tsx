@@ -2,6 +2,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { ItemCard, layout, space, u } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { Emote, emoteIdOf } from './emotes';
+import { emoteArt } from './placeholderArt';
 
 /** `Cards-Wearables` is drawn at 96 dp; the wheel scales it to 56. */
 const CARD = 96;
@@ -41,6 +42,7 @@ export function EmoteSlots({
         key={index}
         label={t('BACKPACK_EMOTE_SLOT', { number: index + 1 })}
         thumbnail={emote?.thumbnail}
+        art={emote && emoteArt(emote.id)}
         empty={!emote}
         state={on ? (flash ? 'equipped' : 'selected') : 'default'}
         scale={(vertical ? SLOT_COMPACT : SLOT) / CARD}
