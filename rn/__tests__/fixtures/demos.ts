@@ -4,6 +4,7 @@ import {
   Alert,
   BadgeDCL,
   BottomSheet,
+  ChatMessage,
   Checkbox,
   Chip,
   EventBadge,
@@ -13,6 +14,7 @@ import {
   Dropdown,
   EmptyState,
   HudCircleButton,
+  InputChat,
   LinkRow,
   Notification,
   PageDots,
@@ -152,6 +154,17 @@ export const demos = {
     name: 'Traveler bronze',
     progress: 0.4,
   } satisfies ComponentProps<typeof BadgeDCL>,
+  ChatMessage: {
+    sender: { name: 'NamePlayer', type: 'claimed' },
+    message: 'Meet me by the fountain.',
+  } satisfies ComponentProps<typeof ChatMessage>,
+  InputChat: {
+    value: '',
+    onChangeText: noop,
+    onSend: noop,
+    placeholder: 'Write a message',
+    sendLabel: 'Send',
+  } satisfies ComponentProps<typeof InputChat>,
   PageDots: { count: 4, index: 1 } satisfies ComponentProps<typeof PageDots>,
   SnapCarousel: {
     data: ['a', 'b', 'c'],
