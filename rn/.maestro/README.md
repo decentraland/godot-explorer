@@ -40,8 +40,8 @@ flows do not depend on each other or on their order.
 
 | Flow | Covers |
 | --- | --- |
-| `01-entry` | Terms, guest sign-in, avatar screen, tutorial `SKIP`, mock world |
-| `02-sign-in` | Sign-in methods, wallet cancel, `CREATE ACCOUNT`, email code (wrong and right), "Welcome back" |
+| `01-entry` | Account home, guest sign-in, preset look, name, tutorial `SKIP`, mock world |
+| `02-sign-in` | Sign-in methods, back, wallet cancel, browser return link, email format error, code (wrong and right), "Welcome back" |
 | `03-tutorial` | Guided tutorial: first step and `SKIP TUTORIAL` |
 | `04-discover` | Home rails, Friends, category chips, Events, bottom bar |
 | `05-search` | Suggestions, results, empty state, recent searches |
@@ -55,6 +55,7 @@ flows do not depend on each other or on their order.
 | `13-settings` | The eight sections and their labels |
 | `14-settings-toggles` | Gameplay and Graphics toggles and the options that depend on them |
 | `15-account` | Account page, delete and sign-out dialogs, sign out |
+| `16-entry-guest` | The guest entry in detail: back navigation, preset choice, avatar editor and its dialogs, name rules, first-run carousel |
 
 ## Data
 
@@ -64,9 +65,9 @@ flows do not depend on each other or on their order.
   none on purpose, to assert the empty state; `neon_jacket`, `crystal_tiara` and `laser_visor` are collectible, so the
   Collectibles filter has results on wearables. No emote is collectible: base emotes never are, so on emotes that filter
   shows the empty state.
-- **Live public services:** Featured, Popular, Events, the place lists and search results. They change daily, so flows
-  check structure (a rail has content under its title), never a place or event name. The flows still need the rails
-  to have content and `05-search` needs a result that contains "plaza".
+- **Live public services:** the entry's preset avatars, Featured, Popular, Events, the place lists and search results.
+  They change daily, so flows check structure (a rail has content under its title), never a place or event name. The
+  flows still need the rails to have content and `05-search` needs a result that contains "plaza".
 - **Emote thumbnails** are also requested from the Catalyst, with a fallback to drawn silhouettes when it fails. The
   emote list and the wearables never come from the Catalyst in this build, and no flow asserts on an image.
 
@@ -80,8 +81,8 @@ If a file under `src/core/mock` or `src/menu/mockData.ts` changes, the flows tha
 - Check live data by structure (`text: ".+"` with `below` / `above`); check mock data by name.
 - Text matching ignores case; use labels that only the screen under test has.
 - For anything the app keeps between steps, tap only when not selected, then assert it is selected.
-  `subflows/select.yaml` does exactly that: `runFlow` it with `env: ITEM: "<label>"`. The avatar the entry's Randomize
-  leaves is random, so a flow cannot assume what is worn when it starts.
+  `subflows/select.yaml` does exactly that: `runFlow` it with `env: ITEM: "<label>"`. The entry's avatar comes from a
+  preset of a live service, so a flow cannot assume what is worn when it starts.
 - Elements that are off screen are not in the hierarchy: bring them in with a `swipe` `from:` a visible element (the
   Extras slots after Glasses, the emote slots 7 to 10) before asserting or tapping them.
 - When a label repeats on screen, narrow the match with `above` / `below` (an emote name appears in the chip over the
@@ -90,6 +91,11 @@ If a file under `src/core/mock` or `src/menu/mockData.ts` changes, the flows tha
 
 ## Known limits
 
+- The first-run carousel shows only when the live list has two or more places; with one, the app goes straight into
+  the world and `16-entry-guest` checks the tutorial card instead.
+- The preset avatar cards have no accessibility label, so `16-entry-guest` taps them by point.
+- The only deep link the mock acts on is the sign-in return (`02-sign-in`). Preview, `jump`, place and event links
+  need a wider mock or a build with the engine, so no flow covers them.
 - Android only: the flows use the system Back button and were written against Android.
 - Profile and Backpack opened from the world drawer crash this build
   ([#3265](https://github.com/decentraland/godot-explorer/issues/3265)). From the bottom tabs both pages work, so no
@@ -98,7 +104,6 @@ If a file under `src/core/mock` or `src/menu/mockData.ts` changes, the flows tha
   the device does not change the layout, and the only route to landscape is the world drawer, which crashes (above).
 - `Report Bug` (Settings > Help & Support) and `ADD EMAIL` (Settings > Account) do nothing
   ([#3266](https://github.com/decentraland/godot-explorer/issues/3266)). No flow covers them.
-- `CREATE ACCOUNT` opens a page titled "Sign in" with the same methods as `SIGN IN`.
 - The friend sheet has no close button: its `Close` element is the dimmed scrim over the whole screen, so the flow taps
   the area above the sheet by point.
 - The tutorial steps ask for gestures such as a pinch, which Maestro cannot send, so only the first step is checked.
