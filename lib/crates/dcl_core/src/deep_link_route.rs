@@ -415,12 +415,12 @@ fn process_effects(
             }));
         }
     }
-    if !link.fake_owned_wearables.is_empty() {
+    if !ctx.production && !link.fake_owned_wearables.is_empty() {
         out.push(cfg(ConfigParam::FakeOwnedWearables {
             urns: link.fake_owned_wearables.clone(),
         }));
     }
-    if link.disable_profile_deploy {
+    if !ctx.production && link.disable_profile_deploy {
         out.push(cfg(ConfigParam::DisableProfileDeploy));
     }
     if !ctx.production && param(link, "rotate-guest").eq_ignore_ascii_case("true") {
@@ -947,6 +947,22 @@ mod tests {
             )),
             vec![]
         );
+    }
+
+    #[test]
+    fn fake_owned_wearables_and_disabled_deploys_are_ignored_in_production() {
+        let ctx = RouteContext {
+            production: true,
+            ..mobile()
+        };
+        for query in [
+            "fake-owned-wearables=urn:a,urn:b",
+            "disable-profile-deploy=true",
+            "fake-owned-wearables=urn:a&disable-profile-deploy=1",
+        ] {
+            let routed = run(&format!("decentraland://open?{query}"), &ctx);
+            assert_eq!(cfg_of(&routed), vec![], "{query}");
+        }
     }
 
     #[test]

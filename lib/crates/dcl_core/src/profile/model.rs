@@ -324,6 +324,7 @@ impl ProfileDocument {
             ("eyes", &avatar.eyes),
         ] {
             let Some((r, g, b)) = parse_hex(hex) else {
+                tracing::debug!("profile: avatar {key} colour is not #RRGGBB, left as it was");
                 continue;
             };
             let color = &current.get(key).cloned().unwrap_or(Value::Null)["color"];
