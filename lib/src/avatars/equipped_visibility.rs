@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use godot::prelude::*;
 
-use super::{avatar_scene::AvatarScene, item::DclItemEntityDefinition};
+use super::avatar_scene::AvatarScene;
 use crate::{
     comms::profile::UserProfile,
     dcl::{
@@ -34,66 +34,86 @@ const HIDING_PRIORITY: [&str; 18] = [
     "body_shape",
 ];
 
-/// Whether each wearable of a profile outfit is visible once hides, replaces and force render
-/// apply. Of two wearables with the same category the later one is used. A wearable that did
-/// not load, or has no representation for the body shape, is not visible.
-fn outfit_visibility(body_shape: &str, wearables: &[String], force_render: &[String]) -> Vec<bool> {
-    let mut content_provider = DclGlobal::singleton().bind().content_provider.clone();
-    let definitions: Vec<Option<Gd<DclItemEntityDefinition>>> = {
-        let mut content_provider = content_provider.bind_mut();
-        wearables
-            .iter()
-            .map(|urn| {
-                content_provider
-                    .get_wearable(GString::from(urn))
-                    .filter(|definition| definition.bind()._is_valid_wearable(body_shape, true))
-            })
-            .collect()
-    };
-    let category =
-        |definition: &Gd<DclItemEntityDefinition>| definition.bind().get_category().to_string();
+/// The category and hides list of an outfit item that loaded for the body shape.
+struct OutfitItem {
+    category: String,
+    hides: Vec<String>,
+}
 
-    let mut used: HashMap<String, usize> = HashMap::new();
-    for (index, definition) in definitions.iter().enumerate() {
-        if let Some(definition) = definition {
-            used.insert(category(definition), index);
+/// Whether each item of `outfit` is visible once hides, replaces and force render apply, as
+/// `get_curated_wearable_list` in wearables.gd composes it. `outfit[0]` is the body shape, seeded
+/// before the wearables; nothing renders without it. Of two items with the same category the
+/// later one is used.
+fn visibility(outfit: &[Option<OutfitItem>], force_render: &[String]) -> Vec<bool> {
+    if outfit.first().is_none_or(Option::is_none) {
+        return vec![false; outfit.len()];
+    }
+    let mut used: HashMap<&str, usize> = HashMap::new();
+    for (index, item) in outfit.iter().enumerate() {
+        if let Some(item) = item {
+            used.insert(&item.category, index);
         }
     }
 
-    let mut hidden: Vec<String> = Vec::new();
+    let mut hidden: Vec<&str> = Vec::new();
     for priority_category in HIDING_PRIORITY {
-        if hidden.iter().any(|category| category == priority_category) {
+        if hidden.contains(&priority_category) {
             continue;
         }
-        let Some(definition) = used
+        let Some(item) = used
             .get(priority_category)
-            .and_then(|index| definitions[*index].as_ref())
+            .and_then(|index| outfit[*index].as_ref())
         else {
             continue;
         };
-        for category in definition
-            .bind()
-            .get_hides_list(body_shape.to_string())
-            .as_slice()
-        {
-            let category = category.to_string();
-            if !hidden.contains(&category) {
+        for category in &item.hides {
+            if !hidden.contains(&category.as_str()) {
                 hidden.push(category);
             }
         }
     }
-    hidden.retain(|category| !force_render.contains(category));
+    hidden.retain(|category| !force_render.iter().any(|forced| forced == category));
 
-    definitions
+    outfit
         .iter()
         .enumerate()
-        .map(|(index, definition)| {
-            definition.as_ref().is_some_and(|definition| {
-                let category = category(definition);
-                used.get(&category) == Some(&index) && !hidden.contains(&category)
+        .map(|(index, item)| {
+            item.as_ref().is_some_and(|item| {
+                used.get(item.category.as_str()) == Some(&index)
+                    && !hidden.contains(&item.category.as_str())
             })
         })
         .collect()
+}
+
+/// Whether each wearable of a profile outfit is visible. A wearable that did not load, or has
+/// no representation for the body shape, is not visible.
+fn outfit_visibility(body_shape: &str, wearables: &[String], force_render: &[String]) -> Vec<bool> {
+    let mut content_provider = DclGlobal::singleton().bind().content_provider.clone();
+    let outfit: Vec<Option<OutfitItem>> = {
+        let mut content_provider = content_provider.bind_mut();
+        std::iter::once(body_shape)
+            .chain(wearables.iter().map(String::as_str))
+            .map(|urn| {
+                let definition = content_provider
+                    .get_wearable(GString::from(urn))
+                    .filter(|definition| definition.bind()._is_valid_wearable(body_shape, true))?;
+                let definition = definition.bind();
+                Some(OutfitItem {
+                    category: definition.get_category().to_string(),
+                    hides: definition
+                        .get_hides_list(body_shape.to_string())
+                        .as_slice()
+                        .iter()
+                        .map(GString::to_string)
+                        .collect(),
+                })
+            })
+            .collect()
+    };
+    let mut visible = visibility(&outfit, force_render);
+    visible.remove(0);
+    visible
 }
 
 impl AvatarScene {
@@ -104,12 +124,12 @@ impl AvatarScene {
         entity: SceneEntityId,
         profile: &UserProfile,
     ) {
+        let avatar = &profile.content.avatar;
         let urns = VarArray::from_iter(
-            profile
-                .content
-                .avatar
-                .wearables
+            avatar
+                .body_shape
                 .iter()
+                .chain(&avatar.wearables)
                 .map(|urn| urn.to_variant()),
         );
         let global = DclGlobal::singleton();
@@ -183,5 +203,46 @@ impl AvatarScene {
         }
         SceneCrdtStateProtoComponents::get_avatar_equipped_data_mut(&mut self.crdt_state)
             .put(entity, Some(data));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn item(category: &str, hides: &[&str]) -> Option<OutfitItem> {
+        Some(OutfitItem {
+            category: category.to_string(),
+            hides: hides.iter().map(|hide| hide.to_string()).collect(),
+        })
+    }
+
+    #[test]
+    fn hides_follow_the_priority_and_force_render() {
+        let body_shape = || item("body_shape", &["eyewear"]);
+        let outfit = [
+            body_shape(),
+            item("hat", &["upper_body"]),
+            item("upper_body", &["hat"]),
+            item("eyewear", &[]),
+            None,
+        ];
+        // upper_body comes before hat, so the hat is hidden and its hides do not apply.
+        assert_eq!(visibility(&outfit, &[]), [true, false, true, false, false]);
+        assert_eq!(
+            visibility(&outfit, &["eyewear".to_string()]),
+            [true, false, true, true, false]
+        );
+    }
+
+    #[test]
+    fn the_later_wearable_of_a_category_is_used() {
+        let outfit = [item("body_shape", &[]), item("hat", &[]), item("hat", &[])];
+        assert_eq!(visibility(&outfit, &[]), [true, false, true]);
+    }
+
+    #[test]
+    fn nothing_is_visible_without_the_body_shape() {
+        assert_eq!(visibility(&[None, item("hat", &[])], &[]), [false, false]);
     }
 }

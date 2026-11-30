@@ -134,7 +134,8 @@ impl AvatarScene {
         Some(DclAvatarWireFormat::from_gd(look.apply_to(profile_avatar)))
     }
 
-    /// Runs every frame: re-renders the players whose look changed.
+    /// Runs every frame: re-renders the players whose look changed. A player without a profile
+    /// or an avatar node yet is skipped: its first render already applies `scene_look_for`.
     pub(super) fn apply_dirty_scene_looks(&mut self) {
         if self.scene_looks.dirty.is_empty() {
             return;

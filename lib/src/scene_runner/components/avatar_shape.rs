@@ -100,7 +100,13 @@ fn scene_categories(wearables: &[ResolvedWearable]) -> Vec<String> {
 
 /// `id`, `name`, the expression trigger, `emotes` and `talking` are ignored on player entities.
 fn player_scene_look(shape: &PbAvatarShape, mut wearables: Vec<ResolvedWearable>) -> SceneLook {
-    wearables.truncate(MAX_PLAYER_SCENE_WEARABLES);
+    if wearables.len() > MAX_PLAYER_SCENE_WEARABLES {
+        tracing::debug!(
+            "AvatarShape on a player lists {} wearables, only the first {MAX_PLAYER_SCENE_WEARABLES} are used",
+            wearables.len()
+        );
+        wearables.truncate(MAX_PLAYER_SCENE_WEARABLES);
+    }
     SceneLook {
         body_shape: shape.body_shape.clone(),
         skin: shape.skin_color.clone().map(color3_to_avatar_color),

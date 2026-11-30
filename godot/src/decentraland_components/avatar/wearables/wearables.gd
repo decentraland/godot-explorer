@@ -598,7 +598,7 @@ static func get_curated_wearable_list(
 			# Of two wearables with the same category, the later one is used.
 			ret.wearables_by_category[wearable.get_category()] = wearable
 		else:
-			printerr("invalid wearable ", wearable_id, " for body_shape ", body_shape_id)
+			print("invalid wearable ", wearable_id, " for body_shape ", body_shape_id)
 
 	var unused_wearables = compose_hidden_categories(
 		body_shape_id, force_render, ret.wearables_by_category

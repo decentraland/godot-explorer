@@ -63,11 +63,14 @@ impl SceneWearableRegistry {
     }
 
     /// The id the GLB at `path` is cached under when it is a scene wearable, `None` otherwise.
+    /// The scene is matched by its own `content_mapping` `Arc`: a mapping rebuilt instead of
+    /// cloned is not that scene, and its GLBs load under the shared file hash.
     pub fn asset_id(
         &self,
         path: &str,
         content_mapping: &ContentMappingAndUrlRef,
     ) -> Option<String> {
+        let path = path.to_lowercase();
         let is_scene_wearable = self.by_urn.values().any(|definition| {
             Arc::ptr_eq(&definition.content_mapping, content_mapping)
                 && definition.item.wearable_data.as_ref().is_some_and(|data| {
@@ -77,9 +80,9 @@ impl SceneWearableRegistry {
                 })
         });
         is_scene_wearable
-            .then(|| content_mapping.get_hash(path))
+            .then(|| content_mapping.get_hash(&path))
             .flatten()
-            .map(|hash| scene_asset_id(hash, path))
+            .map(|hash| scene_asset_id(hash, &path))
     }
 
     pub fn forget_scene(&mut self, scene_entity_id: &str) {
@@ -158,11 +161,11 @@ pub fn resolve_scene_wearables(
         let lowercase = item.to_lowercase();
         if lowercase.ends_with(".glb") {
             let Some(category) = category_from_path(&lowercase) else {
-                tracing::warn!("Scene wearable {item} skipped: not named <name>_<category>.glb");
+                tracing::debug!("Scene wearable {item} skipped: not named <name>_<category>.glb");
                 continue;
             };
             let Some(hash) = content_mapping.get_hash(item) else {
-                tracing::warn!("Scene wearable {item} skipped: not in the scene content");
+                tracing::debug!("Scene wearable {item} skipped: not in the scene content");
                 continue;
             };
             let urn = format!("{own_prefix}{}", scene_asset_id(hash, &lowercase));
@@ -177,7 +180,7 @@ pub fn resolve_scene_wearables(
                 .then(|| registry.get(&lowercase))
                 .flatten();
             let Some(definition) = definition else {
-                tracing::warn!("Scene wearable {item} skipped: not registered by this scene");
+                tracing::debug!("Scene wearable {item} skipped: not registered by this scene");
                 continue;
             };
             resolved.push(ResolvedWearable {
@@ -194,7 +197,7 @@ pub fn resolve_scene_wearables(
                 scene_category: None,
             });
         } else {
-            tracing::warn!("Scene wearable {item} skipped: neither a URN nor a .glb path");
+            tracing::debug!("Scene wearable {item} skipped: neither a URN nor a .glb path");
         }
     }
     resolved
@@ -239,7 +242,7 @@ mod tests {
 
         assert_eq!(resolved.len(), 2);
         assert_ne!(resolved[0].urn, resolved[1].urn);
-        let red_id = registry.asset_id(&red.to_lowercase(), &mapping);
+        let red_id = registry.asset_id(red, &mapping);
         let blue_id = registry.asset_id(blue, &mapping);
         assert!(red_id.is_some() && blue_id.is_some() && red_id != blue_id);
         assert!(resolved[0].urn.ends_with(red_id.as_deref().unwrap()));
