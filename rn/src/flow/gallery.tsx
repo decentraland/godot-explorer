@@ -97,6 +97,20 @@ const customizeApi = createMockApi();
   }),
 );
 
+registerPreview('extra/flow-customize-all', {
+  title: 'Flow: customize (All)',
+  orientation: 'portrait',
+  notes: 'AVATAR_CUSTOMIZE on All: no slot row, the grid sits under the tabs',
+  render: () => (
+    <AvatarCustomize
+      api={customizeApi}
+      initialTab="all"
+      onDone={noop}
+      onDiscard={noop}
+    />
+  ),
+});
+
 registerPreview('extra/flow-guest-create', {
   title: 'Flow: guest create',
   orientation: 'portrait',

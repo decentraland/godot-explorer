@@ -247,7 +247,12 @@ const PORTRAIT_ROWS: [string, string, Spec][] = [
     'Emotes: no collectibles',
     {
       initial: emotes({ filter: 'collectibles' }),
-      api: { catalog: { ...MOCK_CATALOG, emotes: DEFAULT_EMOTES } },
+      api: {
+        catalog: {
+          ...MOCK_CATALOG,
+          emotes: MOCK_CATALOG.emotes.filter(emote => !emote.collectible),
+        },
+      },
     },
   ],
   [

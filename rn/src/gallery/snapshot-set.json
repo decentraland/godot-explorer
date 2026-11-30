@@ -3,6 +3,7 @@
   "extra/flow-guest-create",
   "extra/flow-naming",
   "extra/flow-customize",
+  "extra/flow-customize-all",
   "extra/flow-customize-finish",
   "extra/flow-customize-discard",
   "extra/ftue-welcome",

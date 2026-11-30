@@ -980,6 +980,11 @@
     "orientation": "portrait"
   },
   {
+    "id": "extra/flow-customize-all",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
     "id": "extra/flow-guest-create",
     "source": "extra",
     "orientation": "portrait"

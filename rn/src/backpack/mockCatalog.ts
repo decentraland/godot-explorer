@@ -3,6 +3,7 @@ import type { AvatarState } from '../core/native';
 import type { Catalog } from './api';
 import { BASE_PREFIX, FEMALE, MALE, Wearable } from './catalog';
 import { DEFAULT_EMOTES, Emote } from './emotes';
+import { mockThumbnail } from './mockThumbnails';
 
 const COLLECTION = 'urn:decentraland:matic:collections-v2:0xmock:';
 
@@ -19,7 +20,7 @@ function wearable(
     id: base ? `${BASE_PREFIX}${name}` : `${COLLECTION}${counter}`,
     name,
     category,
-    thumbnail: '',
+    thumbnail: mockThumbnail(category, counter),
     rarity,
     bodyShapes: [MALE, FEMALE],
     collectible: !base,
@@ -134,11 +135,13 @@ export const MOCK_EMOTES: Emote[] = [
   ...DEFAULT_EMOTES.map((emote, index) => ({
     ...emote,
     name: `Emote Name${String(index + 1).padStart(2, '0')}`,
+    thumbnail: mockThumbnail('emote', index),
   })),
   ...COLLECTIBLE_EMOTES.map(([name, rarity], index) => ({
     id: `collectible-${index}`,
     urn: `${COLLECTION}emote-${index}`,
     name,
+    thumbnail: mockThumbnail('emote', index),
     rarity,
     collectible: true,
   })),

@@ -5,7 +5,6 @@ import { emoteStrip } from './emoteLogic';
 import { Emote } from './emotes';
 import { EmptyBlock } from './GridStates';
 import { ItemGrid } from './ItemGrid';
-import { emoteArt } from './placeholderArt';
 import type { EmptyCopy } from './platformPolicy';
 
 /** Grid of emotes; tile strips follow the selected slot (UNEQUIP / check / EQUIP). */
@@ -52,7 +51,6 @@ export function EmotesGrid({
               label={emote.name}
               rarity={emote.rarity}
               thumbnail={emote.thumbnail}
-              art={emoteArt(emote.id)}
               state={
                 strip === 'unequip'
                   ? 'unequip'
