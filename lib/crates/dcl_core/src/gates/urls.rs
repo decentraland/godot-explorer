@@ -67,7 +67,14 @@ pub struct Urls {
     pub account_deletion: String,
     pub notifications_api: String,
     pub credits_server: String,
-    pub social_service: String,
+    /// Social service HTTP API; requests to it are signed with `social_signed_headers`.
+    pub social_api: String,
+    /// `wss://.../v1/stream`, the social service's real-time updates.
+    pub social_stream: String,
+    /// `POST` with `{ "ids": [...] }` resolves profiles in batches.
+    pub asset_bundle_registry_profiles: String,
+    /// `/comms/peers` lists who is in Genesis City and where.
+    pub archipelago_stats: String,
 
     pub marketplace: String,
     pub marketplace_api: String,
@@ -110,7 +117,10 @@ pub fn build() -> Urls {
         account_deletion: urls::account_deletion(),
         notifications_api: urls::notifications_api(),
         credits_server: urls::credits_server(),
-        social_service: urls::social_service(),
+        social_api: urls::social_api(),
+        social_stream: urls::social_stream(),
+        asset_bundle_registry_profiles: urls::asset_bundle_registry_profiles(),
+        archipelago_stats: urls::archipelago_stats(),
 
         marketplace: urls::marketplace(),
         marketplace_api: urls::marketplace_api(),
@@ -205,7 +215,13 @@ mod tests {
             ("account_deletion", &all.account_deletion),
             ("notifications_api", &all.notifications_api),
             ("credits_server", &all.credits_server),
-            ("social_service", &all.social_service),
+            ("social_api", &all.social_api),
+            ("social_stream", &all.social_stream),
+            (
+                "asset_bundle_registry_profiles",
+                &all.asset_bundle_registry_profiles,
+            ),
+            ("archipelago_stats", &all.archipelago_stats),
             ("marketplace", &all.marketplace),
             ("marketplace_api", &all.marketplace_api),
             ("marketplace_catalog_api", &all.marketplace_catalog_api),

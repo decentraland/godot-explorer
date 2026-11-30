@@ -132,18 +132,21 @@ typedef void (*UniffiCallbackInterfaceAppListenerMethod11)(
     uint64_t uniffi_handle, RustBuffer avatar, void *uniffi_out_return,
     RustCallStatus *rust_call_status);
 typedef void (*UniffiCallbackInterfaceAppListenerMethod12)(
+    uint64_t uniffi_handle, RustBuffer players, void *uniffi_out_return,
+    RustCallStatus *rust_call_status);
+typedef void (*UniffiCallbackInterfaceAppListenerMethod13)(
     uint64_t uniffi_handle, uint32_t id, RustBuffer request,
     void *uniffi_out_return, RustCallStatus *rust_call_status);
-typedef void (*UniffiCallbackInterfaceAppListenerMethod13)(
+typedef void (*UniffiCallbackInterfaceAppListenerMethod14)(
     uint64_t uniffi_handle, RustBuffer notice, void *uniffi_out_return,
     RustCallStatus *rust_call_status);
-typedef void (*UniffiCallbackInterfaceAppListenerMethod14)(
+typedef void (*UniffiCallbackInterfaceAppListenerMethod15)(
     uint64_t uniffi_handle, RustBuffer payload, void *uniffi_out_return,
     RustCallStatus *rust_call_status);
-typedef void (*UniffiCallbackInterfaceAppListenerMethod15)(
+typedef void (*UniffiCallbackInterfaceAppListenerMethod16)(
     uint64_t uniffi_handle, RustBuffer key, RustBuffer value,
     void *uniffi_out_return, RustCallStatus *rust_call_status);
-typedef void (*UniffiCallbackInterfaceAppListenerMethod16)(
+typedef void (*UniffiCallbackInterfaceAppListenerMethod17)(
     uint64_t uniffi_handle, void *uniffi_out_return,
     RustCallStatus *rust_call_status);
 typedef struct UniffiVTableCallbackInterfaceAppListener {
@@ -161,11 +164,12 @@ typedef struct UniffiVTableCallbackInterfaceAppListener {
   UniffiCallbackInterfaceAppListenerMethod9 open_backpack;
   UniffiCallbackInterfaceAppListenerMethod10 loading_detail;
   UniffiCallbackInterfaceAppListenerMethod11 avatar_changed;
-  UniffiCallbackInterfaceAppListenerMethod12 scene_request;
-  UniffiCallbackInterfaceAppListenerMethod13 engine_notice;
-  UniffiCallbackInterfaceAppListenerMethod14 report;
-  UniffiCallbackInterfaceAppListenerMethod15 report_tag;
-  UniffiCallbackInterfaceAppListenerMethod16 flags_loaded;
+  UniffiCallbackInterfaceAppListenerMethod12 nearby;
+  UniffiCallbackInterfaceAppListenerMethod13 scene_request;
+  UniffiCallbackInterfaceAppListenerMethod14 engine_notice;
+  UniffiCallbackInterfaceAppListenerMethod15 report;
+  UniffiCallbackInterfaceAppListenerMethod16 report_tag;
+  UniffiCallbackInterfaceAppListenerMethod17 flags_loaded;
 } UniffiVTableCallbackInterfaceAppListener;
 /*handle*/ uint64_t uniffi_dcl_core_fn_clone_applistener(
     /*handle*/ uint64_t handle, RustCallStatus *uniffi_out_err);
@@ -199,6 +203,9 @@ void uniffi_dcl_core_fn_method_applistener_loading_detail(
     /*handle*/ uint64_t ptr, RustBuffer detail, RustCallStatus *uniffi_out_err);
 void uniffi_dcl_core_fn_method_applistener_avatar_changed(
     /*handle*/ uint64_t ptr, RustBuffer avatar, RustCallStatus *uniffi_out_err);
+void uniffi_dcl_core_fn_method_applistener_nearby(
+    /*handle*/ uint64_t ptr, RustBuffer players,
+    RustCallStatus *uniffi_out_err);
 void uniffi_dcl_core_fn_method_applistener_scene_request(
     /*handle*/ uint64_t ptr, uint32_t id, RustBuffer request,
     RustCallStatus *uniffi_out_err);
@@ -401,6 +408,13 @@ uniffi_dcl_core_fn_func_setting_key_name(RustBuffer key,
                                          RustCallStatus *uniffi_out_err);
 RustBuffer uniffi_dcl_core_fn_func_settings(RustCallStatus *uniffi_out_err);
 RustBuffer uniffi_dcl_core_fn_func_version(RustCallStatus *uniffi_out_err);
+RustBuffer
+uniffi_dcl_core_fn_func_nearby_players(RustCallStatus *uniffi_out_err);
+void uniffi_dcl_core_fn_func_set_blocked_users(RustBuffer addresses,
+                                               RustCallStatus *uniffi_out_err);
+/*handle*/ uint64_t
+uniffi_dcl_core_fn_func_social_signed_headers(RustBuffer method,
+                                              RustBuffer url);
 RustBuffer ffi_dcl_core_rustbuffer_alloc(uint64_t size,
                                          RustCallStatus *uniffi_out_err);
 RustBuffer ffi_dcl_core_rustbuffer_from_bytes(ForeignBytes bytes,
@@ -620,6 +634,9 @@ uint16_t uniffi_dcl_core_checksum_func_setting_key_from_name();
 uint16_t uniffi_dcl_core_checksum_func_setting_key_name();
 uint16_t uniffi_dcl_core_checksum_func_settings();
 uint16_t uniffi_dcl_core_checksum_func_version();
+uint16_t uniffi_dcl_core_checksum_func_nearby_players();
+uint16_t uniffi_dcl_core_checksum_func_set_blocked_users();
+uint16_t uniffi_dcl_core_checksum_func_social_signed_headers();
 uint16_t uniffi_dcl_core_checksum_method_applistener_state_changed();
 uint16_t uniffi_dcl_core_checksum_method_applistener_scene_crashed();
 uint16_t uniffi_dcl_core_checksum_method_applistener_auth_error();
@@ -632,6 +649,7 @@ uint16_t uniffi_dcl_core_checksum_method_applistener_ui_state();
 uint16_t uniffi_dcl_core_checksum_method_applistener_open_backpack();
 uint16_t uniffi_dcl_core_checksum_method_applistener_loading_detail();
 uint16_t uniffi_dcl_core_checksum_method_applistener_avatar_changed();
+uint16_t uniffi_dcl_core_checksum_method_applistener_nearby();
 uint16_t uniffi_dcl_core_checksum_method_applistener_scene_request();
 uint16_t uniffi_dcl_core_checksum_method_applistener_engine_notice();
 uint16_t uniffi_dcl_core_checksum_method_applistener_report();
@@ -3784,7 +3802,7 @@ static void cleanup() {
 } // namespace
   // uniffi::dcl_core::cb::callbackinterfaceapplistenermethod11::vtablecallbackinterfaceapplistener
   // Implementation of CallbackInterfaceAppListenerMethod12 for vtable field
-  // scene_request in VTableCallbackInterfaceAppListener
+  // nearby in VTableCallbackInterfaceAppListener
 
 // Callback function:
 // uniffi::dcl_core::cb::callbackinterfaceapplistenermethod12::vtablecallbackinterfaceapplistener::UniffiCallbackInterfaceAppListenerMethod12
@@ -3801,6 +3819,140 @@ static void cleanup() {
 // We then give the `callback` function pointer to Rust which will call the
 // lambda sometime in the future.
 namespace uniffi::dcl_core::cb::callbackinterfaceapplistenermethod12::
+    vtablecallbackinterfaceapplistener {
+using namespace facebook;
+
+// We need to store a lambda in a global so we can call it from
+// a function pointer. The function pointer is passed to Rust.
+static std::function<void(uint64_t, RustBuffer, void *, RustCallStatus *)>
+    rsLambda = nullptr;
+
+// This is the main body of the callback. It's called from the lambda,
+// which itself is called from the callback function which is passed to Rust.
+static void body(jsi::Runtime &rt,
+                 std::shared_ptr<uniffi_runtime::UniffiCallInvoker> callInvoker,
+                 std::shared_ptr<jsi::Value> callbackValue,
+                 uint64_t rs_uniffiHandle, RustBuffer rs_players,
+                 void *rs_uniffiOutReturn, RustCallStatus *uniffi_call_status) {
+
+  // Convert the arguments from Rust, into jsi::Values.
+  // We'll use the Bridging class to do this…
+  auto js_uniffiHandle =
+      uniffi_jsi::Bridging<uint64_t>::toJs(rt, callInvoker, rs_uniffiHandle);
+  auto js_players =
+      uniffi::dcl_core::Bridging<RustBuffer>::toJs(rt, callInvoker, rs_players);
+
+  // Now we are ready to call the callback.
+  // We are already on the JS thread, because this `body` function was
+  // invoked from the CallInvoker.
+  try {
+    // Getting the callback function
+    auto cb = callbackValue->asObject(rt).asFunction(rt);
+    auto uniffiResult = cb.call(rt, js_uniffiHandle, js_players);
+
+    // Now copy the result back from JS into the RustCallStatus object.
+    uniffi::dcl_core::Bridging<RustCallStatus>::copyFromJs(
+        rt, callInvoker, uniffiResult, uniffi_call_status);
+
+    if (uniffi_call_status->code != UNIFFI_CALL_STATUS_OK) {
+      // The JS callback finished abnormally, so we cannot retrieve the return
+      // value.
+      return;
+    }
+
+  } catch (const jsi::JSError &error) {
+    std::cout
+        << "Error in callback UniffiCallbackInterfaceAppListenerMethod12: "
+        << error.what() << std::endl;
+    throw error;
+  }
+}
+
+static void callback(uint64_t rs_uniffiHandle, RustBuffer rs_players,
+                     void *rs_uniffiOutReturn,
+                     RustCallStatus *uniffi_call_status) {
+  // If the runtime has shutdown, then there is no point in trying to
+  // call into Javascript. BUT how do we tell if the runtime has shutdown?
+  //
+  // Answer: the module destructor calls into callback `cleanup` method,
+  // which nulls out the rsLamda.
+  //
+  // If rsLamda is null, then there is no runtime to call into.
+  if (rsLambda == nullptr) {
+    // This only occurs when destructors are calling into Rust free/drop,
+    // which causes the JS callback to be dropped.
+    return;
+  }
+
+  // The runtime, the actual callback jsi::funtion, and the callInvoker
+  // are all in the lambda.
+  rsLambda(rs_uniffiHandle, rs_players, rs_uniffiOutReturn, uniffi_call_status);
+}
+
+[[maybe_unused]] static UniffiCallbackInterfaceAppListenerMethod12
+makeCallbackFunction( // uniffi::dcl_core::cb::callbackinterfaceapplistenermethod12::vtablecallbackinterfaceapplistener
+    jsi::Runtime &rt,
+    std::shared_ptr<uniffi_runtime::UniffiCallInvoker> callInvoker,
+    const jsi::Value &value) {
+  if (rsLambda != nullptr) {
+    // `makeCallbackFunction` is called in two circumstances:
+    //
+    // 1. at startup, when initializing callback interface vtables.
+    // 2. when polling futures. This happens at least once per future that is
+    //    exposed to Javascript. We know that this is always the same function,
+    //    `uniffiFutureContinuationCallback` in `async-rust-calls.ts`.
+    //
+    // We can therefore return the callback function without making anything
+    // new if we've been initialized already.
+    return callback;
+  }
+  auto callbackFunction = value.asObject(rt).asFunction(rt);
+  auto callbackValue = std::make_shared<jsi::Value>(rt, callbackFunction);
+  rsLambda = [&rt, callInvoker, callbackValue](
+                 uint64_t rs_uniffiHandle, RustBuffer rs_players,
+                 void *rs_uniffiOutReturn, RustCallStatus *uniffi_call_status) {
+    // We immediately make a lambda which will do the work of transforming the
+    // arguments into JSI values and calling the callback.
+    uniffi_runtime::UniffiCallFunc jsLambda =
+        [callInvoker, callbackValue, rs_uniffiHandle, rs_players,
+         rs_uniffiOutReturn, uniffi_call_status](jsi::Runtime &rt) mutable {
+          body(rt, callInvoker, callbackValue, rs_uniffiHandle, rs_players,
+               rs_uniffiOutReturn, uniffi_call_status);
+        };
+    // We'll then call that lambda from the callInvoker which will
+    // look after calling it on the correct thread.
+    callInvoker->invokeBlocking(rt, jsLambda);
+  };
+  return callback;
+}
+
+// This method is called from the destructor of NativeDclCore, which only
+// happens when the jsi::Runtime is being destroyed.
+static void cleanup() {
+  // The lambda holds a reference to the the Runtime, so when this is nulled
+  // out, then the pointer will no longer be left dangling.
+  rsLambda = nullptr;
+}
+} // namespace
+  // uniffi::dcl_core::cb::callbackinterfaceapplistenermethod12::vtablecallbackinterfaceapplistener
+  // Implementation of CallbackInterfaceAppListenerMethod13 for vtable field
+  // scene_request in VTableCallbackInterfaceAppListener
+
+// Callback function:
+// uniffi::dcl_core::cb::callbackinterfaceapplistenermethod13::vtablecallbackinterfaceapplistener::UniffiCallbackInterfaceAppListenerMethod13
+//
+// We have the following constraints:
+// - we need to pass a function pointer to Rust.
+// - we need a jsi::Runtime and jsi::Function to call into JS.
+// - function pointers can't store state, so we can't use a lamda.
+//
+// For this, we store a lambda as a global, as `rsLambda`. The `callback`
+// function calls the lambda, which itself calls the `body` which then calls
+// into JS.
+//
+// We then give the `callback` function pointer to Rust which will call the
+// lambda sometime in the future.
+namespace uniffi::dcl_core::cb::callbackinterfaceapplistenermethod13::
     vtablecallbackinterfaceapplistener {
 using namespace facebook;
 
@@ -3847,7 +3999,7 @@ static void body(jsi::Runtime &rt,
 
   } catch (const jsi::JSError &error) {
     std::cout
-        << "Error in callback UniffiCallbackInterfaceAppListenerMethod12: "
+        << "Error in callback UniffiCallbackInterfaceAppListenerMethod13: "
         << error.what() << std::endl;
     throw error;
   }
@@ -3875,8 +4027,8 @@ static void callback(uint64_t rs_uniffiHandle, uint32_t rs_id,
            uniffi_call_status);
 }
 
-[[maybe_unused]] static UniffiCallbackInterfaceAppListenerMethod12
-makeCallbackFunction( // uniffi::dcl_core::cb::callbackinterfaceapplistenermethod12::vtablecallbackinterfaceapplistener
+[[maybe_unused]] static UniffiCallbackInterfaceAppListenerMethod13
+makeCallbackFunction( // uniffi::dcl_core::cb::callbackinterfaceapplistenermethod13::vtablecallbackinterfaceapplistener
     jsi::Runtime &rt,
     std::shared_ptr<uniffi_runtime::UniffiCallInvoker> callInvoker,
     const jsi::Value &value) {
@@ -3921,12 +4073,12 @@ static void cleanup() {
   rsLambda = nullptr;
 }
 } // namespace
-  // uniffi::dcl_core::cb::callbackinterfaceapplistenermethod12::vtablecallbackinterfaceapplistener
-  // Implementation of CallbackInterfaceAppListenerMethod13 for vtable field
+  // uniffi::dcl_core::cb::callbackinterfaceapplistenermethod13::vtablecallbackinterfaceapplistener
+  // Implementation of CallbackInterfaceAppListenerMethod14 for vtable field
   // engine_notice in VTableCallbackInterfaceAppListener
 
 // Callback function:
-// uniffi::dcl_core::cb::callbackinterfaceapplistenermethod13::vtablecallbackinterfaceapplistener::UniffiCallbackInterfaceAppListenerMethod13
+// uniffi::dcl_core::cb::callbackinterfaceapplistenermethod14::vtablecallbackinterfaceapplistener::UniffiCallbackInterfaceAppListenerMethod14
 //
 // We have the following constraints:
 // - we need to pass a function pointer to Rust.
@@ -3939,7 +4091,7 @@ static void cleanup() {
 //
 // We then give the `callback` function pointer to Rust which will call the
 // lambda sometime in the future.
-namespace uniffi::dcl_core::cb::callbackinterfaceapplistenermethod13::
+namespace uniffi::dcl_core::cb::callbackinterfaceapplistenermethod14::
     vtablecallbackinterfaceapplistener {
 using namespace facebook;
 
@@ -3983,7 +4135,7 @@ static void body(jsi::Runtime &rt,
 
   } catch (const jsi::JSError &error) {
     std::cout
-        << "Error in callback UniffiCallbackInterfaceAppListenerMethod13: "
+        << "Error in callback UniffiCallbackInterfaceAppListenerMethod14: "
         << error.what() << std::endl;
     throw error;
   }
@@ -4010,8 +4162,8 @@ static void callback(uint64_t rs_uniffiHandle, RustBuffer rs_notice,
   rsLambda(rs_uniffiHandle, rs_notice, rs_uniffiOutReturn, uniffi_call_status);
 }
 
-[[maybe_unused]] static UniffiCallbackInterfaceAppListenerMethod13
-makeCallbackFunction( // uniffi::dcl_core::cb::callbackinterfaceapplistenermethod13::vtablecallbackinterfaceapplistener
+[[maybe_unused]] static UniffiCallbackInterfaceAppListenerMethod14
+makeCallbackFunction( // uniffi::dcl_core::cb::callbackinterfaceapplistenermethod14::vtablecallbackinterfaceapplistener
     jsi::Runtime &rt,
     std::shared_ptr<uniffi_runtime::UniffiCallInvoker> callInvoker,
     const jsi::Value &value) {
@@ -4055,12 +4207,12 @@ static void cleanup() {
   rsLambda = nullptr;
 }
 } // namespace
-  // uniffi::dcl_core::cb::callbackinterfaceapplistenermethod13::vtablecallbackinterfaceapplistener
-  // Implementation of CallbackInterfaceAppListenerMethod14 for vtable field
+  // uniffi::dcl_core::cb::callbackinterfaceapplistenermethod14::vtablecallbackinterfaceapplistener
+  // Implementation of CallbackInterfaceAppListenerMethod15 for vtable field
   // report in VTableCallbackInterfaceAppListener
 
 // Callback function:
-// uniffi::dcl_core::cb::callbackinterfaceapplistenermethod14::vtablecallbackinterfaceapplistener::UniffiCallbackInterfaceAppListenerMethod14
+// uniffi::dcl_core::cb::callbackinterfaceapplistenermethod15::vtablecallbackinterfaceapplistener::UniffiCallbackInterfaceAppListenerMethod15
 //
 // We have the following constraints:
 // - we need to pass a function pointer to Rust.
@@ -4073,7 +4225,7 @@ static void cleanup() {
 //
 // We then give the `callback` function pointer to Rust which will call the
 // lambda sometime in the future.
-namespace uniffi::dcl_core::cb::callbackinterfaceapplistenermethod14::
+namespace uniffi::dcl_core::cb::callbackinterfaceapplistenermethod15::
     vtablecallbackinterfaceapplistener {
 using namespace facebook;
 
@@ -4117,7 +4269,7 @@ static void body(jsi::Runtime &rt,
 
   } catch (const jsi::JSError &error) {
     std::cout
-        << "Error in callback UniffiCallbackInterfaceAppListenerMethod14: "
+        << "Error in callback UniffiCallbackInterfaceAppListenerMethod15: "
         << error.what() << std::endl;
     throw error;
   }
@@ -4144,8 +4296,8 @@ static void callback(uint64_t rs_uniffiHandle, RustBuffer rs_payload,
   rsLambda(rs_uniffiHandle, rs_payload, rs_uniffiOutReturn, uniffi_call_status);
 }
 
-[[maybe_unused]] static UniffiCallbackInterfaceAppListenerMethod14
-makeCallbackFunction( // uniffi::dcl_core::cb::callbackinterfaceapplistenermethod14::vtablecallbackinterfaceapplistener
+[[maybe_unused]] static UniffiCallbackInterfaceAppListenerMethod15
+makeCallbackFunction( // uniffi::dcl_core::cb::callbackinterfaceapplistenermethod15::vtablecallbackinterfaceapplistener
     jsi::Runtime &rt,
     std::shared_ptr<uniffi_runtime::UniffiCallInvoker> callInvoker,
     const jsi::Value &value) {
@@ -4189,12 +4341,12 @@ static void cleanup() {
   rsLambda = nullptr;
 }
 } // namespace
-  // uniffi::dcl_core::cb::callbackinterfaceapplistenermethod14::vtablecallbackinterfaceapplistener
-  // Implementation of CallbackInterfaceAppListenerMethod15 for vtable field
+  // uniffi::dcl_core::cb::callbackinterfaceapplistenermethod15::vtablecallbackinterfaceapplistener
+  // Implementation of CallbackInterfaceAppListenerMethod16 for vtable field
   // report_tag in VTableCallbackInterfaceAppListener
 
 // Callback function:
-// uniffi::dcl_core::cb::callbackinterfaceapplistenermethod15::vtablecallbackinterfaceapplistener::UniffiCallbackInterfaceAppListenerMethod15
+// uniffi::dcl_core::cb::callbackinterfaceapplistenermethod16::vtablecallbackinterfaceapplistener::UniffiCallbackInterfaceAppListenerMethod16
 //
 // We have the following constraints:
 // - we need to pass a function pointer to Rust.
@@ -4207,7 +4359,7 @@ static void cleanup() {
 //
 // We then give the `callback` function pointer to Rust which will call the
 // lambda sometime in the future.
-namespace uniffi::dcl_core::cb::callbackinterfaceapplistenermethod15::
+namespace uniffi::dcl_core::cb::callbackinterfaceapplistenermethod16::
     vtablecallbackinterfaceapplistener {
 using namespace facebook;
 
@@ -4255,7 +4407,7 @@ static void body(jsi::Runtime &rt,
 
   } catch (const jsi::JSError &error) {
     std::cout
-        << "Error in callback UniffiCallbackInterfaceAppListenerMethod15: "
+        << "Error in callback UniffiCallbackInterfaceAppListenerMethod16: "
         << error.what() << std::endl;
     throw error;
   }
@@ -4283,8 +4435,8 @@ static void callback(uint64_t rs_uniffiHandle, RustBuffer rs_key,
            uniffi_call_status);
 }
 
-[[maybe_unused]] static UniffiCallbackInterfaceAppListenerMethod15
-makeCallbackFunction( // uniffi::dcl_core::cb::callbackinterfaceapplistenermethod15::vtablecallbackinterfaceapplistener
+[[maybe_unused]] static UniffiCallbackInterfaceAppListenerMethod16
+makeCallbackFunction( // uniffi::dcl_core::cb::callbackinterfaceapplistenermethod16::vtablecallbackinterfaceapplistener
     jsi::Runtime &rt,
     std::shared_ptr<uniffi_runtime::UniffiCallInvoker> callInvoker,
     const jsi::Value &value) {
@@ -4329,12 +4481,12 @@ static void cleanup() {
   rsLambda = nullptr;
 }
 } // namespace
-  // uniffi::dcl_core::cb::callbackinterfaceapplistenermethod15::vtablecallbackinterfaceapplistener
-  // Implementation of CallbackInterfaceAppListenerMethod16 for vtable field
+  // uniffi::dcl_core::cb::callbackinterfaceapplistenermethod16::vtablecallbackinterfaceapplistener
+  // Implementation of CallbackInterfaceAppListenerMethod17 for vtable field
   // flags_loaded in VTableCallbackInterfaceAppListener
 
 // Callback function:
-// uniffi::dcl_core::cb::callbackinterfaceapplistenermethod16::vtablecallbackinterfaceapplistener::UniffiCallbackInterfaceAppListenerMethod16
+// uniffi::dcl_core::cb::callbackinterfaceapplistenermethod17::vtablecallbackinterfaceapplistener::UniffiCallbackInterfaceAppListenerMethod17
 //
 // We have the following constraints:
 // - we need to pass a function pointer to Rust.
@@ -4347,7 +4499,7 @@ static void cleanup() {
 //
 // We then give the `callback` function pointer to Rust which will call the
 // lambda sometime in the future.
-namespace uniffi::dcl_core::cb::callbackinterfaceapplistenermethod16::
+namespace uniffi::dcl_core::cb::callbackinterfaceapplistenermethod17::
     vtablecallbackinterfaceapplistener {
 using namespace facebook;
 
@@ -4389,7 +4541,7 @@ static void body(jsi::Runtime &rt,
 
   } catch (const jsi::JSError &error) {
     std::cout
-        << "Error in callback UniffiCallbackInterfaceAppListenerMethod16: "
+        << "Error in callback UniffiCallbackInterfaceAppListenerMethod17: "
         << error.what() << std::endl;
     throw error;
   }
@@ -4415,8 +4567,8 @@ static void callback(uint64_t rs_uniffiHandle, void *rs_uniffiOutReturn,
   rsLambda(rs_uniffiHandle, rs_uniffiOutReturn, uniffi_call_status);
 }
 
-[[maybe_unused]] static UniffiCallbackInterfaceAppListenerMethod16
-makeCallbackFunction( // uniffi::dcl_core::cb::callbackinterfaceapplistenermethod16::vtablecallbackinterfaceapplistener
+[[maybe_unused]] static UniffiCallbackInterfaceAppListenerMethod17
+makeCallbackFunction( // uniffi::dcl_core::cb::callbackinterfaceapplistenermethod17::vtablecallbackinterfaceapplistener
     jsi::Runtime &rt,
     std::shared_ptr<uniffi_runtime::UniffiCallInvoker> callInvoker,
     const jsi::Value &value) {
@@ -4460,7 +4612,7 @@ static void cleanup() {
   rsLambda = nullptr;
 }
 } // namespace
-  // uniffi::dcl_core::cb::callbackinterfaceapplistenermethod16::vtablecallbackinterfaceapplistener
+  // uniffi::dcl_core::cb::callbackinterfaceapplistenermethod17::vtablecallbackinterfaceapplistener
 namespace uniffi::dcl_core {
 using namespace facebook;
 using CallInvoker = uniffi_runtime::UniffiCallInvoker;
@@ -4536,24 +4688,28 @@ template <> struct Bridging<UniffiVTableCallbackInterfaceAppListener> {
         uniffi::dcl_core::cb::callbackinterfaceapplistenermethod11::
             vtablecallbackinterfaceapplistener::makeCallbackFunction(
                 rt, callInvoker, jsObject.getProperty(rt, "avatar_changed"));
-    rsObject.scene_request =
+    rsObject.nearby =
         uniffi::dcl_core::cb::callbackinterfaceapplistenermethod12::
+            vtablecallbackinterfaceapplistener::makeCallbackFunction(
+                rt, callInvoker, jsObject.getProperty(rt, "nearby"));
+    rsObject.scene_request =
+        uniffi::dcl_core::cb::callbackinterfaceapplistenermethod13::
             vtablecallbackinterfaceapplistener::makeCallbackFunction(
                 rt, callInvoker, jsObject.getProperty(rt, "scene_request"));
     rsObject.engine_notice =
-        uniffi::dcl_core::cb::callbackinterfaceapplistenermethod13::
+        uniffi::dcl_core::cb::callbackinterfaceapplistenermethod14::
             vtablecallbackinterfaceapplistener::makeCallbackFunction(
                 rt, callInvoker, jsObject.getProperty(rt, "engine_notice"));
     rsObject.report =
-        uniffi::dcl_core::cb::callbackinterfaceapplistenermethod14::
+        uniffi::dcl_core::cb::callbackinterfaceapplistenermethod15::
             vtablecallbackinterfaceapplistener::makeCallbackFunction(
                 rt, callInvoker, jsObject.getProperty(rt, "report"));
     rsObject.report_tag =
-        uniffi::dcl_core::cb::callbackinterfaceapplistenermethod15::
+        uniffi::dcl_core::cb::callbackinterfaceapplistenermethod16::
             vtablecallbackinterfaceapplistener::makeCallbackFunction(
                 rt, callInvoker, jsObject.getProperty(rt, "report_tag"));
     rsObject.flags_loaded =
-        uniffi::dcl_core::cb::callbackinterfaceapplistenermethod16::
+        uniffi::dcl_core::cb::callbackinterfaceapplistenermethod17::
             vtablecallbackinterfaceapplistener::makeCallbackFunction(
                 rt, callInvoker, jsObject.getProperty(rt, "flags_loaded"));
 
@@ -4804,6 +4960,17 @@ NativeDclCore::NativeDclCore(
             return this
                 ->cpp_uniffi_dcl_core_fn_method_applistener_avatar_changed(
                     rt, thisVal, args, count);
+          });
+  props["ubrn_uniffi_dcl_core_fn_method_applistener_nearby"] =
+      jsi::Function::createFromHostFunction(
+          rt,
+          jsi::PropNameID::forAscii(
+              rt, "ubrn_uniffi_dcl_core_fn_method_applistener_nearby"),
+          2,
+          [this](jsi::Runtime &rt, const jsi::Value &thisVal,
+                 const jsi::Value *args, size_t count) -> jsi::Value {
+            return this->cpp_uniffi_dcl_core_fn_method_applistener_nearby(
+                rt, thisVal, args, count);
           });
   props["ubrn_uniffi_dcl_core_fn_method_applistener_scene_request"] =
       jsi::Function::createFromHostFunction(
@@ -5989,6 +6156,39 @@ NativeDclCore::NativeDclCore(
                  const jsi::Value *args, size_t count) -> jsi::Value {
             return this->cpp_uniffi_dcl_core_fn_func_version(rt, thisVal, args,
                                                              count);
+          });
+  props["ubrn_uniffi_dcl_core_fn_func_nearby_players"] =
+      jsi::Function::createFromHostFunction(
+          rt,
+          jsi::PropNameID::forAscii(
+              rt, "ubrn_uniffi_dcl_core_fn_func_nearby_players"),
+          0,
+          [this](jsi::Runtime &rt, const jsi::Value &thisVal,
+                 const jsi::Value *args, size_t count) -> jsi::Value {
+            return this->cpp_uniffi_dcl_core_fn_func_nearby_players(
+                rt, thisVal, args, count);
+          });
+  props["ubrn_uniffi_dcl_core_fn_func_set_blocked_users"] =
+      jsi::Function::createFromHostFunction(
+          rt,
+          jsi::PropNameID::forAscii(
+              rt, "ubrn_uniffi_dcl_core_fn_func_set_blocked_users"),
+          1,
+          [this](jsi::Runtime &rt, const jsi::Value &thisVal,
+                 const jsi::Value *args, size_t count) -> jsi::Value {
+            return this->cpp_uniffi_dcl_core_fn_func_set_blocked_users(
+                rt, thisVal, args, count);
+          });
+  props["ubrn_uniffi_dcl_core_fn_func_social_signed_headers"] =
+      jsi::Function::createFromHostFunction(
+          rt,
+          jsi::PropNameID::forAscii(
+              rt, "ubrn_uniffi_dcl_core_fn_func_social_signed_headers"),
+          2,
+          [this](jsi::Runtime &rt, const jsi::Value &thisVal,
+                 const jsi::Value *args, size_t count) -> jsi::Value {
+            return this->cpp_uniffi_dcl_core_fn_func_social_signed_headers(
+                rt, thisVal, args, count);
           });
   props["ubrn_ffi_dcl_core_rust_future_poll_u8"] =
       jsi::Function::createFromHostFunction(
@@ -7672,6 +7872,40 @@ NativeDclCore::NativeDclCore(
             return this->cpp_uniffi_dcl_core_checksum_func_version(rt, thisVal,
                                                                    args, count);
           });
+  props["ubrn_uniffi_dcl_core_checksum_func_nearby_players"] =
+      jsi::Function::createFromHostFunction(
+          rt,
+          jsi::PropNameID::forAscii(
+              rt, "ubrn_uniffi_dcl_core_checksum_func_nearby_players"),
+          0,
+          [this](jsi::Runtime &rt, const jsi::Value &thisVal,
+                 const jsi::Value *args, size_t count) -> jsi::Value {
+            return this->cpp_uniffi_dcl_core_checksum_func_nearby_players(
+                rt, thisVal, args, count);
+          });
+  props["ubrn_uniffi_dcl_core_checksum_func_set_blocked_users"] =
+      jsi::Function::createFromHostFunction(
+          rt,
+          jsi::PropNameID::forAscii(
+              rt, "ubrn_uniffi_dcl_core_checksum_func_set_blocked_users"),
+          0,
+          [this](jsi::Runtime &rt, const jsi::Value &thisVal,
+                 const jsi::Value *args, size_t count) -> jsi::Value {
+            return this->cpp_uniffi_dcl_core_checksum_func_set_blocked_users(
+                rt, thisVal, args, count);
+          });
+  props["ubrn_uniffi_dcl_core_checksum_func_social_signed_headers"] =
+      jsi::Function::createFromHostFunction(
+          rt,
+          jsi::PropNameID::forAscii(
+              rt, "ubrn_uniffi_dcl_core_checksum_func_social_signed_headers"),
+          0,
+          [this](jsi::Runtime &rt, const jsi::Value &thisVal,
+                 const jsi::Value *args, size_t count) -> jsi::Value {
+            return this
+                ->cpp_uniffi_dcl_core_checksum_func_social_signed_headers(
+                    rt, thisVal, args, count);
+          });
   props["ubrn_uniffi_dcl_core_checksum_method_applistener_state_changed"] =
       jsi::Function::createFromHostFunction(
           rt,
@@ -7818,6 +8052,17 @@ NativeDclCore::NativeDclCore(
             return this
                 ->cpp_uniffi_dcl_core_checksum_method_applistener_avatar_changed(
                     rt, thisVal, args, count);
+          });
+  props["ubrn_uniffi_dcl_core_checksum_method_applistener_nearby"] =
+      jsi::Function::createFromHostFunction(
+          rt,
+          jsi::PropNameID::forAscii(
+              rt, "ubrn_uniffi_dcl_core_checksum_method_applistener_nearby"),
+          0,
+          [this](jsi::Runtime &rt, const jsi::Value &thisVal,
+                 const jsi::Value *args, size_t count) -> jsi::Value {
+            return this->cpp_uniffi_dcl_core_checksum_method_applistener_nearby(
+                rt, thisVal, args, count);
           });
   props["ubrn_uniffi_dcl_core_checksum_method_applistener_scene_request"] =
       jsi::Function::createFromHostFunction(
@@ -8081,6 +8326,8 @@ NativeDclCore::~NativeDclCore() {
   uniffi::dcl_core::cb::callbackinterfaceapplistenermethod15::
       vtablecallbackinterfaceapplistener::cleanup();
   uniffi::dcl_core::cb::callbackinterfaceapplistenermethod16::
+      vtablecallbackinterfaceapplistener::cleanup();
+  uniffi::dcl_core::cb::callbackinterfaceapplistenermethod17::
       vtablecallbackinterfaceapplistener::cleanup();
 }
 
@@ -8346,6 +8593,21 @@ NativeDclCore::cpp_uniffi_dcl_core_fn_method_applistener_avatar_changed(
   RustCallStatus status =
       uniffi::dcl_core::Bridging<RustCallStatus>::rustSuccess(rt);
   uniffi_dcl_core_fn_method_applistener_avatar_changed(
+      uniffi_jsi::Bridging</*handle*/ uint64_t>::fromJs(rt, callInvoker,
+                                                        args[0]),
+      uniffi::dcl_core::Bridging<RustBuffer>::fromJs(rt, callInvoker, args[1]),
+      &status);
+  uniffi::dcl_core::Bridging<RustCallStatus>::copyIntoJs(
+      rt, callInvoker, status, args[count - 1]);
+
+  return jsi::Value::undefined();
+}
+jsi::Value NativeDclCore::cpp_uniffi_dcl_core_fn_method_applistener_nearby(
+    jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
+    size_t count) {
+  RustCallStatus status =
+      uniffi::dcl_core::Bridging<RustCallStatus>::rustSuccess(rt);
+  uniffi_dcl_core_fn_method_applistener_nearby(
       uniffi_jsi::Bridging</*handle*/ uint64_t>::fromJs(rt, callInvoker,
                                                         args[0]),
       uniffi::dcl_core::Bridging<RustBuffer>::fromJs(rt, callInvoker, args[1]),
@@ -9579,6 +9841,40 @@ jsi::Value NativeDclCore::cpp_uniffi_dcl_core_fn_func_version(
       rt, callInvoker, status, args[count - 1]);
 
   return uniffi::dcl_core::Bridging<RustBuffer>::toJs(rt, callInvoker, value);
+}
+jsi::Value NativeDclCore::cpp_uniffi_dcl_core_fn_func_nearby_players(
+    jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
+    size_t count) {
+  RustCallStatus status =
+      uniffi::dcl_core::Bridging<RustCallStatus>::rustSuccess(rt);
+  auto value = uniffi_dcl_core_fn_func_nearby_players(&status);
+  uniffi::dcl_core::Bridging<RustCallStatus>::copyIntoJs(
+      rt, callInvoker, status, args[count - 1]);
+
+  return uniffi::dcl_core::Bridging<RustBuffer>::toJs(rt, callInvoker, value);
+}
+jsi::Value NativeDclCore::cpp_uniffi_dcl_core_fn_func_set_blocked_users(
+    jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
+    size_t count) {
+  RustCallStatus status =
+      uniffi::dcl_core::Bridging<RustCallStatus>::rustSuccess(rt);
+  uniffi_dcl_core_fn_func_set_blocked_users(
+      uniffi::dcl_core::Bridging<RustBuffer>::fromJs(rt, callInvoker, args[0]),
+      &status);
+  uniffi::dcl_core::Bridging<RustCallStatus>::copyIntoJs(
+      rt, callInvoker, status, args[count - 1]);
+
+  return jsi::Value::undefined();
+}
+jsi::Value NativeDclCore::cpp_uniffi_dcl_core_fn_func_social_signed_headers(
+    jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
+    size_t count) {
+  auto value = uniffi_dcl_core_fn_func_social_signed_headers(
+      uniffi::dcl_core::Bridging<RustBuffer>::fromJs(rt, callInvoker, args[0]),
+      uniffi::dcl_core::Bridging<RustBuffer>::fromJs(rt, callInvoker, args[1]));
+
+  return uniffi_jsi::Bridging</*handle*/ uint64_t>::toJs(rt, callInvoker,
+                                                         value);
 }
 jsi::Value NativeDclCore::cpp_ffi_dcl_core_rust_future_poll_u8(
     jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
@@ -10865,6 +11161,28 @@ jsi::Value NativeDclCore::cpp_uniffi_dcl_core_checksum_func_version(
 
   return uniffi_jsi::Bridging<uint16_t>::toJs(rt, callInvoker, value);
 }
+jsi::Value NativeDclCore::cpp_uniffi_dcl_core_checksum_func_nearby_players(
+    jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
+    size_t count) {
+  auto value = uniffi_dcl_core_checksum_func_nearby_players();
+
+  return uniffi_jsi::Bridging<uint16_t>::toJs(rt, callInvoker, value);
+}
+jsi::Value NativeDclCore::cpp_uniffi_dcl_core_checksum_func_set_blocked_users(
+    jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
+    size_t count) {
+  auto value = uniffi_dcl_core_checksum_func_set_blocked_users();
+
+  return uniffi_jsi::Bridging<uint16_t>::toJs(rt, callInvoker, value);
+}
+jsi::Value
+NativeDclCore::cpp_uniffi_dcl_core_checksum_func_social_signed_headers(
+    jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
+    size_t count) {
+  auto value = uniffi_dcl_core_checksum_func_social_signed_headers();
+
+  return uniffi_jsi::Bridging<uint16_t>::toJs(rt, callInvoker, value);
+}
 jsi::Value
 NativeDclCore::cpp_uniffi_dcl_core_checksum_method_applistener_state_changed(
     jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
@@ -10956,6 +11274,14 @@ NativeDclCore::cpp_uniffi_dcl_core_checksum_method_applistener_avatar_changed(
     jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
     size_t count) {
   auto value = uniffi_dcl_core_checksum_method_applistener_avatar_changed();
+
+  return uniffi_jsi::Bridging<uint16_t>::toJs(rt, callInvoker, value);
+}
+jsi::Value
+NativeDclCore::cpp_uniffi_dcl_core_checksum_method_applistener_nearby(
+    jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
+    size_t count) {
+  auto value = uniffi_dcl_core_checksum_method_applistener_nearby();
 
   return uniffi_jsi::Bridging<uint16_t>::toJs(rt, callInvoker, value);
 }

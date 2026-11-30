@@ -179,6 +179,18 @@ pub struct ChatLine {
     pub profile: Option<ChatProfile>,
 }
 
+/// A remote player in the same world, as the engine knows them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ffi", derive(uniffi::Record))]
+pub struct NearbyPlayer {
+    /// Lowercase hex with `0x`.
+    pub address: String,
+    pub name: String,
+    pub has_claimed_name: bool,
+    /// Empty when the profile carried no face snapshot.
+    pub profile_picture_url: String,
+}
+
 /// Visibility of the engine's own UI, which the shell mirrors.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "ffi", derive(uniffi::Record))]

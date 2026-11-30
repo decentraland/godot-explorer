@@ -926,6 +926,14 @@ impl AvatarScene {
         Array::from_iter(self.avatar_godot_scene.values().cloned())
     }
 
+    /// Each remote player whose profile has arrived, with that profile.
+    pub(crate) fn remote_profiles(&self) -> impl Iterator<Item = (&H160, &UserProfile)> {
+        self.avatar_address.iter().filter_map(|(address, alias)| {
+            let entity_id = self.avatar_entity.get(alias)?;
+            Some((address, self.last_updated_profile.get(entity_id)?))
+        })
+    }
+
     /// Debug: list every avatar currently tracked by `AvatarScene`, plus the
     /// local player avatar (if present). Each entry is a Dictionary with
     /// `entity_id`, `alias`, `address`, `name`, `position` (Vector3),

@@ -66,10 +66,6 @@ impl DclUrls {
         urls::comms_gatekeeper_local().to_godot()
     }
     #[func]
-    pub fn social_service() -> GString {
-        urls::social_service().to_godot()
-    }
-    #[func]
     pub fn archipelago_stats() -> GString {
         urls::archipelago_stats().to_godot()
     }

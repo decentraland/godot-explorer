@@ -58,13 +58,13 @@ engine-facing fix.
 - [ ] **6.8 Real sign-in on devices**. Complete a real email OTP, Google, Apple and wallet login on
   both platforms (none was completed in phase 3, only the screens and the hand-off), with the
   keyboard, cancel, close-the-browser and deep-link-return paths, and the sign-in resume cap.
-- [ ] **6.9 Friends in RN/TypeScript**. The core's friends API and the Rust RPC client are gone since
-  phase 3 (D-43). Reimplement friends, requests, blocked users, nearby, mutual friends and online status
-  in RN with TypeScript (a social service client in `rn/`), behind the existing `menu/` and `discover/`
-  screens, which run on mock data until then. The service contract to write it against is 1.x's
-  client (#3131, `lib/src/social/` on the `1.x` branch): signed HTTP (`/v2` address-only reads,
-  `/v1` writes), a `/v1/stream` WebSocket for requests, online status and blocks, and profiles
-  resolved by the client through the asset-bundle-registry.
+- [x] **6.9 Friends in RN/TypeScript**. `rn/src/social` ports 1.x's client (#3131): signed HTTP
+  (`/v2` reads, `/v1` writes), the `/v1/stream` WebSocket, profiles from the asset-bundle-registry,
+  locations from archipelago peers and connected worlds. It drives the Social panel (friends, online,
+  requests, blocked, nearby), the Discover friends rail and the chat mention list. The core signs only
+  social-service requests (`social_signed_headers`), keeps the blocked list (blocked and blocked-by)
+  for the engine, and relays the engine's nearby players. Left out: block, unfriend and mutual friends
+  have no RN screen yet; `first_social_action` on a friend request (main #3148).
 - [ ] **6.6 Localization pass**. es and pt_BR strings reviewed in place on every screen.
 ## Verification
 

@@ -49,7 +49,7 @@ fn signal_payload(command: &EngineCommand) -> Option<(&'static str, VarDictionar
             Some(("apply_avatar", args))
         }
         EngineCommand::Control(control) => control_payload(control),
-        EngineCommand::ApplyLink { .. } => None,
+        EngineCommand::ApplyLink { .. } | EngineCommand::SetBlocked(_) => None,
     }
 }
 
@@ -212,6 +212,12 @@ impl DclEngine {
                     // without this guard that bind panics and drops the rest of the batch.
                     let _reentrant = self.base_mut();
                     crate::app::global_runtime::apply_launch_link(url, *cold);
+                }
+                EngineCommand::SetBlocked(addresses) => {
+                    let blocked: VarArray = addresses.iter().map(|a| a.to_variant()).collect();
+                    crate::fetcher::globals::social_blacklist()
+                        .bind_mut()
+                        .init_from_blocking_status(blocked);
                 }
                 _ => {}
             }
