@@ -330,7 +330,7 @@ const styles = StyleSheet.create({
    * 24 px label 4 px under each, 40 px above the cards. */
   entrySlots: {
     paddingHorizontal: layout.gutter,
-    paddingTop: u(4),
+    paddingTop: space['2xs'],
     gap: u(16),
     paddingBottom: u(20),
   },
