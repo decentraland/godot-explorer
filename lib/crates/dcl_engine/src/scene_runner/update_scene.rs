@@ -329,6 +329,7 @@ pub fn _process_scene(
                             tick_number,
                             frame_number: frames_count as u32,
                             total_runtime: (Instant::now() - scene.start_time).as_secs_f32(),
+                            scene_hidden: false,
                         }),
                     );
 

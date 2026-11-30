@@ -875,7 +875,10 @@ impl Player {
         if version != self.current_profile_version {
             self.current_profile_version = version;
             if let Some(avatar) = &self.avatar {
-                spawn_local(update_from_profile(avatar.clone(), profile));
+                let look = globals::avatars_scene()
+                    .bind()
+                    .get_player_scene_look(profile.clone());
+                spawn_local(update_from_profile(avatar.clone(), profile, look));
             }
         }
     }

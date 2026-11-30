@@ -11,7 +11,7 @@ use super::emote_load::{
 use crate::avatars::avatar_type::DclAvatarWireFormat;
 use crate::avatars::dcl_user_profile::DclUserProfile;
 use crate::avatars::eye_masks::base_eye_mask;
-use crate::avatars::mesh_assembler::apply_toon_material;
+use crate::avatars::mesh_assembler::{apply_toon_material, hide_skin_and_hair};
 use crate::avatars::wearables::{self, category, get_curated_wearable_list};
 use crate::engine::local_task::await_all;
 use crate::fetcher::globals;
@@ -46,7 +46,12 @@ fn alive(avatar: &Gd<DclAvatar>) -> bool {
 }
 
 /// Applies the profile and builds the avatar from it.
-pub async fn update_from_profile(avatar: Gd<DclAvatar>, profile: Gd<DclUserProfile>) {
+/// `scene_look`: a scene's `AvatarShape` applied over the profile; `None` renders the profile look.
+pub async fn update_from_profile(
+    avatar: Gd<DclAvatar>,
+    profile: Gd<DclUserProfile>,
+    scene_look: Option<Gd<DclAvatarWireFormat>>,
+) {
     let (wire, mut name, claimed, address, web3) = {
         let profile = profile.bind();
         (
@@ -81,7 +86,7 @@ pub async fn update_from_profile(avatar: Gd<DclAvatar>, profile: Gd<DclUserProfi
             this.try_show();
         }
     }
-    update_avatar(avatar, wire, name, None).await;
+    update_avatar(avatar, scene_look.unwrap_or(wire), name, None).await;
 }
 
 fn split_nickname(name: &str) -> (String, String) {
@@ -512,8 +517,9 @@ impl DclAvatar {
         }
         self.apply_color_and_facial();
 
-        // A wearable-only avatar is posed in T so the wearable does not animate.
         if show_only {
+            hide_skin_and_hair(self.mesh_children());
+            // A wearable-only avatar is posed in T so the wearable does not animate.
             if let Some(nodes) = self.nodes.as_mut() {
                 for bone in 0..nodes.skeleton.get_bone_count() {
                     nodes.skeleton.reset_bone_pose(bone);

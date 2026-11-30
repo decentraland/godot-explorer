@@ -38,15 +38,16 @@ fn create_directory_all(path: &Path) -> io::Result<()> {
 // (e.g. PBBillboard.target_entity landed mid-RC and broke the billboard itest).
 // Bump the pin deliberately and update any affected generated-struct usages.
 //
-// Pinned to the npm `next` release built from protocol `main` commit 0ff6038
-// (PR #449 merged) — ships the decentraland/pulse protos + options.proto
-// (quantization FieldOptions) for the Pulse transport, plus PR #426
-// TouchscreenInputControls/UiInputBinding that godot main's components need.
-// It does NOT carry the `experimental`-only rfc4 fields (PlayerEmote.is_stopping
-// & co., Chat.forwarded_from) — those are re-added by the build-time patch in
-// lib/build.rs (`patched_rfc4_comms_proto`).
+// Pinned to the npm `next` release built from protocol `main` commit 551f65b
+// (PR #506 merged: `AvatarShape` on player entities and
+// `AvatarEquippedData.wearables`). It also carries the decentraland/pulse
+// protos + options.proto (quantization FieldOptions), TouchscreenInputControls/
+// UiInputBinding, `PBSkybox`/`PBSun`/`PBEnvironmentFog`, the rfc4 `PlayerEmote`
+// extension fields with `Chat.forwarded_from`, `font_src` on the four text
+// components and `PBAvatarEmoteCommand.state`, so the build-time patches in
+// lib/crates/dcl_engine/build.rs no-op on it.
 const PROTOCOL_FIXED_VERSION_URL: Option<&str> = Some(
-    "https://registry.npmjs.org/@dcl/protocol/-/protocol-1.0.0-30827383791.commit-0ff6038.tgz",
+    "https://registry.npmjs.org/@dcl/protocol/-/protocol-1.0.0-43896819135.commit-551f65b.tgz",
 );
 const PROTOCOL_NPM_DIST_TAG: &str = "next";
 
