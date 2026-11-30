@@ -40,7 +40,7 @@ export function AvatarCustomize({
         api={api}
         initial={{ tab: initialTab }}
         tools={false}
-        // DISCARD must not publish the look: EntryFlow saves it once the account is named.
+        // DISCARD must not publish the look: EntryFlow saves the one that is kept, with the name.
         save={false}
         onBack={() => setPrompt('discard')}
         footer={

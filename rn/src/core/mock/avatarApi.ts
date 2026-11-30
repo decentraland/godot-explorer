@@ -113,6 +113,7 @@ export function createMockAvatarApi(avatar: MockAvatar): AvatarApi {
     },
     loadOwnedAvatarItems: async () => ({ wearables: [], emotes: [] }),
     saveAvatar: async () => false,
+    saveNewProfile: async () => {},
     avatarPalette: target => PALETTES[target],
     baseEmotes: () =>
       EMOTES.map(([id, name]) => ({

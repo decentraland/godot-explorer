@@ -256,6 +256,25 @@ impl ProfileService {
         self.commit(&current, next).await.map(Some)
     }
 
+    /// Publishes what a new account chose, its name and its look, in one deploy. Two would both
+    /// build on the same version, and one could undo the other.
+    pub async fn deploy_new(
+        &self,
+        name: &str,
+        avatar: &AvatarState,
+        tokens: &TokenUrns,
+    ) -> Result<ProfileDocument, ProfileError> {
+        let current = self.own_document().await?;
+        let named = current
+            .updated(&ProfileUpdate {
+                name: Some(name.into()),
+                ..Default::default()
+            })
+            .with_connected_web3(!self.identity.is_local_guest());
+        let next = named.with_look(avatar, tokens);
+        self.commit(&current, next).await
+    }
+
     async fn commit(
         &self,
         current: &ProfileDocument,

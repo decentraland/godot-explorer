@@ -599,3 +599,105 @@ async fn a_guest_avatar_is_saved_on_the_device_only() {
     assert!(saved.is_some());
     assert!(transport.sent().is_empty());
 }
+
+#[tokio::test]
+async fn deploy_new_publishes_the_name_and_the_look_in_one_deploy() {
+    let transport = FakeTransport::replying(vec![
+        ok(catalyst_profile(4)),
+        ok(json!({ "creationTimestamp": 1 })),
+    ]);
+    let service = service(&transport, identity(false));
+    let saved = service
+        .deploy_new("Nova", &worn(&["urn:w2"], &[]), &Default::default())
+        .await
+        .unwrap();
+    assert_eq!(saved.version(), 5);
+    assert_eq!(transport.sent().len(), 2, "one fetch, one deploy");
+
+    let body = String::from_utf8(transport.sent()[1].body.clone()).unwrap();
+    let entity_id = field(&body, "entityId");
+    let entity: Value = serde_json::from_str(field(&body, entity_id)).unwrap();
+    let profile = &entity["metadata"]["avatars"][0];
+    assert_eq!(profile["name"], "Nova");
+    assert_eq!(profile["hasConnectedWeb3"], json!(true));
+    assert_eq!(profile["avatar"]["wearables"], json!(["urn:w2"]));
+}
+
+#[tokio::test]
+async fn deploy_new_publishes_the_name_of_a_look_the_profile_already_wears() {
+    let transport = FakeTransport::replying(vec![
+        ok(catalyst_profile(4)),
+        ok(json!({ "creationTimestamp": 1 })),
+        ok(json!({ "creationTimestamp": 2 })),
+    ]);
+    let service = service(&transport, identity(false));
+    let look = worn(&["urn:w1"], &["urn:e0"]);
+    let tokens = Default::default();
+    service.deploy_avatar(&look, &tokens).await.unwrap();
+    let saved = service.deploy_new("Nova", &look, &tokens).await.unwrap();
+    assert_eq!(saved.content()["name"], "Nova");
+    assert_eq!(transport.sent().len(), 3);
+}
+
+#[tokio::test]
+async fn a_failed_deploy_new_can_be_tried_again() {
+    let transport = FakeTransport::replying(vec![
+        ok(catalyst_profile(4)),
+        Err("offline".into()),
+        ok(json!({ "creationTimestamp": 1 })),
+    ]);
+    let service = service(&transport, identity(false));
+    let look = worn(&["urn:w2"], &[]);
+    let tokens = Default::default();
+    assert!(service.deploy_new("Nova", &look, &tokens).await.is_err());
+    assert_eq!(service.profile(None).await.unwrap().name, "Ana");
+    let saved = service.deploy_new("Nova", &look, &tokens).await.unwrap();
+    assert_eq!(saved.version(), 5);
+    assert_eq!(saved.content()["name"], "Nova");
+}
+
+#[tokio::test]
+async fn deploy_new_of_a_disposable_wallet_stays_on_the_device() {
+    let transport = FakeTransport::replying(vec![]);
+    let service = service(&transport, identity(true));
+    let saved = service
+        .deploy_new("Nova", &worn(&["urn:w2"], &[]), &Default::default())
+        .await
+        .unwrap();
+    assert_eq!(saved.content()["name"], "Nova");
+    assert_eq!(saved.content()["hasConnectedWeb3"], json!(false));
+    assert!(transport.sent().is_empty());
+}
+
+#[tokio::test]
+async fn deploy_new_keeps_the_emotes_of_the_profile() {
+    // Seen on the emulator: the preset was put on the engine's random placeholder, whose
+    // collectible emotes went out with it, and the catalyst rejected the profile.
+    const EMOTE: &str =
+        "urn:decentraland:matic:collections-v2:0x1b559817181633db1246da7dc3722c31a034d5cc:0";
+    let tokens = [(EMOTE.to_lowercase(), format!("{EMOTE}:3"))]
+        .into_iter()
+        .collect();
+    let look = worn(&["urn:w2"], &[EMOTE, EMOTE, "wave"]);
+
+    let transport = FakeTransport::replying(vec![
+        ok(catalyst_profile(4)),
+        ok(json!({ "creationTimestamp": 1 })),
+    ]);
+    let known = catalyst_profile(4)["avatars"][0]["avatar"]["emotes"].clone();
+    let saved = service(&transport, identity(false))
+        .deploy_new("Nova", &look, &tokens)
+        .await
+        .unwrap();
+    assert_eq!(saved.content()["avatar"]["wearables"], json!(["urn:w2"]));
+    assert_eq!(saved.content()["avatar"]["emotes"], known);
+    let sent = String::from_utf8(transport.sent()[1].body.clone()).unwrap();
+    assert!(!sent.contains(EMOTE));
+
+    // No profile published yet.
+    let saved = service(&FakeTransport::replying(vec![]), identity(true))
+        .deploy_new("Nova", &look, &tokens)
+        .await
+        .unwrap();
+    assert_eq!(saved.content()["avatar"]["emotes"], json!([]));
+}

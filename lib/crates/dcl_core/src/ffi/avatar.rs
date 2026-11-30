@@ -99,6 +99,29 @@ pub async fn save_avatar() -> Result<bool, CoreError> {
     Ok(true)
 }
 
+/// Publishes a new account's name with the look it wears, and has the engine take both.
+#[uniffi::export]
+pub async fn save_new_profile(name: String) -> Result<(), CoreError> {
+    let core = core()?;
+    let (avatar, tokens) = core
+        .with_app(|app| Some((app.avatar()?.clone(), app.avatar_tokens())))
+        .ok_or_else(|| invalid("no avatar to save"))?;
+    let service = profile::global();
+    let document = core
+        .handle()
+        .spawn(async move { service.deploy_new(&name, &avatar, &tokens).await })
+        .await
+        .map_err(invalid)?
+        .map_err(|error| {
+            // The shell only says it was not saved.
+            tracing::warn!("new profile not saved: {error}");
+            invalid(error)
+        })?;
+    let content = serde_json::Value::Object(document.content().clone()).to_string();
+    core.with_app(|app| app.commit_avatar(content));
+    Ok(())
+}
+
 fn invalid(error: impl std::fmt::Display) -> CoreError {
     CoreError::InvalidCall {
         detail: error.to_string(),

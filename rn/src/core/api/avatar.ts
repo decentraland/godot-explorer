@@ -8,6 +8,7 @@ export type AvatarApi = Pick<
   | 'loadAvatarCatalog'
   | 'loadOwnedAvatarItems'
   | 'saveAvatar'
+  | 'saveNewProfile'
   | 'avatarPalette'
   | 'baseEmotes'
   | 'isRemovableCategory'

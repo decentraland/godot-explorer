@@ -347,6 +347,27 @@ impl ProfileDocument {
         changed.then_some(Self { content })
     }
 
+    /// A copy wearing `avatar` but with its own emotes. Onboarding picks none: the ones on `avatar`
+    /// can be left from the engine's random placeholder or from another account, and the catalyst
+    /// rejects the whole profile over an emote the account does not own.
+    pub fn with_look(&self, avatar: &AvatarState, tokens: &TokenUrns) -> Self {
+        let emotes = self.content.get("avatar").and_then(|a| a.get("emotes"));
+        let mut next = self
+            .with_avatar(avatar, tokens)
+            .unwrap_or_else(|| self.clone());
+        if let Some(Value::Object(look)) = next.content.get_mut("avatar") {
+            look.insert("emotes".into(), emotes.cloned().unwrap_or(json!([])));
+        }
+        next
+    }
+
+    /// False only for a disposable local wallet: a Play as Guest account has a real one.
+    pub fn with_connected_web3(&self, connected: bool) -> Self {
+        let mut content = self.content.clone();
+        content.insert("hasConnectedWeb3".into(), json!(connected));
+        Self { content }
+    }
+
     pub fn with_version(&self, version: u32) -> Self {
         let mut content = self.content.clone();
         content.insert("version".into(), json!(version));

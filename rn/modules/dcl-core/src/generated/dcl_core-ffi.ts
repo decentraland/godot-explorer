@@ -355,6 +355,7 @@ interface NativeModuleInterface {
     uniffi_out_err: UniffiRustCallStatus,
   ): Uint8Array;
   ubrn_uniffi_dcl_core_fn_func_save_avatar(): bigint;
+  ubrn_uniffi_dcl_core_fn_func_save_new_profile(name: Uint8Array): bigint;
   ubrn_uniffi_dcl_core_fn_func_scene_link_url(
     realm: Uint8Array,
     x: number,
@@ -649,6 +650,7 @@ interface NativeModuleInterface {
   ubrn_uniffi_dcl_core_checksum_func_review_check(): number;
   ubrn_uniffi_dcl_core_checksum_func_review_fire(): number;
   ubrn_uniffi_dcl_core_checksum_func_save_avatar(): number;
+  ubrn_uniffi_dcl_core_checksum_func_save_new_profile(): number;
   ubrn_uniffi_dcl_core_checksum_func_scene_link_url(): number;
   ubrn_uniffi_dcl_core_checksum_func_seasonal_skin(): number;
   ubrn_uniffi_dcl_core_checksum_func_seasonal_skin_take_fetch_attempt(): number;
