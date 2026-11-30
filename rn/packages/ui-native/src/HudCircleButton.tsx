@@ -4,7 +4,10 @@ import { Icon, IconName } from './Icon';
 import { alpha, color, colors } from './tokens';
 import { u } from './scale';
 
-/** Translucent round in-world HUD button (chat, emotes, menu). */
+/** Translucent round in-world HUD button (chat, emotes, menu). `badge={true}` is the red
+ * new-messages dot at the top right (Figma `Badge=true`); a number shows a count pill.
+ * Figma Button/HUD: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=1045-3217
+ */
 export function HudCircleButton({
   icon,
   label,
@@ -35,7 +38,7 @@ export function HudCircleButton({
     >
       <Icon name={icon} size={size * 0.5} color={color.icon.hud} />
       {badge !== undefined && badge !== false && (
-        <View style={styles.badge}>
+        <View style={typeof badge === 'number' ? styles.count : styles.dot}>
           <Badge count={typeof badge === 'number' ? badge : undefined} />
         </View>
       )}
@@ -53,5 +56,6 @@ const styles = StyleSheet.create({
   },
   active: { backgroundColor: colors.purple350 },
   pressed: { opacity: 0.8 },
-  badge: { position: 'absolute', top: -u(2), right: -u(2) },
+  count: { position: 'absolute', top: -u(2), right: -u(2) },
+  dot: { position: 'absolute', top: 0, right: u(0.5) },
 });
