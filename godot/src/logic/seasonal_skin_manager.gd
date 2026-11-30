@@ -119,7 +119,11 @@ func async_request_assets() -> void:
 # gdlint:ignore = async-function-name
 func _async_fetch_overlay_texture(url: String) -> Texture2D:
 	var url_hash := NotificationUtils.get_hash_from_url(url)
-	var promise: Promise = Global.content_provider.fetch_texture_by_url(url_hash, url)
+	# Source quality: the overlay is stretched over the whole screen, and the texture quality
+	# setting's pixel budget would shrink a 720x1600 image to about half its size first.
+	var promise: Promise = Global.content_provider.fetch_texture_by_url_with_quality(
+		url_hash, url, DclConfig.TEXTURE_QUALITY_SOURCE
+	)
 	var result = await PromiseUtils.async_awaiter(promise)
 	if result is PromiseError:
 		push_warning("SeasonalSkinManager: overlay image fetch failed: ", result.get_error())

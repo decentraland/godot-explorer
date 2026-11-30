@@ -20,6 +20,8 @@ var _music_before_seasonal: String = ""
 # each resolving a different state and racing to show/suppress-nudge/resume-nudge independently.
 var _showing_streak_modal: bool = false
 
+@onready var texture_rect_background: TextureRect = $TextureRect
+@onready var vbox_page: VBoxContainer = $TextureRect/VBoxContainer
 @onready var texture_rect_seasonal_overlay: TextureRect = %TextureRect_SeasonalOverlay
 @onready var jump_in: SidePanelWrapper = %JumpIn
 @onready var event_details: SidePanelWrapper = %EventDetails
@@ -60,6 +62,8 @@ func _ready():
 	search_bar.close_searchbar()
 	Global.seasonal_skin_manager.seasonal_assets_ready.connect(_apply_seasonal_skin)
 	Global.seasonal_skin_manager.seasonal_assets_ready.connect(_apply_seasonal_featured_tag)
+	resized.connect(_extend_background_to_screen_bottom)
+	_extend_background_to_screen_bottom.call_deferred()
 
 	jump_in.jump_in.connect(_on_jump_in_jump_in)
 	jump_in.jump_in_world.connect(_on_jump_in_world)
@@ -327,6 +331,14 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	if is_instance_valid(Global.music_player):
 		Global.music_player.exit_discover()
+
+
+## The background and the seasonal overlay reach the screen's bottom edge, behind the navbar, so
+## the overlay is fitted to the screen's shape and not to how tall the page is.
+func _extend_background_to_screen_bottom() -> void:
+	var below_page: float = maxf(get_viewport_rect().size.y - get_global_rect().end.y, 0.0)
+	texture_rect_background.offset_bottom = below_page
+	vbox_page.offset_bottom = -below_page
 
 
 ## Shows/hides the seasonal overlay and swaps Discover's music, per SeasonalSkinManager
