@@ -22,6 +22,8 @@ import { ftuePlaces } from '../discover/ftue';
 import { UpdateDecision } from '../core/native';
 import { UpdateAvailable } from './UpdateAvailable';
 import { AvatarCustomize } from './AvatarCustomize';
+import { getBackpackApi } from '../backpack/api';
+import { saveOnLeave } from '../backpack/saveAvatar';
 import { preloadCatalog } from '../backpack/useCatalog';
 import { takePreviewLaunch, whenInitialLinkRouted } from './launchLink';
 import { askNotificationPermission } from '../notifications/push';
@@ -409,6 +411,10 @@ export function EntryFlow({
           preview={<PreviewArea stage="naming" />}
           onBack={back}
           onSubmit={name => {
+            // Not at DONE: until here, back returns to the editor, where the look can be discarded.
+            if (flow.customized) {
+              saveOnLeave(getBackpackApi());
+            }
             setAvatarName(name);
             dispatch({ type: 'named', name });
           }}

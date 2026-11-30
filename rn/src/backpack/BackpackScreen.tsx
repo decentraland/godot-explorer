@@ -22,6 +22,8 @@ export type BackpackScreenProps = {
   /** Credits badge over the avatar; defaults to the platform's store policy. */
   credits?: boolean;
   tools?: boolean;
+  /** Saves the avatar when the screen goes away (default). */
+  save?: boolean;
 };
 
 export function BackpackScreen({
@@ -33,8 +35,9 @@ export function BackpackScreen({
   subRow,
   credits = showsCredits(),
   tools,
+  save,
 }: BackpackScreenProps) {
-  const controller = useBackpack({ api, initial });
+  const controller = useBackpack({ api, initial, save });
   const balance = useCredits(api ?? getBackpackApi(), credits && tools !== false);
   return (
     <BackpackView

@@ -21,6 +21,8 @@ const BUSY_MS = 3000;
 export type BackpackOptions = {
   api?: BackpackApi;
   initial?: Partial<BackpackState>;
+  /** Saves the avatar when the screen goes away; off for a flow that decides when to save. */
+  save?: boolean;
 };
 
 /** Everything a Backpack layout needs: UI state, loaded catalog, avatar and the actions on it. */
@@ -36,7 +38,8 @@ export function useBackpack(options: BackpackOptions = {}) {
   const [busy, setBusy] = useState<string | null>(null);
 
   // Leaving the Backpack (back, another tab, the world) saves what it left on the avatar.
-  useEffect(() => () => saveOnLeave(api), [api]);
+  const save = options.save ?? true;
+  useEffect(() => (save ? () => saveOnLeave(api) : undefined), [api, save]);
 
   const focus =
     state.mode === 'emotes' ? CameraFocus.Overall : cameraFocusFor(state.tab);

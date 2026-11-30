@@ -156,6 +156,76 @@ describe('screens render', () => {
     }
   });
 
+  describe('saving the look made in the avatar editor', () => {
+    const save = jest.fn().mockResolvedValue(true);
+    let restore: () => void;
+    beforeEach(() => {
+      if (core().state().tag !== 'SignedOut') {
+        act(() => core().signOut());
+      }
+      save.mockClear();
+      const spy = jest.spyOn(core(), 'saveAvatar').mockImplementation(save);
+      restore = () => spy.mockRestore();
+      jest.useFakeTimers();
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+      restore();
+      act(() => core().signOut());
+    });
+
+    /** Plays as guest up to Avatar Create, then presses the labels in order. */
+    const run = async (labels: string[]) => {
+      const tree = mount(<EntryFlow onDone={() => {}} />);
+      await act(async () => {
+        jest.advanceTimersByTime(1500);
+      });
+      for (const label of ['PLAY AS GUEST', ...labels]) {
+        const node = tree.root
+          .findAllByProps({ accessibilityLabel: label })
+          .filter(found => typeof found.props.onPress === 'function')
+          // A dialog is mounted after the screen under it.
+          .pop();
+        if (!node) {
+          throw new Error(`no "${label}" after ${labels.join(' > ')}`);
+        }
+        await act(async () => node.props.onPress());
+        await act(async () => {
+          jest.advanceTimersByTime(500);
+        });
+      }
+      return tree;
+    };
+
+    it('does not save a discarded look', async () => {
+      const tree = await run(['EDIT', 'Back', 'Discard']);
+      expect(JSON.stringify(tree.toJSON())).toContain('Choose your look');
+      expect(save).not.toHaveBeenCalled();
+    });
+
+    it('does not save a look finished and then discarded from the name', async () => {
+      await run(['EDIT', 'DONE', 'Yes', 'Back', 'Back', 'Discard']);
+      expect(save).not.toHaveBeenCalled();
+    });
+
+    it('does not save at DONE, when the look can still be discarded', async () => {
+      await run(['EDIT', 'DONE', 'Yes']);
+      expect(save).not.toHaveBeenCalled();
+    });
+
+    it('saves a kept look once, when the account is named', async () => {
+      await run(['EDIT', 'DONE', 'Yes', 'Let’s Go']);
+      expect(save).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not save when the editor was not used, or its look was discarded', async () => {
+      await run(['NEXT', 'Let’s Go']);
+      act(() => core().signOut());
+      await run(['EDIT', 'Back', 'Discard', 'NEXT', 'Let’s Go']);
+      expect(save).not.toHaveBeenCalled();
+    });
+  });
+
   describe('from Sign In', () => {
     const os = Platform.OS;
     let tree: ReactTestRenderer;
