@@ -334,7 +334,7 @@ func _exit_tree() -> void:
 
 
 ## The background and the seasonal overlay reach the screen's bottom edge, behind the navbar, so
-## the overlay is cropped by the screen's aspect and not by how tall the page is.
+## the overlay is fitted to the screen's shape and not to how tall the page is.
 func _extend_background_to_screen_bottom() -> void:
 	var below_page: float = maxf(get_viewport_rect().size.y - get_global_rect().end.y, 0.0)
 	texture_rect_background.offset_bottom = below_page
