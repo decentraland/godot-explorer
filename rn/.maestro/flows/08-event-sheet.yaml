@@ -1,7 +1,8 @@
 appId: org.decentraland.godotexplorer
 name: Event sheet
 ---
-# The first event is live data, so it is found by position and the sheet is checked by its fixed controls.
+# The first event is live data, so it is found by position and the sheet is checked by its fixed controls. A
+# live event offers JUMP IN and an upcoming one REMIND ME.
 - runFlow: ../subflows/ensure-home.yaml
 - swipe:
     direction: UP
@@ -15,7 +16,7 @@ name: Event sheet
 - assertVisible: "Expand sheet"
 - assertVisible: "Share"
 - assertVisible: "Add to calendar"
-- assertVisible: "JUMP IN"
+- assertVisible: "JUMP IN|REMIND ME"
 
 # Expanded: the schedule block appears.
 - tapOn: "Expand sheet"
