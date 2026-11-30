@@ -166,19 +166,24 @@ describe('Backpack wearables', () => {
     await act(async () => {});
     press(tree, 'ALL');
     await act(async () => {});
-    expect(cards().length).toBe(before.size);
+    // Not a count: hidden grids are virtualised, so FlatList's own timers add and drop cells.
+    const fresh = cards().filter(card => !before.has(card.instance ?? card));
+    expect(cards().length).toBeGreaterThan(0);
+    expect(fresh).toHaveLength(0);
   });
 
   it('keeps every slot grid of the open tab mounted, so picking a slot mounts no new cards', async () => {
     const { tree } = await mount({ initial: { tab: 'face' } });
     await settleKept(tree);
-    const count = () => tree.root.findAllByType(ItemCard).length;
-    const before = count();
+    const cards = () => tree.root.findAllByType(ItemCard);
+    const before = new Set(cards().map(card => card.instance ?? card));
     press(tree, 'Eye');
     await act(async () => {});
     press(tree, 'Hair');
     await act(async () => {});
-    expect(count()).toBe(before);
+    const fresh = cards().filter(card => !before.has(card.instance ?? card));
+    expect(cards().length).toBeGreaterThan(0);
+    expect(fresh).toHaveLength(0);
   });
 
   it('draws the grid once the avatar is known, with the worn items first', async () => {
