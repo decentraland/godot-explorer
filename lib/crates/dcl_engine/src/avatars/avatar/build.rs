@@ -353,9 +353,14 @@ async fn load_wearables(avatar: Gd<DclAvatar>) {
             return;
         }
         let body_id = body_item.bind().get_id().to_string();
-        loader
-            .load_wearables(&curated.need_to_fetch, &body_id)
-            .await;
+        // With the outfit again: a load replaces what the loader remembers, and a scene GLB
+        // cannot be found by its file hash afterwards.
+        let all: Vec<String> = wearable_ids
+            .iter()
+            .chain(&curated.need_to_fetch)
+            .cloned()
+            .collect();
+        loader.load_wearables(&all, &body_id).await;
         for id in &curated.need_to_fetch {
             let item = globals::content_provider()
                 .bind_mut()
