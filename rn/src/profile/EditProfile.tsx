@@ -271,8 +271,8 @@ export function EditProfile({
               accessibilityLabel={t('PROFILE_ADD_LINK_CAPS')}
               onPress={() => setDialog('link')}
               hitSlop={{
-                top: (minTouchTarget - ADD_LINK_HEIGHT) / 2,
-                bottom: (minTouchTarget - ADD_LINK_HEIGHT) / 2,
+                top: Math.max(0, (minTouchTarget - ADD_LINK_HEIGHT) / 2),
+                bottom: Math.max(0, (minTouchTarget - ADD_LINK_HEIGHT) / 2),
               }}
               style={[styles.add, draft.links.length > 0 && styles.addGap]}
             >

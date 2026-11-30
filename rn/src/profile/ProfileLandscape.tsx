@@ -21,6 +21,7 @@ import { ProfileSkeleton } from './ProfileSkeleton';
 import type { EquippedItem, Profile } from './types';
 
 const CLOSE_SIZE = u(29);
+const TOGGLE_HEIGHT = u(12);
 
 const CARD_STOPS = [
   { offset: 0, color: '#431478' },
@@ -82,7 +83,7 @@ export function ProfileLandscape({
                     accessibilityRole="button"
                     accessibilityLabel={t('PROFILE_CLOSE')}
                     onPress={onClose}
-                    hitSlop={(minTouchTarget - CLOSE_SIZE) / 2}
+                    hitSlop={Math.max(0, (minTouchTarget - CLOSE_SIZE) / 2)}
                     style={styles.close}
                   >
                     <Icon name="close" size={14} strokeWidth={2.4} />
@@ -118,7 +119,7 @@ export function ProfileLandscape({
                     accessibilityRole="button"
                     accessibilityLabel={toggleLabel}
                     onPress={() => setExpanded(!expanded)}
-                    hitSlop={(minTouchTarget - u(12)) / 2}
+                    hitSlop={Math.max(0, (minTouchTarget - TOGGLE_HEIGHT) / 2)}
                     style={styles.toggle}
                   >
                     <AppText variant="label" style={styles.toggleText}>
@@ -227,7 +228,7 @@ const styles = StyleSheet.create({
   },
   description: { fontSize: u(12), lineHeight: u(16), color: colors.snow },
   fields: { marginTop: u(8) },
-  toggle: { alignSelf: 'flex-end', marginTop: u(6) },
+  toggle: { alignSelf: 'flex-end', marginTop: u(6), height: TOGGLE_HEIGHT },
   toggleText: {
     fontFamily: fonts.bold,
     fontSize: u(10),

@@ -25,8 +25,8 @@ export function EditButton({
       accessibilityLabel={t('PROFILE_EDIT_PROFILE_CAPS')}
       onPress={onPress}
       hitSlop={{
-        top: (minTouchTarget - COMPACT_HEIGHT) / 2,
-        bottom: (minTouchTarget - COMPACT_HEIGHT) / 2,
+        top: Math.max(0, (minTouchTarget - COMPACT_HEIGHT) / 2),
+        bottom: Math.max(0, (minTouchTarget - COMPACT_HEIGHT) / 2),
       }}
       style={({ pressed }) => [
         styles.button,
