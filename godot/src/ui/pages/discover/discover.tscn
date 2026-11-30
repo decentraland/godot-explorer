@@ -152,7 +152,6 @@ size_flags_vertical = 5
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/margin_top = 32
-theme_override_constants/margin_bottom = 24
 
 [node name="ScrollContainer_Content" type="Container" parent="TextureRect/VBoxContainer/MarginContainer" unique_id=1734613381]
 unique_name_in_owner = true
