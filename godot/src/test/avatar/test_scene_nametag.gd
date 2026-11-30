@@ -4,13 +4,15 @@ extends Node
 # Pins: an empty label is a color-only disc, spaces are preserved, long labels
 # truncate, the authored colors land on the pill and the text, scene text cannot
 # inject rich text, and where NameplateLayer draws the plate — one gap above the
-# nametag, or in the nametag's slot when there is none.
+# nametag, or in the nametag's slot when there is none. Also pins the plate staying
+# frame-locked while it moves: the tag reads the pill that is drawn this frame, it
+# carries the plate's exact delta, and the name-only size is reached without a pop.
 #
 # Runs as a scene, not --script: SceneNametag preloads project fonts, and --script
 # compiles before the autoloads exist.
 
 ## Guards against a silent early return: every check below must have run.
-const EXPECTED_CHECKS := 25
+const EXPECTED_CHECKS := 36
 
 var _failures: Array[String] = []
 var _checks: int = 0
@@ -24,6 +26,8 @@ func _ready() -> void:
 	_test_plate_gap_is_drawn_px()
 	_test_tag_floats_above_the_nametag()
 	_test_tag_takes_the_name_slot_without_a_nametag()
+	_test_tag_keeps_itself_on_screen()
+	_test_plate_scale_is_continuous()
 	# Layout needs frames, and gdlint forbids an `await` in `_ready`.
 	_async_test_real_plate_slot.call_deferred()
 
@@ -118,6 +122,55 @@ func _test_tag_takes_the_name_slot_without_a_nametag() -> void:
 	)
 
 
+## The plate is kept inside the viewport; the tag is not, and it can be wider than the pill
+## it hangs off, so it needs a clamp of its own.
+func _test_tag_keeps_itself_on_screen() -> void:
+	var pill := Rect2(300.0, 230.0, 16.0, 44.0)
+	var tag_size := Vector2(120.0, 22.0)
+	var view := Vector2(320.0, 240.0)
+	var pos := NameplateLayer._scene_tag_position(pill, tag_size, NameplateLayer.SCALE, true, view)
+	_expect("tag's right edge stays on screen", true, pos.x + tag_size.x <= view.x)
+	_expect("tag's top stays on screen", true, pos.y >= 0.0)
+	_expect("tag's bottom stays on screen", true, pos.y + tag_size.y <= view.y)
+
+
+## The name-only tier shrinks the plate. Reached at the tier boundary it was a 20% size
+## pop on a plate that is still at full alpha there, so it has to ramp across the fade.
+func _test_plate_scale_is_continuous() -> void:
+	_expect_near(
+		"full size up to the name-only tier",
+		NameplateLayer.SCALE,
+		NameplateLayer._plate_scale(NameplateLayer.TIER_NAME_END)
+	)
+	_expect(
+		"no step across the tier boundary",
+		true,
+		(
+			absf(
+				(
+					NameplateLayer._plate_scale(NameplateLayer.TIER_NAME_END + 0.01)
+					- NameplateLayer.SCALE
+				)
+			)
+			< NameplateLayer.SCALE * 0.01
+		)
+	)
+	_expect_near(
+		"name-only size once fully faded",
+		NameplateLayer.SCALE * NameplateLayer.TIER_NAME_SCALE,
+		NameplateLayer._plate_scale(NameplateLayer.FADE_END)
+	)
+	var prev := NameplateLayer._plate_scale(0.0)
+	var shrinking := true
+	var dist := 0.5
+	while dist <= NameplateLayer.FADE_END:
+		var cur := NameplateLayer._plate_scale(dist)
+		shrinking = shrinking and cur <= prev
+		prev = cur
+		dist += 0.5
+	_expect("the plate never grows as it moves away", true, shrinking)
+
+
 ## The placement rules read the plate's real rects: the pill is what the design counts
 ## (the plate's own rect starts above it, at a transparent margin) and it stays
 ## measurable while the plate is hidden — the own-nametag-off case, where the scene tag
@@ -132,7 +185,7 @@ func _async_test_real_plate_slot() -> void:
 	ui.scale = Vector2(NameplateLayer.SCALE, NameplateLayer.SCALE)
 	await get_tree().process_frame
 
-	var pill: Rect2 = ui.panel.get_global_rect()
+	var pill: Rect2 = NameplateLayer._plate_pill(ui)
 	_expect("plate has a pill", true, pill.size.x > 0.0 and pill.size.y > 0.0)
 	_expect("pill top is below the plate's rect", true, pill.position.y > ui.position.y)
 	_expect(
@@ -143,9 +196,42 @@ func _async_test_real_plate_slot() -> void:
 
 	var tag := _make()
 	var tag_size: Vector2 = tag.size * NameplateLayer.SCALE
+	var slot := NameplateLayer._scene_tag_position(pill, tag_size, NameplateLayer.SCALE, true)
+	_expect_near(
+		"tag bottom sits one gap above the real pill",
+		NameplateLayer.PLATE_GAP * NameplateLayer.SCALE,
+		pill.position.y - (slot.y + tag_size.y)
+	)
+
+	# Frame lock: the tag is an offset off the pill, so a plate that moves must carry it by
+	# exactly the same delta on the same frame — no smoother, no one-frame lag.
+	ui.position += Vector2(13.0, -7.0)
+	var moved_pill: Rect2 = NameplateLayer._plate_pill(ui)
+	var moved := NameplateLayer._scene_tag_position(
+		moved_pill, tag_size, NameplateLayer.SCALE, true
+	)
+	_expect("tag moves with the plate, same frame", Vector2(13.0, -7.0), moved - slot)
+
+	# The plate is a MarginContainer: it lays its children out on a deferred sort, so right
+	# after a content change (a tier row dropped, a longer nickname) the pill would still be
+	# the previous one and the tag would trail the nametag by a frame.
+	var before_relayout: float = moved_pill.size.x
+	ui.hash_container.visible = false
+	ui.size = ui.get_combined_minimum_size()
+	var relaid: Rect2 = NameplateLayer._plate_pill(ui)
+	_expect("the pill is re-laid out in the same frame", true, relaid.size.x < before_relayout)
+	var relaid_slot := NameplateLayer._scene_tag_position(
+		relaid, tag_size, NameplateLayer.SCALE, true
+	)
+	_expect_near(
+		"the tag is centred on the re-laid pill",
+		relaid.get_center().x,
+		relaid_slot.x + tag_size.x * 0.5
+	)
+
 	ui.hide()
-	var hidden_pill: Rect2 = ui.panel.get_global_rect()
-	_expect("a hidden plate still measures", pill.size, hidden_pill.size)
+	var hidden_pill: Rect2 = NameplateLayer._plate_pill(ui)
+	_expect("a hidden plate still measures", relaid.size, hidden_pill.size)
 	var pos := NameplateLayer._scene_tag_position(
 		hidden_pill, tag_size, NameplateLayer.SCALE, false
 	)

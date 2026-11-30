@@ -70,6 +70,8 @@ static var _scene_tag_ray_targets: Dictionary = {}
 # applied content tier [tier, show_chat] (apply only on change).
 static var _plate_dists: Dictionary = {}
 static var _plate_tiers: Dictionary = {}
+# ui instance_id -> plate size the pill was last laid out at (`_plate_pill`).
+static var _laid_out_sizes: Dictionary = {}
 # Focused (crosshair-hovered) avatar, resolved once per frame —
 # Global.get_selected_avatar() is an FFI call and update() runs per avatar.
 static var _focused_frame := -1
@@ -217,8 +219,17 @@ static func update(avatar) -> void:
 		if dist <= FADE_END and not cam.is_position_behind(anchor):
 			var focused := _is_focused(avatar)
 			var tier := _content_tier(ui, dist, focused)
+			# Chat bubbles gate on distance only (#2938) — the crowd cap must not hide the
+			# bubble of someone standing next to you.
+			var show_chat := focused or dist <= TIER_FULL_END
+			# Rows come and go with the tier, so apply it before measuring: otherwise the
+			# plate and the scene tag are placed from the previous tier's content.
+			if avatar._nametag_gate_visible:
+				_apply_tier(ui, tier, show_chat)
 			ui.size = ui.get_combined_minimum_size()
-			var scale_f: float = SCALE * (TIER_NAME_SCALE if tier == Tier.NAME else 1.0)
+			# Focused plates stay at full size; everyone else eases down to the name-only
+			# size across the fade instead of snapping at the tier boundary.
+			var scale_f: float = SCALE if focused else _plate_scale(dist)
 			ui.scale = Vector2(scale_f, scale_f)
 			var screen_size: Vector2 = ui.size * scale_f
 			var pos: Vector2 = (
@@ -240,10 +251,6 @@ static func update(avatar) -> void:
 				# Plates stay pinned to their anchor (no de-overlap shifting) —
 				# design decision on #2938: in crowds the cap limits full tags
 				# instead of moving them around.
-				# Chat bubbles gate on distance only (#2938) — the crowd cap must not
-				# hide the bubble of someone standing next to you.
-				var show_chat := focused or dist <= TIER_FULL_END
-				_apply_tier(ui, tier, show_chat)
 				# Mutate the entry in place: a fresh Dictionary literal per plate per
 				# frame showed up in allocation profiles.
 				var id: int = ui.get_instance_id()
@@ -271,9 +278,8 @@ static func update(avatar) -> void:
 				scene_tag.scale = ui.scale
 				var tag_size: Vector2 = scene_tag.size * scale_f
 				var tag_pos: Vector2 = _scene_tag_position(
-					ui.panel.get_global_rect(), tag_size, scale_f, avatar._nametag_gate_visible
+					_plate_pill(ui), tag_size, scale_f, avatar._nametag_gate_visible, view_rect.size
 				)
-				tag_pos.y = maxf(tag_pos.y, 0.0)
 				scene_tag.position = tag_pos
 				scene_tag.z_index = ui.z_index + 1
 				# Tracked unconditionally, like `_plate_ray_targets`: erasing it while the
@@ -305,18 +311,37 @@ static func update(avatar) -> void:
 		scene_tag.visible = scene_tag.modulate.a > 0.01
 
 
+## The pill's rect in layer space as drawn this frame — what the scene tag hangs off. The
+## plate's own rect starts one transparent margin above and beside it. `ui` is a
+## MarginContainer, and containers lay their children out on a deferred sort, so on the
+## frame the plate resized the pill would still be the previous size and the tag would
+## trail the nametag by a frame: sort it here instead of waiting for the queue.
+static func _plate_pill(ui: Control) -> Rect2:
+	var id := ui.get_instance_id()
+	if ui.size != _laid_out_sizes.get(id):
+		_laid_out_sizes[id] = ui.size
+		ui.notification(Container.NOTIFICATION_SORT_CHILDREN)
+	return ui.panel.get_global_rect()
+
+
 ## Where a scene tag is drawn for the nametag's `pill` (its drawn rect, already scaled
 ## into layer space) and a tag drawn at `tag_size`. With a nametag the tag floats one
 ## PLATE_GAP above it; without one it fills the pill's slot — the name's vertical
 ## position, and with it the name's distance to the avatar — instead of reserving room
 ## for a nametag that is not drawn (nameless NPC, own nametag off).
+## The plate is kept inside the viewport but the tag is not: it can be wider than the
+## pill it hangs off, so it gets its own clamp when `view_size` is given.
 static func _scene_tag_position(
-	pill: Rect2, tag_size: Vector2, scale_f: float, has_nametag: bool
+	pill: Rect2, tag_size: Vector2, scale_f: float, has_nametag: bool, view_size := Vector2.ZERO
 ) -> Vector2:
 	var x: float = pill.position.x + (pill.size.x - tag_size.x) * 0.5
-	if has_nametag:
-		return Vector2(x, pill.position.y - tag_size.y - PLATE_GAP * scale_f)
-	return Vector2(x, pill.get_center().y - tag_size.y * 0.5)
+	var y: float = pill.position.y - tag_size.y - PLATE_GAP * scale_f
+	if not has_nametag:
+		y = pill.get_center().y - tag_size.y * 0.5
+	if view_size.x > 0.0:
+		x = clampf(x, 0.0, maxf(view_size.x - tag_size.x, 0.0))
+		y = clampf(y, 0.0, maxf(view_size.y - tag_size.y, 0.0))
+	return Vector2(x, y)
 
 
 ## Hide the scene plate now (gate closed, avatar out of tree) and zero its alpha so
@@ -357,10 +382,23 @@ static func _content_tier(ui: Control, dist: float, focused: bool) -> int:
 static func _tier_alpha(tier: int, dist: float, focused: bool) -> float:
 	if focused:
 		return 1.0
-	var fade := clampf((FADE_END - dist) / (FADE_END - TIER_NAME_END), 0.0, 1.0)
 	if tier == Tier.NAME:
-		return minf(TIER_NAME_ALPHA, fade)
-	return fade
+		return minf(TIER_NAME_ALPHA, _distance_fade(dist))
+	return _distance_fade(dist)
+
+
+## 1.0 inside TIER_NAME_END, 0.0 at FADE_END.
+static func _distance_fade(dist: float) -> float:
+	return clampf((FADE_END - dist) / (FADE_END - TIER_NAME_END), 0.0, 1.0)
+
+
+## Drawn scale for a plate at `dist`. The name-only tier's smaller size is reached
+## across the fade rather than snapped at TIER_NAME_END, where the plate is still at
+## full alpha — that switch was a 20% size pop while walking in or out.
+static func _plate_scale(dist: float) -> float:
+	if dist <= TIER_NAME_END:
+		return SCALE
+	return SCALE * lerpf(1.0, TIER_NAME_SCALE, 1.0 - _distance_fade(dist))
 
 
 ## True if this plate is within the CROWD_MAX_FULL closest (focused plates take
@@ -493,6 +531,7 @@ static func _untrack_plate(ui: Control) -> void:
 	var id := ui.get_instance_id()
 	_plate_ray_targets.erase(id)
 	_plate_dists.erase(id)
+	_laid_out_sizes.erase(id)
 	_plate_tiers.erase(id)
 
 

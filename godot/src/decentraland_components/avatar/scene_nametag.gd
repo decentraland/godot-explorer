@@ -59,6 +59,8 @@ func configure(
 
 ## A label-less plate is a disc: keep it square and clamp the text width so the
 ## corners stay circular (the radius is half the height).
+## `size` is assigned here, not by a container sort, so a reader in the same frame (the
+## NameplateLayer placement) sees the size of the label it is about to draw.
 func _sync_size() -> void:
 	var height := FONT.get_height(FONT_SIZE) + PADDING.y * 2.0
 	var width := height
