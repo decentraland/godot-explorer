@@ -1,6 +1,6 @@
 import { ReactElement } from 'react';
 import { act, create, ReactTestInstance } from 'react-test-renderer';
-import { Text } from 'react-native';
+import { Text, TextInput } from 'react-native';
 import { Path } from 'react-native-svg';
 import {
   ActionSquareButton,
@@ -8,6 +8,9 @@ import {
   BadgeBar,
   BadgeDCL,
   BadgeProfileRow,
+  ChatMessage,
+  InputChat,
+  NameChat,
   ItemCard,
   AvatarBackground,
   AvatarCard,
@@ -135,6 +138,15 @@ describe('Cards_Discover and Cards_Backpack', () => {
     expect(event.root.findAllByProps({ name: 'imageOff' }).length).toBe(0);
   });
 
+  it('DiscoverCard BackIn shows the title beside the image, or ImageNotFound', () => {
+    const tree = render(
+      <DiscoverCard type="backIn" title="Genesis Plaza" image="" />,
+    );
+    expect(text(tree)).toContain('Genesis Plaza');
+    expect(tree.root.findAllByType(ImageNotFound).length).toBe(1);
+    act(() => tree.unmount());
+  });
+
   it('DetailRow, skeleton and AvatarCard render', () => {
     expect(text(render(<DetailRow type="coords" value="-12,40" />))).toContain(
       '-12,40',
@@ -208,6 +220,52 @@ describe('Badge, IconButton, Tabs, HudCircleButton', () => {
     act(() => pressable(tree, 'Chat').props.onPress());
     expect(onPress).toHaveBeenCalled();
     expect(text(tree)).toContain('1');
+  });
+
+  it('HudCircleButton with badge={true} shows the dot, not a count', () => {
+    const tree = render(
+      <HudCircleButton icon="chat" label="Chat" badge onPress={() => {}} />,
+    );
+    expect(tree.root.findAllByType(Badge)).toHaveLength(1);
+    expect(tree.root.findByType(Badge).props.count).toBeUndefined();
+  });
+});
+
+describe('Chat', () => {
+  it('NameChat shows the tag only for an unclaimed name', () => {
+    expect(text(render(<NameChat name="Ana" tag="#1a2b" />))).toContain(
+      '#1a2b',
+    );
+    expect(
+      text(render(<NameChat name="Ana" tag="#1a2b" type="claimed" />)),
+    ).not.toContain('#1a2b');
+  });
+
+  it('ChatMessage puts the mention before the message', () => {
+    const tree = render(
+      <ChatMessage
+        sender={{ name: 'Ana' }}
+        mention="@Bob"
+        message="hi"
+        type="mention"
+      />,
+    );
+    expect(text(tree)).toMatch(/@Bob .*hi/);
+  });
+
+  it('InputChat shows SEND only while focused', () => {
+    const tree = render(
+      <InputChat
+        value=""
+        onChangeText={() => {}}
+        onSend={() => {}}
+        placeholder="Write a message"
+        sendLabel="Send"
+      />,
+    );
+    expect(text(tree)).not.toContain('Send');
+    act(() => tree.root.findByType(TextInput).props.onFocus());
+    expect(text(tree)).toContain('Send');
   });
 });
 
@@ -479,6 +537,8 @@ describe('demo props', () => {
       'Alert',
       'Notification',
       'BadgeDCL',
+      'ChatMessage',
+      'InputChat',
       'PageDots',
       'SnapCarousel',
       'HudCircleButton',
