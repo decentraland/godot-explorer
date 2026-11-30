@@ -2157,7 +2157,7 @@ export function setAnalyticsFlushInterval(seconds: number): void /*throws*/ {
 }
 
 /**
- * Every address the user blocked; the engine hides their avatars and drops their chat.
+ * Everyone the user blocked or was blocked by; the engine hides their avatars and chat.
  */
 export function setBlockedUsers(addresses: Array<string>): void /*throws*/ {
   uniffiCaller.rustCallWithError(
@@ -14398,7 +14398,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_func_set_blocked_users() !==
-    10058
+    26609
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_func_set_blocked_users',
