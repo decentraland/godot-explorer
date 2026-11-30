@@ -136,6 +136,8 @@ export function BottomSheet({
     if (placedFor.current !== height) {
       placedFor.current = height;
       offset.setValue(heights.full - heights[snap]);
+      // `setValue` stops a running spring, whose callback then does not report the end.
+      latest.current.onMovingChange?.(false);
       return;
     }
     settle(heights[snap]);
