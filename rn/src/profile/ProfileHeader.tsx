@@ -86,7 +86,7 @@ function CopyButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      hitSlop={(minTouchTarget - size) / 2}
+      hitSlop={Math.max(0, (minTouchTarget - size) / 2)}
       onPress={onPress}
       style={styles.copy}
     >
