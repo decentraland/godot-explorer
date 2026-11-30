@@ -34,7 +34,10 @@ export function EditFooter({
         onPress={onSave}
         style={[styles.button, styles.save, !canSave && styles.disabled]}
       >
-        <AppText variant="button" style={styles.label}>
+        <AppText
+          variant="button"
+          style={[styles.label, !canSave && styles.labelDisabled]}
+        >
           {t('PROFILE_SAVE')}
         </AppText>
       </Pressable>
@@ -59,10 +62,13 @@ const styles = StyleSheet.create({
   },
   cancel: { backgroundColor: colors.black40 },
   save: { backgroundColor: colors.ruby },
+  // Disabled is the token pair `Button` primary uses (ruby @ 50% fill + `textDisabled` label),
+  // not a flat opacity: dimming the whole button would darken it again over the brand fill.
   disabled: { backgroundColor: colors.rubyDisabled },
   label: {
     fontFamily: fonts.bold,
     fontSize: u(15),
     textTransform: 'uppercase',
   },
+  labelDisabled: { color: colors.textDisabled },
 });
