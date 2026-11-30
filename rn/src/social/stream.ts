@@ -152,8 +152,8 @@ export function createSocialStream({
         break;
       case 'end':
       case 'error':
-        // A subscription that ended or failed is restored by connecting again.
-        if (message.id && subscriptions.has(message.id)) {
+        // A subscription that ended or failed, or the whole connection, is restored by connecting again.
+        if (!message.id || subscriptions.has(message.id)) {
           drop(ws);
         }
         break;

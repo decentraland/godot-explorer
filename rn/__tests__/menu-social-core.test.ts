@@ -31,6 +31,7 @@ const mockPlaceAt = (id: string, over: Partial<Place> = {}): Place => ({
 let mockSession: Record<string, unknown> | null;
 jest.mock('../src/social', () => ({
   socialSession: () => mockSession,
+  subscribeSocial: () => () => undefined,
   friendPlace: async (at: FriendLocation) =>
     at.kind === 'genesis'
       ? mockPlaceAt(at.x === 0 ? 'plaza' : 'far', { x: at.x, y: at.y })
@@ -144,6 +145,9 @@ describe('menu social from the core session', () => {
   it('answers as a guest without a session', async () => {
     mockSession = null;
     await expect(coreSocialApi.social()).rejects.toBeInstanceOf(GuestError);
+    await expect(coreSocialApi.socialNearby()).rejects.toBeInstanceOf(
+      GuestError,
+    );
     expect(coreSocialApi.subscribeSocial(() => {})).toEqual(
       expect.any(Function),
     );

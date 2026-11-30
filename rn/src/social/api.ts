@@ -2,6 +2,7 @@
  * The social service's HTTP API (social-service-ea `docs/openapi.yaml`): `/v2` reads that answer
  * addresses only, `/v1` writes. Every request carries the core's signed-fetch headers.
  */
+import { timed } from './http';
 
 export type Signer = (
   method: string,
@@ -52,7 +53,7 @@ const queryString = (query: Record<string, string | number>) =>
 export function createSocialApi(
   baseUrl: () => string,
   sign: Signer,
-  fetchImpl: typeof fetch = fetch,
+  fetchImpl: typeof fetch = timed(),
 ) {
   /** `null` for an empty (204) answer; every other answer wraps its payload in `{ data }`. */
   async function request<T>(

@@ -1,7 +1,12 @@
 import { core } from '../core';
 import type { Place } from '../discover/api';
 import { nameColor } from '../hud/chatModel';
-import { friendPlace, socialSession, type SocialSession } from '../social';
+import {
+  friendPlace,
+  socialSession,
+  subscribeSocial,
+  type SocialSession,
+} from '../social';
 import type { SocialProfile } from '../social/profiles';
 import { enterPlace } from '../world/enterPlace';
 import { GuestError } from './coreNotificationsApi';
@@ -135,9 +140,8 @@ export const coreSocialApi: Pick<
   | 'jumpToFriend'
 > = {
   social: oneAtATime(social),
-  socialNearby: oneAtATime(() => nearbyPeople(live())),
-  subscribeSocial: listener =>
-    socialSession()?.subscribe(listener) ?? (() => undefined),
+  socialNearby: oneAtATime(async () => nearbyPeople(live())),
+  subscribeSocial,
   acceptRequest: address => live().accept(address),
   rejectRequest: address => live().reject(address),
   cancelRequest: address => live().cancel(address),

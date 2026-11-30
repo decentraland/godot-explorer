@@ -1,4 +1,5 @@
 /** Names and faces for the addresses the social service answers with, from the asset-bundle-registry. */
+import { timed } from './http';
 
 export type SocialProfile = {
   /** Lowercase hex with `0x`. */
@@ -46,7 +47,7 @@ function toProfile(avatar: RegistryAvatar): SocialProfile | null {
 
 export function createProfileResolver(
   url: () => string,
-  fetchImpl: typeof fetch = fetch,
+  fetchImpl: typeof fetch = timed(),
   now: () => number = Date.now,
 ) {
   const cache = new Map<string, { profile: SocialProfile; at: number }>();

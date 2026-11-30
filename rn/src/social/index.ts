@@ -2,7 +2,11 @@ import { core } from '../core';
 import { onCoreEvents } from '../core/events';
 import { State_Tags, type State } from '../core/native';
 import { createFriendPlaces } from './places';
-import { createSocialSession, type SocialSession } from './session';
+import {
+  createSocialSession,
+  type SocialChange,
+  type SocialSession,
+} from './session';
 
 export type { SocialSession } from './session';
 
@@ -11,11 +15,25 @@ export const friendPlace = createFriendPlaces();
 
 let session: SocialSession | null = null;
 let owner = '';
+const listeners = new Set<(change: SocialChange) => void>();
 
 /** The signed-in account's friends; `null` for guests and while signed out. */
 export function socialSession(): SocialSession | null {
   return session;
 }
+
+/** Hears every change of whichever session is current, and a `friends` change when it is replaced. */
+export function subscribeSocial(
+  listener: (change: SocialChange) => void,
+): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+const notify = (change: SocialChange) =>
+  listeners.forEach(listener => listener(change));
 
 const SIGNED_OUT = [
   State_Tags.Booting,
@@ -43,6 +61,7 @@ function sync(state: State) {
   session = null;
   owner = account;
   if (!account) {
+    notify('friends');
     return;
   }
   session = createSocialSession({
@@ -58,7 +77,9 @@ function sync(state: State) {
     nearby: () => core().nearbyPlayers(),
     onNearby: listener => onCoreEvents({ nearby: listener }),
   });
+  session.subscribe(notify);
   session.start();
+  notify('friends');
 }
 
 /** Keeps one session per signed-in, non-guest account, from sign-in to sign-out. */

@@ -1,4 +1,5 @@
 /** Where friends are right now: Genesis City from archipelago's peer list, worlds per address. */
+import { timed } from './http';
 
 export type FriendLocation =
   | { kind: 'genesis'; x: number; y: number }
@@ -14,7 +15,7 @@ const coord = (value: unknown): number | null => {
 
 export function createLocations(
   urls: () => { archipelagoStats: string; worldsContentServer: string },
-  fetchImpl: typeof fetch = fetch,
+  fetchImpl: typeof fetch = timed(),
 ) {
   async function peers(): Promise<Map<string, FriendLocation>> {
     const response = await fetchImpl(`${urls().archipelagoStats}/comms/peers`);

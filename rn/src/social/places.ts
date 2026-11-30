@@ -7,6 +7,7 @@ import {
   type Place,
 } from '../discover/api';
 import type { FriendLocation } from './locations';
+import { timed } from './http';
 
 const keyOf = (at: FriendLocation) =>
   at.kind === 'genesis' ? `${at.x},${at.y}` : `world:${at.name.toLowerCase()}`;
@@ -37,7 +38,7 @@ function bare(at: FriendLocation): Place {
 }
 
 /** The place at each friend's location, looked up once per spot for the life of the session. */
-export function createFriendPlaces(fetchImpl: typeof fetch = fetch) {
+export function createFriendPlaces(fetchImpl: typeof fetch = timed()) {
   const cache = new Map<string, Promise<Place>>();
 
   const lookup = async (at: FriendLocation): Promise<Place> => {

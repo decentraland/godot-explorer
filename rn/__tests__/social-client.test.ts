@@ -1,4 +1,5 @@
 import { createSocialApi, isAddress, SocialApiError } from '../src/social/api';
+import { timed } from '../src/social/http';
 import { createLocations } from '../src/social/locations';
 import { createProfileResolver } from '../src/social/profiles';
 import { createSocialStream, type SocketLike } from '../src/social/stream';
@@ -138,6 +139,45 @@ describe('social api', () => {
       await expect(api.cancel(bad)).rejects.toThrow('Invalid address');
     }
     expect(calls).toEqual([]);
+  });
+});
+
+describe('timed fetch', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('gives up on a request that never answers after 15 s', async () => {
+    const hung = ((_url: string, init?: RequestInit) =>
+      new Promise((_, reject) =>
+        init?.signal?.addEventListener('abort', () =>
+          reject(new Error('aborted')),
+        ),
+      )) as typeof fetch;
+    let outcome = 'pending';
+    timed(hung)('https://social.test/v2/friends').then(
+      () => (outcome = 'answered'),
+      (error: Error) => (outcome = error.message),
+    );
+
+    await jest.advanceTimersByTimeAsync(14_999);
+    expect(outcome).toBe('pending');
+    await jest.advanceTimersByTimeAsync(1);
+    expect(outcome).toBe('aborted');
+  });
+
+  it('passes the request and its answer through', async () => {
+    const { impl, calls } = fakeFetch(() => ({ body: { ok: 1 } }));
+    const response = await timed(impl)('https://social.test/v1/blocks', {
+      method: 'POST',
+      headers: { a: 'b' },
+    });
+
+    expect(await response.json()).toEqual({ ok: 1 });
+    expect(calls[0].init).toMatchObject({
+      method: 'POST',
+      headers: { a: 'b' },
+    });
+    expect(calls[0].init?.signal).toBeDefined();
   });
 });
 
@@ -374,6 +414,19 @@ describe('stream', () => {
     sockets[2].receive({ type: 'end', id: 'block_updates-3' });
     expect(sockets[2].closed).toBe(true);
     expect(lives()).toBe(1);
+    stream.stop();
+  });
+
+  it('drops the connection on an error that names no subscription', async () => {
+    const { stream, sockets } = setup();
+    stream.start();
+    await settle();
+    sockets[0].receive({ type: 'ready' });
+
+    sockets[0].receive({ type: 'error', id: 'stale-9' });
+    expect(sockets[0].closed).toBe(false);
+    sockets[0].receive({ type: 'error', message: 'internal' });
+    expect(sockets[0].closed).toBe(true);
     stream.stop();
   });
 
