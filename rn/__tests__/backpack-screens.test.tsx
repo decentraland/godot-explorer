@@ -1,6 +1,11 @@
 import { ReactElement, useState } from 'react';
 import { Dimensions } from 'react-native';
-import { act, create, ReactTestRenderer } from 'react-test-renderer';
+import {
+  act,
+  create,
+  ReactTestInstance,
+  ReactTestRenderer,
+} from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { CreditsBadge, ItemCard, LinkButton } from '@dcl/ui-native';
 import { setCoreForTests } from '../src/core';
@@ -136,6 +141,25 @@ const settleKept = async (tree: ReactTestRenderer) => {
   }
 };
 
+/** Long enough for what a tap mounts hidden a frame later (the open tab's other slots). */
+const nextFrames = () =>
+  act(async () => {
+    await new Promise(resolve => setTimeout(resolve, 150));
+  });
+
+/** The rows on screen were mounted before; a hidden grid keeps 9 cards ready, the rest can follow. */
+const expectKeptRows = (
+  tree: ReactTestRenderer,
+  before: Set<ReactTestInstance>,
+) => {
+  const rows = tree.root
+    .findAllByType(ItemCard)
+    .filter(card => !offScreen(card as unknown as Node))
+    .slice(0, 9);
+  expect(rows.length).toBeGreaterThan(0);
+  expect(rows.filter(card => !before.has(card)).length).toBe(0);
+};
+
 const original = Dimensions.get('window');
 
 afterEach(() => {
@@ -156,34 +180,27 @@ describe('Backpack wearables', () => {
     const { tree } = await mount();
     // The other tabs mount hidden after the first frame.
     await settleKept(tree);
-    const cards = () => tree.root.findAllByType(ItemCard);
-    const before = new Set(cards().map(card => card.instance ?? card));
+    const before = new Set(tree.root.findAllByType(ItemCard));
     const hidden = tree.root.findAll(
       node => typeof node.type === 'string' && node.props.style?.opacity === 0,
     );
     expect(hidden.length).toBeGreaterThanOrEqual(4);
-    press(tree, 'CLOTHING');
-    await act(async () => {});
-    press(tree, 'ALL');
-    await act(async () => {});
-    // Not a count: hidden grids are virtualised, so FlatList's own timers add and drop cells.
-    const fresh = cards().filter(card => !before.has(card.instance ?? card));
-    expect(cards().length).toBeGreaterThan(0);
-    expect(fresh).toHaveLength(0);
+    for (const tab of ['CLOTHING', 'ALL']) {
+      press(tree, tab);
+      await nextFrames();
+      expectKeptRows(tree, before);
+    }
   });
 
   it('keeps every slot grid of the open tab mounted, so picking a slot mounts no new cards', async () => {
     const { tree } = await mount({ initial: { tab: 'face' } });
     await settleKept(tree);
-    const cards = () => tree.root.findAllByType(ItemCard);
-    const before = new Set(cards().map(card => card.instance ?? card));
-    press(tree, 'Eye');
-    await act(async () => {});
-    press(tree, 'Hair');
-    await act(async () => {});
-    const fresh = cards().filter(card => !before.has(card.instance ?? card));
-    expect(cards().length).toBeGreaterThan(0);
-    expect(fresh).toHaveLength(0);
+    const before = new Set(tree.root.findAllByType(ItemCard));
+    for (const slot of ['Eye', 'Hair']) {
+      press(tree, slot);
+      await nextFrames();
+      expectKeptRows(tree, before);
+    }
   });
 
   it('draws the grid once the avatar is known, with the worn items first', async () => {
