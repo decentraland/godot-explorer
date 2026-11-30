@@ -5,68 +5,82 @@ name: Sign in by email
 - clearState
 - launchApp
 - extendedWaitUntil:
-    visible: "Before you start"
+    visible: "PLAY AS GUEST"
     timeout: 30000
-- tapOn: "Accept and continue"
-- extendedWaitUntil:
-    visible: "Get started!"
-    timeout: 15000
-- assertVisible: "CREATE ACCOUNT"
-- assertVisible: "SIGN IN"
-- assertVisible: "Play as guest"
 
 # Sign in offers four methods.
 - tapOn: "SIGN IN"
-- assertVisible: "Choose how you want to continue."
-- assertVisible: "Continue with Google"
-- assertVisible: "Continue with Apple"
+- extendedWaitUntil:
+    visible: "Sign in to Decentraland"
+    timeout: 15000
+- assertVisible: "Google"
+- assertVisible: "Wallet Connect"
+- assertVisible: "Apple"
 - assertVisible: "Continue with email"
-- assertVisible: "Connect a wallet"
+- assertVisible: "By continuing, you agree to.*"
 
-# Wallet waits for the wallet app; Cancel returns to the methods.
-- tapOn: "Connect a wallet"
-- assertVisible: "Signing you in"
+# Back returns to the account home.
+- tapOn: "Back"
+- assertVisible: "PLAY AS GUEST"
+- tapOn: "SIGN IN"
+
+# Wallet waits for the browser; Cancel returns to the methods.
+- tapOn: "Wallet Connect"
+- assertVisible: "Opening[\\s\\S]*browser[.]{3}"
 - tapOn: "Cancel"
 - assertVisible: "Continue with email"
 
-# CREATE ACCOUNT opens the same list of methods.
-- tapOn:
-    text: "Back"
-    index: 0
-- tapOn: "CREATE ACCOUNT"
-- assertVisible: "Continue with Google"
-- assertVisible: "Continue with email"
-
-# Email: the button waits for a valid address.
-- tapOn: "Continue with email"
-- assertVisible: "We'll send you a one-time code."
-- assertVisible:
-    text: "Send code"
-    enabled: false
-- inputText: "tester@example.com"
-- hideKeyboard
-- tapOn: "Send code"
+# The sign-in link the browser returns with completes the wait; the mock accepts any `signin` value.
+# Use another account signs out and returns to the methods.
+- tapOn: "Google"
+- assertVisible: "Opening[\\s\\S]*browser[.]{3}"
+- openLink: "decentraland://open?signin=maestro"
 - extendedWaitUntil:
-    visible: "Enter your code"
+    visible: "Welcome back"
+    timeout: 20000
+- assertVisible: "You.re signed in as[\\s\\S]*Namemaxcharacte[.]"
+- tapOn: "Use another account"
+- extendedWaitUntil:
+    visible: "Continue with email"
     timeout: 15000
-- assertVisible: "We sent a code to tester@example.com."
 
-# A wrong code is rejected and the screen stays.
+# Email: the button waits for an address and rejects a bad format.
+- tapOn: "Continue with email"
+- assertVisible: "Sign in with[\\s\\S]*your email"
+- assertVisible:
+    text: "NEXT"
+    enabled: false
+- tapOn: "name@email.com"
+- inputText: "tester"
+- tapOn: "NEXT"
+- assertVisible: "Invalid format[.]"
+- inputText: "@example.com"
+- tapOn: "NEXT"
+- extendedWaitUntil:
+    visible: "Enter verification code"
+    timeout: 15000
+- assertVisible: "One time password sent to tester@example.com[.].*"
+- assertVisible: ".*Resend Code|[0-9]{2}:[0-9]{2}"
+
+# A wrong code is rejected and the dialog stays. The sixth digit submits the code.
+- waitForAnimationToEnd
 - inputText: "000000"
-- hideKeyboard
-- tapOn: "Verify"
-- assertVisible: "Enter your code"
+- extendedWaitUntil:
+    visible: "The code is invalid or expired.*"
+    timeout: 15000
+- assertVisible: "Enter verification code"
 
 # The right code signs in a returning account and greets it.
-- tapOn: "6-digit code"
 - eraseText: 6
 - inputText: "123456"
-- hideKeyboard
-- tapOn: "Verify"
 - extendedWaitUntil:
-    visible: "Welcome back,"
+    visible: "Welcome back"
     timeout: 20000
-- tapOn: "Let's go"
+- assertVisible: "You.re signed in as[\\s\\S]*Namemaxcharacte[.]"
+- assertVisible: "Use another account"
+- tapOn:
+    text: "Let.s Go"
+    enabled: true
 - extendedWaitUntil:
     visible: "Popular"
     timeout: 30000
