@@ -929,7 +929,7 @@ impl SceneManager {
         // Collect all loading events from scenes
         let mut assets_started: Vec<(SceneId, u32)> = Vec::new();
         let mut assets_finished: Vec<(SceneId, u32)> = Vec::new();
-        let mut ready_candidates: Vec<SceneId> = Vec::new();
+        let mut scenes_ready: Vec<SceneId> = Vec::new();
 
         for (scene_id, scene) in self.scenes.iter_mut() {
             // Skip non-alive scenes
@@ -952,13 +952,20 @@ impl SceneManager {
                 scene.gltf_loading_finished_count = 0;
             }
 
-            // Ready once past tick 10 with no GLTF loading, and settled (checked below, after
-            // this tick's events): tick 10 gives GLTFs time to start loading.
+            // Check if scene is ready (tick >= 10 and no GLTF loading)
+            // We wait for tick 10 instead of 4 to give GLTFs time to start loading
             if !scene.loading_reported_ready
                 && scene.tick_number >= 10
                 && scene.gltf_loading.is_empty()
             {
-                ready_candidates.push(*scene_id);
+                tracing::debug!(
+                    "[LOADING] Scene {:?} marked ready - tick={}, gltf_loading_count={}",
+                    scene_id,
+                    scene.tick_number,
+                    scene.gltf_loading.len()
+                );
+                scene.loading_reported_ready = true;
+                scenes_ready.push(*scene_id);
             }
         }
 
@@ -989,23 +996,9 @@ impl SceneManager {
             }
         }
 
-        let now = Instant::now();
-        let scenes_ready: Vec<SceneId> = ready_candidates
-            .into_iter()
-            .filter(|scene_id| session.is_scene_settled(*scene_id, now))
-            .collect();
-
         let current_parcel = self.current_parcel_scene_id;
         let mut current_parcel_rendered = false;
         for scene_id in scenes_ready {
-            if let Some(scene) = self.scenes.get_mut(&scene_id) {
-                scene.loading_reported_ready = true;
-                tracing::debug!(
-                    "[LOADING] Scene {:?} marked ready - tick={}",
-                    scene_id,
-                    scene.tick_number
-                );
-            }
             tracing::debug!("[LOADING] Scene {:?} reported READY", scene_id);
             session.report_scene_ready(scene_id);
             if scene_id == current_parcel {
@@ -2784,6 +2777,13 @@ impl SceneManager {
         };
         let signal_data = (*scene_id, scene.scene_entity_definition.id.clone());
 
+        let entity_id = &scene.scene_entity_definition.id;
+        let reload_alive = self
+            .scenes
+            .values()
+            .any(|other| &other.scene_entity_definition.id == entity_id);
+        crate::avatars::scene_look::forget_removed_scene(*scene_id, entity_id, reload_alive);
+
         // Drop the scene's external-content bookkeeping so a reload restarts
         // its counters from zero.
         crate::content::external_content::clear_scene(&scene.scene_entity_definition.id);
@@ -3447,6 +3447,10 @@ impl SceneManager {
         }
 
         self.last_current_parcel_scene_id = self.current_parcel_scene_id;
+        let mut avatars = DclGlobal::singleton().bind().avatars.clone();
+        avatars
+            .bind_mut()
+            .set_current_scene_for_looks(self.current_parcel_scene_id);
 
         let scene_id = Variant::from(self.current_parcel_scene_id.0);
         self.base_mut()
