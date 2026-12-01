@@ -154,14 +154,26 @@ export function StatRow({
           {layout === 'thirds' && i > 0 ? (
             <View style={styles.statRule} />
           ) : null}
-          <View style={styles.stat}>
+          <View
+            style={[
+              styles.stat,
+              cell.kind === 'location' && styles.statShrinks,
+            ]}
+          >
             <Icon
               name={cell.icon}
               size={15}
               color={colors.gray}
               strokeWidth={2}
             />
-            <AppText variant="body" numberOfLines={1} style={styles.statText}>
+            <AppText
+              variant="body"
+              numberOfLines={1}
+              style={[
+                styles.statText,
+                cell.kind === 'location' && styles.statShrinks,
+              ]}
+            >
               {cell.text}
             </AppText>
           </View>
@@ -270,7 +282,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: u(6),
   },
   statRule: { width: 1, height: u(20), backgroundColor: colors.white30 },
-  stat: { flexDirection: 'row', alignItems: 'center', gap: u(6) },
+  stat: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: u(6),
+  },
+  statShrinks: { flexShrink: 1, minWidth: 0 },
   statText: { fontSize: u(15), color: colors.pearl },
   descLabel: { fontSize: u(12), color: '#8E60AA', letterSpacing: 0.5 },
   desc: {
