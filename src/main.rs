@@ -411,16 +411,24 @@ fn main() -> Result<(), anyhow::Error> {
                 ),
         ).subcommand(
             Command::new("maestro")
-                .about("Build the full app (Godot + React Native, release engine), install it on the connected Android phone and run the Maestro flows (rn/.maestro/app)")
+                .about("Build the full app (Godot + React Native, release engine), install it on the connected phone and run the Maestro flows (rn/.maestro/app) with maestro-runner")
                 .arg(
                     Arg::new("flows")
                         .help("Flows to run, by file-name prefix (04, 04-discover). Default: all, in file-name order")
                         .multiple_values(true),
                 )
                 .arg(
+                    Arg::new("target")
+                        .long("target")
+                        .help("Phone platform: android, or ios for an iPhone connected by USB")
+                        .takes_value(true)
+                        .possible_values(["android", "ios"])
+                        .default_value("android"),
+                )
+                .arg(
                     Arg::new("device")
                         .long("device")
-                        .help("adb device id (required when several devices are connected)")
+                        .help("adb device id or iPhone UDID (required when several are connected)")
                         .takes_value(true),
                 )
                 .arg(
@@ -1053,6 +1061,7 @@ fn main() -> Result<(), anyhow::Error> {
                 .unwrap_or_default();
             maestro::run(
                 &flows,
+                sm.value_of("target").unwrap_or("android"),
                 sm.value_of("device"),
                 sm.is_present("skip-build"),
                 sm.is_present("no-godot"),
