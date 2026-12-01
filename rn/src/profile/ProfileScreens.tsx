@@ -57,6 +57,7 @@ export function ProfileTab({ footer }: ScreenProps<'profile'>) {
       <ProfileLandscape
         {...common}
         fullscreen
+        avatarVisible={nav.route.name === 'home'}
         onClose={() => nav.setTab('explore')}
         onCopyAddress={address}
       />
