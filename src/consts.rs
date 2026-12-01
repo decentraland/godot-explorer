@@ -25,7 +25,7 @@ pub const GODOT_BUILD_SHA: &str = "5ce8f80f4";
 /// `extension_api.json`, which the `godot` crate binds against (typed calls to the fork's methods).
 /// Back to `None` when decentraland/godotengine#29 is merged into `4.6.2` (phase 7) and
 /// `GODOT_BUILD_SHA` is bumped to the merge commit.
-pub const GODOT_USE_BRANCH: Option<&str> = Some("spike/ios-host-embedding");
+pub const GODOT_USE_BRANCH: Option<&str> = Some("spike/ios-host-no-main-thread-sleep");
 
 /// Release tag identifying a specific fork build — `<version>.stable.gh.<sha>`, mirroring the
 /// `--version` string. Single source for the release URL path segment, the on-disk template SHA
