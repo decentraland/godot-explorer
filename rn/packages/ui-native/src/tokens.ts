@@ -18,6 +18,8 @@ export const colors = {
   purple100: '#DCCBEC',
   /** `Purple/200`: the claimed (disabled) Claim button. */
   purple200: '#AE8AD2',
+  /** Figma `color/purple/250`: `Button/Send` pressed. */
+  purple250: '#966AC5',
   purple350: '#691FA9',
   purple450: '#460F6F',
   purple500: '#350854',
