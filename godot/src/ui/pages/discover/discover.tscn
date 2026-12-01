@@ -293,6 +293,17 @@ unique_name_in_owner = true
 last_places_logic = true
 discover = NodePath("../../../../../../../..")
 
+[node name="GameJam" parent="TextureRect/VBoxContainer/MarginContainer/ScrollContainer_Content/VBoxContainer/VBoxContainer" unique_id=2100000003 node_paths=PackedStringArray("generator") instance=ExtResource("3_s5vyg")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+generator = NodePath("PlacesGenerator")
+title = "DISCOVER_GAME_JAM"
+
+[node name="PlacesGenerator" parent="TextureRect/VBoxContainer/MarginContainer/ScrollContainer_Content/VBoxContainer/VBoxContainer/GameJam" unique_id=2100000004 node_paths=PackedStringArray("discover") instance=ExtResource("4_q55yj")]
+fetch_tag = "game-jam"
+discover = NodePath("../../../../../../../..")
+
 [node name="PlacesMostActive" parent="TextureRect/VBoxContainer/MarginContainer/ScrollContainer_Content/VBoxContainer/VBoxContainer" unique_id=855884893 node_paths=PackedStringArray("generator") instance=ExtResource("3_s5vyg")]
 unique_name_in_owner = true
 layout_mode = 2

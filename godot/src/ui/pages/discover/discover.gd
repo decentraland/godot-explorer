@@ -30,6 +30,7 @@ var _showing_streak_modal: bool = false
 
 @onready var friends_online: VBoxContainer = %FriendsOnline
 @onready var last_visited: VBoxContainer = %LastVisited
+@onready var game_jam: VBoxContainer = %GameJam
 @onready var places_featured: SnapCarousel = %PlacesFeatured
 @onready var places_most_active: VBoxContainer = %PlacesMostActive
 @onready var new_in_decentraland: VBoxContainer = %NewInDecentraland
@@ -91,6 +92,7 @@ func _ready():
 	last_visited.generator.report_loading_status.connect(
 		_on_report_loading_status.bind(last_visited)
 	)
+	game_jam.generator.report_loading_status.connect(_on_report_loading_status.bind(game_jam))
 	places_most_active.generator.report_loading_status.connect(
 		_on_report_loading_status.bind(places_most_active)
 	)
@@ -201,6 +203,7 @@ func _carousel_keys() -> Dictionary:
 	return {
 		friends_online: "friends",
 		last_visited: "last_visited",
+		game_jam: "game_jam",
 		places_most_active: "search" if searching else "most_active",
 		new_in_decentraland: "new_in_decentraland",
 		events: "events",
@@ -517,6 +520,7 @@ func set_search_filter_text(new_text: String) -> void:
 	if new_text.is_empty():
 		friends_online.visible = friends_online.has_items()
 		last_visited.visible = last_visited.has_items()
+		game_jam.visible = game_jam.has_items()
 		places_featured.show()
 		places_favorites.visible = places_favorites.has_items()
 		places_my_places.visible = places_my_places.has_items()
@@ -531,6 +535,7 @@ func set_search_filter_text(new_text: String) -> void:
 	else:
 		friends_online.hide()
 		last_visited.hide()
+		game_jam.hide()
 		places_featured.hide()
 		places_favorites.hide()
 		places_my_places.hide()
@@ -552,6 +557,7 @@ func _scroll_all_carousels_to_start() -> void:
 		places_featured,
 		events,
 		last_visited,
+		game_jam,
 		places_most_active,
 		new_in_decentraland,
 		places_favorites,
@@ -642,6 +648,7 @@ func _get_active_carousels() -> Array:
 		return [
 			friends_online,
 			last_visited,
+			game_jam,
 			places_most_active,
 			new_in_decentraland,
 			events,

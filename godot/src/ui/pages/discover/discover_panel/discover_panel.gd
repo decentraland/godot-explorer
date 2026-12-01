@@ -27,9 +27,11 @@ var _content_loaded: bool = false
 # retries only that one — the other may have already loaded and must not be re-requested too.
 var _featured_needs_reload: bool = false
 var _events_needs_reload: bool = false
+var _game_jam_needs_reload: bool = false
 
 @onready var scroll_container: ScrollRubberContainer = %ScrollContainer
 @onready var events: VBoxContainer = %Events
+@onready var game_jam: VBoxContainer = %GameJam
 @onready var label_title: Label = %Label_Title
 @onready var label_creator: Label = %Label_Creator
 @onready var by_row: HBoxContainer = label_creator.get_parent()
@@ -62,10 +64,12 @@ func _ready() -> void:
 	_apply_explore_more_label()
 	featured.generator.item_pressed.connect(_async_on_card_jump_in)
 	events.generator.item_pressed.connect(_async_on_card_jump_in)
+	game_jam.generator.item_pressed.connect(_async_on_card_jump_in)
 	# A failed load must not leave the carousel empty for the rest of the session — flag it for
 	# _retry_failed_carrousels to retry (only that one) on the next show_panel().
 	featured.generator.report_loading_status.connect(_on_carrousel_loading_status.bind(featured))
 	events.generator.report_loading_status.connect(_on_carrousel_loading_status.bind(events))
+	game_jam.generator.report_loading_status.connect(_on_carrousel_loading_status.bind(game_jam))
 
 	_close_menu()
 
@@ -100,6 +104,7 @@ func _reset_scroll() -> void:
 	# No-op if a carousel hasn't built any cards yet (e.g. the very first show, before
 	# _async_load_content_once's start_loading() runs) — reset_position() checks for a valid child.
 	featured.scroll_to_start()
+	game_jam.scroll_to_start()
 	events.scroll_to_start()
 
 
@@ -114,6 +119,7 @@ func _async_load_content_once() -> void:
 	if not is_inside_tree():
 		return
 	featured.start_loading()
+	game_jam.start_loading()
 	events.start_loading()
 
 
@@ -124,6 +130,8 @@ func _on_carrousel_loading_status(status: CarrouselGenerator.LoadingStatus, carr
 		return
 	if carrousel == featured:
 		_featured_needs_reload = true
+	elif carrousel == game_jam:
+		_game_jam_needs_reload = true
 	else:
 		_events_needs_reload = true
 
@@ -132,6 +140,9 @@ func _retry_failed_carrousels() -> void:
 	if _featured_needs_reload:
 		_featured_needs_reload = false
 		featured.reload()
+	if _game_jam_needs_reload:
+		_game_jam_needs_reload = false
+		game_jam.reload()
 	if _events_needs_reload:
 		_events_needs_reload = false
 		events.reload()

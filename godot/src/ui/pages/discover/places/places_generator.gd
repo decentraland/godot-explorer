@@ -11,7 +11,7 @@ const DISCOVER_CARROUSEL_ITEM = preload(
 )
 
 const JUMP_BACK_IN_MAX_ITEMS: int = 6
-const NEW_IN_DECENTRALAND_PAGE_SIZE: int = 100
+const DESTINATIONS_PAGE_SIZE: int = 100
 const NEW_IN_DECENTRALAND_MAX_AGE_SECONDS: int = 7 * 24 * 60 * 60
 
 @export var order_by: OrderBy = OrderBy.NONE
@@ -23,6 +23,8 @@ const NEW_IN_DECENTRALAND_MAX_AGE_SECONDS: int = 7 * 24 * 60 * 60
 @export var only_worlds: bool = false
 @export var last_places_logic: bool = false
 @export var new_in_decentraland_logic: bool = false
+## When set, shows only the destinations content ops tagged with it, e.g. "game-jam".
+@export var fetch_tag: String = ""
 
 var _loaded_elements: int = 0
 var _no_more_elements: bool = false
@@ -47,6 +49,8 @@ func on_request(offset: int, limit: int) -> void:
 		async_request_last_places(offset, limit)
 	elif new_in_decentraland_logic:
 		async_request_new_in_decentraland(offset, limit)
+	elif not fetch_tag.is_empty():
+		async_request_tagged(offset, limit)
 	else:
 		async_request_from_api(offset, limit)
 
@@ -172,7 +176,7 @@ func async_request_new_in_decentraland(_offset: int, _limit: int) -> void:
 	var page_offset: int = 0
 	var window_ended: bool = false
 	while not window_ended:
-		var page = await _async_fetch_new_in_decentraland_page(
+		var page = await _async_fetch_destinations_page(
 			"offset=%d&order_by=created_at&order=desc" % page_offset
 		)
 		if not page is Array:
@@ -187,13 +191,13 @@ func async_request_new_in_decentraland(_offset: int, _limit: int) -> void:
 		# Not `+= PAGE_SIZE`: with tag=allowed_ios the BFF ignores `limit` and returns everything
 		# from the offset on.
 		if (
-			page.size() < NEW_IN_DECENTRALAND_PAGE_SIZE
+			page.size() < DESTINATIONS_PAGE_SIZE
 			or not _is_within_new_window(page.back(), "created_at", now)
 		):
 			window_ended = true
 		page_offset += page.size()
 
-	var most_active = await _async_fetch_new_in_decentraland_page("offset=0&order_by=most_active")
+	var most_active = await _async_fetch_destinations_page("offset=0&order_by=most_active")
 	if not most_active is Array:
 		return
 	for item_data in most_active:
@@ -219,11 +223,40 @@ func async_request_new_in_decentraland(_offset: int, _limit: int) -> void:
 	_loading = false
 
 
+## One request: a tag holds a handful of destinations. Reports no LOADING, so a carousel that starts
+## hidden stays hidden, without a skeleton, while nothing carries the tag.
+func async_request_tagged(_offset: int, _limit: int) -> void:
+	_no_more_elements = true
+	if _loading:
+		return
+
+	_loading = true
+	_new_search = false
+	var page = await _async_fetch_destinations_page("offset=0&tag=%s" % fetch_tag.uri_encode())
+	if not page is Array:
+		return
+
+	page.sort_custom(_sort_by_active_users_then_rating)
+	for item_data in page:
+		var item = DISCOVER_CARROUSEL_ITEM.instantiate()
+		item_container.add_child(item)
+		item.set_data(item_data)
+		item.item_pressed.connect(item_pressed.emit)
+		if is_instance_valid(discover):
+			item.item_pressed.connect(discover.on_item_pressed.bind(item))
+
+	if page.size() > 0:
+		report_loading_status.emit(CarrouselGenerator.LoadingStatus.OK_WITH_RESULTS)
+	else:
+		report_loading_status.emit(CarrouselGenerator.LoadingStatus.OK_WITHOUT_RESULTS)
+	_loading = false
+
+
 ## Returns the page's destinations, or null once it has reported an error or can no longer
 ## populate.
-func _async_fetch_new_in_decentraland_page(params: String) -> Variant:
+func _async_fetch_destinations_page(params: String) -> Variant:
 	var url: String = (
-		PlacesHelper.get_api_url() + "?%s&limit=%d&sdk=7" % [params, NEW_IN_DECENTRALAND_PAGE_SIZE]
+		PlacesHelper.get_api_url() + "?%s&limit=%d&sdk=7" % [params, DESTINATIONS_PAGE_SIZE]
 	)
 	if Global.is_ios_or_emulating():
 		url += "&tag=allowed_ios"
@@ -257,7 +290,16 @@ func _sort_by_active_users_then_rating(a: Dictionary, b: Dictionary) -> bool:
 		return a_users > b_users
 	var a_rating = a.get("like_score")
 	var b_rating = b.get("like_score")
-	return (a_rating if a_rating != null else 0.0) > (b_rating if b_rating != null else 0.0)
+	a_rating = a_rating if a_rating != null else 0.0
+	b_rating = b_rating if b_rating != null else 0.0
+	if a_rating != b_rating:
+		return a_rating > b_rating
+	# ISO 8601 strings in one format, so the later date sorts higher as text too.
+	var a_deployed = a.get("deployed_at")
+	var b_deployed = b.get("deployed_at")
+	return (
+		(a_deployed if a_deployed is String else "") > (b_deployed if b_deployed is String else "")
+	)
 
 
 func async_request_from_api(offset: int, limit: int) -> void:
