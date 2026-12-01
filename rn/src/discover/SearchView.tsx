@@ -134,7 +134,7 @@ export function SearchView({
               [
                 'DISCOVER_FEATURED',
                 'DISCOVER_EVENTS',
-                'DISCOVER_LAST_VISITED',
+                'DISCOVER_JUMP_BACK_IN',
               ] as const
             ).map(key => (
               <Rail
@@ -165,7 +165,7 @@ export function SearchView({
                 />
               )}
             />
-            {places(t('DISCOVER_LAST_VISITED'), played)}
+            {places(t('DISCOVER_JUMP_BACK_IN'), played)}
             {places(t('DISCOVER_MOST_ACTIVES'), results.mostActive)}
             {places(t('DISCOVER_FAVORITES'), results.favorites)}
           </>

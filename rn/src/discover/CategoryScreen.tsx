@@ -70,6 +70,7 @@ export function CategoryScreen({
           title={t(category.title)}
           onBack={onBack}
           onSearch={() => setSearching(true)}
+          smallSearch
         />
       )}
       {state.status === 'error' ? (

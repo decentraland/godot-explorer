@@ -8,11 +8,14 @@ export function DiscoverHeader({
   onBack,
   onSearch,
   searchDisabled = false,
+  smallSearch = false,
 }: {
   title: string;
   onBack?: () => void;
   onSearch: () => void;
   searchDisabled?: boolean;
+  /** The category page draws a smaller magnifier than the Discover headers. */
+  smallSearch?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   return (
@@ -45,7 +48,7 @@ export function DiscoverHeader({
         onPress={onSearch}
         style={searchDisabled && styles.disabled}
       >
-        <Icon name="search" size={onBack ? 24 : 30} strokeWidth={2.2} />
+        <Icon name="search" size={smallSearch ? 24 : 30} strokeWidth={2.2} />
       </Pressable>
     </View>
   );
