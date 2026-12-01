@@ -71,6 +71,7 @@ export function SheetShell({
       <BottomSheet
         snap={expanded ? 'full' : 'half'}
         onSnapChange={change}
+        hideHandleWhenFull
         config={{ peek: 0, half: fraction, full: expandable ? 1 : fraction }}
       >
         <View style={{ height: visible - SHEET_HANDLE_HEIGHT }}>
@@ -80,12 +81,9 @@ export function SheetShell({
               accessibilityLabel={t('DISCOVER_CLOSE')}
               hitSlop={12}
               onPress={onClose}
-              style={[
-                styles.close,
-                { marginTop: insets.top - SHEET_HANDLE_HEIGHT },
-              ]}
+              style={styles.close}
             >
-              <Icon name="close" size={20} strokeWidth={2.2} />
+              <Icon name="close" size={30} strokeWidth={2.2} />
             </Pressable>
           ) : null}
           <ScrollView
@@ -108,13 +106,9 @@ export function SheetShell({
 const styles = StyleSheet.create({
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.black40 },
 
-  close: {
-    paddingHorizontal: u(24),
-    paddingVertical: u(10),
-    alignSelf: 'flex-start',
-  },
+  close: { position: 'absolute', top: u(15), left: u(24), zIndex: 1 },
   content: { paddingHorizontal: u(24), paddingBottom: u(15) },
-  contentExpanded: { paddingTop: u(24) },
+  contentExpanded: { paddingTop: u(76) },
 });
 
 /** What sits under a sheet: Figma blurs it behind the 40% scrim (Android 12+ only; elsewhere it is just dimmed). */

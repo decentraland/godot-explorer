@@ -1,5 +1,13 @@
 import { Fragment, ReactNode } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Linking,
+  Pressable,
+  StyleProp,
+  StyleSheet,
+  Text,
+  View,
+  ViewStyle,
+} from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { AppText, colors, Icon, IconName, u } from '@dcl/ui-native';
 import { t } from '../i18n';
@@ -28,9 +36,9 @@ export function HeartButton({
       onPress={onPress}
     >
       <SvgXml
-        xml={on ? HEART(colors.ruby, colors.ruby) : HEART('none', colors.snow)}
-        width={u(28)}
-        height={u(28)}
+        xml={on ? HEART(colors.snow, colors.snow) : HEART('none', colors.snow)}
+        width={u(36)}
+        height={u(36)}
       />
     </Pressable>
   );
@@ -61,11 +69,12 @@ export function SquareButton({
       ]}
     >
       <Icon
-        name={icon}
+        name={
+          on && (icon === 'like' || icon === 'dislike') ? `${icon}Filled` : icon
+        }
         size={icon === 'calendar' ? 28 : 22}
         strokeWidth={2.2}
-        color={on ? colors.lavender : colors.snow}
-        fill={on ? colors.lavender : undefined}
+        color={colors.snow}
       />
     </Pressable>
   );
@@ -101,14 +110,16 @@ export function ActionRow({ children }: { children: ReactNode }) {
 export function Hero({
   image,
   downloadMb,
+  style,
   children,
 }: {
   image: string;
   downloadMb?: number | null;
+  style?: StyleProp<ViewStyle>;
   children?: ReactNode;
 }) {
   return (
-    <View style={styles.hero}>
+    <View style={[styles.hero, style]}>
       <Thumb uri={image} width="100%" height="100%" radius={6} />
       {children}
       {downloadMb ? (
@@ -127,15 +138,17 @@ export function Hero({
 export function StatRow({
   cells,
   layout,
+  style,
 }: {
   cells: StatCell[];
   layout: 'thirds' | 'ends';
+  style?: StyleProp<ViewStyle>;
 }) {
   if (cells.length === 0) {
     return null;
   }
   return (
-    <View style={styles.stats}>
+    <View style={[styles.stats, style]}>
       {cells.map((cell, i) => (
         <Fragment key={cell.kind}>
           {layout === 'thirds' && i > 0 ? (
@@ -184,16 +197,9 @@ export function Description({ text }: { text: string }) {
 }
 
 /** Small tinted category tag under the description. */
-export function CategoryPill({
-  label,
-  icon,
-}: {
-  label: string;
-  icon: IconName;
-}) {
+export function CategoryPill({ label }: { label: string }) {
   return (
     <View style={styles.pill}>
-      <Icon name={icon} size={9} strokeWidth={2} />
       <Text style={styles.pillText}>{label}</Text>
     </View>
   );
@@ -292,7 +298,7 @@ const styles = StyleSheet.create({
   rule: {
     height: 1,
     backgroundColor: '#7C599A',
-    marginTop: u(26),
+    marginTop: u(22),
     marginBottom: u(17),
   },
   by: { marginTop: u(6), fontSize: u(13), color: colors.lavender },

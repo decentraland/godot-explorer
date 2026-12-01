@@ -20,11 +20,6 @@ import { placeStats } from './stats';
 import type { PlaceDetail, VoteState } from './types';
 
 const COLLAPSED = 0.5775;
-const CATEGORY_ICON = {
-  art: 'pencil',
-  business: 'flag',
-  social: 'people',
-} as const;
 
 export const sharePlace = (place: Place) =>
   Share.share({
@@ -116,8 +111,16 @@ export function PlaceSheet({
                 onPress={() => onFavorite(!detail.favorite)}
               />
             </View>
-            <Hero image={place.image} downloadMb={detail.downloadMb} />
-            <StatRow cells={stats.cells} layout={stats.layout} />
+            <Hero
+              image={place.image}
+              downloadMb={detail.downloadMb}
+              style={snap === 'expanded' ? styles.heroExpanded : undefined}
+            />
+            <StatRow
+              cells={stats.cells}
+              layout={stats.layout}
+              style={snap === 'expanded' ? styles.statsExpanded : undefined}
+            />
             {snap === 'expanded' ? (
               <View>
                 <Divider />
@@ -132,11 +135,6 @@ export function PlaceSheet({
                         <CategoryPill
                           key={category}
                           label={category.toUpperCase()}
-                          icon={
-                            CATEGORY_ICON[
-                              category as keyof typeof CATEGORY_ICON
-                            ] ?? 'flag'
-                          }
                         />
                       ))}
                     </View>
@@ -154,16 +152,18 @@ export function PlaceSheet({
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'flex-start' },
-  headText: { flex: 1, paddingRight: u(4) },
+  head: { flexDirection: 'row', alignItems: 'center' },
+  headText: { flex: 1 },
   title: {
-    fontSize: u(20.5),
+    fontSize: u(20),
     lineHeight: u(25.5),
     fontFamily: 'Inter-SemiBold',
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: u(5) },
   gap: { marginTop: u(10) },
   hero: { marginTop: u(16) },
+  heroExpanded: { marginTop: u(15) },
+  statsExpanded: { marginTop: u(16) },
   statSkeleton: {
     flexDirection: 'row',
     justifyContent: 'space-between',

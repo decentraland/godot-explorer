@@ -53,6 +53,7 @@ export function BottomSheet({
   header,
   onMovingChange,
   onVisibleChange,
+  hideHandleWhenFull = false,
   children,
 }: {
   snap: Snap;
@@ -64,6 +65,8 @@ export function BottomSheet({
   onMovingChange?: (moving: boolean) => void;
   /** dp of the sheet above the container's bottom, on every frame it moves and once at rest. */
   onVisibleChange?: (visible: number) => void;
+  /** Keeps the drag strip but draws no handle at full height (the screen-sized variant has none). */
+  hideHandleWhenFull?: boolean;
   children?: ReactNode;
 }) {
   const window = useWindowDimensions();
@@ -194,7 +197,12 @@ export function BottomSheet({
           onPress={() => onSnapChange(target)}
           style={styles.handleArea}
         >
-          <View style={styles.handle} />
+          <View
+            style={[
+              styles.handle,
+              hideHandleWhenFull && expanded && styles.handleHidden,
+            ]}
+          />
         </Pressable>
         {header}
       </View>
@@ -233,5 +241,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.xs,
     backgroundColor: colors.white30,
   },
+  handleHidden: { opacity: 0 },
   body: { flex: 1 },
 });
