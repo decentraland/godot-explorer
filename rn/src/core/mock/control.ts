@@ -26,6 +26,8 @@ export function createMockControl(
 ): ControlApi {
   const world = createMockWorld(bus);
   avatar.onChange(next => bus.emit(l => l.avatarChanged(next)));
+  // Over a running world the preview is an overlay and the state stays `InWorld`, as in the core.
+  let overlay = false;
   let ui: UiState = { hidden: false, chatOpen: false };
   const showUi = (patch: Partial<UiState>) => {
     ui = { ...ui, ...patch };
@@ -40,6 +42,7 @@ export function createMockControl(
       if (!signedIn(state)) {
         throw invalid('enter_world', state);
       }
+      overlay = false;
       world.enter(destination);
     },
     exitWorld: () => {
@@ -47,13 +50,14 @@ export function createMockControl(
       if (!inWorldFlow(state)) {
         throw invalid('exit_world', state);
       }
+      overlay = false;
       world.leave();
       bus.setState(new State.SignedIn());
     },
     showAvatarPreview: rect => {
       const state = bus.state();
-      // In world the core shows the preview as an overlay and the state stays InWorld.
       if (state.tag === 'InWorld') {
+        overlay = true;
         return;
       }
       if (state.tag !== 'SignedIn' && state.tag !== 'AvatarPreview') {
@@ -63,6 +67,10 @@ export function createMockControl(
     },
     hideAvatarPreview: () => {
       const state = bus.state();
+      if (overlay) {
+        overlay = false;
+        return;
+      }
       if (state.tag !== 'AvatarPreview') {
         throw invalid('hide_avatar_preview', state);
       }
