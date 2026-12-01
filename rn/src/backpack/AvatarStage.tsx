@@ -6,6 +6,7 @@ import {
   ViewStyle,
   StyleProp,
 } from 'react-native';
+import { GodotSurface, hasGodotSurface } from 'dcl-godot-surface';
 import { colors, RadialFill } from '@dcl/ui-native';
 import { core } from '../core';
 import { CameraFocus, Control } from '../core/native';
@@ -74,9 +75,12 @@ export function AvatarHole({
       const scale = PixelRatio.get();
       const first = !opened.current;
       opened.current = true;
+      // Inline the engine's view fills this hole, so the rect is local to it; otherwise the engine
+      // draws on a full-window surface and the rect is where the hole sits on screen.
+      const inline = hasGodotSurface();
       core().showAvatarPreview({
-        x: x * scale,
-        y: y * scale,
+        x: inline ? 0 : x * scale,
+        y: inline ? 0 : y * scale,
         width: w * scale,
         height: h * scale,
       });
@@ -117,6 +121,9 @@ export function AvatarHole({
 
   return (
     <View ref={ref} style={style} pointerEvents="none" onLayout={schedule}>
+      {hasGodotSurface() && (
+        <GodotSurface style={StyleSheet.absoluteFill} pointerEvents="none" />
+      )}
       {children}
     </View>
   );

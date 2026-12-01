@@ -115,6 +115,8 @@ static BOOL isReactBackground(UIView *view, UIView *reactRoot) {
 
 // The host view controller, for starting the engine's view and reordering the surfaces later.
 static __weak DclHostViewController *sController = nil;
+// Set while a React component owns the engine's view; the view controller still retains it.
+static __weak UIView *sBorrowed = nil;
 
 #if DCL_WITH_GODOT
 // Engine arguments: the host's defaults, then the exporter's debug command line (scene inspector,
@@ -203,6 +205,33 @@ static NSArray *pluginServices(void) {
 + (void)setGodotOnTop:(BOOL)onTop {
 	DclHostViewController *controller = sController;
 	[(DclHostView *)controller.view setGodotOnTop:onTop];
+}
+
++ (UIView *)borrowEngineViewInto:(UIView *)host {
+	DclHostView *root = (DclHostView *)sController.view;
+	UIView *engine = root.godotView;
+	if (!engine || !host) {
+		return nil;
+	}
+	// Detached from the host: `setGodotOnTop:` and `layoutSubviews` skip it, and hitTest stops
+	// routing touches to a view that no longer covers the window.
+	root.godotView = nil;
+	sBorrowed = engine;
+	engine.frame = host.bounds;
+	[host addSubview:engine];
+	return engine;
+}
+
++ (void)returnEngineView {
+	DclHostView *root = (DclHostView *)sController.view;
+	UIView *engine = sBorrowed;
+	if (!engine || !root) {
+		return;
+	}
+	sBorrowed = nil;
+	[root insertSubview:engine belowSubview:root.reactView];
+	root.godotView = engine;
+	[root setNeedsLayout];
 }
 
 + (void)forwardLaunchOptions:(NSDictionary<UIApplicationLaunchOptionsKey, id> *)launchOptions {
