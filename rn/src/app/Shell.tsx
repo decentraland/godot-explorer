@@ -6,6 +6,9 @@ import { useNav } from './NavProvider';
 import { visibleRoutes } from './navReducer';
 import { getScreen } from './registry';
 import type { Place } from '../discover/api';
+import { behindSheet } from '../discover/SheetShell';
+
+const SHEETS = ['placeDetail', 'eventDetail', 'friendDetail'];
 
 /** Renders the route stack: tab shell at the root, sheets above it, the world replacing both. */
 export function Shell({
@@ -25,7 +28,16 @@ export function Shell({
       {routes.map((route, i) => {
         const key = `${i}:${route.name}`;
         if (route.name === 'home') {
-          return <HomeTabs key={key} onJumpIn={onJumpIn} />;
+          const covered = SHEETS.includes(routes[i + 1]?.name ?? '');
+          return (
+            <View
+              key={key}
+              style={[styles.fill, covered && behindSheet]}
+              pointerEvents="box-none"
+            >
+              <HomeTabs onJumpIn={onJumpIn} />
+            </View>
+          );
         }
         if (route.name === 'world') {
           return (

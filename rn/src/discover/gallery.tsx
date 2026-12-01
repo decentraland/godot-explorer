@@ -1,5 +1,6 @@
 import '../hud/gallery';
 import { ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { NavProvider } from '../app/NavProvider';
 import { BottomNav } from '@dcl/ui-native';
 import { registerAlias, registerPreview } from '../gallery/registry';
@@ -17,7 +18,7 @@ import { createMockApi, MockOptions } from './mockApi';
 import { EVENTS, FRIENDS, MOCK_NOW, PLACES, placeById } from './mockData';
 import { PlaceSheet } from './PlaceSheet';
 import type { SearchState } from './search';
-import type { SheetSnap } from './SheetShell';
+import { behindSheet, SheetSnap } from './SheetShell';
 import { StoryScreen } from './StoryScreen';
 import type { VoteState } from './types';
 import type { Place } from './api';
@@ -141,7 +142,7 @@ reg([15], 'FTUE carousel, second card', () => (
 
 const sheetOverHome = (sheet: ReactNode) => (
   <>
-    {home()}
+    <View style={[StyleSheet.absoluteFill, behindSheet]}>{home()}</View>
     {sheet}
   </>
 );

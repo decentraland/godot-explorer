@@ -106,7 +106,8 @@ export function SheetShell({
 }
 
 const styles = StyleSheet.create({
-  scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.black60 },
+  scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.black40 },
+
   close: {
     paddingHorizontal: u(24),
     paddingVertical: u(10),
@@ -115,3 +116,6 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: u(24), paddingBottom: u(15) },
   contentExpanded: { paddingTop: u(24) },
 });
+
+/** What sits under a sheet: Figma blurs it behind the 40% scrim (Android 12+ only; elsewhere it is just dimmed). */
+export const behindSheet = { filter: [{ blur: 3 }] } as const;
