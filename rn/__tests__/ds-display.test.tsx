@@ -1,6 +1,6 @@
 import { ReactElement } from 'react';
 import { act, create, ReactTestInstance } from 'react-test-renderer';
-import { Text } from 'react-native';
+import { Text, TextInput } from 'react-native';
 import { Path } from 'react-native-svg';
 import {
   ActionSquareButton,
@@ -8,6 +8,15 @@ import {
   BadgeBar,
   BadgeDCL,
   BadgeProfileRow,
+  AppText,
+  ChatHeader,
+  ChatMessage,
+  EmoteName,
+  EMOTE_NAME_MAX,
+  MentionList,
+  SendButton,
+  InputChat,
+  NameChat,
   ItemCard,
   AvatarBackground,
   AvatarCard,
@@ -135,6 +144,15 @@ describe('Cards_Discover and Cards_Backpack', () => {
     expect(event.root.findAllByProps({ name: 'imageOff' }).length).toBe(0);
   });
 
+  it('DiscoverCard BackIn shows the title beside the image, or ImageNotFound', () => {
+    const tree = render(
+      <DiscoverCard type="backIn" title="Genesis Plaza" image="" />,
+    );
+    expect(text(tree)).toContain('Genesis Plaza');
+    expect(tree.root.findAllByType(ImageNotFound).length).toBe(1);
+    act(() => tree.unmount());
+  });
+
   it('DetailRow, skeleton and AvatarCard render', () => {
     expect(text(render(<DetailRow type="coords" value="-12,40" />))).toContain(
       '-12,40',
@@ -208,6 +226,119 @@ describe('Badge, IconButton, Tabs, HudCircleButton', () => {
     act(() => pressable(tree, 'Chat').props.onPress());
     expect(onPress).toHaveBeenCalled();
     expect(text(tree)).toContain('1');
+  });
+
+  it('HudCircleButton with badge={true} shows the dot, not a count', () => {
+    const tree = render(
+      <HudCircleButton icon="chat" label="Chat" badge onPress={() => {}} />,
+    );
+    expect(tree.root.findAllByType(Badge)).toHaveLength(1);
+    expect(tree.root.findByType(Badge).props.count).toBeUndefined();
+  });
+});
+
+describe('Chat', () => {
+  it('NameChat shows the tag only for an unclaimed name', () => {
+    expect(text(render(<NameChat name="Ana" tag="#1a2b" />))).toContain(
+      '#1a2b',
+    );
+    expect(
+      text(render(<NameChat name="Ana" tag="#1a2b" type="claimed" />)),
+    ).not.toContain('#1a2b');
+  });
+
+  it('ChatMessage puts the mention before the message', () => {
+    const tree = render(
+      <ChatMessage
+        sender={{ name: 'Ana' }}
+        mention="@Bob"
+        message="hi"
+        type="mention"
+      />,
+    );
+    expect(text(tree)).toMatch(/@Bob .*hi/);
+  });
+
+  it('InputChat shows SEND only while focused', () => {
+    const tree = render(
+      <InputChat
+        value=""
+        onChangeText={() => {}}
+        onSend={() => {}}
+        placeholder="Write a message"
+        sendLabel="Send"
+      />,
+    );
+    expect(text(tree)).not.toContain('Send');
+    act(() => tree.root.findByType(TextInput).props.onFocus());
+    expect(text(tree)).toContain('Send');
+  });
+
+  it('SendButton is Lavender, and text/disabled when disabled', () => {
+    const onPress = jest.fn();
+    const tree = render(<SendButton label="Send" onPress={onPress} />);
+    expect(tree.root.findByType(AppText).props.style.color).toBe(
+      colors.lavender,
+    );
+    act(() =>
+      tree.root.findByProps({ accessibilityLabel: 'Send' }).props.onPress(),
+    );
+    expect(onPress).toHaveBeenCalled();
+    act(() =>
+      tree.update(<SendButton label="Send" onPress={onPress} disabled />),
+    );
+    expect(tree.root.findByType(AppText).props.style.color).not.toBe(
+      colors.lavender,
+    );
+  });
+
+  it('ChatHeader picks the action icon by type and hides the title in the strip', () => {
+    const onAction = jest.fn();
+    const header = (type?: Parameters<typeof ChatHeader>[0]['type']) =>
+      render(
+        <ChatHeader
+          title="Nearby"
+          actionLabel="Action"
+          onAction={onAction}
+          type={type}
+        />,
+      );
+    const icons = (tree: ReturnType<typeof create>) =>
+      tree.root.findAllByType(Icon).map(i => i.props.name);
+    expect(icons(header())).toEqual(['nameLogo', 'menuDot']);
+    expect(icons(header('focusPortrait'))).toEqual(['nameLogo', 'chevronDown']);
+    const strip = header('focusLandscapeCollapsed');
+    expect(icons(strip)).toEqual(['chevronLeft']);
+    expect(text(strip)).not.toContain('Nearby');
+    act(() =>
+      strip.root.findByProps({ accessibilityLabel: 'Action' }).props.onPress(),
+    );
+    expect(onAction).toHaveBeenCalled();
+  });
+
+  it('MentionList marks the selected row and reports the picked index', () => {
+    const onSelect = jest.fn();
+    const tree = render(
+      <MentionList
+        items={[{ name: 'Ana' }, { name: 'Bob' }]}
+        selected={1}
+        onSelect={onSelect}
+      />,
+    );
+    const bob = tree.root.findByProps({ accessibilityLabel: 'Bob' });
+    expect(bob.props.accessibilityState).toEqual({ selected: true });
+    act(() => bob.props.onPress());
+    expect(onSelect).toHaveBeenCalledWith(1);
+  });
+
+  it('EmoteName cuts names longer than 24 characters', () => {
+    const exact = 'a'.repeat(EMOTE_NAME_MAX);
+    expect(text(render(<EmoteName name={exact} rarity="epic" />))).toContain(
+      `"${exact}"`,
+    );
+    expect(
+      text(render(<EmoteName name={`${exact}bcd`} rarity="epic" />)),
+    ).toContain(`"${exact}…"`);
   });
 });
 
@@ -479,6 +610,12 @@ describe('demo props', () => {
       'Alert',
       'Notification',
       'BadgeDCL',
+      'ChatMessage',
+      'ChatHeader',
+      'MentionList',
+      'SendButton',
+      'EmoteName',
+      'InputChat',
       'PageDots',
       'SnapCarousel',
       'HudCircleButton',
@@ -540,6 +677,17 @@ describe('Tooltip', () => {
     expect(left.root.findAllByType(Path)).toHaveLength(1);
     expect(left.root.findByType(Text).props.numberOfLines).toBe(1);
     act(() => left.unmount());
+  });
+
+  it('takes the font from size: small by default without arrow, large with one', () => {
+    const variant = (el: ReactElement) =>
+      render(el).root.findByType(AppText).props.variant;
+    expect(variant(<Tooltip text="Hi" />)).toBe('Tooltip/Long');
+    expect(variant(<Tooltip text="Hi" arrow="left" />)).toBe('Tooltip/Short');
+    expect(variant(<Tooltip text="Hi" size="large" />)).toBe('Tooltip/Short');
+    expect(variant(<Tooltip text="Hi" arrow="top" size="small" />)).toBe(
+      'Tooltip/Long',
+    );
   });
 });
 

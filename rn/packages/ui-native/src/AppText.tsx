@@ -27,6 +27,11 @@ const figmaStyles = {
     fontSize: u(12),
     textTransform: 'uppercase',
   },
+  'Btn/XLarge': {
+    fontFamily: fonts.bold,
+    fontSize: u(16),
+    textTransform: 'uppercase',
+  },
   'Btn/Small': {
     fontFamily: fonts.bold,
     fontSize: u(11),
@@ -121,6 +126,12 @@ const figmaStyles = {
   },
   'Badge/Title': { fontFamily: fonts.semibold, fontSize: u(16) },
   'Badge/Date': { fontFamily: fonts.medium, fontSize: u(9) },
+  'NameChat/Big': { fontFamily: fonts.medium, fontSize: u(16) },
+  'Input/Chat Large': {
+    fontFamily: fonts.medium,
+    fontSize: u(19),
+    lineHeight: u(23.5),
+  },
   'Badge/Progress': { fontFamily: fonts.bold, fontSize: u(8) },
   'Badge/Progress Total': { fontFamily: fonts.regular, fontSize: u(8) },
   'Tooltip/Short': { fontFamily: fonts.medium, fontSize: u(13) },

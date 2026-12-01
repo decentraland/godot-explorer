@@ -1475,6 +1475,11 @@
     "orientation": "landscape"
   },
   {
+    "id": "extra/menu-notification-in-game",
+    "source": "extra",
+    "orientation": "landscape"
+  },
+  {
     "id": "extra/menu-notification-generic",
     "source": "extra",
     "orientation": "landscape"
@@ -1771,6 +1776,31 @@
   },
   {
     "id": "extra/ds-modal-special",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/ds-tooltip",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/ds-alert",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/ds-badges",
+    "source": "extra",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/ds-chat",
+    "source": "extra",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/ds-emote-name",
     "source": "extra",
     "orientation": "portrait"
   },
