@@ -17,6 +17,7 @@ import { Button, ButtonTone } from './Button';
 import { Scrim } from './Scrim';
 import { colors, fonts, space } from './tokens';
 import { u } from './scale';
+import { MODAL_ORIENTATIONS } from './modalOrientations';
 import { t } from './i18n';
 
 export type DialogButton = {
@@ -178,8 +179,7 @@ export function Dialog({
       transparent
       animationType="fade"
       statusBarTranslucent
-      // iOS defaults to portrait and aborts when the screen is locked to landscape (in world).
-      supportedOrientations={['portrait', 'landscape']}
+      supportedOrientations={MODAL_ORIENTATIONS}
       onRequestClose={onRequestClose}
       onShow={onShow}
       onDismiss={onDismiss}
