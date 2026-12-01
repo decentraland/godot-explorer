@@ -79,7 +79,7 @@ function BannerCard({
           style={[styles.scrim, { opacity: overlay }]}
           pointerEvents="none"
         >
-          <LinearFill stops={SCRIM} angle={180} />
+          <LinearFill stops={SCRIM} />
         </Animated.View>
         <View style={styles.border} pointerEvents="none" />
         <Animated.View

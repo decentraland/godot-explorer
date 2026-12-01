@@ -30,7 +30,6 @@ export function StoryScreen({
       <Thumb uri={place.image} width="100%" height="100%" radius={0} />
       <View style={styles.scrim} pointerEvents="none">
         <LinearFill
-          angle={180}
           stops={[
             { offset: 0, color: '#000000', opacity: 0 },
             { offset: 1, color: '#000000', opacity: 0.8 },
