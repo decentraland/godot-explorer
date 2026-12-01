@@ -408,7 +408,8 @@ on `feat/entry-flow-parity`; each one cost a round trip the user should never ha
   pushes safe-area-aware elements (back arrow) ~10 px down on a device; text that Figma fills with sample words.
 - Drive the **real flow** on the device too, not only previews: a state only reachable by interaction
   (keyboard lift, blur validation, the screen after a back, a session the app remembers) is exactly where
-  previews lie.
+  previews lie. Do it once on a phone with the full app (engine + Metro debug build, `test-the-app` skill):
+  the emulator's mock and `GodotPlaceholder` hide the engine surface, real data and load times.
 - Per-range text styling matters: `getRange*` for colour, weight and decoration of each run. One frame underlines links,
   its sibling does not.
 
