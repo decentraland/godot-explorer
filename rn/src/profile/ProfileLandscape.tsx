@@ -34,6 +34,8 @@ export type ProfileLandscapeProps = {
   profile: Profile | null;
   /** Full-screen page (back chevron) instead of the floating card (X). */
   fullscreen?: boolean;
+  /** Off while another route covers the page: the preview would keep the engine on top of it. */
+  avatarVisible?: boolean;
   initialExpanded?: boolean;
   onClose: () => void;
   onEdit: () => void;
@@ -45,6 +47,7 @@ export type ProfileLandscapeProps = {
 export function ProfileLandscape({
   profile,
   fullscreen = false,
+  avatarVisible = true,
   initialExpanded = false,
   onClose,
   onEdit,
@@ -58,7 +61,9 @@ export function ProfileLandscape({
   );
   const body = (
     <View style={styles.row}>
-      <AvatarHole style={fullscreen ? styles.holeFull : styles.hole} />
+      {avatarVisible && (
+        <AvatarHole style={fullscreen ? styles.holeFull : styles.hole} />
+      )}
       <ScrollView
         style={styles.flex}
         contentContainerStyle={[
