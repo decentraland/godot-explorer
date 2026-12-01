@@ -61,7 +61,7 @@ export function CategoryChips({
 }
 
 const styles = StyleSheet.create({
-  scroll: { marginTop: u(22) },
+  scroll: { marginTop: u(30), marginBottom: u(5.5) },
   row: { paddingHorizontal: u(24) },
   gap: { gap: u(24) },
   gapSeason: { gap: u(19) },
