@@ -85,6 +85,10 @@ export function DiscoverHome({
   };
   const bannerList =
     banners.state.status === 'ready' ? banners.state.items : null;
+  // Figma loading state: banner, Events and Jump back in as skeletons, nothing else yet.
+  const firstLoad = [banners, events, popular].every(
+    rail => rail.state.status === 'loading',
+  );
   const places = (title: string, rail: typeof popular, count = false) => (
     <Rail
       title={title}
@@ -116,46 +120,64 @@ export function DiscoverHome({
         onOpen={banner => open.place(banner.place)}
         onJump={(banner: Banner) => onJump(banner.place)}
       />
-      <CategoryChips onOpen={onCategory} />
-      <Rail
-        title={t('DISCOVER_JUMP_BACK_IN')}
-        state={playedState}
-        skeleton="compact"
-        keyOf={place => place.id}
-        renderItem={place => (
-          <CompactRow place={place} onPress={() => open.place(place)} />
-        )}
-      />
-      {gameJam.state.status === 'ready' &&
-        places(t('DISCOVER_GAME_JAM'), gameJam)}
-      {places(t('DISCOVER_POPULAR'), popular)}
-      {gameJam.state.status === 'ready' &&
-        places(t('DISCOVER_GAME_JAM'), gameJam)}
-      <Rail
-        title={t('DISCOVER_FRIENDS')}
-        count
-        state={friends.state}
-        keyOf={friend => friend.address}
-        renderItem={friend => (
-          <FriendCard friend={friend} onPress={() => open.friend(friend)} />
-        )}
-      />
-      {places(t('DISCOVER_NEW_IN_DECENTRALAND'), fresh)}
-      <Rail
-        title={t('DISCOVER_EVENTS')}
-        state={events.state}
-        skeleton="event"
-        keyOf={event => event.id}
-        renderItem={event => (
-          <EventCard
-            event={event}
-            now={now}
-            onPress={() => open.event(event)}
+      {firstLoad ? (
+        <>
+          <Rail
+            title={t('DISCOVER_EVENTS')}
+            state={events.state}
+            skeleton="event"
+            keyOf={event => event.id}
+            renderItem={() => null}
           />
-        )}
-      />
-      {places(t('DISCOVER_FAVORITES'), favorites)}
-      {places(t('DISCOVER_MY_PLACES'), mine)}
+          <Rail
+            title={t('DISCOVER_JUMP_BACK_IN')}
+            state={popular.state}
+            keyOf={place => place.id}
+            renderItem={() => null}
+          />
+        </>
+      ) : (
+        <>
+          <CategoryChips onOpen={onCategory} />
+          <Rail
+            title={t('DISCOVER_JUMP_BACK_IN')}
+            state={playedState}
+            skeleton="compact"
+            keyOf={place => place.id}
+            renderItem={place => (
+              <CompactRow place={place} onPress={() => open.place(place)} />
+            )}
+          />
+          {gameJam.state.status === 'ready' &&
+            places(t('DISCOVER_GAME_JAM'), gameJam)}
+          {places(t('DISCOVER_POPULAR'), popular)}
+          <Rail
+            title={t('DISCOVER_FRIENDS')}
+            count
+            state={friends.state}
+            keyOf={friend => friend.address}
+            renderItem={friend => (
+              <FriendCard friend={friend} onPress={() => open.friend(friend)} />
+            )}
+          />
+          {places(t('DISCOVER_NEW_IN_DECENTRALAND'), fresh)}
+          <Rail
+            title={t('DISCOVER_EVENTS')}
+            state={events.state}
+            skeleton="event"
+            keyOf={event => event.id}
+            renderItem={event => (
+              <EventCard
+                event={event}
+                now={now}
+                onPress={() => open.event(event)}
+              />
+            )}
+          />
+          {places(t('DISCOVER_FAVORITES'), favorites)}
+          {places(t('DISCOVER_MY_PLACES'), mine)}
+        </>
+      )}
     </ScrollView>
   );
 }

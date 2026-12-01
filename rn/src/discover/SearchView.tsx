@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: u(24),
     marginBottom: u(8),
   },
-  recentTitle: { fontSize: u(15), color: colors.lavender70 },
+  recentTitle: { fontSize: u(15), color: colors.snow },
   clean: {
     fontSize: u(12),
     color: colors.lavender,

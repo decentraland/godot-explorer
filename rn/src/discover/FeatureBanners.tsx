@@ -130,7 +130,7 @@ export function FeatureBanners({
   const [index, setIndex] = useState(initialIndex);
   if (loading) {
     return (
-      <View style={styles.wrap}>
+      <View style={[styles.wrap, styles.wrapLoading]}>
         <Skeleton
           width={u(WIDTH)}
           height={HEIGHT}
@@ -171,6 +171,7 @@ export function FeatureBanners({
 
 const styles = StyleSheet.create({
   wrap: { marginTop: u(16.5) },
+  wrapLoading: { marginTop: u(9.5) },
   skeleton: { marginLeft: u(24) },
   border: {
     ...StyleSheet.absoluteFill,

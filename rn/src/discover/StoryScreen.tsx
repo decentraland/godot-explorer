@@ -40,11 +40,11 @@ export function StoryScreen({
         accessibilityRole="button"
         accessibilityLabel={t('STORY_BACK')}
         onPress={onBack}
-        style={[styles.back, { top: insets.top + u(5) }]}
+        style={[styles.back, { top: Math.max(insets.top + u(5), u(42.5)) }]}
       >
-        <Icon name="chevronLeft" size={18} strokeWidth={2.2} />
+        <Icon name="chevronLeft" size={30} strokeWidth={3.2} />
       </Pressable>
-      <View style={[styles.info, { paddingBottom: insets.bottom + u(20) }]}>
+      <View style={[styles.info, { paddingBottom: insets.bottom + u(103) }]}>
         <AppText variant="heading" numberOfLines={2} style={styles.title}>
           {place.title}
         </AppText>
@@ -74,12 +74,6 @@ const styles = StyleSheet.create({
   back: {
     position: 'absolute',
     left: u(24),
-    width: u(30),
-    height: u(30),
-    borderRadius: u(4),
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(0,0,0,0.5)',
   },
   info: { position: 'absolute', left: u(24), right: u(24), bottom: 0 },
   title: { fontSize: u(24), lineHeight: u(27) },

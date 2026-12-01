@@ -27,6 +27,9 @@ const noop = () => {};
 const place = (id: string): Place => placeById(id)!;
 const PLAYED = [place('genesis'), place('wonder'), place('dejay')];
 const nav = <BottomNav active="explore" bottomInset={0} onChange={noop} />;
+const styles = StyleSheet.create({
+  bar: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+});
 
 function Frame({
   options,
@@ -319,6 +322,7 @@ registerPreview(
   entry('Story', () => (
     <Frame>
       <StoryScreen enabled place={PLACES[2]} onBack={noop} onJump={noop} />
+      <View style={styles.bar}>{nav}</View>
     </Frame>
   )),
 );
@@ -332,6 +336,7 @@ registerPreview(
         onBack={noop}
         onJump={noop}
       />
+      <View style={styles.bar}>{nav}</View>
     </Frame>
   )),
 );
