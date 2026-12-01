@@ -102,9 +102,14 @@ export function AvatarHole({
       if (timer.current) {
         clearTimeout(timer.current);
       }
-      // Entering a world already closes the preview; closing it again is an invalid call.
-      if (core().state().tag === 'AvatarPreview') {
-        core().hideAvatarPreview();
+      // The core keeps `InWorld` while the preview is an overlay, so the state cannot decide whether
+      // the preview is live: always release it, and drop the call when the core closed it already.
+      if (opened.current) {
+        try {
+          core().hideAvatarPreview();
+        } catch {
+          // Entering a world closes the preview before this unmount runs.
+        }
       }
     },
     [],
