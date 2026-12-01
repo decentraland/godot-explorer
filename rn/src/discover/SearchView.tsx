@@ -29,7 +29,7 @@ function Row({
 }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={styles.row}>
-      <Icon name={icon} size={15} color={colors.snow} strokeWidth={2} />
+      <Icon name={icon} size={20} color={colors.snow} strokeWidth={2} />
       <AppText variant="body" style={styles.rowText}>
         {text}
       </AppText>
@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: u(10),
+    gap: u(5),
     marginHorizontal: u(24),
     height: u(60),
     borderBottomWidth: 1,
