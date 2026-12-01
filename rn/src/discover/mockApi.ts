@@ -103,6 +103,7 @@ export function createMockApi(opts: MockOptions = {}): DiscoverApi {
               new: PLACES.slice(0, 2),
               favorites: PLACES.slice(6, 8),
               mine: [placeById('mine')!],
+              gameJam: PLACES.slice(0, 3),
             };
             const list = opts.empty?.includes(rail) ? [] : lists[rail];
             const page = pageOf(list, offset);

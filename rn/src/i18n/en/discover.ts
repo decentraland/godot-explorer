@@ -22,6 +22,7 @@ export const discover = {
   DISCOVER_FEATURED: 'Featured',
   DISCOVER_FRIENDS: 'Friends',
   DISCOVER_JUMP_BACK_IN: 'Jump back in',
+  DISCOVER_GAME_JAM: 'Game Jam',
   DISCOVER_POPULAR: 'Popular',
   DISCOVER_NEW_IN_DECENTRALAND: 'New in Decentraland',
   DISCOVER_FAVORITES: 'Favorites',

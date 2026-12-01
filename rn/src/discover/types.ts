@@ -3,7 +3,7 @@ import type { DiscoverEvent, Place } from './api';
 
 export type Page<T> = { items: T[]; hasMore: boolean };
 
-export type PlaceRail = 'popular' | 'new' | 'favorites' | 'mine';
+export type PlaceRail = 'popular' | 'new' | 'favorites' | 'mine' | 'gameJam';
 
 export type Friend = {
   address: string;

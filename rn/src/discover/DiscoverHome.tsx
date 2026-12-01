@@ -57,6 +57,7 @@ export function DiscoverHome({
     single(() => api.events()),
     [api],
   );
+  const gameJam = useRail(offset => api.places('gameJam', offset), [api]);
   const popular = useRail(offset => api.places('popular', offset), [api]);
   const fresh = useRail(offset => api.places('new', offset), [api]);
   const favorites = useRail(offset => api.places('favorites', offset), [api]);
@@ -64,9 +65,16 @@ export function DiscoverHome({
 
   const offline = isOffline([banners.state, events.state, popular.state]);
   const reload = () =>
-    [banners, friends, events, popular, fresh, favorites, mine].forEach(r =>
-      r.reload(),
-    );
+    [
+      banners,
+      friends,
+      events,
+      gameJam,
+      popular,
+      fresh,
+      favorites,
+      mine,
+    ].forEach(r => r.reload());
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => onOffline(offline, reload), [offline]);
 
@@ -118,6 +126,8 @@ export function DiscoverHome({
         )}
       />
       {places(t('DISCOVER_POPULAR'), popular)}
+      {gameJam.state.status === 'ready' &&
+        places(t('DISCOVER_GAME_JAM'), gameJam)}
       <Rail
         title={t('DISCOVER_FRIENDS')}
         count

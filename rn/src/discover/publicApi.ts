@@ -1,8 +1,9 @@
 import { Platform } from 'react-native';
 import {
-  destinationsApi,
   DiscoverEvent,
+  byActivity,
   eventsApi,
+  GAME_JAM_TAG,
   featuredUrl,
   getJson,
   liveEventsUrl,
@@ -10,6 +11,7 @@ import {
   parsePlaces,
   Place,
   placesApi,
+  taggedPlacesUrl,
   upcomingEventsUrl,
 } from './api';
 import { recallEvent, recallFriend, recallPlace, remember } from './catalog';
@@ -62,16 +64,15 @@ export function createPublicApi(
     new: 'order_by=created_at&order=desc',
   };
 
-  const taggedPlaces = async (tag: string) => {
-    const ios = Platform.OS === 'ios' ? '&tag=allowed_ios' : '';
+  const taggedPlaces = async (tag: string, offset = 0, shuffle = true) => {
     const payload = await get(
-      `${destinationsApi()}/?offset=0&tag=${tag}&sdk=7${ios}`,
+      taggedPlacesUrl(tag, offset, Platform.OS === 'ios'),
     );
     const found = parsePlaces(
       Array.isArray(payload) ? { data: payload } : payload,
     );
     remember({ places: found });
-    for (let i = found.length - 1; i > 0; i--) {
+    for (let i = shuffle ? found.length - 1 : 0; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [found[i], found[j]] = [found[j], found[i]];
     }
@@ -111,6 +112,15 @@ export function createPublicApi(
       );
     },
     places: async (rail, offset) => {
+      if (rail === 'gameJam') {
+        return {
+          items:
+            offset > 0
+              ? []
+              : (await taggedPlaces(GAME_JAM_TAG, 0, false)).sort(byActivity),
+          hasMore: false,
+        };
+      }
       const query = railUrls[rail];
       return query
         ? pageOf(await places(placesUrl(`${query}&offset=${offset}`)))

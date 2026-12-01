@@ -30,6 +30,8 @@ export type Place = {
   world?: boolean;
   description?: string;
   categories?: string[];
+  /** ISO 8601 date of the last deploy. */
+  deployedAt?: string;
 };
 
 export type DiscoverEvent = {
@@ -99,10 +101,25 @@ export function parsePlaces(payload: unknown): Place[] {
         categories: Array.isArray(raw.categories)
           ? raw.categories.filter((c): c is string => typeof c === 'string')
           : undefined,
+        deployedAt: str(raw.deployed_at) || undefined,
       },
     ];
   });
 }
+
+/** Most people in it first, then best rated, then the latest deploy. */
+export const byActivity = (a: Place, b: Place): number =>
+  b.users - a.users ||
+  (b.likeRate ?? -1) - (a.likeRate ?? -1) ||
+  (b.deployedAt ?? '').localeCompare(a.deployedAt ?? '');
+
+/** The tag content ops put on the Game Jam places; no place carrying it hides the carousel. */
+export const GAME_JAM_TAG = 'game-jam';
+
+export const taggedPlacesUrl = (tag: string, offset: number, ios: boolean) =>
+  `${destinationsApi()}/?offset=${offset}&tag=${tag}&sdk=7${
+    ios ? '&tag=allowed_ios' : ''
+  }`;
 
 const recurrenceOf = (raw: Raw): NonNullable<DiscoverEvent['recurrence']> => {
   const frequency = str(raw.recurrent_frequency).toLowerCase();
@@ -166,6 +183,24 @@ export async function getJson(
     throw new Error(`${url} responded ${response.status}`);
   }
   return response.json();
+}
+
+/** The Game Jam places, busiest first; a failed request leaves the carousel hidden. */
+export async function fetchGameJam(
+  fetchImpl: typeof fetch = fetch,
+  ios = false,
+): Promise<Place[]> {
+  try {
+    const payload = await getJson(
+      taggedPlacesUrl(GAME_JAM_TAG, 0, ios),
+      fetchImpl,
+    );
+    return parsePlaces(
+      Array.isArray(payload) ? { data: payload } : payload,
+    ).sort(byActivity);
+  } catch {
+    return [];
+  }
 }
 
 export type DiscoverData = {

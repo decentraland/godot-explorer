@@ -48,6 +48,7 @@ export function createMockApi(options: MockOptions = {}): MenuApi {
         }
         return {
           featured: mockFeatured,
+          gameJam: mockFeatured.slice(0, 2),
           events: mockEvents,
           featuredEvents: ['event-2'],
         };
