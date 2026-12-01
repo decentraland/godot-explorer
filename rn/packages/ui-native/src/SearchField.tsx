@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'transparent',
   },
-  focused: { borderColor: colors.lavender },
+  focused: { borderColor: colors.lavender50 },
   input: {
     flex: 1,
     marginHorizontal: u(4),

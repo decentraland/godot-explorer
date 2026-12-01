@@ -50,7 +50,12 @@ export function CategoryScreen({
   return (
     <View style={styles.root}>
       {searching ? (
-        <View style={[styles.search, { paddingTop: insets.top + u(6) }]}>
+        <View
+          style={[
+            styles.search,
+            { paddingTop: Math.max(insets.top + u(6), u(45)) },
+          ]}
+        >
           <SearchField
             framed
             autoFocus={!startSearching}

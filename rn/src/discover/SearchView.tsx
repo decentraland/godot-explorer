@@ -195,7 +195,7 @@ export function SearchView({
       <View
         style={[
           styles.header,
-          { paddingTop: insets.top + u(6) },
+          { paddingTop: Math.max(insets.top + u(6), u(45)) },
           (phase === 'loading' || phase === 'results') && styles.headerRails,
         ]}
       >

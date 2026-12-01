@@ -89,12 +89,15 @@ describe('DiscoverScreen', () => {
     expect(text(tree)).toContain('Butterfly Prawn Farming');
   });
 
-  it('shows connection lost with a retry that reloads', async () => {
+  it('shows connection lost and a tap on it reloads', async () => {
     const tree = await mount(<DiscoverScreen onJumpIn={noop} />, {
       fail: ['banners', 'events', 'places'],
     });
     expect(text(tree)).toContain('Connection lost');
-    const retry = tree.root.findByProps({ accessibilityLabel: 'TRY AGAIN' });
+    const retry = tree.root.findByProps({
+      accessibilityLabel:
+        'Connection lost. Please check your internet connection and try again.',
+    });
     await act(async () => retry.props.onPress());
     expect(text(tree)).toContain('Connection lost');
   });

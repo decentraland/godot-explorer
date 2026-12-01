@@ -264,6 +264,11 @@ reg([84], 'Friend sheet', () =>
 
 const search = (startSearch: Partial<SearchState>, options?: MockOptions) =>
   home({ startSearch, footer: undefined }, options);
+/** Once the keyboard is gone (Done) the bottom bar is back, as in the Figma result states. */
+const searchWithNav = (
+  startSearch: Partial<SearchState>,
+  options?: MockOptions,
+) => home({ startSearch, footer: nav }, options);
 
 reg([51, 62, 66], 'Search, focused', () => search({}));
 reg([52, 60], 'Search, typing', () =>
@@ -273,27 +278,29 @@ reg([53, 54], 'Search, suggestions', () =>
   search({ query: 'Casa', phase: 'suggest' }),
 );
 reg([55], 'Search, loading', () =>
-  search({ query: 'Casa', phase: 'loading' }, { hang: true }),
+  searchWithNav({ query: 'Casa', phase: 'loading' }, { hang: true }),
 );
-reg([56], 'Search, results', () => search({ query: 'Casa', phase: 'loading' }));
+reg([56], 'Search, results', () =>
+  searchWithNav({ query: 'Casa', phase: 'loading' }),
+);
 reg([57], 'Search, error', () =>
-  search({ query: 'Casa', phase: 'loading' }, { fail: ['search'] }),
+  searchWithNav({ query: 'Casa', phase: 'loading' }, { fail: ['search'] }),
 );
 reg([58], 'Search, no results', () =>
-  search({ query: 'zzzz', phase: 'loading' }),
+  searchWithNav({ query: 'zzzz', phase: 'loading' }),
 );
 reg([59], 'Search, recents', () => search({ history: ['Casa'] }));
 reg([63], 'Search, coordinates suggestion', () =>
   search({ query: '44,-48', phase: 'suggest' }),
 );
 reg([64], 'Search, coordinates results', () =>
-  search({ query: '44,-48', phase: 'loading' }),
+  searchWithNav({ query: '44,-48', phase: 'loading' }),
 );
 reg([67], 'Search, partial coordinates', () =>
   search({ query: '44,-', phase: 'suggest' }),
 );
 reg([68], 'Search, results in several rails', () =>
-  search({ query: 'a', phase: 'loading' }),
+  searchWithNav({ query: 'a', phase: 'loading' }),
 );
 
 reg([96], 'Category page', () =>
