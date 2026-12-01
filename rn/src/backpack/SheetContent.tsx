@@ -18,7 +18,7 @@ import { visibleEmotes } from './selection';
 import { BackpackController } from './useBackpack';
 import { KeptLayer } from './KeptLayer';
 import { WearablesPanel } from './WearablesPanel';
-import { colorKey, TABS, TabKey } from './taxonomy';
+import { TABS, TabKey } from './taxonomy';
 
 /** What lives inside the sheet (portrait) or right panel (landscape) for the current mode. */
 export function SheetContent({
@@ -27,7 +27,7 @@ export function SheetContent({
   subRow,
   columns,
   bottomInset = 0,
-  flushTop = false,
+  fade = false,
   entry = false,
 }: {
   controller: BackpackController;
@@ -35,8 +35,8 @@ export function SheetContent({
   subRow?: SubRow;
   columns?: number;
   bottomInset?: number;
-  /** Portrait emotes: the sheet has no handle and already spaces the grid. */
-  flushTop?: boolean;
+  /** Landscape: the slot and swatch rows end in a fade. */
+  fade?: boolean;
   /** The entry flow's editor (Figma AVATAR_CUSTOMIZE): bigger category tiles, no colour row. */
   entry?: boolean;
 }) {
@@ -81,6 +81,7 @@ export function SheetContent({
           busy={controller.busy}
           copy={copy}
           subRow={subRow}
+          fade={fade}
           entry={entry}
           onTab={next => dispatch({ type: 'tab', tab: next })}
           onSlot={next => dispatch({ type: 'slot', slot: next })}
@@ -112,7 +113,6 @@ export function SheetContent({
               columns={columns}
               bottomInset={bottomInset}
               copy={copy}
-              flushTop={flushTop}
               onPress={controller.pressEmote}
               onMarketplace={controller.openMarketplace}
             />
@@ -125,10 +125,11 @@ export function SheetContent({
         <View style={StyleSheet.absoluteFill}>
           <ColorEditor
             target={target}
-            value={avatar[colorKey(target)]}
+            value={avatar[target]}
             onChange={controller.setColor(target)}
             onBack={closeColor}
             bottomInset={bottomInset}
+            fade={fade}
           />
         </View>
       ) : null}

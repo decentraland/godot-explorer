@@ -7,7 +7,7 @@ import {
   ViewStyle,
   StyleProp,
 } from 'react-native';
-import { BrandBackground, colors, RadialFill } from '@dcl/ui-native';
+import { BrandBackground, colors, RadialFill, u } from '@dcl/ui-native';
 import { core } from '../core';
 import { CameraFocus, Control } from '../core/native';
 
@@ -15,18 +15,39 @@ const REPORT_INTERVAL_MS = 50;
 /** Avatar windows on screen: a screen that replaces another one with its own window takes the
  * preview over instead of closing and reopening it (the engine takes ~0.5 s to show it again). */
 let mountedHoles = 0;
-/** Figma `Background/Avatar` as drawn in the portrait frames (720 x 1114 from the top): noise, blend
- * modes and blur that React Native cannot render, exported as an image as its description asks. */
+/** Figma `Background/Avatar` (1372 x 1475 px): noise, blend modes and blur that React Native cannot
+ * render, exported whole as an image as its description asks. */
 const spotlight = require('../assets/backpack-avatar-spotlight.webp');
 
-/** Portrait stage: the `Background` Glow (DS `BrandBackground`) and the avatar spotlight over it. */
-export function PortraitStage() {
+const SPOTLIGHT = { width: u(686), height: u(737.5) };
+
+/** The `Background` Glow (DS `BrandBackground`) over the whole screen and, over it, the avatar
+ * spotlight: `center` across, its top edge at `top`, `scale` times its design size. */
+export function BackpackStage({
+  center,
+  top,
+  scale = 1,
+}: {
+  center: number;
+  top: number;
+  scale?: number;
+}) {
+  // Both sizes are set: an image with only a width keeps its file's height, and stretches.
+  const width = SPOTLIGHT.width * scale;
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+    <View style={styles.stage} pointerEvents="none">
       <BrandBackground glow />
       <Image
         source={spotlight}
-        style={styles.spotlight}
+        style={[
+          styles.spotlight,
+          {
+            left: center - width / 2,
+            top,
+            width,
+            height: SPOTLIGHT.height * scale,
+          },
+        ]}
         resizeMode="stretch"
         fadeDuration={0}
       />
@@ -172,11 +193,6 @@ export function AvatarHole({
 }
 
 const styles = StyleSheet.create({
-  spotlight: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    width: '100%',
-    aspectRatio: 720 / 1114,
-  },
+  stage: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
+  spotlight: { position: 'absolute' },
 });

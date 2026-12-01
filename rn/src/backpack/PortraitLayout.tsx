@@ -1,5 +1,10 @@
 import { ComponentRef, useCallback, useMemo, useRef, useState } from 'react';
-import { PixelRatio, StyleSheet, View } from 'react-native';
+import {
+  PixelRatio,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   BottomSheet,
@@ -11,7 +16,7 @@ import {
   u,
 } from '@dcl/ui-native';
 import type { SnapConfig } from '@dcl/ui-native';
-import { AvatarHole, PortraitStage, StageBackground } from './AvatarStage';
+import { AvatarHole, BackpackStage, StageBackground } from './AvatarStage';
 import {
   BackButton,
   FilterOverlay,
@@ -29,6 +34,10 @@ import { Control } from '../core/native';
 /** `peek` is Figma `Sheet` Height=Collapsed: 54 px, the handle alone. */
 const WEARABLES_SNAPS: SnapConfig = { peek: u(27), half: 0.531, full: 0.863 };
 const EMOTES_SNAPS: SnapConfig = { peek: u(27), half: 0.427, full: 0.863 };
+/** Figma `Avatar Background`, which starts above the screen: it grows with the avatar when the sheet
+ * is collapsed. */
+const SPOTLIGHT = { top: -u(180.5), scale: 1 };
+const SPOTLIGHT_PEEK = { top: -u(442.5), scale: 2927 / 1372 };
 /** Figma `Emote Wheel`: 16 px above the sheet, half of it the row's own ring padding. */
 const SLOTS_GAP = space.xs;
 /** Figma `IAP-IOS-Portrait`: `Badge/Credits` 33 px above the sheet (no token). */
@@ -46,6 +55,7 @@ export function PortraitLayout({
   tools = true,
 }: LayoutProps) {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const [area, setArea] = useState(0);
   const [slotRow, setSlotRow] = useState(0);
   const areaRef = useRef<ComponentRef<typeof View>>(null);
@@ -104,7 +114,14 @@ export function PortraitLayout({
           });
         }}
       >
-        {tools ? <PortraitStage /> : <StageBackground bottom={heights.peek} />}
+        {tools ? (
+          <BackpackStage
+            center={width / 2}
+            {...(rest === 'peek' ? SPOTLIGHT_PEEK : SPOTLIGHT)}
+          />
+        ) : (
+          <StageBackground bottom={heights.peek} />
+        )}
         <View style={[styles.header, { paddingTop: top }]}>
           {onBack ? (
             // The same arrow, size and place as the avatar screen it follows: the box is 1 dp
@@ -190,7 +207,6 @@ export function PortraitLayout({
               copy={copy}
               subRow={subRow}
               bottomInset={heights.full - heights[state.sheet]}
-              flushTop={emotes}
               entry={!tools}
             />
           </BottomSheet>

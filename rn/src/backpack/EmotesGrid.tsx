@@ -1,5 +1,5 @@
-import { StyleSheet, View } from 'react-native';
-import { ItemCard, space, u } from '@dcl/ui-native';
+import { View } from 'react-native';
+import { ItemCard } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { emoteStrip } from './emoteLogic';
 import { Emote } from './emotes';
@@ -16,7 +16,6 @@ export function EmotesGrid({
   columns,
   bottomInset,
   copy,
-  flushTop = false,
   onPress,
   onMarketplace,
 }: {
@@ -27,8 +26,6 @@ export function EmotesGrid({
   columns?: number;
   bottomInset?: number;
   copy: EmptyCopy;
-  /** The portrait sheet already spaces the grid (`Handle=Off`). */
-  flushTop?: boolean;
   onPress: (emote: Emote) => void;
   onMarketplace: () => void;
 }) {
@@ -38,8 +35,6 @@ export function EmotesGrid({
       keyOf={emote => emote.id}
       columns={columns}
       bottomInset={bottomInset}
-      header={flushTop ? undefined : <View style={styles.top} />}
-      overhang={flushTop ? space['2xs'] : 0}
       empty={
         <EmptyBlock icon="emotes" copy={copy} onMarketplace={onMarketplace} />
       }
@@ -75,5 +70,3 @@ export function EmotesGrid({
     />
   );
 }
-
-const styles = StyleSheet.create({ top: { height: u(12) } });

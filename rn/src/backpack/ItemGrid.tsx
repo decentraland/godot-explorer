@@ -1,6 +1,6 @@
 import { ReactElement } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
-import { layout } from '@dcl/ui-native';
+import { layout, space } from '@dcl/ui-native';
 
 const SPACER: unique symbol = Symbol('spacer');
 type Cell<T> = T | typeof SPACER;
@@ -12,29 +12,27 @@ export function padToColumns<T>(items: T[], columns: number): Cell<T>[] {
   return [...items, ...fillers];
 }
 
-/** Three-column grid of square cells with an optional header (tabs, slots, ...). */
+/** Room above the first row for card rings drawn outside the card; the list moves up by the same
+ * amount so the cards stay in place. */
+const OVERHANG = space['2xs'];
+
+/** Three-column grid of square cells. */
 export function ItemGrid<T>({
   items,
   keyOf,
   renderItem,
-  header,
   empty,
   columns = layout.columns,
   bottomInset = 0,
-  overhang = 0,
   windowSize = 7,
   initialNumToRender = 12,
 }: {
   items: T[];
   keyOf: (item: T) => string;
   renderItem: (item: T) => ReactElement;
-  header?: ReactElement;
   empty?: ReactElement;
   columns?: number;
   bottomInset?: number;
-  /** Room above the first row for card rings drawn outside the card; the list moves up by the
-   * same amount so the cards stay in place. */
-  overhang?: number;
   /** Screens of rows kept rendered around the visible ones (FlatList `windowSize`). */
   windowSize?: number;
   initialNumToRender?: number;
@@ -49,12 +47,11 @@ export function ItemGrid<T>({
       keyExtractor={(cell, index) =>
         cell === SPACER ? `spacer-${index}` : keyOf(cell as T)
       }
-      ListHeaderComponent={header}
       ListEmptyComponent={empty}
-      style={{ marginTop: -overhang }}
+      style={styles.list}
       contentContainerStyle={[
         styles.content,
-        { paddingTop: overhang, paddingBottom: bottomInset + 16 },
+        { paddingBottom: bottomInset + 16 },
       ]}
       columnWrapperStyle={styles.row}
       showsVerticalScrollIndicator={false}
@@ -70,8 +67,9 @@ export function ItemGrid<T>({
 }
 
 const styles = StyleSheet.create({
+  list: { marginTop: -OVERHANG },
   /** Lets an empty state fill the visible sheet. */
-  content: { flexGrow: 1 },
+  content: { flexGrow: 1, paddingTop: OVERHANG },
   row: {
     paddingHorizontal: layout.gutter,
     gap: layout.gap,

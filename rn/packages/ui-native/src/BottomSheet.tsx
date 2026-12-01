@@ -28,7 +28,8 @@ import { u } from './scale';
 
 const ORDER: Snap[] = ['peek', 'half', 'full'];
 
-const SheetDrag = createContext<GestureResponderHandlers>({});
+const NO_DRAG: GestureResponderHandlers = {};
+const SheetDrag = createContext(NO_DRAG);
 
 /** The handlers that drag the sheet by a vertical move, for a strip inside it (e.g. the tab row)
  * that should drag as well. They never claim a tap, so its buttons keep working. */
@@ -60,7 +61,7 @@ export function BottomSheet({
   onSnapChange: (snap: Snap) => void;
   containerHeight?: number;
   config?: SnapConfig;
-  /** `Handle=Off`: no bar, the content starts 20 dp down; that strip still drags and toggles. */
+  /** `Handle=Off`: no bar, the content starts 20 dp down, and the sheet can't be dragged or toggled. */
   handle?: boolean;
   header?: ReactNode;
   /** True from the moment a drag starts until the sheet has come to rest. */
@@ -201,19 +202,23 @@ export function BottomSheet({
       <View style={styles.clip}>
         <SheetGlow />
       </View>
-      <View {...grab}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={expanded ? 'Collapse sheet' : 'Expand sheet'}
-          hitSlop={12}
-          onPress={() => onSnapChange(target)}
-          style={handle ? styles.handleArea : styles.handleOff}
-        >
-          {handle && <View style={styles.handle} />}
-        </Pressable>
+      <View {...(handle ? grab : undefined)}>
+        {handle ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={expanded ? 'Collapse sheet' : 'Expand sheet'}
+            hitSlop={12}
+            onPress={() => onSnapChange(target)}
+            style={styles.handleArea}
+          >
+            <View style={styles.handle} />
+          </Pressable>
+        ) : (
+          <View style={styles.handleOff} />
+        )}
         {header}
       </View>
-      <SheetDrag.Provider value={area}>
+      <SheetDrag.Provider value={handle ? area : NO_DRAG}>
         <View style={styles.body}>{children}</View>
       </SheetDrag.Provider>
     </Animated.View>

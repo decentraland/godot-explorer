@@ -1,6 +1,7 @@
-import { ScrollView, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { layout, space, Swatch } from '@dcl/ui-native';
 import { t } from '../i18n';
+import { ScrollRow } from './ScrollRow';
 
 /** Figma `Presets`: the picker (ringed when the colour is custom) and the preset swatches. */
 export function SwatchStrip({
@@ -8,6 +9,7 @@ export function SwatchStrip({
   value,
   custom,
   disabled = false,
+  fade,
   onSelect,
   onWheel,
 }: {
@@ -16,6 +18,7 @@ export function SwatchStrip({
   /** True when `value` is not one of the presets: the picker gets the ring. */
   custom: boolean;
   disabled?: boolean;
+  fade?: boolean;
   onSelect: (color: string) => void;
   /** Omit it for the editor's own row, which has no picker. */
   onWheel?: () => void;
@@ -23,11 +26,9 @@ export function SwatchStrip({
   const selected = (color: string) =>
     !custom && color.toLowerCase() === value.toLowerCase();
   return (
-    <ScrollView
-      removeClippedSubviews={false}
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={[styles.row, disabled && styles.disabled]}
+    <ScrollRow
+      fade={fade}
+      contentStyle={[styles.row, disabled && styles.disabled]}
     >
       {onWheel ? (
         <Swatch
@@ -47,7 +48,7 @@ export function SwatchStrip({
           onPress={() => onSelect(color)}
         />
       ))}
-    </ScrollView>
+    </ScrollRow>
   );
 }
 

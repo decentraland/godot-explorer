@@ -22,7 +22,6 @@ import {
   wearableCommand,
 } from '../src/backpack/selection';
 import {
-  colorKey,
   coreColorTarget,
   cameraFocusFor,
   COLOR_TITLES,
@@ -145,17 +144,21 @@ describe('wearable taps', () => {
 });
 
 describe('colour taxonomy', () => {
-  it('maps the hair-like targets onto the single hair colour', () => {
-    expect(colorKey('hair')).toBe('hair');
-    expect(colorKey('facial_hair')).toBe('hair');
-    expect(colorKey('eyebrows')).toBe('hair');
-    expect(colorKey('skin')).toBe('skin');
-    expect(colorKey('eyes')).toBe('eyes');
-    expect(coreColorTarget('eyebrows')).toBe(ColorTarget.Hair);
+  it('gives colours to Shape, Hair and Eyes only', () => {
+    const coloured = Object.values(SLOTS)
+      .flat()
+      .filter(slot => slot.color)
+      .map(slot => [slot.key, slot.color]);
+    expect(coloured).toEqual([
+      ['shape', 'skin'],
+      ['hair', 'hair'],
+      ['eyes', 'eyes'],
+    ]);
+    expect(coreColorTarget('hair')).toBe(ColorTarget.Hair);
   });
 
   it('titles every target', () => {
-    expect(t(COLOR_TITLES.facial_hair)).toBe('Facial hair color');
+    expect(t(COLOR_TITLES.hair)).toBe('Hair color');
     expect(t(COLOR_TITLES.skin)).toBe('Skin color');
   });
 
@@ -178,7 +181,6 @@ describe('colour taxonomy', () => {
       'mouth',
     ]);
     expect(SLOTS.clothing).toHaveLength(4);
-    expect(SLOTS.face.every(s => (s.key === 'mouth') === !s.color)).toBe(true);
   });
 });
 
@@ -198,6 +200,15 @@ describe('backpack reducer', () => {
       false,
     );
   });
+
+  it.each(['peek', 'full'] as const)(
+    'puts a %s sheet back at half for Emotes',
+    sheet => {
+      const moved = reduceBackpack(initialBackpack, { type: 'sheet', sheet });
+      const emotes = reduceBackpack(moved, { type: 'mode', mode: 'emotes' });
+      expect(emotes.sheet).toBe('half');
+    },
+  );
 
   it('starts at the default sheet and moves between the three snaps', () => {
     expect(initialBackpack.sheet).toBe('half');

@@ -11,6 +11,7 @@ export function BackpackHeader({
   onMode,
   onFilter,
   filterGap = u(22),
+  pillGap = space.lg,
 }: {
   mode: Mode;
   menuOpen: boolean;
@@ -20,9 +21,11 @@ export function BackpackHeader({
   onFilter: () => void;
   /** Space from the Emotes pill to the filter button: wider in portrait than in landscape. */
   filterGap?: number;
+  /** Space between the two pills. */
+  pillGap?: number;
 }) {
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, { gap: pillGap }]}>
       <PillButton
         big
         color="Ruby"
@@ -39,7 +42,7 @@ export function BackpackHeader({
         selected={mode === 'emotes'}
         onPress={() => onMode('emotes')}
       />
-      <View style={{ marginLeft: filterGap - space.lg }}>
+      <View style={{ marginLeft: filterGap - pillGap }}>
         <IconButton
           icon="filter"
           accessibilityLabel={t('BACKPACK_FILTER')}
@@ -53,5 +56,5 @@ export function BackpackHeader({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
+  row: { flexDirection: 'row', alignItems: 'center' },
 });

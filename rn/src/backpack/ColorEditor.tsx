@@ -11,7 +11,7 @@ import {
 import { t } from '../i18n';
 import { isCustomColor } from './selection';
 import { SwatchStrip } from './SwatchStrip';
-import { colorKey, COLOR_TITLES, ColorTarget, PALETTES } from './taxonomy';
+import { COLOR_TITLES, ColorTarget, PALETTES } from './taxonomy';
 
 const SEND_INTERVAL_MS = 120;
 
@@ -22,12 +22,14 @@ export function ColorEditor({
   onChange,
   onBack,
   bottomInset = 0,
+  fade,
 }: {
   target: ColorTarget;
   value: string;
   onChange: (color: string) => void;
   onBack: () => void;
   bottomInset?: number;
+  fade?: boolean;
 }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pending = useRef<string | null>(null);
@@ -61,7 +63,7 @@ export function ColorEditor({
     [],
   );
 
-  const palette = PALETTES[colorKey(target)];
+  const palette = PALETTES[target];
   return (
     <ScrollView
       removeClippedSubviews={false}
@@ -84,6 +86,7 @@ export function ColorEditor({
           palette={palette}
           value={value}
           custom={isCustomColor(palette, value)}
+          fade={fade}
           onSelect={onChange}
         />
       </View>

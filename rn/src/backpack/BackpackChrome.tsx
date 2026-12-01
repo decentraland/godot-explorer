@@ -48,9 +48,11 @@ export function BackButton({
 export function HeaderRow({
   controller,
   filterGap,
+  pillGap,
 }: {
   controller: BackpackController;
   filterGap?: number;
+  pillGap?: number;
 }) {
   const { state, dispatch } = controller;
   return (
@@ -59,6 +61,7 @@ export function HeaderRow({
       menuOpen={state.filterMenuOpen}
       filtered={state.filter !== 'all'}
       filterGap={filterGap}
+      pillGap={pillGap}
       onMode={mode => dispatch({ type: 'mode', mode })}
       onFilter={() => dispatch({ type: 'toggleFilterMenu' })}
     />

@@ -1,5 +1,5 @@
 import { ReactElement, useState } from 'react';
-import { Dimensions } from 'react-native';
+import { Dimensions, FlatList, Image, StyleSheet } from 'react-native';
 import {
   act,
   create,
@@ -7,7 +7,8 @@ import {
   ReactTestRenderer,
 } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { CreditsBadge, ItemCard, LinkButton } from '@dcl/ui-native';
+import { CreditsBadge, ItemCard, LinkButton, ScrollFade } from '@dcl/ui-native';
+import { AvatarHole } from '../src/backpack/AvatarStage';
 import { setCoreForTests } from '../src/core';
 import type { CoreApi } from '../src/core';
 import { createMockCore } from '../src/core/mock';
@@ -284,27 +285,45 @@ describe('Backpack wearables', () => {
 
   it('shows the swatch row inline and opens the editor from the wheel', async () => {
     const { tree, api } = await mount({
-      initial: { tab: 'face', slotByTab: { face: 'facial_hair' } },
+      initial: { tab: 'face', slotByTab: { face: 'hair' } },
     });
     press(tree, '#5a3410');
     expect(api.calls).toContainEqual(
       new Control.SetColor({ target: ColorTarget.Hair, color: '#5a3410' }),
     );
     press(tree, 'Custom color');
-    expect(text(tree)).toContain('Facial hair color');
+    expect(text(tree)).toContain('Hair color');
     expect(text(tree)).toContain('Saturation');
     press(tree, 'Back');
-    expect(text(tree)).not.toContain('Facial hair color');
+    expect(text(tree)).not.toContain('Hair color');
   });
 
-  it('has no swatches under Mouth', async () => {
+  it.each([
+    ['body', 'skin'],
+    ['face', 'facial_hair'],
+    ['face', 'eyebrows'],
+    ['face', 'mouth'],
+  ] as const)('has no swatches under %s: %s', async (tab, slot) => {
     const { tree } = await mount({
-      initial: { tab: 'face', slotByTab: { face: 'mouth' } },
+      initial: { tab, slotByTab: { [tab]: slot } },
     });
     expect(find(tree, 'Custom color')).toBeUndefined();
   });
 
-  it('draws the pill row, and colours the body shape, in the pill generation', async () => {
+  it('scrolls only the cards: tabs, slots and swatches stay put', async () => {
+    const { tree } = await mount({
+      initial: { tab: 'face', slotByTab: { face: 'hair' } },
+    });
+    const scrolls = (node: ReactTestInstance | null): boolean =>
+      node !== null && (node.type === FlatList || scrolls(node.parent));
+    const card = tree.root.findAllByType(ItemCard).find(scrolls);
+    expect(card).toBeDefined();
+    expect(scrolls(find(tree, 'FACE'))).toBe(false);
+    expect(scrolls(find(tree, 'Eyebrows'))).toBe(false);
+    expect(scrolls(find(tree, 'Custom color'))).toBe(false);
+  });
+
+  it('draws the pill row in the pill generation', async () => {
     const { tree } = await mount({
       subRow: 'pills',
       initial: { tab: 'body', slotByTab: { body: 'shape' } },
@@ -316,11 +335,15 @@ describe('Backpack wearables', () => {
   });
 
   it.each(['pills', 'tiles'] as const)(
-    'keeps the skin swatches when no skin item is owned (%s)',
+    'keeps the skin swatches when the filter hides every body (%s)',
     async subRow => {
       const { tree } = await mount({
         subRow,
-        initial: { tab: 'body', slotByTab: { body: 'skin' } },
+        initial: {
+          tab: 'body',
+          slotByTab: { body: 'shape' },
+          filter: 'collectibles',
+        },
       });
       expect(text(tree)).toContain('Nothing here yet');
       expect(find(tree, 'Custom color')).toBeDefined();
@@ -432,7 +455,57 @@ describe('Backpack layouts', () => {
         n => n.props.accessibilityLabel === 'Emote slot 10',
       ),
     ).not.toHaveLength(0);
+    expect(text(emotes.tree)).toContain('Wheel');
   });
+
+  it('fades the slot and swatch rows, and runs the zoomed avatar to the bottom, in landscape', async () => {
+    Dimensions.set({
+      window: { width: 800, height: 360, scale: 1, fontScale: 1 },
+      screen: { width: 800, height: 360, scale: 1, fontScale: 1 },
+    });
+    const bottom = (tree: ReactTestRenderer) =>
+      StyleSheet.flatten(tree.root.findByType(AvatarHole).props.style)
+        .marginBottom;
+    const hair = await mount({
+      initial: { tab: 'face', slotByTab: { face: 'hair' } },
+    });
+    const fades = hair.tree.root
+      .findAllByType(ScrollFade)
+      .filter(fade => !offScreen(fade as unknown as Node));
+    expect(fades).toHaveLength(2);
+    expect(bottom(hair.tree)).toBe(0);
+    const all = await mount();
+    expect(bottom(all.tree)).toBeGreaterThan(0);
+  });
+
+  it('moves the sheet under Wearables only', async () => {
+    const { tree } = await mount({ initial: { sheet: 'full' } });
+    expect(find(tree, 'Collapse sheet')).toBeDefined();
+    pressText(tree, 'Emotes');
+    expect(find(tree, 'Collapse sheet')).toBeUndefined();
+    expect(find(tree, 'Expand sheet')).toBeUndefined();
+    // The slots show once the sheet has come down.
+    for (let i = 0; i < 80 && !find(tree, 'Emote slot 1'); i++) {
+      await act(async () => {
+        await new Promise(resolve => setTimeout(resolve, 25));
+      });
+    }
+    expect(find(tree, 'Emote slot 1')).toBeDefined();
+  });
+
+  it.each(['half', 'peek'] as const)(
+    'keeps the spotlight in proportion (%s)',
+    async sheet => {
+      const { tree } = await mount({ initial: { sheet } });
+      const shown = tree.root
+        .findAllByType(Image)
+        .map(image => StyleSheet.flatten(image.props.style))
+        .find(style => Number(style.width) > 600)!;
+      expect(Number(shown.height) / Number(shown.width)).toBeCloseTo(
+        1475 / 1372,
+      );
+    },
+  );
 
   it('renders the three sheet snaps', async () => {
     for (const sheet of ['peek', 'half', 'full'] as const) {

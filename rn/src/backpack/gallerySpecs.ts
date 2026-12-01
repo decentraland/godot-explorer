@@ -99,7 +99,7 @@ const PORTRAIT_ROWS: [string, string, Spec][] = [
   [
     'backpack__body-body-shape__126-2652',
     'Skin colour editor',
-    { initial: editor(body('skin'), 'skin') },
+    { initial: editor(body('shape'), 'skin') },
   ],
   [
     'backpack__body-body-shape__271-8440',
@@ -212,19 +212,9 @@ const PORTRAIT_ROWS: [string, string, Spec][] = [
     { initial: editor(face('hair'), 'hair') },
   ],
   [
-    'backpack__face-facialhair-color__342-13098',
-    'Facial hair colour editor',
-    { initial: editor(face('facial_hair'), 'facial_hair') },
-  ],
-  [
     'backpack__face-eye-color__342-13288',
     'Eye colour editor',
     { initial: editor(face('eyes'), 'eyes') },
-  ],
-  [
-    'backpack__face-eyebrows-color__342-13478',
-    'Eyebrows colour editor',
-    { initial: editor(face('eyebrows'), 'eyebrows') },
   ],
   ['backpack__emotes__226-9279', 'Emotes: all equipped', { initial: emotes() }],
   [

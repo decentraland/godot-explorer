@@ -3,6 +3,7 @@ import type { backpack as en } from '../en/backpack';
 export const backpack: Partial<Record<keyof typeof en, string>> = {
   BACKPACK_WEARABLES: 'Wearables',
   BACKPACK_EMOTES: 'Emotes',
+  BACKPACK_WHEEL: 'Rueda',
   BACKPACK_ALL: 'Todo',
   BACKPACK_ALL_CAPS: 'TODO',
   BACKPACK_BODY: 'CUERPO',

@@ -1,19 +1,33 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, layout, LinearFill, radii, u } from '@dcl/ui-native';
-import { AvatarHole, StageBackground } from './AvatarStage';
+import { AppText, colors, layout, space, u } from '@dcl/ui-native';
+import { t } from '../i18n';
+import { AvatarHole, BackpackStage, StageBackground } from './AvatarStage';
 import {
   BackButton,
   FilterOverlay,
   HeaderRow,
   LayoutProps,
 } from './BackpackChrome';
+import { EmoteChip } from './EmoteChip';
+import { chipName } from './emoteLogic';
 import { EmoteSlots } from './EmoteSlots';
 import { SheetContent } from './SheetContent';
+import { cameraFocusFor } from './taxonomy';
+import { CameraFocus } from '../core/native';
 
-const PANEL_WIDTH = 312 + 48;
-const FILTER_RIGHT = 349;
-const FILTER_GAP = u(19);
+const PANEL_WIDTH = u(312 + 48);
+const FILTER_RIGHT = 347;
+/** Figma `Frame 1`: from the Emotes pill to the filter button (no token). */
+const FILTER_GAP = u(21);
+/** Figma `Avatar`: the space above and below it. */
+const AVATAR_TOP = u(74.5);
+const AVATAR_BOTTOM = u(34);
+/** Figma `Emote toast`: the space below it, and from the screen's bottom to its top. */
+const TOAST_BOTTOM = u(23.5);
+const TOAST_TOP = u(51.5);
+/** Figma `Avatar Background`: it starts above the screen. */
+const SPOTLIGHT_TOP = -u(180.5);
 
 /** Avatar on the left, tabs / slots / grid on the right; no sheet and no bottom navigation. */
 export function LandscapeLayout({
@@ -24,68 +38,107 @@ export function LandscapeLayout({
   tools = true,
 }: LayoutProps) {
   const insets = useSafeAreaInsets();
+  const window = useWindowDimensions();
   const { state, dispatch, catalog } = controller;
   const emotes = state.mode === 'emotes';
   const top = insets.top + u(16);
   const slotsReady = emotes && catalog.status === 'ready';
+  // Zoomed in on the head, the body must run off the screen, not end above its bottom.
+  const zoomed = !emotes && cameraFocusFor(state.tab) === CameraFocus.Head;
+  const belowBody = slotsReady ? TOAST_TOP : AVATAR_BOTTOM;
+  const marginBottom = zoomed ? 0 : belowBody;
+  const right = Math.max(insets.right, u(30));
+  const stageWidth = window.width - PANEL_WIDTH - right;
 
   return (
     <View style={styles.root}>
-      <StageBackground />
-      <AvatarHole style={[styles.hole, { marginTop: top + u(48) }]} />
+      {tools ? (
+        <BackpackStage center={stageWidth / 2} top={SPOTLIGHT_TOP} />
+      ) : (
+        <StageBackground />
+      )}
+      {/* The engine draws over RN here, so the avatar must end above the emote toast. */}
+      <AvatarHole
+        style={[
+          styles.hole,
+          {
+            marginTop: insets.top + AVATAR_TOP,
+            marginBottom,
+          },
+        ]}
+      />
+      {slotsReady && (
+        <View
+          pointerEvents="none"
+          style={[styles.toast, { width: stageWidth }]}
+        >
+          <EmoteChip
+            name={chipName(
+              catalog.emotes,
+              controller.emoteSlots,
+              state.emoteSlot,
+              state.pendingEmote,
+            )}
+            equipped={state.equippedToast}
+          />
+        </View>
+      )}
       <View
         pointerEvents="box-none"
-        style={[styles.header, { top, left: u(119) }]}
+        style={[styles.header, { top, left: u(109) }]}
       >
         {tools ? (
-          <HeaderRow controller={controller} filterGap={FILTER_GAP} />
+          <HeaderRow
+            controller={controller}
+            filterGap={FILTER_GAP}
+            pillGap={space['20']}
+          />
         ) : null}
       </View>
       {onBack ? (
-        <BackButton onPress={onBack} style={{ left: u(52), top }} />
+        <BackButton
+          onPress={onBack}
+          size={27}
+          style={{ left: u(51.5), top: top - u(2.5) }}
+        />
       ) : null}
       <View
         style={[
-          styles.right,
-          {
-            paddingRight: Math.max(insets.right, u(30)),
-            paddingTop: insets.top + u(12),
-          },
+          styles.panel,
+          { marginRight: right, paddingTop: insets.top + u(12) },
         ]}
       >
-        {slotsReady && (
-          <View style={styles.slotColumn}>
-            <EmoteSlots
-              vertical
-              slots={controller.emoteSlots}
-              emotes={catalog.emotes}
-              selected={state.emoteSlot}
-              flash={state.equippedToast}
-              onSelect={slot => dispatch({ type: 'emoteSlot', slot })}
-            />
+        {emotes ? (
+          <View style={styles.wheel}>
+            <AppText variant="tab" style={styles.wheelLabel}>
+              {t('BACKPACK_WHEEL')}
+            </AppText>
+            <View style={styles.wheelRow}>
+              {slotsReady ? (
+                <EmoteSlots
+                  fade
+                  slots={controller.emoteSlots}
+                  emotes={catalog.emotes}
+                  selected={state.emoteSlot}
+                  flash={state.equippedToast}
+                  onSelect={slot => dispatch({ type: 'emoteSlot', slot })}
+                />
+              ) : null}
+            </View>
           </View>
-        )}
-        <View style={[styles.panel, emotes && styles.panelFilled]}>
-          {emotes ? (
-            <LinearFill
-              stops={[
-                { offset: 0, color: colors.purple450 },
-                { offset: 1, color: colors.purple500 },
-              ]}
-            />
-          ) : null}
-          <SheetContent
-            controller={controller}
-            copy={copy}
-            subRow={subRow}
-            bottomInset={u(16)}
-          />
-        </View>
+        ) : null}
+        <SheetContent
+          controller={controller}
+          copy={copy}
+          subRow={subRow}
+          bottomInset={u(16)}
+          fade
+        />
       </View>
       {tools ? (
         <FilterOverlay
           controller={controller}
-          position={{ top: top + u(36), left: u(FILTER_RIGHT) - u(164) }}
+          position={{ top: top + u(33), left: u(FILTER_RIGHT) - u(164) }}
         />
       ) : null}
     </View>
@@ -96,18 +149,20 @@ const styles = StyleSheet.create({
   root: {
     ...StyleSheet.absoluteFill,
     flexDirection: 'row',
-    backgroundColor: colors.purple500,
+    backgroundColor: colors.brand,
   },
   hole: { flex: 1 },
+  toast: { position: 'absolute', left: 0, bottom: TOAST_BOTTOM },
   header: { position: 'absolute' },
-  right: { flexDirection: 'row', gap: u(8) },
-  slotColumn: { marginTop: u(48), flexShrink: 0 },
-  panel: { width: u(PANEL_WIDTH) },
-  panelFilled: {
-    marginTop: u(10),
-    borderTopLeftRadius: radii.sheet,
-    borderTopRightRadius: radii.sheet,
-    overflow: 'hidden',
-    paddingTop: layout.gap,
+  panel: { width: PANEL_WIDTH },
+  /** Figma `EmoteWheel`: 44 px above the cards, part of it the row's own ring padding. */
+  wheel: { paddingTop: space.xs, paddingBottom: space['44'] - space.xs },
+  /** Figma `Tab/Underline` at rest, as a title. */
+  wheelLabel: {
+    height: space['56'],
+    paddingTop: space.xs,
+    paddingHorizontal: layout.gutter + space['3xs'],
   },
+  /** Keeps its height while the catalog loads. The row pads 4 dp for its rings. */
+  wheelRow: { height: u(56) + 2 * space.xs, marginTop: -space.xs },
 });

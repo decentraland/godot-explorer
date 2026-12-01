@@ -1,8 +1,16 @@
 import { StyleSheet, View } from 'react-native';
-import { AppText, colors, Icon, u } from '@dcl/ui-native';
+import {
+  AppText,
+  color,
+  Icon,
+  radius,
+  rarityColors,
+  space,
+  u,
+} from '@dcl/ui-native';
 import { t } from '../i18n';
 
-/** Name of the previewed emote above the slot row; "Equipped" replaces it right after an equip. */
+/** Figma `Emote toast`: name of the previewed emote over the avatar; "Equipped" replaces it right after an equip. */
 export function EmoteChip({
   name,
   equipped,
@@ -16,28 +24,29 @@ export function EmoteChip({
   return (
     <View style={styles.wrap} pointerEvents="none">
       <View style={styles.chip} accessibilityLiveRegion="polite">
-        <AppText variant="body" style={styles.text}>
+        <AppText variant="Caption1" style={styles.text}>
           {equipped ? t('BACKPACK_EQUIPPED') : name}
         </AppText>
-        {equipped && <Icon name="check" size={13} color={colors.snow} />}
+        {equipped && <Icon name="check" size={13} color={TEXT} />}
       </View>
     </View>
   );
 }
 
+const HEIGHT = u(28);
+const TEXT = rarityColors.legendary.light;
+
 const styles = StyleSheet.create({
-  spacer: { height: u(22) },
+  spacer: { height: HEIGHT },
   wrap: { alignItems: 'center' },
   chip: {
-    height: u(22),
-    paddingHorizontal: u(8),
-    borderRadius: u(6),
+    height: HEIGHT,
+    paddingHorizontal: space.md,
+    borderRadius: radius.lg,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: u(4),
-    backgroundColor: 'rgba(36,3,59,0.8)',
-    borderWidth: 1,
-    borderColor: colors.white10,
+    gap: space.xs,
+    backgroundColor: color.surface['overlay-pressed'],
   },
-  text: { fontSize: u(11), color: colors.snow },
+  text: { color: TEXT },
 });
