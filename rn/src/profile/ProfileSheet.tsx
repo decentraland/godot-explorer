@@ -79,7 +79,9 @@ export function ProfileSheet({
     half: (screen.half - covered) / area,
     full: 1,
   };
-  const holeHeight = height - screen[snap];
+  // Fixed, as in 1.x: the sheet slides over the avatar instead of shrinking its area, which would
+  // make the engine re-fit the camera on every snap (the avatar appeared to stretch).
+  const holeHeight = height - screen.peek;
   return (
     <View style={styles.root}>
       <ProfileBackdrop variant={backdrop} />

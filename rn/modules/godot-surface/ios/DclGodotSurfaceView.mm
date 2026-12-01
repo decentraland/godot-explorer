@@ -27,6 +27,8 @@ NSString *const DclGodotReturnSelector = @"returnEngineView";
   if (self = [super initWithFrame:frame]) {
     static const auto defaultProps = std::make_shared<const DclGodotSurfaceProps>();
     _props = defaultProps;
+    // The engine view is window sized and shifted underneath; the hole is what clips it.
+    self.clipsToBounds = YES;
   }
   return self;
 }
@@ -34,7 +36,22 @@ NSString *const DclGodotReturnSelector = @"returnEngineView";
 - (void)layoutSubviews
 {
   [super layoutSubviews];
-  _engineView.frame = self.bounds;
+  [self layoutEngineView];
+}
+
+// The engine keeps rendering at window size: resizing its view changes the render target and the
+// scale it reports, so the surface is a window-sized view shifted so this view's origin shows the
+// part of the window it occupies.
+- (void)layoutEngineView
+{
+  if (!_engineView || !self.window) {
+    return;
+  }
+  CGRect origin = [self convertRect:self.bounds toView:nil];
+  _engineView.frame = CGRectMake(-origin.origin.x,
+                                 -origin.origin.y,
+                                 self.window.bounds.size.width,
+                                 self.window.bounds.size.height);
 }
 
 - (void)didMoveToWindow
@@ -59,8 +76,8 @@ NSString *const DclGodotReturnSelector = @"returnEngineView";
   }
   _engineView = [host performSelector:NSSelectorFromString(DclGodotBorrowSelector) withObject:self];
 #pragma clang diagnostic pop
-  _engineView.frame = self.bounds;
   _engineView.autoresizingMask = UIViewAutoresizingNone;
+  [self layoutEngineView];
 }
 
 - (void)detachEngineView

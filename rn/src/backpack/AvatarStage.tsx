@@ -75,12 +75,9 @@ export function AvatarHole({
       const scale = PixelRatio.get();
       const first = !opened.current;
       opened.current = true;
-      // Inline the engine's view fills this hole, so the rect is local to it; otherwise the engine
-      // draws on a full-window surface and the rect is where the hole sits on screen.
-      const inline = hasGodotSurface();
       core().showAvatarPreview({
-        x: inline ? 0 : x * scale,
-        y: inline ? 0 : y * scale,
+        x: x * scale,
+        y: y * scale,
         width: w * scale,
         height: h * scale,
       });
