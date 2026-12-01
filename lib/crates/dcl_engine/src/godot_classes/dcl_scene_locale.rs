@@ -61,8 +61,23 @@ pub fn get_scene_locale() -> String {
     }
 }
 
+/// Same shape the SDK's `normalizeLocale` accepts: `[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*`.
+fn is_language_tag(tag: &str) -> bool {
+    let mut subtags = tag.split('-');
+    let primary = subtags.next().unwrap_or_default();
+    (2..=3).contains(&primary.len())
+        && primary.bytes().all(|b| b.is_ascii_alphabetic())
+        && subtags
+            .all(|s| (2..=8).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_alphanumeric()))
+}
+
+/// The OS can report a value that is not a language (`C`, `POSIX`): scenes get English then.
 pub fn set_system_locale(locale: &str) {
-    *SYSTEM_LOCALE.write().unwrap_or_else(|e| e.into_inner()) = to_bcp47(locale);
+    let mut tag = to_bcp47(locale);
+    if !is_language_tag(&tag) {
+        tag = FALLBACK_LOCALE.to_owned();
+    }
+    *SYSTEM_LOCALE.write().unwrap_or_else(|e| e.into_inner()) = tag;
 }
 
 pub fn get_system_locale() -> String {
@@ -118,7 +133,9 @@ mod tests {
         set_system_locale("es_AR");
         assert_eq!(get_system_locale(), "es-AR");
         assert_eq!(get_scene_locale(), scene_locale);
-        set_system_locale("");
-        assert_eq!(get_system_locale(), "en");
+        for not_a_language in ["", "C", "POSIX"] {
+            set_system_locale(not_a_language);
+            assert_eq!(get_system_locale(), "en", "for {not_a_language:?}");
+        }
     }
 }
