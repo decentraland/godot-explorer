@@ -163,7 +163,7 @@ export function FeatureBanners({
         )}
       />
       <View style={styles.dots}>
-        <PageDots round count={banners.length} index={index} />
+        <PageDots round dark count={banners.length} index={index} />
       </View>
     </View>
   );

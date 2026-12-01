@@ -17,7 +17,7 @@ import {
 } from './SheetParts';
 import { eventMeta } from './stats';
 
-const COLLAPSED = 0.54;
+const COLLAPSED = 0.545;
 
 export const addToCalendar = (
   event: DiscoverEvent,
@@ -116,7 +116,7 @@ export function EventSheet({
     >
       {snap => (
         <View>
-          <View style={styles.head}>
+          <View>
             <AppText
               variant="title"
               numberOfLines={snap === 'expanded' ? undefined : 2}
@@ -126,12 +126,20 @@ export function EventSheet({
             </AppText>
             <Byline creator={event.creator} />
           </View>
-          <Hero image={event.image}>
+          <Hero
+            image={event.image}
+            style={
+              snap === 'expanded' ? styles.heroExpanded : styles.heroCollapsed
+            }
+          >
             <EventBadges event={event} now={now} showFeatured />
           </Hero>
           <StatRow
             cells={meta}
             layout={meta.length === 3 ? 'thirds' : 'ends'}
+            style={
+              snap === 'expanded' ? styles.statsExpanded : styles.statsCollapsed
+            }
           />
           {snap === 'expanded' ? (
             <View>
@@ -161,15 +169,18 @@ export function EventSheet({
 }
 
 const styles = StyleSheet.create({
-  head: { marginTop: u(6.5) },
+  heroCollapsed: { marginTop: u(14) },
+  heroExpanded: { marginTop: u(15) },
+  statsCollapsed: { marginTop: u(16) },
+  statsExpanded: { marginTop: u(16) },
   title: { fontSize: u(20), lineHeight: u(26), fontFamily: 'Inter-Bold' },
   remind: {
     flex: 1,
     height: u(47),
     borderRadius: u(6),
-    borderWidth: 1.5,
-    borderColor: colors.snow,
-    backgroundColor: '#4A1478',
+    borderWidth: 1,
+    borderColor: '#A386B9',
+    backgroundColor: '#4A1176',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
