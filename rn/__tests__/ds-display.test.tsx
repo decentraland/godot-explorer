@@ -1,10 +1,17 @@
 import { ReactElement } from 'react';
 import { act, create, ReactTestInstance } from 'react-test-renderer';
-import { Text } from 'react-native';
+import { Text, TextInput } from 'react-native';
 import { Path } from 'react-native-svg';
 import {
   ActionSquareButton,
   Alert,
+  BadgeBar,
+  BadgeDCL,
+  BadgeProfileRow,
+  ChatMessage,
+  InputChat,
+  NameChat,
+  ItemCard,
   AvatarBackground,
   AvatarCard,
   Badge,
@@ -131,6 +138,15 @@ describe('Cards_Discover and Cards_Backpack', () => {
     expect(event.root.findAllByProps({ name: 'imageOff' }).length).toBe(0);
   });
 
+  it('DiscoverCard BackIn shows the title beside the image, or ImageNotFound', () => {
+    const tree = render(
+      <DiscoverCard type="backIn" title="Genesis Plaza" image="" />,
+    );
+    expect(text(tree)).toContain('Genesis Plaza');
+    expect(tree.root.findAllByType(ImageNotFound).length).toBe(1);
+    act(() => tree.unmount());
+  });
+
   it('DetailRow, skeleton and AvatarCard render', () => {
     expect(text(render(<DetailRow type="coords" value="-12,40" />))).toContain(
       '-12,40',
@@ -204,6 +220,52 @@ describe('Badge, IconButton, Tabs, HudCircleButton', () => {
     act(() => pressable(tree, 'Chat').props.onPress());
     expect(onPress).toHaveBeenCalled();
     expect(text(tree)).toContain('1');
+  });
+
+  it('HudCircleButton with badge={true} shows the dot, not a count', () => {
+    const tree = render(
+      <HudCircleButton icon="chat" label="Chat" badge onPress={() => {}} />,
+    );
+    expect(tree.root.findAllByType(Badge)).toHaveLength(1);
+    expect(tree.root.findByType(Badge).props.count).toBeUndefined();
+  });
+});
+
+describe('Chat', () => {
+  it('NameChat shows the tag only for an unclaimed name', () => {
+    expect(text(render(<NameChat name="Ana" tag="#1a2b" />))).toContain(
+      '#1a2b',
+    );
+    expect(
+      text(render(<NameChat name="Ana" tag="#1a2b" type="claimed" />)),
+    ).not.toContain('#1a2b');
+  });
+
+  it('ChatMessage puts the mention before the message', () => {
+    const tree = render(
+      <ChatMessage
+        sender={{ name: 'Ana' }}
+        mention="@Bob"
+        message="hi"
+        type="mention"
+      />,
+    );
+    expect(text(tree)).toMatch(/@Bob .*hi/);
+  });
+
+  it('InputChat shows SEND only while focused', () => {
+    const tree = render(
+      <InputChat
+        value=""
+        onChangeText={() => {}}
+        onSend={() => {}}
+        placeholder="Write a message"
+        sendLabel="Send"
+      />,
+    );
+    expect(text(tree)).not.toContain('Send');
+    act(() => tree.root.findByType(TextInput).props.onFocus());
+    expect(text(tree)).toContain('Send');
   });
 });
 
@@ -300,6 +362,56 @@ describe('Skeleton and EmptyState', () => {
   it('RarityLabel shows the label it is given', () => {
     const tree = render(<RarityLabel rarity="legendary" label="Legendary" />);
     expect(text(tree)).toContain('Legendary');
+    act(() => tree.unmount());
+  });
+});
+
+describe('Badges', () => {
+  const art = { uri: 'https://example.com/badge.png' };
+
+  it('BadgeDCL shows the bar with progress, else the date', () => {
+    const withBar = render(
+      <BadgeDCL image={art} name="Traveler bronze" progress={0.4} />,
+    );
+    expect(withBar.root.findAllByType(BadgeBar).length).toBe(1);
+    act(() => withBar.unmount());
+    const withDate = render(
+      <BadgeDCL image={art} name="Traveler bronze" date="Jan. 2024" />,
+    );
+    expect(withDate.root.findAllByType(BadgeBar).length).toBe(0);
+    expect(text(withDate)).toContain('Jan. 2024');
+    act(() => withDate.unmount());
+  });
+
+  it('BadgeDCL marks the selected badge and presses', () => {
+    const onPress = jest.fn();
+    const tree = render(
+      <BadgeDCL
+        image={art}
+        name="Traveler bronze"
+        state="selected"
+        onPress={onPress}
+      />,
+    );
+    const node = pressable(tree, 'Traveler bronze');
+    expect(node.props.accessibilityState).toMatchObject({ selected: true });
+    act(() => node.props.onPress());
+    expect(onPress).toHaveBeenCalled();
+    act(() => tree.unmount());
+  });
+
+  it('BadgeBar clamps its value', () => {
+    const tree = render(<BadgeBar value={1.5} />);
+    expect(
+      tree.root.findByProps({ accessibilityRole: 'progressbar' }).props
+        .accessibilityValue,
+    ).toMatchObject({ now: 100 });
+    act(() => tree.unmount());
+  });
+
+  it('BadgeProfileRow is the empty plus slot without an image', () => {
+    const tree = render(<BadgeProfileRow />);
+    expect(tree.root.findAllByType(ItemCard).length).toBe(1);
     act(() => tree.unmount());
   });
 });
@@ -424,6 +536,9 @@ describe('demo props', () => {
       'LinkRow',
       'Alert',
       'Notification',
+      'BadgeDCL',
+      'ChatMessage',
+      'InputChat',
       'PageDots',
       'SnapCarousel',
       'HudCircleButton',

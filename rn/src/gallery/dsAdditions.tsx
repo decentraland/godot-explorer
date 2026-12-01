@@ -1,17 +1,26 @@
 // Design System Mobile components added on 2026-11-17: Button/SeeMore, Button/ProfileLink,
 // Profile/Attribute, Icon/Profile, Menu/NavItem, Settings/Row, Input/Username and Modal/Special;
 // Loader/Logo, Image Not Found, Background/Avatar, Tooltip, Alert and Notification on
-// 2026-11-25.
+// 2026-11-25; Badge-DCL, Badge-Small, Badge-ProfileRow and Bar on 2026-11-27; Chat/Message,
+// NameChat, Input/Chat and the Button/HUD badge on 2026-11-30.
 import { useState } from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import {
   Alert,
   AppText,
   AvatarBackground,
+  BadgeBar,
+  BadgeDCL,
+  BadgeProfileRow,
+  BadgeSmall,
   BrandBackground,
   Button,
   ButtonProfileLink,
   ButtonSeeMore,
+  ChatMessage,
+  HudCircleButton,
+  InputChat,
+  NameChat,
   IconProfile,
   ImageNotFound,
   InputUsername,
@@ -34,6 +43,7 @@ import {
 import { registerPreview } from './registry';
 
 const media = require('./assets/modal-special-media.jpg');
+const badgeArt = require('./assets/badge-explorer-bronze.png');
 const noop = () => {};
 const PROFILE_TYPES: ProfileIconType[] = [
   'Gender',
@@ -239,6 +249,151 @@ registerPreview('extra/ds-alert', {
   ),
 });
 
+registerPreview('extra/ds-badges', {
+  title: 'DS: Badges',
+  orientation: 'landscape',
+  render: () => (
+    <View style={styles.page}>
+      <BrandBackground />
+      <ScrollView contentContainerStyle={styles.badges}>
+        <View style={styles.row}>
+          <BadgeProfileRow image={badgeArt} selected />
+          <BadgeProfileRow image={badgeArt} />
+          <BadgeProfileRow />
+          <BadgeSmall image={badgeArt} />
+          <BadgeSmall image={badgeArt} state="selected" />
+          <BadgeSmall image={badgeArt} state="disabled" />
+        </View>
+        <View style={styles.row}>
+          <BadgeDCL image={badgeArt} name="Traveler bronze" progress={0} />
+          <BadgeDCL image={badgeArt} name="Traveler bronze" progress={0.4} />
+          <BadgeDCL
+            image={badgeArt}
+            name="Traveler bronze"
+            date="Jan. 2024"
+            state="selected"
+          />
+          <BadgeDCL
+            image={badgeArt}
+            name="Traveler bronze"
+            progress={0}
+            state="disabled"
+          />
+          <BadgeDCL
+            image={badgeArt}
+            name="Traveler bronze"
+            date="Jan. 2024"
+            state="disabled"
+          />
+        </View>
+        <View style={styles.row}>
+          <BadgeBar value={0} />
+          <BadgeBar value={0.4} />
+          <BadgeBar value={1} />
+        </View>
+      </ScrollView>
+    </View>
+  ),
+});
+
+const chatText =
+  'Hey! Is anyone heading to the Genesis Plaza event tonight? Meet me by the fountain.';
+const other = { name: 'NamePlayer', type: 'claimed' } as const;
+const own = { name: 'You', tag: '#edea' } as const;
+
+function ChatInputs() {
+  const [small, setSmall] = useState('');
+  const [large, setLarge] = useState('');
+  return (
+    <>
+      <InputChat
+        value={small}
+        onChangeText={setSmall}
+        onSend={noop}
+        placeholder="Write a message"
+        sendLabel="Send"
+        style={styles.chatSmall}
+      />
+      <InputChat
+        size="large"
+        value={large}
+        onChangeText={setLarge}
+        onSend={noop}
+        placeholder="Write a message"
+        sendLabel="Send"
+        style={styles.chatLarge}
+      />
+    </>
+  );
+}
+
+registerPreview('extra/ds-chat', {
+  title: 'DS: Chat',
+  orientation: 'landscape',
+  render: () => (
+    <View style={[styles.page, styles.chatPage]}>
+      <ScrollView contentContainerStyle={styles.chat}>
+        <View style={styles.row}>
+          <HudCircleButton
+            icon="chat"
+            label="Chat"
+            size={33}
+            onPress={noop}
+            badge
+          />
+          <HudCircleButton
+            icon="chat"
+            label="Chat"
+            size={33}
+            onPress={noop}
+            active
+            badge
+          />
+          <NameChat name="NameLongExample" tag="#edea" />
+          <NameChat name="NamePlayer" type="claimed" />
+          <NameChat name="NamePlayer" type="foundation" />
+          <NameChat name="NamePlayer" type="foundation" size="big" />
+        </View>
+        <ChatInputs />
+        {(['inGame', 'chatOpen', 'typing'] as const).map(context => (
+          <View key={context} style={styles.chatRow}>
+            <ChatMessage sender={other} message={chatText} context={context} />
+            <ChatMessage
+              sender={own}
+              message={chatText}
+              type="own"
+              context={context}
+            />
+            <ChatMessage
+              sender={{ name: 'PlayerName', tag: '#edea' }}
+              mention="@PlayerName"
+              message={chatText}
+              type="mention"
+              context={context}
+            />
+          </View>
+        ))}
+        <View style={styles.vertical}>
+          <ChatMessage
+            sender={other}
+            message={chatText}
+            context="vertical"
+            size="big"
+          />
+          <ChatMessage
+            sender={{ name: 'PlayerName', tag: '#edea' }}
+            mention="@PlayerName"
+            message={chatText}
+            type="mention"
+            context="vertical"
+            size="big"
+          />
+        </View>
+      </ScrollView>
+    </View>
+  ),
+});
+
 const styles = StyleSheet.create({
   page: { flex: 1 },
   content: {
@@ -253,6 +408,7 @@ const styles = StyleSheet.create({
     gap: space.lg,
   },
   fadeRow: { gap: space.xs },
+  badges: { padding: space.xl, gap: space.xl },
   notFound: { width: u(147), height: u(78) },
   spotlight: { width: u(160), height: u(172) },
   tile: {
@@ -274,4 +430,10 @@ const styles = StyleSheet.create({
   tooltips: { padding: space['2xl'], gap: space['2xl'] },
   tooltipLeft: { marginLeft: space.lg },
   alerts: { padding: space['2xl'], gap: space.xl },
+  chatPage: { backgroundColor: color.background.elevated },
+  chat: { padding: space.xl, gap: space.xl },
+  chatRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.lg },
+  chatSmall: { width: u(217) },
+  chatLarge: { width: u(312) },
+  vertical: { width: u(312), gap: space.lg },
 });
