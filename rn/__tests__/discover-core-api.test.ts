@@ -96,13 +96,6 @@ describe('discover core api', () => {
     expect(page.items.length).toBeGreaterThan(0);
   });
 
-  it('serves the mock friends until they move to TypeScript', async () => {
-    const api = install();
-    const friends = await api.friends();
-    expect(friends.length).toBeGreaterThan(0);
-    expect((await api.friend(friends[0].address))?.name).toBe(friends[0].name);
-  });
-
   it('sets and clears event reminders', async () => {
     const api = install();
     await api.setReminder('ev1', true);

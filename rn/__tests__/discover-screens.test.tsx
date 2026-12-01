@@ -89,6 +89,15 @@ describe('DiscoverScreen', () => {
     expect(text(tree)).toContain('Butterfly Prawn Farming');
   });
 
+  it('hides Jump back in and Friends for a new player', async () => {
+    const tree = await mount(<DiscoverScreen onJumpIn={noop} played={[]} />, {
+      noFriends: true,
+    });
+    expect(text(tree)).toContain('Popular');
+    expect(text(tree)).not.toContain('Jump back in');
+    expect(text(tree)).not.toContain('Friends');
+  });
+
   it('shows connection lost and a tap on it reloads', async () => {
     const tree = await mount(<DiscoverScreen onJumpIn={noop} />, {
       fail: ['banners', 'events', 'places'],

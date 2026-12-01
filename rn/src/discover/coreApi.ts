@@ -2,7 +2,6 @@ import { core } from '../core';
 import { Vote } from '../core/native';
 import type { Place } from './api';
 import { recallPlace, remember } from './catalog';
-import { FRIENDS } from './mockData';
 import { toPlace } from './corePlace';
 import type { DiscoverApi, Page, PlaceRail, VoteState } from './types';
 
@@ -34,12 +33,6 @@ export function createCoreDiscoverApi(base: DiscoverApi): DiscoverApi {
 
   return {
     ...base,
-    // Mock friends until they are reimplemented in TypeScript (phase 6.9).
-    friends: async () => {
-      remember({ friends: FRIENDS });
-      return FRIENDS;
-    },
-    friend: async address => FRIENDS.find(f => f.address === address) ?? null,
     places: async (rail: PlaceRail, offset) =>
       rail === 'favorites'
         ? pageOf(await favorites(offset))
