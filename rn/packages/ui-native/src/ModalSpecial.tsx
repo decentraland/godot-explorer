@@ -3,6 +3,7 @@ import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
 import { Button } from './Button';
 import { RadialFill } from './Gradient';
+import { MODAL_ORIENTATIONS } from './modalOrientations';
 import { t } from './i18n';
 import { color, colors, radius, space } from './tokens';
 import { u } from './scale';
@@ -43,6 +44,7 @@ export function ModalSpecial({
       transparent
       animationType="fade"
       statusBarTranslucent
+      supportedOrientations={MODAL_ORIENTATIONS}
       onRequestClose={onRequestClose}
     >
       <View style={styles.scrim}>
