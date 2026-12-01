@@ -2,7 +2,8 @@
 // Profile/Attribute, Icon/Profile, Menu/NavItem, Settings/Row, Input/Username and Modal/Special;
 // Loader/Logo, Image Not Found, Background/Avatar, Tooltip, Alert and Notification on
 // 2026-11-25; Badge-DCL, Badge-Small, Badge-ProfileRow and Bar on 2026-11-27; Chat/Message,
-// NameChat, Input/Chat and the Button/HUD badge on 2026-11-30.
+// NameChat, Input/Chat and the Button/HUD badge on 2026-11-30; Chat/Header, Chat/MentionList,
+// Button/Send, the Tooltip sizes and Emote/Name on 2026-12-01.
 import { useState } from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import {
@@ -17,9 +18,12 @@ import {
   Button,
   ButtonProfileLink,
   ButtonSeeMore,
+  ChatHeader,
   ChatMessage,
+  EmoteName,
   HudCircleButton,
   InputChat,
+  MentionList,
   NameChat,
   IconProfile,
   ImageNotFound,
@@ -31,6 +35,7 @@ import {
   ProfileAttribute,
   ProfileIconType,
   ScrollFade,
+  SendButton,
   SettingsRow,
   Slider,
   radius,
@@ -40,6 +45,7 @@ import {
   Tooltip,
   u,
 } from '@dcl/ui-native';
+import type { Rarity } from '@dcl/ui-native';
 import { registerPreview } from './registry';
 
 const media = require('./assets/modal-special-media.jpg');
@@ -221,6 +227,14 @@ registerPreview('extra/ds-tooltip', {
       <Tooltip arrow="right" text="Emotes" />
       <Tooltip arrow="bottom" text="Map" />
       <Tooltip text="Open the backpack to change what you wear" />
+      <Tooltip size="large" text="Tap Chat to talk with others" />
+      <Tooltip
+        arrow="left"
+        size="small"
+        text="Chat"
+        style={styles.tooltipLeft}
+      />
+      <Tooltip arrow="top" size="small" text="Menu" />
     </ScrollView>
   ),
 });
@@ -299,6 +313,11 @@ registerPreview('extra/ds-badges', {
 const chatText =
   'Hey! Is anyone heading to the Genesis Plaza event tonight? Meet me by the fountain.';
 const other = { name: 'NamePlayer', type: 'claimed' } as const;
+const mentions = [
+  { name: 'PlayerName', tag: '#edea' },
+  { name: 'PlayerName', tag: '#1a2b' },
+  { name: 'PlayerName', tag: '#77fc' },
+];
 const own = { name: 'You', tag: '#edea' } as const;
 
 function ChatInputs() {
@@ -355,6 +374,64 @@ registerPreview('extra/ds-chat', {
           <NameChat name="NamePlayer" type="foundation" size="big" />
         </View>
         <ChatInputs />
+        <View style={styles.row}>
+          <SendButton label="Send" onPress={noop} />
+          <SendButton label="Send" onPress={noop} disabled />
+          <SendButton label="Send" onPress={noop} size="large" />
+          <SendButton label="Send" onPress={noop} size="large" disabled />
+        </View>
+        <View style={styles.chatRow}>
+          <View style={styles.headers}>
+            <View style={styles.chatSmall}>
+              <ChatHeader title="Nearby" actionLabel="Menu" onAction={noop} />
+            </View>
+            <View style={styles.headerBig}>
+              <ChatHeader
+                title="Nearby"
+                actionLabel="Menu"
+                onAction={noop}
+                size="big"
+              />
+            </View>
+            {(
+              [
+                'focusLandscape',
+                'focusPortrait',
+                'focusPortraitCollapsed',
+              ] as const
+            ).map(type => (
+              <View key={type} style={styles.headerBig}>
+                <ChatHeader
+                  title="Nearby"
+                  actionLabel="Collapse"
+                  onAction={noop}
+                  type={type}
+                />
+              </View>
+            ))}
+          </View>
+          <View style={styles.strip}>
+            <ChatHeader
+              title="Nearby"
+              actionLabel="Expand"
+              onAction={noop}
+              type="focusLandscapeCollapsed"
+            />
+          </View>
+        </View>
+        <View style={styles.chatRow}>
+          <View style={styles.mentionSmall}>
+            <MentionList items={mentions} selected={1} onSelect={noop} />
+          </View>
+          <View style={styles.headerBig}>
+            <MentionList
+              items={mentions}
+              selected={1}
+              onSelect={noop}
+              size="big"
+            />
+          </View>
+        </View>
         {(['inGame', 'chatOpen', 'typing'] as const).map(context => (
           <View key={context} style={styles.chatRow}>
             <ChatMessage sender={other} message={chatText} context={context} />
@@ -391,6 +468,30 @@ registerPreview('extra/ds-chat', {
         </View>
       </ScrollView>
     </View>
+  ),
+});
+
+const RARITIES: Exclude<Rarity, 'base'>[] = [
+  'common',
+  'uncommon',
+  'rare',
+  'epic',
+  'legendary',
+  'exotic',
+  'mythic',
+  'unique',
+];
+
+registerPreview('extra/ds-emote-name', {
+  title: 'DS: Emote name',
+  orientation: 'portrait',
+  render: () => (
+    <ScrollView style={styles.chatPage} contentContainerStyle={styles.emotes}>
+      {RARITIES.map(rarity => (
+        <EmoteName key={rarity} name="Dance of the fountain" rarity={rarity} />
+      ))}
+      <EmoteName name="amamamamamamamamamamamamamamam" rarity="legendary" />
+    </ScrollView>
   ),
 });
 
@@ -436,4 +537,9 @@ const styles = StyleSheet.create({
   chatSmall: { width: u(217) },
   chatLarge: { width: u(312) },
   vertical: { width: u(312), gap: space.lg },
+  headers: { gap: space.lg },
+  headerBig: { width: u(336) },
+  strip: { height: u(180), width: u(60) },
+  mentionSmall: { width: u(360) },
+  emotes: { padding: space['2xl'], gap: space.lg },
 });
