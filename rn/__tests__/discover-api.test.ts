@@ -329,6 +329,19 @@ describe('New in Decentraland', () => {
     ).rejects.toThrow('down');
   });
 
+  it('stops paging when the service ignores the offset', async () => {
+    const full = Array.from({ length: 100 }, (_, i) =>
+      row(`n${i}`, { created_at: ago(1) }),
+    );
+    const urls: string[] = [];
+    const found = await fetchNewInDecentraland(async url => {
+      urls.push(url);
+      return { data: url.includes('most_active') ? [] : full };
+    }, NOW);
+    expect(urls).toHaveLength(3);
+    expect(found).toHaveLength(100);
+  });
+
   it('is the whole window in one page of the public api', async () => {
     const api = createPublicApi((async () => ({
       ok: true,

@@ -43,6 +43,10 @@ pub async fn enter(parcel: Vector2i, realm: String, is_cancelled: impl Fn() -> b
 /// The same world teardown as returning to the lobby once did, but the identity stays and the next
 /// scene is the avatar host; the orientation is left to the shell.
 pub async fn exit() {
+    // Before the mute below: cancelling a load gives every volume back.
+    if let Some(world) = state::current() {
+        world.loading.bind().cancel();
+    }
     // The shell's menus show at once: the world's music stops and its scenes go quiet now, not
     // when they are reaped. The next world's loading session restores their volume.
     let music = DclGlobal::singleton().bind().music_player.clone();
@@ -51,9 +55,6 @@ pub async fn exit() {
     }
     audio_settings::apply_setting_with(audio_settings::SCENE_VOLUME, Some(0.0));
     settle_surface().await;
-    if let Some(world) = state::current() {
-        world.loading.bind().cancel();
-    }
     api::prepare_for_logout();
     let analytics = DclGlobal::singleton().bind().analytics_controller.clone();
     if let Some(mut analytics) = analytics {

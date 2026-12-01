@@ -37,12 +37,17 @@ export async function fetchNewInDecentraland(
   let more = true;
   while (more) {
     const items = await page(`offset=${offset}&order_by=created_at&order=desc`);
+    const before = seen.size;
     // Item by item: on iOS the BFF returns places then worlds, each sorted on its own.
     for (const raw of items.filter(item => within(item, 'created_at', now))) {
-      seen.add(raw.id);
-      found.push(raw);
+      if (!seen.has(raw.id)) {
+        seen.add(raw.id);
+        found.push(raw);
+      }
     }
+    // A page with nothing new ends it too: a BFF that ignored `offset` would repeat it forever.
     more =
+      seen.size > before &&
       items.length >= PAGE &&
       within(items[items.length - 1], 'created_at', now);
     // Not `+= PAGE`: on iOS the BFF can ignore `limit` and return everything from the offset on.
