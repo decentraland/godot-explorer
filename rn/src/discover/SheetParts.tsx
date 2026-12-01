@@ -241,7 +241,7 @@ const styles = StyleSheet.create({
     aspectRatio: 1 / HERO_RATIO,
     overflow: 'hidden',
     borderRadius: u(6),
-    marginTop: u(16),
+    marginTop: u(18),
   },
   strip: {
     position: 'absolute',

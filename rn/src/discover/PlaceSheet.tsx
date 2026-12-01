@@ -19,7 +19,7 @@ import {
 import { placeStats } from './stats';
 import type { PlaceDetail, VoteState } from './types';
 
-const COLLAPSED = 0.575;
+const COLLAPSED = 0.5775;
 const CATEGORY_ICON = {
   art: 'pencil',
   business: 'flag',
@@ -154,7 +154,7 @@ export function PlaceSheet({
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'flex-start', marginTop: u(6) },
+  head: { flexDirection: 'row', alignItems: 'flex-start' },
   headText: { flex: 1, paddingRight: u(12) },
   title: {
     fontSize: u(20.5),
