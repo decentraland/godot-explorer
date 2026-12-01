@@ -75,7 +75,8 @@ adb reverse tcp:8081 tcp:8081            # when the app cannot reach Metro
 
 - **Engine state** (scenes, avatar, UI tree, logs, screenshots): the `mobile-dev-debug-tool`
   skill. Local builds without `-r` dial the hub on their own (`adb reverse tcp:9231` via
-  `hub-connect.sh`); CI and `-r` builds do not.
+  `hub-connect.sh`); staging CI and `-r` builds attach through the
+  `decentraland://open?scene-inspector=ws://127.0.0.1:9231` link (#3400); `-prod` builds never do.
 - **RN UI**: `.claude/skills/bug-hunter/scripts/android-ui.sh` (`dump`, `tap "<regex>"`,
   `state`, screenshots, through Maestro's hierarchy); `adb exec-out screencap -p > shot.png`.
   Godot draws the world and its HUD on its own surface, so engine-drawn controls are not in the

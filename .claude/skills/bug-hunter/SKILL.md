@@ -71,15 +71,14 @@ What each target can observe:
 
 | Target | UI (RN) | Engine state | Logs |
 |---|---|---|---|
-| Phone, CI build | `scripts/android-ui.sh` (Maestro hierarchy, taps, screenshots) | — | `adb logcat`, `adb logcat -b crash` |
+| Phone, CI build | `scripts/android-ui.sh` (Maestro hierarchy, taps, screenshots) | debug hub through the `scene-inspector` link (below) | `adb logcat`, `adb logcat -b crash` |
 | Phone, local debug build | same | debug hub (auto-dials `127.0.0.1:9231` + `adb reverse`) | + hub log stream |
 | Desktop client | none (no RN on desktop: world only, throwaway guest) | debug hub: `state`, `scenes`, `scene`, `avatar`, `screenshot`, `teleport` | `~/Library/Application Support/Godot/app_userdata/Decentraland/logs/godot.log` |
 
-The hub cannot be attached to a **CI** build on 2.x: the `?scene-inspector=` deeplink reaches the
-engine but host-driven mode never re-emits `deep_link_received`, the only signal the bridge listens
-to. Observe CI builds through adb. Once #3400 is merged, builds from then on attach with
-`adb reverse tcp:9231 tcp:9231` and `adb shell am start -a android.intent.action.VIEW -d
-"decentraland://open?scene-inspector=ws://127.0.0.1:9231"`; update this note then.
+CI builds of `main` (staging) attach to the hub since #3400 (27 Nov 2026): `adb reverse tcp:9231
+tcp:9231` and `adb shell am start -a android.intent.action.VIEW -d
+"decentraland://open?scene-inspector=ws://127.0.0.1:9231"`. Builds from before it, and every
+`-prod` build, ignore the link: observe those through adb.
 
 ## 2. Hunting grounds — pick at least three per hunt, rotate between hunts
 
