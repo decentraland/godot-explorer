@@ -1,0 +1,23 @@
+# Leaves the world the way a player does: the tutorial and the controls hint are dismissed when they show, then
+# Back asks for confirmation. Used by the full-app flows in ../app.
+appId: org.decentraland.godotexplorer
+---
+# The app turns itself to landscape in the world; without this the runner keeps portrait coordinates and taps miss.
+- setOrientation: LANDSCAPE_LEFT
+- runFlow:
+    when:
+      visible: "(?i)(skip|saltar|pular)"
+    commands:
+      - tapOn: "(?i)(skip|saltar|pular)"
+- runFlow:
+    when:
+      visible: "(?i).*(start exploring|empezar a explorar|começar a explorar).*"
+    commands:
+      - tapOn: "(?i).*(start exploring|empezar a explorar|começar a explorar).*"
+# The Back key event, not `back`: on Android the world screen ignores maestro-runner's `back`.
+- pressKey: back
+- extendedWaitUntil:
+    visible: "(?i)(leave this world\\?|¿salir de este mundo\\?|sair deste mundo\\?)"
+    timeout: 15000
+- tapOn: "(?i)(leave|salir|sair)"
+- setOrientation: PORTRAIT

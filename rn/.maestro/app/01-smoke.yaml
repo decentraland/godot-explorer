@@ -1,26 +1,54 @@
-# Smoke test of the shipping app: fresh install, guest sign-in, the avatar screen and the first world. The entry-flow strings are English on every device language.
+# Smoke test of the full app: a guest reaches Discover, enters Genesis Plaza from its card and leaves the world.
+# Text alternatives cover en, es and pt_BR devices.
 # Run: cargo run -- maestro 01   (builds and installs the full app; clears its data on the phone)
 appId: org.decentraland.godotexplorer
 ---
 - clearState
 - launchApp
 - extendedWaitUntil:
-    visible: "Accept and continue"
+    visible: "(?i)(play as guest|jugar como invitado|jogar como convidado)"
     timeout: 60000
-- tapOn: "Accept and continue"
-- tapOn: "Play as guest"
+- tapOn: "(?i)(play as guest|jugar como invitado|jogar como convidado)"
+# The guest wallet is tied to the device and survives a reinstall: a phone that played before is welcomed back,
+# a new one picks a look and a name first.
 - extendedWaitUntil:
-    visible: "Randomize"
+    visible: "(?i)(let.s go|vamos|vamos lá|next|siguiente|avançar)"
     timeout: 90000
-- waitForAnimationToEnd
-# By point: the engine surface sits above RN on this screen, where a text match misses the button.
-- tapOn:
-    point: "50%,84%"
-# A new guest lands in Genesis Plaza and is offered the tutorial (localized: Skip / Pular / Saltar).
+- runFlow:
+    when:
+      visible: "(?i)(next|siguiente|avançar)"
+    commands:
+      - tapOn: "(?i)(next|siguiente|avançar)"
+      - extendedWaitUntil:
+          visible: "(?i)(let.s go|vamos|vamos lá)"
+          timeout: 30000
+- tapOn: "(?i)(let.s go|vamos|vamos lá)"
+# A new guest then gets the first-run places, or goes straight into the only one with the tutorial.
 - extendedWaitUntil:
-    visible: "(?i).*(skip|pular|saltar).*"
-    timeout: 180000
-- tapOn: "(?i).*(skip|pular|saltar).*"
+    visible: "(?i)(popular|explore more|explorar más|explorar mais|.*FPS.*)"
+    timeout: 120000
+- runFlow:
+    when:
+      visible: "(?i)(explore more|explorar más|explorar mais)"
+    commands:
+      - tapOn: "(?i)(explore more|explorar más|explorar mais)"
+- runFlow:
+    when:
+      visible: ".*FPS.*"
+    file: ../subflows/leave-world.yaml
+- extendedWaitUntil:
+    visible: "Popular"
+    timeout: 30000
+# Genesis Plaza is always on Discover; the first match is the topmost card.
+- tapOn: "Genesis Plaza"
+- extendedWaitUntil:
+    visible: "(?i)(jump in|entrar|acessar)"
+    timeout: 15000
+- tapOn: "(?i)(jump in|entrar|acessar)"
 - extendedWaitUntil:
     visible: ".*FPS.*"
-    timeout: 60000
+    timeout: 180000
+- runFlow: ../subflows/leave-world.yaml
+- extendedWaitUntil:
+    visible: "Popular"
+    timeout: 30000
