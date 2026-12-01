@@ -1,5 +1,5 @@
 # Smoke test of the shipping app: fresh install, guest sign-in, the avatar screen and the first world. The entry-flow strings are English on every device language.
-# Run: maestro test rn/.maestro/smoke.yaml   (a phone or emulator with the app installed)
+# Run: cargo run -- maestro 01   (builds and installs the full app; clears its data on the phone)
 appId: org.decentraland.godotexplorer
 ---
 - clearState

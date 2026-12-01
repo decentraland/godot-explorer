@@ -1,5 +1,6 @@
-//! `cargo run -- maestro`: builds the React Native app without the engine (mock bridge), installs
-//! it on the connected Android device and runs the Maestro flows in `rn/.maestro/flows`.
+//! `cargo run -- maestro`: builds the full app (Godot + React Native, release engine), installs it
+//! on the connected Android phone and runs the Maestro flows in `rn/.maestro/app`. `--no-godot`
+//! builds it without the engine (mock bridge) and runs the mock-bound flows in `rn/.maestro/flows`.
 
 use std::{
     fs,
@@ -9,18 +10,22 @@ use std::{
 };
 
 use crate::{
+    build_config,
     consts::EXPORTS_FOLDER,
-    rn_app::{self, ANDROID_APK_NAME},
+    export, rn_app,
+    rn_app::ANDROID_APK_NAME,
+    run,
     ui::{print_message, MessageType},
 };
 
-const FLOWS_FOLDER: &str = "./rn/.maestro/flows/";
+const APP_FLOWS_FOLDER: &str = "./rn/.maestro/app/";
+const MOCK_FLOWS_FOLDER: &str = "./rn/.maestro/flows/";
 const ANDROID_PACKAGE: &str = "org.decentraland.godotexplorer";
 
-/// Every flow in file-name order, or the ones whose file name starts with one of `selected`
-/// (`04`, `04-discover` and `04-discover.yaml` all pick the same file).
-fn resolve_flows(selected: &[String]) -> anyhow::Result<Vec<PathBuf>> {
-    let mut all: Vec<PathBuf> = fs::read_dir(FLOWS_FOLDER)?
+/// Every flow of `folder` in file-name order, or the ones whose file name starts with one of
+/// `selected` (`04`, `04-discover` and `04-discover.yaml` all pick the same file).
+fn resolve_flows(folder: &str, selected: &[String]) -> anyhow::Result<Vec<PathBuf>> {
+    let mut all: Vec<PathBuf> = fs::read_dir(folder)?
         .filter_map(|entry| entry.ok().map(|entry| entry.path()))
         .filter(|path| path.extension().is_some_and(|ext| ext == "yaml"))
         .collect();
@@ -37,7 +42,7 @@ fn resolve_flows(selected: &[String]) -> anyhow::Result<Vec<PathBuf>> {
                         .is_some_and(|file| file.to_string_lossy().starts_with(name.as_str()))
                 })
                 .cloned()
-                .ok_or_else(|| anyhow::anyhow!("No flow in {FLOWS_FOLDER} starts with `{name}`"))
+                .ok_or_else(|| anyhow::anyhow!("No flow in {folder} starts with `{name}`"))
         })
         .collect()
 }
@@ -66,10 +71,10 @@ fn connected_device() -> anyhow::Result<String> {
     }
 }
 
-/// The mock APK has `versionCode` 1 and the local debug key, so it cannot replace a CI build:
-/// that app is removed first. The flows clear the app's data anyway.
+/// A local build is signed with the local key, so it cannot replace a CI build: that app is
+/// removed first. The flows clear the app's data anyway.
 fn install(device: &str, apk: &Path) -> anyhow::Result<()> {
-    print_message(MessageType::Step, "Installing the mock build");
+    print_message(MessageType::Step, "Installing the build");
     let install = || {
         Command::new("adb")
             .args(["-s", device, "install", "-r"])
@@ -92,13 +97,32 @@ fn install(device: &str, apk: &Path) -> anyhow::Result<()> {
     Ok(())
 }
 
-pub fn run(selected: &[String], device: Option<&str>, skip_build: bool) -> anyhow::Result<()> {
+/// The same steps as `run --target android -r`: host and Android libraries, then the Godot export,
+/// which builds the RN app around it. No baked deeplink, so the flows start from a plain launch.
+fn build_full_app() -> anyhow::Result<()> {
+    build_config::write_build_config("")?;
+    run::build(true, false, vec![], None, None)?;
+    run::build(true, false, vec![], None, Some("android"))?;
+    export::export(Some("android"), "apk", true, None, false)
+}
+
+pub fn run(
+    selected: &[String],
+    device: Option<&str>,
+    skip_build: bool,
+    no_godot: bool,
+) -> anyhow::Result<()> {
     if Command::new("maestro").arg("--version").output().is_err() {
         return Err(anyhow::anyhow!(
             "`maestro` not found: install it with `curl -fsSL https://get.maestro.mobile.dev | bash`"
         ));
     }
-    let flows = resolve_flows(selected)?;
+    let folder = if no_godot {
+        MOCK_FLOWS_FOLDER
+    } else {
+        APP_FLOWS_FOLDER
+    };
+    let flows = resolve_flows(folder, selected)?;
     let device = match device {
         Some(device) => device.to_string(),
         None => connected_device()?,
@@ -106,7 +130,11 @@ pub fn run(selected: &[String], device: Option<&str>, skip_build: bool) -> anyho
     print_message(MessageType::Info, &format!("Using device: {device}"));
 
     if !skip_build {
-        rn_app::build_android("apk", true, false)?;
+        if no_godot {
+            rn_app::build_android("apk", true, false)?;
+        } else {
+            build_full_app()?;
+        }
         install(&device, &Path::new(EXPORTS_FOLDER).join(ANDROID_APK_NAME))?;
     }
 

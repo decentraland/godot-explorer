@@ -411,7 +411,7 @@ fn main() -> Result<(), anyhow::Error> {
                 ),
         ).subcommand(
             Command::new("maestro")
-                .about("Build the React Native app without the engine, install it on the connected Android device and run the Maestro UI flows (rn/.maestro/flows)")
+                .about("Build the full app (Godot + React Native, release engine), install it on the connected Android phone and run the Maestro flows (rn/.maestro/app)")
                 .arg(
                     Arg::new("flows")
                         .help("Flows to run, by file-name prefix (04, 04-discover). Default: all, in file-name order")
@@ -426,7 +426,13 @@ fn main() -> Result<(), anyhow::Error> {
                 .arg(
                     Arg::new("skip-build")
                         .long("skip-build")
-                        .help("Run on the mock build already installed instead of building and installing it")
+                        .help("Run on the build already installed instead of building and installing it")
+                        .takes_value(false),
+                )
+                .arg(
+                    Arg::new("no-godot")
+                        .long("no-godot")
+                        .help("Build the app without the engine (mock bridge, placeholders) and run the mock-bound flows (rn/.maestro/flows)")
                         .takes_value(false),
                 ),
         ).subcommand(
@@ -1045,7 +1051,12 @@ fn main() -> Result<(), anyhow::Error> {
                 .values_of("flows")
                 .map(|values| values.map(String::from).collect())
                 .unwrap_or_default();
-            maestro::run(&flows, sm.value_of("device"), sm.is_present("skip-build"))
+            maestro::run(
+                &flows,
+                sm.value_of("device"),
+                sm.is_present("skip-build"),
+                sm.is_present("no-godot"),
+            )
         }
         ("update-ios-xcode", sm) => ios_xcode::update_ios_xcode(
             sm.is_present("godot"),
