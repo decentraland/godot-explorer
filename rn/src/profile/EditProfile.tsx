@@ -131,6 +131,9 @@ export function EditProfile({
       (names.includes(profile.name) ? profile.name : names[0] ?? ''),
   );
   const [dialog, setDialog] = useState(initial?.dialog);
+  // A face snapshot URL can be stale (guests regenerate theirs), so the fallback glyph has to come
+  // back when the download fails instead of leaving an empty ring.
+  const [faceFailed, setFaceFailed] = useState(false);
   const [open, setOpen] = useState<DropdownKey | undefined>(initial?.open);
   const [scrollY, setScrollY] = useState(initial?.scrollY ?? 0);
   const [viewport, setViewport] = useState(0);
@@ -214,8 +217,12 @@ export function EditProfile({
         }}
       >
         <View style={styles.avatar}>
-          {profile.faceUrl ? (
-            <Image source={{ uri: profile.faceUrl }} style={styles.face} />
+          {profile.faceUrl && !faceFailed ? (
+            <Image
+              source={{ uri: profile.faceUrl }}
+              style={styles.face}
+              onError={() => setFaceFailed(true)}
+            />
           ) : (
             <Icon name="user" size={48} color={colors.purple350} />
           )}
