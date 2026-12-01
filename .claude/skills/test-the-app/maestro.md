@@ -49,8 +49,11 @@ Not the debug engine template: at 11–15 fps every wait stretches and timeouts 
 
 ## What exists
 
-- `rn/.maestro/app/`: the full-app flows, for both platforms. `01-smoke` takes a new guest through Terms, the avatar
-  screen and the tutorial into Genesis Plaza, then waits for the FPS label; en, es and pt_BR.
+- `rn/.maestro/app/`: the full-app flows. `01-smoke` signs in as the device's guest (either branch),
+  opens Genesis Plaza from Discover, waits for the world's FPS label and leaves; en, es and pt_BR.
+  About 1 min on a Moto Edge 60 Pro.
+- `rn/.maestro/subflows/leave-world.yaml`: dismisses the tutorial and the controls hint, presses
+  Back and confirms `LEAVE`. Every full-app flow leaves the world through it.
 - `rn/.maestro/flows/` with `subflows/`: 15 flows written for the mock build. They assert mock
   data by name (`.*mock.*FPS.*`, the mock catalog and profile, the email code `123456`) and toggle
   Favorite/Like on places, which the mock keeps in memory. On the full app they fail, and those
@@ -61,6 +64,11 @@ Not the debug engine template: at 11–15 fps every wait stretches and timeouts 
 
 - File `rn/.maestro/app/NN-name.yaml`; the number is the run order and the prefix selects it.
 - **Entry**: `clearState`, `launchApp`, then the guest entry as `01-smoke` does it.
+- **The guest is the device's, not a new one.** The guest wallet comes from the platform anchor
+  (Android SSAID per signing key, iOS Keychain), which survives `clearState` and reinstalls. After
+  the first run a phone is welcomed back (`Let’s Go` → Discover); the new-guest path (look, name,
+  first-run places) runs once per phone and signing key. Handle both branches, and remember that
+  what a flow saves to the profile is still there on the next run.
 - **Waits**: the engine boots and the first world downloads content; use `extendedWaitUntil` with
   60–180 s timeouts as `01-smoke` does, not the mock's 15 s.
 - **Engine-drawn things are invisible to Maestro.** Godot renders on its own surface: the world,
@@ -72,12 +80,19 @@ Not the debug engine template: at 11–15 fps every wait stretches and timeouts 
   (`"(?i).*(skip|pular|saltar).*"`) or say in the flow's header that it needs English.
 - **Live data**: places, events, search and the catalog change daily. Check structure (a rail has
   content under its title), never a place or item name.
-- **Writes are real.** A flow signs in as a new guest on production services: keep votes,
+- **Writes are real.** A flow plays as the device's guest on production services: keep votes,
   favorites, chat messages, profile deploys and account deletion out unless the flow is about
   them. Never sign in with a real account in a flow.
-- **Landscape**: entering a world rotates the app. Android Back in the world asks
-  `Leave this world?` before going back to Discover.
-- **Both platforms**: iOS has no system Back (`back` there taps a button labelled "back"), so
+- **Landscape**: entering a world rotates the app, and maestro-runner keeps portrait coordinates
+  ("element rect not tappable"). `setOrientation: LANDSCAPE_LEFT` before tapping in the world,
+  `PORTRAIT` after leaving it, as `leave-world.yaml` does.
+- **Back**: `pressKey: back`. On Android the world screen ignores maestro-runner's `back`; the key
+  event reaches it and asks `Leave this world?`.
+- **Conditions cost time**: a `runFlow: when: visible:` that is false waits ~5–6 s before
+  skipping (as in Maestro). Keep branches to the ones the app really has.
+- **Permissions**: `launchApp` grants the app's permissions, so the notifications prompt never
+  shows in a run (it does when you launch the app by hand).
+- **Both platforms**: iOS has no Back key (`back` there taps a button labelled "back"), so
   steps that need it go in `runFlow: when: platform: Android` with the iOS path next to it.
 - **Stay portable**: no syntax only maestro-runner understands (the `else` of `runFlow when`),
   so the flows keep running on official Maestro (Android) too.

@@ -33,8 +33,9 @@ the iPhone. Results go to `exports/maestro/` (`report.html`, `report.json`, `jun
 
 - **The session on the phone is lost.** Every flow clears the app's data first. A local build is signed with the
   local key, so when a build with another key (a CI or store install) is on the phone the command removes it first.
-- **Full app (`app/`).** `01-smoke` takes a new guest through Terms, the avatar screen and the tutorial into Genesis
-  Plaza, in any of the three app languages.
+- **Full app (`app/`).** `01-smoke` signs in as the device's guest, enters Genesis Plaza from Discover and leaves it,
+  in any of the three app languages. The guest is tied to the phone and survives `clearState`, so after the first run
+  the phone is welcomed back instead of creating a new account.
 - **Mock build only (`flows/`).** These flows sign out, open the delete-account dialog and toggle Favorite / Like.
   `appId` is the id of the shipping app, so never point them at a build with the engine and a real account.
 - **English device** for `flows/`. The mock leaves the app language empty, which follows the device language, and
