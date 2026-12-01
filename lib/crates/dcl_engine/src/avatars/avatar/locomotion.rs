@@ -191,6 +191,12 @@ impl LocomotionState {
         c.push((cond!("nstunned"), !stunned));
         // Long_Fall exits: the hard landing (stunned) must beat the normal landing.
         c.push((cond!("land_soft"), s.grounded && !stunned));
+        // #3376: landing while moving goes straight to the gait blend; the landing clip only plays
+        // from a standstill. `rise` keeps a take-off frame that still reads grounded out of it.
+        c.push((
+            cond!("land_moving"),
+            s.grounded && kind > 0 && !stunned && !s.rise,
+        ));
 
         let mut jump_rising_edge = s.jump_count > self.last_jump_count && s.jump_count >= 2;
         if self.jump_count_sync_pending {
@@ -365,9 +371,13 @@ mod itest {
     }
 
     /// The condition vector the runtime publishes for a world (see `LocomotionState::step`).
-    fn vector(w: World) -> [(&'static str, bool); 21] {
+    fn vector(w: World) -> [(&'static str, bool); 22] {
         [
             ("nfall", w.grounded),
+            (
+                "land_moving",
+                w.grounded && w.gait > 0 && !w.stunned && !w.rise,
+            ),
             ("rise", w.rise),
             ("rise_walk", w.rise && w.gait < 3),
             ("rise_run", w.rise && w.gait == 3),
@@ -403,6 +413,16 @@ mod itest {
 
     /// Seeds one state, publishes one world and returns the state the machine settles in.
     fn settle(ctx: &crate::framework::TestContext, seed: &str, w: World) -> String {
+        settle_for(ctx, seed, w, STEP_TICKS)
+    }
+
+    /// Seeds one state, publishes one world and returns the state after `ticks` frames.
+    fn settle_for(
+        ctx: &crate::framework::TestContext,
+        seed: &str,
+        w: World,
+        ticks: usize,
+    ) -> String {
         let scene = load::<PackedScene>(AVATAR_SCENE);
         let mut inst = scene.instantiate().expect("avatar.tscn instantiates");
         // Only the animation half and the rig it binds to: the mixer advances no clip time with
@@ -434,7 +454,7 @@ mod itest {
         let mut playback: Gd<AnimationNodeStateMachinePlayback> =
             tree.get("parameters/Locomotion/playback").to();
         playback.start(seed);
-        for _ in 0..STEP_TICKS {
+        for _ in 0..ticks {
             tree.advance(TICK);
         }
         let current = playback.get_current_node().to_string();
@@ -618,6 +638,60 @@ mod itest {
             .collect();
         assert!(failures.is_empty(), "{}", failures.join("\n"));
     }
+
+    /// #3376: a landing while moving reaches the gait blend before the landing clip could end,
+    /// and a landing from a standstill still plays the clip.
+    #[godot::test::itest]
+    fn itest_landing_while_moving_skips_the_landing_clip(ctx: &crate::framework::TestContext) {
+        // 50 ms: past the 0.1 s cross-fade's start, well inside the ~0.2 s landing clips.
+        const TICKS: usize = 3;
+        let moving = World {
+            grounded: true,
+            gait: 2,
+            ..Default::default()
+        };
+        let still = World {
+            grounded: true,
+            ..Default::default()
+        };
+        let mut cases: Vec<(&str, World, &str)> = [
+            "Jump_Rise",
+            "Jump_Mid",
+            "Jump_Fall",
+            "Long_Fall",
+            "Double_Jump_Rise",
+            "Run_Jump_Rise",
+            "Run_Jump_Mid",
+            "Run_Jump_Fall",
+        ]
+        .into_iter()
+        .map(|seed| (seed, moving, "Grounded"))
+        .collect();
+        cases.extend([
+            ("Jump_Fall", still, "Jump_End"),
+            ("Run_Jump_Fall", still, "Run_Jump_End"),
+            (
+                "Long_Fall",
+                World {
+                    stunned: true,
+                    ..moving
+                },
+                "Hard_Landing",
+            ),
+        ]);
+        let failures: Vec<String> = cases
+            .iter()
+            .filter_map(|(seed, world, expected)| {
+                let current = settle_for(ctx, seed, *world, TICKS);
+                (current != *expected).then(|| {
+                    format!(
+                        "seed '{seed}': in '{current}' after {TICKS} ticks, expected '{expected}'"
+                    )
+                })
+            })
+            .collect();
+        assert!(failures.is_empty(), "{}", failures.join("\n"));
+    }
 }
 
 #[cfg(test)]
@@ -668,6 +742,27 @@ mod tests {
             frame = state.step(0.1, &walk);
         }
         assert!((frame.gait_blend - 0.5).abs() < 1e-5);
+    }
+
+    #[test]
+    fn land_moving_needs_a_gait_and_no_stun() {
+        let mut state = LocomotionState::default();
+        assert!(!condition(&state.step(0.1, &grounded()), "land_moving"));
+        let walking = LocomotionInput {
+            walk: true,
+            ..grounded()
+        };
+        assert!(condition(&state.step(0.1, &walking), "land_moving"));
+        let stunned = LocomotionInput {
+            stunned: true,
+            ..walking
+        };
+        assert!(!condition(&state.step(0.1, &stunned), "land_moving"));
+        let take_off = LocomotionInput {
+            rise: true,
+            ..walking
+        };
+        assert!(!condition(&state.step(0.1, &take_off), "land_moving"));
     }
 
     #[test]
