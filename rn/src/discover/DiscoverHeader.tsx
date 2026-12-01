@@ -25,7 +25,7 @@ export function DiscoverHeader({
           onPress={onBack}
           style={styles.back}
         >
-          <Icon name="chevronLeft" size={22} strokeWidth={2.2} />
+          <Icon name="chevronLeft" size={30} strokeWidth={3.2} />
         </Pressable>
       ) : null}
       <AppText variant="heading" style={styles.title}>
@@ -40,7 +40,7 @@ export function DiscoverHeader({
         onPress={onSearch}
         style={searchDisabled && styles.disabled}
       >
-        <Icon name="search" size={24} strokeWidth={2.2} />
+        <Icon name="search" size={onBack ? 24 : 30} strokeWidth={2.2} />
       </Pressable>
     </View>
   );
@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: u(24),
     paddingBottom: u(12),
   },
-  back: { marginRight: u(12) },
+  back: { marginRight: u(5) },
   title: { flex: 1, fontSize: u(24) },
   disabled: { opacity: 0.4 },
 });
