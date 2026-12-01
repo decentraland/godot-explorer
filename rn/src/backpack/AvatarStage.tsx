@@ -15,7 +15,8 @@ import {
   ViewStyle,
   StyleProp,
 } from 'react-native';
-import { BrandBackground, colors, RadialFill, u } from '@dcl/ui-native';
+import { GodotSurface, hasGodotSurface } from 'dcl-godot-surface';
+import { colors, RadialFill } from '@dcl/ui-native';
 import { core } from '../core';
 import { CameraFocus, Control, CoreError } from '../core/native';
 import { AvatarStill } from './AvatarStill';
@@ -148,16 +149,15 @@ export function AvatarHole({
       const scale = PixelRatio.get();
       const first = !opened.current;
       opened.current = true;
-      core().showAvatarPreview(
-        {
-          x: x * scale,
-          y: y * scale,
-          width: w * scale,
-          height: h * scale,
-        },
-        still,
-      );
-      previewOpen = true;
+      // Inline the engine's view fills this hole, so the rect is local to it; otherwise the engine
+      // draws on a full-window surface and the rect is where the hole sits on screen.
+      const inline = hasGodotSurface();
+      core().showAvatarPreview({
+        x: inline ? 0 : x * scale,
+        y: inline ? 0 : y * scale,
+        width: w * scale,
+        height: h * scale,
+      });
       if (first && focus !== undefined) {
         core().control(new Control.FocusCamera({ focus }));
       }
@@ -207,17 +207,10 @@ export function AvatarHole({
   );
 
   return (
-    // A still keeps touches in RN: under it is the world, not an avatar to drag.
-    <View
-      ref={ref}
-      style={style}
-      pointerEvents={still ? 'auto' : 'none'}
-      onLayout={(event: LayoutChangeEvent) => {
-        setTop(event.nativeEvent.layout.y);
-        schedule();
-      }}
-    >
-      {still ? <AvatarStill zoom={zoom} coverTop={coverTop} top={top} /> : null}
+    <View ref={ref} style={style} pointerEvents="none" onLayout={schedule}>
+      {hasGodotSurface() && (
+        <GodotSurface style={StyleSheet.absoluteFill} pointerEvents="none" />
+      )}
       {children}
     </View>
   );
