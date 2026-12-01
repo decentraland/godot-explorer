@@ -116,9 +116,9 @@ const styles = StyleSheet.create({
   search: { paddingHorizontal: u(24), paddingBottom: u(10) },
   grid: {
     paddingHorizontal: u(24),
-    paddingTop: u(14),
+    paddingTop: u(12.5),
     paddingBottom: u(24),
-    gap: u(18),
+    gap: u(16),
   },
-  columns: { gap: u(18) },
+  columns: { gap: u(16) },
 });

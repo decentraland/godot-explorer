@@ -170,7 +170,7 @@ export function FeatureBanners({
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginTop: u(19) },
+  wrap: { marginTop: u(16.5) },
   skeleton: { marginLeft: u(24) },
   border: {
     ...StyleSheet.absoluteFill,

@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingBottom: u(8),
   },
-  placeContent: { paddingTop: u(7), paddingBottom: u(9), gap: u(6) },
+  placeContent: { paddingTop: u(5), paddingBottom: u(7.5), gap: u(3) },
   backIn: { flexDirection: 'row', gap: space['20'] },
   backInImage: {
     flexGrow: 0,

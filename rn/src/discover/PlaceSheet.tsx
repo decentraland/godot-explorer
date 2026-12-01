@@ -155,7 +155,7 @@ export function PlaceSheet({
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'flex-start' },
-  headText: { flex: 1, paddingRight: u(12) },
+  headText: { flex: 1, paddingRight: u(4) },
   title: {
     fontSize: u(20.5),
     lineHeight: u(25.5),

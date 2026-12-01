@@ -16,7 +16,12 @@ export function DiscoverHeader({
 }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.header, { paddingTop: insets.top + u(6) }]}>
+    <View
+      style={[
+        styles.header,
+        { paddingTop: Math.max(insets.top + u(6), onBack ? u(40.5) : u(43.5)) },
+      ]}
+    >
       {onBack ? (
         <Pressable
           accessibilityRole="button"
