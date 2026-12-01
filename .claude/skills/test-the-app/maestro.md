@@ -1,7 +1,10 @@
 # Maestro on the full app
 
-Maestro checks what players get, so it runs on the full app (Godot + React Native) on an Android
-phone. That is what `cargo run -- maestro` does by default. The mock-bound suite
+Maestro checks what players get, so it runs on the full app (Godot + React Native) on a phone.
+That is what `cargo run -- maestro` does by default. The flows are Maestro YAML; the executor is
+[maestro-runner](https://github.com/devicelab-dev/maestro-runner), pinned in `rn/package.json`,
+because official Maestro does not drive physical iPhones (2.11+ refuses them). QA runs the suite
+and reports it on GitHub with the `qa-e2e` skill; there is no CI for it. The mock-bound suite
 (`cargo run -- maestro --no-godot`, `rn/.maestro/flows`) is the UI-only tier (SKILL.md §2).
 
 ## Run
@@ -9,22 +12,25 @@ phone. That is what `cargo run -- maestro` does by default. The mock-bound suite
 ```bash
 adb devices                                  # one phone; --device <id> when there are more
 cargo run -- maestro                         # build the full app (release engine), install, run rn/.maestro/app/*
+cargo run -- maestro --target ios            # the same on the iPhone connected by USB
 cargo run -- maestro 01                      # only the flows whose file name starts with 01
 cargo run -- maestro --skip-build            # on the build already installed (a CI APK, a previous run)
 cargo run -- maestro --no-godot [NN…]        # the mock build and rn/.maestro/flows, only when asked
 ```
 
-One `PASS` / `FAIL` line per flow; JUnit report, logs and failure screenshot in
-`exports/maestro/<flow>/`. `maestro hierarchy` prints what Maestro sees on the current screen.
+One line per flow; `exports/maestro/` holds `report.json`, `report.html`, `junit-report.xml` and
+the failure screenshots. `rn/node_modules/.bin/maestro-runner hierarchy` prints what the runner
+sees on the current screen. The xtask turns maestro-runner's telemetry and update check off.
 
 - **Ask before running on someone's phone.** Every flow starts with `clearState` (`pm clear`), and
   a local build has another signing key, so the command uninstalls a CI or store install first.
   Either way the phone's session is gone.
-- **Physical phones over USB.** Android: any phone `adb devices` lists, which is the default.
-  iOS: Maestro itself does not drive a physical iPhone (2.11+ rejects one; the upstream PRs were
-  closed) and the simulator has no engine, so the full app on an iPhone is checked by hand
-  (SKILL.md §1) or through the debug hub. `maestro-runner` (devicelab-dev, Apache-2.0) runs the
-  same YAML on a USB iPhone through WebDriverAgent; it is not set up here yet.
+- **Physical phones.** Android: any phone `adb devices` lists. iOS: an iPhone on a **USB cable**
+  (maestro-runner reaches it through usbmux; a Wi-Fi-only pairing fails). The first run signs the
+  runner's agent with the team `8T73XM973P` and caches it. The iOS simulator has no engine, so the
+  full app never runs there.
+- **`clearState` on an iPhone reinstalls the app** from the `.app` the build left
+  (`exports/build-rn/...`), so `--skip-build` on iOS needs one earlier build on this machine.
 
 ## Which build
 
@@ -43,7 +49,7 @@ Not the debug engine template: at 11–15 fps every wait stretches and timeouts 
 
 ## What exists
 
-- `rn/.maestro/app/`: the full-app flows. `01-smoke` takes a new guest through Terms, the avatar
+- `rn/.maestro/app/`: the full-app flows, for both platforms. `01-smoke` takes a new guest through Terms, the avatar
   screen and the tutorial into Genesis Plaza, then waits for the FPS label; en, es and pt_BR.
 - `rn/.maestro/flows/` with `subflows/`: 15 flows written for the mock build. They assert mock
   data by name (`.*mock.*FPS.*`, the mock catalog and profile, the email code `123456`) and toggle
@@ -71,3 +77,7 @@ Not the debug engine template: at 11–15 fps every wait stretches and timeouts 
   them. Never sign in with a real account in a flow.
 - **Landscape**: entering a world rotates the app. Android Back in the world asks
   `Leave this world?` before going back to Discover.
+- **Both platforms**: iOS has no system Back (`back` there taps a button labelled "back"), so
+  steps that need it go in `runFlow: when: platform: Android` with the iOS path next to it.
+- **Stay portable**: no syntax only maestro-runner understands (the `else` of `runFlow when`),
+  so the flows keep running on official Maestro (Android) too.

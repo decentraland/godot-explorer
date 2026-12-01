@@ -63,7 +63,7 @@ cargo run -- run --itest                  # Integration tests
 scripts/ci/scene-tests.sh                 # Scene tests, headless (docs/scene-tests.md)
 scripts/qa-scene.sh <name>                # One scene test in QA mode (production build, QA panel)
 cargo run -- run --stest                  # Scene tests via xtask, with scripts/serve-scene-tests.sh running
-cargo run -- maestro                      # Maestro on the full app, Android phone; clears the app's data (rn/.maestro/README.md)
+cargo run -- maestro [--target ios]       # Maestro flows on the full app (maestro-runner), Android phone or USB iPhone; clears the app's data
 cargo run -- maestro --no-godot           # Mock-bound RN UI flows on the build without the engine (UI-only tier)
 ```
 
@@ -100,7 +100,7 @@ Commands and details are in the `test-the-app` skill.
   build with the engine plus Metro (`cargo run -- export --target android` once, then `cd rn && npm start` and
   `npm run android`). To verify, a bundled build with the release engine (`cargo run -- run --target
   android|ios -r`, or the commit's CI APK); unattended checks run Maestro on that build (`cargo run -- maestro`),
-  never on Metro.
+  never on Metro. QA runs them and reports on GitHub with the `qa-e2e` skill; no CI runs them.
 - **UI only, and only when the emulator is asked for**: RN without the engine on an emulator or the iOS
   simulator (`--no-godot`, mock core, placeholders). `cargo run -- maestro --no-godot` runs the mock-bound flows.
 - **Scenes only**: the desktop client (`cargo run -- run`, scene tests). Desktop has no RN UI.

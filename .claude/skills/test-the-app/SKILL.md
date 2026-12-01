@@ -15,7 +15,7 @@ app. The other two targets exist to iterate fast on one half.
 |---|---|---|
 | **Default:** anything a player sees or does | physical phone, full app (Godot + RN) | §1 |
 | Iterate on RN code with fast refresh | physical phone, full-app debug build + Metro | §1.2 |
-| Unattended check, regression, smoke | Android phone, full-app bundled build + Maestro (`cargo run -- maestro`) | `maestro.md` |
+| Unattended check, regression, smoke | Android phone or iPhone on USB, full-app bundled build + Maestro flows (`cargo run -- maestro [--target ios]`); QA reports on GitHub with `qa-e2e` | `maestro.md` |
 | **UI only, and the user asked for the emulator** | Android emulator / iOS simulator, RN without the engine | §2 |
 | **Scenes only** (SDK scene behaviour, loading, rendering) | desktop Godot client | §3 |
 

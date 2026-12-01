@@ -1,8 +1,10 @@
 # Maestro flows
 
-Maestro checks what players get, so `cargo run -- maestro` runs on the full app (Godot + React Native) on an
-Android phone: it builds the app with the release engine, installs it and runs the flows in `app/`. Never point
-Maestro at a Metro dev build. Writing flows for the full app: `.claude/skills/test-the-app/maestro.md`.
+Maestro checks what players get, so `cargo run -- maestro` runs on the full app (Godot + React Native) on a phone:
+it builds the app with the release engine, installs it and runs the flows in `app/` with
+[maestro-runner](https://github.com/devicelab-dev/maestro-runner) (pinned in `package.json`), which also drives
+physical iPhones. Never point it at a Metro dev build. QA runs the suite and posts the result on GitHub with the
+`qa-e2e` skill. Writing flows for the full app: `.claude/skills/test-the-app/maestro.md`.
 
 The flows in `flows/` are the UI-only tier: they run on the build without the engine (`--no-godot`), where
 `src/core/mock` stands in for the core and `GodotPlaceholder` for the world and the avatar preview, so the data is
@@ -10,10 +12,12 @@ fixed and the screens are reproducible. They do not pass on the full app.
 
 ## Run
 
-With one Android phone connected (`adb devices`), from the repository root:
+With one Android phone connected (`adb devices`), or an iPhone on a USB cable for `--target ios`, from the
+repository root:
 
 ```bash
 cargo run -- maestro                       # full app: build, install, run every flow in app/ in file order
+cargo run -- maestro --target ios          # the same on the iPhone (USB); clearState reinstalls the app
 cargo run -- maestro --skip-build          # on the build already installed (e.g. a CI APK)
 cargo run -- maestro --no-godot            # mock build: build, install, run every flow in flows/
 cargo run -- maestro --no-godot 04 11      # only the flows whose file name starts with 04 and 11
@@ -21,12 +25,11 @@ cargo run -- maestro --no-godot 04 --skip-build   # reuse the mock build already
 cargo run -- maestro --device <id>         # when several devices are connected
 ```
 
-The command exits non-zero when a flow fails and prints one `PASS` / `FAIL` line per flow. Each flow leaves a JUnit
-report (`exports/maestro/<flow>.xml`) and a folder with Maestro's logs and failure screenshot
-(`exports/maestro/<flow>/`).
+The command exits non-zero when a flow fails and prints one line per flow with its result and time.
 
-It needs [Maestro](https://docs.maestro.dev/getting-started/installing-maestro), `adb`, Node 22 and JDK 17
-(`JAVA_HOME`); the full app also needs what `cargo run -- run --target android -r` needs.
+It needs `npm ci` in `rn/` (maestro-runner), `adb`, Node 22 and JDK 17 (`JAVA_HOME`); the full app also needs what
+`cargo run -- run --target android|ios -r` needs. iOS: Xcode signed in to the team `8T73XM973P`, Developer Mode on
+the iPhone. Results go to `exports/maestro/` (`report.html`, `report.json`, `junit-report.xml`, screenshots).
 
 - **The session on the phone is lost.** Every flow clears the app's data first. A local build is signed with the
   local key, so when a build with another key (a CI or store install) is on the phone the command removes it first.
