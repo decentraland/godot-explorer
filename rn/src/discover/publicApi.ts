@@ -14,7 +14,14 @@ import {
   taggedPlacesUrl,
   upcomingEventsUrl,
 } from './api';
-import { recallEvent, recallFriend, recallPlace, remember } from './catalog';
+import {
+  recallEvent,
+  recallFriend,
+  recallPlace,
+  remember,
+  SEASON_CATEGORY_ID,
+} from './catalog';
+import { matchesQuery } from './format';
 import { normalizeKeyword, parseCoordinates } from './search';
 import type { DiscoverApi, Page, PlaceRail, VoteState } from './types';
 
@@ -127,6 +134,13 @@ export function createPublicApi(
         : { items: [], hasMore: false };
     },
     categoryPlaces: async (category, offset, search) => {
+      if (category === SEASON_CATEGORY_ID) {
+        const found = await taggedPlaces('season', offset);
+        const items = search
+          ? found.filter(p => matchesQuery(p.title, search))
+          : found;
+        return { items, hasMore: false };
+      }
       const text = search
         ? `&search=${encodeURIComponent(normalizeKeyword(search))}`
         : '';

@@ -116,6 +116,7 @@ export function DiscoverHome({
         onOpen={banner => open.place(banner.place)}
         onJump={(banner: Banner) => onJump(banner.place)}
       />
+      <CategoryChips onOpen={onCategory} />
       <Rail
         title={t('DISCOVER_JUMP_BACK_IN')}
         state={playedState}
@@ -125,6 +126,8 @@ export function DiscoverHome({
           <CompactRow place={place} onPress={() => open.place(place)} />
         )}
       />
+      {gameJam.state.status === 'ready' &&
+        places(t('DISCOVER_GAME_JAM'), gameJam)}
       {places(t('DISCOVER_POPULAR'), popular)}
       {gameJam.state.status === 'ready' &&
         places(t('DISCOVER_GAME_JAM'), gameJam)}
@@ -138,7 +141,6 @@ export function DiscoverHome({
         )}
       />
       {places(t('DISCOVER_NEW_IN_DECENTRALAND'), fresh)}
-      <CategoryChips onOpen={onCategory} />
       <Rail
         title={t('DISCOVER_EVENTS')}
         state={events.state}

@@ -1,23 +1,29 @@
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { AppText, colors, LinearFill, u } from '@dcl/ui-native';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AppText, colors, u } from '@dcl/ui-native';
 import { t } from '../i18n';
-import { CATEGORIES } from './catalog';
+import { CATEGORIES, seasonCategory } from './catalog';
+import { useSeasonalSkin } from './seasonalSkin';
 import type { Category } from './types';
 
-/** Row of category tiles (emoji on a violet gradient) that open the category page. */
+/** Row of category tiles (3D icon on a flat colour with an inset glow) that open the category page. */
 export function CategoryChips({
   onOpen,
 }: {
   onOpen: (category: Category) => void;
 }) {
+  const season = seasonCategory(useSeasonalSkin()?.key);
+  const categories = season ? [season, ...CATEGORIES] : CATEGORIES;
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.row}
+      contentContainerStyle={[
+        styles.row,
+        season ? styles.gapSeason : styles.gap,
+      ]}
       style={styles.scroll}
     >
-      {CATEGORIES.map(category => (
+      {categories.map(category => (
         <Pressable
           key={category.id}
           accessibilityRole="button"
@@ -25,17 +31,25 @@ export function CategoryChips({
           onPress={() => onOpen(category)}
           style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
         >
-          <View style={styles.tile}>
-            <LinearFill
-              angle={180}
-              stops={[
-                { offset: 0, color: '#C03FD0' },
-                { offset: 1, color: '#7B2BB0' },
-              ]}
-            />
-            <AppText variant="heading" style={styles.emoji}>
-              {category.emoji}
-            </AppText>
+          <View
+            style={[
+              styles.tile,
+              {
+                backgroundColor: category.color,
+                boxShadow: [
+                  {
+                    inset: true,
+                    offsetX: 0,
+                    offsetY: 0,
+                    blurRadius: u(4),
+                    spreadDistance: u(1),
+                    color: category.glow,
+                  },
+                ],
+              },
+            ]}
+          >
+            <Image source={category.icon} style={styles.icon} />
           </View>
           <AppText variant="label" style={styles.label}>
             {t(category.label)}
@@ -48,19 +62,22 @@ export function CategoryChips({
 
 const styles = StyleSheet.create({
   scroll: { marginTop: u(22) },
-  row: { paddingHorizontal: u(24), gap: u(19) },
-  chip: { width: u(60), alignItems: 'center' },
+  row: { paddingHorizontal: u(24) },
+  gap: { gap: u(24) },
+  gapSeason: { gap: u(19) },
+  chip: { width: u(60), alignItems: 'center', gap: u(4) },
   tile: {
     width: u(60),
     height: u(60),
     borderRadius: u(7),
-    borderWidth: 0.5,
-    borderColor: colors.white30,
-    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  emoji: { fontSize: u(30), lineHeight: u(38) },
-  label: { marginTop: u(6), fontSize: u(10), fontFamily: 'Inter-SemiBold' },
+  icon: { width: u(42), height: u(42) },
+  label: {
+    fontSize: u(9),
+    fontFamily: 'Inter-SemiBold',
+    color: colors.snow,
+  },
   pressed: { opacity: 0.85 },
 });

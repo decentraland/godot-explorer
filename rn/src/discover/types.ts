@@ -1,3 +1,4 @@
+import type { ImageSourcePropType } from 'react-native';
 import type { I18nKey } from '../i18n';
 import type { DiscoverEvent, Place } from './api';
 
@@ -29,7 +30,10 @@ export type Category = {
   id: string;
   label: I18nKey;
   title: I18nKey;
-  emoji: string;
+  icon: ImageSourcePropType;
+  color: string;
+  /** Inset glow of the tile's rim. */
+  glow: string;
 };
 
 export type VoteState = 'like' | 'dislike' | null;

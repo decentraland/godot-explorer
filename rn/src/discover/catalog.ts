@@ -31,39 +31,53 @@ export function forgetAll() {
 
 export const CATEGORIES: Category[] = [
   {
+    id: 'game',
+    label: 'CATEGORY_GAME',
+    title: 'CATEGORY_GAME_TITLE',
+    icon: require('../assets/categories/game.png'),
+    color: '#438FFF',
+    glow: 'rgba(161,191,255,0.9)',
+  },
+  {
     id: 'social',
     label: 'CATEGORY_SOCIAL',
     title: 'CATEGORY_SOCIAL_TITLE',
-    emoji: '🧑‍🤝‍🧑',
+    icon: require('../assets/categories/social.png'),
+    color: '#A14BF3',
+    glow: 'rgba(232,185,255,0.9)',
   },
   {
     id: 'music',
     label: 'CATEGORY_MUSIC',
     title: 'CATEGORY_MUSIC_TITLE',
-    emoji: '🎵',
-  },
-  {
-    id: 'game',
-    label: 'CATEGORY_GAME',
-    title: 'CATEGORY_GAME_TITLE',
-    emoji: '🎮',
+    icon: require('../assets/categories/music.png'),
+    color: '#C640CD',
+    glow: 'rgba(246,193,255,0.8)',
   },
   {
     id: 'art',
     label: 'CATEGORY_ART',
     title: 'CATEGORY_ART_TITLE',
-    emoji: '🎨',
-  },
-  {
-    id: 'fashion',
-    label: 'CATEGORY_FASHION',
-    title: 'CATEGORY_FASHION_TITLE',
-    emoji: '👗',
-  },
-  {
-    id: 'business',
-    label: 'CATEGORY_BUSINESS',
-    title: 'CATEGORY_BUSINESS_TITLE',
-    emoji: '🏢',
+    icon: require('../assets/categories/art.png'),
+    color: '#FFC95B',
+    glow: 'rgba(255,242,128,0.8)',
   },
 ];
+
+/** The id of the season's tile: its page lists the places tagged `season`. */
+export const SEASON_CATEGORY_ID = 'season';
+
+const SEASON_CATEGORIES: Record<string, Category> = {
+  halloween: {
+    id: SEASON_CATEGORY_ID,
+    label: 'CATEGORY_HALLOWEEN',
+    title: 'CATEGORY_HALLOWEEN_TITLE',
+    icon: require('../assets/categories/halloween.png'),
+    color: '#691FA9',
+    glow: 'rgba(223,156,255,0.6)',
+  },
+};
+
+/** The season's tile, first in the row; none when no season is active or it has no tile. */
+export const seasonCategory = (key: string | undefined) =>
+  key ? SEASON_CATEGORIES[key] : undefined;
