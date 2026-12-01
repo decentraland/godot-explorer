@@ -190,26 +190,18 @@ export function AvatarHole({
       if (timer.current) {
         clearTimeout(timer.current);
       }
-      const wasOpen = opened.current;
-      // Decided after the commit, once a replacing screen has mounted its own window.
-      requestAnimationFrame(() => {
-        if (mountedHoles > 0) {
-          return;
+      // The core keeps `InWorld` while the preview is an overlay, so the state cannot decide whether
+      // the preview is live: always release it, and drop the call when the core closed it already.
+      if (opened.current) {
+        try {
+          core().hideAvatarPreview();
+        } catch {
+          // Entering a world closes the preview before this unmount runs.
         }
-        // In world the preview is an overlay the state does not show, so hide it there too.
-        // Entering a world from the preview already closed it, and closing it again is an
-        // invalid call.
-        const tag = core().state().tag;
-        if (tag === 'AvatarPreview' || (tag === 'InWorld' && wasOpen)) {
-          try {
-            core().hideAvatarPreview();
-          } catch {
-            // Already closed by entering the world.
-          }
-        }
-      });
-    };
-  }, []);
+      }
+    },
+    [],
+  );
 
   return (
     // A still keeps touches in RN: under it is the world, not an avatar to drag.
