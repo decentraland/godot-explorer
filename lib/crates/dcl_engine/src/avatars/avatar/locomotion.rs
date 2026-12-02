@@ -23,6 +23,9 @@ const GAIT_IDLE_CLIP: &str = "loco/Idle";
 const GAIT_CYCLE_LENGTHS: [f32; 4] = [2.0, 1.0, 0.666_666_7, 0.533_333_3];
 
 const DOUBLE_JUMP_RISE: &str = "Double_Jump_Rise";
+/// `loco/Jump_End`'s length: a bounce-pad launch this soon after a landing rises without the
+/// Jump_Start anticipation (#2855), as it did from inside the landing clip.
+const BOUNCE_RELAUNCH_WINDOW: f32 = 0.266_666_7;
 
 macro_rules! cond {
     ($name:literal) => {
@@ -45,6 +48,8 @@ pub struct LocomotionState {
     glide_forward_blend: f32,
     gait_clip_length: f32,
     double_jump_rise: Option<Gd<AnimationNodeAnimation>>,
+    was_grounded: bool,
+    since_landing: f32,
 }
 
 impl Default for LocomotionState {
@@ -59,6 +64,8 @@ impl Default for LocomotionState {
             glide_forward_blend: 0.0,
             gait_clip_length: 0.0,
             double_jump_rise: None,
+            was_grounded: true,
+            since_landing: f32::INFINITY,
         }
     }
 }
@@ -191,12 +198,6 @@ impl LocomotionState {
         c.push((cond!("nstunned"), !stunned));
         // Long_Fall exits: the hard landing (stunned) must beat the normal landing.
         c.push((cond!("land_soft"), s.grounded && !stunned));
-        // #3376: landing while moving goes straight to the gait blend; the landing clip only plays
-        // from a standstill. `rise` keeps a take-off frame that still reads grounded out of it.
-        c.push((
-            cond!("land_moving"),
-            s.grounded && kind > 0 && !stunned && !s.rise,
-        ));
 
         let mut jump_rising_edge = s.jump_count > self.last_jump_count && s.jump_count >= 2;
         if self.jump_count_sync_pending {
@@ -224,6 +225,23 @@ impl LocomotionState {
         c.push((cond!("double_jump"), self.double_jump_latch));
         c.push((cond!("gliding"), gliding));
         c.push((cond!("ngliding"), !gliding));
+        // #3376: landing while moving goes straight to the gait blend; the landing clip only plays
+        // from a standstill. Its edges outrank every other exit of the airborne states, so it
+        // stands down for a take-off frame that still reads grounded, a glide and an air jump.
+        c.push((
+            cond!("land_moving"),
+            s.grounded && kind > 0 && !stunned && !s.rise && !gliding && !self.double_jump_latch,
+        ));
+        if s.grounded && !self.was_grounded {
+            self.since_landing = 0.0;
+        } else {
+            self.since_landing += delta;
+        }
+        self.was_grounded = s.grounded;
+        c.push((
+            cond!("rise_relaunch"),
+            s.rise && s.jump_count == 0 && self.since_landing < BOUNCE_RELAUNCH_WINDOW,
+        ));
 
         let glide_target = if s.walk || s.jog || s.run { 1.0 } else { 0.0 };
         self.glide_forward_blend = move_toward(self.glide_forward_blend, glide_target, delta * 4.0);
@@ -368,16 +386,19 @@ mod itest {
         emix: bool,
         gait: i32,
         jump_count: i32,
+        /// A bounce-pad launch within the window after a landing (`rise_relaunch`).
+        relaunch: bool,
     }
 
     /// The condition vector the runtime publishes for a world (see `LocomotionState::step`).
-    fn vector(w: World) -> [(&'static str, bool); 22] {
+    fn vector(w: World) -> [(&'static str, bool); 23] {
         [
             ("nfall", w.grounded),
             (
                 "land_moving",
-                w.grounded && w.gait > 0 && !w.stunned && !w.rise,
+                w.grounded && w.gait > 0 && !w.stunned && !w.rise && !w.gliding && !w.double_jump,
             ),
+            ("rise_relaunch", w.relaunch),
             ("rise", w.rise),
             ("rise_walk", w.rise && w.gait < 3),
             ("rise_run", w.rise && w.gait == 3),
@@ -668,6 +689,25 @@ mod itest {
         .map(|seed| (seed, moving, "Grounded"))
         .collect();
         cases.extend([
+            // #2855: a bounce pad touched while moving relaunches without the Jump_Start crouch.
+            (
+                "Grounded",
+                World {
+                    rise: true,
+                    relaunch: true,
+                    gait: 2,
+                    ..Default::default()
+                },
+                "Jump_Rise",
+            ),
+            (
+                "Jump_Fall",
+                World {
+                    double_jump: true,
+                    ..moving
+                },
+                "Double_Jump_Rise",
+            ),
             ("Jump_Fall", still, "Jump_End"),
             ("Run_Jump_Fall", still, "Run_Jump_End"),
             (
@@ -763,6 +803,47 @@ mod tests {
             ..walking
         };
         assert!(!condition(&state.step(0.1, &take_off), "land_moving"));
+        let gliding = LocomotionInput {
+            glide_state: 1,
+            ..walking
+        };
+        assert!(!condition(&state.step(0.1, &gliding), "land_moving"));
+    }
+
+    #[test]
+    fn bounce_relaunch_only_right_after_a_landing() {
+        let mut state = LocomotionState::default();
+        let airborne = LocomotionInput {
+            walk: true,
+            local: true,
+            ..Default::default()
+        };
+        let landed = LocomotionInput {
+            grounded: true,
+            ..airborne
+        };
+        let bounce = LocomotionInput {
+            rise: true,
+            ..airborne
+        };
+        state.step(0.1, &airborne);
+        state.step(0.1, &landed);
+        assert!(condition(&state.step(0.1, &bounce), "rise_relaunch"));
+        // Standing on the ground past the window: an ordinary jump gets its anticipation.
+        state.step(0.1, &airborne);
+        state.step(0.1, &landed);
+        for _ in 0..3 {
+            state.step(0.1, &landed);
+        }
+        assert!(!condition(&state.step(0.1, &bounce), "rise_relaunch"));
+        // A player's own jump counts, so it is never a relaunch.
+        state.step(0.1, &airborne);
+        state.step(0.1, &landed);
+        let jump = LocomotionInput {
+            jump_count: 1,
+            ..bounce
+        };
+        assert!(!condition(&state.step(0.1, &jump), "rise_relaunch"));
     }
 
     #[test]
