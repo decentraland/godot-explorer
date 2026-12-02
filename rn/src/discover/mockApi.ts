@@ -168,7 +168,7 @@ export function createMockApi(opts: MockOptions = {}): DiscoverApi {
         if (!found) {
           throw new Error(`unknown event ${id}`);
         }
-        return { event: found, reminder };
+        return { event: found, reminder, downloadMb: null };
       }),
     friend: address =>
       run('friend', () => FRIENDS.find(f => f.address === address) ?? null),

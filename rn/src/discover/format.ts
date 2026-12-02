@@ -1,5 +1,6 @@
 import type { EventTimeKind } from '@dcl/ui-native';
 import { plural, t } from '../i18n';
+import type { Place } from './api';
 
 const MONTHS = [
   'Jan',
@@ -54,6 +55,12 @@ export function startsInKind(startsAt: number, now: number): EventTimeKind {
   }
   return delta < 7 * 24 * HOUR ? 'inDays' : 'date';
 }
+
+/** The most a scene may download, as the 1.x warning estimated it: 100 MB for a world, else 15 MB
+ * per parcel up to 300 (20 parcels when the count is unknown). */
+export const downloadEstimateMb = (
+  place: Pick<Place, 'world' | 'parcels'>,
+): number => (place.world ? 100 : Math.min((place.parcels || 20) * 15, 300));
 
 export const formatRate = (rate: number | null): string =>
   rate === null ? '—' : `${Math.round(rate * 100)}%`;

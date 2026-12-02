@@ -32,6 +32,8 @@ export type Place = {
   categories?: string[];
   /** ISO 8601 date of the last deploy. */
   deployedAt?: string;
+  /** Parcels the scene covers, when the service lists them. */
+  parcels?: number;
 };
 
 export type DiscoverEvent = {
@@ -102,6 +104,9 @@ export function parsePlaces(payload: unknown): Place[] {
           ? raw.categories.filter((c): c is string => typeof c === 'string')
           : undefined,
         deployedAt: str(raw.deployed_at) || undefined,
+        parcels: Array.isArray(raw.positions)
+          ? raw.positions.length
+          : undefined,
       },
     ];
   });

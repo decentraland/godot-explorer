@@ -48,6 +48,7 @@ const shareEvent = (event: DiscoverEvent) =>
 export function EventSheet({
   event,
   reminder,
+  downloadMb = null,
   now,
   initial,
   onClose,
@@ -56,6 +57,7 @@ export function EventSheet({
 }: {
   event: DiscoverEvent;
   reminder: boolean;
+  downloadMb?: number | null;
   now: number;
   initial?: SheetSnap;
   onClose: () => void;
@@ -112,6 +114,7 @@ export function EventSheet({
           </View>
           <Hero
             image={event.image}
+            downloadMb={downloadMb}
             style={
               snap === 'expanded' ? styles.heroExpanded : styles.heroCollapsed
             }

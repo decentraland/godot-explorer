@@ -39,6 +39,7 @@ function EventSheetRoute({ params }: ScreenProps<'eventDetail'>) {
     <EventSheet
       event={detail.event}
       reminder={detail.reminder}
+      downloadMb={detail.downloadMb}
       now={now}
       onClose={pop}
       onJumpIn={() => jump(detail.event.place)}

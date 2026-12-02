@@ -47,7 +47,12 @@ export type PlaceDetail = {
   downloadMb: number | null;
 };
 
-export type EventDetail = { event: DiscoverEvent; reminder: boolean };
+export type EventDetail = {
+  event: DiscoverEvent;
+  reminder: boolean;
+  /** MB the scene may download, null when unknown (no warning strip). */
+  downloadMb: number | null;
+};
 
 export type SearchResults = {
   featured: Place[];

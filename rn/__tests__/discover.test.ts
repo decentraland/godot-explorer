@@ -2,6 +2,7 @@ import { mainRealm, parseEvents, parsePlaces } from '../src/discover/api';
 import {
   formatRate,
   formatUsers,
+  downloadEstimateMb,
   matchesQuery,
   startsIn,
 } from '../src/discover/format';
@@ -102,5 +103,11 @@ describe('format', () => {
     expect(matchesQuery('Genesis Plaza', ' plaza ')).toBe(true);
     expect(matchesQuery('Genesis Plaza', 'zzz')).toBe(false);
     expect(matchesQuery('Café Génesis', 'CAFE gene')).toBe(true);
+  });
+  it('estimates the scene download as 1.x did', () => {
+    expect(downloadEstimateMb({ world: true })).toBe(100);
+    expect(downloadEstimateMb({ parcels: 3 })).toBe(45);
+    expect(downloadEstimateMb({ parcels: 40 })).toBe(300);
+    expect(downloadEstimateMb({})).toBe(300);
   });
 });

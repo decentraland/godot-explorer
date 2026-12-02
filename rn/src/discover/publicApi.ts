@@ -21,7 +21,7 @@ import {
   remember,
   SEASON_CATEGORY_ID,
 } from './catalog';
-import { matchesQuery } from './format';
+import { downloadEstimateMb, matchesQuery } from './format';
 import { normalizeKeyword, parseCoordinates } from './search';
 import type { DiscoverApi, Page, PlaceRail, VoteState } from './types';
 
@@ -203,7 +203,7 @@ export function createPublicApi(
         place,
         favorite: favorites.has(id),
         vote: votes.get(id) ?? null,
-        downloadMb: null,
+        downloadMb: downloadEstimateMb(place),
       };
     },
     eventDetail: async id => {
@@ -213,7 +213,11 @@ export function createPublicApi(
       if (!event) {
         throw new Error(`event ${id} not found`);
       }
-      return { event, reminder: reminders.has(id) };
+      return {
+        event,
+        reminder: reminders.has(id),
+        downloadMb: downloadEstimateMb(event.place),
+      };
     },
     friend: async address => recallFriend(address) ?? null,
     setFavorite: async (id, on) => {
