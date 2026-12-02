@@ -34,16 +34,53 @@ the iPhone, and someone at the iPhone to accept the Face ID / passcode prompt wh
 
 - **The session on the phone is lost.** Every flow clears the app's data first. A local build is signed with the
   local key, so when a build with another key (a CI or store install) is on the phone the command removes it first.
-- **Full app (`app/`).** `01-smoke` signs in as the device's guest, enters Genesis Plaza from Discover and leaves it,
-  in any of the three app languages. Android leaves with Back and `LEAVE`; iOS has no way out of the world, so the
-  flow relaunches the app. The guest is tied to the phone and survives `clearState`, so after the first run
-  the phone is welcomed back instead of creating a new account.
+- **Full app (`app/`).** Each flow starts from a clean app, signed in as the device's guest (see Full-app flows).
+  The guest is tied to the phone and survives `clearState`.
 - **Mock build only (`flows/`).** These flows sign out, open the delete-account dialog and toggle Favorite / Like.
   `appId` is the id of the shipping app, so never point them at a build with the engine and a real account.
 - **English device** for `flows/`. The mock leaves the app language empty, which follows the device language, and
   every mock flow asserts English text.
 - **Network.** Featured, Popular, Events, the place lists and search come from the public services (see Data). A flow
   that fails on an empty rail may be a service problem, not a UI regression.
+
+## Full-app flows (`app/`)
+
+`01-smoke` runs in the three app languages; the others need an English device. They send nothing that reaches other
+players: no chat message, friend action, vote, favorite or event reminder, and no email is submitted. `15-account`
+never confirms the delete dialog.
+
+| Flow | Covers |
+| --- | --- |
+| `01-smoke` | Guest entry, Genesis Plaza, leaving the world |
+| `02-sign-in` | Sign-in methods, browser tabs and Cancel, bad return link, email format error |
+| `03-tutorial` | Tutorial offered by link (non-production builds), move and camera steps, `SKIP TUTORIAL` |
+| `04-discover` | Home rails, category chips, Events, bottom tabs |
+| `05-search` | Suggestions, results, recent searches, empty state, coordinates |
+| `06-categories` | The six category screens |
+| `07-place-sheet` | Place sheet, expand, Share, drag to dismiss |
+| `08-event-sheet` | Event sheet, expand, calendar, Share, reminder button presence |
+| `10-backpack` | Selection in every slot, Filter, Emotes |
+| `11-profile` | Own profile, edit form and its dialogs, Add Link; never saves |
+| `12-world-menu` | Chat, drawer, Backpack / Settings / Profile from the world, leaving |
+| `13-settings` | The eight sections, legal links |
+| `14-settings-toggles` | Settings changes, cache, persistence after restart, language |
+| `15-account` | Delete and sign-out dialogs, sign out, sign back in |
+| `17-entry-returning` | Account home, greeting of a named guest, session after a restart |
+
+`new-guest/16-entry-guest` (avatar editor and name rules) needs a guest without a published name, so the command does
+not run it. `app/subflows/` holds the steps these flows share.
+
+### Known limits
+
+- Written and run on Android. The iOS branches have never run.
+- The app can crash (native) around avatar and wearable loading and in the world; a flow that ends on the launcher
+  is that, not the flow.
+- A new guest's name and look are not published
+  ([#3429](https://github.com/decentraland/godot-explorer/issues/3429)).
+- On Edit Profile, Android Back leaves with unsaved changes without asking; `11-profile` does not press it.
+- The Social panel lists mock friends and Maestro hung reading it; no flow opens it.
+- Dismissing the controls overlay settles the tutorial offer, hence the link in `03-tutorial`.
+- Maestro cannot pinch, so the tutorial steps after the second are not covered.
 
 ## Mock flows (`flows/`)
 

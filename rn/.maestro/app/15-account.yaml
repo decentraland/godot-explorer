@@ -1,0 +1,75 @@
+appId: org.decentraland.godotexplorer
+name: Account
+---
+# NEVER tap the confirm button of the delete dialog: it deletes the device's guest for good. Only the sign
+# out is confirmed, and signing in as guest again undoes it. Needs an English device.
+- runFlow: subflows/ensure-home.yaml
+- tapOn: "settings"
+- tapOn: "Account"
+- assertVisible: "#[0-9a-fA-F]{4}"
+- assertVisible: "0x.{3}….{5}"
+- assertVisible: "Unlock the full experience"
+- assertVisible: "ADD EMAIL"
+- copyTextFrom:
+    text: "#[0-9a-fA-F]{4}"
+
+# Delete asks for confirmation; CANCEL and Android Back both keep the account.
+- tapOn: "Delete your account?"
+- assertVisible: "Delete account"
+- assertVisible: "This will permanently delete your account and cannot be undone."
+- tapOn: "CANCEL"
+- assertNotVisible: "This will permanently delete your account and cannot be undone."
+- tapOn: "Delete your account?"
+- assertVisible: "This will permanently delete your account and cannot be undone."
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - pressKey: back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "CANCEL"
+- assertNotVisible: "This will permanently delete your account and cannot be undone."
+- assertVisible: "SIGN OUT"
+
+# Sign out also asks: CANCEL and Back keep the session.
+- tapOn: "SIGN OUT"
+- assertVisible: "CANCEL"
+- tapOn: "CANCEL"
+- assertNotVisible: "CANCEL"
+- tapOn: "SIGN OUT"
+- assertVisible: "CANCEL"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - pressKey: back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "CANCEL"
+- assertNotVisible: "CANCEL"
+- assertVisible: "${maestro.copiedText}"
+
+# Confirmed, it goes to the account home, and a restart stays signed out.
+- tapOn: "SIGN OUT"
+- tapOn:
+    text: "SIGN OUT"
+    index: 1
+- extendedWaitUntil:
+    visible: "PLAY AS GUEST"
+    timeout: 20000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "PLAY AS GUEST"
+    timeout: 60000
+
+# Playing as guest again signs back into the same account.
+- runFlow: subflows/guest-sign-in.yaml
+- tapOn: "settings"
+- tapOn: "Account"
+- assertVisible: "${maestro.copiedText}"

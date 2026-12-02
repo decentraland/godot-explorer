@@ -1,0 +1,335 @@
+appId: org.decentraland.godotexplorer
+name: Backpack
+---
+# Needs an English device.
+# The wearables and emotes are the account's real ones: a guest owns only the base items, whose names come
+# from the Catalyst. Equipping in the Backpack changes the avatar on the device without publishing the
+# profile (the published one comes back after a restart), so nothing here outlives the app's data. The 3D
+# avatar is not asserted: only the React Native side (tabs, slots, selection) is covered.
+- runFlow: subflows/ensure-home.yaml
+- tapOn: "backpack"
+- extendedWaitUntil:
+    visible: "Wearables"
+    timeout: 30000
+- assertVisible: "Emotes"
+- assertVisible: "Filter"
+
+# ALL: the sheet lists what the avatar wears; the body shape is always worn.
+- tapOn: "ALL"
+- assertVisible:
+    text: "Man|Woman"
+    selected: true
+
+# Sheet: the handle toggles half and full; dragging it down collapses the sheet to the handle alone.
+- tapOn: "Expand sheet"
+- assertVisible: "Collapse sheet"
+- tapOn: "Collapse sheet"
+- assertVisible: "Expand sheet"
+- swipe:
+    from:
+      text: "Expand sheet"
+    direction: DOWN
+- assertNotVisible: "CLOTHING"
+- tapOn: "Expand sheet"
+- assertVisible: "CLOTHING"
+- tapOn: "Expand sheet"
+- assertVisible: "Collapse sheet"
+
+# BODY: the shape is a pair of exclusive options and a required part, so tapping the worn one keeps it.
+- tapOn: "BODY"
+- assertVisible: "Shape"
+- assertVisible: "Skin"
+- tapOn: "Shape"
+- runFlow:
+    file: subflows/select.yaml
+    env:
+      ITEM: "Woman"
+- assertNotVisible:
+    text: "Man"
+    selected: true
+- runFlow:
+    file: subflows/select.yaml
+    env:
+      ITEM: "Man"
+- tapOn: "Man"
+- assertVisible:
+    text: "Man"
+    selected: true
+
+# Skin has its own palette and a custom colour editor, which its header closes.
+- tapOn: "Skin"
+- assertVisible: "Custom color"
+- tapOn: "Custom color"
+- assertVisible: "Skin color"
+- tapOn: "Skin color"
+- assertVisible: "BODY"
+
+# Items below the fold sit behind the bottom bar and are in the hierarchy, so only the first rows are used.
+# FACE: hair is optional, so another item replaces the one worn and tapping the worn one takes it off.
+- tapOn: "FACE"
+- assertVisible: "Hair"
+- assertVisible: "Facial Hair"
+- assertVisible: "Eye"
+- assertVisible: "Eyebrows"
+- assertVisible: "Mouth"
+- tapOn: "Hair"
+- runFlow:
+    file: subflows/select.yaml
+    env:
+      ITEM: "Cornrow"
+- runFlow:
+    file: subflows/select.yaml
+    env:
+      ITEM: "Cool Hair"
+- assertNotVisible:
+    text: "Cornrow"
+    selected: true
+- tapOn: "Cool Hair"
+- assertNotVisible:
+    text: "Cool Hair"
+    selected: true
+- runFlow:
+    file: subflows/select.yaml
+    env:
+      ITEM: "Cornrow"
+- runFlow:
+    file: subflows/select.yaml
+    env:
+      ITEM: "#8a2515"
+
+# Facial hair is optional too.
+- tapOn: "Facial Hair"
+- runFlow:
+    file: subflows/select.yaml
+    env:
+      ITEM: "Beard"
+- tapOn: "Beard"
+- assertNotVisible:
+    text: "Beard"
+    selected: true
+
+# Eyes and eyebrows are required: another item swaps the worn one, which cannot be taken off.
+- tapOn: "Eye"
+- runFlow:
+    file: subflows/select.yaml
+    env:
+      ITEM: "Eyes_01"
+- assertNotVisible:
+    text: "Eyes_00"
+    selected: true
+- tapOn: "Eyes_01"
+- assertVisible:
+    text: "Eyes_01"
+    selected: true
+- tapOn: "Eyebrows"
+- runFlow:
+    file: subflows/select.yaml
+    env:
+      ITEM: "EyeBrows_01"
+- assertNotVisible:
+    text: "EyeBrows_00"
+    selected: true
+
+# The custom colour editor opens from the hair slot and its header returns to the tabs.
+- tapOn: "Hair"
+- tapOn: "Custom color"
+- assertVisible: "Hair color"
+- tapOn: "Hair color"
+- assertVisible: "FACE"
+
+# CLOTHING: each slot swaps its item.
+- tapOn: "CLOTHING"
+- assertVisible: "Chest"
+- assertVisible: "Legs"
+- assertVisible: "Feet"
+- assertVisible: "Hand"
+- tapOn: "Chest"
+- runFlow:
+    file: subflows/select.yaml
+    env:
+      ITEM: "Bee T-Shirt"
+- runFlow:
+    file: subflows/select.yaml
+    env:
+      ITEM: "Baggy Pullover"
+- assertNotVisible:
+    text: "Bee T-Shirt"
+    selected: true
+- tapOn: "Legs"
+- runFlow:
+    file: subflows/select.yaml
+    env:
+      ITEM: "Basketball Shorts"
+- tapOn: "Feet"
+- runFlow:
+    file: subflows/select.yaml
+    env:
+      ITEM: "Bear Slippers"
+- assertNotVisible:
+    text: "Pink and Blue Socks"
+    selected: true
+# Optional items come off when tapped again.
+- tapOn: "Hand"
+- runFlow:
+    file: subflows/select.yaml
+    env:
+      ITEM: "Black Street Glove"
+- tapOn: "Black Street Glove"
+- assertNotVisible:
+    text: "Black Street Glove"
+    selected: true
+
+# EXTRAS: a guest owns no hats, so Hat shows the empty state; glasses and tiaras swap and come off.
+- tapOn: "EXTRAS"
+- assertVisible: "Hat"
+- assertVisible: "Helmets"
+- assertVisible: "Tiaras"
+- assertVisible: "Glasses"
+- assertVisible: "Mask"
+- tapOn: "Hat"
+- assertVisible: "Nothing here yet"
+- tapOn: "Glasses"
+- runFlow:
+    file: subflows/select.yaml
+    env:
+      ITEM: "Aviator Sunglasses"
+- assertNotVisible:
+    text: "Heart Shaped Sunglasses"
+    selected: true
+- tapOn: "Aviator Sunglasses"
+- assertNotVisible:
+    text: "Aviator Sunglasses"
+    selected: true
+- tapOn: "Tiaras"
+- runFlow:
+    file: subflows/select.yaml
+    env:
+      ITEM: "Blue Bandana"
+- tapOn: "Blue Bandana"
+- assertNotVisible:
+    text: "Blue Bandana"
+    selected: true
+
+# Filter: a guest owns no collectibles, so that filter shows the empty state; the menu closes without
+# changing it, and All brings the items back.
+- tapOn: "CLOTHING"
+- tapOn: "Chest"
+- tapOn: "Filter"
+- assertVisible: "Collectibles"
+- tapOn:
+    point: "25%,40%"
+- assertNotVisible: "Collectibles"
+- assertVisible: "Baggy Pullover"
+- tapOn: "Filter"
+- tapOn: "Collectibles"
+- assertVisible: "Nothing here yet"
+- assertNotVisible: "Baggy Pullover"
+- tapOn: "Filter"
+- assertVisible:
+    text: "Collectibles"
+    selected: true
+- tapOn:
+    text: "All"
+    above: "BODY"
+- assertVisible: "Baggy Pullover"
+
+# Leaving the Backpack and coming back keeps what was equipped.
+- tapOn: "explore"
+- assertVisible: "Popular"
+- tapOn: "backpack"
+- tapOn: "CLOTHING"
+- tapOn: "Legs"
+- assertVisible:
+    text: "Basketball Shorts"
+    selected: true
+
+# Emotes: the slots show above the half sheet and the emotes in the grid; the account wears the first ten.
+- tapOn: "Emotes"
+- runFlow:
+    when:
+      visible: "Collapse sheet"
+    commands:
+      - tapOn: "Collapse sheet"
+- assertVisible: "Emote slot 1"
+- assertVisible: "Emote slot 2"
+- assertVisible:
+    text: "Hands Air"
+    selected: true
+- assertVisible:
+    text: "Wave"
+    selected: true
+
+# Assign: pick a slot, the first tap on an emote previews it and arms Equip, the second puts it in the slot
+# and takes it out of the one it was in.
+- tapOn: "Emote slot 2"
+- assertVisible:
+    text: "Emote slot 2"
+    selected: true
+- tapOn:
+    text: "Clap"
+    below: "Emote slot 1"
+- assertVisible: "EQUIP"
+- tapOn:
+    text: "Clap"
+    below: "Emote slot 1"
+- assertNotVisible: "EQUIP"
+- assertNotVisible:
+    text: "Wave"
+    selected: true
+- assertVisible:
+    text: "Clap"
+    selected: true
+
+# Put them back: Wave in slot 2 and Clap in slot 6.
+- tapOn:
+    text: "Wave"
+    below: "Emote slot 1"
+- tapOn:
+    text: "Wave"
+    below: "Emote slot 1"
+- assertVisible:
+    text: "Wave"
+    selected: true
+- tapOn: "Emote slot 6"
+- tapOn:
+    text: "Clap"
+    below: "Emote slot 1"
+- tapOn:
+    text: "Clap"
+    below: "Emote slot 1"
+- assertVisible:
+    text: "Clap"
+    selected: true
+
+# Unequip: the emote in the selected slot comes off when tapped.
+- tapOn: "Emote slot 1"
+- tapOn:
+    text: "Hands Air"
+    below: "Emote slot 1"
+- assertNotVisible:
+    text: "Hands Air"
+    selected: true
+- tapOn:
+    text: "Hands Air"
+    below: "Emote slot 1"
+- tapOn:
+    text: "Hands Air"
+    below: "Emote slot 1"
+- assertVisible:
+    text: "Hands Air"
+    selected: true
+
+# Filter on emotes: a guest owns no collectible emotes, so that filter shows the empty state.
+- tapOn: "Filter"
+- assertVisible: "Collectibles"
+- tapOn: "Collectibles"
+- assertVisible: "Nothing here yet"
+- tapOn: "Filter"
+- tapOn:
+    text: "All"
+    above: "Emote slot 1"
+- assertVisible: "Hands Air"
+
+# Back to the wearables.
+- tapOn: "Wearables"
+- assertVisible: "BODY"

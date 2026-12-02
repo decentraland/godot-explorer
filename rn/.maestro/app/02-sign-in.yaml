@@ -1,0 +1,103 @@
+appId: org.decentraland.godotexplorer
+name: Sign in
+---
+# Needs an English device.
+# The sign-in methods up to the point where an account would be needed: no credential is typed and no valid
+# email is submitted (that sends a real one-time code).
+- clearState
+- launchApp
+- extendedWaitUntil:
+    visible: "PLAY AS GUEST"
+    timeout: 60000
+
+# Sign in offers four methods.
+- tapOn: "SIGN IN"
+- extendedWaitUntil:
+    visible: "Sign in to Decentraland"
+    timeout: 15000
+- assertVisible: "Google"
+- assertVisible: "Wallet Connect"
+- assertVisible: "Apple"
+- assertVisible: "Continue with email"
+- assertVisible: "By continuing, you agree to.*"
+
+# The screen's Back and Android's Back both return to the account home.
+- tapOn: "Back"
+- assertVisible: "PLAY AS GUEST"
+- tapOn: "SIGN IN"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - pressKey: back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "Back"
+- assertVisible: "PLAY AS GUEST"
+- tapOn: "SIGN IN"
+
+# Google opens the sign-in page in a browser tab. Closing the tab leaves the app waiting, and Cancel returns
+# to the methods.
+- tapOn: "Google"
+- extendedWaitUntil:
+    visible: ".*(entraland[.]org|google[.]com).*"
+    timeout: 30000
+# The provider's page can redirect, so Back until the tab is gone.
+- repeat:
+    times: 4
+    while:
+      notVisible: "Cancel"
+    commands:
+      - runFlow: subflows/close-external.yaml
+- assertVisible: "Opening[\\s\\S]*browser[.]{3}"
+- tapOn: "Cancel"
+- assertVisible: "Continue with email"
+
+# Wallet Connect opens the same page on its wallet list.
+- tapOn: "Wallet Connect"
+- extendedWaitUntil:
+    visible: "Connect Wallet"
+    timeout: 45000
+- takeScreenshot: wallet-list
+
+# A return link the server does not know closes the tab and reports the failure.
+- openLink: "decentraland://open?signin=maestro"
+- extendedWaitUntil:
+    visible: "Could not sign in. Try again."
+    timeout: 30000
+- assertVisible: "Continue with email"
+
+# Apple opens a browser tab too.
+- tapOn: "Apple"
+- extendedWaitUntil:
+    visible: ".*(entraland[.]org|apple[.]com).*"
+    timeout: 30000
+# The provider's page can redirect, so Back until the tab is gone.
+- repeat:
+    times: 4
+    while:
+      notVisible: "Cancel"
+    commands:
+      - runFlow: subflows/close-external.yaml
+- tapOn: "Cancel"
+- assertVisible: "Continue with email"
+- assertNotVisible: "Could not sign in. Try again."
+
+# Email: the button waits for an address and rejects a bad format.
+- tapOn: "Continue with email"
+- assertVisible: "Sign in with[\\s\\S]*your email"
+- assertVisible:
+    text: "NEXT"
+    enabled: false
+- tapOn: "name@email.com"
+- inputText: "tester"
+- tapOn: "NEXT"
+- assertVisible: "Invalid format[.]"
+- hideKeyboard
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible: "Continue with email"
+    timeout: 15000
+- assertVisible: "Sign in to Decentraland"

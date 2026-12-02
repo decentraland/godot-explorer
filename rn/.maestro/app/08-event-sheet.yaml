@@ -1,0 +1,91 @@
+appId: org.decentraland.godotexplorer
+name: Event sheet
+---
+# Events are live data, so the first one is found by position and its sheet is checked by structure. A live
+# event offers JUMP IN and an upcoming one REMIND ME, which is not tapped: it adds the account to the event's
+# public attendees. Needs an English device.
+- runFlow: subflows/ensure-home.yaml
+- swipe:
+    from:
+      text: "Popular"
+    direction: UP
+- swipe:
+    direction: UP
+- tapOn:
+    text: ".+"
+    below: "Events"
+    above: "explore"
+    index: 0
+
+# Half sheet: who runs it, schedule, duration and parcel, and its actions.
+- extendedWaitUntil:
+    visible: "Expand sheet"
+    timeout: 30000
+- assertVisible: "by .+"
+- assertVisible: "Once|Daily|Weekly|Monthly"
+- assertVisible: "-?[0-9]+,-?[0-9]+"
+- assertVisible: "Share"
+- assertVisible: "Add to calendar"
+- assertVisible: "JUMP IN|REMIND ME|REMINDER SET"
+
+# Expanded: the sheet grows to the full screen, with its close button.
+- tapOn: "Expand sheet"
+- assertVisible: "Collapse sheet"
+- assertVisible: "Close"
+
+# Add to calendar opens Google Calendar's new-event page in the browser; nothing is saved.
+- tapOn: "Add to calendar"
+- extendedWaitUntil:
+    visible: ".*calendar[.]google[.]com.*"
+    timeout: 30000
+- runFlow: subflows/close-external.yaml
+- extendedWaitUntil:
+    visible: "Collapse sheet"
+    timeout: 20000
+
+# Share opens the system sheet with an event link; nothing is sent.
+- tapOn: "Share"
+- extendedWaitUntil:
+    visible: ".*decentraland.*"
+    timeout: 15000
+- runFlow: subflows/close-external.yaml
+- assertVisible: "Collapse sheet"
+
+# Close returns to the home.
+- tapOn: "Close"
+- extendedWaitUntil:
+    notVisible: "Collapse sheet"
+    timeout: 20000
+
+# An upcoming event offers a reminder button. The rail scrolls sideways past the live ones; when every event in
+# reach is live there is none and this part is skipped.
+- swipe:
+    start: "85%,78%"
+    end: "10%,78%"
+    duration: 600
+- swipe:
+    start: "85%,78%"
+    end: "10%,78%"
+    duration: 600
+- swipe:
+    start: "85%,78%"
+    end: "10%,78%"
+    duration: 600
+- runFlow:
+    when:
+      visible: "STARTING|IN [0-9]+ .*"
+    commands:
+      - tapOn:
+          text: "STARTING|IN [0-9]+ .*"
+          index: 0
+      - extendedWaitUntil:
+          visible: "Expand sheet"
+          timeout: 30000
+      - assertVisible: "REMIND ME|REMINDER SET"
+      - swipe:
+          from:
+            text: "Expand sheet"
+          direction: DOWN
+      - extendedWaitUntil:
+          notVisible: "Expand sheet"
+          timeout: 20000
