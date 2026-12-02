@@ -72,7 +72,7 @@ export function EventBadge({
   label: string;
 }) {
   return (
-    <View style={[styles.tag, styles.badge]}>
+    <View style={styles.tag}>
       {/* Figma CSS angles −73.2° / 147.6°; `LinearFill` is 0 = top→bottom, so angle = 180 − θ. */}
       <LinearFill
         stops={type === 'trending' ? TRENDING : lightRainbow}
@@ -111,8 +111,8 @@ export function RarityLabel({
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: u(3) },
   tag: {
+    height: u(16),
     paddingHorizontal: u(4),
-    paddingVertical: u(2),
     borderRadius: u(2),
     alignItems: 'center',
     justifyContent: 'center',
@@ -132,6 +132,8 @@ const styles = StyleSheet.create({
   label: {
     fontFamily: fonts.semibold,
     fontSize: u(10),
+    lineHeight: u(12),
+    includeFontPadding: false,
     textTransform: 'uppercase',
   },
   textSnow: { color: colors.snow },
@@ -152,8 +154,13 @@ const styles = StyleSheet.create({
     borderRadius: u(2.5),
     backgroundColor: colors.green,
   },
-  count: { fontFamily: fonts.medium, fontSize: u(10), color: colors.snow },
-  badge: { height: u(16) },
+  count: {
+    fontFamily: fonts.medium,
+    fontSize: u(10),
+    lineHeight: u(12),
+    includeFontPadding: false,
+    color: colors.snow,
+  },
   badgeLabel: {
     fontFamily: fonts.semibold,
     fontSize: u(10),
