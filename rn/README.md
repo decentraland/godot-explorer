@@ -59,6 +59,8 @@ screen that makes it and a line in this list.
 The engine is optional at build time. Without the synced Godot artifacts (`rn/ios/Godot`,
 `rn/android/app/godot`) the app builds for simulators and emulators and `src/core/mock` stands in for the core;
 `GodotPlaceholder` stands in for the 3D world and the avatar preview. The iOS simulator never links the engine.
+This is for UI-only work when the emulator is asked for; everything else is tested on a phone with the full app
+(below, and the `test-the-app` skill).
 
 ```bash
 cd rn && npm ci
@@ -141,6 +143,11 @@ Debug builds never report to Sentry (`src/sentry.ts`), so previews leave no even
   The `AppDelegate` forwards deep links, universal links and APNs callbacks to the core and the notification
   libraries.
 - `--godot-only` stops `export` after Godot's own export, at its usual paths.
+
+Both build the JS into the app. To iterate on RN code on a phone with the engine running, serve it from Metro
+instead: after one `cargo run -- export --target android` (it fills `android/app/godot`), `npm start` and `npm
+run android` build the debug variant with the engine and fast refresh. Rust, Godot or native changes need the
+export again. The debug variant has its own signing key, so it replaces another build only after an uninstall.
 
 ## Crash reports
 

@@ -15,16 +15,14 @@ pub const GODOT_CURRENT_VERSION: &str = "4.6.2";
 /// (e.g. `4.6.2.stable.gh.6ddcadb64 - Protocol Squad`) and the SHA-tagged release path published
 /// by the godot-engine-releases pipeline. Bump it in lockstep with a new fork publish: it busts the
 /// local download cache (keys embed it) and pins the immutable per-SHA release URLs below.
-pub const GODOT_BUILD_SHA: &str = "5ce8f80f4";
+pub const GODOT_BUILD_SHA: &str = "ceb589e11";
 
 /// Per-checkout override to pull the Godot editor, export templates and `extension_api.json` from a
 /// fork *branch* build (published by CI under `/branches/<slug>/`) instead of the pinned release.
 /// An explicit `--branch` on the CLI still takes precedence over this.
 ///
-/// Pinned to the React Native engine branch for the whole refactor: only that build publishes
-/// `extension_api.json`, which the `godot` crate binds against (typed calls to the fork's methods).
-/// Back to `None` when decentraland/godotengine#29 is merged into `4.6.2` (phase 7) and
-/// `GODOT_BUILD_SHA` is bumped to the merge commit.
+/// Keep `None` on `main`: a branch pinned here makes every dev and CI build pull an unmerged, moving
+/// engine build. Merge the engine PR into `4.6.2` and bump `GODOT_BUILD_SHA` instead.
 pub const GODOT_USE_BRANCH: Option<&str> = Some("spike/ios-host-no-main-thread-sleep");
 
 /// Release tag identifying a specific fork build — `<version>.stable.gh.<sha>`, mirroring the

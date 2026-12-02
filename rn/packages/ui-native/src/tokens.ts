@@ -18,6 +18,8 @@ export const colors = {
   purple100: '#DCCBEC',
   /** `Purple/200`: the claimed (disabled) Claim button. */
   purple200: '#AE8AD2',
+  /** Figma `color/purple/250`: `Button/Send` pressed. */
+  purple250: '#966AC5',
   purple350: '#691FA9',
   purple450: '#460F6F',
   purple500: '#350854',
@@ -128,6 +130,7 @@ export const alpha = {
   'purple-70': 'rgba(105,31,169,0.7)',
   'deep-purple-40': 'rgba(53,8,84,0.4)',
   'deep-purple-50': 'rgba(53,8,84,0.5)',
+  'deep-purple-70': 'rgba(53,8,84,0.7)',
   'lavender-30': 'rgba(232,185,255,0.3)',
   'lavender-50': 'rgba(232,185,255,0.5)',
   'lavender-70': 'rgba(232,185,255,0.7)',
@@ -355,6 +358,7 @@ export const fonts = {
   medium: 'Inter-Medium',
   semibold: 'Inter-SemiBold',
   bold: 'Inter-Bold',
+  extrabold: 'Inter-ExtraBold',
   black: 'Inter-Black',
 } as const;
 

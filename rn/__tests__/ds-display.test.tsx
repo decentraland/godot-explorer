@@ -1,6 +1,6 @@
 import { ReactElement } from 'react';
 import { act, create, ReactTestInstance } from 'react-test-renderer';
-import { Text, TextInput } from 'react-native';
+import { StyleSheet, Text, TextInput } from 'react-native';
 import { Path } from 'react-native-svg';
 import {
   ActionSquareButton,
@@ -8,7 +8,14 @@ import {
   BadgeBar,
   BadgeDCL,
   BadgeProfileRow,
+  AppText,
+  ChatHeader,
   ChatMessage,
+  EmoteName,
+  LoaderBar,
+  EMOTE_NAME_MAX,
+  MentionList,
+  SendButton,
   InputChat,
   NameChat,
   ItemCard,
@@ -266,6 +273,85 @@ describe('Chat', () => {
     expect(text(tree)).not.toContain('Send');
     act(() => tree.root.findByType(TextInput).props.onFocus());
     expect(text(tree)).toContain('Send');
+  });
+
+  it('SendButton is Lavender, and text/disabled when disabled', () => {
+    const onPress = jest.fn();
+    const tree = render(<SendButton label="Send" onPress={onPress} />);
+    expect(tree.root.findByType(AppText).props.style.color).toBe(
+      colors.lavender,
+    );
+    act(() =>
+      tree.root.findByProps({ accessibilityLabel: 'Send' }).props.onPress(),
+    );
+    expect(onPress).toHaveBeenCalled();
+    act(() =>
+      tree.update(<SendButton label="Send" onPress={onPress} disabled />),
+    );
+    expect(tree.root.findByType(AppText).props.style.color).not.toBe(
+      colors.lavender,
+    );
+  });
+
+  it('ChatHeader picks the action icon by type and hides the title in the strip', () => {
+    const onAction = jest.fn();
+    const header = (type?: Parameters<typeof ChatHeader>[0]['type']) =>
+      render(
+        <ChatHeader
+          title="Nearby"
+          actionLabel="Action"
+          onAction={onAction}
+          type={type}
+        />,
+      );
+    const icons = (tree: ReturnType<typeof create>) =>
+      tree.root.findAllByType(Icon).map(i => i.props.name);
+    expect(icons(header())).toEqual(['nameLogo', 'menuDot']);
+    expect(icons(header('focusPortrait'))).toEqual(['nameLogo', 'chevronDown']);
+    const strip = header('focusLandscapeCollapsed');
+    expect(icons(strip)).toEqual(['chevronLeft']);
+    expect(text(strip)).not.toContain('Nearby');
+    act(() =>
+      strip.root.findByProps({ accessibilityLabel: 'Action' }).props.onPress(),
+    );
+    expect(onAction).toHaveBeenCalled();
+  });
+
+  it('MentionList marks the selected row and reports the picked index', () => {
+    const onSelect = jest.fn();
+    const tree = render(
+      <MentionList
+        items={[{ name: 'Ana' }, { name: 'Bob' }]}
+        selected={1}
+        onSelect={onSelect}
+      />,
+    );
+    const bob = tree.root.findByProps({ accessibilityLabel: 'Bob' });
+    expect(bob.props.accessibilityState).toEqual({ selected: true });
+    act(() => bob.props.onPress());
+    expect(onSelect).toHaveBeenCalledWith(1);
+  });
+
+  it('EmoteName cuts names longer than 24 characters', () => {
+    const exact = 'a'.repeat(EMOTE_NAME_MAX);
+    expect(text(render(<EmoteName name={exact} rarity="epic" />))).toContain(
+      `"${exact}"`,
+    );
+    expect(
+      text(render(<EmoteName name={`${exact}bcd`} rarity="epic" />)),
+    ).toContain(`"${exact}…"`);
+  });
+
+  it('LoaderBar clamps progress and fills that share of the track', () => {
+    const bar = (progress: number) => {
+      const tree = render(<LoaderBar progress={progress} label="Loading" />);
+      const track = tree.root.findByProps({ accessibilityRole: 'progressbar' });
+      const fill = StyleSheet.flatten(track.props.children[1].props.style);
+      return { now: track.props.accessibilityValue.now, width: fill.width };
+    };
+    expect(bar(0.25)).toEqual({ now: 25, width: '25%' });
+    expect(bar(2)).toEqual({ now: 100, width: '100%' });
+    expect(bar(-1)).toEqual({ now: 0, width: '0%' });
   });
 });
 
@@ -538,6 +624,11 @@ describe('demo props', () => {
       'Notification',
       'BadgeDCL',
       'ChatMessage',
+      'ChatHeader',
+      'MentionList',
+      'SendButton',
+      'EmoteName',
+      'LoaderBar',
       'InputChat',
       'PageDots',
       'SnapCarousel',
@@ -600,6 +691,17 @@ describe('Tooltip', () => {
     expect(left.root.findAllByType(Path)).toHaveLength(1);
     expect(left.root.findByType(Text).props.numberOfLines).toBe(1);
     act(() => left.unmount());
+  });
+
+  it('takes the font from size: small by default without arrow, large with one', () => {
+    const variant = (el: ReactElement) =>
+      render(el).root.findByType(AppText).props.variant;
+    expect(variant(<Tooltip text="Hi" />)).toBe('Tooltip/Long');
+    expect(variant(<Tooltip text="Hi" arrow="left" />)).toBe('Tooltip/Short');
+    expect(variant(<Tooltip text="Hi" size="large" />)).toBe('Tooltip/Short');
+    expect(variant(<Tooltip text="Hi" arrow="top" size="small" />)).toBe(
+      'Tooltip/Long',
+    );
   });
 });
 
