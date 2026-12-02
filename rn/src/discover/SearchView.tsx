@@ -170,23 +170,8 @@ export function SearchView({
             {places(t('DISCOVER_FAVORITES'), results.favorites)}
           </>
         ) : null;
-      case 'empty':
-        return (
-          <MessageState
-            glyph="search"
-            title={t('DISCOVER_NO_RESULT_FOUND')}
-            body={t('DISCOVER_TRY_SEARCHING_WITH_DIFFERENT_KEYWORDS')}
-          />
-        );
-      case 'error':
-        return (
-          <MessageState
-            glyph="search"
-            title={t('DISCOVER_SOMETHING_WENT_WRONG')}
-            body={t('DISCOVER_WE_COULDN_T_LOAD_THE_RESULTS')}
-            onRetry={() => submit(query)}
-          />
-        );
+      default:
+        return null;
     }
   };
 
@@ -221,6 +206,21 @@ export function SearchView({
       >
         {body()}
       </ScrollView>
+      {phase === 'empty' ? (
+        <MessageState
+          glyph="search"
+          title={t('DISCOVER_NO_RESULT_FOUND')}
+          body={t('DISCOVER_TRY_SEARCHING_WITH_DIFFERENT_KEYWORDS')}
+        />
+      ) : null}
+      {phase === 'error' ? (
+        <MessageState
+          glyph="search"
+          title={t('DISCOVER_SOMETHING_WENT_WRONG')}
+          body={t('DISCOVER_WE_COULDN_T_LOAD_THE_RESULTS')}
+          onRetry={() => submit(query)}
+        />
+      ) : null}
     </View>
   );
 }
