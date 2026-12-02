@@ -152,7 +152,9 @@ Follow `REVIEW.md` §4 exactly. In short:
   do not fold them into a table. The only Test plan without a box is
   `No QA needed — no behavior change`.
 - What the author verified themselves (headless test, fmt/clippy, a device run) can go in
-  Details as ticked `- [x]` items. Keep the QA section for what QA still has to do.
+  Details as ticked `- [x]` items, each saying where it ran: a device run is the full app on a
+  phone; an emulator mock or desktop run is named as such (`test-the-app` skill). Keep the QA
+  section for what QA still has to do.
 
 ### 2.4 Procedure
 

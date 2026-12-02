@@ -11,7 +11,8 @@ ones, with the `godot-issue-writer` skill. Nothing gets fixed during a hunt.
 
 Read first: `rn/README.md` (how the RN shell, the Rust core and the engine split the app),
 `CLAUDE.md`, `REVIEW.md` §1 (Android and iOS are the product; desktop-only findings are out of scope).
-For driving the engine, the `mobile-dev-debug-tool` skill.
+For driving the engine, the `mobile-dev-debug-tool` skill; for which build runs where, `test-the-app`.
+Hunts run on the full app on a phone. A finding seen only on the no-engine mock build is `mock-only` (§5).
 
 ## 0. Ground rules
 
@@ -24,7 +25,8 @@ For driving the engine, the `mobile-dev-debug-tool` skill.
   (`2.0.0.<build>-<sha>-staging`, shown at the bottom of Settings and in the in-world FPS label).
 - **Do not destroy the tester's state.** CI builds share one signing key, so `adb install -r` keeps
   the session. A local build has another key and needs an uninstall that wipes the login: ask first.
-  Never `pm clear`. For a fresh install use a temporary Android user (§3.4).
+  Never `pm clear`; Maestro's `clearState` is one, so no Maestro flow runs on the tester's phone
+  without asking. For a fresh install use a temporary Android user (§3.4).
 - **Experiments stay local.** Any patch made to test a hypothesis is reverted; `git status` is clean
   when the hunt ends.
 - **Standing permission, one label:** when an *existing* issue reproduces on a device or in the
@@ -69,15 +71,14 @@ What each target can observe:
 
 | Target | UI (RN) | Engine state | Logs |
 |---|---|---|---|
-| Phone, CI build | `scripts/android-ui.sh` (Maestro hierarchy, taps, screenshots) | — | `adb logcat`, `adb logcat -b crash` |
+| Phone, CI build | `scripts/android-ui.sh` (Maestro hierarchy, taps, screenshots) | debug hub through the `scene-inspector` link (below) | `adb logcat`, `adb logcat -b crash` |
 | Phone, local debug build | same | debug hub (auto-dials `127.0.0.1:9231` + `adb reverse`) | + hub log stream |
 | Desktop client | none (no RN on desktop: world only, throwaway guest) | debug hub: `state`, `scenes`, `scene`, `avatar`, `screenshot`, `teleport` | `~/Library/Application Support/Godot/app_userdata/Decentraland/logs/godot.log` |
 
-The hub cannot be attached to a **CI** build on 2.x: the `?scene-inspector=` deeplink reaches the
-engine but host-driven mode never re-emits `deep_link_received`, the only signal the bridge listens
-to. Observe CI builds through adb. Once #3400 is merged, builds from then on attach with
-`adb reverse tcp:9231 tcp:9231` and `adb shell am start -a android.intent.action.VIEW -d
-"decentraland://open?scene-inspector=ws://127.0.0.1:9231"`; update this note then.
+CI builds of `main` (staging) attach to the hub since #3400 (27 Nov 2026): `adb reverse tcp:9231
+tcp:9231` and `adb shell am start -a android.intent.action.VIEW -d
+"decentraland://open?scene-inspector=ws://127.0.0.1:9231"`. Builds from before it, and every
+`-prod` build, ignore the link: observe those through adb.
 
 ## 2. Hunting grounds — pick at least three per hunt, rotate between hunts
 
@@ -168,7 +169,8 @@ New error *signatures* matter, not counts. Check the noise list (§5) before cha
 ### 2.8 Test-infra rot
 - Maestro flows (`rn/.maestro/`) assert literal strings; grep each `visible:`/`tapOn:` string in
   `rn/src` (matching ignores case). A string no longer in the app = the flow and everything after it
-  in `ensure-home` cannot pass. No CI job runs Maestro, so nothing else catches this.
+  in `ensure-home` cannot pass. No CI job runs Maestro, so nothing else catches this. `app/` holds
+  the full-app flows (`cargo run -- maestro`); `flows/` passes only on the mock build (`--no-godot`).
 - Scene tests: `grep -rn skipTest tests/scene-tests` — each skip names a known bug; check the issue is
   still open and the bug still reproduces.
 
