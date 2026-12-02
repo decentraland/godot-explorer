@@ -12,7 +12,6 @@ import { DiscoverBackground } from './DiscoverBackground';
 import { DiscoverScreen } from './DiscoverScreen';
 import { EventSheet } from './EventSheet';
 import { FriendSheet } from './FriendSheet';
-import { FtueScreen } from './FtueScreen';
 import { ID } from './galleryIds';
 import { createMockApi, MockOptions } from './mockApi';
 import { EVENTS, FRIENDS, MOCK_NOW, PLACES, placeById } from './mockData';
@@ -79,7 +78,7 @@ const home = (
   </Frame>
 );
 
-reg([16, 44, 50, 61, 65, 72, 74, 80, 83, 87, 95, 98], 'Discover home', () =>
+reg([16, 44, 50, 61, 65, 72, 74, 83, 87, 95, 98], 'Discover home', () =>
   home(),
 );
 reg([17, 78], 'Discover pushed', () =>
@@ -88,7 +87,6 @@ reg([17, 78], 'Discover pushed', () =>
 reg([77, 85], 'Discover pushed, loading', () =>
   home({ footer: undefined, onBack: noop }, { hang: true }),
 );
-reg([69], 'Discover loading', () => home({}, { hang: true }));
 reg([71], 'Discover with broken images', () => home({}, { imageFail: true }));
 reg([73], 'Discover rail loading more', () => home({}, { hasMore: true }));
 reg(
@@ -105,39 +103,6 @@ reg([99], 'Discover seasonal', () => home({ seasonal: true }));
 reg([100], 'Seasonal background', () => <DiscoverBackground seasonal />);
 reg([101], 'Seasonal overlay', () => (
   <DiscoverBackground seasonal tone="grey" />
-));
-
-const FTUE_PLACES = [place('genesis'), place('tower'), place('meta')];
-reg([13], 'FTUE static', () => (
-  <Frame>
-    <FtueScreen
-      username="UserName"
-      places={[place('genesis')]}
-      onJump={noop}
-      onSkip={noop}
-    />
-  </Frame>
-));
-reg([14], 'FTUE carousel', () => (
-  <Frame>
-    <FtueScreen
-      username="UserName"
-      places={FTUE_PLACES}
-      onJump={noop}
-      onSkip={noop}
-    />
-  </Frame>
-));
-reg([15], 'FTUE carousel, second card', () => (
-  <Frame>
-    <FtueScreen
-      username="UserName"
-      places={FTUE_PLACES}
-      initialIndex={1}
-      onJump={noop}
-      onSkip={noop}
-    />
-  </Frame>
 ));
 
 const sheetOverHome = (sheet: ReactNode) => (
@@ -201,9 +166,6 @@ reg([34], 'Place sheet, disliked', () =>
 reg([35], 'Place sheet, location only', () =>
   placeSheet('bare', { place: { location: '-0,-0' } }),
 );
-reg([36], 'World sheet, name only', () =>
-  placeSheet('world', { place: { likeRate: null } }),
-);
 reg([82], 'Place sheet with download warning', () =>
   placeSheet('meta', { downloadMb: 120 }),
 );
@@ -243,9 +205,8 @@ const eventSheet = (
 };
 
 reg([38, 81], 'Event sheet, live', () => eventSheet('chiri'));
-reg([39, 42], 'Event sheet, expanded', () => eventSheet('chiri', expanded));
+reg([39], 'Event sheet, expanded', () => eventSheet('chiri', expanded));
 reg([41], 'Event sheet, in a world', () => eventSheet('world-event'));
-reg([43], 'Event sheet, no location', () => eventSheet('nowhere'));
 reg([45], 'Event sheet, reminder off', () => eventSheet('crypto'));
 reg([46], 'Event sheet, reminder set', () =>
   eventSheet('crypto', { reminder: true }),

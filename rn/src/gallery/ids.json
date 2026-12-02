@@ -500,11 +500,6 @@
     "orientation": "portrait"
   },
   {
-    "id": "discover__discover-portrait__1293-25827",
-    "source": "discover",
-    "orientation": "portrait"
-  },
-  {
     "id": "discover__discover-friends__1607-21908",
     "source": "discover",
     "orientation": "portrait"
@@ -545,11 +540,6 @@
     "orientation": "portrait"
   },
   {
-    "id": "discover__discover-skeleton__546-11668",
-    "source": "discover",
-    "orientation": "portrait"
-  },
-  {
     "id": "discover__discover-skeleton-scroll__566-22151",
     "source": "discover",
     "orientation": "portrait"
@@ -586,21 +576,6 @@
   },
   {
     "id": "discover__discover-overlay__2214-23123",
-    "source": "discover",
-    "orientation": "portrait"
-  },
-  {
-    "id": "discover__discover-ftue__516-9558",
-    "source": "discover",
-    "orientation": "portrait"
-  },
-  {
-    "id": "discover__discover-ftue__1710-23643",
-    "source": "discover",
-    "orientation": "portrait"
-  },
-  {
-    "id": "discover__discover-ftue__1712-23706",
     "source": "discover",
     "orientation": "portrait"
   },
@@ -660,11 +635,6 @@
     "orientation": "portrait"
   },
   {
-    "id": "discover__02-detail-world__1521-27686",
-    "source": "discover",
-    "orientation": "portrait"
-  },
-  {
     "id": "discover__01-alert-data-places__771-16251",
     "source": "discover",
     "orientation": "portrait"
@@ -695,17 +665,7 @@
     "orientation": "portrait"
   },
   {
-    "id": "discover__detail-event-01__805-21685",
-    "source": "discover",
-    "orientation": "portrait"
-  },
-  {
     "id": "discover__02-detail-event-world__1019-22562",
-    "source": "discover",
-    "orientation": "portrait"
-  },
-  {
-    "id": "discover__02-detail-event__1520-27182",
     "source": "discover",
     "orientation": "portrait"
   },
