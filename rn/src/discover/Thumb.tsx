@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
   frame: {
     overflow: 'hidden',
     borderWidth: 0.5,
-    borderColor: 'rgba(232,185,255,0.7)',
+    borderColor: colors.lavender70,
     backgroundColor: colors.purple450,
   },
   unframed: { borderWidth: 0 },

@@ -236,9 +236,9 @@ const styles = StyleSheet.create({
     borderRadius: u(6),
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.violetSquare,
+    backgroundColor: colors.glass,
   },
-  squareOn: { backgroundColor: '#5A188F' },
+  squareOn: { backgroundColor: colors.glassSelected },
   jump: { flex: 1 },
   actions: { flexDirection: 'row', gap: u(9) },
   hero: {
@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
   },
   statShrinks: { flexShrink: 1, minWidth: 0 },
   statText: { fontSize: u(15), color: colors.pearl },
-  descLabel: { fontSize: u(12), color: '#8E60AA', letterSpacing: 0.5 },
+  descLabel: { fontSize: u(12), color: colors.lavender50, letterSpacing: 0.5 },
   desc: {
     marginTop: u(7),
     fontSize: u(12.8),
@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: u(4),
-    backgroundColor: '#4A2165',
+    backgroundColor: colors.white10,
   },
   pillText: {
     fontSize: u(9.5),
@@ -301,14 +301,14 @@ const styles = StyleSheet.create({
   link: { color: colors.periwinkle },
   rule: {
     height: 1,
-    backgroundColor: '#7C599A',
+    backgroundColor: colors.white30,
     marginTop: u(22),
     marginBottom: u(17),
   },
   by: { marginTop: u(6), fontSize: u(13), color: colors.lavender },
   creator: {
     fontSize: u(13),
-    color: '#C4B5CD',
+    color: colors.white70,
     fontFamily: 'Inter-SemiBold',
   },
   pressed: { opacity: 0.85 },

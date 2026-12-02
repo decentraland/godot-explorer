@@ -31,6 +31,8 @@ export const colors = {
   cardLight: '#B48CD7',
   glass: 'rgba(105,31,169,0.4)',
   glassPressed: 'rgba(105,31,169,0.6)',
+  /** Purple at 70%: a selected action square on a sheet. */
+  glassSelected: 'rgba(105,31,169,0.7)',
   /** `Button/Discover` Disabled. */
   glass20: 'rgba(105,31,169,0.2)',
   scrim: 'rgba(0,0,0,0.4)',
