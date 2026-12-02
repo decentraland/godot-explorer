@@ -1,18 +1,17 @@
 import { useState } from 'react';
 import {
-  Pressable,
   StyleProp,
   StyleSheet,
   TextInput,
   View,
   ViewStyle,
 } from 'react-native';
-import { AppText } from './AppText';
+import { SendButton } from './SendButton';
 import { alpha, border, color, colors, fonts, radius, space } from './tokens';
 import { u } from './scale';
 
 /** The chat message field, built on `Input/Field`: placeholder while closed, and while focused
- * (keyboard open) a darker box with a Lavender border and the SEND action. `large` is the 38 px
+ * (keyboard open) a darker box with a Lavender border and the SEND action (`SendButton`). `large` is the 38 px
  * version. Width comes from the container.
  * Figma Input/Chat: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=1212-863
  */
@@ -61,21 +60,7 @@ export function InputChat({
         onBlur={() => setFocused(false)}
         style={[styles.input, large && styles.inputLarge]}
       />
-      {focused && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={sendLabel}
-          onPress={onSend}
-          hitSlop={u(6)}
-        >
-          <AppText
-            variant={large ? 'Btn/XLarge' : 'Btn/Small'}
-            style={styles.send}
-          >
-            {sendLabel}
-          </AppText>
-        </Pressable>
-      )}
+      {focused && <SendButton label={sendLabel} onPress={onSend} size={size} />}
     </View>
   );
 }
@@ -111,5 +96,4 @@ const styles = StyleSheet.create({
     color: colors.snow,
   },
   inputLarge: { fontSize: u(19), lineHeight: u(23.5) },
-  send: { color: colors.lavender },
 });
