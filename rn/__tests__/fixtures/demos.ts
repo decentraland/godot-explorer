@@ -1,27 +1,36 @@
 import { ComponentProps } from 'react';
 import {
   ActionSquareButton,
+  Alert,
+  BadgeDCL,
   BottomSheet,
+  ChatHeader,
+  ChatMessage,
+  Checkbox,
   Chip,
-  StatusPill,
-  CollapsibleSection,
+  EventBadge,
+  EventTimeTag,
+  Header,
   Dialog,
   Dropdown,
+  EmoteName,
   EmptyState,
   HudCircleButton,
+  InputChat,
   LinkRow,
-  OutlinedButton,
+  MentionList,
+  Notification,
   PageDots,
   SnapCarousel,
   ProgressBar,
-  ReadOnlyField,
   SearchField,
+  SectionCollapsible,
+  SendButton,
   Skeleton,
   Slider,
   Switch,
   TextField,
   ToastBubble,
-  WarningBanner,
 } from '@dcl/ui-native';
 
 const noop = () => {};
@@ -66,7 +75,7 @@ export const demos = {
   } satisfies ComponentProps<typeof SearchField>,
   Dialog: {
     visible: true,
-    icon: 'warning',
+    icon: 'alert',
     title: 'Leave without saving?',
     body: "You'll lose any unsaved changes.",
     buttons: [
@@ -94,9 +103,25 @@ export const demos = {
     actionLabel: 'RETRY',
     onAction: noop,
   } satisfies ComponentProps<typeof EmptyState>,
-  StatusPill: { kind: 'live', label: 'LIVE' } satisfies ComponentProps<
-    typeof StatusPill
-  >,
+  EventTimeTag: {
+    kind: 'live',
+    label: 'Live',
+    players: 12,
+  } satisfies ComponentProps<typeof EventTimeTag>,
+  EventBadge: {
+    type: 'trending',
+    label: 'Trending',
+  } satisfies ComponentProps<typeof EventBadge>,
+  Checkbox: {
+    checked: true,
+    label: 'I have read and accept the Terms of Service.',
+    onChange: noop,
+  } satisfies ComponentProps<typeof Checkbox>,
+  Header: {
+    title: 'Backpack',
+    onSearch: noop,
+    credits: { amount: 0, onPress: noop },
+  } satisfies ComponentProps<typeof Header>,
   Chip: {
     label: 'Instagram',
     icon: 'link',
@@ -107,23 +132,59 @@ export const demos = {
     value: 0.5,
     label: 'Current Cache Size',
   } satisfies ComponentProps<typeof ProgressBar>,
-  OutlinedButton: {
-    label: 'CLEAN CACHE',
-    onPress: noop,
-  } satisfies ComponentProps<typeof OutlinedButton>,
-  CollapsibleSection: {
-    title: 'LINKS',
-    open: false,
+  SectionCollapsible: {
+    title: 'ONLINE',
+    count: 2,
+    expanded: false,
     onToggle: noop,
-  } satisfies ComponentProps<typeof CollapsibleSection>,
+  } satisfies ComponentProps<typeof SectionCollapsible>,
   LinkRow: {
     label: 'Privacy Policy',
     external: true,
     onPress: noop,
   } satisfies ComponentProps<typeof LinkRow>,
-  WarningBanner: {
+  Alert: {
     message: 'Device no longer supported',
-  } satisfies ComponentProps<typeof WarningBanner>,
+    background: 'translucent',
+  } satisfies ComponentProps<typeof Alert>,
+  Notification: {
+    title: 'Unlock the full experience',
+    body: 'Add email to play across mobile and desktop, and claim an exclusive Wearable.',
+    actionLabel: 'Add email',
+    onAction: noop,
+  } satisfies ComponentProps<typeof Notification>,
+  BadgeDCL: {
+    image: { uri: 'https://example.com/badge.png' },
+    name: 'Traveler bronze',
+    progress: 0.4,
+  } satisfies ComponentProps<typeof BadgeDCL>,
+  ChatMessage: {
+    sender: { name: 'NamePlayer', type: 'claimed' },
+    message: 'Meet me by the fountain.',
+  } satisfies ComponentProps<typeof ChatMessage>,
+  ChatHeader: {
+    title: 'Nearby',
+    actionLabel: 'Menu',
+    onAction: noop,
+  } satisfies ComponentProps<typeof ChatHeader>,
+  MentionList: {
+    items: [{ name: 'PlayerName', tag: '#edea' }],
+    onSelect: noop,
+  } satisfies ComponentProps<typeof MentionList>,
+  SendButton: { label: 'Send', onPress: noop } satisfies ComponentProps<
+    typeof SendButton
+  >,
+  EmoteName: {
+    name: 'Dance of the fountain',
+    rarity: 'legendary',
+  } satisfies ComponentProps<typeof EmoteName>,
+  InputChat: {
+    value: '',
+    onChangeText: noop,
+    onSend: noop,
+    placeholder: 'Write a message',
+    sendLabel: 'Send',
+  } satisfies ComponentProps<typeof InputChat>,
   PageDots: { count: 4, index: 1 } satisfies ComponentProps<typeof PageDots>,
   SnapCarousel: {
     data: ['a', 'b', 'c'],
@@ -138,10 +199,6 @@ export const demos = {
     badge: 3,
     onPress: noop,
   } satisfies ComponentProps<typeof HudCircleButton>,
-  ReadOnlyField: {
-    label: 'Email',
-    value: 'name@email.com',
-  } satisfies ComponentProps<typeof ReadOnlyField>,
   ActionSquareButton: {
     icon: 'share',
     label: 'Share',

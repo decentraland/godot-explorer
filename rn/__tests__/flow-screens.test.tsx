@@ -1,9 +1,8 @@
 import { ReactElement } from 'react';
-import { ActivityIndicator, StyleSheet } from 'react-native';
+import { ActivityIndicator } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { colors } from '@dcl/ui-native';
-import { AccountScreen, NamingScreen, SplashScreen } from '../src/flow/screens';
+import { AccountHome, AvatarNaming, DclSplash } from '../src/flow/screens';
 
 const metrics = {
   frame: { x: 0, y: 0, width: 400, height: 900 },
@@ -31,68 +30,58 @@ describe('entry flow Figma screens', () => {
 
   it('splash shows no spinner and still finishes after the delay', () => {
     const onDone = jest.fn();
-    const tree = mount(<SplashScreen onDone={onDone} />);
+    const tree = mount(<DclSplash onDone={onDone} />);
     expect(tree.root.findAllByType(ActivityIndicator)).toHaveLength(0);
     act(() => jest.advanceTimersByTime(1500));
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
-  it('account screen shows the Get started copy', () => {
+  it('account screen shows the welcome copy', () => {
     const tree = mount(
-      <AccountScreen
-        onGuest={jest.fn()}
-        onSignIn={jest.fn()}
-        onBack={jest.fn()}
-      />,
+      <AccountHome onGuest={jest.fn()} onSignIn={jest.fn()} />,
     );
     const json = JSON.stringify(tree.toJSON());
-    expect(json).toContain('Get started!');
-    expect(json).toContain('Discover a virtual social world');
-    expect(json).toContain('CREATE ACCOUNT');
+    expect(json).toContain('Welcome to Decentraland');
+    expect(json).toContain('Discover a world shaped');
+    expect(json).toContain('PLAY AS GUEST');
     expect(json).toContain('SIGN IN');
   });
 
-  it('create account and sign in both open sign-in; guest link plays as guest', () => {
+  it('play as guest and sign in trigger their own handlers', () => {
     const onSignIn = jest.fn();
     const onGuest = jest.fn();
-    const tree = mount(
-      <AccountScreen
-        onGuest={onGuest}
-        onSignIn={onSignIn}
-        onBack={jest.fn()}
-      />,
-    );
-    press(tree, 'CREATE ACCOUNT');
+    const tree = mount(<AccountHome onGuest={onGuest} onSignIn={onSignIn} />);
     press(tree, 'SIGN IN');
-    expect(onSignIn).toHaveBeenCalledTimes(2);
-    press(tree, 'Play as guest');
+    expect(onSignIn).toHaveBeenCalledTimes(1);
+    press(tree, 'PLAY AS GUEST');
     expect(onGuest).toHaveBeenCalledTimes(1);
   });
 
   it('naming screen accepts an accented name (#3078)', () => {
     const onSubmit = jest.fn();
     const tree = mount(
-      <NamingScreen
+      <AvatarNaming
         initial="Ñoqui"
+        tag=""
         preview={null}
         onSubmit={onSubmit}
         onBack={jest.fn()}
       />,
     );
-    const hint = tree.root.findByProps({
-      children: '3 to 15 letters or numbers',
-    });
-    expect(StyleSheet.flatten(hint.props.style).color).not.toBe(colors.ruby);
-    const go = tree.root.findByProps({ accessibilityLabel: "Let's go" });
+    expect(JSON.stringify(tree.toJSON())).not.toContain(
+      'Letters, numbers and spaces only',
+    );
+    const go = tree.root.findByProps({ accessibilityLabel: 'Let’s Go' });
     expect(go.props.disabled).toBe(false);
-    press(tree, "Let's go");
+    go.props.onPress();
     expect(onSubmit).toHaveBeenCalledWith('Ñoqui');
   });
 });
 
 describe('email sign-in screens', () => {
   it('validates the address and the code before enabling the button', () => {
-    const { isValidCode, isValidEmail } = require('../src/flow/screens');
+    const { isValidEmail } = require('../src/flow/screens');
+    const { isValidCode } = require('../src/flow/AuthOtpEntercode');
     expect(isValidEmail('ana@example.com')).toBe(true);
     expect(isValidEmail('ana@example')).toBe(false);
     expect(isValidEmail('not an email')).toBe(false);
