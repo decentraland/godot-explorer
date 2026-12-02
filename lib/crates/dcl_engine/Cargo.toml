@@ -15,7 +15,7 @@ meshopt = "0.6"
 rand = "0.8"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = { version = "1.0.92", features = ["raw_value"] }
-zip = { version = "0.6", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 tokio = { version = "1.40.0", features = ["full"] }
 json5 = "0.4"
 prost = "0.11.8"
