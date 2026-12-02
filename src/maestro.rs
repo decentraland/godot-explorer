@@ -250,6 +250,9 @@ pub fn run(
         if skip_build {
             runner.arg("--no-app-install");
         }
+    } else {
+        // The default DeviceLab agent stops answering while the engine loads a world (3 of 8 runs).
+        runner.args(["--driver", "uiautomator2"]);
     }
     runner.arg("test").args(&flows);
     let runner_passed = runner.status()?.success();

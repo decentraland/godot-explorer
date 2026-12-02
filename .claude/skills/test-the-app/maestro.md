@@ -3,7 +3,9 @@
 Maestro checks what players get, so it runs on the full app (Godot + React Native) on a phone.
 That is what `cargo run -- maestro` does by default. The flows are Maestro YAML; the executor is
 [maestro-runner](https://github.com/devicelab-dev/maestro-runner), pinned in `rn/package.json`,
-because official Maestro does not drive physical iPhones (2.11+ refuses them). QA runs the suite
+because official Maestro does not drive physical iPhones (2.11+ refuses them). On Android it uses
+the open `uiautomator2` driver: its default DeviceLab agent stopped answering while the engine
+loaded a world in 3 of 8 runs, `uiautomator2` passed 4 of 4 (~75 s against ~55 s). QA runs the suite
 and reports it on GitHub with the `qa-e2e` skill; there is no CI for it. The mock-bound suite
 (`cargo run -- maestro --no-godot`, `rn/.maestro/flows`) is the UI-only tier (SKILL.md §2).
 
@@ -27,8 +29,9 @@ sees on the current screen. The xtask turns maestro-runner's telemetry and updat
   Either way the phone's session is gone.
 - **Physical phones.** Android: any phone `adb devices` lists. iOS: an iPhone on a **USB cable**
   (maestro-runner reaches it through usbmux; a Wi-Fi-only pairing fails). The first run signs the
-  runner's agent with the team `8T73XM973P` and caches it. The iOS simulator has no engine, so the
-  full app never runs there.
+  runner's agent with the team `8T73XM973P` and caches it. Each start of the agent asks for Face ID or
+  the passcode on the iPhone; unanswered, the run fails with "Authentication canceled". The iOS
+  simulator has no engine, so the full app never runs there.
 - **`clearState` on an iPhone reinstalls the app** from the `.app` the build left
   (`exports/build-rn/...`), so `--skip-build` on iOS needs one earlier build on this machine.
 
@@ -51,9 +54,11 @@ Not the debug engine template: at 11–15 fps every wait stretches and timeouts 
 
 - `rn/.maestro/app/`: the full-app flows. `01-smoke` signs in as the device's guest (either branch),
   opens Genesis Plaza from Discover, waits for the world's FPS label and leaves; en, es and pt_BR.
-  About 1 min on a Moto Edge 60 Pro.
-- `rn/.maestro/subflows/leave-world.yaml`: dismisses the tutorial and the controls hint, presses
-  Back and confirms `LEAVE`. Every full-app flow leaves the world through it.
+  About 1 min on a Moto Edge 60 Pro and on an iPhone 14 Pro.
+- `rn/.maestro/subflows/leave-world.yaml`: every full-app flow leaves the world through it and
+  ends on Discover. Android dismisses the tutorial and the controls hint, presses Back and
+  confirms `LEAVE`. iOS has no Back key and no button that leaves the world, so it stops and
+  relaunches the app.
 - `rn/.maestro/flows/` with `subflows/`: 15 flows written for the mock build. They assert mock
   data by name (`.*mock.*FPS.*`, the mock catalog and profile, the email code `123456`) and toggle
   Favorite/Like on places, which the mock keeps in memory. On the full app they fail, and those
@@ -88,8 +93,9 @@ Not the debug engine template: at 11–15 fps every wait stretches and timeouts 
   `PORTRAIT` after leaving it, as `leave-world.yaml` does.
 - **Back**: `pressKey: back`. On Android the world screen ignores maestro-runner's `back`; the key
   event reaches it and asks `Leave this world?`.
-- **Conditions cost time**: a `runFlow: when: visible:` that is false waits ~5–6 s before
-  skipping (as in Maestro). Keep branches to the ones the app really has.
+- **Conditions cost time**: a `runFlow: when: visible:` that is false waits ~5–7 s before
+  skipping (as in Maestro); `when: platform:` costs nothing. Keep branches to the ones the app
+  really has.
 - **Permissions**: `launchApp` grants the app's permissions, so the notifications prompt never
   shows in a run (it does when you launch the app by hand).
 - **Both platforms**: iOS has no Back key (`back` there taps a button labelled "back"), so

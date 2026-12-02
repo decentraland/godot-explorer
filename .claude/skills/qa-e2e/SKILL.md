@@ -27,9 +27,13 @@ cd rn && npm ci                         # brings maestro-runner (pinned in rn/pa
 ```
 
 - iPhone: Developer Mode on, unlocked, and on a **USB cable**. maestro-runner talks to it through
-  usbmux, so a Wi-Fi-only pairing fails with "paired over the network only".
+  usbmux, so a Wi-Fi-only pairing fails with "paired over the network only". Starting WebDriverAgent
+  over Wi-Fi by hand and passing `--wda-url` does not help: the runner still looks the device up in usbmux.
 - The first iOS run signs maestro-runner's agent with the team `8T73XM973P` (Xcode needs that
   account) and caches it. Later runs reuse it.
+- Stay at the iPhone when an iOS run starts: iOS 27 asks for Face ID or the passcode before it lets
+  the agent drive the phone. If nobody accepts it, the run fails within seconds with "Authentication
+  canceled" ("Autenticación cancelada" on a Spanish phone).
 - A machine that never built the app needs `cargo run -- install --targets android|ios` first
   (`CLAUDE.md`).
 

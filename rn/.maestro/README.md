@@ -29,12 +29,14 @@ The command exits non-zero when a flow fails and prints one line per flow with i
 
 It needs `npm ci` in `rn/` (maestro-runner), `adb`, Node 22 and JDK 17 (`JAVA_HOME`); the full app also needs what
 `cargo run -- run --target android|ios -r` needs. iOS: Xcode signed in to the team `8T73XM973P`, Developer Mode on
-the iPhone. Results go to `exports/maestro/` (`report.html`, `report.json`, `junit-report.xml`, screenshots).
+the iPhone, and someone at the iPhone to accept the Face ID / passcode prompt when the run starts. Results go to
+`exports/maestro/` (`report.html`, `report.json`, `junit-report.xml`, screenshots).
 
 - **The session on the phone is lost.** Every flow clears the app's data first. A local build is signed with the
   local key, so when a build with another key (a CI or store install) is on the phone the command removes it first.
 - **Full app (`app/`).** `01-smoke` signs in as the device's guest, enters Genesis Plaza from Discover and leaves it,
-  in any of the three app languages. The guest is tied to the phone and survives `clearState`, so after the first run
+  in any of the three app languages. Android leaves with Back and `LEAVE`; iOS has no way out of the world, so the
+  flow relaunches the app. The guest is tied to the phone and survives `clearState`, so after the first run
   the phone is welcomed back instead of creating a new account.
 - **Mock build only (`flows/`).** These flows sign out, open the delete-account dialog and toggle Favorite / Like.
   `appId` is the id of the shipping app, so never point them at a build with the engine and a real account.
