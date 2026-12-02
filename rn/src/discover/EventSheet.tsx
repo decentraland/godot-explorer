@@ -1,5 +1,5 @@
-import { Linking, Pressable, Share, StyleSheet, View } from 'react-native';
-import { AppText, colors, Icon, u } from '@dcl/ui-native';
+import { Linking, Share, StyleSheet, View } from 'react-native';
+import { AppText, Button, colors, u } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { DiscoverEvent } from './api';
 import { EventBadges } from './Cards';
@@ -44,31 +44,6 @@ const shareEvent = (event: DiscoverEvent) =>
     }),
   }).catch(() => undefined);
 
-function RemindButton({ on, onPress }: { on: boolean; onPress: () => void }) {
-  const label = t(on ? 'EVENTS_REMINDER_SET' : 'EVENTS_REMIND_ME');
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected: on }}
-      onPress={onPress}
-      style={[styles.remind, on && styles.remindOn]}
-    >
-      <Icon
-        name={on ? 'check' : 'bell'}
-        size={18}
-        color={on ? colors.ruby : colors.snow}
-      />
-      <AppText
-        variant="button"
-        style={[styles.remindText, on && { color: colors.ruby }]}
-      >
-        {label}
-      </AppText>
-    </Pressable>
-  );
-}
-
 /** Event sheet: live events jump in, upcoming ones set a reminder. */
 export function EventSheet({
   event,
@@ -109,7 +84,16 @@ export function EventSheet({
           {event.live ? (
             <JumpButton onPress={onJumpIn} />
           ) : (
-            <RemindButton on={reminder} onPress={() => onReminder(!reminder)} />
+            <View style={styles.remind}>
+              <Button
+                tone="reminder"
+                selected={reminder}
+                icon={reminder ? 'check' : 'notification'}
+                label={t(reminder ? 'EVENTS_REMINDER_SET' : 'EVENTS_REMIND_ME')}
+                onPress={() => onReminder(!reminder)}
+                fullWidth
+              />
+            </View>
           )}
         </ActionRow>
       }
@@ -174,20 +158,7 @@ const styles = StyleSheet.create({
   statsCollapsed: { marginTop: u(16) },
   statsExpanded: { marginTop: u(16) },
   title: { fontSize: u(20), lineHeight: u(26), fontFamily: 'Inter-Bold' },
-  remind: {
-    flex: 1,
-    height: u(47),
-    borderRadius: u(6),
-    borderWidth: 1,
-    borderColor: '#A386B9',
-    backgroundColor: '#4A1176',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: u(8),
-  },
-  remindOn: { borderColor: colors.ruby, backgroundColor: '#2A0A48' },
-  remindText: { fontFamily: 'Inter-Bold', fontSize: u(15) },
+  remind: { flex: 1 },
   slot: {
     flexDirection: 'row',
     alignItems: 'center',

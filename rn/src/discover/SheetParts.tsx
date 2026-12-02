@@ -9,9 +9,8 @@ import {
   ViewStyle,
 } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { AppText, colors, Icon, IconName, u } from '@dcl/ui-native';
+import { AppText, Button, colors, Icon, IconName, u } from '@dcl/ui-native';
 import { t } from '../i18n';
-import { JumpGlyph } from './JumpGlyph';
 import { splitLinks } from './links';
 import type { StatCell } from './stats';
 import { Thumb } from './Thumb';
@@ -72,7 +71,7 @@ export function SquareButton({
         name={
           on && (icon === 'like' || icon === 'dislike') ? `${icon}Filled` : icon
         }
-        size={icon === 'calendar' ? 28 : 22}
+        size={28}
         strokeWidth={2.2}
         color={colors.snow}
       />
@@ -88,17 +87,15 @@ export function JumpButton({
   glyph?: boolean;
 }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t('COMMON_JUMP_IN')}
-      onPress={onPress}
-      style={({ pressed }) => [styles.jump, pressed && styles.pressed]}
-    >
-      <AppText variant="button" style={styles.jumpText}>
-        {t('COMMON_JUMP_IN')}
-      </AppText>
-      {glyph ? <JumpGlyph /> : null}
-    </Pressable>
+    <View style={styles.jump}>
+      <Button
+        big
+        fullWidth
+        label={t('COMMON_JUMP_IN')}
+        trailingIcon={glyph ? 'jumpIn' : undefined}
+        onPress={onPress}
+      />
+    </View>
   );
 }
 
@@ -242,18 +239,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.violetSquare,
   },
   squareOn: { backgroundColor: '#5A188F' },
-  jump: {
-    flex: 1,
-    height: u(47),
-    borderRadius: u(6),
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: u(8),
-    backgroundColor: colors.ruby,
-  },
-  jumpText: { fontFamily: 'Inter-Bold', fontSize: u(15) },
-  actions: { flexDirection: 'row', gap: u(6) },
+  jump: { flex: 1 },
+  actions: { flexDirection: 'row', gap: u(9) },
   hero: {
     width: '100%',
     aspectRatio: 1 / HERO_RATIO,
