@@ -195,6 +195,17 @@ auto_start = false
 [node name="PlacesGenerator" parent="VBoxContainer/ScrollContainer/Content/Featured" unique_id=2064722084 instance=ExtResource("7_uw4cd")]
 only_featured = true
 
+[node name="GameJam" parent="VBoxContainer/ScrollContainer/Content" unique_id=2100000005 node_paths=PackedStringArray("generator") instance=ExtResource("6_carrousel")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+generator = NodePath("PlacesGenerator")
+title = "DISCOVER_GAME_JAM"
+auto_start = false
+
+[node name="PlacesGenerator" parent="VBoxContainer/ScrollContainer/Content/GameJam" unique_id=2100000006 instance=ExtResource("7_uw4cd")]
+fetch_tag = "game-jam"
+
 [node name="Events" parent="VBoxContainer/ScrollContainer/Content" unique_id=1647505916 node_paths=PackedStringArray("generator") instance=ExtResource("6_carrousel")]
 unique_name_in_owner = true
 layout_mode = 2
