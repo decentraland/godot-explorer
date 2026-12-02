@@ -1,0 +1,53 @@
+# From the account home, plays as guest and ends on Discover. A guest with a published name is greeted with
+# "Welcome back"; otherwise it picks a look and a name, enters the first world and leaves it.
+appId: org.decentraland.godotexplorer
+---
+- tapOn: "PLAY AS GUEST"
+- extendedWaitUntil:
+    visible: "Choose your look|Welcome back"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "Welcome back"
+    commands:
+      - assertVisible: "Use another account"
+      - tapOn: "Let.s Go"
+      - extendedWaitUntil:
+          visible: "Popular"
+          timeout: 60000
+- runFlow:
+    when:
+      visible: "Choose your look"
+    commands:
+      - assertVisible: "EDIT"
+      - tapOn:
+          text: "NEXT"
+          enabled: true
+      - extendedWaitUntil:
+          visible: "Pick your Name"
+          timeout: 15000
+      - tapOn: "Random name"
+      - tapOn:
+          text: "Let.s Go"
+          enabled: true
+      # The live list of first-run places decides what follows: a carousel, or with exactly one place the world.
+      - extendedWaitUntil:
+          visible: "JUMP IN|Tap the screen to start exploring|Welcome to Decentraland!"
+          timeout: 180000
+      - runFlow:
+          when:
+            visible: "JUMP IN"
+          commands:
+            - tapOn: "JUMP IN"
+            - extendedWaitUntil:
+                visible: "Tap the screen to start exploring|Welcome to Decentraland!"
+                timeout: 180000
+      - runFlow: skip-first-world.yaml
+# A new guest ends in the world: leave it.
+- runFlow:
+    when:
+      visible: ".*FPS.*"
+    file: ../../subflows/leave-world.yaml
+- extendedWaitUntil:
+    visible: "Popular"
+    timeout: 60000

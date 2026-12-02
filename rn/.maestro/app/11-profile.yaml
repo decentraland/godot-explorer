@@ -1,0 +1,98 @@
+appId: org.decentraland.godotexplorer
+name: Profile
+---
+# Needs an English device.
+# The profile is the signed-in account's, so it is checked by structure, not by values. The edit form is filled
+# and left without saving: SAVE publishes the profile, so the flow never taps the form's SAVE.
+- runFlow: subflows/ensure-home.yaml
+- tapOn: "profile"
+- extendedWaitUntil:
+    visible: "EDIT PROFILE"
+    timeout: 60000
+- assertVisible: "#[0-9a-fA-F]{4}"
+- assertVisible: "Copy name"
+- assertVisible: "0x[0-9a-fA-F]{3}[.]{3}[0-9a-fA-F]{5}"
+- assertVisible: "Copy address"
+
+- tapOn: "Expand sheet"
+- assertVisible: "Collapse sheet"
+- assertVisible: "EDIT PROFILE"
+
+# Edit form.
+- tapOn: "EDIT PROFILE"
+- assertVisible: "Edit Profile"
+- assertVisible: "Username"
+- assertVisible: "[0-9]+/15"
+- assertVisible: "Description"
+- assertVisible: "[0-9]+/300"
+- assertVisible: "Links"
+- assertVisible: "ADD LINK"
+- assertVisible: "Country"
+- assertVisible: "CANCEL"
+- assertVisible: "SAVE"
+
+# Without changes, CANCEL closes the form straight away.
+- tapOn: "CANCEL"
+- assertNotVisible: "Leave without saving?"
+- assertVisible: "EDIT PROFILE"
+- tapOn: "EDIT PROFILE"
+
+# Typing a name moves the counter.
+- tapOn:
+    point: "30%,32%"
+- eraseText: 20
+- inputText: "Tester"
+- assertVisible: "6/15"
+- hideKeyboard
+- waitForAnimationToEnd
+
+# Add Link: an invalid address is refused; a valid one shows as a chip, which can be removed. The SAVE tapped
+# here is the dialog's, and only adds the link to the form.
+- tapOn: "ADD LINK"
+- assertVisible: "Link title"
+- tapOn: "e.g. Instagram"
+- inputText: "Maestro"
+- tapOn: "Link URL.*"
+- inputText: "nope"
+- assertVisible: "Enter a valid URL"
+- eraseText: 10
+- inputText: "https://decentraland.org"
+- assertNotVisible: "Enter a valid URL"
+- assertVisible: "Link title"
+- tapOn:
+    text: "SAVE"
+    enabled: true
+- extendedWaitUntil:
+    notVisible: "Link title"
+    timeout: 10000
+- assertVisible: "Remove Maestro"
+- tapOn: "Remove Maestro"
+- assertNotVisible: "Remove Maestro"
+
+# The rest of the fields.
+- scrollUntilVisible:
+    element: "Pronouns"
+- assertVisible: "Pronouns"
+- scrollUntilVisible:
+    element: "Sexual Orientation"
+- scrollUntilVisible:
+    element: "Hobby"
+- assertVisible: "Hobby"
+
+# CANCEL with changes asks for confirmation: STAY keeps the form.
+- tapOn: "CANCEL"
+- assertVisible: "Leave without saving?"
+- tapOn: "STAY"
+- assertNotVisible: "Leave without saving?"
+- assertVisible: "Edit Profile"
+
+# LEAVE discards the changes. Android Back is not covered: today it leaves the form without asking.
+- tapOn: "CANCEL"
+- assertVisible: "Leave without saving?"
+- tapOn: "LEAVE"
+- extendedWaitUntil:
+    visible: "EDIT PROFILE"
+    timeout: 10000
+- tapOn: "EDIT PROFILE"
+- assertVisible: "Edit Profile"
+- assertNotVisible: "Tester"

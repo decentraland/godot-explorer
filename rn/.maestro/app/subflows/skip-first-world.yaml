@@ -1,0 +1,24 @@
+# In the world right after a new guest's first entry: passes the start overlay and, when it is offered, the
+# tutorial. The FPS label marks the world HUD.
+appId: org.decentraland.godotexplorer
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setOrientation: LANDSCAPE_LEFT
+- repeat:
+    times: 10
+    while:
+      visible: "Tap the screen to start exploring"
+    commands:
+      - tapOn: "Tap the screen to start exploring"
+- assertNotVisible: "Tap the screen to start exploring"
+- runFlow:
+    when:
+      visible: "Welcome to Decentraland!"
+    commands:
+      - tapOn: "SKIP"
+- extendedWaitUntil:
+    visible: ".*FPS.*"
+    timeout: 30000

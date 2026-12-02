@@ -1,0 +1,125 @@
+appId: org.decentraland.godotexplorer
+name: Search
+---
+# Needs an English device.
+# Results come from the live places and events services: they are matched loosely, and Genesis Plaza is the
+# only place named.
+- runFlow: subflows/ensure-home.yaml
+- tapOn: "Search"
+
+# With no history the home stays under the empty field.
+- assertVisible: "Popular"
+
+# While typing the app suggests places; picking a suggestion searches it.
+- inputText: "Genesis Pla"
+- extendedWaitUntil:
+    visible:
+      text: "Genesis Plaza"
+      below: "Clear search"
+    timeout: 20000
+- tapOn:
+    text: "Genesis Plaza"
+    below: "Clear search"
+- extendedWaitUntil:
+    visible: "Featured"
+    timeout: 20000
+- assertVisible:
+    text: "Genesis Plaza"
+    below: "Featured"
+- assertNotVisible: "Popular"
+
+# A result opens its sheet, and closing it keeps the results.
+- tapOn:
+    text: "Genesis Plaza"
+    below: "Featured"
+    index: 0
+- extendedWaitUntil:
+    visible: "JUMP IN"
+    timeout: 20000
+- assertVisible: "Share"
+# Close is the dimmed area behind the sheet: its centre is under the sheet, so it is tapped above it.
+- tapOn:
+    point: "50%,8%"
+- extendedWaitUntil:
+    notVisible: "JUMP IN"
+    timeout: 20000
+- assertVisible: "Featured"
+
+# Clear search empties the field and shows the recent searches.
+- tapOn: "Clear search"
+- extendedWaitUntil:
+    visible: "Recent searches"
+    timeout: 20000
+- assertVisible: "Genesis Plaza"
+
+# A typed query searches on Enter and joins the history. Clearing does not focus the field.
+- tapOn: "Search"
+- inputText: "Plaza"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Most Active"
+    timeout: 20000
+- assertVisible:
+    text: "(?i).*plaza.*"
+    below: "Clear search"
+
+# A recent search runs again when picked.
+- tapOn: "Clear search"
+- extendedWaitUntil:
+    visible: "Recent searches"
+    timeout: 20000
+- tapOn: "Plaza"
+- extendedWaitUntil:
+    visible: "Most Active"
+    timeout: 20000
+
+# Back from the results returns to the home.
+- tapOn:
+    text: "Back"
+    index: 0
+- extendedWaitUntil:
+    visible: "Popular"
+    timeout: 20000
+
+# A query with no match shows the empty state.
+- tapOn: "Search"
+- inputText: "zzqxjvk"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "No result found"
+    timeout: 20000
+- assertVisible: "Try searching with different keywords."
+
+# It is not kept in the history.
+- tapOn: "Clear search"
+- extendedWaitUntil:
+    visible: "Recent searches"
+    timeout: 20000
+- assertVisible: "Plaza"
+- assertNotVisible: "zzqxjvk"
+
+# Coordinates find the place on that parcel.
+- tapOn: "Search"
+- inputText: "0,0"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Featured"
+    timeout: 20000
+- assertVisible:
+    text: "Genesis Plaza"
+    below: "Featured"
+
+# Clean all empties the history, and the home shows again under the field.
+- tapOn: "Clear search"
+- extendedWaitUntil:
+    visible: "Recent searches"
+    timeout: 20000
+- tapOn: "Clean all"
+- assertNotVisible: "Recent searches"
+- assertVisible: "Popular"
+- tapOn:
+    text: "Back"
+    index: 0
+- extendedWaitUntil:
+    visible: "Popular"
+    timeout: 20000

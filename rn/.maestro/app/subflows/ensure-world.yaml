@@ -1,0 +1,27 @@
+# Starting point for the flows that work in the world: from the Discover home, jumps into Genesis Plaza.
+appId: org.decentraland.godotexplorer
+---
+- runFlow: ensure-home.yaml
+- tapOn:
+    text: "Genesis Plaza"
+    below: "Popular"
+    above: "Friends.*"
+- tapOn: "JUMP IN"
+- extendedWaitUntil:
+    visible: ".*FPS.*"
+    timeout: 180000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setOrientation: LANDSCAPE_LEFT
+# With clean data the first world entry covers the HUD with the controls overlay. It ignores taps for a few
+# seconds, so tap until it closes.
+- repeat:
+    times: 10
+    while:
+      visible: "Tap the screen to start exploring"
+    commands:
+      - tapOn: "Tap the screen to start exploring"
+- assertNotVisible: "Tap the screen to start exploring"
+- assertVisible: ".*FPS.*"
