@@ -96,7 +96,7 @@ describe('HsvSliders (Figma Control/ColorSliderLabeled)', () => {
 });
 
 describe('Tabs (Figma Tab/Underline)', () => {
-  it('is 50 px tall with the label at the top', () => {
+  it('hugs the label with 16 px under it for the underline, no top padding', () => {
     const tree = render(
       <Tabs
         items={[{ key: 'a', label: 'All' }]}
@@ -106,7 +106,7 @@ describe('Tabs (Figma Tab/Underline)', () => {
     );
     const tab = tree.root.find(node => node.props.accessibilityRole === 'tab');
     const style = StyleSheet.flatten(tab.props.style);
-    expect(style.height).toBe(u(25));
+    expect(style.height).toBeUndefined();
     expect(style.paddingTop).toBeUndefined();
     expect(style.paddingBottom).toBe(u(8));
   });

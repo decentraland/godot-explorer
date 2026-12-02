@@ -77,6 +77,7 @@ export type { LoginProvider } from './LoginButton';
 export { NotificationBadge } from './NotificationBadge';
 export { PillButton } from './PillButton';
 export { ProgressBar } from './ProgressBar';
+export { LoaderBar } from './LoaderBar';
 export { SearchField } from './SearchField';
 export { nearestSnap, snapHeights } from './sheetMath';
 export type { Snap, SnapConfig, SnapHeights } from './sheetMath';

@@ -14,6 +14,7 @@ import {
   Dialog,
   Dropdown,
   EmoteName,
+  LoaderBar,
   EmptyState,
   HudCircleButton,
   InputChat,
@@ -178,6 +179,7 @@ export const demos = {
     name: 'Dance of the fountain',
     rarity: 'legendary',
   } satisfies ComponentProps<typeof EmoteName>,
+  LoaderBar: { progress: 0.5 } satisfies ComponentProps<typeof LoaderBar>,
   InputChat: {
     value: '',
     onChangeText: noop,

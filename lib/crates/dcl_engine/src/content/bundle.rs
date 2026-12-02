@@ -62,7 +62,14 @@ pub async fn extract_bundle(
             let mut archive =
                 zip::ZipArchive::new(file).map_err(|e| format!("read zip {}: {}", zip_path, e))?;
             Ok((0..archive.len())
-                .filter_map(|i| archive.by_index(i).ok().map(|f| f.name().to_string()))
+                .filter_map(|i| {
+                    archive
+                        .by_index(i)
+                        .ok()?
+                        .name()
+                        .ok()
+                        .map(|n| n.into_owned())
+                })
                 .collect())
         })
         .await
@@ -219,8 +226,8 @@ mod tests {
     fn write_zip(path: &std::path::Path, entries: &[(&str, &[u8])]) {
         let file = std::fs::File::create(path).unwrap();
         let mut writer = zip::ZipWriter::new(file);
-        let options =
-            zip::write::FileOptions::default().compression_method(zip::CompressionMethod::Stored);
+        let options = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Stored);
         for (name, data) in entries {
             writer.start_file(*name, options).unwrap();
             writer.write_all(data).unwrap();

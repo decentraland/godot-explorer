@@ -92,9 +92,7 @@ export function Tabs<K extends string>({
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between' },
   hug: { justifyContent: 'flex-start' },
-  /** `Tab/Underline`: 50 px, the label at the top and 16 px under it for the underline. */
   tab: {
-    height: u(25),
     paddingBottom: u(8),
     paddingHorizontal: u(2),
     gap: u(2),
@@ -104,7 +102,7 @@ const styles = StyleSheet.create({
   count: { marginLeft: u(2) },
   dot: {
     position: 'absolute',
-    top: u(2.5),
+    top: -u(0.5),
     right: -u(3),
     width: u(8),
     height: u(8),

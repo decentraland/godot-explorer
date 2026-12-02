@@ -2,7 +2,7 @@ use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::path::Path;
 
-use zip::write::FileOptions;
+use zip::write::SimpleFileOptions;
 use zip::{ZipArchive, ZipWriter};
 
 use crate::consts::{BIN_FOLDER, GODOT_PROJECT_FOLDER};
@@ -214,9 +214,9 @@ pub fn update_libgodot_android(release: bool) -> anyhow::Result<()> {
     // Copy all files from original AAR, replacing the .so
     for i in 0..archive.len() {
         let mut file = archive.by_index(i)?;
-        let name = file.name().to_string();
+        let name = file.name()?.into_owned();
 
-        let options = FileOptions::default()
+        let options = SimpleFileOptions::default()
             .compression_method(file.compression())
             .unix_permissions(file.unix_mode().unwrap_or(0o644));
 
