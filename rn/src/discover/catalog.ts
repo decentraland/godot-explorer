@@ -1,3 +1,4 @@
+import { categoryGlow, colors, rarityColors } from '@dcl/ui-native';
 import type { DiscoverEvent, Place } from './api';
 import type { Category, Friend } from './types';
 
@@ -35,32 +36,32 @@ export const CATEGORIES: Category[] = [
     label: 'CATEGORY_GAME',
     title: 'CATEGORY_GAME_TITLE',
     icon: require('../assets/categories/game.png'),
-    color: '#438FFF',
-    glow: 'rgba(161,191,255,0.9)',
+    color: rarityColors.epic.dark,
+    glow: categoryGlow.game,
   },
   {
     id: 'social',
     label: 'CATEGORY_SOCIAL',
     title: 'CATEGORY_SOCIAL_TITLE',
     icon: require('../assets/categories/social.png'),
-    color: '#A14BF3',
-    glow: 'rgba(232,185,255,0.9)',
+    color: rarityColors.legendary.dark,
+    glow: categoryGlow.social,
   },
   {
     id: 'music',
     label: 'CATEGORY_MUSIC',
     title: 'CATEGORY_MUSIC_TITLE',
     icon: require('../assets/categories/music.png'),
-    color: '#C640CD',
-    glow: 'rgba(246,193,255,0.8)',
+    color: colors.magenta,
+    glow: categoryGlow.music,
   },
   {
     id: 'art',
     label: 'CATEGORY_ART',
     title: 'CATEGORY_ART_TITLE',
     icon: require('../assets/categories/art.png'),
-    color: '#FFC95B',
-    glow: 'rgba(255,242,128,0.8)',
+    color: colors.yellow,
+    glow: categoryGlow.art,
   },
 ];
 
@@ -73,8 +74,8 @@ const SEASON_CATEGORIES: Record<string, Category> = {
     label: 'CATEGORY_HALLOWEEN',
     title: 'CATEGORY_HALLOWEEN_TITLE',
     icon: require('../assets/categories/halloween.png'),
-    color: '#691FA9',
-    glow: 'rgba(223,156,255,0.6)',
+    color: colors.purple350,
+    glow: categoryGlow.season,
   },
 };
 

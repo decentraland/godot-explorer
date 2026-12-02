@@ -7,6 +7,8 @@ export const colors = {
   /** Figma `ruby[200]` — `Input/Counter` at its limit. */
   ruby200: '#FF5F77',
   orange: '#FF7439',
+  /** Figma `palette/yellow`: the Art tile of Discover. */
+  yellow: '#FFC95B',
   shadow: '#161518',
   pearl: '#ECEBED',
   snow: '#FCFCFC',
@@ -256,6 +258,15 @@ export const rarityColors = {
 } as const;
 
 export type Rarity = keyof typeof rarityColors;
+
+/** Rim glow of the Discover category tiles (`Tag-Appears On` inset shadow, 8 px blur, 2 px spread). */
+export const categoryGlow = {
+  game: 'rgba(161,191,255,0.9)',
+  social: 'rgba(232,185,255,0.9)',
+  music: 'rgba(246,193,255,0.8)',
+  art: 'rgba(255,242,128,0.8)',
+  season: 'rgba(223,156,255,0.6)',
+} as const;
 
 export const radii = {
   card: u(6),

@@ -128,6 +128,7 @@ export {
   radius,
   space,
   rarityColors,
+  categoryGlow,
   motion,
 } from './tokens';
 export type { Rarity } from './tokens';
