@@ -42,7 +42,10 @@ export function EmoteChip({
           <Icon name="check" size={13} color={rarityColors[rarity].light} />
         </View>
       ) : (
-        <EmoteName name={emote?.name ?? ''} rarity={rarity} />
+        // EmoteName aligns itself to the start: a hugging box centres it.
+        <View>
+          <EmoteName name={emote?.name ?? ''} rarity={rarity} />
+        </View>
       )}
     </View>
   );
