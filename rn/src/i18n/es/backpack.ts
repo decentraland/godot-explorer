@@ -16,4 +16,12 @@ export const backpack: Partial<Record<keyof typeof en, string>> = {
   BACKPACK_SAVE_FAILED: 'No se guardó tu avatar',
   BACKPACK_SAVE_FAILED_BODY:
     'Revisa tu conexión a internet y vuelve a intentarlo.',
+  BACKPACK_RECOMMENDED_FOR_YOU: 'Recomendado para ti',
+  BACKPACK_GO_TO_SHOP: 'Ir al Shop',
+  BACKPACK_GET_CREDITS: 'Obtener Credits',
+  BACKPACK_DETAIL: 'Detalle',
+  BACKPACK_CREDITS_UNAVAILABLE: 'Todavía no disponible',
+  BACKPACK_CREDITS_UNAVAILABLE_BODY:
+    'Todavía no puedes comprar Credits en esta versión.',
+  BACKPACK_OK: 'OK',
 };

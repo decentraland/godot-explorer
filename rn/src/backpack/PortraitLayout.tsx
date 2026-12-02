@@ -10,7 +10,6 @@ import {
   BottomSheet,
   color,
   control,
-  CreditsBadge,
   snapHeights,
   space,
   u,
@@ -25,7 +24,7 @@ import {
 } from './BackpackChrome';
 import { EmoteChip } from './EmoteChip';
 import { EmoteSlots } from './EmoteSlots';
-import { chipName } from './emoteLogic';
+import { chipEmote } from './emoteLogic';
 import { SheetContent } from './SheetContent';
 import { core } from '../core';
 import { Control } from '../core/native';
@@ -40,9 +39,7 @@ const SPOTLIGHT = { top: -u(180.5), scale: 1 };
 const SPOTLIGHT_PEEK = { top: -u(442.5), scale: 2927 / 1372 };
 /** Figma `Emote Wheel`: 16 px above the sheet, half of it the row's own ring padding. */
 const SLOTS_GAP = space.xs;
-/** Figma `IAP-IOS-Portrait`: `Badge/Credits` 33 px above the sheet (no token). */
-const CREDITS_GAP = u(16.5);
-/** Figma `Header Content` gap: from the Emotes pill to the filter button. */
+/** Figma `Header Content` gap: filter button, pills and credits badge 64 px apart. */
 const FILTER_GAP = space['64'];
 
 export function PortraitLayout({
@@ -133,7 +130,12 @@ export function PortraitLayout({
             />
           ) : null}
           {tools ? (
-            <HeaderRow controller={controller} filterGap={FILTER_GAP} />
+            <HeaderRow
+              controller={controller}
+              filterGap={FILTER_GAP}
+              filterFirst
+              credits={credits}
+            />
           ) : null}
         </View>
         {covered ? (
@@ -151,15 +153,6 @@ export function PortraitLayout({
             ]}
           />
         )}
-        {credits != null && !emotes && !covered && (
-          <CreditsBadge
-            amount={credits}
-            style={[
-              styles.credits,
-              { bottom: heights[state.sheet] + CREDITS_GAP },
-            ]}
-          />
-        )}
         {showSlots && (
           <View
             pointerEvents="box-none"
@@ -167,7 +160,7 @@ export function PortraitLayout({
             onLayout={event => setSlotRow(event.nativeEvent.layout.height)}
           >
             <EmoteChip
-              name={chipName(
+              emote={chipEmote(
                 catalog.emotes,
                 controller.emoteSlots,
                 state.emoteSlot,
@@ -180,7 +173,7 @@ export function PortraitLayout({
               emotes={catalog.emotes}
               selected={state.emoteSlot}
               flash={state.equippedToast}
-              onSelect={slot => dispatch({ type: 'emoteSlot', slot })}
+              onSelect={controller.selectEmoteSlot}
             />
           </View>
         )}
@@ -217,7 +210,7 @@ export function PortraitLayout({
             position={{
               // 8 px under the filter button, centred on the pill row.
               top: top + (control['pill-lg'] + control.sm) / 2 + space.xs,
-              right: space['2xl'],
+              left: space['2xl'],
             }}
           />
         ) : null}
@@ -231,10 +224,9 @@ const styles = StyleSheet.create({
   root: { ...StyleSheet.absoluteFill, backgroundColor: color.background.brand },
   /** Clipped so the sheet stops at the nav bar instead of running under it. */
   area: { flex: 1, overflow: 'hidden' },
-  /** Figma `Header`: right-aligned, 48 px from the edge. */
-  header: { paddingHorizontal: space['2xl'], alignItems: 'flex-end' },
+  /** Figma `Header Content`: 48 px from the left edge. */
+  header: { paddingHorizontal: space['2xl'], alignItems: 'flex-start' },
   hole: { flex: 1 },
   slots: { position: 'absolute', left: 0, right: 0 },
-  credits: { position: 'absolute', left: space['2xl'] },
   unmeasured: { opacity: 0 },
 });

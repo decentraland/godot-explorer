@@ -234,6 +234,9 @@ interface NativeModuleInterface {
     secondsShown: number,
     uniffi_out_err: UniffiRustCallStatus,
   ): void;
+  ubrn_uniffi_dcl_core_fn_func_counts_as_guest(
+    uniffi_out_err: UniffiRustCallStatus,
+  ): number;
   ubrn_uniffi_dcl_core_fn_func_credits_balance(): bigint;
   ubrn_uniffi_dcl_core_fn_func_current_scene(): bigint;
   ubrn_uniffi_dcl_core_fn_func_day1_notification(
@@ -606,6 +609,7 @@ interface NativeModuleInterface {
   ubrn_uniffi_dcl_core_checksum_func_consume_campaign(): number;
   ubrn_uniffi_dcl_core_checksum_func_control(): number;
   ubrn_uniffi_dcl_core_checksum_func_controls_ftue_dismissed(): number;
+  ubrn_uniffi_dcl_core_checksum_func_counts_as_guest(): number;
   ubrn_uniffi_dcl_core_checksum_func_credits_balance(): number;
   ubrn_uniffi_dcl_core_checksum_func_current_scene(): number;
   ubrn_uniffi_dcl_core_checksum_func_day1_notification(): number;

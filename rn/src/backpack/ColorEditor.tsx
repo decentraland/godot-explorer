@@ -63,6 +63,16 @@ export function ColorEditor({
     [],
   );
 
+  // A swatch wins over a drag still waiting to be sent.
+  const select = useCallback((color: string) => {
+    if (timer.current) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+    pending.current = null;
+    emit.current(color);
+  }, []);
+
   const palette = PALETTES[target];
   return (
     <ScrollView
@@ -87,7 +97,7 @@ export function ColorEditor({
           value={value}
           custom={isCustomColor(palette, value)}
           fade={fade}
-          onSelect={onChange}
+          onSelect={select}
         />
       </View>
       <View style={styles.sliders}>

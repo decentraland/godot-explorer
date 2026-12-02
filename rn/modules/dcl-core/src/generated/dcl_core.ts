@@ -529,6 +529,25 @@ export function controlsFtueDismissed(
 }
 
 /**
+ * A guest that can't buy: a throwaway wallet, or a thirdweb guest that has not linked an email.
+ */
+export function countsAsGuest(): boolean /*throws*/ {
+  return FfiConverterBool.lift(
+    uniffiCaller.rustCallWithError(
+      /*liftError:*/ FfiConverterTypeCoreError.lift.bind(
+        FfiConverterTypeCoreError,
+      ),
+      /*caller:*/ callStatus => {
+        return nativeModule().ubrn_uniffi_dcl_core_fn_func_counts_as_guest(
+          callStatus,
+        );
+      },
+      /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+    ),
+  );
+}
+
+/**
  * Spendable credits of the signed-in wallet.
  */
 export async function creditsBalance(asyncOpts_?: {
@@ -9902,6 +9921,8 @@ export enum Control_Tags {
   SetLook = 'SetLook',
   SetColor = 'SetColor',
   PlayPreviewEmote = 'PlayPreviewEmote',
+  StopPreviewEmote = 'StopPreviewEmote',
+  PreviewWearable = 'PreviewWearable',
   SetEmoteSlot = 'SetEmoteSlot',
   RandomizeAvatar = 'RandomizeAvatar',
   SetPreviewUrl = 'SetPreviewUrl',
@@ -10352,6 +10373,68 @@ export const Control = (() => {
     }
   }
 
+  type StopPreviewEmote__interface = {
+    tag: Control_Tags.StopPreviewEmote;
+  };
+  /**
+   * Stops the emote the preview avatar is playing.
+   */
+  class StopPreviewEmote_
+    extends UniffiEnum
+    implements StopPreviewEmote__interface
+  {
+    /**
+     * @private
+     * This field is private and should not be used, use `tag` instead.
+     */
+    readonly [uniffiTypeNameSymbol] = 'Control';
+    readonly tag = Control_Tags.StopPreviewEmote;
+    constructor() {
+      super('Control', 'StopPreviewEmote');
+    }
+
+    static new(): StopPreviewEmote_ {
+      return new StopPreviewEmote_();
+    }
+
+    static instanceOf(obj: any): obj is StopPreviewEmote_ {
+      return obj.tag === Control_Tags.StopPreviewEmote;
+    }
+  }
+
+  type PreviewWearable__interface = {
+    tag: Control_Tags.PreviewWearable;
+    inner: Readonly<{ urn: string }>;
+  };
+  /**
+   * A wearable tried on the preview avatar only: never part of the avatar the core saves.
+   * Empty `urn` takes it off.
+   */
+  class PreviewWearable_
+    extends UniffiEnum
+    implements PreviewWearable__interface
+  {
+    /**
+     * @private
+     * This field is private and should not be used, use `tag` instead.
+     */
+    readonly [uniffiTypeNameSymbol] = 'Control';
+    readonly tag = Control_Tags.PreviewWearable;
+    readonly inner: Readonly<{ urn: string }>;
+    constructor(inner: { urn: string }) {
+      super('Control', 'PreviewWearable');
+
+      this.inner = Object.freeze(inner);
+    }
+    static new(inner: { urn: string }): PreviewWearable_ {
+      return new PreviewWearable_(inner);
+    }
+
+    static instanceOf(obj: any): obj is PreviewWearable_ {
+      return obj.tag === Control_Tags.PreviewWearable;
+    }
+  }
+
   type SetEmoteSlot__interface = {
     tag: Control_Tags.SetEmoteSlot;
     inner: Readonly<{ slot: number; urn: string }>;
@@ -10571,6 +10654,8 @@ export const Control = (() => {
     SetLook: SetLook_,
     SetColor: SetColor_,
     PlayPreviewEmote: PlayPreviewEmote_,
+    StopPreviewEmote: StopPreviewEmote_,
+    PreviewWearable: PreviewWearable_,
     SetEmoteSlot: SetEmoteSlot_,
     RandomizeAvatar: RandomizeAvatar_,
     SetPreviewUrl: SetPreviewUrl_,
@@ -10602,6 +10687,8 @@ export type Control = InstanceType<
     | 'SetLook'
     | 'SetColor'
     | 'PlayPreviewEmote'
+    | 'StopPreviewEmote'
+    | 'PreviewWearable'
     | 'SetEmoteSlot'
     | 'RandomizeAvatar'
     | 'SetPreviewUrl'
@@ -10683,28 +10770,34 @@ const FfiConverterTypeControl = (() => {
             urn: FfiConverterString.readFromCursor(c),
           });
         case 16:
+          return new Control.StopPreviewEmote();
+        case 17:
+          return new Control.PreviewWearable({
+            urn: FfiConverterString.readFromCursor(c),
+          });
+        case 18:
           return new Control.SetEmoteSlot({
             slot: FfiConverterUInt32.readFromCursor(c),
             urn: FfiConverterString.readFromCursor(c),
           });
-        case 17:
+        case 19:
           return new Control.RandomizeAvatar();
-        case 18:
+        case 20:
           return new Control.SetPreviewUrl({
             url: FfiConverterString.readFromCursor(c),
           });
-        case 19:
+        case 21:
           return new Control.SetName({
             name: FfiConverterString.readFromCursor(c),
           });
-        case 20:
+        case 22:
           return new Control.Reconnect();
-        case 21:
+        case 23:
           return new Control.SetWorldSecret({
             realm: FfiConverterString.readFromCursor(c),
             secret: FfiConverterString.readFromCursor(c),
           });
-        case 22:
+        case 24:
           return new Control.AnswerSceneRequest({
             id: FfiConverterUInt32.readFromCursor(c),
             accepted: FfiConverterBool.readFromCursor(c),
@@ -10810,42 +10903,52 @@ const FfiConverterTypeControl = (() => {
           FfiConverterString.writeIntoCursor(inner.urn, c);
           return;
         }
-        case Control_Tags.SetEmoteSlot: {
+        case Control_Tags.StopPreviewEmote: {
           c.writeI32(16);
+          return;
+        }
+        case Control_Tags.PreviewWearable: {
+          c.writeI32(17);
+          const inner = value.inner;
+          FfiConverterString.writeIntoCursor(inner.urn, c);
+          return;
+        }
+        case Control_Tags.SetEmoteSlot: {
+          c.writeI32(18);
           const inner = value.inner;
           FfiConverterUInt32.writeIntoCursor(inner.slot, c);
           FfiConverterString.writeIntoCursor(inner.urn, c);
           return;
         }
         case Control_Tags.RandomizeAvatar: {
-          c.writeI32(17);
+          c.writeI32(19);
           return;
         }
         case Control_Tags.SetPreviewUrl: {
-          c.writeI32(18);
+          c.writeI32(20);
           const inner = value.inner;
           FfiConverterString.writeIntoCursor(inner.url, c);
           return;
         }
         case Control_Tags.SetName: {
-          c.writeI32(19);
+          c.writeI32(21);
           const inner = value.inner;
           FfiConverterString.writeIntoCursor(inner.name, c);
           return;
         }
         case Control_Tags.Reconnect: {
-          c.writeI32(20);
+          c.writeI32(22);
           return;
         }
         case Control_Tags.SetWorldSecret: {
-          c.writeI32(21);
+          c.writeI32(23);
           const inner = value.inner;
           FfiConverterString.writeIntoCursor(inner.realm, c);
           FfiConverterString.writeIntoCursor(inner.secret, c);
           return;
         }
         case Control_Tags.AnswerSceneRequest: {
-          c.writeI32(22);
+          c.writeI32(24);
           const inner = value.inner;
           FfiConverterUInt32.writeIntoCursor(inner.id, c);
           FfiConverterBool.writeIntoCursor(inner.accepted, c);
@@ -10948,6 +11051,15 @@ const FfiConverterTypeControl = (() => {
           return size;
         }
         case Control_Tags.PlayPreviewEmote: {
+          const inner = value.inner;
+          let size = 4;
+          size += FfiConverterString.allocationSize(inner.urn);
+          return size;
+        }
+        case Control_Tags.StopPreviewEmote: {
+          return 4;
+        }
+        case Control_Tags.PreviewWearable: {
           const inner = value.inner;
           let size = 4;
           size += FfiConverterString.allocationSize(inner.urn);
@@ -14055,6 +14167,14 @@ function uniffiEnsureInitialized() {
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_func_controls_ftue_dismissed',
+    );
+  }
+  if (
+    nativeModule().ubrn_uniffi_dcl_core_checksum_func_counts_as_guest() !==
+    19132
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      'uniffi_dcl_core_checksum_func_counts_as_guest',
     );
   }
   if (

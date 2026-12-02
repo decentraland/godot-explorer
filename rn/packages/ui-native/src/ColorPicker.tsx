@@ -146,9 +146,11 @@ function Slider({
   const [width, setWidth] = useState(0);
   const widthRef = useRef(0);
   const responder = useMemo(() => {
+    // The thumb stays inside the track: its centre runs from THUMB/2 to width - THUMB/2.
     const move = (x: number) => {
-      if (widthRef.current > 0) {
-        onChange(Math.min(1, Math.max(0, x / widthRef.current)));
+      const run = widthRef.current - THUMB;
+      if (run > 0) {
+        onChange(Math.min(1, Math.max(0, (x - THUMB / 2) / run)));
       }
     };
     return PanResponder.create({
@@ -175,7 +177,7 @@ function Slider({
         {track}
         <View
           pointerEvents="none"
-          style={[styles.thumb, { left: value * width - THUMB / 2 }]}
+          style={[styles.thumb, { left: value * Math.max(0, width - THUMB) }]}
         />
       </View>
     </View>
@@ -196,10 +198,26 @@ export function HsvSliders({
   onChange: (hex: string) => void;
 }) {
   const [hsv, setHsv] = useState<Hsv>(() => hexToHsv(value));
+  // Colours this component sent: a throttled echo of a drag must not move the thumbs back.
+  const sent = useRef(new Set<string>());
+  const [shown, setShown] = useState(value);
+  if (value !== shown) {
+    setShown(value);
+    if (sent.current.has(value.toLowerCase())) {
+      sent.current.delete(value.toLowerCase());
+    } else {
+      sent.current.clear();
+      const next = hexToHsv(value);
+      // Grey and black carry no hue: keep the hue slider where it was.
+      setHsv(next.s === 0 || next.v === 0 ? { ...next, h: hsv.h } : next);
+    }
+  }
   const update = (patch: Partial<Hsv>) => {
     const next = { ...hsv, ...patch };
+    const hex = hsvToHex(next);
+    sent.current.add(hex.toLowerCase());
     setHsv(next);
-    onChange(hsvToHex(next));
+    onChange(hex);
   };
   return (
     <View style={styles.sliders}>

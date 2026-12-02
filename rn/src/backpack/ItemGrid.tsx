@@ -1,4 +1,4 @@
-import { ReactElement } from 'react';
+import { ReactElement, useEffect, useRef } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { layout, space } from '@dcl/ui-native';
 
@@ -26,6 +26,8 @@ export function ItemGrid<T>({
   bottomInset = 0,
   windowSize = 7,
   initialNumToRender = 12,
+  rewind = false,
+  footer,
 }: {
   items: T[];
   keyOf: (item: T) => string;
@@ -36,10 +38,21 @@ export function ItemGrid<T>({
   /** Screens of rows kept rendered around the visible ones (FlatList `windowSize`). */
   windowSize?: number;
   initialNumToRender?: number;
+  /** Turning true scrolls back to the top: a hidden section opens again at its first row. */
+  rewind?: boolean;
+  /** Drawn after the last row, scrolling with the cards. */
+  footer?: ReactElement | null;
 }) {
   const cells = padToColumns(items, columns);
+  const ref = useRef<FlatList<Cell<T>>>(null);
+  useEffect(() => {
+    if (rewind) {
+      ref.current?.scrollToOffset({ offset: 0, animated: false });
+    }
+  }, [rewind]);
   return (
     <FlatList
+      ref={ref}
       removeClippedSubviews={false}
       data={cells}
       numColumns={columns}
@@ -48,6 +61,7 @@ export function ItemGrid<T>({
         cell === SPACER ? `spacer-${index}` : keyOf(cell as T)
       }
       ListEmptyComponent={empty}
+      ListFooterComponent={footer}
       style={styles.list}
       contentContainerStyle={[
         styles.content,

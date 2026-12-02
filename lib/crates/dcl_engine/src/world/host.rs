@@ -23,10 +23,12 @@ use dcl_core::app::{CameraMode as HudCameraMode, HudSnapshot, Parcel, Vec3};
 /// Seconds between the HUD snapshots reported while in a world.
 const STATE_INTERVAL: f32 = 0.25;
 /// Commands that act on the avatar preview, which exists with or without a world.
-const AVATAR_CONTROLS: [&str; 4] = [
+const AVATAR_CONTROLS: [&str; 6] = [
     "apply_avatar",
     "commit_avatar",
     "play_preview_emote",
+    "stop_preview_emote",
+    "preview_wearable",
     "set_name",
 ];
 
@@ -214,6 +216,11 @@ impl Host {
             }
             "commit_avatar" => self.backpack.commit_avatar(&text("profile")),
             "play_preview_emote" => self.backpack.play_emote(&text("urn")),
+            "stop_preview_emote" => self.backpack.stop_emote(),
+            "preview_wearable" => {
+                let urn = text("urn");
+                spawn_local(async move { me.backpack.preview_wearable(&urn).await });
+            }
             "set_name" => {
                 let name = text("name");
                 spawn_local(async move { me.backpack.set_profile_name(&name).await });

@@ -188,6 +188,8 @@ export type ItemCardProps = {
   /** Drawn in place of a missing thumbnail. */
   art?: ReactNode;
   onPress?: () => void;
+  /** A tap on the action bar (`detail`: open the item, or get credits), apart from the card's. */
+  onAction?: () => void;
   style?: StyleProp<ViewStyle>;
   /** Card width over 96 dp when the card is drawn smaller (slot rows, emote wheel): Figma scales
    * the whole instance, so radius, border, inset, plus, rings and shadow shrink with it. */
@@ -217,6 +219,7 @@ export function ItemCard({
   label,
   art,
   onPress,
+  onAction,
   style,
   scale = 1,
   ringWidth,
@@ -343,11 +346,17 @@ export function ItemCard({
               <View style={[selectedRing(), styles.ringOrangeColor]} />
             ) : null}
             {action && actionLabel ? (
-              <View style={[styles.bar, { backgroundColor: BAR_BG[action] }]}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={actionLabel}
+                disabled={!onAction}
+                onPress={onAction}
+                style={[styles.bar, { backgroundColor: BAR_BG[action] }]}
+              >
                 <AppText numberOfLines={1} style={styles.barText}>
                   {actionLabel}
                 </AppText>
-              </View>
+              </Pressable>
             ) : state === 'equipped' ? (
               <View style={[styles.bar, styles.barEquipped]}>
                 <Icon name="check" size={18} color={colors.snow} />

@@ -2,39 +2,53 @@ import { StyleSheet, View } from 'react-native';
 import {
   AppText,
   color,
+  EmoteName,
   Icon,
   radius,
+  Rarity,
   rarityColors,
   space,
   u,
 } from '@dcl/ui-native';
 import { t } from '../i18n';
+import { Emote } from './emotes';
 
-/** Figma `Emote toast`: name of the previewed emote over the avatar; "Equipped" replaces it right after an equip. */
+/** Base emotes are not collectible: their name takes the Common colour. */
+const rarityOf = (emote: Emote | null): Exclude<Rarity, 'base'> =>
+  emote?.rarity && emote.rarity !== 'base' ? emote.rarity : 'common';
+
+/** DS `Emote/Name` of the previewed emote under the avatar; "Equipped" replaces it right after an equip. */
 export function EmoteChip({
-  name,
+  emote,
   equipped,
 }: {
-  name: string | null;
+  emote: Emote | null;
   equipped: boolean;
 }) {
-  if (!equipped && !name) {
+  if (!equipped && !emote) {
     return <View style={styles.spacer} />;
   }
+  const rarity = rarityOf(emote);
   return (
-    <View style={styles.wrap} pointerEvents="none">
-      <View style={styles.chip} accessibilityLiveRegion="polite">
-        <AppText variant="Caption1" style={styles.text}>
-          {equipped ? t('BACKPACK_EQUIPPED') : name}
-        </AppText>
-        {equipped && <Icon name="check" size={13} color={TEXT} />}
-      </View>
+    <View style={styles.wrap} pointerEvents="none" accessibilityLiveRegion="polite">
+      {equipped ? (
+        <View style={styles.chip}>
+          <AppText
+            variant="Caption1"
+            style={{ color: rarityColors[rarity].light }}
+          >
+            {t('BACKPACK_EQUIPPED')}
+          </AppText>
+          <Icon name="check" size={13} color={rarityColors[rarity].light} />
+        </View>
+      ) : (
+        <EmoteName name={emote?.name ?? ''} rarity={rarity} />
+      )}
     </View>
   );
 }
 
 const HEIGHT = u(28);
-const TEXT = rarityColors.legendary.light;
 
 const styles = StyleSheet.create({
   spacer: { height: HEIGHT },
@@ -48,5 +62,4 @@ const styles = StyleSheet.create({
     gap: space.xs,
     backgroundColor: color.surface['overlay-pressed'],
   },
-  text: { color: TEXT },
 });

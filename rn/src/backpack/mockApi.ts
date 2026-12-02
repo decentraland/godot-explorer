@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { createMockAvatar } from '../core/mock/avatar';
 import type { AvatarState, Control } from '../core/native';
 import type { BackpackApi, Catalog } from './api';
+import type { RecommendedItem } from './recommended';
 import { MOCK_AVATAR, MOCK_CATALOG } from './mockCatalog';
 
 export type MockApiOptions = {
@@ -13,6 +14,10 @@ export type MockApiOptions = {
   owned?: Catalog;
   /** The save on leave fails. */
   saveFails?: boolean;
+  /** Items on sale for the iOS row; `'loading'` never resolves. */
+  recommended?: RecommendedItem[] | 'loading';
+  /** A guest that has not linked an email. */
+  guest?: boolean;
 };
 
 export type MockApi = BackpackApi & {
@@ -20,6 +25,8 @@ export type MockApi = BackpackApi & {
   calls: Control[];
   marketplaceOpens: number;
   saves: number;
+  /** Pages opened from the recommended row: `wearables`/`emotes`, or an item's urn. */
+  shopOpens: string[];
 };
 
 /** In-memory backpack: the avatar reacts to commands, so previews and tests are interactive. */
@@ -41,6 +48,7 @@ export function createMockApi(options: MockApiOptions = {}): MockApi {
     calls: [],
     marketplaceOpens: 0,
     saves: 0,
+    shopOpens: [],
     loadCatalog: () => {
       if (catalog === 'loading') {
         return new Promise<Catalog>(() => {});
@@ -65,6 +73,14 @@ export function createMockApi(options: MockApiOptions = {}): MockApi {
       api.marketplaceOpens += 1;
     },
     loadCredits: () => Promise.resolve(credits),
+    loadRecommended: () =>
+      options.recommended === 'loading'
+        ? new Promise<RecommendedItem[]>(() => {})
+        : Promise.resolve(options.recommended ?? []),
+    canShop: () => !options.guest,
+    openShop: target => {
+      api.shopOpens.push('item' in target ? target.item.urn : target.kind);
+    },
   };
   return api;
 }

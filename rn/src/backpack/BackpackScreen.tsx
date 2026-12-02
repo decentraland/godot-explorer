@@ -37,8 +37,9 @@ export function BackpackScreen({
   tools,
   save,
 }: BackpackScreenProps) {
-  const controller = useBackpack({ api, initial, save });
-  const balance = useCredits(api ?? getBackpackApi(), credits && tools !== false);
+  const shop = credits && tools !== false;
+  const balance = useCredits(api ?? getBackpackApi(), shop);
+  const controller = useBackpack({ api, initial, save, shop, balance });
   return (
     <BackpackView
       controller={controller}

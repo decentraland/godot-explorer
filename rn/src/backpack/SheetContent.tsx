@@ -89,6 +89,7 @@ export function SheetContent({
           onColor={(color, next) => controller.setColor(color)(next)}
           onOpenColor={next => dispatch({ type: 'openColor', target: next })}
           onMarketplace={controller.openMarketplace}
+          shop={controller.shop}
         />
       </KeptLayer>
     );
@@ -115,6 +116,8 @@ export function SheetContent({
               copy={copy}
               onPress={controller.pressEmote}
               onMarketplace={controller.openMarketplace}
+              shop={controller.shop}
+              shown={emotesShown}
             />
           ) : (
             <SkeletonGrid columns={columns} />

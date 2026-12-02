@@ -1,6 +1,13 @@
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText, colors, layout, space, u } from '@dcl/ui-native';
+import {
+  AppText,
+  colors,
+  CreditsBadge,
+  layout,
+  space,
+  u,
+} from '@dcl/ui-native';
 import { t } from '../i18n';
 import { AvatarHole, BackpackStage, StageBackground } from './AvatarStage';
 import {
@@ -10,7 +17,7 @@ import {
   LayoutProps,
 } from './BackpackChrome';
 import { EmoteChip } from './EmoteChip';
-import { chipName } from './emoteLogic';
+import { chipEmote } from './emoteLogic';
 import { EmoteSlots } from './EmoteSlots';
 import { SheetContent } from './SheetContent';
 import { cameraFocusFor } from './taxonomy';
@@ -28,18 +35,23 @@ const TOAST_BOTTOM = u(23.5);
 const TOAST_TOP = u(51.5);
 /** Figma `Avatar Background`: it starts above the screen. */
 const SPOTLIGHT_TOP = -u(180.5);
+/** Figma `IAP-IOS-Landscape`: `Badge/Credits` right of the avatar's feet, from the avatar's centre
+ * line and from the screen's bottom. */
+const CREDITS_LEFT = u(103);
+const CREDITS_BOTTOM = u(26.5);
 
 /** Avatar on the left, tabs / slots / grid on the right; no sheet and no bottom navigation. */
 export function LandscapeLayout({
   controller,
   copy,
   subRow,
+  credits,
   onBack,
   tools = true,
 }: LayoutProps) {
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
-  const { state, dispatch, catalog } = controller;
+  const { state, catalog } = controller;
   const emotes = state.mode === 'emotes';
   const top = insets.top + u(16);
   const slotsReady = emotes && catalog.status === 'ready';
@@ -73,7 +85,7 @@ export function LandscapeLayout({
           style={[styles.toast, { width: stageWidth }]}
         >
           <EmoteChip
-            name={chipName(
+            emote={chipEmote(
               catalog.emotes,
               controller.emoteSlots,
               state.emoteSlot,
@@ -82,6 +94,15 @@ export function LandscapeLayout({
             equipped={state.equippedToast}
           />
         </View>
+      )}
+      {credits != null && (
+        <CreditsBadge
+          amount={credits}
+          style={[
+            styles.credits,
+            { left: stageWidth / 2 + CREDITS_LEFT, bottom: CREDITS_BOTTOM },
+          ]}
+        />
       )}
       <View
         pointerEvents="box-none"
@@ -121,7 +142,7 @@ export function LandscapeLayout({
                   emotes={catalog.emotes}
                   selected={state.emoteSlot}
                   flash={state.equippedToast}
-                  onSelect={slot => dispatch({ type: 'emoteSlot', slot })}
+                  onSelect={controller.selectEmoteSlot}
                 />
               ) : null}
             </View>
@@ -154,6 +175,7 @@ const styles = StyleSheet.create({
   hole: { flex: 1 },
   toast: { position: 'absolute', left: 0, bottom: TOAST_BOTTOM },
   header: { position: 'absolute' },
+  credits: { position: 'absolute' },
   panel: { width: PANEL_WIDTH },
   /** Figma `EmoteWheel`: 44 px above the cards, part of it the row's own ring padding. */
   wheel: { paddingTop: space.xs, paddingBottom: space['44'] - space.xs },

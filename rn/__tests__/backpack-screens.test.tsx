@@ -7,7 +7,17 @@ import {
   ReactTestRenderer,
 } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { CreditsBadge, ItemCard, LinkButton, ScrollFade } from '@dcl/ui-native';
+import {
+  CreditsBadge,
+  EmoteName,
+  IconButton,
+  ItemCard,
+  LinkButton,
+  PillButton,
+  ScrollFade,
+} from '@dcl/ui-native';
+import { BackpackHeader } from '../src/backpack/BackpackHeader';
+import type { RecommendedItem } from '../src/backpack/recommended';
 import { AvatarHole } from '../src/backpack/AvatarStage';
 import { setCoreForTests } from '../src/core';
 import type { CoreApi } from '../src/core';
@@ -441,6 +451,158 @@ describe('Backpack emotes', () => {
   });
 });
 
+describe('Backpack emote preview', () => {
+  it('plays the emote of a slot when it is selected', async () => {
+    const { tree, api } = await mount({ initial: { mode: 'emotes' } });
+    press(tree, 'Emote slot 2');
+    expect(api.calls).toContainEqual(
+      new Control.PlayPreviewEmote({ urn: DEFAULT_EMOTES[1].urn }),
+    );
+  });
+
+  it('stops the emote when the player goes back to Wearables', async () => {
+    const { tree, api } = await mount({ initial: { mode: 'emotes' } });
+    press(tree, MOCK_CATALOG.emotes[2].name);
+    expect(api.calls).not.toContainEqual(new Control.StopPreviewEmote());
+    press(tree, 'Wearables');
+    expect(api.calls[api.calls.length - 1]).toEqual(
+      new Control.StopPreviewEmote(),
+    );
+  });
+
+  it('names the emote with the DS EmoteName, base emotes in the Common colour', async () => {
+    const { tree } = await mount({ initial: { mode: 'emotes' } });
+    press(tree, 'Emote slot 2');
+    const name = tree.root.findByType(EmoteName);
+    expect(name.props.name).toBe(MOCK_CATALOG.emotes[1].name);
+    expect(name.props.rarity).toBe('common');
+  });
+});
+
+const ON_SALE: RecommendedItem[] = [1, 2, 3].map(n => ({
+  urn: `urn:decentraland:matic:collections-v2:0xabc:${n}`,
+  name: `Premium ${n}`,
+  rarity: 'epic',
+  price: n * 20,
+  contract: '0xabc',
+  itemId: String(n),
+}));
+
+describe('Backpack recommended for you (iOS)', () => {
+  const shop = (api: MockApiOptions = {}, initial: Partial<BackpackState> = {}) =>
+    mount({
+      credits: true,
+      api: { recommended: ON_SALE, credits: 30, ...api },
+      initial: { tab: 'clothing', slotByTab: { clothing: 'upper_body' }, ...initial },
+    });
+
+  it('lists three items on sale after the player\'s own, then GO TO SHOP', async () => {
+    const { tree } = await shop();
+    await nextFrames();
+    expect(text(tree)).toContain('Recommended for you');
+    expect(text(tree)).toContain('Go to Shop');
+    expect(find(tree, 'Premium 1')).toBeDefined();
+    const cards = tree.root
+      .findAllByType(ItemCard)
+      .filter(card => !offScreen(card as unknown as Node));
+    const firstPremium = cards.findIndex(card => card.props.label === 'Premium 1');
+    expect(firstPremium).toBeGreaterThan(0);
+    expect(cards[firstPremium].props.price).toBe('20');
+  });
+
+  it('tries an item on without saving it, and takes it off on a second tap', async () => {
+    const { tree, api } = await shop();
+    await nextFrames();
+    press(tree, 'Premium 1');
+    expect(api.calls).toContainEqual(
+      new Control.PreviewWearable({ urn: ON_SALE[0].urn }),
+    );
+    expect(api.calls.some(call => call instanceof Control.Equip)).toBe(false);
+    press(tree, 'Premium 1');
+    expect(api.calls[api.calls.length - 1]).toEqual(
+      new Control.PreviewWearable({ urn: '' }),
+    );
+  });
+
+  it('takes the item off when the player changes section', async () => {
+    const { tree, api } = await shop();
+    await nextFrames();
+    press(tree, 'Premium 1');
+    press(tree, 'BODY');
+    expect(api.calls[api.calls.length - 1]).toEqual(
+      new Control.PreviewWearable({ urn: '' }),
+    );
+  });
+
+  it('offers DETAIL when the balance pays, else GET CREDITS', async () => {
+    const show = jest.fn();
+    registerModalApi({
+      show,
+      dismiss: jest.fn(),
+      askPassword: jest.fn(),
+      isOpen: () => false,
+    });
+    const { tree, api } = await shop();
+    await nextFrames();
+    press(tree, 'Premium 1');
+    press(tree, 'Detail');
+    expect(api.shopOpens).toEqual([ON_SALE[0].urn]);
+    press(tree, 'Premium 2');
+    // 40 credits on a balance of 30.
+    expect(text(tree)).toContain('Get Credits');
+    press(tree, 'Get Credits');
+    expect(show).toHaveBeenCalledWith(
+      expect.objectContaining({ key: 'backpack-credits-unavailable' }),
+    );
+    registerModalApi(null);
+  });
+
+  it('says GET CREDITS with no credits, and GO TO SHOP opens the Shop', async () => {
+    const poor = await shop({ credits: 0 });
+    await nextFrames();
+    expect(text(poor.tree)).toContain('Get Credits');
+    expect(text(poor.tree)).not.toContain('Go to Shop');
+    const { tree, api } = await shop();
+    await nextFrames();
+    press(tree, 'Go to Shop');
+    expect(api.shopOpens).toEqual(['wearables']);
+  });
+
+  it('shows only the suggestions in an empty slot', async () => {
+    const { tree } = await shop({}, { slotByTab: { clothing: 'feet' }, filter: 'collectibles' });
+    await nextFrames();
+    expect(text(tree)).toContain('Recommended for you');
+    expect(text(tree)).not.toContain('Nothing here yet');
+  });
+
+  it('suggests emotes in Emotes', async () => {
+    const { tree, api } = await shop({}, { mode: 'emotes' });
+    await nextFrames();
+    expect(text(tree)).toContain('Recommended for you');
+    press(tree, 'Premium 1');
+    expect(api.calls).toContainEqual(
+      new Control.PlayPreviewEmote({ urn: ON_SALE[0].urn }),
+    );
+    press(tree, 'Go to Shop');
+    expect(api.shopOpens).toEqual(['emotes']);
+  });
+
+  it('suggests nothing to guests, off iOS, or for the body shape', async () => {
+    const guest = await shop({ guest: true });
+    await nextFrames();
+    expect(text(guest.tree)).not.toContain('Recommended for you');
+    const android = await mount({
+      api: { recommended: ON_SALE },
+      initial: { tab: 'clothing', slotByTab: { clothing: 'upper_body' } },
+    });
+    await nextFrames();
+    expect(text(android.tree)).not.toContain('Recommended for you');
+    const shape = await shop({}, { tab: 'body', slotByTab: { body: 'shape' } });
+    await nextFrames();
+    expect(text(shape.tree)).not.toContain('Recommended for you');
+  });
+});
+
 describe('Backpack layouts', () => {
   it('renders the landscape split without the footer', async () => {
     Dimensions.set({
@@ -514,7 +676,7 @@ describe('Backpack layouts', () => {
     }
   });
 
-  it('shows the credits balance over the avatar on iOS, wearables only', async () => {
+  it('shows the credits balance at the end of the header on iOS, in both modes', async () => {
     expect(showsCredits('ios')).toBe(true);
     expect(showsCredits('android')).toBe(false);
     const { tree } = await mount({ api: { credits: 120 }, credits: true });
@@ -522,9 +684,26 @@ describe('Backpack layouts', () => {
     const off = await mount({ api: { credits: 120 } });
     expect(off.tree.root.findAllByType(CreditsBadge)).toHaveLength(0);
     const full = await mount({ credits: true, initial: { sheet: 'full' } });
-    expect(full.tree.root.findAllByType(CreditsBadge)).toHaveLength(0);
+    expect(full.tree.root.findAllByType(CreditsBadge)).toHaveLength(1);
     const emotes = await mount({ credits: true, initial: { mode: 'emotes' } });
-    expect(emotes.tree.root.findAllByType(CreditsBadge)).toHaveLength(0);
+    expect(emotes.tree.root.findAllByType(CreditsBadge)).toHaveLength(1);
+  });
+
+  it('leads the portrait header with the filter, and the pills carry no icon', async () => {
+    const { tree } = await mount({ credits: true });
+    const header = tree.root.findByType(BackpackHeader);
+    const order = header
+      .findAll(
+        node =>
+          node.type === IconButton ||
+          node.type === PillButton ||
+          node.type === CreditsBadge,
+      )
+      .map(node => (node.type === PillButton ? node.props.label : node.type));
+    expect(order).toEqual([IconButton, 'Wearables', 'Emotes', CreditsBadge]);
+    header
+      .findAllByType(PillButton)
+      .forEach(pill => expect(pill.props.icon).toBeUndefined());
   });
 });
 

@@ -1,5 +1,5 @@
 import { DEFAULT_EMOTES } from '../src/backpack/emotes';
-import { chipName, emoteStrip, tapEmote } from '../src/backpack/emoteLogic';
+import { chipEmote, emoteStrip, tapEmote } from '../src/backpack/emoteLogic';
 import { initialBackpack, reduceBackpack } from '../src/backpack/backpackState';
 import { BASE_PREFIX, FEMALE, MALE, Wearable } from '../src/backpack/catalog';
 import { createMockApi } from '../src/backpack/mockApi';
@@ -84,12 +84,10 @@ describe('emote strips and taps', () => {
   });
 
   it('names the chip after the previewed emote, else the selected slot', () => {
-    expect(chipName(DEFAULT_EMOTES, slots, 0, null)).toBe(
-      DEFAULT_EMOTES[1].name,
-    );
-    expect(chipName(DEFAULT_EMOTES, slots, 2, null)).toBeNull();
-    expect(chipName(DEFAULT_EMOTES, slots, 2, fist.id)).toBe(fist.name);
-    expect(chipName(DEFAULT_EMOTES, slots, null, null)).toBeNull();
+    expect(chipEmote(DEFAULT_EMOTES, slots, 0, null)).toBe(DEFAULT_EMOTES[1]);
+    expect(chipEmote(DEFAULT_EMOTES, slots, 2, null)).toBeNull();
+    expect(chipEmote(DEFAULT_EMOTES, slots, 2, fist.id)).toBe(fist);
+    expect(chipEmote(DEFAULT_EMOTES, slots, null, null)).toBeNull();
   });
 });
 

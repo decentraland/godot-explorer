@@ -2,7 +2,12 @@ import type { SubRow } from './BackpackChrome';
 import { BackpackState } from './backpackState';
 import { DEFAULT_EMOTES } from './emotes';
 import { MockApiOptions } from './mockApi';
-import { MOCK_CATALOG, MOCK_SKINS, MOCK_WEARABLES } from './mockCatalog';
+import {
+  MOCK_CATALOG,
+  MOCK_ON_SALE,
+  MOCK_SKINS,
+  MOCK_WEARABLES,
+} from './mockCatalog';
 import { EmptyCopy } from './platformPolicy';
 
 export type Spec = {
@@ -453,6 +458,33 @@ const PORTRAIT_ROWS: [string, string, Spec][] = [
     'iOS: credits balance (ready)',
     { initial: face('hair'), credits: true },
   ],
+  [
+    'backpack__iap-recommended__1913-5728',
+    'iOS: recommended for you (ready)',
+    {
+      initial: clothing(),
+      credits: true,
+      api: { recommended: MOCK_ON_SALE, credits: 10 },
+    },
+  ],
+  [
+    'backpack__iap-empty__1913-6041',
+    'iOS: empty slot, recommended only (ready)',
+    {
+      initial: body('skin'),
+      credits: true,
+      api: { catalog: without('skin'), recommended: MOCK_ON_SALE },
+    },
+  ],
+  [
+    'backpack__iap-emotes__1915-27768',
+    'iOS: emotes, recommended (ready)',
+    {
+      initial: emotes(),
+      credits: true,
+      api: { recommended: MOCK_ON_SALE, credits: 10 },
+    },
+  ],
 ];
 
 export const PORTRAIT = withPills(PORTRAIT_ROWS);
@@ -498,5 +530,14 @@ export const LANDSCAPE: [string, string, Spec][] = [
     'menu__backpack-emotes__609-3439',
     'Emotes (landscape, menu)',
     { initial: emotes() },
+  ],
+  [
+    'backpack__iap-landscape__1915-26867',
+    'iOS: empty slot, recommended (landscape)',
+    {
+      initial: body('skin'),
+      credits: true,
+      api: { catalog: without('skin'), recommended: MOCK_ON_SALE },
+    },
   ],
 ];

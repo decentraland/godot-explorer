@@ -49,10 +49,14 @@ export function HeaderRow({
   controller,
   filterGap,
   pillGap,
+  filterFirst,
+  credits,
 }: {
   controller: BackpackController;
   filterGap?: number;
   pillGap?: number;
+  filterFirst?: boolean;
+  credits?: number | null;
 }) {
   const { state, dispatch } = controller;
   return (
@@ -62,6 +66,8 @@ export function HeaderRow({
       filtered={state.filter !== 'all'}
       filterGap={filterGap}
       pillGap={pillGap}
+      filterFirst={filterFirst}
+      credits={credits}
       onMode={mode => dispatch({ type: 'mode', mode })}
       onFilter={() => dispatch({ type: 'toggleFilterMenu' })}
     />

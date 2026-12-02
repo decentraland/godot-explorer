@@ -4,7 +4,9 @@ import { core } from '../core';
 import type { BackpackApi, Catalog } from './api';
 import { loadWearables, toWearable } from './catalog';
 import { DEFAULT_EMOTES, fetchEmoteThumbnails } from './emotes';
+import { openPage } from '../flow/browser';
 import { marketplaceUrl } from './platformPolicy';
+import { fetchRecommended, withMobileIap } from './recommended';
 import { useAvatar } from './useAvatar';
 
 let cached: Promise<Catalog> | null = null;
@@ -49,4 +51,21 @@ export const liveApi: BackpackApi = {
     core()
       .creditsBalance()
       .then(balance => Number(balance.credits)),
+  loadRecommended: (kind, category, gender) =>
+    fetchRecommended(
+      core().urls().marketplaceCatalogApi,
+      kind,
+      category,
+      gender,
+    ),
+  canShop: () => !core().countsAsGuest(),
+  openShop: (target, gender) =>
+    openPage(
+      withMobileIap(
+        'item' in target
+          ? core().marketplaceItemUrl(target.item.contract, target.item.itemId)
+          : core().marketplaceBrowseUrl(target.kind),
+        gender,
+      ),
+    ),
 };

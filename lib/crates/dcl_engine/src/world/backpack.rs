@@ -13,6 +13,7 @@ use godot::prelude::*;
 use super::state;
 use crate::avatars::avatar::build::update_from_profile;
 use crate::avatars::avatar::emote_load::async_play_emote_or_stash;
+use crate::avatars::avatar_type::DclAvatarWireFormat;
 use crate::avatars::dcl_user_profile::DclUserProfile;
 use crate::avatars::emotes;
 use crate::avatars::preview::{AvatarPreview, PreviewSpinner};
@@ -317,6 +318,77 @@ impl Backpack {
             urn.to_string()
         };
         crate::engine::local_task::spawn_local(async_play_emote_or_stash(avatar, id, -1, -1));
+    }
+
+    pub fn stop_emote(&self) {
+        let Some(preview) = self.preview() else {
+            return;
+        };
+        let Some(mut avatar) = preview.bind().avatar.clone() else {
+            return;
+        };
+        avatar.bind_mut().stop_emote();
+    }
+
+    /// Draws the player's look with `urn` in place of the wearable of its category, on the preview
+    /// only: the identity keeps the real look, so nothing saves it. Empty `urn` draws the real look.
+    pub async fn preview_wearable(&self, urn: &str) {
+        let Some(preview) = self.preview() else {
+            return;
+        };
+        let Some(preview_avatar) = preview.bind().avatar.clone() else {
+            return;
+        };
+        if urn.is_empty() {
+            self.refresh_avatar().await;
+            return;
+        }
+        let (profile, look) = {
+            let identity = globals::player_identity();
+            let identity = identity.bind();
+            let look = identity.get_mutable_avatar().bind().inner.clone();
+            (identity.get_mutable_profile().bind().duplicated(), look)
+        };
+        let worn = string_list(
+            &DclAvatarWireFormat::from_gd(look.clone())
+                .bind()
+                .get_wearables(),
+        );
+        let fetches = {
+            let base_url = globals::realm().bind().get_profile_content_url();
+            let mut urns = worn.clone();
+            urns.push(urn.to_string());
+            let urns: PackedStringArray = urns.iter().map(GString::from).collect();
+            globals::content_provider()
+                .bind_mut()
+                .fetch_wearables(urns.to_var_array(), base_url)
+        };
+        self.show_spinner(false);
+        await_all(fetches.iter_shared().collect()).await;
+        let category_of = |id: &str| {
+            globals::content_provider()
+                .bind_mut()
+                .get_wearable(id.into())
+                .map(|item| item.bind().get_category().to_string())
+        };
+        let Some(category) = category_of(urn) else {
+            self.thaw();
+            return;
+        };
+        let mut wearables: PackedStringArray = worn
+            .iter()
+            .filter(|id| category_of(id).as_deref() != Some(category.as_str()))
+            .map(GString::from)
+            .collect();
+        wearables.push(urn);
+        let mut look = DclAvatarWireFormat::from_gd(look);
+        look.bind_mut().set_wearables(wearables);
+        let mut profile = profile;
+        profile.bind_mut().set_avatar(look);
+        self.freeze();
+        update_from_profile(preview_avatar, profile).await;
+        next_frame().await;
+        self.thaw();
     }
 
     pub async fn set_profile_name(&self, name: &str) {

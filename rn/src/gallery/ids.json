@@ -390,6 +390,21 @@
     "orientation": "portrait"
   },
   {
+    "id": "backpack__iap-recommended__1913-5728",
+    "source": "backpack",
+    "orientation": "portrait"
+  },
+  {
+    "id": "backpack__iap-empty__1913-6041",
+    "source": "backpack",
+    "orientation": "portrait"
+  },
+  {
+    "id": "backpack__iap-emotes__1915-27768",
+    "source": "backpack",
+    "orientation": "portrait"
+  },
+  {
     "id": "backpack__wearables__226-12623",
     "source": "backpack",
     "orientation": "landscape"
@@ -432,6 +447,11 @@
   {
     "id": "menu__backpack-emotes__609-3439",
     "source": "menu",
+    "orientation": "landscape"
+  },
+  {
+    "id": "backpack__iap-landscape__1915-26867",
+    "source": "backpack",
     "orientation": "landscape"
   },
   {

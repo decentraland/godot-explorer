@@ -20,6 +20,9 @@ import type { SubRow } from './BackpackChrome';
 import { EmptyBlock, SkeletonGrid } from './GridStates';
 import { ItemGrid } from './ItemGrid';
 import { KeptLayer } from './KeptLayer';
+import { hasSuggestions } from './recommended';
+import { RecommendedRow, useRecommended } from './RecommendedRow';
+import type { ShopController } from './useBackpack';
 import type { EmptyCopy } from './platformPolicy';
 import {
   equippedItem,
@@ -66,6 +69,8 @@ export type WearablesPanelProps = {
   onColor: (target: ColorTarget, color: string) => void;
   onOpenColor: (target: ColorTarget) => void;
   onMarketplace: () => void;
+  /** iOS: the "Recommended for you" row under the items; null for none. */
+  shop?: ShopController | null;
 };
 
 /** Tabs, slot row, inline swatches and item grid of the Wearables mode: only the grid scrolls. */
@@ -128,7 +133,11 @@ function WearablesPanelView(props: WearablesPanelProps) {
         />
       </View>
       {tab !== 'all' && pills && (
-        <ScrollRow fade={props.fade} contentStyle={styles.pills}>
+        <ScrollRow
+          fade={props.fade}
+          rewind={hidden}
+          contentStyle={styles.pills}
+        >
           {SLOTS[tab].map(entry => (
             <PillButton
               key={entry.key}
@@ -142,6 +151,7 @@ function WearablesPanelView(props: WearablesPanelProps) {
       {tab !== 'all' && !pills && (
         <ScrollRow
           fade={props.fade}
+          rewind={hidden}
           contentStyle={props.entry ? styles.entrySlots : styles.slots}
         >
           {SLOTS[tab].map(entry => {
@@ -217,6 +227,15 @@ function SlotGridView(props: SlotGridProps) {
   const showSwatches = !catalog || items.length > 0 || color === 'skin';
   const palette = color ? PALETTES[color] : [];
   const value = color && avatar ? avatar[color] : '';
+  const category = gridSlot?.category ?? null;
+  const shop =
+    props.shop && !props.entry && hasSuggestions(category) ? props.shop : null;
+  const suggestions = useRecommended(shop, 'wearables', category, !hidden);
+  // With suggestions, an empty slot shows only them (Figma `Body-Empty`).
+  const row =
+    shop && catalog && suggestions?.length !== 0 ? (
+      <RecommendedRow shop={shop} kind="wearables" items={suggestions} />
+    ) : null;
 
   return (
     <View style={styles.fill}>
@@ -228,6 +247,7 @@ function SlotGridView(props: SlotGridProps) {
             custom={isCustomColor(palette, value)}
             disabled={catalog === null}
             fade={props.fade}
+            rewind={hidden}
             onSelect={next => props.onColor(color, next)}
             onWheel={() => props.onOpenColor(color)}
           />
@@ -239,10 +259,12 @@ function SlotGridView(props: SlotGridProps) {
         // A hidden grid keeps only its first rows ready.
         initialNumToRender={hidden ? 9 : undefined}
         windowSize={hidden ? 1 : undefined}
+        rewind={hidden}
         columns={columns}
         bottomInset={bottomInset}
+        footer={row}
         empty={
-          catalog ? (
+          row ? undefined : catalog ? (
             <EmptyBlock
               icon="search"
               copy={props.copy}

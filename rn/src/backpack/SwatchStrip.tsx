@@ -10,6 +10,7 @@ export function SwatchStrip({
   custom,
   disabled = false,
   fade,
+  rewind,
   onSelect,
   onWheel,
 }: {
@@ -19,6 +20,7 @@ export function SwatchStrip({
   custom: boolean;
   disabled?: boolean;
   fade?: boolean;
+  rewind?: boolean;
   onSelect: (color: string) => void;
   /** Omit it for the editor's own row, which has no picker. */
   onWheel?: () => void;
@@ -28,6 +30,7 @@ export function SwatchStrip({
   return (
     <ScrollRow
       fade={fade}
+      rewind={rewind}
       contentStyle={[styles.row, disabled && styles.disabled]}
     >
       {onWheel ? (
