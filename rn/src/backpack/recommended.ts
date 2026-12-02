@@ -22,8 +22,6 @@ const FETCH_COUNT = RECOMMENDED_COUNT * 3;
 const MAX_PRICE_CREDITS = 260;
 /** Polygon chains mint collections-v2 items, whose urn is `<contract>:<itemId>`. */
 const CHAINS: Record<number, string> = { 137: 'matic', 80002: 'amoy' };
-/** Backpack categories the marketplace names differently. */
-const MARKETPLACE_CATEGORY: Record<string, string> = { hands_wear: 'hands' };
 /** Categories with nothing to sell. */
 const NO_SUGGESTIONS = new Set(['body_shape']);
 
@@ -59,9 +57,8 @@ export function catalogUrl(
     'sortBy=recently_listed',
   ];
   if (kind === 'wearables' && category) {
-    params.push(
-      `wearableCategory=${MARKETPLACE_CATEGORY[category] ?? category}`,
-    );
+    // The catalog names categories as the Backpack does (`hands_wear`, not 1.x's `hands`).
+    params.push(`wearableCategory=${category}`);
   }
   return `${base}?${params.join('&')}`;
 }
@@ -79,7 +76,12 @@ export function toRecommended(
   gender: string | null,
 ): RecommendedItem | null {
   const itemGender = text(entry, 'gender');
-  if (gender && itemGender && itemGender !== 'unisex' && itemGender !== gender) {
+  if (
+    gender &&
+    itemGender &&
+    itemGender !== 'unisex' &&
+    itemGender !== gender
+  ) {
     return null;
   }
   const chain = CHAINS[int(entry, 'chainId')];

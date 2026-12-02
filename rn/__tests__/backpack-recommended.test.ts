@@ -40,7 +40,7 @@ describe('Recommended for you (1.x marketplace_recommended_section)', () => {
     const url = catalogUrl(BASE, 'wearables', 'hands_wear', 6, 9);
     expect(url).toBe(
       `${BASE}?first=9&skip=6&category=wearable&isOnSale=true&listingType=primary` +
-        '&minPriceCredits=1&maxPriceCredits=260&sortBy=recently_listed&wearableCategory=hands',
+        '&minPriceCredits=1&maxPriceCredits=260&sortBy=recently_listed&wearableCategory=hands_wear',
     );
     expect(catalogUrl(BASE, 'emotes', null, 0, 0)).toContain('category=emote');
     expect(catalogUrl(BASE, 'emotes', null, 0, 0)).not.toContain(
