@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
   search: { paddingHorizontal: u(24), paddingBottom: u(10) },
   grid: {
     paddingHorizontal: u(24),
-    paddingTop: u(12.5),
+    paddingTop: u(9.5),
     paddingBottom: u(24),
     gap: u(16),
   },

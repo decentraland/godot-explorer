@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { AppText, u } from '@dcl/ui-native';
 
@@ -22,7 +22,10 @@ export function MessageState({
   onRetry?: () => void;
 }) {
   return (
-    <View style={styles.root}>
+    <View
+      pointerEvents="box-none"
+      style={[styles.root, { height: useWindowDimensions().height }]}
+    >
       <Pressable
         accessibilityRole={onRetry ? 'button' : undefined}
         accessibilityLabel={onRetry ? `${title}. ${body}` : undefined}
@@ -44,7 +47,10 @@ export function MessageState({
 
 const styles = StyleSheet.create({
   root: {
-    flex: 1,
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
     alignItems: 'center',
     justifyContent: 'center',
     paddingBottom: u(16),

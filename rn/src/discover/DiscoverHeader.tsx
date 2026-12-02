@@ -22,7 +22,10 @@ export function DiscoverHeader({
     <View
       style={[
         styles.header,
-        { paddingTop: Math.max(insets.top + u(6), onBack ? u(40.5) : u(43.5)) },
+        {
+          paddingTop: Math.max(insets.top + u(6), onBack ? u(40.5) : u(43.5)),
+          paddingBottom: onBack ? u(15) : u(12),
+        },
       ]}
     >
       {onBack ? (
@@ -46,7 +49,6 @@ export function DiscoverHeader({
         disabled={searchDisabled}
         hitSlop={12}
         onPress={onSearch}
-        style={searchDisabled && styles.disabled}
       >
         <Icon name="search" size={smallSearch ? 24 : 30} strokeWidth={2.2} />
       </Pressable>
@@ -59,9 +61,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: u(24),
-    paddingBottom: u(12),
   },
   back: { marginRight: u(5) },
   title: { flex: 1, fontSize: u(24) },
-  disabled: { opacity: 0.4 },
 });

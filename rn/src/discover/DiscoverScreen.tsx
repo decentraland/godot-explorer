@@ -145,7 +145,7 @@ export function DiscoverScreen({
       <DiscoverBackground seasonal={seasonal} />
       <SeasonalOverlay />
       <View style={styles.body}>{body()}</View>
-      {keyboard ? null : footer}
+      {keyboard || offline.offline ? null : footer}
     </View>
   );
 }

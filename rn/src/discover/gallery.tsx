@@ -98,10 +98,7 @@ reg(
   2500,
 );
 reg([86], 'Connection lost', () =>
-  home(
-    { footer: undefined, onBack: noop },
-    { fail: ['banners', 'events', 'places'] },
-  ),
+  home({}, { fail: ['banners', 'events', 'places'] }),
 );
 reg([92], 'Discover, second banner', () => home({ bannerIndex: 1 }));
 reg([99], 'Discover seasonal', () => home({ seasonal: true }));
@@ -185,10 +182,10 @@ reg([21], 'Place sheet, expanded favorite', () =>
   placeSheet('meta', { ...expanded, favorite: true }),
 );
 reg([23], 'Place sheet, expanded liked', () =>
-  placeSheet('meta', { ...expanded, vote: 'like' }),
+  placeSheet('meta', { ...expanded, favorite: true, vote: 'like' }),
 );
 reg([24], 'Place sheet, expanded disliked', () =>
-  placeSheet('meta', { ...expanded, vote: 'dislike' }),
+  placeSheet('meta', { ...expanded, favorite: true, vote: 'dislike' }),
 );
 reg([26], 'Place sheet, location and likes', () =>
   placeSheet('genesis-lite', { place: { location: '0,0' } }),
