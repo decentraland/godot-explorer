@@ -234,9 +234,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: u(24),
-    marginBottom: u(8),
+    marginTop: u(6),
+    marginBottom: u(10),
   },
-  recentTitle: { fontSize: u(15), color: colors.snow },
+  recentTitle: { fontSize: u(15), color: colors.lavender70 },
   clean: {
     fontSize: u(12),
     color: colors.lavender,
