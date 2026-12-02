@@ -33,7 +33,7 @@ use crate::{
 #[cfg(target_os = "macos")]
 fn strip_ios_template_symbols(templates_path: &str) -> Result<(), anyhow::Error> {
     use walkdir::WalkDir;
-    use zip::write::FileOptions;
+    use zip::write::SimpleFileOptions;
 
     let ios_zip_path = Path::new(templates_path).join("ios.zip");
 
@@ -80,7 +80,7 @@ fn strip_ios_template_symbols(templates_path: &str) -> Result<(), anyhow::Error>
 
     for i in 0..archive.len() {
         let mut file = archive.by_index(i)?;
-        let outpath = temp_dir.join(file.mangled_name());
+        let outpath = temp_dir.join(file.mangled_name()?);
 
         if file.is_dir() {
             fs::create_dir_all(&outpath)?;
@@ -145,7 +145,7 @@ fn strip_ios_template_symbols(templates_path: &str) -> Result<(), anyhow::Error>
     let new_zip_file = fs::File::create(&new_zip_path)?;
     let mut zip_writer = zip::ZipWriter::new(new_zip_file);
 
-    let options = FileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+    let options = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
 
     for entry in WalkDir::new(&temp_dir).into_iter().filter_map(|e| e.ok()) {
         let path = entry.path();
@@ -945,7 +945,7 @@ fn extract_android_template() -> Result<(), anyhow::Error> {
 
     for i in 0..archive.len() {
         let mut file = archive.by_index(i)?;
-        let outpath = Path::new(&build_dir).join(file.mangled_name());
+        let outpath = Path::new(&build_dir).join(file.mangled_name()?);
 
         if file.is_dir() {
             fs::create_dir_all(&outpath)?;

@@ -227,7 +227,7 @@ pub fn download_and_extract_zip(
 
     for i in 0..zip_archive.len() {
         let mut file = zip_archive.by_index(i)?;
-        let file_path = file.mangled_name();
+        let file_path = file.mangled_name()?;
         let dest_path = Path::new(destination_path).join(file_path);
         create_directory_all(&dest_path)?;
         if file.is_file() {
@@ -569,7 +569,7 @@ fn download_prebuilt_dependencies() -> Result<(), anyhow::Error> {
 
         for i in 0..zip_archive.len() {
             let mut file = zip_archive.by_index(i)?;
-            let file_path = file.mangled_name();
+            let file_path = file.mangled_name()?;
             let dest_path = android_deps_extracted_path.join(file_path);
 
             if file.is_dir() {
