@@ -154,7 +154,12 @@ const styles = StyleSheet.create({
   },
   count: { fontFamily: fonts.medium, fontSize: u(10), color: colors.snow },
   badge: { height: u(16) },
-  badgeLabel: { fontFamily: fonts.semibold, fontSize: u(10) },
+  badgeLabel: {
+    fontFamily: fonts.semibold,
+    fontSize: u(10),
+    lineHeight: u(12),
+    includeFontPadding: false,
+  },
   rarity: {
     alignSelf: 'flex-start',
     paddingHorizontal: u(4),
