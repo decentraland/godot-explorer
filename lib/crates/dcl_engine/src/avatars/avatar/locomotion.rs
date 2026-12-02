@@ -227,10 +227,18 @@ impl LocomotionState {
         c.push((cond!("ngliding"), !gliding));
         // #3376: landing while moving goes straight to the gait blend; the landing clip only plays
         // from a standstill. Its edges outrank every other exit of the airborne states, so it
-        // stands down for a take-off frame that still reads grounded, a glide and an air jump.
+        // stands down for a take-off frame that still reads grounded, a scene force pushing the
+        // grounded avatar down (Grounded -> Jump_Fall would flip back every tick), a glide and an
+        // air jump.
         c.push((
             cond!("land_moving"),
-            s.grounded && kind > 0 && !stunned && !s.rise && !gliding && !self.double_jump_latch,
+            s.grounded
+                && kind > 0
+                && !stunned
+                && !s.rise
+                && !s.fall
+                && !gliding
+                && !self.double_jump_latch,
         ));
         if s.grounded && !self.was_grounded {
             self.since_landing = 0.0;
@@ -396,7 +404,13 @@ mod itest {
             ("nfall", w.grounded),
             (
                 "land_moving",
-                w.grounded && w.gait > 0 && !w.stunned && !w.rise && !w.gliding && !w.double_jump,
+                w.grounded
+                    && w.gait > 0
+                    && !w.stunned
+                    && !w.rise
+                    && !w.fall
+                    && !w.gliding
+                    && !w.double_jump,
             ),
             ("rise_relaunch", w.relaunch),
             ("rise", w.rise),
@@ -700,7 +714,26 @@ mod itest {
                 },
                 "Jump_Rise",
             ),
-            // A running launch keeps the run chain: rise_relaunch is walk/jog only.
+            // A take-off frame that still reads grounded keeps rising.
+            (
+                "Long_Fall",
+                World {
+                    rise: true,
+                    jump_count: 1,
+                    ..moving
+                },
+                "Jump_Rise",
+            ),
+            (
+                "Jump_Rise",
+                World {
+                    rise: true,
+                    jump_count: 1,
+                    ..moving
+                },
+                "Jump_Rise",
+            ),
+            // A plain running rise from Grounded takes the run chain.
             (
                 "Grounded",
                 World {
@@ -813,6 +846,11 @@ mod tests {
             ..walking
         };
         assert!(!condition(&state.step(0.1, &take_off), "land_moving"));
+        let pushed_down = LocomotionInput {
+            fall: true,
+            ..walking
+        };
+        assert!(!condition(&state.step(0.1, &pushed_down), "land_moving"));
         let gliding = LocomotionInput {
             glide_state: 1,
             ..walking
