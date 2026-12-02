@@ -5,6 +5,7 @@ import { colors, radius, space } from './tokens';
 import { u } from './scale';
 
 export type TooltipArrow = 'none' | 'left' | 'top' | 'right' | 'bottom';
+export type TooltipSize = 'small' | 'large';
 
 // The outer half of an 18 px rounded diamond (3.46 corner), in dp.
 const DEPTH = u(11.46);
@@ -60,28 +61,39 @@ const ARROW_POSITION: Record<Exclude<TooltipArrow, 'none'>, ViewStyle> = {
   bottom: { bottom: -DEPTH, left: '50%', marginLeft: -BASE / 2 },
 };
 
-/** Figma `Tooltip`: `arrow="none"` is the plain style for long text (`Tooltip/Long`, 1px border;
- * the Figma background blur is not drawn): it hugs the text, is at least 48 high, grows with lines
- * and wraps at 340. The other arrows point at a control and take one line of `Tooltip/Short`, cut
- * with an ellipsis at 340; longer text belongs in the plain style.
+/** Figma `Tooltip`: `arrow="none"` is the plain style (1px border; the Figma background blur is
+ * not drawn): it hugs the text, is at least 48 high, grows with lines and wraps at 340. The other
+ * arrows point at a control and take one line, cut with an ellipsis at 340. `size` picks the font:
+ * `small` is `Tooltip/Long`, `large` is `Tooltip/Short`; by default the plain style is small and the
+ * arrows large.
  * Figma Tooltip: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=1163-18
  */
 export function Tooltip({
   text,
   arrow = 'none',
+  size = arrow === 'none' ? 'small' : 'large',
   style,
 }: {
   text: string;
   arrow?: TooltipArrow;
+  size?: TooltipSize;
   style?: StyleProp<ViewStyle>;
 }) {
   const plain = arrow === 'none';
+  const small = size === 'small';
   const shape =
     arrow === 'none'
       ? null
       : { ...arrowPath(arrow), position: ARROW_POSITION[arrow] };
   return (
-    <View style={[styles.box, plain ? styles.plain : styles.pointed, style]}>
+    <View
+      style={[
+        styles.box,
+        small ? styles.small : styles.large,
+        plain && styles.plain,
+        style,
+      ]}
+    >
       {shape && (
         <Svg
           width={shape.w}
@@ -92,7 +104,7 @@ export function Tooltip({
         </Svg>
       )}
       <AppText
-        variant={plain ? 'Tooltip/Long' : 'Tooltip/Short'}
+        variant={small ? 'Tooltip/Long' : 'Tooltip/Short'}
         numberOfLines={plain ? undefined : 1}
         style={!plain && styles.centred}
       >
@@ -111,13 +123,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     backgroundColor: colors.purple350,
   },
-  plain: {
-    paddingVertical: space.sm,
-    paddingHorizontal: space['14'],
-    borderWidth: u(0.5),
-    borderColor: colors.purple350,
-  },
-  pointed: { paddingVertical: space.xs, paddingHorizontal: space.lg },
+  small: { paddingVertical: space.sm, paddingHorizontal: space['14'] },
+  large: { paddingVertical: space.xs, paddingHorizontal: space.lg },
+  plain: { borderWidth: u(0.5), borderColor: colors.purple350 },
   arrow: { position: 'absolute' },
   centred: { textAlign: 'center' },
 });

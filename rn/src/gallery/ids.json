@@ -1870,6 +1870,11 @@
     "orientation": "landscape"
   },
   {
+    "id": "extra/ds-emote-name",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
     "id": "extra/flow-account",
     "source": "extra",
     "orientation": "portrait"
