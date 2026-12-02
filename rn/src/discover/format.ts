@@ -1,3 +1,4 @@
+import type { EventTimeKind } from '@dcl/ui-native';
 import { plural, t } from '../i18n';
 
 const MONTHS = [
@@ -37,6 +38,21 @@ export function startsIn(startsAt: number, now: number): string {
   }
   const date = new Date(startsAt);
   return `${MONTHS[date.getMonth()]} ${date.getDate()}`.toUpperCase();
+}
+
+/** Which `Tag/EventTime` variant an upcoming event gets: starting soon within 5 minutes, then by unit. */
+export function startsInKind(startsAt: number, now: number): EventTimeKind {
+  const delta = startsAt - now;
+  if (delta <= 5 * MINUTE) {
+    return 'startingSoon';
+  }
+  if (delta < HOUR) {
+    return 'inMinutes';
+  }
+  if (delta < 24 * HOUR) {
+    return 'inHours';
+  }
+  return delta < 7 * 24 * HOUR ? 'inDays' : 'date';
 }
 
 export const formatRate = (rate: number | null): string =>
