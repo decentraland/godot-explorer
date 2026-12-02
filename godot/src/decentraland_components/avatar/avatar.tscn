@@ -516,8 +516,8 @@ priority = 0
 advance_mode = 2
 advance_condition = &"land_moving"
 
-; #2855: with moving landings in Grounded, a bounce pad's relaunch rises from there, without
-; the Jump_Start anticipation it skipped from Jump_End.
+; #2855: a bounce pad's walk/jog relaunch right after a landing rises without the Jump_Start
+; anticipation.
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_g2jrb"]
 xfade_time = 0.1
 priority = 0

@@ -23,8 +23,8 @@ const GAIT_IDLE_CLIP: &str = "loco/Idle";
 const GAIT_CYCLE_LENGTHS: [f32; 4] = [2.0, 1.0, 0.666_666_7, 0.533_333_3];
 
 const DOUBLE_JUMP_RISE: &str = "Double_Jump_Rise";
-/// `loco/Jump_End`'s length: a bounce-pad launch this soon after a landing rises without the
-/// Jump_Start anticipation (#2855), as it did from inside the landing clip.
+/// `loco/Jump_End`'s length: a walk/jog launch this soon after a landing, with no jump of the
+/// player's own, is a bounce pad's relaunch and rises without the Jump_Start anticipation (#2855).
 const BOUNCE_RELAUNCH_WINDOW: f32 = 0.266_666_7;
 
 macro_rules! cond {
@@ -240,7 +240,7 @@ impl LocomotionState {
         self.was_grounded = s.grounded;
         c.push((
             cond!("rise_relaunch"),
-            s.rise && s.jump_count == 0 && self.since_landing < BOUNCE_RELAUNCH_WINDOW,
+            s.rise && kind < 3 && s.jump_count == 0 && self.since_landing < BOUNCE_RELAUNCH_WINDOW,
         ));
 
         let glide_target = if s.walk || s.jog || s.run { 1.0 } else { 0.0 };
@@ -664,7 +664,7 @@ mod itest {
     /// and a landing from a standstill still plays the clip.
     #[godot::test::itest]
     fn itest_landing_while_moving_skips_the_landing_clip(ctx: &crate::framework::TestContext) {
-        // 50 ms: past the 0.1 s cross-fade's start, well inside the ~0.2 s landing clips.
+        // 50 ms: past the 0.1 s cross-fade's start, well inside the landing clips (0.27 s, 0.37 s).
         const TICKS: usize = 3;
         let moving = World {
             grounded: true,
@@ -699,6 +699,16 @@ mod itest {
                     ..Default::default()
                 },
                 "Jump_Rise",
+            ),
+            // A running launch keeps the run chain: rise_relaunch is walk/jog only.
+            (
+                "Grounded",
+                World {
+                    rise: true,
+                    gait: 3,
+                    ..Default::default()
+                },
+                "Run_Jump_Start",
             ),
             (
                 "Jump_Fall",
@@ -808,6 +818,21 @@ mod tests {
             ..walking
         };
         assert!(!condition(&state.step(0.1, &gliding), "land_moving"));
+        // An air jump latched this frame wins over the landing.
+        let mut state = LocomotionState::default();
+        let airborne = LocomotionInput {
+            walk: true,
+            local: true,
+            jump_count: 1,
+            ..Default::default()
+        };
+        state.step(0.1, &airborne);
+        let air_jump = LocomotionInput {
+            grounded: true,
+            jump_count: 2,
+            ..airborne
+        };
+        assert!(!condition(&state.step(0.1, &air_jump), "land_moving"));
     }
 
     #[test]
@@ -829,6 +854,15 @@ mod tests {
         state.step(0.1, &airborne);
         state.step(0.1, &landed);
         assert!(condition(&state.step(0.1, &bounce), "rise_relaunch"));
+        // A running launch keeps the run chain.
+        state.step(0.1, &airborne);
+        state.step(0.1, &landed);
+        let run_bounce = LocomotionInput {
+            walk: false,
+            run: true,
+            ..bounce
+        };
+        assert!(!condition(&state.step(0.1, &run_bounce), "rise_relaunch"));
         // Standing on the ground past the window: an ordinary jump gets its anticipation.
         state.step(0.1, &airborne);
         state.step(0.1, &landed);
