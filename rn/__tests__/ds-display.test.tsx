@@ -1,6 +1,6 @@
 import { ReactElement } from 'react';
 import { act, create, ReactTestInstance } from 'react-test-renderer';
-import { Text, TextInput } from 'react-native';
+import { StyleSheet, Text, TextInput } from 'react-native';
 import { Path } from 'react-native-svg';
 import {
   ActionSquareButton,
@@ -12,6 +12,7 @@ import {
   ChatHeader,
   ChatMessage,
   EmoteName,
+  LoaderBar,
   EMOTE_NAME_MAX,
   MentionList,
   SendButton,
@@ -340,6 +341,18 @@ describe('Chat', () => {
       text(render(<EmoteName name={`${exact}bcd`} rarity="epic" />)),
     ).toContain(`"${exact}…"`);
   });
+
+  it('LoaderBar clamps progress and fills that share of the track', () => {
+    const bar = (progress: number) => {
+      const tree = render(<LoaderBar progress={progress} label="Loading" />);
+      const track = tree.root.findByProps({ accessibilityRole: 'progressbar' });
+      const fill = StyleSheet.flatten(track.props.children[1].props.style);
+      return { now: track.props.accessibilityValue.now, width: fill.width };
+    };
+    expect(bar(0.25)).toEqual({ now: 25, width: '25%' });
+    expect(bar(2)).toEqual({ now: 100, width: '100%' });
+    expect(bar(-1)).toEqual({ now: 0, width: '0%' });
+  });
 });
 
 describe('ActionSquareButton', () => {
@@ -615,6 +628,7 @@ describe('demo props', () => {
       'MentionList',
       'SendButton',
       'EmoteName',
+      'LoaderBar',
       'InputChat',
       'PageDots',
       'SnapCarousel',

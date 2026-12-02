@@ -130,6 +130,7 @@ export const alpha = {
   'purple-70': 'rgba(105,31,169,0.7)',
   'deep-purple-40': 'rgba(53,8,84,0.4)',
   'deep-purple-50': 'rgba(53,8,84,0.5)',
+  'deep-purple-70': 'rgba(53,8,84,0.7)',
   'lavender-30': 'rgba(232,185,255,0.3)',
   'lavender-50': 'rgba(232,185,255,0.5)',
   'lavender-70': 'rgba(232,185,255,0.7)',
@@ -357,6 +358,7 @@ export const fonts = {
   medium: 'Inter-Medium',
   semibold: 'Inter-SemiBold',
   bold: 'Inter-Bold',
+  extrabold: 'Inter-ExtraBold',
   black: 'Inter-Black',
 } as const;
 

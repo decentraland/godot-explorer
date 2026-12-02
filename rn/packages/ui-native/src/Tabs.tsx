@@ -93,8 +93,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between' },
   hug: { justifyContent: 'flex-start' },
   tab: {
-    height: u(28),
-    paddingTop: u(4),
     paddingBottom: u(8),
     paddingHorizontal: u(2),
     gap: u(2),
@@ -104,7 +102,7 @@ const styles = StyleSheet.create({
   count: { marginLeft: u(2) },
   dot: {
     position: 'absolute',
-    top: u(2.5),
+    top: -u(0.5),
     right: -u(3),
     width: u(8),
     height: u(8),
