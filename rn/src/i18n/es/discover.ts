@@ -14,6 +14,7 @@ export const discover: Partial<Record<keyof typeof en, string>> = {
   DISCOVER_EVENTS: 'Eventos',
   DISCOVER_FEATURED: 'Destacados',
   DISCOVER_FRIENDS: 'Amigos',
+  DISCOVER_FRIENDS_ONLINE: 'Amigos en línea',
   DISCOVER_FAVORITES: 'Favoritos',
   DISCOVER_MY_PLACES: 'Mis lugares',
   DISCOVER_MOST_ACTIVES: 'Más activos',

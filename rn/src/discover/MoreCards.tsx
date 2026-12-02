@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
     fontSize: u(12),
     lineHeight: u(13.5),
     textAlign: 'center',
-    color: colors.white70,
+    color: colors.snow,
   },
   pressed: { opacity: 0.85 },
 });

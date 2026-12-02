@@ -152,8 +152,7 @@ export function DiscoverHome({
             places(t('DISCOVER_GAME_JAM'), gameJam)}
           {places(t('DISCOVER_POPULAR'), popular)}
           <Rail
-            title={t('DISCOVER_FRIENDS')}
-            count
+            title={t('DISCOVER_FRIENDS_ONLINE')}
             state={friends.state}
             keyOf={friend => friend.address}
             renderItem={friend => (
