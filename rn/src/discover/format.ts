@@ -45,5 +45,12 @@ export const formatRate = (rate: number | null): string =>
 export const formatUsers = (count: number): string =>
   String(count).padStart(3, '0');
 
+/** Lower case, accents dropped: the search ignores both. */
+const plain = (text: string): string =>
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
 export const matchesQuery = (title: string, query: string): boolean =>
-  title.toLowerCase().includes(query.trim().toLowerCase());
+  plain(title).includes(plain(query.trim()));

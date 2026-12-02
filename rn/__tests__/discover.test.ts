@@ -101,5 +101,6 @@ describe('format', () => {
     expect(formatUsers(7)).toBe('007');
     expect(matchesQuery('Genesis Plaza', ' plaza ')).toBe(true);
     expect(matchesQuery('Genesis Plaza', 'zzz')).toBe(false);
+    expect(matchesQuery('Café Génesis', 'CAFE gene')).toBe(true);
   });
 });

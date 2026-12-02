@@ -9,7 +9,6 @@ import {
 } from '../src/discover/eventTime';
 import { isOffline, RailState } from '../src/discover/rails';
 import {
-  historyMatches,
   initialSearch,
   normalizeKeyword,
   parseCoordinates,
@@ -135,16 +134,6 @@ describe('search helpers', () => {
   });
   it('normalises keywords', () => {
     expect(normalizeKeyword("  Casa!?* 'Azul' ")).toBe('Casa Azul');
-  });
-  it('matches history by containment, max four', () => {
-    const history = ['Casa', 'Casa Azul', 'Bar', 'Casa Py', 'Casas', 'Casa Z'];
-    expect(historyMatches(history, 'ca')).toEqual([
-      'Casa',
-      'Casa Azul',
-      'Casa Py',
-      'Casas',
-    ]);
-    expect(historyMatches(history, '')).toEqual(history.slice(0, 4));
   });
 });
 

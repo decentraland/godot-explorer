@@ -102,7 +102,7 @@ export function SearchView({
                 </AppText>
               </Pressable>
             </View>
-            {history.slice(0, 4).map(text => (
+            {history.map(text => (
               <Row
                 key={text}
                 icon="clock"
@@ -215,6 +215,7 @@ export function SearchView({
       </View>
       <ScrollView
         keyboardShouldPersistTaps="handled"
+        onTouchStart={Keyboard.dismiss}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scroll}
       >

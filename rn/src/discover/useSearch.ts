@@ -2,7 +2,6 @@ import { useCallback, useEffect, useReducer, useRef } from 'react';
 import { useApi } from './ApiContext';
 import { loadSearchHistory, saveSearchHistory } from './history';
 import {
-  historyMatches,
   initialSearch,
   normalizeKeyword,
   SEARCH_DEBOUNCE_MS,
@@ -10,16 +9,8 @@ import {
   searchReducer,
   SUGGEST_MIN_CHARS,
 } from './search';
-import type { Suggestion } from './types';
 
-const MAX_SUGGESTIONS = 8;
-const mergeSuggestions = (local: Suggestion[], remote: Suggestion[]) => {
-  const seen = new Set(local.map(item => item.text));
-  return [...local, ...remote.filter(item => !seen.has(item.text))].slice(
-    0,
-    MAX_SUGGESTIONS,
-  );
-};
+const MAX_SUGGESTIONS = 10;
 
 /** Search state machine over the api: debounced suggestions, submit, stale-response guard. */
 export function useSearch(initial?: Partial<SearchState>) {
@@ -35,14 +26,8 @@ export function useSearch(initial?: Partial<SearchState>) {
     if (state.phase !== 'suggest') {
       return undefined;
     }
-    const local: Suggestion[] = historyMatches(state.history, state.query).map(
-      text => ({
-        kind: 'history',
-        text,
-      }),
-    );
     if (state.query.trim().length < SUGGEST_MIN_CHARS) {
-      dispatch({ type: 'suggestions', items: local });
+      dispatch({ type: 'suggestions', items: [] });
       return undefined;
     }
     const id = ++request.current;
@@ -54,18 +39,16 @@ export function useSearch(initial?: Partial<SearchState>) {
             id === request.current &&
             dispatch({
               type: 'suggestions',
-              items: mergeSuggestions(local, items),
+              items: items.slice(0, MAX_SUGGESTIONS),
             }),
         )
         .catch(
           () =>
             id === request.current &&
-            dispatch({ type: 'suggestions', items: local }),
+            dispatch({ type: 'suggestions', items: [] }),
         );
     }, SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-    // history only seeds the local rows; re-querying on every history write would loop
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.phase, state.query, api]);
 
   const submit = useCallback(
