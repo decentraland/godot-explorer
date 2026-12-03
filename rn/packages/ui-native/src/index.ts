@@ -1,4 +1,5 @@
 export { AvatarCard } from './AvatarCard';
+export { AvatarBackground } from './AvatarBackground';
 export { BrandBackground } from './BrandBackground';
 export {
   DetailRow,
@@ -11,9 +12,11 @@ export { ActionSquareButton } from './ActionSquareButton';
 export { AppText } from './AppText';
 export type { FigmaTextStyle, TextVariant } from './AppText';
 export { Badge } from './Badge';
+export { BadgeBar, BadgeDCL, BadgeProfileRow, BadgeSmall } from './BadgeDCL';
+export type { BadgeState } from './BadgeDCL';
 export { BottomNav } from './BottomNav';
 export type { NavKey } from './BottomNav';
-export { BottomSheet, SHEET_HANDLE_HEIGHT } from './BottomSheet';
+export { BottomSheet, SHEET_HANDLE_HEIGHT, useSheetDrag } from './BottomSheet';
 export { Button } from './Button';
 export { ButtonProfileLink } from './ButtonProfileLink';
 export { ButtonSeeMore } from './ButtonSeeMore';
@@ -23,6 +26,7 @@ export { InputUsername } from './InputUsername';
 export type { UsernameTab } from './InputUsername';
 export { MenuNavItem } from './MenuNavItem';
 export { ModalSpecial } from './ModalSpecial';
+export type { ModalSpecialProps } from './ModalSpecial';
 export { ProfileAttribute } from './ProfileAttribute';
 export { ScrollFade } from './ScrollFade';
 export { SettingsRow } from './SettingsRow';
@@ -31,20 +35,29 @@ export { Chip } from './Chip';
 export { CodeSlots } from './CodeSlots';
 export type { ButtonTone } from './Button';
 export { indexFromOffset, PageDots, SnapCarousel } from './Carousel';
-export { CollapsibleSection } from './CollapsibleSection';
 export { HsvSliders, Swatch, SwatchRow } from './ColorPicker';
 export { ClaimDialog } from './ClaimDialog';
 export type { ClaimState } from './ClaimDialog';
 export { OtpDialog } from './OtpDialog';
 export type { OtpState } from './OtpDialog';
-export { Dialog } from './Dialog';
+export { Dialog, GLOW_BOTTOM, GLOW_TOP } from './Dialog';
 export type { DialogButton, DialogIcon } from './Dialog';
 export { Dropdown } from './Dropdown';
 export type { DropdownOption } from './Dropdown';
 export { EmptyState } from './EmptyState';
+export { ImageNotFound } from './ImageNotFound';
 export { GradientView, LinearFill, RadialFill } from './Gradient';
 export { Header } from './Header';
 export { HudCircleButton } from './HudCircleButton';
+export { ChatHeader } from './ChatHeader';
+export type { ChatHeaderType } from './ChatHeader';
+export { ChatMessage } from './ChatMessage';
+export type { ChatMessageContext, ChatMessageType } from './ChatMessage';
+export { EmoteName, EMOTE_NAME_MAX } from './EmoteName';
+export { InputChat } from './InputChat';
+export { MentionList } from './MentionList';
+export { NameChat } from './NameChat';
+export type { NameChatSize, NameChatType } from './NameChat';
 export { Icon } from './Icon';
 export type { IconName } from './Icon';
 export { IconButton } from './IconButton';
@@ -63,20 +76,39 @@ export type { LoginProvider } from './LoginButton';
 export { NotificationBadge } from './NotificationBadge';
 export { PillButton } from './PillButton';
 export { ProgressBar } from './ProgressBar';
+export { LoaderBar } from './LoaderBar';
 export { SearchField } from './SearchField';
 export { nearestSnap, snapHeights } from './sheetMath';
 export type { Snap, SnapConfig, SnapHeights } from './sheetMath';
 export { Skeleton } from './Skeleton';
 export { SlotTile } from './SlotTile';
 export { Slider, sliderValueFromX } from './Slider';
+export { LogoLoader } from './LogoLoader';
 export { Spinner } from './Spinner';
 export { Switch } from './Switch';
 export { Tabs } from './Tabs';
 export { EventBadge, EventTimeTag, RarityLabel } from './Tags';
+export { TagCategory } from './TagCategory';
+export type { CategoryType } from './TagCategory';
 export type { EventTimeKind } from './Tags';
 export { counterLabel, TextField } from './TextField';
 export { ToastBubble, ToastProvider, toastReducer, useToast } from './Toast';
-export { WarningBanner } from './WarningBanner';
+export { SendButton } from './SendButton';
+export { Tooltip } from './Tooltip';
+export type { TooltipArrow, TooltipSize } from './Tooltip';
+export { Alert } from './Alert';
+export type { AlertBackground } from './Alert';
+export { Notification } from './Notification';
+export { BugReportDialog, BUG_DESCRIPTION_MAX } from './BugReportDialog';
+export { FriendRow } from './FriendRow';
+export type { FriendAction } from './FriendRow';
+export { MenuDrawer } from './MenuDrawer';
+export { NotificationRow } from './NotificationRow';
+export type { NotificationKind } from './NotificationRow';
+export { PlaceModalLandscape } from './PlaceModalLandscape';
+export type { PlaceModalAction } from './PlaceModalLandscape';
+export { ScreenshotCard } from './ScreenshotCard';
+export { SectionCollapsible } from './SectionCollapsible';
 export { SCALE, u } from './scale';
 export {
   alpha,
@@ -90,13 +122,13 @@ export {
   icon,
   iconSize,
   layout,
+  lightRainbow,
   minTouchTarget,
   notificationTitle,
   radii,
   radius,
   space,
   rarityColors,
-  lightRainbow,
   motion,
 } from './tokens';
 export type { Rarity } from './tokens';

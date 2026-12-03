@@ -7,6 +7,7 @@ import ReactAppDependencyProvider
 
 @main
 class AppDelegate: UIResponder, UIApplicationDelegate {
+  /// The scene's window: React Native's LogBox gives the key window back through `delegate.window`.
   var window: UIWindow?
 
   var reactNativeDelegate: ReactNativeDelegate?
@@ -29,17 +30,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     reactNativeDelegate = delegate
     reactNativeFactory = factory
 
-    // The root view controller stacks the React Native view over Godot's.
-    let reactView = factory.rootViewFactory.view(
-      withModuleName: "DclRn",
-      initialProperties: nil,
-      launchOptions: launchOptions
-    )
-    window = UIWindow(frame: UIScreen.main.bounds)
-    window?.rootViewController = DclGodotHost.rootViewController(withReactView: reactView)
-    window?.makeKeyAndVisible()
-    DclGodotHost.forwardLaunchOptions(launchOptions)
-
     return true
   }
 
@@ -49,38 +39,58 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
   ) -> UIInterfaceOrientationMask {
     Orientation.getOrientation()
   }
+}
 
-  func application(
-    _ app: UIApplication,
-    open url: URL,
-    options: [UIApplication.OpenURLOptionsKey: Any] = [:]
-  ) -> Bool {
-    DclGodotHost.forwardOpenURL(url, options: options)
-    return RCTLinkingManager.application(app, open: url, options: options)
-  }
+/// Owns the window (UIScene lifecycle: iOS 27 stops at launch an app built with its SDK without it)
+/// and receives the links the app delegate got before.
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+  var window: UIWindow?
 
-  func application(
-    _ application: UIApplication,
-    continue userActivity: NSUserActivity,
-    restorationHandler: @escaping ([UIUserActivityRestoring]?) -> Void
-  ) -> Bool {
-    DclGodotHost.forwardUserActivity(userActivity)
-    return RCTLinkingManager.application(
-      application, continue: userActivity, restorationHandler: restorationHandler)
-  }
-
-  func application(
-    _ application: UIApplication,
-    didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
+  func scene(
+    _ scene: UIScene,
+    willConnectTo session: UISceneSession,
+    options connectionOptions: UIScene.ConnectionOptions
   ) {
-    DclGodotHost.forwardDeviceToken(deviceToken, error: nil)
+    guard let windowScene = scene as? UIWindowScene else { return }
+    let app = UIApplication.shared.delegate as! AppDelegate
+
+    // A link that cold-starts the app arrives here, but `Linking.getInitialURL()` reads it from
+    // the launch options, so they are rebuilt from it.
+    var launchOptions: [UIApplication.LaunchOptionsKey: Any] = [:]
+    if let url = connectionOptions.urlContexts.first?.url {
+      launchOptions[.url] = url
+    }
+    if let activity = connectionOptions.userActivities.first(where: {
+      $0.activityType == NSUserActivityTypeBrowsingWeb
+    }) {
+      launchOptions[.userActivityDictionary] = [
+        UIApplication.LaunchOptionsKey.userActivityType.rawValue: activity.activityType,
+        "UIApplicationLaunchOptionsUserActivityKey": activity,
+      ]
+    }
+
+    // The root view controller stacks the React Native view over Godot's.
+    let reactView = app.reactNativeFactory!.rootViewFactory.view(
+      withModuleName: "DclRn",
+      initialProperties: nil,
+      launchOptions: launchOptions
+    )
+    let window = UIWindow(windowScene: windowScene)
+    window.rootViewController = DclGodotHost.rootViewController(withReactView: reactView)
+    window.makeKeyAndVisible()
+    self.window = window
+    app.window = window
   }
 
-  func application(
-    _ application: UIApplication,
-    didFailToRegisterForRemoteNotificationsWithError error: Error
-  ) {
-    DclGodotHost.forwardDeviceToken(nil, error: error)
+  func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+    for context in URLContexts {
+      RCTLinkingManager.application(UIApplication.shared, open: context.url, options: [:])
+    }
+  }
+
+  func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+    RCTLinkingManager.application(
+      UIApplication.shared, continue: userActivity, restorationHandler: { _ in })
   }
 }
 
@@ -169,6 +179,8 @@ enum CoreHost {
     )
     _ = try? addHostListener(listener: listener)
     try? installAttestation(service: AppAttestAttestation())
+    installDeviceService(service: IosDevice())
+    installVideoBackend(backend: AVVideoBackend())
   }
 
   /// The Keychain UUID that survives reinstalls (the guest wallet derives from it): the same item

@@ -3064,7 +3064,14 @@ async fn extract_mobile_scn(
             let mut archive = zip::ZipArchive::new(file).ok()?;
             Some(
                 (0..archive.len())
-                    .filter_map(|i| archive.by_index(i).ok().map(|f| f.name().to_string()))
+                    .filter_map(|i| {
+                        archive
+                            .by_index(i)
+                            .ok()?
+                            .name()
+                            .ok()
+                            .map(|n| n.into_owned())
+                    })
                     .collect(),
             )
         })

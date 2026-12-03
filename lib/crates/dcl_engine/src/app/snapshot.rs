@@ -80,9 +80,8 @@ async fn generate(
     };
     {
         let mut p = preview.bind_mut();
-        p.set_show_platform(false);
-        p.set_hide_name(true);
-        p.set_can_move(false);
+        p.hide_name = true;
+        p.can_move = false;
     }
     // Parented here and placed off-screen.
     this.add_child(&preview);

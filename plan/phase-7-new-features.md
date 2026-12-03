@@ -15,7 +15,9 @@ key is a core function; public GETs stay in RN; hosts from `core.urls()`.
 
 ## Exit criteria
 
-- [ ] The Android Godot plugins are removed (moved from phase 5, user decision 17 Oct 2026): `plugins/`, `dcl-godot-android`, `godot/android`, `dcl_build_plugin`, the committed plugin binaries, the plugin entries in `export_presets.cfg` and the plugin AARs with their Maven dependencies in `rn/android/app/godot.gradle` (D-41); replace the Gradle build with `--export-pack` plus xtask copies. Under the D-39 fallback the video-only plugin stays until 8.2. The fork also leaves `GODOT_USE_BRANCH` here: merge decentraland/godotengine#29 into `4.6.2` and bump `GODOT_BUILD_SHA`.
+- [x] The Godot plugins are removed (D-41, 24 Nov 2026): `plugins/`, `dcl-godot-android`, the committed plugin binaries, the plugin entries in `export_presets.cfg` and the plugin AARs with their Maven dependencies in `rn/android/app/godot.gradle`; video is in the host, no D-39 fallback.
+- [ ] `godot/android` and `dcl_build_plugin` are removed: replace Godot's Gradle build with `--export-pack` plus xtask copies.
+- [x] The engine leaves `GODOT_USE_BRANCH` (1 Dec 2026): decentraland/godotengine#29 squash-merged into `4.6.2` as `ceb589e11`, `GODOT_BUILD_SHA` bumped to it.
 - [ ] Each feature behind a feature flag from the core, on by default in the RC.
 - [ ] Each feature has its parity-checklist rows (4.16) and a QA script in the `REVIEW.md` §4 format.
 - [ ] No new `.gd`, no hardcoded host, no engine command from RN: the branch rules hold.
@@ -48,8 +50,7 @@ Owners are assigned at onboarding (D-30).
 - [ ] **7.6 Metrics**. Screen and button names for each feature agreed with product before the
   screens are built; tracked through the core.
 - [ ] **7.7 Release candidate**. Code freeze on `main`; version 2.0.0; `godot-asc-deploy` switched to the RN workspace; RC on
-  TestFlight and the Play internal track; `GODOT_BUILD_SHA` bumped to the merged engine and
-  `GODOT_USE_BRANCH` reset at the December merge (D-23).
+  TestFlight and the Play internal track.
 - [ ] **7.8 Rollout plan** (D-open-14). Staged percentages, kill criteria, who watches the KPI
   the first week after release, how a 1.x hotfix would ship if needed.
 

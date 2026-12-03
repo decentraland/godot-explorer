@@ -1,7 +1,14 @@
-import { ReactNode, useEffect, useMemo, useRef } from 'react';
+import {
+  createContext,
+  ReactNode,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+} from 'react';
 import {
   Animated,
-  Easing,
+  GestureResponderHandlers,
   PanResponder,
   Pressable,
   StyleSheet,
@@ -20,14 +27,21 @@ import { u } from './scale';
 
 const ORDER: Snap[] = ['peek', 'half', 'full'];
 
+const SheetDrag = createContext<GestureResponderHandlers>({});
+
+/** The handlers that drag the sheet by a vertical move, for a strip inside it (e.g. the tab row)
+ * that should drag as well. They never claim a tap, so its buttons keep working. */
+export function useSheetDrag(): GestureResponderHandlers {
+  return useContext(SheetDrag);
+}
+
 /** Space the handle takes above the content: Figma `Sheet` pt 16 px + the 8 px handle + gap 40 px. */
 export const SHEET_HANDLE_HEIGHT = u(32);
 
 /**
- * Figma `Sheet` (Handle=On) that rests at peek / half / full. The handle, the `header` and the body
- * all drag (as in 1.x); the body claims a drag only when its list cannot scroll that way, so
- * scrollable `children` keep their own gestures. `snap` is controlled: the sheet reports the target
- * through `onSnapChange`.
+ * Figma `Sheet` (Handle=On) that rests at peek / half / full. Only the handle + `header` area
+ * drags, so scrollable `children` keep their own gestures. `snap` is
+ * controlled: the sheet reports the target through `onSnapChange`.
  * Figma Sheet: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=841-1057
  */
 export function BottomSheet({
@@ -36,6 +50,8 @@ export function BottomSheet({
   containerHeight,
   config = DEFAULT_SNAP_CONFIG,
   header,
+  onMovingChange,
+  onVisibleChange,
   scrollOffset,
   children,
 }: {
@@ -44,6 +60,10 @@ export function BottomSheet({
   containerHeight?: number;
   config?: SnapConfig;
   header?: ReactNode;
+  /** True from the moment a drag starts until the sheet has come to rest. */
+  onMovingChange?: (moving: boolean) => void;
+  /** dp of the sheet above the container's bottom, on every frame it moves and once at rest. */
+  onVisibleChange?: (visible: number) => void;
   /** Vertical offset of the scrollable children, so a drag at their top moves the sheet instead. */
   scrollOffset?: { current: number };
   children?: ReactNode;
@@ -56,64 +76,100 @@ export function BottomSheet({
     new Animated.Value(heights.full - heights[snap]),
   ).current;
   const dragStart = useRef(0);
-  const latest = useRef({ heights, onSnapChange, snap });
-  latest.current = { heights, onSnapChange, snap };
+  const current = useRef(heights.full - heights[snap]);
+  const latest = useRef({
+    heights,
+    onSnapChange,
+    onMovingChange,
+    onVisibleChange,
+    snap,
+  });
+  latest.current = {
+    heights,
+    onSnapChange,
+    onMovingChange,
+    onVisibleChange,
+    snap,
+  };
+
+  // The value is read back synchronously: a drag that starts mid-spring must begin from where
+  // the sheet is, not from where it was a frame ago.
+  useEffect(() => {
+    const id = offset.addListener(({ value }) => {
+      current.current = value;
+      latest.current.onVisibleChange?.(latest.current.heights.full - value);
+    });
+    return () => offset.removeListener(id);
+  }, [offset]);
+
+  useEffect(
+    () => latest.current.onVisibleChange?.(heights.full - current.current),
+    [heights],
+  );
 
   const settle = useMemo(
-    () => (target: number) =>
-      // 1.x tweened 0.2s (`_TWEEN_DURATION`); the spring overshot and felt loose.
-      Animated.timing(offset, {
-        toValue: latest.current.heights.full - target,
-        duration: 200,
-        easing: Easing.out(Easing.quad),
-        useNativeDriver: true,
-      }).start(),
+    () => (target: number) => {
+      const toValue = latest.current.heights.full - target;
+      if (Math.abs(current.current - toValue) < 0.5) {
+        latest.current.onMovingChange?.(false);
+        return;
+      }
+      latest.current.onMovingChange?.(true);
+      Animated.spring(offset, {
+        toValue,
+        useNativeDriver: false,
+        bounciness: 0,
+      }).start(({ finished }) => {
+        if (finished) {
+          latest.current.onMovingChange?.(false);
+        }
+      });
+    },
     [offset],
   );
 
   useEffect(() => settle(heights[snap]), [snap, heights, settle]);
 
-  const responder = useMemo(
-    () =>
+  const [drag] = useMemo(() => {
+    const visibleAfter = (dy: number) => {
+      const { peek, full } = latest.current.heights;
+      return Math.min(full, Math.max(peek, dragStart.current - dy));
+    };
+    // Capture, not bubble: the whole sheet drags, as in 1.x (`DraggableBottomSheet._input`), so a
+    // drag over the body is not taken by the scroll view under it. Down moves the sheet only with
+    // that list at its top; up only while the sheet is not already full.
+    return [
       PanResponder.create({
-        // Capture, not bubble: a drag over the body would otherwise become a scroll. Down moves the
-        // sheet only with the list at its top; up only while the sheet is not already full.
         onMoveShouldSetPanResponderCapture: (_, g) => {
           if (Math.abs(g.dy) <= 6 || Math.abs(g.dy) < Math.abs(g.dx)) {
             return false;
           }
           const atTop = (scrollOffset?.current ?? 0) <= 0;
-          const take = g.dy > 0 ? atTop : latest.current.snap !== 'full';
-          console.log('[sheet] capture', latest.current.snap, g.dy, atTop, take);
-          return take;
+          return g.dy > 0 ? atTop : latest.current.snap !== 'full';
         },
+        // Once the sheet is being dragged nothing else (a scroll view) takes it.
+        onPanResponderTerminationRequest: () => false,
         onPanResponderGrant: () => {
-          offset.stopAnimation(value => {
-            dragStart.current = latest.current.heights.full - value;
-          });
+          offset.stopAnimation();
+          dragStart.current = latest.current.heights.full - current.current;
+          latest.current.onMovingChange?.(true);
         },
         onPanResponderMove: (_, g) => {
-          const { peek, full } = latest.current.heights;
-          const visible = Math.min(
-            full,
-            Math.max(peek, dragStart.current - g.dy),
-          );
-          offset.setValue(full - visible);
+          offset.setValue(latest.current.heights.full - visibleAfter(g.dy));
         },
         onPanResponderRelease: (_, g) => {
           const { heights: h, onSnapChange: change, snap: from } = latest.current;
-          console.log('[sheet] release', from, g.dy, (scrollOffset?.current ?? 0));
           // 1.x moved exactly one snap per swipe (`_DRAG_THRESHOLD` 50): a drag past the threshold
           // steps in its direction instead of landing on whatever snap is nearest.
           const step = Math.abs(g.dy) > u(50) ? (g.dy > 0 ? -1 : 1) : 0;
-          const next =
-            ORDER[ORDER.indexOf(from) + step] ?? from;
+          const next = ORDER[ORDER.indexOf(from) + step] ?? from;
           settle(h[next]);
           change(next);
         },
+        onPanResponderTerminate: () => settle(latest.current.heights[latest.current.snap]),
       }),
-    [offset, settle, scrollOffset],
-  );
+    ];
+  }, [offset, settle, scrollOffset]);
 
   const index = ORDER.indexOf(snap);
   const expanded = snap === 'full';
@@ -125,7 +181,7 @@ export function BottomSheet({
         styles.sheet,
         { height: heights.full, transform: [{ translateY: offset }] },
       ]}
-      {...responder.panHandlers}
+      {...drag.panHandlers}
     >
       <View style={styles.clip}>
         <SheetGlow />
@@ -142,7 +198,9 @@ export function BottomSheet({
         </Pressable>
         {header}
       </View>
-      <View style={styles.body}>{children}</View>
+      <SheetDrag.Provider value={drag.panHandlers}>
+        <View style={styles.body}>{children}</View>
+      </SheetDrag.Provider>
     </Animated.View>
   );
 }

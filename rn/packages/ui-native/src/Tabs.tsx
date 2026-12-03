@@ -13,6 +13,8 @@ export type TabItem<K extends string> = {
   badge?: boolean | number;
   /** An `Icon/Settings` glyph before the label. */
   icon?: IconName;
+  /** Figma `Count`: the number after the label, same size in Regular (e.g. NEARBY 10). */
+  count?: number;
 };
 
 /** Figma `Tab/Underline`: uppercase label, Snow + 6px Ruby underline when selected, Gray otherwise.
@@ -55,11 +57,24 @@ export function Tabs<K extends string>({
               variant="tab"
               style={[
                 { color },
+                // An explicit line keeps Android's font padding out of the baseline.
+                { lineHeight: u((labelSize ?? 14) * 1.2) },
                 labelSize !== undefined && { fontSize: u(labelSize) },
               ]}
             >
               {item.label}
             </AppText>
+            {item.count !== undefined && (
+              <AppText
+                variant="Tab/Count"
+                style={[
+                  { color },
+                  labelSize !== undefined && { fontSize: u(labelSize) },
+                ]}
+              >
+                {item.count}
+              </AppText>
+            )}
             {typeof item.badge === 'number' && (
               <View style={styles.count}>
                 <Badge count={item.badge} />
@@ -78,8 +93,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between' },
   hug: { justifyContent: 'flex-start' },
   tab: {
-    height: u(28),
-    paddingTop: u(4),
     paddingBottom: u(8),
     paddingHorizontal: u(2),
     gap: u(2),
@@ -89,7 +102,7 @@ const styles = StyleSheet.create({
   count: { marginLeft: u(2) },
   dot: {
     position: 'absolute',
-    top: u(2.5),
+    top: -u(0.5),
     right: -u(3),
     width: u(8),
     height: u(8),
