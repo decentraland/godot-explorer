@@ -1,20 +1,18 @@
-import { CameraFocus } from '../core/native';
-import { ReactNode, useState } from 'react';
+import { ReactNode, useMemo, useRef, useState } from 'react';
 import {
+  PanResponder,
   Pressable,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
 } from 'react-native';
-import { AvatarHole } from '../backpack/AvatarStage';
-import {
+import { AvatarHole } from '../backpack/AvatarStage';import {
   AppText,
   BottomSheet,
   colors,
   fonts,
   Icon,
-  radii,
   Snap,
   snapHeights,
   u,
@@ -31,6 +29,7 @@ import { ProfileSkeleton } from './ProfileSkeleton';
 import type { EquippedItem, Profile } from './types';
 
 const PEEK_DP = 124;
+const SNAPS: Snap[] = ['peek', 'half', 'full'];
 // Half is 584px from the top of the 1600px frame with About me, 718px without it.
 const HALF_WITH_ABOUT = 0.635;
 const HALF_NO_ABOUT = 0.551;
@@ -44,7 +43,8 @@ export type ProfileSheetProps = {
   /** False while another screen covers the tab: the Godot avatar draws above RN and must not show through. */
   avatarVisible?: boolean;
   backdrop?: Backdrop;
-  onEdit: () => void;
+  /** Absent for someone else's profile: it is read-only. */
+  onEdit?: () => void;
   onCopyName: () => void;
   onCopyAddress: () => void;
   onEquippedPress?: (item: EquippedItem) => void;
@@ -65,6 +65,7 @@ export function ProfileSheet({
 }: ProfileSheetProps) {
   const { height } = useWindowDimensions();
   const [area, setArea] = useState(height);
+  const scrollY = useRef(0);
   const hasAbout = profile ? aboutMode(profile) !== 'none' : true;
   const screen = snapHeights(height, {
     peek: u(PEEK_DP),
@@ -82,17 +83,46 @@ export function ProfileSheet({
   // Fixed, as in 1.x: the sheet slides over the avatar instead of shrinking its area, which would
   // make the engine re-fit the camera on every snap (the avatar appeared to stretch).
   const holeHeight = height - screen.peek;
+  // 1.x let the whole screen swipe the sheet (`DraggableBottomSheet._input`): a vertical drag of
+  // more than 50px outside the sheet moves one snap on release, which is also what makes the area
+  // over the avatar work. Thinner gestures stay with the content or with the avatar's rotation.
+  const swipe = useMemo(() => {
+    const sheetTop = height - screen[snap];
+    return PanResponder.create({
+      // `dy` restarts when the responder is granted after the threshold, so the direction comes from
+      // the touch positions themselves.
+      onMoveShouldSetPanResponderCapture: (_, g) =>
+        g.y0 < sheetTop - u(8) &&
+        Math.abs(g.moveY - g.y0) > u(50) &&
+        Math.abs(g.moveY - g.y0) > Math.abs(g.moveX - g.x0),
+      onPanResponderRelease: (_, g) => {
+        const next = SNAPS[SNAPS.indexOf(snap) + (g.moveY > g.y0 ? -1 : 1)];
+        if (next) {
+          onSnapChange(next);
+        }
+      },
+    });
+  }, [height, screen, snap, onSnapChange]);
   return (
-    <View style={styles.root}>
+    <View style={styles.root} {...swipe.panHandlers}>
       <ProfileBackdrop variant={backdrop} />
       <View
         style={styles.area}
         onLayout={event => setArea(event.nativeEvent.layout.height)}
       >
-        {snap !== 'full' && avatarVisible && (
+        {/* Not gated on the snap: unmounting on the way to `full` killed the avatar before the
+            sheet finished covering it. At `full` the sheet hides it. */}
+        {avatarVisible && (
           <AvatarHole
-            focus={CameraFocus.Head}
+            inset={0.05}
             style={[styles.hole, { height: holeHeight }]}
+            onSwipe={direction => {
+              const next =
+                SNAPS[SNAPS.indexOf(snap) + (direction > 0 ? 1 : -1)];
+              if (next) {
+                onSnapChange(next);
+              }
+            }}
           />
         )}
         <BottomSheet
@@ -100,10 +130,15 @@ export function ProfileSheet({
           onSnapChange={onSnapChange}
           config={config}
           containerHeight={area}
+          scrollOffset={scrollY}
         >
           <ScrollView
             contentContainerStyle={styles.content}
             showsVerticalScrollIndicator={false}
+            scrollEventThrottle={16}
+            onScroll={event => {
+              scrollY.current = event.nativeEvent.contentOffset.y;
+            }}
           >
             {snap === 'full' && (
               <View style={styles.close}>
@@ -161,7 +196,7 @@ function Content({
         onCopyAddress={onCopyAddress}
       />
       <View style={styles.edit}>
-        <EditButton onPress={onEdit} />
+        {onEdit ? <EditButton onPress={onEdit} /> : null}
       </View>
       {(hasDescription || keys.length > 0) && (
         <Section title={t('PROFILE_ABOUT_ME')}>
@@ -210,8 +245,6 @@ const styles = StyleSheet.create({
   closeButton: {
     width: u(36),
     height: u(36),
-    borderRadius: radii.button,
-    backgroundColor: colors.purple550,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -12,9 +12,10 @@ export interface RouteParams {
   eventDetail: { eventId: string };
   friendDetail: { address: string };
   profileEdit: undefined;
+  /** `address` opens someone else's profile read-only; absent is the account's own. */
+  profile: { address?: string };
   /** Tab bodies other than explore/backpack; rendered inside the home shell. */
   settings: undefined;
-  profile: undefined;
 }
 
 export type RouteName = keyof RouteParams;

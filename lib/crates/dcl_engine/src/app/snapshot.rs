@@ -28,6 +28,18 @@ pub struct Snapshot {
 #[godot_api]
 impl INode for Snapshot {}
 
+/// Renders the owner's face from `profile` and hands the PNG to the shell.
+pub(crate) fn request_face(profile: Gd<DclUserProfile>) {
+    let Some(mut node) = globals::snapshot() else {
+        return;
+    };
+    let avatar = profile.bind().get_avatar();
+    let promise = node.bind_mut().async_generate_for_avatar(avatar, profile);
+    spawn_local(async move {
+        await_promise(promise).await;
+    });
+}
+
 #[godot_api]
 impl Snapshot {
     #[signal]
@@ -96,6 +108,15 @@ async fn generate(
     };
     let bytes = face.save_png_to_buffer();
     let hash = hash_v1(bytes.as_slice());
+    // The shell draws the picture itself: user:// writes are not reliable under the embedded host.
+    let png = bytes.as_slice();
+    let uri = format!(
+        "data:image/png;base64,{}",
+        base64::Engine::encode(&base64::engine::general_purpose::STANDARD, png)
+    );
+    globals::engine()
+        .bind()
+        .report_face_snapshot(uri.as_str().into());
     let stored = globals::content_provider()
         .bind_mut()
         .store_file(hash.as_str().into(), bytes);

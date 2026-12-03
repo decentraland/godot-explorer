@@ -379,6 +379,9 @@ export const wearablesSvg = `<svg width="32" height="32" viewBox="0 0 32 32" fil
 /** Hand-drawn 24x24 strokes the design system has no glyph for yet; `h.01` segments draw dots
  * through round caps. */
 export const strokePaths = {
+  /** The pen of the 1.x EDIT PROFILE button (`assets/ui/edit-icon.svg`), scaled to the 24 box. */
+  editPen:
+    'M14.497 4.838L18.627 8.956L19.118 9.446L18.629 9.937L6.75 21.895L6.546 22.1H1.433V17.001L1.636 16.798L13.515 4.84L14.005 4.347L14.497 4.838ZM17.995 1.251C18.467 1.251 18.907 1.452 19.249 1.792L21.738 4.274C22.08 4.615 22.282 5.055 22.282 5.527C22.282 5.997 22.082 6.433 21.744 6.773L21.745 6.774L19.822 8.748L19.332 9.251L18.834 8.755L14.818 4.75L14.332 4.265L14.811 3.774L16.734 1.799L16.741 1.792C17.083 1.452 17.523 1.251 17.995 1.251Z',
   plus: 'M12 5 V19 M5 12 H19',
   arrowRight: 'M4 12 H20 M14 6 L20 12 L14 18',
   upArrow: 'M12 20 V5 M5.5 11.5 L12 5 L18.5 11.5',

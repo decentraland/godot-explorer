@@ -25,6 +25,7 @@ import { t } from '../i18n';
 import { AddLinkDialog } from './AddLinkDialog';
 import { COUNTRIES } from './countries';
 import { EditFooter } from './EditFooter';
+import { useFacePicture } from './facePicture';
 import { FieldDropdown } from './FieldDropdown';
 import { LinkChips } from './LinkChips';
 import {
@@ -134,6 +135,9 @@ export function EditProfile({
   // A face snapshot URL can be stale (guests regenerate theirs), so the fallback glyph has to come
   // back when the download fails instead of leaving an empty ring.
   const [faceFailed, setFaceFailed] = useState(false);
+  // ADR-290 keeps snapshots out of the deployment, so the engine renders the owner's face.
+  const renderedFace = useFacePicture();
+  const face = profile.faceUrl ?? renderedFace;
   const [open, setOpen] = useState<DropdownKey | undefined>(initial?.open);
   const [scrollY, setScrollY] = useState(initial?.scrollY ?? 0);
   const [viewport, setViewport] = useState(0);
@@ -217,9 +221,9 @@ export function EditProfile({
         }}
       >
         <View style={styles.avatar}>
-          {profile.faceUrl && !faceFailed ? (
+          {face && !faceFailed ? (
             <Image
-              source={{ uri: profile.faceUrl }}
+              source={{ uri: face }}
               style={styles.face}
               onError={() => setFaceFailed(true)}
             />

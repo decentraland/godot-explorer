@@ -64,6 +64,11 @@ pub fn skybox_time() -> Option<Gd<crate::sky::skybox_time::SkyboxTime>> {
     DclGlobal::singleton().bind().skybox_time.clone()
 }
 
+/// The owner's face renderer, once the core services exist.
+pub fn snapshot() -> Option<Gd<crate::app::snapshot::Snapshot>> {
+    DclGlobal::singleton().bind().snapshot.clone()
+}
+
 /// The explorer scene, when it is the current one.
 pub fn explorer() -> Option<Gd<crate::world::explorer::Explorer>> {
     DclGlobal::get_explorer()

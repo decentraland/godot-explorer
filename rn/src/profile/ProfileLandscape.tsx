@@ -36,9 +36,12 @@ export type ProfileLandscapeProps = {
   fullscreen?: boolean;
   /** Off while another route covers the page: the preview would keep the engine on top of it. */
   avatarVisible?: boolean;
+  /** Whose avatar the hole shows; empty is the player's own. */
+  avatarProfile?: string;
   initialExpanded?: boolean;
   onClose: () => void;
-  onEdit: () => void;
+  /** Absent for someone else's profile: it is read-only. */
+  onEdit?: () => void;
   onCopyAddress: () => void;
   onEquippedPress?: (item: EquippedItem) => void;
 };
@@ -48,6 +51,7 @@ export function ProfileLandscape({
   profile,
   fullscreen = false,
   avatarVisible = true,
+  avatarProfile = '',
   initialExpanded = false,
   onClose,
   onEdit,
@@ -62,7 +66,10 @@ export function ProfileLandscape({
   const body = (
     <View style={styles.row}>
       {avatarVisible && (
-        <AvatarHole style={fullscreen ? styles.holeFull : styles.hole} />
+        <AvatarHole
+          style={fullscreen ? styles.holeFull : styles.hole}
+          profile={avatarProfile}
+        />
       )}
       <ScrollView
         style={styles.flex}
@@ -82,7 +89,7 @@ export function ProfileLandscape({
                 onCopyAddress={onCopyAddress}
               />
               <View style={styles.buttons}>
-                <EditButton compact onPress={onEdit} />
+                {onEdit ? <EditButton compact onPress={onEdit} /> : null}
                 {!fullscreen && (
                   <Pressable
                     accessibilityRole="button"
@@ -236,9 +243,8 @@ const styles = StyleSheet.create({
   toggle: { alignSelf: 'flex-end', marginTop: u(6), height: TOGGLE_HEIGHT },
   toggleText: {
     fontFamily: fonts.bold,
-    fontSize: u(10),
-    color: colors.periwinkle,
-    textDecorationLine: 'underline',
+    fontSize: u(11),
+    color: colors.snow,
   },
   equipped: { marginTop: u(8) },
   back: { position: 'absolute', left: u(56), top: u(18) },
