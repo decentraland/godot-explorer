@@ -9,7 +9,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { AppText, Button, colors, Icon, IconName, u } from '@dcl/ui-native';
+import { AppText, Button, colors, Icon, u } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { splitLinks } from './links';
 import type { StatCell } from './stats';
@@ -38,42 +38,6 @@ export function HeartButton({
         xml={on ? HEART(colors.snow, colors.snow) : HEART('none', colors.snow)}
         width={u(36)}
         height={u(36)}
-      />
-    </Pressable>
-  );
-}
-
-/** 47dp violet square; `on` fills the glyph (liked / disliked). */
-export function SquareButton({
-  icon,
-  label,
-  on = false,
-  onPress,
-}: {
-  icon: IconName;
-  label: string;
-  on?: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected: on }}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.square,
-        on && styles.squareOn,
-        pressed && styles.pressed,
-      ]}
-    >
-      <Icon
-        name={
-          on && (icon === 'like' || icon === 'dislike') ? `${icon}Filled` : icon
-        }
-        size={28}
-        strokeWidth={2.2}
-        color={colors.snow}
       />
     </Pressable>
   );
@@ -221,15 +185,6 @@ export function Byline({ creator }: { creator: string }) {
 export const SKELETON_HERO_RATIO = HERO_RATIO;
 
 const styles = StyleSheet.create({
-  square: {
-    width: u(47),
-    height: u(47),
-    borderRadius: u(6),
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.glass,
-  },
-  squareOn: { backgroundColor: colors.glassSelected },
   jump: { flex: 1 },
   actions: { flexDirection: 'row', gap: u(9) },
   hero: {

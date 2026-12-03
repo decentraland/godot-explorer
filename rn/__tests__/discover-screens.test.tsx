@@ -195,8 +195,7 @@ describe('sheet routes', () => {
       tree.root.findByProps({ accessibilityLabel: 'Like' }).props.onPress(),
     );
     expect(
-      tree.root.findByProps({ accessibilityLabel: 'Like' }).props
-        .accessibilityState.selected,
+      tree.root.findByProps({ accessibilityLabel: 'Like' }).props.selected,
     ).toBe(true);
     await act(async () =>
       tree.root.findByProps({ accessibilityLabel: 'Favorite' }).props.onPress(),

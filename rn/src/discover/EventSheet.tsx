@@ -1,5 +1,5 @@
 import { Linking, Share, StyleSheet, View } from 'react-native';
-import { AppText, Button, colors, u } from '@dcl/ui-native';
+import { AppText, Button, colors, IconButton, u } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { DiscoverEvent } from './api';
 import { EventBadges } from './Cards';
@@ -12,7 +12,6 @@ import {
   Divider,
   Hero,
   JumpButton,
-  SquareButton,
   StatRow,
 } from './SheetParts';
 import { eventMeta } from './stats';
@@ -73,14 +72,16 @@ export function EventSheet({
       onClose={onClose}
       footer={
         <ActionRow>
-          <SquareButton
+          <IconButton
+            big
             icon="share"
-            label={t('COMMON_SHARE')}
+            accessibilityLabel={t('COMMON_SHARE')}
             onPress={() => shareEvent(event)}
           />
-          <SquareButton
+          <IconButton
+            big
             icon="calendar"
-            label={t('EVENT_ADD_TO_CALENDAR')}
+            accessibilityLabel={t('EVENT_ADD_TO_CALENDAR')}
             onPress={() => addToCalendar(event)}
           />
           {event.live ? (
@@ -140,9 +141,10 @@ export function EventSheet({
                   <AppText variant="caption" style={styles.slotText}>
                     {formatSchedule(slot.start, slot.end, offset)}
                   </AppText>
-                  <SquareButton
+                  <IconButton
+                    big
                     icon="calendar"
-                    label={t('EVENT_ADD_TO_CALENDAR')}
+                    accessibilityLabel={t('EVENT_ADD_TO_CALENDAR')}
                     onPress={() => addToCalendar(event, slot.start, slot.end)}
                   />
                 </View>

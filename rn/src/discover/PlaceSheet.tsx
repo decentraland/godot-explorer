@@ -1,5 +1,5 @@
 import { Share, StyleSheet, View } from 'react-native';
-import { AppText, Skeleton, TagCategory, u } from '@dcl/ui-native';
+import { AppText, IconButton, Skeleton, TagCategory, u } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { Place } from './api';
 import { placeJumpLink } from './eventTime';
@@ -12,7 +12,6 @@ import {
   HeartButton,
   Hero,
   JumpButton,
-  SquareButton,
   StatRow,
 } from './SheetParts';
 import { placeStats } from './stats';
@@ -74,21 +73,24 @@ export function PlaceSheet({
       onClose={onClose}
       footer={
         <ActionRow>
-          <SquareButton
+          <IconButton
+            big
             icon="share"
-            label={t('COMMON_SHARE')}
+            accessibilityLabel={t('COMMON_SHARE')}
             onPress={() => place && sharePlace(place)}
           />
-          <SquareButton
-            icon="like"
-            label={t('PLACE_LIKE')}
-            on={detail?.vote === 'like'}
+          <IconButton
+            big
+            icon={detail?.vote === 'like' ? 'likeFilled' : 'like'}
+            accessibilityLabel={t('PLACE_LIKE')}
+            selected={detail?.vote === 'like'}
             onPress={() => toggle('like')}
           />
-          <SquareButton
-            icon="dislike"
-            label={t('PLACE_DISLIKE')}
-            on={detail?.vote === 'dislike'}
+          <IconButton
+            big
+            icon={detail?.vote === 'dislike' ? 'dislikeFilled' : 'dislike'}
+            accessibilityLabel={t('PLACE_DISLIKE')}
+            selected={detail?.vote === 'dislike'}
             onPress={() => toggle('dislike')}
           />
           <JumpButton onPress={onJumpIn} />
