@@ -9,7 +9,9 @@ const FONT: FontFile = preload("res://assets/themes/fonts/inter/Inter-Bold.ttf")
 # Scaled with the nameplate (NameplateLayer.SCALE), so these are nickname_ui units:
 # the plate reads as ~70% of the name's font, as in the design-system tag.
 const FONT_SIZE := 50
-const PADDING := Vector2(18, 8)
+# Drawn pixels, like NameplateLayer.PLATE_GAP: the design counts 6 px beside the text and
+# 8 px above and below it, so the padding is those pixels over the nameplate's scale.
+const PADDING := Vector2(6.0, 8.0) / NameplateLayer.SCALE
 const BORDER_WIDTH := 4
 # Long scene labels truncate instead of stretching the pill off the avatar.
 const MAX_WIDTH := 900.0
@@ -67,7 +69,7 @@ func _sync_size() -> void:
 	if not label_text.is_empty():
 		width = clampf(_text_width() + PADDING.x * 2.0, height, MAX_WIDTH)
 	custom_minimum_size = Vector2(width, height)
-	_style.set_corner_radius_all(int(height * 0.5))
+	_style.set_corner_radius_all(roundi(height * 0.5))
 	size = custom_minimum_size
 
 

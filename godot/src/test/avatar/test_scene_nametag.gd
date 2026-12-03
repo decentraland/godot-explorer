@@ -12,7 +12,7 @@ extends Node
 # compiles before the autoloads exist.
 
 ## Guards against a silent early return: every check below must have run.
-const EXPECTED_CHECKS := 39
+const EXPECTED_CHECKS := 40
 
 var _failures: Array[String] = []
 var _checks: int = 0
@@ -82,7 +82,9 @@ func _test_colors_and_text() -> void:
 	)
 	_expect("scene text is drawn in a plain Label", true, plate._label is Label)
 	_expect(
-		"corner radius is half the height", plate.size.y * 0.5, plate._style.corner_radius_top_left
+		"corner radius is half the height",
+		roundi(plate.size.y * 0.5),
+		plate._style.corner_radius_top_left
 	)
 	plate.free()
 
@@ -210,7 +212,9 @@ func _async_test_real_plate_slot() -> void:
 	var moved := NameplateLayer._scene_tag_position(
 		moved_pill, tag_size, NameplateLayer.SCALE, true
 	)
-	_expect("tag moves with the plate, same frame", Vector2(13.0, -7.0), moved - slot)
+	var delta: Vector2 = moved - slot
+	_expect_near("tag carries the plate's x delta", 13.0, delta.x)
+	_expect_near("tag carries the plate's y delta", -7.0, delta.y)
 
 	# The plate is a MarginContainer: it lays its children out on a deferred sort, so right
 	# after a content change (a tier row dropped, a longer nickname) the pill would still be
