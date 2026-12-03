@@ -352,6 +352,7 @@ mod adapter_tests {
         fn loading_detail(&self, _: crate::app::LoadingDetail) {}
         fn avatar_changed(&self, _: crate::app::AvatarState) {}
         fn face_snapshot(&self, _: String) {}
+        fn open_profile(&self, _: String) {}
         fn scene_request(&self, _: u32, _: crate::scene_requests::SceneRequest) {}
         fn engine_notice(&self, _: crate::app::EngineNotice) {}
         fn report(&self, _: crate::hub::ReportPayload) {}
