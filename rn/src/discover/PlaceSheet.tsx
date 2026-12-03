@@ -1,5 +1,5 @@
 import { Share, StyleSheet, View } from 'react-native';
-import { AppText, Skeleton, u } from '@dcl/ui-native';
+import { AppText, Skeleton, TagCategory, u } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { Place } from './api';
 import { placeJumpLink } from './eventTime';
@@ -7,7 +7,6 @@ import { SheetShell, SheetSnap } from './SheetShell';
 import {
   ActionRow,
   Byline,
-  CategoryPill,
   Description,
   Divider,
   HeartButton,
@@ -132,9 +131,10 @@ export function PlaceSheet({
                     <Divider />
                     <View style={styles.chips}>
                       {place.categories.map(category => (
-                        <CategoryPill
+                        <TagCategory
                           key={category}
-                          label={category.toUpperCase()}
+                          icon={false}
+                          label={category}
                         />
                       ))}
                     </View>

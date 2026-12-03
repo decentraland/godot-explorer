@@ -205,15 +205,6 @@ export function Description({ text }: { text: string }) {
   );
 }
 
-/** Small tinted category tag under the description. */
-export function CategoryPill({ label }: { label: string }) {
-  return (
-    <View style={styles.pill}>
-      <Text style={styles.pillText}>{label}</Text>
-    </View>
-  );
-}
-
 export const Divider = () => <View style={styles.rule} />;
 
 export function Byline({ creator }: { creator: string }) {
@@ -283,20 +274,6 @@ const styles = StyleSheet.create({
     lineHeight: u(17),
     color: colors.pearl,
     fontFamily: 'Inter-Regular',
-  },
-  pill: {
-    height: u(22),
-    paddingHorizontal: u(8),
-    borderRadius: u(11),
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: u(4),
-    backgroundColor: colors.white10,
-  },
-  pillText: {
-    fontSize: u(9.5),
-    fontFamily: 'Inter-Bold',
-    color: colors.snow,
   },
   link: { color: colors.periwinkle },
   rule: {
