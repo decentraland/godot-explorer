@@ -4,7 +4,10 @@ use std::collections::HashSet;
 use crate::{
     dcl::components::proto_components::{
         common::Color3,
-        sdk::components::{PbAvatarBase, PbAvatarEquippedData, PbPlayerIdentityData},
+        sdk::components::{
+            pb_avatar_equipped_data::EquippedWearable, PbAvatarBase, PbAvatarEquippedData,
+            PbPlayerIdentityData,
+        },
     },
     http_request::request_response::{RequestResponse, ResponseEnum},
 };
@@ -228,6 +231,8 @@ impl SerializedProfile {
                 .map(ToString::to_string)
                 .unwrap_or("urn:decentraland:off-chain:base-avatars:BaseFemale".to_owned()),
             name: self.name.to_owned(),
+            // Unset = the engine does not report voice activity for this profile.
+            talking: None,
         }
     }
     pub fn to_pb_player_identity_data(&self) -> PbPlayerIdentityData {
@@ -238,6 +243,15 @@ impl SerializedProfile {
     }
     pub fn to_pb_avatar_equipped_data(&self) -> PbAvatarEquippedData {
         PbAvatarEquippedData {
+            wearables: self
+                .avatar
+                .wearables
+                .iter()
+                .map(|urn| EquippedWearable {
+                    urn: urn.clone(),
+                    visible: None,
+                })
+                .collect(),
             wearable_urns: self.avatar.wearables.to_vec(),
             emote_urns: self
                 .avatar

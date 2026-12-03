@@ -27,15 +27,18 @@ var _content_loaded: bool = false
 # retries only that one — the other may have already loaded and must not be re-requested too.
 var _featured_needs_reload: bool = false
 var _events_needs_reload: bool = false
+var _game_jam_needs_reload: bool = false
 
 @onready var scroll_container: ScrollRubberContainer = %ScrollContainer
 @onready var events: VBoxContainer = %Events
+@onready var game_jam: VBoxContainer = %GameJam
 @onready var label_title: Label = %Label_Title
 @onready var label_creator: Label = %Label_Creator
 @onready var by_row: HBoxContainer = label_creator.get_parent()
 @onready var button_menu: TextureButton = %Button_Menu
 @onready var menu_overlay: MarginContainer = %MenuOverlay
 @onready var menu_dropdown: PanelContainer = %MenuDropdown
+@onready var button_reload: Button = %Button_Reload
 @onready var button_share: Button = %Button_Share
 @onready var button_report_content: Button = %Button_ReportContent
 @onready var button_report_bug: Button = %Button_ReportBug
@@ -52,6 +55,7 @@ func _ready() -> void:
 
 	button_menu.pressed.connect(_toggle_menu)
 	menu_overlay.gui_input.connect(_on_menu_overlay_gui_input)
+	button_reload.pressed.connect(_on_reload_pressed)
 	button_share.pressed.connect(_on_share_pressed)
 	button_report_content.pressed.connect(_on_report_content_pressed)
 	button_report_bug.pressed.connect(_on_report_bug_pressed)
@@ -60,10 +64,12 @@ func _ready() -> void:
 	_apply_explore_more_label()
 	featured.generator.item_pressed.connect(_async_on_card_jump_in)
 	events.generator.item_pressed.connect(_async_on_card_jump_in)
+	game_jam.generator.item_pressed.connect(_async_on_card_jump_in)
 	# A failed load must not leave the carousel empty for the rest of the session — flag it for
 	# _retry_failed_carrousels to retry (only that one) on the next show_panel().
 	featured.generator.report_loading_status.connect(_on_carrousel_loading_status.bind(featured))
 	events.generator.report_loading_status.connect(_on_carrousel_loading_status.bind(events))
+	game_jam.generator.report_loading_status.connect(_on_carrousel_loading_status.bind(game_jam))
 
 	_close_menu()
 
@@ -98,6 +104,7 @@ func _reset_scroll() -> void:
 	# No-op if a carousel hasn't built any cards yet (e.g. the very first show, before
 	# _async_load_content_once's start_loading() runs) — reset_position() checks for a valid child.
 	featured.scroll_to_start()
+	game_jam.scroll_to_start()
 	events.scroll_to_start()
 
 
@@ -112,6 +119,7 @@ func _async_load_content_once() -> void:
 	if not is_inside_tree():
 		return
 	featured.start_loading()
+	game_jam.start_loading()
 	events.start_loading()
 
 
@@ -122,6 +130,8 @@ func _on_carrousel_loading_status(status: CarrouselGenerator.LoadingStatus, carr
 		return
 	if carrousel == featured:
 		_featured_needs_reload = true
+	elif carrousel == game_jam:
+		_game_jam_needs_reload = true
 	else:
 		_events_needs_reload = true
 
@@ -130,6 +140,9 @@ func _retry_failed_carrousels() -> void:
 	if _featured_needs_reload:
 		_featured_needs_reload = false
 		featured.reload()
+	if _game_jam_needs_reload:
+		_game_jam_needs_reload = false
+		game_jam.reload()
 	if _events_needs_reload:
 		_events_needs_reload = false
 		events.reload()
@@ -316,6 +329,14 @@ func _on_menu_overlay_gui_input(event: InputEvent) -> void:
 		_close_menu()
 	elif event is InputEventMouseButton and event.pressed:
 		_close_menu()
+
+
+func _on_reload_pressed() -> void:
+	_close_menu()
+	var explorer = Global.get_explorer()
+	if is_instance_valid(explorer):
+		explorer.navbar.collapse()
+	Global.modal_manager.async_show_reload_scene_modal()
 
 
 func _on_share_pressed() -> void:

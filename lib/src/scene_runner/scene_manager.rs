@@ -2781,6 +2781,13 @@ impl SceneManager {
         };
         let signal_data = (*scene_id, scene.scene_entity_definition.id.clone());
 
+        let entity_id = &scene.scene_entity_definition.id;
+        let reload_alive = self
+            .scenes
+            .values()
+            .any(|other| &other.scene_entity_definition.id == entity_id);
+        crate::avatars::scene_look::forget_removed_scene(*scene_id, entity_id, reload_alive);
+
         // Scene plates are local-only and the player avatar outlives the scene: without
         // this the last scene's plate stays on screen after it is gone.
         if scene.avatar_nametags.contains(&SceneEntityId::PLAYER) {
@@ -3364,9 +3371,21 @@ impl SceneManager {
             global_bind.reset_touch_controls();
             let was_skybox_active = global_bind.sdk_skybox_time_active;
             global_bind.reset_skybox_time();
+            let was_scene_skybox_active = global_bind.reset_skybox();
             drop(global_bind);
             if was_skybox_active {
                 global.emit_signal("sdk_skybox_time_active_changed", &[false.to_variant()]);
+            }
+            if was_scene_skybox_active {
+                // Deferred, and on DclGlobal (the signal's owner): a handler may resolve a
+                // sky texture, which calls back into this SceneManager.
+                let signal_args = [
+                    "sdk_skybox_changed".to_variant(),
+                    GString::new().to_variant(),
+                    (-1i32).to_variant(),
+                ];
+                let mut global_node = global.clone();
+                global_node.call_deferred("emit_signal", &signal_args);
             }
         }
 
@@ -3441,6 +3460,10 @@ impl SceneManager {
         }
 
         self.last_current_parcel_scene_id = self.current_parcel_scene_id;
+        let mut avatars = DclGlobal::singleton().bind().avatars.clone();
+        avatars
+            .bind_mut()
+            .set_current_scene_for_looks(self.current_parcel_scene_id);
 
         let scene_id = Variant::from(self.current_parcel_scene_id.0);
         self.base_mut()
