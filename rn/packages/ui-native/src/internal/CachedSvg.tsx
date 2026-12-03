@@ -108,7 +108,8 @@ export function CachedSvg({
     };
   }, [drawing, entry, cacheKey]);
 
-  const uri = entry?.uri ?? latest.get(cacheKey);
+  const own = entry?.uri;
+  const uri = own ?? latest.get(cacheKey);
   const svgUp = !!size && (drawing || handoff || !!entry?.failed);
 
   return (
@@ -134,14 +135,18 @@ export function CachedSvg({
         </Svg>
       ) : null}
       {uri ? (
+        // Under the SVG the image loads transparent: both drawn at once read as a double rim.
+        // Loaded or not, the instance's own image ends the hand-off, so the SVG never stays up.
         <Image
           source={{ uri }}
-          style={StyleSheet.absoluteFill}
+          style={[StyleSheet.absoluteFill, svgUp && styles.loading]}
           resizeMode="stretch"
           fadeDuration={0}
-          onLoad={() => setHandoff(false)}
+          onLoadEnd={() => uri === own && setHandoff(false)}
         />
       ) : null}
     </View>
   );
 }
+
+const styles = StyleSheet.create({ loading: { opacity: 0 } });

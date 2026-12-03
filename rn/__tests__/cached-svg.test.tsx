@@ -1,4 +1,4 @@
-import { Image } from 'react-native';
+import { Image, StyleSheet } from 'react-native';
 import { Rect } from 'react-native-svg';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { CachedSvg } from '../packages/ui-native/src/internal/CachedSvg';
@@ -45,6 +45,12 @@ function grid(count: number, cacheKey: string) {
   return tree;
 }
 
+/** Images on screen: an image kept loading under the SVG is transparent. */
+const shown = (tree: ReactTestRenderer) =>
+  tree.root
+    .findAllByType(Image)
+    .filter(image => StyleSheet.flatten(image.props.style).opacity !== 0);
+
 const drawn = (tree: ReactTestRenderer) =>
   tree.root.findAll(
     node =>
@@ -64,10 +70,13 @@ describe('CachedSvg', () => {
     expect(images[0].props.source.uri).toBe(
       'data:image/png;base64,iVBORw0KGgo=',
     );
-    // The drawing instance keeps its SVG until the image has loaded, so the swap does not flash.
+    // The drawing instance keeps its SVG until the image has loaded, so the swap does not flash,
+    // and its image stays transparent meanwhile: one rim, never two.
     expect(drawn(tree)).toBe(1);
-    act(() => images.forEach(image => image.props.onLoad?.()));
+    expect(shown(tree)).toHaveLength(4);
+    act(() => images.forEach(image => image.props.onLoadEnd?.()));
     expect(drawn(tree)).toBe(0);
+    expect(shown(tree)).toHaveLength(5);
 
     // Later instances use the stored image straight away.
     const later = grid(3, 'once');
@@ -122,6 +131,40 @@ describe('CachedSvg', () => {
     act(() => tree.update(render(['second'])));
     expect(mockDraws).toHaveLength(2);
     expect(drawn(tree)).toBe(1);
+  });
+
+  it('never shows an image of another size under a card that is drawing its own', () => {
+    // An effect drawn at another size is the stand-in for a size that has none yet.
+    grid(1, 'sizes');
+    act(() => mockDraws[0]('iVBORw0KGgo='));
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(
+        <CachedSvg cacheKey="sizes" viewBox="0 0 96 96">
+          <Rect width={96} height={96} fill="red" />
+        </CachedSvg>,
+      );
+    });
+    const box = tree.root.find(
+      node =>
+        typeof node.props?.onLayout === 'function' &&
+        (node.type as unknown) === 'View',
+    );
+    act(() =>
+      box.props.onLayout({
+        nativeEvent: { layout: { x: 0, y: 0, width: 62, height: 62 } },
+      }),
+    );
+    expect(drawn(tree)).toBe(1);
+    expect(shown(tree)).toHaveLength(0);
+  });
+
+  it('drops the SVG when its image fails to load, instead of keeping both', () => {
+    const tree = grid(1, 'load-error');
+    act(() => mockDraws[0]('iVBORw0KGgo='));
+    expect(drawn(tree)).toBe(1);
+    act(() => tree.root.findByType(Image).props.onLoadEnd?.());
+    expect(drawn(tree)).toBe(0);
   });
 
   it('draws the SVG on every instance when the platform cannot rasterize', () => {
