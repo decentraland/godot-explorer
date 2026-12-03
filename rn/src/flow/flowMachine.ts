@@ -194,9 +194,10 @@ export const PREVIEW_STEPS: readonly Step[] = [
   'comeback',
 ];
 
-/** Name rule from the lobby's field: letters, digits and inner spaces, 15 characters at most. */
+/** Name rule from the lobby's field: letters (any script, accents included), digits and inner
+ * spaces, 15 characters at most. `\p{M}` admits accents typed as a separate combining mark. */
 export const NAME_MAX = 15;
-export const NAME_PATTERN = /^[A-Za-z0-9]+( +[A-Za-z0-9]+)*$/;
+export const NAME_PATTERN = /^[\p{L}\p{M}\p{N}]+( +[\p{L}\p{M}\p{N}]+)*$/u;
 
 export const isValidName = (name: string) =>
   name.length <= NAME_MAX && NAME_PATTERN.test(name);
