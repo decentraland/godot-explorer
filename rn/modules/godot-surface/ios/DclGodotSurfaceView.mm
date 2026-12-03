@@ -2,6 +2,7 @@
 
 #import <React/RCTViewComponentView.h>
 #import <react/renderer/components/DclGodotSurface/ComponentDescriptors.h>
+#import <react/renderer/components/DclGodotSurface/EventEmitters.h>
 #import <react/renderer/components/DclGodotSurface/Props.h>
 
 using namespace facebook::react;
@@ -10,7 +11,7 @@ NSString *const DclGodotHostClassName = @"DclGodotHost";
 NSString *const DclGodotBorrowSelector = @"borrowEngineViewInto:";
 NSString *const DclGodotReturnSelector = @"returnEngineView";
 
-@interface DclGodotSurfaceView : RCTViewComponentView
+@interface DclGodotSurfaceView : RCTViewComponentView <UIGestureRecognizerDelegate>
 @end
 
 @implementation DclGodotSurfaceView {
@@ -29,6 +30,16 @@ NSString *const DclGodotReturnSelector = @"returnEngineView";
     _props = defaultProps;
     // The engine view is window sized and shifted underneath; the hole is what clips it.
     self.clipsToBounds = YES;
+    // A vertical drag belongs to the sheet; a horizontal one turns the avatar, so the engine keeps
+    // it. The recognizer only begins for the vertical case and cancels the engine's touch then.
+    UIPanGestureRecognizer *pan = [[UIPanGestureRecognizer alloc]
+        initWithTarget:self
+                action:@selector(onPan:)];
+    pan.delegate = self;
+    // Both sides see the touch: the engine turns the avatar on the horizontal delta only
+    // (`apply_drag`), and a vertical drag is what moves the sheet.
+    pan.cancelsTouchesInView = NO;
+    [self addGestureRecognizer:pan];
   }
   return self;
 }
@@ -52,6 +63,31 @@ NSString *const DclGodotReturnSelector = @"returnEngineView";
                                  -origin.origin.y,
                                  self.window.bounds.size.width,
                                  self.window.bounds.size.height);
+}
+
+- (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)recognizer {
+  if (![recognizer isKindOfClass:UIPanGestureRecognizer.class]) {
+    return YES;
+  }
+  // `>=`: a diagonal drag moved the sheet and turned the avatar at the same time in 1.x.
+  CGPoint velocity = [(UIPanGestureRecognizer *)recognizer velocityInView:self];
+  return fabs(velocity.y) >= fabs(velocity.x);
+}
+
+- (void)onPan:(UIPanGestureRecognizer *)recognizer {
+  if (recognizer.state != UIGestureRecognizerStateEnded) {
+    return;
+  }
+  CGPoint translation = [recognizer translationInView:self];
+  if (fabs(translation.y) < 50.0) {
+    return;
+  }
+  if (!_eventEmitter) {
+    return;
+  }
+  auto emitter = std::static_pointer_cast<const DclGodotSurfaceEventEmitter>(_eventEmitter);
+  emitter->onSwipe(
+      {.direction = static_cast<int>(translation.y > 0 ? -1 : 1)});
 }
 
 - (void)didMoveToWindow

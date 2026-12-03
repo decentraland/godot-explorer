@@ -34,7 +34,7 @@ export function EditButton({
         pressed && styles.pressed,
       ]}
     >
-      <Icon name="pencil" size={compact ? 12 : 16} strokeWidth={2} />
+      <Icon name="editPen" size={compact ? 12 : 16} strokeWidth={1.4} />
       <AppText
         variant="button"
         style={[styles.label, { fontSize: u(compact ? 11 : 16) }]}

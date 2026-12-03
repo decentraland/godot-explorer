@@ -70,6 +70,8 @@ impl DclPlayerIdentity {
         if !muted.is_empty() {
             globals::social_blacklist().bind_mut().append_muted(muted);
         }
+        // ADR-290: the deployment carries no snapshots, so the face is rendered here.
+        crate::app::snapshot::request_face(new_profile);
     }
 
     /// Forgets the previous account's profile and avatar, so the next account's avatar editor

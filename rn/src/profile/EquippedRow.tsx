@@ -1,5 +1,6 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Icon, ProfileCard, u } from '@dcl/ui-native';
+import { SlotIcon } from './SlotIcon';
 import type { EquippedItem } from './types';
 
 /** Horizontal strip of equipped wearables and emotes as Figma `Card-Profile` cards. */
@@ -23,6 +24,13 @@ export function EquippedRow({
           title={item.name}
           thumbnail={item.thumbnail}
           rarity={item.rarity}
+          rarityLabel={item.rarity.toUpperCase()}
+          badge={
+            <SlotIcon
+              category={item.isEmote ? 'emote' : item.category}
+              rarity={item.rarity}
+            />
+          }
           art={
             item.isEmote ? (
               <View style={styles.silhouette}>
