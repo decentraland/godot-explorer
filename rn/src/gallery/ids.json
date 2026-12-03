@@ -1805,6 +1805,11 @@
     "orientation": "portrait"
   },
   {
+    "id": "extra/ds-loading",
+    "source": "extra",
+    "orientation": "landscape"
+  },
+  {
     "id": "extra/flow-account",
     "source": "extra",
     "orientation": "portrait"

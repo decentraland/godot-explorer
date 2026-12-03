@@ -141,6 +141,16 @@ const figmaStyles = {
     lineHeight: u(12),
   },
   'Alert/Body': { fontFamily: fonts.regular, fontSize: u(13) },
+  'Loading/Title': {
+    fontFamily: fonts.extrabold,
+    fontSize: u(34),
+    lineHeight: u(39),
+  },
+  'Backpack/Premium Title': {
+    fontFamily: fonts.semibold,
+    fontSize: u(13),
+    textTransform: 'uppercase',
+  },
 } satisfies Record<string, TextStyle>;
 
 export type FigmaTextStyle = keyof typeof figmaStyles;
