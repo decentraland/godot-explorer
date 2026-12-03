@@ -138,6 +138,8 @@ export function EditProfile({
   // ADR-290 keeps snapshots out of the deployment, so the engine renders the owner's face.
   const renderedFace = useFacePicture();
   const face = profile.faceUrl ?? renderedFace;
+  // A new face must not keep the failure of the previous one.
+  useEffect(() => setFaceFailed(false), [face]);
   const [open, setOpen] = useState<DropdownKey | undefined>(initial?.open);
   const [scrollY, setScrollY] = useState(initial?.scrollY ?? 0);
   const [viewport, setViewport] = useState(0);
@@ -382,7 +384,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: colors.lavender,
   },
-  face: { width: '100%', height: '100%' },
+  face: { width: u(84), height: u(84) },
   helper: { fontSize: u(10), color: colors.pearl, marginVertical: u(5) },
   add: {
     alignSelf: 'flex-start',
