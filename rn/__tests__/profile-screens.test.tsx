@@ -233,6 +233,24 @@ describe('EditProfile', () => {
     resetFacePictureForTests();
   });
 
+  it('prefers the engine render over a snapshot the profile still carries', () => {
+    setFacePicture('data:image/png;base64,AQID');
+    const tree = mount(
+      <EditProfile
+        profile={{ ...profile, faceUrl: 'https://peer/content/old.png' }}
+        names={[]}
+        onClose={noop}
+        onSave={noop}
+      />,
+    );
+    const uris = tree.root
+      .findAllByType(Image)
+      .map(node => String(node.props.source?.uri));
+    expect(uris).toContain('data:image/png;base64,AQID');
+    expect(uris).not.toContain('https://peer/content/old.png');
+    resetFacePictureForTests();
+  });
+
   it('saves only the changed fields', () => {
     const onSave = jest.fn();
     const tree = mount(
