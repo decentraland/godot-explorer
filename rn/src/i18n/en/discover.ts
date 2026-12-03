@@ -43,7 +43,6 @@ export const discover = {
   DISCOVER_NOTHING_HERE: 'It seems there is nothing to show here...',
   DISCOVER_COORDINATES_PLACE: 'Place in {coords}',
   DISCOVER_LOAD_MORE: 'Load more',
-  DISCOVER_BACK: 'Back',
   DISCOVER_CLOSE: 'Close',
   DISCOVER_EXPAND: 'Expand',
   DISCOVER_CONNECTION_LOST: 'Connection lost',
@@ -77,6 +76,5 @@ export const discover = {
   FTUE_GET_STARTED: 'Let’s get you started',
   FTUE_RECOMMENDED_PLACES: 'Recommended places',
   FTUE_EXPLORE_MORE: 'Explore more',
-  STORY_BACK: 'Back',
   DISCOVER_ACTION_FAILED: "Couldn't save that. Try again.",
 } as const;

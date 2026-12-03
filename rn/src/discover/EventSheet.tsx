@@ -107,7 +107,6 @@ export function EventSheet({
             <AppText
               variant="title"
               numberOfLines={snap === 'expanded' ? undefined : 2}
-              style={styles.title}
             >
               {event.title}
             </AppText>
@@ -138,7 +137,7 @@ export function EventSheet({
               {event.schedule?.length ? <Divider /> : null}
               {event.schedule?.map(slot => (
                 <View key={slot.start} style={styles.slot}>
-                  <AppText variant="caption" style={styles.slotText}>
+                  <AppText variant="Caption2" style={styles.slotText}>
                     {formatSchedule(slot.start, slot.end, offset)}
                   </AppText>
                   <IconButton
@@ -162,7 +161,6 @@ const styles = StyleSheet.create({
   heroExpanded: { marginTop: u(15) },
   statsCollapsed: { marginTop: u(16) },
   statsExpanded: { marginTop: u(16) },
-  title: { fontSize: u(20), lineHeight: u(26), fontFamily: 'Inter-Bold' },
   remind: { flex: 1 },
   slot: {
     flexDirection: 'row',
@@ -170,5 +168,5 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: u(10),
   },
-  slotText: { fontSize: u(12), color: colors.pearl },
+  slotText: { color: colors.pearl },
 });

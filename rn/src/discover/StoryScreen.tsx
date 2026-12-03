@@ -1,9 +1,11 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText, colors, Icon, LinearFill, u } from '@dcl/ui-native';
+import { AppText, colors, LinearFill, u } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { Place } from './api';
+import { DiscoverHeader } from './DiscoverHeader';
 import { getFlag } from './flags';
+import { JumpButton } from './SheetParts';
 import { Thumb } from './Thumb';
 
 /**
@@ -31,38 +33,25 @@ export function StoryScreen({
       <View style={styles.scrim} pointerEvents="none">
         <LinearFill
           stops={[
-            { offset: 0, color: '#000000', opacity: 0 },
-            { offset: 1, color: '#000000', opacity: 0.8 },
+            { offset: 0, color: colors.black, opacity: 0 },
+            { offset: 1, color: colors.black, opacity: 0.8 },
           ]}
         />
       </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('STORY_BACK')}
-        onPress={onBack}
-        style={[styles.back, { top: Math.max(insets.top + u(5), u(42.5)) }]}
-      >
-        <Icon name="chevronLeft" size={30} strokeWidth={3.2} />
-      </Pressable>
+      <View style={styles.header}>
+        <DiscoverHeader title="" onBack={onBack} />
+      </View>
       <View style={[styles.info, { paddingBottom: insets.bottom + u(103) }]}>
-        <AppText variant="heading" numberOfLines={2} style={styles.title}>
+        <AppText variant="Header/Title Landscape" numberOfLines={2}>
           {place.title}
         </AppText>
-        <AppText variant="body" style={styles.by}>
+        <AppText variant="Body/Large" style={styles.by}>
           {t('COMMON_BY')}{' '}
-          <AppText variant="body" style={styles.creator}>
-            {place.creator}
-          </AppText>
+          <AppText variant="Badge/Title">{place.creator}</AppText>
         </AppText>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => onJump(place)}
-          style={styles.jump}
-        >
-          <AppText variant="button" style={styles.jumpText}>
-            {t('COMMON_JUMP_IN')}
-          </AppText>
-        </Pressable>
+        <View style={styles.jump}>
+          <JumpButton glyph={false} onPress={() => onJump(place)} />
+        </View>
       </View>
     </View>
   );
@@ -71,25 +60,8 @@ export function StoryScreen({
 const styles = StyleSheet.create({
   root: { ...StyleSheet.absoluteFill, backgroundColor: colors.shadow },
   scrim: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '45%' },
-  back: {
-    position: 'absolute',
-    left: u(24),
-  },
+  header: { position: 'absolute', left: 0, right: 0, top: 0 },
   info: { position: 'absolute', left: u(24), right: u(24), bottom: 0 },
-  title: { fontSize: u(24), lineHeight: u(27) },
-  by: { marginTop: u(6), fontSize: u(14), color: colors.lavender },
-  creator: {
-    fontSize: u(14),
-    fontFamily: 'Inter-SemiBold',
-    color: colors.snow,
-  },
-  jump: {
-    marginTop: u(14),
-    height: u(47),
-    borderRadius: u(6),
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.ruby,
-  },
-  jumpText: { fontFamily: 'Inter-Bold', fontSize: u(14) },
+  by: { marginTop: u(6), color: colors.lavender },
+  jump: { flexDirection: 'row', marginTop: u(14) },
 });

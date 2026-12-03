@@ -8,7 +8,7 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { AppText, Button, colors, Icon, u } from '@dcl/ui-native';
+import { AppText, Button, colors, DetailRow, Icon, u } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { splitLinks } from './links';
 import type { StatCell } from './stats';
@@ -78,8 +78,8 @@ export function Hero({
       {children}
       {downloadMb ? (
         <View style={styles.strip}>
-          <Icon name="warning" size={13} strokeWidth={2} />
-          <AppText variant="caption" style={styles.stripText}>
+          <Icon name="alert" size={16} color={colors.snow} />
+          <AppText variant="Caption1">
             {t('PLACE_DOWNLOAD_WARNING', { megabytes: downloadMb })}
           </AppText>
         </View>
@@ -108,28 +108,8 @@ export function StatRow({
           {layout === 'thirds' && i > 0 ? (
             <View style={styles.statRule} />
           ) : null}
-          <View
-            style={[
-              styles.stat,
-              cell.kind === 'location' && styles.statShrinks,
-            ]}
-          >
-            <Icon
-              name={cell.icon}
-              size={15}
-              color={colors.gray}
-              strokeWidth={2}
-            />
-            <AppText
-              variant="body"
-              numberOfLines={1}
-              style={[
-                styles.statText,
-                cell.kind === 'location' && styles.statShrinks,
-              ]}
-            >
-              {cell.text}
-            </AppText>
+          <View style={cell.kind === 'location' && styles.statShrinks}>
+            <DetailRow type={cell.type} value={cell.text} />
           </View>
         </Fragment>
       ))}
@@ -140,10 +120,10 @@ export function StatRow({
 export function Description({ text }: { text: string }) {
   return (
     <View>
-      <AppText variant="label" style={styles.descLabel}>
+      <AppText variant="H6" style={styles.descLabel}>
         {t('COMMON_DESCRIPTION')}
       </AppText>
-      <Text allowFontScaling={false} style={styles.desc}>
+      <AppText variant="B1" style={styles.desc}>
         {splitLinks(text).map((part, i) =>
           part.url ? (
             <Text
@@ -157,7 +137,7 @@ export function Description({ text }: { text: string }) {
             part.text
           ),
         )}
-      </Text>
+      </AppText>
     </View>
   );
 }
@@ -166,9 +146,9 @@ export const Divider = () => <View style={styles.rule} />;
 
 export function Byline({ creator }: { creator: string }) {
   return creator ? (
-    <AppText variant="body" style={styles.by}>
+    <AppText variant="B1" style={styles.by}>
       {t('COMMON_BY')}{' '}
-      <AppText variant="body" style={styles.creator}>
+      <AppText variant="Pill/Large" style={styles.creator}>
         {creator}
       </AppText>
     </AppText>
@@ -197,9 +177,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: u(6),
-    backgroundColor: 'rgba(22,21,24,0.85)',
+    backgroundColor: colors.shadow90,
   },
-  stripText: { fontSize: u(12), color: colors.snow },
   stats: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -208,21 +187,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: u(6),
   },
   statRule: { width: 1, height: u(20), backgroundColor: colors.white30 },
-  stat: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: u(6),
-  },
   statShrinks: { flexShrink: 1, minWidth: 0 },
-  statText: { fontSize: u(15), color: colors.pearl },
-  descLabel: { fontSize: u(12), color: colors.lavender50, letterSpacing: 0.5 },
-  desc: {
-    marginTop: u(7),
-    fontSize: u(12.8),
-    lineHeight: u(17),
-    color: colors.pearl,
-    fontFamily: 'Inter-Regular',
-  },
+  descLabel: { color: colors.lavender50, textTransform: 'uppercase' },
+  desc: { marginTop: u(7), color: colors.pearl },
   link: { color: colors.periwinkle },
   rule: {
     height: 1,
@@ -230,11 +197,6 @@ const styles = StyleSheet.create({
     marginTop: u(22),
     marginBottom: u(17),
   },
-  by: { marginTop: u(6), fontSize: u(13), color: colors.lavender },
-  creator: {
-    fontSize: u(13),
-    color: colors.white70,
-    fontFamily: 'Inter-SemiBold',
-  },
-  pressed: { opacity: 0.85 },
+  by: { marginTop: u(6), color: colors.lavender },
+  creator: { color: colors.white70 },
 });

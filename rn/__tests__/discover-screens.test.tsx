@@ -6,11 +6,12 @@ import { NavProvider, useNav, Nav } from '../src/app/NavProvider';
 import { getScreen } from '../src/app/registry';
 import { ApiProvider } from '../src/discover/ApiContext';
 import { DiscoverScreen } from '../src/discover/DiscoverScreen';
+import { FeatureBanners } from '../src/discover/FeatureBanners';
 import { forgetAll } from '../src/discover/catalog';
 import { setFlags } from '../src/discover/flags';
 import { ID } from '../src/discover/galleryIds';
 import { createMockApi, MockOptions } from '../src/discover/mockApi';
-import { PLACES } from '../src/discover/mockData';
+import { BANNERS, PLACES } from '../src/discover/mockData';
 import { StoryScreen } from '../src/discover/StoryScreen';
 import { getPreview } from '../src/gallery/registry';
 import '../src/discover/gallery';
@@ -251,5 +252,29 @@ describe('StoryScreen flag', () => {
     );
     expect(text(on)).toContain('Genesis Plaza');
     setFlags({ storyViewer: false });
+  });
+});
+
+describe('FeatureBanners', () => {
+  it('a button banner jumps in from the DS Button, the arrow one opens the sheet', async () => {
+    const onJump = jest.fn();
+    const onOpen = jest.fn();
+    const banner = BANNERS.find(b => b.cta === 'button')!;
+    const tree = await mount(
+      <FeatureBanners
+        banners={[banner]}
+        loading={false}
+        onOpen={onOpen}
+        onJump={onJump}
+      />,
+    );
+    const jump = tree.root.findAll(
+      n =>
+        n.props.accessibilityLabel === 'JUMP IN' &&
+        typeof n.props.onPress === 'function',
+    );
+    await act(async () => jump[0].props.onPress());
+    expect(onJump).toHaveBeenCalledWith(banner);
+    expect(onOpen).not.toHaveBeenCalled();
   });
 });

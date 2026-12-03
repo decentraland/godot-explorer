@@ -384,7 +384,9 @@ px 48 → `Header onClose` (label `APP_CLOSE`). Every Portrait variant is a fixe
 (`items-end`); code hugs its content (≈62dp) because the screens add the status-bar inset on top —
 left as is, re-check against a full screen frame before forcing `u(88)`.
 **`Type=Back, Layout=Landscape`** 851:11541 (added 11-10): only `Icon/Base` Back 50, 528×50, `items-end`
-→ landscape `Header onBack` renders the Back icon alone (`size={25}`). No screen uses `Header` yet.
+→ landscape `Header onBack` renders the Back icon alone (`size={25}`). Discover is the first screen on it (`src/discover/DiscoverHeader.tsx`
+adds the status-bar offset; TitleSearch, BackSearch, SearchOpen with `search.autoFocus`; offline drops `onSearch`, i.e.
+`Type=Back`).
 Landscape 528×74: title Bold 44 → `u(22)`; TitleButton = `Button/Secondary` Outline → `tone="outline"`
 (border `border/thin` 2px = 1dp). Orientation from `useWindowDimensions`. The description lists a
 Portrait "Title" type the set does not have (code renders it anyway). `Badge/Credits` 681:148

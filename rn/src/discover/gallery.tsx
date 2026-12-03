@@ -8,7 +8,6 @@ import { GodotPlaceholder } from '../godot/GodotPlaceholder';
 import { PlaceDetail } from './types';
 import { ApiProvider } from './ApiContext';
 import { CATEGORIES } from './catalog';
-import { DiscoverBackground } from './DiscoverBackground';
 import { DiscoverScreen } from './DiscoverScreen';
 import { EventSheet } from './EventSheet';
 import { FriendSheet } from './FriendSheet';
@@ -78,7 +77,7 @@ const home = (
   </Frame>
 );
 
-reg([16, 44, 50, 61, 65, 72, 74, 83, 87, 95, 98], 'Discover home', () =>
+reg([16, 44, 50, 61, 65, 72, 74, 83, 87, 95, 98, 99], 'Discover home', () =>
   home(),
 );
 reg([17, 78], 'Discover pushed', () =>
@@ -99,11 +98,6 @@ reg([86], 'Connection lost', () =>
   home({}, { fail: ['banners', 'events', 'places'] }),
 );
 reg([92], 'Discover, second banner', () => home({ bannerIndex: 1 }));
-reg([99], 'Discover seasonal', () => home({ seasonal: true }));
-reg([100], 'Seasonal background', () => <DiscoverBackground seasonal />);
-reg([101], 'Seasonal overlay', () => (
-  <DiscoverBackground seasonal tone="grey" />
-));
 
 const sheetOverHome = (sheet: ReactNode) => (
   <>

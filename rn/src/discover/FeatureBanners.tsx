@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 import {
-  AppText,
-  colors,
+  Button,
   Feature,
   FEATURE,
   PageDots,
@@ -57,16 +56,14 @@ function BannerCard({
         jumpLabel={t('COMMON_JUMP_IN')}
         action={
           banner.cta === 'button' ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('COMMON_JUMP_IN')}
-              onPress={onJump}
-              style={styles.jump}
-            >
-              <AppText variant="button" style={styles.jumpText}>
-                {t('COMMON_JUMP_IN')}
-              </AppText>
-            </Pressable>
+            <View style={styles.jump}>
+              <Button
+                small
+                label={t('COMMON_JUMP_IN')}
+                trailingIcon="jumpIn"
+                onPress={onJump}
+              />
+            </View>
           ) : undefined
         }
       />
@@ -134,17 +131,6 @@ const styles = StyleSheet.create({
   wrap: { marginTop: u(16.5) },
   wrapLoading: { marginTop: u(9.5) },
   skeleton: { marginLeft: u(24) },
-  jump: {
-    position: 'absolute',
-    right: u(16),
-    bottom: u(16),
-    width: u(107),
-    height: u(24),
-    borderRadius: u(4),
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.ruby,
-  },
-  jumpText: { fontFamily: 'Inter-Bold', fontSize: u(10) },
+  jump: { position: 'absolute', right: u(16), bottom: u(16) },
   dots: { marginTop: u(8) },
 });

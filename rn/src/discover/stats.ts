@@ -1,4 +1,4 @@
-import type { IconName } from '@dcl/ui-native';
+import type { DetailType } from '@dcl/ui-native';
 import { t } from '../i18n';
 import type { DiscoverEvent, Place } from './api';
 import { formatDuration, recurrenceKey } from './eventTime';
@@ -6,7 +6,7 @@ import { formatRate, formatUsers } from './format';
 
 export type StatCell = {
   kind: 'users' | 'likes' | 'location' | 'recurrence' | 'duration';
-  icon: IconName;
+  type: DetailType;
   text: string;
 };
 
@@ -20,17 +20,17 @@ export function placeStats(place: Place): {
 } {
   const users: StatCell[] =
     place.users > 0
-      ? [{ kind: 'users', icon: 'user', text: formatUsers(place.users) }]
+      ? [{ kind: 'users', type: 'players', text: formatUsers(place.users) }]
       : [];
   const likes: StatCell[] =
     place.likeRate !== null
-      ? [{ kind: 'likes', icon: 'like', text: formatRate(place.likeRate) }]
+      ? [{ kind: 'likes', type: 'likes', text: formatRate(place.likeRate) }]
       : [];
   const location: StatCell[] = place.location
     ? [
         {
           kind: 'location',
-          icon: place.world ? 'globe' : 'pin',
+          type: place.world ? 'world' : 'coords',
           text: place.location,
         },
       ]
@@ -51,18 +51,18 @@ export function eventMeta(event: DiscoverEvent): StatCell[] {
   const cells: StatCell[] = [
     {
       kind: 'recurrence',
-      icon: 'calendar',
+      type: 'date',
       text: t(recurrenceKey(event.recurrence)),
     },
   ];
   if (duration) {
-    cells.push({ kind: 'duration', icon: 'clock', text: duration });
+    cells.push({ kind: 'duration', type: 'duration', text: duration });
   }
   const { location, world } = event.place;
   if (location) {
     cells.push({
       kind: 'location',
-      icon: world ? 'globe' : 'pin',
+      type: world ? 'world' : 'coords',
       text: location,
     });
   }

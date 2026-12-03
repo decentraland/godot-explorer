@@ -48,7 +48,6 @@ export function DiscoverScreen({
   startCategory,
   startCategorySearch = false,
   bannerIndex,
-  seasonal,
   startScrolled,
 }: {
   footer?: ReactNode;
@@ -60,7 +59,6 @@ export function DiscoverScreen({
   startCategory?: Category;
   startCategorySearch?: boolean;
   bannerIndex?: number;
-  seasonal?: boolean;
   startScrolled?: boolean;
 }) {
   const open = useOpeners();
@@ -122,8 +120,7 @@ export function DiscoverScreen({
         <DiscoverHeader
           title={t('DISCOVER_DISCOVER')}
           onBack={onBack}
-          searchDisabled={offline.offline}
-          onSearch={() => setSearching(true)}
+          onSearch={offline.offline ? undefined : () => setSearching(true)}
         />
         {offline.offline ? (
           <MessageState
@@ -142,7 +139,7 @@ export function DiscoverScreen({
 
   return (
     <View style={styles.root}>
-      <DiscoverBackground seasonal={seasonal} />
+      <DiscoverBackground />
       <SeasonalOverlay />
       <View style={styles.body}>{body()}</View>
       {keyboard || offline.offline ? null : footer}

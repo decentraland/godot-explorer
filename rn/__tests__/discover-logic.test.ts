@@ -50,7 +50,7 @@ describe('placeStats', () => {
     const s = placeStats(
       place({ users: 0, world: true, location: 'me.dcl.eth' }),
     );
-    expect(s.cells[0]).toMatchObject({ icon: 'globe', text: 'me.dcl.eth' });
+    expect(s.cells[0]).toMatchObject({ type: 'world', text: 'me.dcl.eth' });
   });
   it('is empty when there is nothing to show', () => {
     expect(
@@ -76,7 +76,7 @@ describe('eventMeta', () => {
   });
   it('lists recurrence, duration and location', () => {
     const cells = eventMeta(event());
-    expect(cells.map(c => c.icon)).toEqual(['calendar', 'clock', 'pin']);
+    expect(cells.map(c => c.type)).toEqual(['date', 'duration', 'coords']);
     expect(cells[0].text).toBe('Weekly');
     expect(cells[1].text).toBe('1 Hr');
   });
@@ -86,8 +86,8 @@ describe('eventMeta', () => {
     );
     expect(
       eventMeta(event({ place: place({ world: true, location: 'w' }) }))[2]
-        .icon,
-    ).toBe('globe');
+        .type,
+    ).toBe('world');
   });
 });
 

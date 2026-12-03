@@ -77,6 +77,8 @@ export const colors = {
   black25: 'rgba(0,0,0,0.25)',
   /** `Cards-Wearables` Equipped bar: Shadow at 80%. */
   shadow80: 'rgba(22,21,24,0.8)',
+  /** Discover sheet download strip (`Alets data`): Shadow at 90%. */
+  shadow90: 'rgba(22,21,24,0.9)',
   black4: 'rgba(0,0,0,0.04)',
   black8: 'rgba(0,0,0,0.08)',
   black50: 'rgba(0,0,0,0.5)',

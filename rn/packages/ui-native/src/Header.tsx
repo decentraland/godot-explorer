@@ -35,6 +35,8 @@ export function Header({
     onSubmit?: (text: string) => void;
     onClose: () => void;
     placeholder?: string;
+    /** Defaults to true: the field opens with the keyboard up. */
+    autoFocus?: boolean;
   };
   credits?: { amount: number; onPress?: () => void };
   onTicket?: () => void;
@@ -96,7 +98,7 @@ export function Header({
         </Pressable>
         <View style={styles.grow}>
           <SearchField
-            autoFocus
+            autoFocus={search.autoFocus ?? true}
             value={search.value}
             placeholder={search.placeholder}
             onChangeText={search.onChangeText}

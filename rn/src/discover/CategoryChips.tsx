@@ -1,5 +1,5 @@
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { AppText, colors, u } from '@dcl/ui-native';
+import { AppText, u } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { CATEGORIES, seasonCategory } from './catalog';
 import { useSeasonalSkin } from './seasonalSkin';
@@ -51,9 +51,7 @@ export function CategoryChips({
           >
             <Image source={category.icon} style={styles.icon} />
           </View>
-          <AppText variant="label" style={styles.label}>
-            {t(category.label)}
-          </AppText>
+          <AppText variant="Tags">{t(category.label)}</AppText>
         </Pressable>
       ))}
     </ScrollView>
@@ -74,10 +72,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   icon: { width: u(42), height: u(42) },
-  label: {
-    fontSize: u(9),
-    fontFamily: 'Inter-SemiBold',
-    color: colors.snow,
-  },
   pressed: { opacity: 0.85 },
 });

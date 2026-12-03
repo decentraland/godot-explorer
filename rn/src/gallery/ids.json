@@ -520,6 +520,11 @@
     "orientation": "portrait"
   },
   {
+    "id": "discover__discover-categories01__2190-22565",
+    "source": "discover",
+    "orientation": "portrait"
+  },
+  {
     "id": "discover__discover-landscape__566-18371",
     "source": "discover",
     "orientation": "portrait"
@@ -561,21 +566,6 @@
   },
   {
     "id": "discover__discover-friends__1693-20759",
-    "source": "discover",
-    "orientation": "portrait"
-  },
-  {
-    "id": "discover__discover-categories01__2190-22565",
-    "source": "discover",
-    "orientation": "portrait"
-  },
-  {
-    "id": "discover__discover-background__2214-22767",
-    "source": "discover",
-    "orientation": "portrait"
-  },
-  {
-    "id": "discover__discover-overlay__2214-23123",
     "source": "discover",
     "orientation": "portrait"
   },

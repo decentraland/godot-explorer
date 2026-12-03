@@ -1,67 +1,29 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { ComponentProps } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText, Icon, u } from '@dcl/ui-native';
-import { t } from '../i18n';
+import { Header, u } from '@dcl/ui-native';
 
+/** The DS `Header` under the status bar, at the Discover frames' top offset. */
 export function DiscoverHeader({
-  title,
-  onBack,
-  onSearch,
-  searchDisabled = false,
-  smallSearch = false,
-}: {
-  title: string;
-  onBack?: () => void;
-  onSearch: () => void;
-  searchDisabled?: boolean;
-  /** The category page draws a smaller magnifier than the Discover headers. */
-  smallSearch?: boolean;
+  rails = false,
+  ...props
+}: ComponentProps<typeof Header> & {
+  /** Results rails sit closer to the SearchOpen field than the Header's bottom padding. */
+  rails?: boolean;
 }) {
   const insets = useSafeAreaInsets();
+  const top = props.search ? u(45) : props.onBack ? u(40.5) : u(43.5);
   return (
     <View
       style={[
-        styles.header,
-        {
-          paddingTop: Math.max(insets.top + u(6), onBack ? u(40.5) : u(43.5)),
-          paddingBottom: onBack ? u(15) : u(12),
-        },
+        // Header pads its own u(20) on top, which the frame offsets already include.
+        { paddingTop: Math.max(insets.top + u(6), top) - u(20) },
+        rails && styles.rails,
       ]}
     >
-      {onBack ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('DISCOVER_BACK')}
-          hitSlop={12}
-          onPress={onBack}
-          style={styles.back}
-        >
-          <Icon name="chevronLeft" size={30} strokeWidth={3.2} />
-        </Pressable>
-      ) : null}
-      <AppText variant="heading" style={styles.title}>
-        {title}
-      </AppText>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('DISCOVER_SEARCH')}
-        accessibilityState={{ disabled: searchDisabled }}
-        disabled={searchDisabled}
-        hitSlop={12}
-        onPress={onSearch}
-      >
-        <Icon name="search" size={smallSearch ? 24 : 30} strokeWidth={2.2} />
-      </Pressable>
+      <Header {...props} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: u(24),
-  },
-  back: { marginRight: u(5) },
-  title: { flex: 1, fontSize: u(24) },
-});
+const styles = StyleSheet.create({ rails: { marginBottom: -u(6) } });

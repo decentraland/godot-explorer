@@ -1,3 +1,4 @@
+import { rarityColors } from '@dcl/ui-native';
 import type { DiscoverEvent, Place } from './api';
 import { mockUrls, mockWorldRealm } from '../core/mock/gates';
 import type { Banner, Friend } from './types';
@@ -150,7 +151,13 @@ export const EVENTS: DiscoverEvent[] = [
 
 export const eventById = (id: string) => EVENTS.find(e => e.id === id);
 
-const FRIEND_COLORS = ['#F1C7F6', '#FFF18A', '#C8F95B', '#9BE3FF', '#FFC48A'];
+const FRIEND_COLORS = [
+  rarityColors.mythic.light,
+  rarityColors.unique.light,
+  rarityColors.exotic.light,
+  rarityColors.epic.light,
+  rarityColors.uncommon.light,
+];
 export const FRIENDS: Friend[] = [
   'User p name',
   'Username',

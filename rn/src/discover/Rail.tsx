@@ -12,10 +12,10 @@ export function SectionTitle({
   count?: number;
 }) {
   return (
-    <AppText variant="title" style={styles.title}>
+    <AppText variant="H3" style={styles.title}>
       {title}
       {count !== undefined ? (
-        <AppText variant="title" style={styles.count}>
+        <AppText variant="H3" style={styles.count}>
           {` ${count}`}
         </AppText>
       ) : null}
@@ -100,7 +100,11 @@ export function Rail<T>({
 const styles = StyleSheet.create({
   section: { marginTop: u(18) },
   cards: { paddingBottom: u(8) },
-  title: { fontSize: u(16), paddingHorizontal: u(24), marginBottom: u(8.5) },
-  count: { fontSize: u(16), color: colors.lavender },
+  title: {
+    color: colors.pearl,
+    paddingHorizontal: u(24),
+    marginBottom: u(8.5),
+  },
+  count: { color: colors.lavender },
   rail: { paddingHorizontal: u(24), gap: u(16) },
 });

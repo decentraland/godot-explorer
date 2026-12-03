@@ -6,11 +6,11 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText, colors, Icon, SearchField, u } from '@dcl/ui-native';
+import { AppText, colors, Icon, u } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { DiscoverEvent, Place } from './api';
 import { EventCard, PlaceCard } from './Cards';
+import { DiscoverHeader } from './DiscoverHeader';
 import { matchesQuery } from './format';
 import { MessageState } from './MessageState';
 import { Rail } from './Rail';
@@ -30,9 +30,7 @@ function Row({
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={styles.row}>
       <Icon name={icon} size={20} color={colors.snow} strokeWidth={2} />
-      <AppText variant="body" style={styles.rowText}>
-        {text}
-      </AppText>
+      <AppText variant="Body/Large">{text}</AppText>
     </Pressable>
   );
 }
@@ -64,7 +62,6 @@ export function SearchView({
   idleContent?: ReactNode;
   now: number;
 }) {
-  const insets = useSafeAreaInsets();
   const { state, change, submit, clearHistory } = useSearch(initial);
   const { phase, query, results, history, suggestions } = state;
   const played = useMemo(
@@ -93,11 +90,11 @@ export function SearchView({
         return history.length > 0 ? (
           <View>
             <View style={styles.recentHead}>
-              <AppText variant="title" style={styles.recentTitle}>
+              <AppText variant="H3" style={styles.recentTitle}>
                 {t('DISCOVER_RECENT_SEARCHES')}
               </AppText>
               <Pressable accessibilityRole="button" onPress={clearHistory}>
-                <AppText variant="caption" style={styles.clean}>
+                <AppText variant="Caption1" style={styles.clean}>
                   {t('DISCOVER_CLEAN_ALL')}
                 </AppText>
               </Pressable>
@@ -177,27 +174,21 @@ export function SearchView({
 
   return (
     <View style={styles.root}>
-      <View
-        style={[
-          styles.header,
-          { paddingTop: Math.max(insets.top + u(6), u(45)) },
-          (phase === 'loading' || phase === 'results') && styles.headerRails,
-        ]}
-      >
-        <SearchField
-          framed
-          autoFocus={
+      <DiscoverHeader
+        title={t('DISCOVER_SEARCH')}
+        rails={phase === 'loading' || phase === 'results'}
+        search={{
+          value: query,
+          onChangeText: change,
+          onSubmit: submit,
+          onClose: onBack,
+          placeholder: t('DISCOVER_SEARCH'),
+          autoFocus:
             initial?.phase === undefined ||
             initial.phase === 'idle' ||
-            initial.phase === 'suggest'
-          }
-          value={query}
-          onChangeText={change}
-          onSubmit={submit}
-          onBack={onBack}
-          placeholder={t('DISCOVER_SEARCH')}
-        />
-      </View>
+            initial.phase === 'suggest',
+        }}
+      />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         onTouchStart={Keyboard.dismiss}
@@ -227,8 +218,6 @@ export function SearchView({
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  header: { paddingHorizontal: u(24), paddingBottom: u(10) },
-  headerRails: { paddingBottom: u(4) },
   scroll: { paddingBottom: u(24), flexGrow: 1 },
   recentHead: {
     flexDirection: 'row',
@@ -238,12 +227,8 @@ const styles = StyleSheet.create({
     marginTop: u(6),
     marginBottom: u(10),
   },
-  recentTitle: { fontSize: u(15), color: colors.lavender70 },
-  clean: {
-    fontSize: u(12),
-    color: colors.lavender,
-    textDecorationLine: 'underline',
-  },
+  recentTitle: { color: colors.white70 },
+  clean: { color: colors.lavender },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -253,5 +238,4 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.white70,
   },
-  rowText: { fontSize: u(15), color: colors.snow },
 });

@@ -102,7 +102,7 @@ export function PlaceSheet({
           <View>
             <View style={styles.head}>
               <View style={styles.headText}>
-                <AppText variant="title" numberOfLines={2} style={styles.title}>
+                <AppText variant="title" numberOfLines={2}>
                   {place.title}
                 </AppText>
                 <Byline creator={place.creator} />
@@ -156,11 +156,6 @@ export function PlaceSheet({
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center' },
   headText: { flex: 1 },
-  title: {
-    fontSize: u(20),
-    lineHeight: u(25.5),
-    fontFamily: 'Inter-SemiBold',
-  },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: u(5) },
   gap: { marginTop: u(10) },
   hero: { marginTop: u(16) },

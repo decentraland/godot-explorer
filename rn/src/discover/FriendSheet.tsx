@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppText, colors, u } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { SheetShell } from './SheetShell';
+import { FriendAvatar } from './MoreCards';
 import { ActionRow, Byline, Hero, JumpButton } from './SheetParts';
 import type { Friend } from './types';
 
@@ -34,16 +35,12 @@ export function FriendSheet({
       {() => (
         <View>
           <View style={styles.who}>
-            <View style={[styles.avatar, { backgroundColor: friend.color }]}>
-              <AppText variant="button" style={styles.initial}>
-                {friend.name.charAt(0).toUpperCase()}
-              </AppText>
-            </View>
-            <AppText variant="title" style={styles.name}>
+            <FriendAvatar friend={friend} size={40} />
+            <AppText variant="Account/Name">
               {friend.name}
               {friend.tag ? (
                 <AppText
-                  variant="caption"
+                  variant="Caption1"
                   style={styles.tag}
                 >{` ${friend.tag}`}</AppText>
               ) : null}
@@ -76,23 +73,7 @@ const styles = StyleSheet.create({
     gap: u(10),
     marginTop: u(6),
   },
-  avatar: {
-    width: u(40),
-    height: u(40),
-    borderRadius: u(20),
-    borderWidth: 1.5,
-    borderColor: colors.snow,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  initial: { color: colors.purple450 },
-  name: { fontSize: u(17) },
-  tag: { fontSize: u(12), color: colors.white70 },
-  title: {
-    marginTop: u(20),
-    fontSize: u(20.5),
-    lineHeight: u(25.5),
-    fontFamily: 'Inter-SemiBold',
-  },
+  tag: { color: colors.white70 },
+  title: { marginTop: u(20) },
   offline: { marginTop: u(20), color: colors.white70 },
 });

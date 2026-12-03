@@ -5,7 +5,6 @@ import {
   BrandBackground,
   Button,
   colors,
-  fonts,
   Icon,
   LinearFill,
   PageDots,
@@ -42,7 +41,7 @@ function Card({ place }: { place: Place }) {
         <LinearFill stops={SHADE} />
       </View>
       <View style={styles.cardName}>
-        <AppText numberOfLines={2} style={styles.cardNameText}>
+        <AppText variant="Pill/Large" numberOfLines={2}>
           {place.title}
         </AppText>
       </View>
@@ -83,14 +82,20 @@ export function FtueScreen({
     <View style={styles.root}>
       <BrandBackground glow />
       <View style={styles.headline}>
-        <AppText style={styles.welcome}>
+        <AppText variant="H1" style={styles.welcome}>
           {t('FTUE_WELCOME_TITLE')}{' '}
-          <AppText style={[styles.welcome, styles.name]}>@{username}</AppText>
+          <AppText variant="H1" style={styles.name}>
+            @{username}
+          </AppText>
         </AppText>
-        <AppText style={styles.welcome}>{t('FTUE_GET_STARTED')}</AppText>
+        <AppText variant="H1" style={styles.welcome}>
+          {t('FTUE_GET_STARTED')}
+        </AppText>
       </View>
       <View style={styles.recommended}>
-        <AppText style={styles.label}>{t('FTUE_RECOMMENDED_PLACES')}</AppText>
+        <AppText variant="Btn/Medium" style={styles.label}>
+          {t('FTUE_RECOMMENDED_PLACES')}
+        </AppText>
         {current ? (
           <>
             {list.length === 1 ? (
@@ -134,7 +139,9 @@ export function FtueScreen({
         style={styles.explore}
       >
         <Icon name="compass" size={28} color={colors.white70} />
-        <AppText style={styles.exploreText}>{t('FTUE_EXPLORE_MORE')}</AppText>
+        <AppText variant="Title/Section" style={styles.exploreText}>
+          {t('FTUE_EXPLORE_MORE')}
+        </AppText>
       </Pressable>
     </View>
   );
@@ -149,23 +156,10 @@ const styles = StyleSheet.create({
     gap: u(100),
   },
   headline: { alignItems: 'center' },
-  welcome: {
-    fontFamily: fonts.bold,
-    fontSize: u(24),
-    lineHeight: u(29),
-    color: colors.snow,
-    textAlign: 'center',
-  },
+  welcome: { textAlign: 'center' },
   name: { color: colors.lavender },
   recommended: { alignSelf: 'stretch' },
-  label: {
-    marginLeft: u(24),
-    fontFamily: fonts.bold,
-    fontSize: u(12),
-    lineHeight: u(14.5),
-    color: colors.white70,
-    textTransform: 'uppercase',
-  },
+  label: { marginLeft: u(24), color: colors.white70 },
   carousel: { marginTop: u(12.5) },
   single: { marginTop: u(12.5), alignItems: 'center' },
   dots: { marginTop: u(8) },
@@ -195,12 +189,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: u(16),
     paddingVertical: u(15),
   },
-  cardNameText: {
-    fontFamily: fonts.semibold,
-    fontSize: u(13),
-    lineHeight: u(15.5),
-    color: colors.snow,
-  },
   explore: {
     flex: 1,
     flexDirection: 'row',
@@ -208,10 +196,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: u(4),
   },
-  exploreText: {
-    fontFamily: fonts.bold,
-    fontSize: u(15),
-    lineHeight: u(18),
-    color: colors.white70,
-  },
+  exploreText: { color: colors.white70 },
 });
