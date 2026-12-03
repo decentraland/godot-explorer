@@ -43,6 +43,8 @@ export function ProfileCard({
   name,
   nameSuffix,
   art,
+  badge,
+  rarityLabel,
   onPress,
   style,
 }: {
@@ -55,6 +57,10 @@ export function ProfileCard({
   name?: string;
   nameSuffix?: string;
   art?: ReactNode;
+  /** Slot glyph drawn in the tile's top-right corner. */
+  badge?: ReactNode;
+  /** Rarity pill under the name (`BASE`, `LEGENDARY`, …). */
+  rarityLabel?: string;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
 }) {
@@ -98,12 +104,20 @@ export function ProfileCard({
           ) : null}
         </View>
       ) : (
-        <ItemCard thumbnail={thumbnail} rarity={rarity} art={art} />
+        <View>
+          <ItemCard thumbnail={thumbnail} rarity={rarity} art={art} />
+          {badge !== undefined && <View style={styles.badge}>{badge}</View>}
+        </View>
       )}
       <View style={[styles.info, isName && styles.infoName]}>
         <AppText numberOfLines={2} style={styles.title}>
           {title}
         </AppText>
+        {rarityLabel !== undefined && (
+          <View style={styles.rarity}>
+            <AppText style={styles.rarityText}>{rarityLabel}</AppText>
+          </View>
+        )}
         {price !== undefined && (
           <View style={styles.price}>
             <Icon name="credits" size={10} />
@@ -139,6 +153,15 @@ const styles = StyleSheet.create({
   nameText: { fontFamily: fonts.bold, fontSize: u(12), color: colors.snow },
   nameSuffix: { fontSize: u(9), color: colors.snow },
   info: { padding: u(5), gap: u(3) },
+  badge: { position: 'absolute', top: 0, left: 0 },
+  rarity: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: u(4),
+    paddingVertical: u(1),
+    borderRadius: u(3),
+    backgroundColor: colors.white10,
+  },
+  rarityText: { fontFamily: fonts.bold, fontSize: u(7), color: colors.snow },
   infoName: { height: u(46), justifyContent: 'space-between' },
   title: { fontFamily: fonts.semibold, fontSize: u(8), color: colors.snow },
   price: {

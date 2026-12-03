@@ -10,7 +10,6 @@ import {
   AccessibilityInfo,
   Animated,
   Easing,
-  GestureResponderHandlers,
   PanResponder,
   Pressable,
   StyleSheet,
@@ -63,11 +62,10 @@ export function useSheetPull(): SheetPull | null {
 }
 
 /**
- * Figma `Sheet` (Handle=On) that rests at peek / half / full. It never follows the finger: a swipe
- * of `SWIPE_DP` or more on the handle + `header` area moves it one snap on release (a tap on the
- * handle toggles it), and every move runs the prototype's curves. `children` keep their own gestures
- * unless they opt in with `useSheetDrag` / `useSheetPull`.
- * `snap` is controlled: the sheet reports the target through `onSnapChange`.
+ * Figma `Sheet` (Handle=On) that rests at peek / half / full. The handle, the `header` and the body
+ * all drag (as in 1.x); the body claims a drag only when its list cannot scroll that way, so
+ * scrollable `children` keep their own gestures. `snap` is controlled: the sheet reports the target
+ * through `onSnapChange`.
  * Figma Sheet: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=841-1057
  */
 export function BottomSheet({
@@ -77,11 +75,7 @@ export function BottomSheet({
   config = DEFAULT_SNAP_CONFIG,
   handle = true,
   header,
-  onMovingChange,
-  onVisibleChange,
-  hideHandleWhenFull = false,
-  enter = false,
-  footer,
+  scrollOffset,
   children,
 }: {
   snap: Snap;
@@ -91,17 +85,8 @@ export function BottomSheet({
   /** `Handle=Off`: no bar, the content starts 20 dp down, and the sheet can't be dragged or toggled. */
   handle?: boolean;
   header?: ReactNode;
-  /** True from the moment the sheet starts moving to a snap until it has come to rest. */
-  onMovingChange?: (moving: boolean) => void;
-  /** dp of the sheet above the container's bottom, on every frame it moves and once at rest. */
-  onVisibleChange?: (visible: number) => void;
-  /** Keeps the drag strip but draws no handle at full height (the screen-sized variant has none). */
-  hideHandleWhenFull?: boolean;
-  /** Mounts below the container and slides up to `snap`; with Reduce Motion on, it appears there. */
-  enter?: boolean;
-  /** Pinned to the container's bottom while the sheet is at `half` or above; lower, it goes down
-   * with the sheet. Drawn over the end of `children`. */
-  footer?: ReactNode;
+  /** Vertical offset of the scrollable children, so a drag at their top moves the sheet instead. */
+  scrollOffset?: { current: number };
   children?: ReactNode;
 }) {
   const window = useWindowDimensions();
@@ -142,29 +127,14 @@ export function BottomSheet({
   );
 
   const settle = useMemo(
-    () => (target: number) => {
-      const toValue = latest.current.heights.full - target;
-      if (Math.abs(current.current - toValue) < 0.5) {
-        latest.current.onMovingChange?.(false);
-        return;
-      }
-      latest.current.onMovingChange?.(true);
-      const way =
-        toValue < current.current
-          ? 'expand'
-          : target === latest.current.heights.peek
-          ? 'close'
-          : 'collapse';
+    () => (target: number) =>
+      // 1.x tweened 0.2s (`_TWEEN_DURATION`); the spring overshot and felt loose.
       Animated.timing(offset, {
-        toValue,
-        useNativeDriver: false,
-        ...TIMED[way],
-      }).start(({ finished }) => {
-        if (finished) {
-          latest.current.onMovingChange?.(false);
-        }
-      });
-    },
+        toValue: latest.current.heights.full - target,
+        duration: 200,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }).start(),
     [offset],
   );
 
@@ -229,35 +199,38 @@ export function BottomSheet({
     // protect); `area` waits for a vertical move, so what is inside it still gets its taps.
     const make = (onTouch: boolean) =>
       PanResponder.create({
-        onStartShouldSetPanResponderCapture: () => onTouch,
-        onMoveShouldSetPanResponder: (_, g) =>
-          Math.abs(g.dy) > 4 && Math.abs(g.dy) > Math.abs(g.dx),
-        // Once the sheet is being swiped nothing else (a scroll view) takes it.
-        onPanResponderTerminationRequest: () => false,
-        onPanResponderRelease: (_, g) => {
-          if (onTouch && Math.abs(g.dx) < 6 && Math.abs(g.dy) < 6) {
-            toggle();
-            return;
+        // Capture, not bubble: a drag over the body would otherwise become a scroll. Down moves the
+        // sheet only with the list at its top; up only while the sheet is not already full.
+        onMoveShouldSetPanResponderCapture: (_, g) => {
+          if (Math.abs(g.dy) <= 6 || Math.abs(g.dy) < Math.abs(g.dx)) {
+            return false;
           }
-          release(g.dy);
+          const atTop = (scrollOffset?.current ?? 0) <= 0;
+          const take = g.dy > 0 ? atTop : latest.current.snap !== 'full';
+          console.log('[sheet] capture', latest.current.snap, g.dy, atTop, take);
+          return take;
         },
-        onPanResponderTerminate: (_, g) => release(g.dy),
-      });
-    const controls: SheetPull = { end: release };
-    return [make(true).panHandlers, make(false).panHandlers, controls];
-  }, []);
-
-  const lowest = heights.full - heights.half;
-  const pinned = useMemo(
-    () =>
-      lowest > 0
-        ? offset.interpolate({
-            inputRange: [0, lowest],
-            outputRange: [0, -lowest],
-            extrapolate: 'clamp',
-          })
-        : 0,
-    [offset, lowest],
+        onPanResponderGrant: () => {
+          offset.stopAnimation();
+          dragStart.current = latest.current.heights.full - current.current;
+          latest.current.onMovingChange?.(true);
+        },
+        onPanResponderMove: (_, g) => {
+          offset.setValue(latest.current.heights.full - visibleAfter(g.dy));
+        },
+        onPanResponderRelease: (_, g) => {
+          const { heights: h, onSnapChange: change, snap: from } = latest.current;
+          console.log('[sheet] release', from, g.dy, (scrollOffset?.current ?? 0));
+          // 1.x moved exactly one snap per swipe (`_DRAG_THRESHOLD` 50): a drag past the threshold
+          // steps in its direction instead of landing on whatever snap is nearest.
+          const step = Math.abs(g.dy) > u(50) ? (g.dy > 0 ? -1 : 1) : 0;
+          const next =
+            ORDER[ORDER.indexOf(from) + step] ?? from;
+          settle(h[next]);
+          change(next);
+        },
+      }),
+    [offset, settle, scrollOffset],
   );
 
   const index = ORDER.indexOf(snap);
@@ -271,24 +244,21 @@ export function BottomSheet({
         styles.sheet,
         { height: heights.full, transform: [{ translateY: offset }] },
       ]}
+      {...responder.panHandlers}
     >
       <View style={styles.clip}>
         <SheetGlow />
       </View>
-      <View {...(handle ? (hidden ? area : grab) : undefined)}>
-        {handle ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={expanded ? 'Collapse sheet' : 'Expand sheet'}
-            hitSlop={12}
-            onPress={() => onSnapChange(target)}
-            style={styles.handleArea}
-          >
-            <View style={[styles.handle, hidden && styles.handleHidden]} />
-          </Pressable>
-        ) : (
-          <View style={styles.handleOff} />
-        )}
+      <View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={expanded ? 'Collapse sheet' : 'Expand sheet'}
+          hitSlop={12}
+          onPress={() => onSnapChange(target)}
+          style={styles.handleArea}
+        >
+          <View style={styles.handle} />
+        </Pressable>
         {header}
       </View>
       <SheetDrag.Provider value={handle ? area : NO_DRAG}>

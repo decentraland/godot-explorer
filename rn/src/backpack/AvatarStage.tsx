@@ -113,10 +113,9 @@ export function StageBackground({ bottom = 0 }: { bottom?: number }) {
 export function AvatarHole({
   style,
   focus,
-  ready = true,
-  still = false,
-  zoom = false,
-  coverTop,
+  inset = 0,
+  onSwipe,
+  profile,
   children,
 }: {
   style?: StyleProp<ViewStyle>;
@@ -130,6 +129,12 @@ export function AvatarHole({
   ready?: boolean;
   /** Camera framing applied once the preview exists. */
   focus?: CameraFocus;
+  /** Fraction of the area kept empty on every side: the avatar always fills the frame it is given. */
+  inset?: number;
+  /** A vertical drag over the avatar: -1 down, 1 up. Dragging it stays with the engine. */
+  onSwipe?: (direction: number) => void;
+  /** Whose avatar to show; empty is the player's own. */
+  profile?: string;
   children?: ReactNode;
 }) {
   const ref = useRef<ComponentRef<typeof View>>(null);
@@ -149,17 +154,27 @@ export function AvatarHole({
       const scale = PixelRatio.get();
       const first = !opened.current;
       opened.current = true;
+      const padX = w * inset;
+      const padY = h * inset;
       core().showAvatarPreview({
-        x: x * scale,
-        y: y * scale,
-        width: w * scale,
-        height: h * scale,
+        x: (x + padX) * scale,
+        y: (y + padY) * scale,
+        width: (w - padX * 2) * scale,
+        height: (h - padY * 2) * scale,
       });
       if (first && focus !== undefined) {
         core().control(new Control.FocusCamera({ focus }));
       }
     });
-  }, [focus, ready, still]);
+  }, [focus, inset]);
+
+  // Whose avatar to draw: sent whenever it changes, not only when the hole lays out (the profile
+  // of another player arrives after the first layout).
+  useEffect(() => {
+    if (profile !== undefined) {
+      core().control(new Control.PreviewProfile({ address: profile }));
+    }
+  }, [profile]);
 
   const schedule = useCallback(() => {
     // The first rectangle goes out at once: the preview shows as soon as the window has a size.
@@ -204,9 +219,12 @@ export function AvatarHole({
   );
 
   return (
-    <View ref={ref} style={style} pointerEvents="none" onLayout={schedule}>
+    <View ref={ref} style={style} pointerEvents="box-none" onLayout={schedule}>
       {hasGodotSurface() && (
-        <GodotSurface style={StyleSheet.absoluteFill} pointerEvents="none" />
+        <GodotSurface
+          style={StyleSheet.absoluteFill}
+          onSwipe={event => onSwipe?.(event.nativeEvent.direction)}
+        />
       )}
       {children}
     </View>

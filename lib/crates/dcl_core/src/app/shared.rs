@@ -81,6 +81,9 @@ impl AppEvents for HostEvents {
     fn chat(&self, line: &super::ChatLine) {
         self.each(|l| l.chat(line));
     }
+    fn open_profile(&self, address: &str) {
+        self.each(|l| l.open_profile(address));
+    }
     fn unread_chat(&self, count: u32) {
         self.each(|l| l.unread_chat(count));
     }
