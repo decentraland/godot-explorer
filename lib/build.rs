@@ -418,7 +418,7 @@ fn main() -> io::Result<()> {
         }
     }
 
-    // Not in the pinned @dcl/protocol build yet (see `patched_avatar_nametag_proto`).
+    // Only when the pinned @dcl/protocol build lacks it (see `patched_avatar_nametag_proto`).
     if !has_avatar_nametag {
         proto_components.push(Component {
             id: 1221,
@@ -639,8 +639,8 @@ fn patched_avatar_emote_command_proto() -> std::path::PathBuf {
     dest
 }
 
-/// The pinned @dcl/protocol build (commit 0ff6038) predates protocol#474, which adds
-/// `PBAvatarNametag` (component 1221). Same idiom as `patched_avatar_emote_command_proto`:
+/// Adds `PBAvatarNametag` (component 1221) when the pinned @dcl/protocol build
+/// (protocol#474) does not carry it. Same idiom as `patched_avatar_emote_command_proto`:
 /// write the file under OUT_DIR/proto_patched/ so `cargo run -- install` cannot drop it.
 /// No-ops once the pinned build ships the file, which then compiles from the npm tree.
 fn patched_avatar_nametag_proto() -> std::path::PathBuf {
