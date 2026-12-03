@@ -16,6 +16,13 @@ import { loadProfile, saveProfile, useProfile } from './store';
 import { useEquipped } from './useEquipped';
 import type { EquippedItem, Profile, ProfileDeployPayload } from './types';
 
+/** Someone else's profile is a fetch of its own: it can fail, and it is never ours. */
+type OtherProfile =
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'ready'; profile: Profile }
+  | { status: 'error' };
+
 const playEmote = (item: EquippedItem) => {
   if (item.isEmote) {
     core().control(new Control.PlayPreviewEmote({ urn: item.id }));
@@ -35,33 +42,53 @@ export function ProfileTab({ footer, params }: ScreenProps<'profile'>) {
 
   // Someone else's profile: the HUD hands us an address and the screen is read-only.
   const wanted = params?.address;
-  const [other, setOther] = useState<Profile | null>(null);
+  const ownAddress = state.profile?.address;
+  // Keyed on the addresses, not on when ours lands: own loading must not refetch theirs.
+  const isOwn = wanted !== undefined && wanted === ownAddress;
+  const viewingOther = wanted !== undefined && !isOwn;
+  const [other, setOther] = useState<OtherProfile>({ status: 'idle' });
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    if (!wanted || wanted === state.profile?.address) {
-      setOther(null);
+    if (wanted === undefined || isOwn) {
+      setOther({ status: 'idle' });
       return;
     }
     let live = true;
+    setOther({ status: 'loading' });
     getProfileApi()
       .getProfile(wanted)
       .then(async found => {
         // Their equipped items come from their document, as 1.x did (`profile_equipped.gd`).
         const items = await equippedOf(wanted).catch(() => []);
         if (live) {
-          setOther({ ...found, equipped: items });
+          setOther({ status: 'ready', profile: { ...found, equipped: items } });
         }
       })
-      .catch(() => {});
+      .catch(() => live && setOther({ status: 'error' }));
     return () => {
       live = false;
     };
-  }, [wanted, state.profile?.address]);
+  }, [wanted, isOwn, attempt]);
 
   useEffect(() => {
     loadProfile();
   }, []);
 
-  if (state.status === 'error') {
+  // A profile that was asked for by address never falls back to ours: that would show the local
+  // player's name and items under someone else's avatar.
+  if (viewingOther && other.status !== 'ready') {
+    return (
+      <ProfileWindow
+        profile={null}
+        avatarVisible={false}
+        status={other.status === 'error' ? 'error' : 'loading'}
+        onRetry={() => setAttempt(n => n + 1)}
+        onClose={nav.pop}
+        onCopyAddress={() => {}}
+      />
+    );
+  }
+  if (!viewingOther && state.status === 'error') {
     return (
       <EmptyState
         icon="wifiOff"
@@ -71,17 +98,21 @@ export function ProfileTab({ footer, params }: ScreenProps<'profile'>) {
       />
     );
   }
-  const base = other ?? state.profile;
-  const profile = base
-    ? { ...base, equipped: other ? base.equipped : equipped.length > 0 ? equipped : base.equipped }
-    : base;
+  const own = state.profile
+    ? {
+        ...state.profile,
+        equipped: equipped.length > 0 ? equipped : state.profile.equipped,
+      }
+    : null;
+  const profile =
+    other.status === 'ready' ? other.profile : viewingOther ? null : own;
   const copy = (text: string, message: string) => {
     getProfileApi().copyText(text);
     toast(message, { icon: 'check' });
   };
   const common = {
     profile,
-    onEdit: other ? undefined : () => nav.push({ name: 'profileEdit' }),
+    onEdit: viewingOther ? undefined : () => nav.push({ name: 'profileEdit' }),
     onEquippedPress: playEmote,
   };
   const address = () => copy(profile?.address ?? '', t('TOAST_ADDRESS_COPIED'));
@@ -91,7 +122,7 @@ export function ProfileTab({ footer, params }: ScreenProps<'profile'>) {
       <ProfileWindow
         profile={profile}
         avatarVisible
-        avatarProfile={other ? other.address : ''}
+        avatarProfile={other.status === 'ready' ? other.profile.address : ''}
         onClose={nav.pop}
         onEdit={common.onEdit}
         onCopyAddress={address}
@@ -104,7 +135,7 @@ export function ProfileTab({ footer, params }: ScreenProps<'profile'>) {
       <ProfileLandscape
         {...common}
         fullscreen
-        avatarVisible={!other && nav.route.name === 'home'}
+        avatarVisible={!viewingOther && nav.route.name === 'home'}
         onClose={() => nav.setTab('explore')}
         onCopyAddress={address}
       />

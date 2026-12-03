@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { u } from '@dcl/ui-native';
+import { EmptyState, Spinner, u } from '@dcl/ui-native';
+import { t } from '../i18n';
 import { ProfileLandscape } from './ProfileLandscape';
 import type { EquippedItem, Profile } from './types';
 
@@ -12,6 +13,8 @@ export function ProfileWindow({
   profile,
   avatarVisible,
   avatarProfile = '',
+  status,
+  onRetry,
   onClose,
   onEdit,
   onCopyAddress,
@@ -21,6 +24,9 @@ export function ProfileWindow({
   avatarVisible: boolean;
   /** Whose avatar the preview shows; empty is the player's own. */
   avatarProfile?: string;
+  /** The profile asked for by address is still on its way, or it failed to load. */
+  status?: 'loading' | 'error';
+  onRetry?: () => void;
   onClose: () => void;
   /** Absent for someone else's profile. */
   onEdit?: () => void;
@@ -37,16 +43,31 @@ export function ProfileWindow({
         style={styles.scrim}
       />
       <View style={landscape ? styles.cardWide : styles.cardTall} pointerEvents="box-none">
-        <ProfileLandscape
-          profile={profile}
-          fullscreen={false}
-          avatarVisible={landscape && avatarVisible}
-          avatarProfile={avatarProfile}
-          onClose={onClose}
-          onEdit={onEdit}
-          onCopyAddress={onCopyAddress}
-          onEquippedPress={onEquippedPress}
-        />
+        {status ? (
+          <View style={styles.centered}>
+            {status === 'loading' ? (
+              <Spinner />
+            ) : (
+              <EmptyState
+                icon="wifiOff"
+                title={t('PROFILE_LOAD_FAILED')}
+                actionLabel={t('COMMON_TRY_AGAIN')}
+                onAction={onRetry}
+              />
+            )}
+          </View>
+        ) : (
+          <ProfileLandscape
+            profile={profile}
+            fullscreen={false}
+            avatarVisible={landscape && avatarVisible}
+            avatarProfile={avatarProfile}
+            onClose={onClose}
+            onEdit={onEdit}
+            onCopyAddress={onCopyAddress}
+            onEquippedPress={onEquippedPress}
+          />
+        )}
       </View>
     </View>
   );
@@ -56,6 +77,7 @@ const styles = StyleSheet.create({
   // 1.x: ColorRect over the whole screen with `Color(0, 0, 0, 0.784)`.
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0, 0, 0, 0.78)' },
   cardWide: { ...StyleSheet.absoluteFill },
+  centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   // 1.x hid the avatar in portrait (`hide_on_portrait`).
   cardTall: {
     position: 'absolute',
