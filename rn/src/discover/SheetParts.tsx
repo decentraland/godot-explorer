@@ -8,7 +8,6 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { SvgXml } from 'react-native-svg';
 import { AppText, Button, colors, Icon, u } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { splitLinks } from './links';
@@ -16,8 +15,6 @@ import type { StatCell } from './stats';
 import { Thumb } from './Thumb';
 
 const HERO_RATIO = 368 / 624;
-const HEART = (fill: string, stroke: string) =>
-  `<svg viewBox="0 0 24 24"><path d="M12 20.5 C5 15 3 11.5 3 8.5 A4.5 4.5 0 0 1 12 6.5 A4.5 4.5 0 0 1 21 8.5 C21 11.5 19 15 12 20.5 Z" fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/></svg>`;
 
 export function HeartButton({
   on,
@@ -34,11 +31,7 @@ export function HeartButton({
       hitSlop={10}
       onPress={onPress}
     >
-      <SvgXml
-        xml={on ? HEART(colors.snow, colors.snow) : HEART('none', colors.snow)}
-        width={u(36)}
-        height={u(36)}
-      />
+      <Icon name={on ? 'favFilled' : 'fav'} size={36} color={colors.snow} />
     </Pressable>
   );
 }
