@@ -14,6 +14,7 @@ import {
   DetailRow,
   DiscoverCard,
   DiscoverCardSkeleton,
+  Feature,
   EmptyState,
   EventBadge,
   EventTimeTag,
@@ -126,6 +127,19 @@ registerPreview('extra/ds-cards-discover', {
   orientation: 'portrait',
   render: () => (
     <ScrollView style={styles.page} contentContainerStyle={styles.content}>
+      <Feature
+        title="Experience Name 2 lines example elipsis name"
+        art={art}
+        jumpLabel="Jump in"
+        onPress={noop}
+      />
+      <Feature
+        title="Experience Name 2 lines example elipsis name"
+        image=""
+        state="Default"
+        jumpLabel="Jump in"
+        onPress={noop}
+      />
       <View style={styles.row}>
         <DiscoverCard
           type="place"

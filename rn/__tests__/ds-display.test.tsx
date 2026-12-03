@@ -27,6 +27,7 @@ import {
   Header,
   Chip,
   EmptyState,
+  Feature,
   HudCircleButton,
   Icon,
   IconButton,
@@ -151,6 +152,40 @@ describe('Cards_Discover and Cards_Backpack', () => {
     expect(text(tree)).toContain('Genesis Plaza');
     expect(tree.root.findAllByType(ImageNotFound).length).toBe(1);
     act(() => tree.unmount());
+  });
+
+  it('Feature: the JumpIn square presses, Default is not pressable inside, no image is ImageNotFound', () => {
+    const onPress = jest.fn();
+    const onJump = jest.fn();
+    const tree = render(
+      <Feature
+        title="Genesis Plaza"
+        image=""
+        jumpLabel="Jump in"
+        onPress={onPress}
+        onJump={onJump}
+      />,
+    );
+    expect(text(tree)).toContain('Genesis Plaza');
+    expect(tree.root.findAllByType(ImageNotFound).length).toBe(1);
+    act(() => pressable(tree, 'Jump in').props.onPress());
+    expect(onJump).toHaveBeenCalledTimes(1);
+    act(() => pressable(tree, 'Genesis Plaza').props.onPress());
+    expect(onPress).toHaveBeenCalledTimes(1);
+    const side = render(
+      <Feature
+        title="Side"
+        state="Default"
+        jumpLabel="Jump in"
+        onPress={onPress}
+      />,
+    );
+    const overlay = side.root.findAll(
+      (n: ReactTestInstance) =>
+        n.props.pointerEvents === 'none' &&
+        n.findAllByProps({ accessibilityLabel: 'Jump in' }).length > 0,
+    );
+    expect(overlay.length).toBeGreaterThan(0);
   });
 
   it('DetailRow, skeleton and AvatarCard render', () => {
