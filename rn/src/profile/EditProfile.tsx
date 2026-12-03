@@ -135,9 +135,10 @@ export function EditProfile({
   // A face snapshot URL can be stale (guests regenerate theirs), so the fallback glyph has to come
   // back when the download fails instead of leaving an empty ring.
   const [faceFailed, setFaceFailed] = useState(false);
-  // ADR-290 keeps snapshots out of the deployment, so the engine renders the owner's face.
+  // ADR-290 keeps snapshots out of the deployment, so the engine's render is the current one: a
+  // `faceUrl` the profile still carries points at a snapshot from before it.
   const renderedFace = useFacePicture();
-  const face = profile.faceUrl ?? renderedFace;
+  const face = renderedFace ?? profile.faceUrl;
   // A new face must not keep the failure of the previous one.
   useEffect(() => setFaceFailed(false), [face]);
   const [open, setOpen] = useState<DropdownKey | undefined>(initial?.open);
