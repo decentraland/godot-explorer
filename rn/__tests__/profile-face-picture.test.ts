@@ -6,6 +6,7 @@ import {
   resetFacePictureForTests,
   setFacePicture,
 } from '../src/profile/facePicture';
+import { getProfileState, loadProfile, resetProfileStore, setProfileFace } from '../src/profile/store';
 
 jest.useFakeTimers();
 
@@ -36,5 +37,23 @@ describe('the owner’s face picture', () => {
     expect((await api.deployProfile({ description: 'x' })).faceUrl).toBe(
       'data:image/png;base64,AQID',
     );
+  });
+});
+
+describe('the profile the screens read', () => {
+  it('carries the face the engine rendered', async () => {
+    const core = createMockCore();
+    setCoreForTests(core);
+    const done = core.signInEmailVerify('a@b.c', '123456');
+    await jest.runAllTimersAsync();
+    await done;
+    await loadProfile();
+    setProfileFace('data:image/png;base64,AQID');
+    const state = getProfileState();
+    expect(state.status).toBe('ready');
+    expect(state.status === 'ready' && state.profile.faceUrl).toBe(
+      'data:image/png;base64,AQID',
+    );
+    resetProfileStore();
   });
 });
