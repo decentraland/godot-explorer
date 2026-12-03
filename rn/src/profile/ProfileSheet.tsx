@@ -7,7 +7,8 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { AvatarHole } from '../backpack/AvatarStage';import {
+import { AvatarHole } from '../backpack/AvatarStage';
+import {
   AppText,
   BottomSheet,
   colors,
