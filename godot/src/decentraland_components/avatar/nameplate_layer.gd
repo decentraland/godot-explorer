@@ -70,8 +70,6 @@ static var _scene_tag_ray_targets: Dictionary = {}
 # applied content tier [tier, show_chat] (apply only on change).
 static var _plate_dists: Dictionary = {}
 static var _plate_tiers: Dictionary = {}
-# ui instance_id -> plate size the pill was last laid out at (`_plate_pill`).
-static var _laid_out_sizes: Dictionary = {}
 # Focused (crosshair-hovered) avatar, resolved once per frame —
 # Global.get_selected_avatar() is an FFI call and update() runs per avatar.
 static var _focused_frame := -1
@@ -312,16 +310,21 @@ static func update(avatar) -> void:
 
 
 ## The pill's rect in layer space as drawn this frame — what the scene tag hangs off. The
-## plate's own rect starts one transparent margin above and beside it. `ui` is a
-## MarginContainer, and containers lay their children out on a deferred sort, so on the
-## frame the plate resized the pill would still be the previous size and the tag would
-## trail the nametag by a frame: sort it here instead of waiting for the queue.
+## plate's own rect starts one transparent margin above and beside it. Derived from the
+## plate's size and its margins, not read off the `Panel`: a container that is not drawn
+## stops sorting, and the pill is still needed then — the own-nametag-off and nameless-NPC
+## cases, where the plate is invisible and the scene tag is the only thing on screen. A
+## `Panel` rect read there is the last content the plate held before it was hidden, so the
+## tag centred on it drifts off the avatar.
 static func _plate_pill(ui: Control) -> Rect2:
-	var id := ui.get_instance_id()
-	if ui.size != _laid_out_sizes.get(id):
-		_laid_out_sizes[id] = ui.size
-		ui.notification(Container.NOTIFICATION_SORT_CHILDREN)
-	return ui.panel.get_global_rect()
+	var inset := Vector2(
+		ui.get_theme_constant(&"margin_left"), ui.get_theme_constant(&"margin_top")
+	)
+	var inset_end := Vector2(
+		ui.get_theme_constant(&"margin_right"), ui.get_theme_constant(&"margin_bottom")
+	)
+	var transform: Transform2D = ui.get_global_transform()
+	return Rect2(transform * inset, (ui.size - inset - inset_end).maxf(0.0) * transform.get_scale())
 
 
 ## Where a scene tag is drawn for the nametag's `pill` (its drawn rect, already scaled
@@ -531,7 +534,6 @@ static func _untrack_plate(ui: Control) -> void:
 	var id := ui.get_instance_id()
 	_plate_ray_targets.erase(id)
 	_plate_dists.erase(id)
-	_laid_out_sizes.erase(id)
 	_plate_tiers.erase(id)
 
 

@@ -12,7 +12,7 @@ extends Node
 # compiles before the autoloads exist.
 
 ## Guards against a silent early return: every check below must have run.
-const EXPECTED_CHECKS := 36
+const EXPECTED_CHECKS := 39
 
 var _failures: Array[String] = []
 var _checks: int = 0
@@ -239,6 +239,33 @@ func _async_test_real_plate_slot() -> void:
 		"own nametag off: tag sits in the name's slot",
 		hidden_pill.get_center().y,
 		pos.y + tag_size.y * 0.5
+	)
+
+	# The pill is still the reference while the plate is not drawn — own nametag off, a
+	# nameless NPC — and a container that is hidden stops sorting its children, so its
+	# `Panel` keeps the rect of the last content the plate held. Read from there, the tag
+	# centred on it drifts off the avatar whenever the content changed while hidden (the
+	# profile name arriving, a chat bubble, the tier rows).
+	ui.nickname = "Hanked the third of his name"
+	ui.size = ui.get_combined_minimum_size()
+	var grown_pill: Rect2 = NameplateLayer._plate_pill(ui)
+	_expect(
+		"a hidden plate's pill follows its content", true, grown_pill.size.x > hidden_pill.size.x
+	)
+	# nickname_ui.tscn insets the pill by 70 left / 60 right of the plate's rect.
+	_expect_near(
+		"the pill keeps the plate's recorded insets",
+		(ui.size.x - 130.0) * NameplateLayer.SCALE,
+		grown_pill.size.x
+	)
+	var grown_slot := NameplateLayer._scene_tag_position(
+		grown_pill, tag_size, NameplateLayer.SCALE, false
+	)
+	_expect_near(
+		"tag stays centred on the plate's pill",
+		grown_slot.x + tag_size.x * 0.5,
+		# Pill centre sits half the 70/60 inset difference to the right of the plate's.
+		ui.position.x + (ui.size.x * 0.5 + 5.0) * NameplateLayer.SCALE
 	)
 	tag.free()
 	ui.free()
