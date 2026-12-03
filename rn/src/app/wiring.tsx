@@ -10,6 +10,7 @@ import { t } from '../i18n';
 import { openMenu } from '../menu';
 import { modalApi } from '../modals/bridge';
 import { setFacePicture } from '../profile/facePicture';
+import { setProfileFace } from '../profile/store';
 import { useNav } from './NavProvider';
 import { registerScreen } from './registry';
 import '../discover/routes';
@@ -68,7 +69,10 @@ export function useAppWiring(onLeave: () => void) {
     () =>
       onCoreEvents({
         openProfile: address => push({ name: 'profile', params: { address } }),
-        faceSnapshot: uri => setFacePicture(uri),
+        faceSnapshot: uri => {
+          setFacePicture(uri);
+          setProfileFace(uri);
+        },
       }),
     [push],
   );
