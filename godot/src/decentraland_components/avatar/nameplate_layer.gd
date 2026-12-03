@@ -53,6 +53,8 @@ const NAMETAG_MARGIN := 0.1
 # as DRAWN, not 6 nickname_ui units — the layer draws the tag scaled by SCALE, and 6.0
 # units would draw under 2 px, while the design reads as a visible 6 px.
 const PLATE_GAP := 6.0 / SCALE
+# Motion trace (#2811) is capped: the interesting window is a few seconds of walking.
+const LOG_LIMIT := 4000
 # Debug: set true at runtime (e.g. the scene-inspector `eval` command, non-production) to bypass
 # the occlusion raycast entirely so tags fade by distance only — confirms whether a
 # vanishing tag is an occlusion artifact. `NameplateLayer.debug_disable_occlusion = true`.
@@ -87,6 +89,11 @@ static var _occluder_ids: PackedInt64Array = PackedInt64Array()
 static var _occluder_positions: PackedVector3Array = PackedVector3Array()
 static var _occluder_radii: PackedFloat32Array = PackedFloat32Array()
 static var _occluder_tops: PackedFloat32Array = PackedFloat32Array()
+# Frame trace for motion reports (#2811): enabled by `DCL_NAMETAG_LOG=1` or a
+# `?nametag-log=true` deeplink. Prints the plate, the pill derived and as drawn, and the
+# tag, so a "the tag moves on its own" report is settled with numbers, not video.
+static var _log_enabled := -1
+static var _log_lines := 0
 
 
 ## The Control to parent nameplates under (screen-space). Created on first use.
@@ -275,11 +282,14 @@ static func update(avatar) -> void:
 			if scene_tag_gated:
 				scene_tag.scale = ui.scale
 				var tag_size: Vector2 = scene_tag.size * scale_f
+				var pill: Rect2 = _plate_pill(ui)
 				var tag_pos: Vector2 = _scene_tag_position(
-					_plate_pill(ui), tag_size, scale_f, avatar._nametag_gate_visible, view_rect.size
+					pill, tag_size, scale_f, avatar._nametag_gate_visible, view_rect.size
 				)
 				scene_tag.position = tag_pos
 				scene_tag.z_index = ui.z_index + 1
+				if _logging():
+					_log_frame(avatar, ui, pill, scene_tag, dist, scale_f, tag_size)
 				# Tracked unconditionally, like `_plate_ray_targets`: erasing it while the
 				# plate is occluded makes the ray fall back to the head anchor, which is not
 				# behind the wall, so the plate flickers at the occlusion rate.
@@ -307,6 +317,54 @@ static func update(avatar) -> void:
 			scene_tag.modulate.a, scene_tag_target_a * (1.0 - hold), delta * FADE_SPEED
 		)
 		scene_tag.visible = scene_tag.modulate.a > 0.01
+
+
+## Whether the motion trace is on: `DCL_NAMETAG_LOG=1` (desktop) or `?nametag-log=true` on a
+## deeplink (device). Resolved once.
+static func _logging() -> bool:
+	if _log_enabled < 0:
+		var params: Dictionary = Global.deep_link_obj.params if Global.deep_link_obj != null else {}
+		var on: bool = (
+			OS.get_environment("DCL_NAMETAG_LOG") != ""
+			or str(params.get("nametag-log", "")).to_lower() == "true"
+		)
+		_log_enabled = 1 if on else 0
+	return _log_enabled == 1
+
+
+## One CSV line per drawn tag per frame. `drawn_y`/`drawn_h` are the pill the renderer
+## actually sorted; when they trail `pill_y` the tag is placed off a stale rect, which is
+## what "the tag moves differently from the nametag" looks like frame by frame.
+static func _log_frame(
+	avatar, ui, pill: Rect2, tag: Control, dist: float, scale_f: float, tag_size: Vector2
+) -> void:
+	if _log_lines >= LOG_LIMIT:
+		return
+	_log_lines += 1
+	var drawn: Rect2 = ui.panel.get_global_rect()
+	print(
+		(
+			(
+				"[nametag-log] t=%d id=%d dist=%.3f scale=%.4f plate_y=%.3f plate_h=%.3f "
+				+ "pill_y=%.3f pill_h=%.3f drawn_y=%.3f drawn_h=%.3f tag_y=%.3f tag_h=%.3f gap=%.3f"
+			)
+			% [
+				Time.get_ticks_msec(),
+				avatar.get_instance_id(),
+				dist,
+				scale_f,
+				ui.position.y,
+				ui.size.y,
+				pill.position.y,
+				pill.size.y,
+				drawn.position.y,
+				drawn.size.y,
+				tag.position.y,
+				tag_size.y,
+				pill.position.y - (tag.position.y + tag_size.y),
+			]
+		)
+	)
 
 
 ## The pill's rect in layer space as drawn this frame — what the scene tag hangs off. The
