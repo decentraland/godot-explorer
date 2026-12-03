@@ -84,11 +84,14 @@ export function useEquipped(): EquippedItem[] {
       setItems([]);
       return;
     }
-    resolve(avatar).then(found => {
-      if (live) {
-        setItems(found);
-      }
-    });
+    resolve(avatar).then(
+      found => {
+        if (live) {
+          setItems(found);
+        }
+      },
+      () => live && setItems([]),
+    );
     return () => {
       live = false;
     };

@@ -33,22 +33,19 @@ const thumbnailUrl = (entity: Entity): string | undefined => {
   return `${contentsUrl()}${hash}`;
 };
 
-async function wearablesOf(address: string): Promise<string[]> {
-  const response = await fetch(`${core().urls().peerLambdas}profiles/${address}`);
+async function avatarOf(address: string): Promise<{ wearables: string[]; emotes: string[] }> {
+  const response = await fetch(
+    `${core().urls().peerLambdas}profiles/${encodeURIComponent(address)}`,
+  );
   if (!response.ok) {
-    return [];
+    return { wearables: [], emotes: [] };
   }
   const document = (await response.json()) as Document;
-  return document.avatars?.[0]?.avatar?.wearables ?? [];
-}
-
-async function emotesOf(address: string): Promise<string[]> {
-  const response = await fetch(`${core().urls().peerLambdas}profiles/${address}`);
-  if (!response.ok) {
-    return [];
-  }
-  const document = (await response.json()) as Document;
-  return (document.avatars?.[0]?.avatar?.emotes ?? []).map(emoteUrn).filter(Boolean);
+  const avatar = document.avatars?.[0]?.avatar;
+  return {
+    wearables: avatar?.wearables ?? [],
+    emotes: (avatar?.emotes ?? []).map(emoteUrn).filter(Boolean),
+  };
 }
 
 /** The catalog entries of `urns`, as the engine's `fetch_wearables` resolves them. */
@@ -76,7 +73,7 @@ async function entitiesOf(urns: string[]): Promise<Map<string, Entity>> {
  * and `avatar.emotes` through the content server's entity definitions.
  */
 export async function equippedOf(address: string): Promise<EquippedItem[]> {
-  const [wearables, emotes] = await Promise.all([wearablesOf(address), emotesOf(address)]);
+  const { wearables, emotes } = await avatarOf(address);
   const entities = await entitiesOf([...wearables, ...emotes]);
   const items: EquippedItem[] = [];
   for (const urn of wearables) {

@@ -5,6 +5,7 @@ import { NavProvider, useNav } from '../src/app/NavProvider';
 import { clearScreens, getScreen } from '../src/app/registry';
 import { ToastProvider } from '@dcl/ui-native';
 import { createMockApi, mockApi, setProfileApi } from '../src/profile/api';
+import { MOCK_PROFILE } from '../src/profile/mockData';
 import { ProfileEditRoute, ProfileTab } from '../src/profile/ProfileScreens';
 import {
   getProfileState,
@@ -162,5 +163,50 @@ describe('gallery previews', () => {
       expect(tree.toJSON()).not.toBeNull();
       act(() => tree.unmount());
     }
+  });
+});
+
+describe("someone else's profile", () => {
+  const OTHER = '0x0000000000000000000000000000000000000001';
+
+  beforeEach(() => {
+    jest.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline'));
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('never draws ours while theirs is on its way', async () => {
+    const api = createMockApi();
+    setProfileApi({ ...api, getProfile: () => new Promise<never>(() => {}) });
+    const tree = await mount(<ProfileTab params={{ address: OTHER }} />);
+    await flush();
+    const text = JSON.stringify(tree.toJSON());
+    expect(text).not.toContain(MOCK_PROFILE.name);
+    expect(text).not.toContain('ABOUT ME');
+  });
+
+  it('offers a retry instead of falling back to ours', async () => {
+    const api = createMockApi();
+    let failed = false;
+    setProfileApi({
+      ...api,
+      getProfile: address =>
+        address === OTHER && !failed
+          ? (failed = true) && Promise.reject(new Error('404'))
+          : Promise.resolve(
+              address === OTHER
+                ? { ...MOCK_PROFILE, name: 'Someoneelse', address: OTHER }
+                : MOCK_PROFILE,
+            ),
+    });
+    const tree = await mount(<ProfileTab params={{ address: OTHER }} />);
+    await flush();
+    await flush();
+    // eslint-disable-next-line no-console
+    console.log('TREE', JSON.stringify(tree.toJSON()).slice(0, 4000));
+    expect(JSON.stringify(tree.toJSON())).not.toContain(MOCK_PROFILE.name);
+    await press(tree, 'TRY AGAIN');
+    await flush();
+    await flush();
+    expect(JSON.stringify(tree.toJSON())).toContain('Someoneelse');
   });
 });
