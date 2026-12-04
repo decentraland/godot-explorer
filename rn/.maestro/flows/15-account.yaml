@@ -27,5 +27,5 @@ name: Account
     text: "SIGN OUT"
     index: 1
 - extendedWaitUntil:
-    visible: "Before you start|Get started!"
+    visible: "PLAY AS GUEST"
     timeout: 20000
