@@ -423,7 +423,7 @@ fn main() -> io::Result<()> {
     );
 
     // Pulse comms protos, shipped by the pinned @dcl/protocol tarball (built from protocol
-    // `main`, commit 694568d — see PROTOCOL_FIXED_VERSION_URL in src/install_dependency.rs). Compiled
+    // `main` — see PROTOCOL_FIXED_VERSION_URL in src/install_dependency.rs). Compiled
     // unconditionally — runtime code is gated by the `use_pulse` feature instead, keeping the
     // build script feature-free. options.proto must be in the compile set so the
     // FileDescriptorSet carries the quantization extension values for build_quant.

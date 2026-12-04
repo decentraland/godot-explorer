@@ -29,7 +29,7 @@ fn promise_of(future: impl std::future::Future<Output = ()> + 'static) -> Gd<Pro
 impl DclAvatar {
     #[func(rename = async_update_avatar_from_profile)]
     fn gd_update_from_profile(&mut self, profile: Gd<DclUserProfile>) -> Gd<Promise> {
-        promise_of(update_from_profile(self.to_gd(), profile))
+        promise_of(update_from_profile(self.to_gd(), profile, None))
     }
 
     #[func(rename = async_update_avatar)]
