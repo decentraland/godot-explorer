@@ -16,13 +16,9 @@ jobs:
     name: 📊 Static checks
     uses: ./.github/workflows/static_checks.yml
 
-  # Second stage: Clippy and build checks that require compilation
   clippy:
     name: 🔧 Clippy & Build Checks
-    needs: static-checks
     uses: ./.github/workflows/clippy.yml
-
-  # Third stage: Run all the builds and tests (all depend on static-checks)
 
   # Temporarily disabled: GPU self-hosted runner is down
   # test-coverage:
@@ -30,10 +26,18 @@ jobs:
   #   needs: static-checks
   #   uses: ./.github/workflows/coverage.yml
 
+  # PRs build Android only through the `build` label (mobile_distribute.yml); here they run the
+  # Linux library and the scene tests.
   android-build:
-    name: 🤖 Android
-    needs: static-checks
+    name: 🛠️ Build & scene tests
+    permissions:
+      contents: read
+      pull-requests: write
+      packages: write
     uses: ./.github/workflows/android_builds.yml
+    with:
+      run_scene_tests: true
+      build_android: ${{ github.event_name != 'pull_request' }}
     secrets:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -54,9 +58,13 @@ jobs:
   # - Manual workflow dispatch (ref: main/release)
   # The signed Android APK is uploaded to R2 by android_builds.yml on every build.
 
+  # Desktop Linux does not ship; it only feeds the Docker image (avatar/asset renderer), so it runs on
+  # main/release pushes, or on a PR with the publish-docker label. clippy checks the asset_server feature.
   linux-build:
     name: 🐧 Linux
-    needs: static-checks
+    if: >-
+      (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/release'))
+      || contains(github.event.pull_request.labels.*.name, 'publish-docker')
     uses: ./.github/workflows/linux_builds.yml
   # Disable Windows and MacOS builds for now
   # macos-build:

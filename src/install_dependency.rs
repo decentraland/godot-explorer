@@ -3,7 +3,7 @@ use flate2::read::GzDecoder;
 use std::env;
 use std::fs::{self, File};
 use std::io::{self};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use tar::Archive;
 use zip::ZipArchive;
 
@@ -38,15 +38,16 @@ fn create_directory_all(path: &Path) -> io::Result<()> {
 // (e.g. PBBillboard.target_entity landed mid-RC and broke the billboard itest).
 // Bump the pin deliberately and update any affected generated-struct usages.
 //
-// Pinned to the npm `next` release built from protocol `main` commit 0ff6038
-// (PR #449 merged) — ships the decentraland/pulse protos + options.proto
-// (quantization FieldOptions) for the Pulse transport, plus PR #426
-// TouchscreenInputControls/UiInputBinding that godot main's components need.
-// It does NOT carry the `experimental`-only rfc4 fields (PlayerEmote.is_stopping
-// & co., Chat.forwarded_from) — those are re-added by the build-time patch in
-// lib/build.rs (`patched_rfc4_comms_proto`).
+// Pinned to the npm `next` release built from protocol `main` commit 551f65b
+// (PR #506 merged: `AvatarShape` on player entities and
+// `AvatarEquippedData.wearables`). It also carries the decentraland/pulse
+// protos + options.proto (quantization FieldOptions), TouchscreenInputControls/
+// UiInputBinding, `PBSkybox`/`PBSun`/`PBEnvironmentFog`, the rfc4 `PlayerEmote`
+// extension fields with `Chat.forwarded_from`, `font_src` on the four text
+// components and `PBAvatarEmoteCommand.state`, so the build-time patches in
+// lib/crates/dcl_engine/build.rs no-op on it.
 const PROTOCOL_FIXED_VERSION_URL: Option<&str> = Some(
-    "https://registry.npmjs.org/@dcl/protocol/-/protocol-1.0.0-30827383791.commit-0ff6038.tgz",
+    "https://registry.npmjs.org/@dcl/protocol/-/protocol-1.0.0-43896819135.commit-551f65b.tgz",
 );
 const PROTOCOL_NPM_DIST_TAG: &str = "next";
 
@@ -76,7 +77,7 @@ pub fn install_dcl_protocol() -> Result<(), anyhow::Error> {
     print_section("Installing DCL Protocol");
 
     let protocol_url = get_protocol_url()?;
-    let destination_path = format!("{RUST_LIB_PROJECT_FOLDER}src/dcl/components");
+    let destination_path = format!("{RUST_LIB_PROJECT_FOLDER}crates/dcl_engine/src/dcl/components");
 
     let spinner = create_spinner("Downloading protocol files...");
 
@@ -226,7 +227,7 @@ pub fn download_and_extract_zip(
 
     for i in 0..zip_archive.len() {
         let mut file = zip_archive.by_index(i)?;
-        let file_path = file.mangled_name();
+        let file_path = file.mangled_name()?;
         let dest_path = Path::new(destination_path).join(file_path);
         create_directory_all(&dest_path)?;
         if file.is_file() {
@@ -462,6 +463,81 @@ fn install_android_tools() -> Result<(), anyhow::Error> {
     Ok(())
 }
 
+/// gdext regenerates its bindings when the `GDRUST_GODOT_API_JSON` path changes, not its content, so a
+/// new branch build (or a CI cache restored from before it) keeps compiling against the old API. The
+/// hash of the API each `godot-ffi`/`godot-core` build dir was generated from sits in its `out/`
+/// (CI caches keep those dirs whole); on a mismatch their fingerprints go and cargo regenerates.
+fn invalidate_stale_gdext_codegen() -> Result<(), anyhow::Error> {
+    use std::hash::{Hash, Hasher};
+
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    fs::read(BinPaths::extension_api())?.hash(&mut hasher);
+    let api_hash = format!("{:016x}", hasher.finish());
+
+    let target = env::var("CARGO_TARGET_DIR")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|_| Path::new(RUST_LIB_PROJECT_FOLDER).join("target"));
+    // Profile dirs sit at `target/<profile>` and, for cross builds, `target/<triple>/<profile>`.
+    let mut profiles = Vec::new();
+    for entry in fs::read_dir(&target).into_iter().flatten().flatten() {
+        let dir = entry.path();
+        profiles.push(dir.clone());
+        profiles.extend(
+            fs::read_dir(&dir)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .map(|e| e.path()),
+        );
+    }
+
+    const GENERATED: [&str; 2] = ["godot-ffi-", "godot-core-"];
+    let mut invalidated = false;
+    for profile in profiles {
+        let outs: Vec<_> = fs::read_dir(profile.join("build"))
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter(|e| {
+                let name = e.file_name().to_string_lossy().into_owned();
+                GENERATED.iter().any(|p| name.starts_with(p))
+            })
+            .map(|e| e.path().join("out"))
+            .filter(|out| out.is_dir())
+            .collect();
+        let stale = outs.iter().any(|out| {
+            fs::read_to_string(out.join("extension_api.hash"))
+                .ok()
+                .as_deref()
+                != Some(&api_hash)
+        });
+        if !stale {
+            continue;
+        }
+        for entry in fs::read_dir(profile.join(".fingerprint"))
+            .into_iter()
+            .flatten()
+            .flatten()
+        {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if GENERATED.iter().any(|p| name.starts_with(p)) {
+                fs::remove_dir_all(entry.path())?;
+            }
+        }
+        for out in &outs {
+            fs::write(out.join("extension_api.hash"), &api_hash)?;
+        }
+        invalidated = true;
+    }
+    if invalidated {
+        print_message(
+            MessageType::Info,
+            "extension_api.json changed: the godot bindings will be regenerated on the next build",
+        );
+    }
+    Ok(())
+}
+
 fn download_prebuilt_dependencies() -> Result<(), anyhow::Error> {
     // Ensure BIN_FOLDER exists
     fs::create_dir_all(BIN_FOLDER)?;
@@ -493,7 +569,7 @@ fn download_prebuilt_dependencies() -> Result<(), anyhow::Error> {
 
         for i in 0..zip_archive.len() {
             let mut file = zip_archive.by_index(i)?;
-            let file_path = file.mangled_name();
+            let file_path = file.mangled_name()?;
             let dest_path = android_deps_extracted_path.join(file_path);
 
             if file.is_dir() {
@@ -633,11 +709,12 @@ pub fn install(
 
     // (Re)install Godot if missing OR if the present binary doesn't match the pinned version+SHA.
     // A stale binary (same version, different fork SHA) is replaced; the SHA-tagged cache key below
-    // guarantees a cache miss so the fresh fork build is fetched, not the stale cached zip. Branch
-    // builds use existence-only (their fork SHA isn't tracked at const time).
+    // guarantees a cache miss so the fresh fork build is fetched, not the stale cached zip. A branch
+    // build moves and its fork SHA isn't tracked at const time, so it is always fetched, like its
+    // templates: an editor older than the `extension_api.json` fetched below fails to load the
+    // bindings.
     let needs_godot = match (effective_branch, validate_installed_godot_binary()) {
-        (Some(_), GodotBinaryStatus::Missing) => true,
-        (Some(_), _) => false,
+        (Some(_), _) => true,
         (None, GodotBinaryStatus::Ok) => false,
         (None, GodotBinaryStatus::Missing) => true,
         (None, GodotBinaryStatus::Mismatch { found }) => {
@@ -693,48 +770,18 @@ pub fn install(
         );
     }
 
-    // The addon folder is gitignored, so the pinned version is tracked by a
-    // `.version` marker next to `bin/`. A missing or different marker (every
-    // checkout that predates the marker, or a bump of SENTRY_ADDON_VERSION)
-    // replaces the whole folder; a folder-exists check alone would keep an
-    // old SDK forever.
-    let sentry_addon_folder = PathBuf::from(GODOT_SENTRY_ADDON_FOLDER);
-    let sentry_version_marker = sentry_addon_folder.join(".version");
-    let installed_sentry_version = fs::read_to_string(&sentry_version_marker)
-        .map(|v| v.trim().to_string())
-        .unwrap_or_default();
-    if !sentry_addon_folder.exists() || installed_sentry_version != SENTRY_ADDON_VERSION {
-        print_section("Installing Sentry Addon");
-
-        if sentry_addon_folder.exists() {
-            print_message(
-                MessageType::Info,
-                &format!(
-                    "Replacing sentry-godot '{}' with {}",
-                    installed_sentry_version, SENTRY_ADDON_VERSION
-                ),
-            );
-            fs::remove_dir_all(&sentry_addon_folder)?;
+    // The API file changes with the branch build, so it is fetched on every install.
+    let api_url = format!(
+        "{}extension_api.json",
+        match effective_branch {
+            Some(b) => godot_editor_base_url_for_branch(b),
+            None => godot_editor_base_url(),
         }
-
-        let uncompressed_folder = sentry_addon_folder.join("zip");
-        download_and_extract_zip(
-            SENTRY_ADDON_URL,
-            uncompressed_folder.to_str().unwrap(),
-            cache_key(format!("sentry-{SENTRY_ADDON_VERSION}.zip")),
-        )?;
-
-        // Only `bin/` is needed: the repo tracks its own `godot/sentry.gdextension`
-        // (same library paths as the addon's) and does not use the bundled
-        // user-feedback UI, web bundle or .NET assemblies.
-        fs::rename(
-            uncompressed_folder.join("addons/sentry/bin"),
-            sentry_addon_folder.join("bin"),
-        )?;
-
-        fs::remove_dir_all(uncompressed_folder)?;
-        fs::write(&sentry_version_marker, SENTRY_ADDON_VERSION)?;
-    }
+    );
+    print_message(MessageType::Info, &format!("Downloading: {api_url}"));
+    fs::create_dir_all(BinPaths::godot())?;
+    download_file(&api_url, BinPaths::extension_api().to_str().unwrap())?;
+    invalidate_stale_gdext_codegen()?;
 
     // Set executable permissions for protoc if on Unix-like systems
     match (env::consts::OS, env::consts::ARCH) {

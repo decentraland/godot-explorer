@@ -1,0 +1,41 @@
+{
+  "ecs7": true,
+  "runtimeVersion": "7",
+  "display": {
+    "title": "Scene Wearables QA",
+    "description": "Scene GLB wearables and AvatarShape on player entities (protocol#506)",
+    "favicon": "favicon_asset"
+  },
+  "owner": "",
+  "contact": {
+    "name": "SDK",
+    "email": ""
+  },
+  "main": "bin/game.js",
+  "tags": [],
+  "scene": {
+    "parcels": [
+      "54,-76"
+    ],
+    "base": "54,-76"
+  },
+  "spawnPoints": [
+    {
+      "name": "spawn1",
+      "position": {
+        "x": [7, 9],
+        "y": [0, 0],
+        "z": [3, 5]
+      },
+      "cameraTarget": {
+        "x": 8,
+        "y": 1,
+        "z": 11
+      },
+      "default": true
+    }
+  ],
+  "requiredPermissions": [],
+  "featureToggles": {},
+  "name": "mode-testing"
+}

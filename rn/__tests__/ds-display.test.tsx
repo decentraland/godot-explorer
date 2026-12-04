@@ -1,0 +1,733 @@
+import { ReactElement } from 'react';
+import { act, create, ReactTestInstance } from 'react-test-renderer';
+import { StyleSheet, Text, TextInput } from 'react-native';
+import { Path } from 'react-native-svg';
+import {
+  ActionSquareButton,
+  Alert,
+  BadgeBar,
+  BadgeDCL,
+  BadgeProfileRow,
+  AppText,
+  ChatHeader,
+  ChatMessage,
+  EmoteName,
+  LoaderBar,
+  EMOTE_NAME_MAX,
+  MentionList,
+  SendButton,
+  InputChat,
+  NameChat,
+  ItemCard,
+  AvatarBackground,
+  AvatarCard,
+  Badge,
+  DetailRow,
+  DiscoverCard,
+  DiscoverCardSkeleton,
+  Header,
+  Chip,
+  EmptyState,
+  HudCircleButton,
+  Icon,
+  IconButton,
+  ImageNotFound,
+  LogoLoader,
+  NotificationBadge,
+  LinkRow,
+  Notification,
+  Menu,
+  PageDots,
+  ProfileCard,
+  ProgressBar,
+  RarityLabel,
+  Sheet,
+  Skeleton,
+  SnapCarousel,
+  EventBadge,
+  EventTimeTag,
+  Tabs,
+  Tooltip,
+  colors,
+  SCALE,
+  indexFromOffset,
+  iconNames,
+} from '@dcl/ui-native';
+import { demos } from './fixtures/demos';
+
+function render(element: ReactElement) {
+  let tree!: ReturnType<typeof create>;
+  act(() => {
+    tree = create(element);
+  });
+  return tree;
+}
+
+const text = (tree: ReturnType<typeof create>) => JSON.stringify(tree.toJSON());
+
+function pressable(tree: ReturnType<typeof create>, label: string) {
+  const node = tree.root
+    .findAllByProps({ accessibilityLabel: label })
+    .find((n: ReactTestInstance) => typeof n.props.onPress === 'function');
+  if (!node) {
+    throw new Error(`no pressable "${label}"`);
+  }
+  return node;
+}
+
+describe('tokens', () => {
+  it('has the new Figma colours', () => {
+    expect(colors.mythic).toBe('#FF4BED');
+    expect(colors.iconHud).toBe('#DFD0FF');
+    expect(colors.teal).toBe('#22C1C1');
+    expect(colors.periwinkle).toBe('#A0ABFF');
+    expect(colors.link).toBe('#A0ABFF');
+    expect(colors.rubyDisabled).toBe('rgba(255,45,85,0.5)');
+    expect(colors.fieldDark).toBe('#2B0847');
+  });
+});
+
+describe('Icon', () => {
+  it('renders every icon name', () => {
+    expect(iconNames.length).toBeGreaterThan(60);
+    for (const name of iconNames) {
+      const tree = render(<Icon name={name} />);
+      expect(tree.toJSON()).not.toBeNull();
+      act(() => tree.unmount());
+    }
+  });
+});
+
+describe('Menu', () => {
+  it('reports the pressed item and marks the selected one', () => {
+    const onSelect = jest.fn();
+    const tree = render(
+      <Menu
+        items={[
+          { key: 'share', label: 'Share', icon: 'share' },
+          { key: 'report', label: 'Report', selected: true, check: true },
+        ]}
+        onSelect={onSelect}
+      />,
+    );
+    act(() => pressable(tree, 'Share').props.onPress());
+    expect(onSelect).toHaveBeenCalledWith('share');
+    expect(pressable(tree, 'Report').props.accessibilityState.selected).toBe(
+      true,
+    );
+  });
+});
+
+describe('Cards_Discover and Cards_Backpack', () => {
+  it('DiscoverCard shows ImageNotFound without an image and the event creator row', () => {
+    const place = render(
+      <DiscoverCard
+        type="place"
+        title="Genesis Plaza"
+        image=""
+        users="12"
+        likeRate="90%"
+      />,
+    );
+    expect(text(place)).toContain('Genesis Plaza');
+    expect(text(place)).toContain('90%');
+    expect(place.root.findAllByProps({ name: 'imageOff' }).length).toBe(1);
+    const event = render(
+      <DiscoverCard
+        type="event"
+        title="Party"
+        image="https://example.com/a.png"
+        byLabel="by"
+        creator="Ana"
+      />,
+    );
+    expect(text(event)).toContain('Ana');
+    expect(event.root.findAllByProps({ name: 'imageOff' }).length).toBe(0);
+  });
+
+  it('DiscoverCard BackIn shows the title beside the image, or ImageNotFound', () => {
+    const tree = render(
+      <DiscoverCard type="backIn" title="Genesis Plaza" image="" />,
+    );
+    expect(text(tree)).toContain('Genesis Plaza');
+    expect(tree.root.findAllByType(ImageNotFound).length).toBe(1);
+    act(() => tree.unmount());
+  });
+
+  it('DetailRow, skeleton and AvatarCard render', () => {
+    expect(text(render(<DetailRow type="coords" value="-12,40" />))).toContain(
+      '-12,40',
+    );
+    expect(
+      render(<DiscoverCardSkeleton type="event" />).toJSON(),
+    ).not.toBeNull();
+    const onPress = jest.fn();
+    const avatar = render(
+      <AvatarCard selected label="Avatar 1" onPress={onPress} />,
+    );
+    act(() => pressable(avatar, 'Avatar 1').props.onPress());
+    expect(onPress).toHaveBeenCalled();
+    expect(
+      pressable(avatar, 'Avatar 1').props.accessibilityState.selected,
+    ).toBe(true);
+  });
+
+  it('Header Type=Close shows only the close action', () => {
+    const onClose = jest.fn();
+    const tree = render(<Header title="Hidden" onClose={onClose} />);
+    expect(text(tree)).not.toContain('Hidden');
+    act(() => pressable(tree, 'Close').props.onPress());
+    expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe('Badge, IconButton, Tabs, HudCircleButton', () => {
+  it('Badge shows a count, caps it, or is a dot', () => {
+    expect(text(render(<Badge count={3} />))).toContain('3');
+    expect(text(render(<Badge count={120} />))).toContain('99+');
+    expect(text(render(<Badge />))).not.toContain('99');
+  });
+
+  it('Tabs show a badge on the tab', () => {
+    const tree = render(
+      <Tabs
+        items={[
+          { key: 'a', label: 'Friends', badge: 4 },
+          { key: 'b', label: 'Other' },
+        ]}
+        active="a"
+        onChange={() => {}}
+      />,
+    );
+    expect(text(tree)).toContain('4');
+  });
+
+  it('IconButton Filter shows the red dot only with badge', () => {
+    const icon = (badge: boolean) => (
+      <IconButton
+        icon="filter"
+        badge={badge}
+        accessibilityLabel="Filter"
+        onPress={() => {}}
+      />
+    );
+    expect(
+      render(icon(true)).root.findAllByType(NotificationBadge),
+    ).toHaveLength(1);
+    expect(
+      render(icon(false)).root.findAllByType(NotificationBadge),
+    ).toHaveLength(0);
+  });
+
+  it('HudCircleButton presses and shows its badge', () => {
+    const onPress = jest.fn();
+    const tree = render(
+      <HudCircleButton icon="chat" label="Chat" badge={1} onPress={onPress} />,
+    );
+    act(() => pressable(tree, 'Chat').props.onPress());
+    expect(onPress).toHaveBeenCalled();
+    expect(text(tree)).toContain('1');
+  });
+
+  it('HudCircleButton with badge={true} shows the dot, not a count', () => {
+    const tree = render(
+      <HudCircleButton icon="chat" label="Chat" badge onPress={() => {}} />,
+    );
+    expect(tree.root.findAllByType(Badge)).toHaveLength(1);
+    expect(tree.root.findByType(Badge).props.count).toBeUndefined();
+  });
+});
+
+describe('Chat', () => {
+  it('NameChat shows the tag only for an unclaimed name', () => {
+    expect(text(render(<NameChat name="Ana" tag="#1a2b" />))).toContain(
+      '#1a2b',
+    );
+    expect(
+      text(render(<NameChat name="Ana" tag="#1a2b" type="claimed" />)),
+    ).not.toContain('#1a2b');
+  });
+
+  it('ChatMessage puts the mention before the message', () => {
+    const tree = render(
+      <ChatMessage
+        sender={{ name: 'Ana' }}
+        mention="@Bob"
+        message="hi"
+        type="mention"
+      />,
+    );
+    expect(text(tree)).toMatch(/@Bob .*hi/);
+  });
+
+  it('InputChat shows SEND only while focused', () => {
+    const tree = render(
+      <InputChat
+        value=""
+        onChangeText={() => {}}
+        onSend={() => {}}
+        placeholder="Write a message"
+        sendLabel="Send"
+      />,
+    );
+    expect(text(tree)).not.toContain('Send');
+    act(() => tree.root.findByType(TextInput).props.onFocus());
+    expect(text(tree)).toContain('Send');
+  });
+
+  it('SendButton is Lavender, and text/disabled when disabled', () => {
+    const onPress = jest.fn();
+    const tree = render(<SendButton label="Send" onPress={onPress} />);
+    expect(tree.root.findByType(AppText).props.style.color).toBe(
+      colors.lavender,
+    );
+    act(() =>
+      tree.root.findByProps({ accessibilityLabel: 'Send' }).props.onPress(),
+    );
+    expect(onPress).toHaveBeenCalled();
+    act(() =>
+      tree.update(<SendButton label="Send" onPress={onPress} disabled />),
+    );
+    expect(tree.root.findByType(AppText).props.style.color).not.toBe(
+      colors.lavender,
+    );
+  });
+
+  it('ChatHeader picks the action icon by type and hides the title in the strip', () => {
+    const onAction = jest.fn();
+    const header = (type?: Parameters<typeof ChatHeader>[0]['type']) =>
+      render(
+        <ChatHeader
+          title="Nearby"
+          actionLabel="Action"
+          onAction={onAction}
+          type={type}
+        />,
+      );
+    const icons = (tree: ReturnType<typeof create>) =>
+      tree.root.findAllByType(Icon).map(i => i.props.name);
+    expect(icons(header())).toEqual(['nameLogo', 'menuDot']);
+    expect(icons(header('focusPortrait'))).toEqual(['nameLogo', 'chevronDown']);
+    const strip = header('focusLandscapeCollapsed');
+    expect(icons(strip)).toEqual(['chevronLeft']);
+    expect(text(strip)).not.toContain('Nearby');
+    act(() =>
+      strip.root.findByProps({ accessibilityLabel: 'Action' }).props.onPress(),
+    );
+    expect(onAction).toHaveBeenCalled();
+  });
+
+  it('MentionList marks the selected row and reports the picked index', () => {
+    const onSelect = jest.fn();
+    const tree = render(
+      <MentionList
+        items={[{ name: 'Ana' }, { name: 'Bob' }]}
+        selected={1}
+        onSelect={onSelect}
+      />,
+    );
+    const bob = tree.root.findByProps({ accessibilityLabel: 'Bob' });
+    expect(bob.props.accessibilityState).toEqual({ selected: true });
+    act(() => bob.props.onPress());
+    expect(onSelect).toHaveBeenCalledWith(1);
+  });
+
+  it('EmoteName cuts names longer than 24 characters', () => {
+    const exact = 'a'.repeat(EMOTE_NAME_MAX);
+    expect(text(render(<EmoteName name={exact} rarity="epic" />))).toContain(
+      `"${exact}"`,
+    );
+    expect(
+      text(render(<EmoteName name={`${exact}bcd`} rarity="epic" />)),
+    ).toContain(`"${exact}…"`);
+  });
+
+  it('LoaderBar clamps progress and fills that share of the track', () => {
+    const bar = (progress: number) => {
+      const tree = render(<LoaderBar progress={progress} label="Loading" />);
+      const track = tree.root.findByProps({ accessibilityRole: 'progressbar' });
+      const fill = StyleSheet.flatten(track.props.children[1].props.style);
+      return { now: track.props.accessibilityValue.now, width: fill.width };
+    };
+    expect(bar(0.25)).toEqual({ now: 25, width: '25%' });
+    expect(bar(2)).toEqual({ now: 100, width: '100%' });
+    expect(bar(-1)).toEqual({ now: 0, width: '0%' });
+  });
+});
+
+describe('ActionSquareButton', () => {
+  it('presses with its label', () => {
+    const onPress = jest.fn();
+    const tree = render(
+      <ActionSquareButton icon="share" label="Share" onPress={onPress} />,
+    );
+    act(() => pressable(tree, 'Share').props.onPress());
+    expect(onPress).toHaveBeenCalled();
+  });
+});
+
+describe('Tags and Chip', () => {
+  it('renders each event time kind and the live player count', () => {
+    const live = text(
+      render(<EventTimeTag kind="live" label="Live" players={12} />),
+    );
+    expect(live).toContain('Live');
+    expect(live).toContain('12');
+    expect(
+      text(render(<EventTimeTag kind="startingSoon" label="In 5 mins" />)),
+    ).toContain('In 5 mins');
+    expect(text(render(<EventTimeTag kind="date" label="Nov 12" />))).toContain(
+      'Nov 12',
+    );
+    expect(
+      text(render(<EventBadge type="featured" label="Featured" />)),
+    ).toContain('Featured');
+  });
+
+  it('Chip presses and removes', () => {
+    const onPress = jest.fn();
+    const onRemove = jest.fn();
+    const tree = render(
+      <Chip
+        label="Instagram"
+        icon="link"
+        onPress={onPress}
+        onRemove={onRemove}
+      />,
+    );
+    act(() => pressable(tree, 'Instagram').props.onPress());
+    act(() => pressable(tree, 'Remove Instagram').props.onPress());
+    expect(onPress).toHaveBeenCalled();
+    expect(onRemove).toHaveBeenCalled();
+  });
+});
+
+describe('ProgressBar', () => {
+  it('clamps the fill and exposes progress', () => {
+    const tree = render(<ProgressBar value={1.5} label="Cache" />);
+    const node = tree.root.findAllByProps({
+      accessibilityRole: 'progressbar',
+    })[0];
+    expect(node.props.accessibilityValue).toMatchObject({
+      min: 0,
+      max: 100,
+      now: 100,
+    });
+  });
+});
+
+describe('Skeleton and EmptyState', () => {
+  it('Skeleton renders and unmounts cleanly', () => {
+    const tree = render(<Skeleton width={100} height={20} />);
+    expect(tree.toJSON()).not.toBeNull();
+    act(() => tree.unmount());
+  });
+
+  it('EmptyState shows copy and an action', () => {
+    const onPress = jest.fn();
+    const tree = render(
+      <EmptyState
+        icon="wifiOff"
+        title="Connection lost"
+        body="Try again"
+        actionLabel="RETRY"
+        onAction={onPress}
+      />,
+    );
+    expect(text(tree)).toContain('Connection lost');
+    act(() => pressable(tree, 'RETRY').props.onPress());
+    expect(onPress).toHaveBeenCalled();
+  });
+
+  it('EmptyState renders text-only and small without an icon badge', () => {
+    const tree = render(<EmptyState size="sm" title="No friends yet" />);
+    expect(text(tree)).toContain('No friends yet');
+    act(() => tree.unmount());
+  });
+
+  it('RarityLabel shows the label it is given', () => {
+    const tree = render(<RarityLabel rarity="legendary" label="Legendary" />);
+    expect(text(tree)).toContain('Legendary');
+    act(() => tree.unmount());
+  });
+});
+
+describe('Badges', () => {
+  const art = { uri: 'https://example.com/badge.png' };
+
+  it('BadgeDCL shows the bar with progress, else the date', () => {
+    const withBar = render(
+      <BadgeDCL image={art} name="Traveler bronze" progress={0.4} />,
+    );
+    expect(withBar.root.findAllByType(BadgeBar).length).toBe(1);
+    act(() => withBar.unmount());
+    const withDate = render(
+      <BadgeDCL image={art} name="Traveler bronze" date="Jan. 2024" />,
+    );
+    expect(withDate.root.findAllByType(BadgeBar).length).toBe(0);
+    expect(text(withDate)).toContain('Jan. 2024');
+    act(() => withDate.unmount());
+  });
+
+  it('BadgeDCL marks the selected badge and presses', () => {
+    const onPress = jest.fn();
+    const tree = render(
+      <BadgeDCL
+        image={art}
+        name="Traveler bronze"
+        state="selected"
+        onPress={onPress}
+      />,
+    );
+    const node = pressable(tree, 'Traveler bronze');
+    expect(node.props.accessibilityState).toMatchObject({ selected: true });
+    act(() => node.props.onPress());
+    expect(onPress).toHaveBeenCalled();
+    act(() => tree.unmount());
+  });
+
+  it('BadgeBar clamps its value', () => {
+    const tree = render(<BadgeBar value={1.5} />);
+    expect(
+      tree.root.findByProps({ accessibilityRole: 'progressbar' }).props
+        .accessibilityValue,
+    ).toMatchObject({ now: 100 });
+    act(() => tree.unmount());
+  });
+
+  it('BadgeProfileRow is the empty plus slot without an image', () => {
+    const tree = render(<BadgeProfileRow />);
+    expect(tree.root.findAllByType(ItemCard).length).toBe(1);
+    act(() => tree.unmount());
+  });
+});
+
+describe('LinkRow, Alert and Notification', () => {
+  it('LinkRow presses and marks selection', () => {
+    const onPress = jest.fn();
+    const tree = render(
+      <LinkRow label="Privacy Policy" external selected onPress={onPress} />,
+    );
+    const node = pressable(tree, 'Privacy Policy');
+    expect(node.props.accessibilityRole).toBe('link');
+    expect(node.props.accessibilityState).toMatchObject({ selected: true });
+    act(() => node.props.onPress());
+    expect(onPress).toHaveBeenCalled();
+  });
+
+  it('Alert shows the bold lead before its message', () => {
+    const tree = render(
+      <Alert lead="Reward claim failed." message="Try again." />,
+    );
+    expect(text(tree)).toContain('Reward claim failed.');
+    expect(text(tree)).toContain('Try again.');
+    expect(
+      tree.root.findAllByProps({ accessibilityRole: 'alert' }).length,
+    ).toBeGreaterThan(0);
+    act(() => tree.unmount());
+  });
+
+  it('Notification runs its action', () => {
+    const onAction = jest.fn();
+    const tree = render(
+      <Notification
+        title="Unlock the full experience"
+        body="Add email to play across mobile and desktop."
+        actionLabel="Add email"
+        onAction={onAction}
+      />,
+    );
+    expect(text(tree)).toContain('Unlock the full experience');
+    act(() => pressable(tree, 'Add email').props.onPress());
+    expect(onAction).toHaveBeenCalled();
+    act(() => tree.unmount());
+  });
+});
+
+describe('PageDots and SnapCarousel', () => {
+  it('PageDots marks the active dot', () => {
+    const tree = render(<PageDots count={3} index={1} />);
+    const dots = tree.root.findAll(
+      n =>
+        typeof n.type === 'string' &&
+        n.props.accessibilityState?.selected === true,
+    );
+    expect(dots).toHaveLength(1);
+  });
+
+  it('PageDots round keeps the active dot the same size', () => {
+    const tree = render(<PageDots round count={3} index={0} />);
+    const active = tree.root.findAll(
+      n =>
+        typeof n.type === 'string' &&
+        n.props.accessibilityState?.selected === true,
+    )[0];
+    const [base, override] = active.props.style;
+    expect(override.width).toBeUndefined();
+    expect(override.backgroundColor).not.toBe(base.backgroundColor);
+  });
+
+  it('indexFromOffset rounds to the nearest item and clamps', () => {
+    expect(indexFromOffset(0, 100, 10, 3)).toBe(0);
+    expect(indexFromOffset(115, 100, 10, 3)).toBe(1);
+    expect(indexFromOffset(900, 100, 10, 3)).toBe(2);
+    expect(indexFromOffset(-30, 100, 10, 3)).toBe(0);
+  });
+
+  it('SnapCarousel renders items and reports index changes', () => {
+    const onIndexChange = jest.fn();
+    const tree = render(
+      <SnapCarousel
+        data={['a', 'b', 'c']}
+        itemWidth={100}
+        gap={10}
+        keyOf={x => x}
+        renderItem={x => <Text>{`item-${x}`}</Text>}
+        onIndexChange={onIndexChange}
+      />,
+    );
+    expect(text(tree)).toContain('item-c');
+    const scroller = tree.root.findAll(
+      n => typeof n.props.snapToInterval === 'number',
+    )[0];
+    act(() =>
+      scroller.props.onMomentumScrollEnd({
+        nativeEvent: { contentOffset: { x: 110 * SCALE } },
+      }),
+    );
+    expect(onIndexChange).toHaveBeenCalledWith(1);
+  });
+});
+
+describe('demo props', () => {
+  it('defines one entry per new component', () => {
+    for (const key of [
+      'Switch',
+      'Slider',
+      'Dropdown',
+      'TextField',
+      'SearchField',
+      'Dialog',
+      'Toast',
+      'BottomSheet',
+      'Skeleton',
+      'EmptyState',
+      'EventTimeTag',
+      'EventBadge',
+      'Checkbox',
+      'Header',
+      'Chip',
+      'ProgressBar',
+      'SectionCollapsible',
+      'LinkRow',
+      'Alert',
+      'Notification',
+      'BadgeDCL',
+      'ChatMessage',
+      'ChatHeader',
+      'MentionList',
+      'SendButton',
+      'EmoteName',
+      'LoaderBar',
+      'InputChat',
+      'PageDots',
+      'SnapCarousel',
+      'HudCircleButton',
+      'ActionSquareButton',
+    ]) {
+      expect(demos).toHaveProperty(key);
+    }
+  });
+});
+
+describe('ProfileCard', () => {
+  it('draws the NAME tile and the credits price', () => {
+    let tree!: ReturnType<typeof create>;
+    act(() => {
+      tree = create(
+        <ProfileCard
+          type="name"
+          title="NAME"
+          name="Name"
+          nameSuffix="DCL.ETH"
+          price="0"
+        />,
+      );
+    });
+    const out = JSON.stringify(tree.toJSON());
+    for (const s of ['NAME', 'Name', 'DCL.ETH', '"0"']) {
+      expect(out).toContain(s);
+    }
+    act(() => tree.unmount());
+  });
+});
+
+describe('Sheet', () => {
+  it('pins the footer under a hug body and drops it when collapsed', () => {
+    let tree!: ReturnType<typeof create>;
+    act(() => {
+      tree = create(
+        <Sheet footer={<Text>Next</Text>}>
+          <Text>Body</Text>
+        </Sheet>,
+      );
+    });
+    expect(JSON.stringify(tree.toJSON())).toContain('Next');
+    act(() =>
+      tree.update(<Sheet height="collapsed" footer={<Text>Next</Text>} />),
+    );
+    expect(JSON.stringify(tree.toJSON())).not.toContain('Next');
+    act(() => tree.unmount());
+  });
+});
+
+describe('Tooltip', () => {
+  it('draws the arrow, on one line, only when a side is given', () => {
+    const plain = render(<Tooltip text="Tap Chat to talk with others" />);
+    expect(text(plain)).toContain('Tap Chat to talk with others');
+    expect(plain.root.findAllByType(Path)).toHaveLength(0);
+    act(() => plain.unmount());
+    const left = render(<Tooltip arrow="left" text="Chat" />);
+    expect(left.root.findAllByType(Path)).toHaveLength(1);
+    expect(left.root.findByType(Text).props.numberOfLines).toBe(1);
+    act(() => left.unmount());
+  });
+
+  it('takes the font from size: small by default without arrow, large with one', () => {
+    const variant = (el: ReactElement) =>
+      render(el).root.findByType(AppText).props.variant;
+    expect(variant(<Tooltip text="Hi" />)).toBe('Tooltip/Long');
+    expect(variant(<Tooltip text="Hi" arrow="left" />)).toBe('Tooltip/Short');
+    expect(variant(<Tooltip text="Hi" size="large" />)).toBe('Tooltip/Short');
+    expect(variant(<Tooltip text="Hi" arrow="top" size="small" />)).toBe(
+      'Tooltip/Long',
+    );
+  });
+});
+
+describe('DS image pieces', () => {
+  it('ImageNotFound draws the crossed-image glyph at the given size', () => {
+    const tree = render(<ImageNotFound iconSize={20} />);
+    const icon = tree.root.findByType(Icon);
+    expect(icon.props.name).toBe('imageOff');
+    expect(icon.props.size).toBe(20);
+    act(() => tree.unmount());
+  });
+
+  it('LogoLoader is a labelled progressbar', () => {
+    const tree = render(<LogoLoader accessibilityLabel="Loading" />);
+    expect(
+      tree.root.findAllByProps({
+        accessibilityRole: 'progressbar',
+        accessibilityLabel: 'Loading',
+      }).length,
+    ).toBeGreaterThan(0);
+    act(() => tree.unmount());
+  });
+
+  it('AvatarBackground renders the spotlight image', () => {
+    const tree = render(<AvatarBackground />);
+    expect(text(tree)).toContain('avatar-background');
+    act(() => tree.unmount());
+  });
+});
