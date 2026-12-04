@@ -10,7 +10,7 @@ extends Node
 # compiles before the autoloads exist.
 
 ## Guards against a silent early return: every check below must have run.
-const EXPECTED_CHECKS := 24
+const EXPECTED_CHECKS := 32
 
 var _failures: Array[String] = []
 var _checks: int = 0
@@ -18,6 +18,7 @@ var _checks: int = 0
 
 func _ready() -> void:
 	_test_tier_bands()
+	_test_tier_dead_band()
 	_test_focused_override()
 	_test_crowd_cap()
 	_test_crowd_tiebreak_and_stickiness()
@@ -50,6 +51,65 @@ func _test_tier_bands() -> void:
 	_expect(
 		"dist 22 -> NAME", NameplateLayer.Tier.NAME, NameplateLayer._content_tier(ui, 22.0, false)
 	)
+	ui.free()
+
+
+## A walking avatar on a threshold must not change tier every frame: each change resizes
+## the plate, which moves the scene tag glued above it while the name stays put.
+func _test_tier_dead_band() -> void:
+	var ui := Control.new()
+	var id := ui.get_instance_id()
+	NameplateLayer._plate_tiers[id] = [NameplateLayer.Tier.FULL, false]
+	_expect(
+		"FULL holds past the 8 m line",
+		NameplateLayer.Tier.FULL,
+		NameplateLayer._content_tier(ui, 8.3, false)
+	)
+	_expect(
+		"FULL still degrades above the dead band",
+		NameplateLayer.Tier.BADGE,
+		NameplateLayer._content_tier(ui, 8.6, false)
+	)
+	NameplateLayer._plate_tiers[id] = [NameplateLayer.Tier.BADGE, false]
+	_expect(
+		"BADGE holds below the 8 m line",
+		NameplateLayer.Tier.BADGE,
+		NameplateLayer._content_tier(ui, 7.7, false)
+	)
+	_expect(
+		"BADGE still promotes below the dead band",
+		NameplateLayer.Tier.FULL,
+		NameplateLayer._content_tier(ui, 7.4, false)
+	)
+	NameplateLayer._plate_tiers[id] = [NameplateLayer.Tier.NAME, false]
+	_expect(
+		"NAME holds past the 12 m line",
+		NameplateLayer.Tier.NAME,
+		NameplateLayer._content_tier(ui, 12.3, false)
+	)
+	_expect(
+		"NAME holds inside the dead band",
+		NameplateLayer.Tier.NAME,
+		NameplateLayer._content_tier(ui, 11.6, false)
+	)
+	_expect(
+		"NAME still degrades below the dead band",
+		NameplateLayer.Tier.BADGE,
+		NameplateLayer._content_tier(ui, 11.4, false)
+	)
+	# Walk back and forth over the 8 m line, writing the tier back like the real loop.
+	var flips := 0
+	var prev: int = NameplateLayer.Tier.FULL
+	NameplateLayer._plate_tiers[id] = [NameplateLayer.Tier.FULL, false]
+	for i in 20:
+		var dist := 7.7 if i % 2 == 0 else 8.4
+		var tier: int = NameplateLayer._content_tier(ui, dist, false)
+		if tier != prev:
+			flips += 1
+		prev = tier
+		NameplateLayer._plate_tiers[id] = [tier, false]
+	_expect("a plate walking over the 8 m line never flips tier", 0, flips)
+	NameplateLayer._plate_tiers.erase(id)
 	ui.free()
 
 
