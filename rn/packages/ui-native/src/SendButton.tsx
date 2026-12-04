@@ -34,7 +34,7 @@ export function SendButton({
               ? color.text.disabled
               : pressed
               ? colors.purple250
-              : colors.lavender,
+              : colors.lavenderLight,
           }}
         >
           {label}

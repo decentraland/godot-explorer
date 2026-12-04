@@ -240,7 +240,7 @@ const styles = StyleSheet.create({
   recentTitle: { fontSize: u(15), color: colors.lavender70 },
   clean: {
     fontSize: u(12),
-    color: colors.lavender,
+    color: colors.lavenderLight,
     textDecorationLine: 'underline',
   },
   row: {

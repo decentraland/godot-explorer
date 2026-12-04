@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
   backPressed: {
     backgroundColor: colors.black50,
     borderWidth: u(0.5),
-    borderColor: colors.lavender,
+    borderColor: colors.lavenderLight,
   },
   backSelected: { backgroundColor: colors.black70 },
   image: {

@@ -16,7 +16,7 @@ const INNER_SHADOW = [
 ];
 
 const STOPS = [
-  { offset: 0, color: colors.magenta },
+  { offset: 0, color: colors.lavender },
   { offset: 1, color: colors.purple350 },
 ];
 

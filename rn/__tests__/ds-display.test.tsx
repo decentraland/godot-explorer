@@ -281,7 +281,7 @@ describe('Chat', () => {
     const onPress = jest.fn();
     const tree = render(<SendButton label="Send" onPress={onPress} />);
     expect(tree.root.findByType(AppText).props.style.color).toBe(
-      colors.lavender,
+      colors.lavenderLight,
     );
     act(() =>
       tree.root.findByProps({ accessibilityLabel: 'Send' }).props.onPress(),
@@ -291,7 +291,7 @@ describe('Chat', () => {
       tree.update(<SendButton label="Send" onPress={onPress} disabled />),
     );
     expect(tree.root.findByType(AppText).props.style.color).not.toBe(
-      colors.lavender,
+      colors.lavenderLight,
     );
   });
 

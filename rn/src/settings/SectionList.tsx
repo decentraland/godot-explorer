@@ -50,7 +50,7 @@ export function VersionRow({
         hitSlop={10}
         onPress={onCopy}
       >
-        <Icon name="copy" size={18} color={colors.lavender} />
+        <Icon name="copy" size={18} color={colors.lavenderLight} />
       </Pressable>
     </View>
   );
@@ -61,5 +61,5 @@ const styles = StyleSheet.create({
   listRows: { gap: u(15), paddingTop: u(6.5) },
   tightRows: { gap: u(4) },
   version: { flexDirection: 'row', alignItems: 'center', gap: u(8) },
-  versionText: { color: colors.lavender, fontSize: u(12) },
+  versionText: { color: colors.lavenderLight, fontSize: u(12) },
 });

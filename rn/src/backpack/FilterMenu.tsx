@@ -35,7 +35,7 @@ export function FilterMenu({
               {t(option.label)}
             </AppText>
             {selected && (
-              <Icon name="check" size={18} color={colors.lavender} />
+              <Icon name="check" size={18} color={colors.lavenderLight} />
             )}
           </Pressable>
         );
@@ -62,5 +62,5 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   rowOn: { backgroundColor: 'rgba(0,0,0,0.35)' },
-  label: { fontSize: u(16), color: colors.lavender },
+  label: { fontSize: u(16), color: colors.lavenderLight },
 });
