@@ -86,40 +86,29 @@ async fn op_open_external_url(
         .map_err(|e| anyhow!(e))
 }
 
-#[op2(fast)]
-#[allow(clippy::too_many_arguments)]
-fn op_move_player_to(
-    op_state: Rc<RefCell<OpState>>,
-    position_x: f32,
-    position_y: f32,
-    position_z: f32,
-    camera_x: f32,
-    camera_y: f32,
-    camera_z: f32,
-    avatar_x: f32,
-    avatar_y: f32,
-    avatar_z: f32,
-) {
-    let position_target = [position_x, position_y, position_z];
-    let camera_target = if camera_x.is_nan() || camera_y.is_nan() || camera_z.is_nan() {
-        None
-    } else {
-        Some([camera_x, camera_y, camera_z])
-    };
-    let avatar_target = if avatar_x.is_nan() || avatar_y.is_nan() || avatar_z.is_nan() {
-        None
-    } else {
-        Some([avatar_x, avatar_y, avatar_z])
-    };
+// Group coordinates to stay within deno_core's async-op argument limit.
+type Coordinates = [f32; 3];
 
+#[op2(async)]
+async fn op_move_player_to(
+    op_state: Rc<RefCell<OpState>>,
+    #[serde] position_target: Coordinates,
+    #[serde] camera_target: Coordinates,
+    #[serde] avatar_target: Coordinates,
+) -> bool {
+    let look_target = |v: Coordinates| v.iter().all(|n| !n.is_nan()).then_some(v);
+    let (response, result) = tokio::sync::oneshot::channel();
     op_state
         .borrow_mut()
         .borrow_mut::<Vec<RpcCall>>()
         .push(RpcCall::MovePlayerTo {
             position_target,
-            camera_target,
-            avatar_target,
+            camera_target: look_target(camera_target),
+            avatar_target: look_target(avatar_target),
+            response: response.into(),
         });
+    // A request discarded before the engine handles it did not move the player.
+    result.await.unwrap_or(false)
 }
 
 type TeleportArgs = (Option<[i32; 2]>, Option<String>);
@@ -190,13 +179,14 @@ fn op_trigger_emote(op_state: Rc<RefCell<OpState>>, #[string] emote_id: String, 
         });
 }
 
-#[op2(fast)]
-fn op_trigger_scene_emote(
+#[op2(async)]
+async fn op_trigger_scene_emote(
     op_state: Rc<RefCell<OpState>>,
     #[string] emote_src: String,
     looping: bool,
     #[smi] mask: i32,
-) {
+) -> bool {
+    let (response, result) = tokio::sync::oneshot::channel();
     op_state
         .borrow_mut()
         .borrow_mut::<Vec<RpcCall>>()
@@ -204,7 +194,10 @@ fn op_trigger_scene_emote(
             emote_src,
             looping,
             mask: mask as i64,
+            response: response.into(),
         });
+    // A rejected, superseded or discarded request drops its sender without starting playback.
+    result.await.unwrap_or(false)
 }
 
 #[op2(fast)]
