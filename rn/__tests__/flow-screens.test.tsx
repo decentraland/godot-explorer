@@ -2,7 +2,7 @@ import { ReactElement } from 'react';
 import { ActivityIndicator } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { AccountHome, DclSplash } from '../src/flow/screens';
+import { AccountHome, AvatarNaming, DclSplash } from '../src/flow/screens';
 
 const metrics = {
   frame: { x: 0, y: 0, width: 400, height: 900 },
@@ -55,6 +55,26 @@ describe('entry flow Figma screens', () => {
     expect(onSignIn).toHaveBeenCalledTimes(1);
     press(tree, 'PLAY AS GUEST');
     expect(onGuest).toHaveBeenCalledTimes(1);
+  });
+
+  it('naming screen accepts an accented name (#3078)', () => {
+    const onSubmit = jest.fn();
+    const tree = mount(
+      <AvatarNaming
+        initial="Ñoqui"
+        tag=""
+        preview={null}
+        onSubmit={onSubmit}
+        onBack={jest.fn()}
+      />,
+    );
+    expect(JSON.stringify(tree.toJSON())).not.toContain(
+      'Letters, numbers and spaces only',
+    );
+    const go = tree.root.findByProps({ accessibilityLabel: 'Let’s Go' });
+    expect(go.props.disabled).toBe(false);
+    go.props.onPress();
+    expect(onSubmit).toHaveBeenCalledWith('Ñoqui');
   });
 });
 

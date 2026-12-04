@@ -270,4 +270,16 @@ describe('isValidName', () => {
     expect(isValidName('Ana!')).toBe(false);
     expect(isValidName('a'.repeat(16))).toBe(false);
   });
+
+  it('accepts accented letters (#3078)', () => {
+    expect(isValidName('Ñoqui')).toBe(true);
+    expect(isValidName('Maçã')).toBe(true);
+    expect(isValidName('José')).toBe(true);
+    expect(isValidName('Ação')).toBe(true);
+    expect(isValidName('José María')).toBe(true);
+    expect(isValidName('Mac\u0327a\u0303')).toBe(true);
+    expect(isValidName('a!b')).toBe(false);
+    expect(isValidName('ab_c')).toBe(false);
+    expect(isValidName('😀😀😀')).toBe(false);
+  });
 });
