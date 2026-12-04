@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""Build the Figma-vs-RN comparison page (§8.5) that every Figma → RN change publishes as a DCL artifact.
+
+  python3 compare_page.py --figma DIR --rn DIR --out DIR [--report report.json]
+  npx -y @dcl-regenesislabs/artifacts push DIR --name "<Area> contra Figma"      # first time
+  npx -y @dcl-regenesislabs/artifacts push DIR --id <url>                        # later rounds
+
+--figma holds `<node>.png` (node id with '-', from get_screenshot, maxDimension = frame height), --rn holds the
+`ci_capture.sh` captures `<gallery id>.png`; a gallery id ends in `__<node>`, which pairs it with its frame. A frame
+taller than the capture is cropped to its top. Every pair becomes `img/<gallery id>.jpg`: Figma | RN | grey overlay
+with red where they differ by more than 40/255. Needs Pillow.
+
+report.json (all keys optional; text takes `code` in backticks):
+  {"title": "...", "lede": "...", "meta": ["Rama x @ sha", "Renderer ..."],
+   "fixes": [{"sev": "bug|visible|small|gallery|designer", "what": "...", "figma": "...", "app": "...", "where": "file:line"}],
+   "sections": [{"title": "...", "items": ["..."]}],
+   "screens": {"<gallery id>": {"group": "...", "state": "same|other|os|na", "note": "measured deltas"}}}
+"""
+import argparse, html, json, os, re, sys
+from PIL import Image, ImageChops
+
+SEV = {'bug': 'bug', 'visible': 'visible', 'small': 'menor', 'gallery': 'galería', 'designer': 'diseño'}
+STATE = {'same': 'mismo estado', 'other': 'otro estado', 'os': 'capa del sistema', 'na': 'no comparable'}
+
+
+def text(s):
+    return re.sub(r'`([^`]+)`', r'<code>\1</code>', html.escape(str(s or '')))
+
+
+def composite(fp, rp, dst):
+    F, R = Image.open(fp).convert('RGB'), Image.open(rp).convert('RGB')
+    if F.width != R.width:
+        F = F.resize((R.width, round(F.height * R.width / F.width)), Image.LANCZOS)
+    F = F.crop((0, 0, R.width, R.height)) if F.height >= R.height else F.resize(R.size, Image.LANCZOS)
+    mask = ImageChops.difference(F, R).convert('L').point(lambda v: 255 if v > 40 else 0)
+    over = Image.blend(F.convert('L').convert('RGB'), R.convert('L').convert('RGB'), 0.5)
+    over.paste(Image.new('RGB', R.size, (255, 40, 60)), (0, 0), mask)
+    W = R.width
+    s = Image.new('RGB', (W * 3 + 20, R.height), (40, 40, 44))
+    for i, im in enumerate((F, R, over)):
+        s.paste(im, (i * (W + 10), 0))
+    s.resize((s.width // 2, s.height // 2), Image.LANCZOS).save(dst, quality=80)
+    return round(mask.histogram()[255] / (W * R.height), 3)
+
+
+CSS = """
+:root{--bg:#f7f5fa;--surface:#fff;--fg:#1d1426;--muted:#6a5f78;--line:#e3dcea;--accent:#c8143e;
+--bug:#c8143e;--bug-bg:#fde7ec;--visible:#9a5a00;--visible-bg:#fff1da;--small:#3e6a4c;--small-bg:#e5f3e8;
+--gallery:#2d5aa6;--gallery-bg:#e4ecfa;--designer:#6b3fa0;--designer-bg:#efe6fa;
+--body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#15101b;--surface:#1f1828;--fg:#eee8f4;--muted:#a99bb8;--line:#352b42;
+--accent:#ff4d72;--bug:#ff6f8c;--bug-bg:#3a1621;--visible:#f3b55a;--visible-bg:#33250f;--small:#8fd3a2;--small-bg:#18301f;
+--gallery:#8db3ff;--gallery-bg:#18253d;--designer:#cfa6ff;--designer-bg:#2a1d3d;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 var(--body)}img{max-width:100%}[hidden]{display:none!important}
+.wrap{max-width:1180px;margin:0 auto;padding:32px max(16px,env(safe-area-inset-right)) 64px max(16px,env(safe-area-inset-left))}
+h1{font-size:30px;line-height:1.15;margin:0 0 8px;text-wrap:balance}h2{font-size:21px;margin:44px 0 8px}
+p,li{max-width:80ch}.lede{color:var(--muted)}code{font-family:var(--mono);font-size:12.5px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:13px;color:var(--muted)}
+.chip{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.bug{color:var(--bug);background:var(--bug-bg)}.visible{color:var(--visible);background:var(--visible-bg)}
+.small,.same{color:var(--small);background:var(--small-bg)}.gallery,.other{color:var(--gallery);background:var(--gallery-bg)}
+.designer,.os,.na{color:var(--designer);background:var(--designer-bg)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:var(--bg)}
+td.f{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.panels{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:560px;font-size:12.5px;color:var(--muted);text-align:center;margin:16px 0}
+.panels span{border-top:3px solid var(--line);padding-top:4px}.panels span:last-child{border-color:var(--accent)}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.filters button{font:inherit;font-size:12.5px;border:1px solid var(--line);
+background:var(--surface);color:var(--fg);border-radius:999px;padding:4px 12px;cursor:pointer}
+.filters button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.screens{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+.scr{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;min-width:0}
+.scr img{display:block;width:100%;background:#2a2a2e}.cap{padding:10px 12px 12px;display:grid;gap:6px}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.id{font-family:var(--mono);font-size:12px;font-weight:600;overflow-wrap:anywhere}
+.note{font-size:13px;color:var(--muted)}
+"""
+
+JS = """document.querySelectorAll('.filters button').forEach(b=>b.addEventListener('click',()=>{
+document.querySelectorAll('.filters button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+document.querySelectorAll('.scr').forEach(s=>{s.hidden=b.dataset.g!=='all'&&s.dataset.g!==b.dataset.g})}))"""
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--figma', required=True); ap.add_argument('--rn', required=True)
+    ap.add_argument('--out', required=True); ap.add_argument('--report')
+    a = ap.parse_args()
+    rep = json.load(open(a.report)) if a.report else {}
+    notes = rep.get('screens', {})
+    os.makedirs(os.path.join(a.out, 'img'), exist_ok=True)
+    cards, groups, missing = [], [], []
+    for f in sorted(os.listdir(a.rn)):
+        if not f.endswith('.png'):
+            continue
+        sid = f[:-4]
+        fp = os.path.join(a.figma, sid.rsplit('__', 1)[-1] + '.png')
+        if not os.path.exists(fp):
+            missing.append(sid); continue
+        diff = composite(fp, os.path.join(a.rn, f), os.path.join(a.out, 'img', sid + '.jpg'))
+        n = notes.get(sid, {})
+        g = n.get('group', 'pantallas')
+        groups += [g] if g not in groups else []
+        st = n.get('state', 'same')
+        node = sid.rsplit('__', 1)[-1].replace('-', ':', 1)
+        cards.append(f'<article class="scr" data-g="{html.escape(g)}"><a href="img/{sid}.jpg" target="_blank" rel="noopener">'
+                     f'<img src="img/{sid}.jpg" alt="Figma, RN y diferencias de {sid}" loading="lazy"></a><div class="cap">'
+                     f'<div class="top"><span class="id">{html.escape(sid)}</span><span class="chip {st}">{STATE.get(st, st)}</span></div>'
+                     f'<div class="note">Frame <code>{node}</code> · {diff:.0%} de píxeles distintos. {text(n.get("note"))}</div></div></article>')
+    fixes = ''.join(f'<tr><td><span class="chip {x.get("sev", "small")}">{SEV.get(x.get("sev"), x.get("sev"))}</span></td>'
+                    f'<td>{text(x.get("what"))}</td><td>{text(x.get("figma"))}</td><td>{text(x.get("app"))}</td>'
+                    f'<td class="f">{text(x.get("where"))}</td></tr>' for x in rep.get('fixes', []))
+    secs = ''.join(f'<h2>{text(s["title"])}</h2><ul>' + ''.join(f'<li>{text(i)}</li>' for i in s.get('items', [])) + '</ul>'
+                   for s in rep.get('sections', []))
+    if missing:
+        secs += '<h2>Sin frame en el Figma</h2><ul>' + ''.join(f'<li><code>{html.escape(m)}</code></li>' for m in missing) + '</ul>'
+    title = rep.get('title', 'RN contra Figma')
+    filters = ''.join(f'<button type="button" data-g="{html.escape(g)}" aria-pressed="false">{html.escape(g)}</button>' for g in groups)
+    page = f"""<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{html.escape(title)}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>{CSS}</style></head><body><div class="wrap">
+<h1>{html.escape(title)}</h1><p class="lede">{text(rep.get('lede'))}</p>
+<div class="meta">{''.join(f'<span>{text(m)}</span>' for m in rep.get('meta', []))}</div>
+<div class="panels" aria-hidden="true"><span>Figma</span><span>App</span><span>Superposición: rojo = difiere</span></div>
+{f'<h2>Qué falta para igualar el Figma</h2><div class="tbl"><table><thead><tr><th></th><th>Qué</th><th>Figma</th><th>App</th><th>Dónde</th></tr></thead><tbody>{fixes}</tbody></table></div>' if fixes else ''}
+{secs}
+<h2>Pantallas ({len(cards)})</h2>
+<div class="filters" role="group" aria-label="Filtrar"><button type="button" data-g="all" aria-pressed="true">Todas</button>{filters if len(groups) > 1 else ''}</div>
+<div class="screens">{''.join(cards)}</div></div><script>{JS}</script></body></html>"""
+    open(os.path.join(a.out, 'index.html'), 'w').write(page)
+    print(f'{a.out}/index.html: {len(cards)} screens, {len(missing)} without a frame', file=sys.stderr)
+
+
+if __name__ == '__main__':
+    sys.exit(main())

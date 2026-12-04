@@ -1,6 +1,6 @@
 ---
 name: figma-to-rn
-description: Use when building or fixing a React Native screen or component in `rn/src` from a Figma design, or when a screen "doesn't look like the Figma". Encodes the Figma→RN workflow for this repo - unit conversion (px/2 via `u()`), mapping Figma output onto `rn/packages/ui-native/src` tokens and components instead of inline values, auto-layout→flexbox, hero/background assets, safe areas, and the side-by-side screenshot check that must pass before the work is done. Trigger on a figma.com URL, "implement/port/match this design", "differs from Figma", entry flow, FTUE, modal or screen polish.
+description: Use when building or fixing a React Native screen or component in `rn/src` from a Figma design, or when a screen "doesn't look like the Figma". Encodes the Figma→RN workflow for this repo - unit conversion (px/2 via `u()`), mapping Figma output onto `rn/packages/ui-native/src` tokens and components instead of inline values, auto-layout→flexbox, hero/background assets, safe areas, and the side-by-side screenshot check that must pass before the work is done. Trigger on a figma.com URL, "implement/port/match this design", "differs from Figma", entry flow, FTUE, modal or screen polish. Ends by publishing the Figma-vs-RN comparison page as a DCL artifact.
 ---
 
 # Figma → React Native
@@ -66,4 +66,6 @@ Never put raw Figma px in `u()`, and never use unscaled numbers for layout sizes
 - [ ] Every color/text/radius traces to a token or ds component.
 - [ ] Every Figma asset is present, local, and at the right place.
 - [ ] Side-by-side screenshot reviewed; differences listed and fixed or explicitly accepted.
+- [ ] Comparison page published as a DCL artifact (`rn/.claude/skills/figma-to-rn/SKILL.md` §8.5,
+      `scripts/compare_page.py` + the `dcl-artifacts` skill), its link in the reply and in the PR body.
 - [ ] Tested on a tall and a short viewport.

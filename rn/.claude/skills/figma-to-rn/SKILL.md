@@ -1,6 +1,6 @@
 ---
 name: figma-to-rn
-description: Use whenever porting a Figma design (a screen, a component, a single tweak) into `rn/src/`. Runs the full fetch → convert → build → pixel-verify → iterate loop with minimal back-and-forth — don't wait to be told to check fontSize, lineHeight, letterSpacing, colors, radii or spacing; check all of them, verify against real screenshots, and only report once the numbers converge.
+description: Use whenever porting a Figma design (a screen, a component, a single tweak) into `rn/src/`. Runs the full fetch → convert → build → pixel-verify → iterate loop with minimal back-and-forth — don't wait to be told to check fontSize, lineHeight, letterSpacing, colors, radii or spacing; check all of them, verify against real screenshots, and only report once the numbers converge. Ends by publishing the screen-by-screen Figma-vs-RN comparison page as a DCL artifact (§8.5).
 ---
 
 # Figma → React Native (Decentraland entry flow and beyond)
@@ -14,7 +14,8 @@ session porting Account Home / Sign In; apply it to any future Figma → RN work
 target screen/component, run the whole loop below unprompted — fetch, convert, build, screenshot,
 measure, fix, re-measure — and only hand control back once position/size/color/spacing all verify
 within ~1-2px. Report a compact table of what was checked and the before/after numbers, not a
-running narration of each step.
+running narration of each step, and publish the screen-by-screen comparison as a DCL artifact (§8.5), even
+for a single screen or tweak.
 
 **For a whole flow (several screens, states, a drawn order) read §8 first and follow it to the letter:
 the user does not review against Figma, this process does.**
@@ -421,6 +422,18 @@ keyboard behaviour · copy in en/es/pt_BR · gallery entry per state, with the F
 ### 8.5 Report shape (what the user reads)
 Per screen: frame id → what was compared (states) → measured deltas → fixes → **Decisions** (ambiguities, slips, behaviours
 chosen). Lead with what does not match. Do not write "coincide" without numbers behind it.
+
+**Every Figma → RN change ends with this report published as a DCL artifact**, unprompted, from the first round. Do not
+paste it into the chat or a local file. The team reviews against it, and later rounds add versions to the same link:
+1. Get each frame with `get_screenshot` (`maxDimension` = the frame height) and save it as `<figma dir>/<node with ->.png`.
+   Capture the gallery entries with `tools/ui-spec/ci_capture.sh <rn dir> --ids ...`.
+2. Write `report.json`: the fixes table, the Decisions and questions for the designer as `sections`, and a note per screen
+   with its measured deltas. Say where it was checked (web, device), what the capture cannot show (keyboard, safe area,
+   OS sheets), and which gallery entries render a different state than their frame. The schema is in the script's docstring.
+3. `python3 scripts/compare_page.py --figma <dir> --rn <dir> --out <page dir> --report report.json` (needs Pillow).
+4. Publish it with the `dcl-artifacts` skill: `npx -y @dcl-regenesislabs/artifacts push <page dir> --name "<Area> contra Figma"`.
+   Every later round pushes with `--id <that url>`, so the link keeps its history. Put the link in the reply and the PR body.
+   It opens for any @decentraland.org / @dclregenesislabs.xyz account.
 
 ### 8.6 Pitfalls found (each cost time)
 - Release APKs have no gallery/deep link; use `npx react-native run-android --main-activity com.godot.game.GodotAppLauncher
