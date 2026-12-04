@@ -219,7 +219,7 @@ fn decode_gltf_source_images(
 }
 
 /// Where a glTF image's bytes live: the real file recorded by
-/// `custom_gltf_importer.gd` for KTX2 images (the importer itself only sees a
+/// `CustomGltfImporter` for KTX2 images (the importer itself only sees a
 /// placeholder PNG), otherwise the image's own `uri`.
 fn image_source_uri(dict: &VarDictionary) -> Option<GString> {
     dict.get("extras")
