@@ -6,6 +6,7 @@ import { HomeTabs } from '../src/app/HomeTabs';
 import { NavProvider } from '../src/app/NavProvider';
 import { EntryFlow } from '../src/flow/EntryFlow';
 import { core } from '../src/core';
+import { ColorTarget, Control } from '../src/core/native';
 
 const metrics = {
   frame: { x: 0, y: 0, width: 400, height: 900 },
@@ -154,6 +155,181 @@ describe('screens render', () => {
       listen.mockRestore();
       act(() => core().signOut());
     }
+  });
+
+  describe('saving a new account', () => {
+    /** The name and the worn items of each save, as they were when it started. */
+    const saved: { name: string; wearables: string[] }[] = [];
+    const save = jest.fn();
+    const worn = () => [...(core().avatarState()?.wearables ?? [])];
+    let restore: () => void;
+    beforeEach(() => {
+      if (core().state().tag !== 'SignedOut') {
+        act(() => core().signOut());
+      }
+      saved.length = 0;
+      save.mockReset();
+      save.mockResolvedValue(undefined);
+      const spy = jest
+        .spyOn(core(), 'saveNewProfile')
+        .mockImplementation((name: string) => {
+          saved.push({ name, wearables: worn() });
+          return save();
+        });
+      restore = () => spy.mockRestore();
+      jest.useFakeTimers();
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+      restore();
+      act(() => core().signOut());
+    });
+
+    const settle = () =>
+      act(async () => {
+        jest.advanceTimersByTime(500);
+      });
+    const find = (tree: ReactTestRenderer, label: string) => {
+      const node = tree.root
+        .findAllByProps({ accessibilityLabel: label })
+        .filter(found => typeof found.props.onPress === 'function')
+        // A dialog is mounted after the screen under it.
+        .pop();
+      if (!node) {
+        throw new Error(`no "${label}"`);
+      }
+      return node;
+    };
+    const press = async (tree: ReactTestRenderer, ...labels: string[]) => {
+      for (const label of labels) {
+        // Not returned: a pending save must not hold `act`.
+        await act(async () => {
+          find(tree, label).props.onPress();
+        });
+        await settle();
+      }
+    };
+    const BASE = 'urn:decentraland:off-chain:base-avatars:';
+    const HOODIE = `${BASE}green_hoodie`;
+    const CAP = `${BASE}cap`;
+    const JACKET = `${BASE}red_jacket`;
+    const dress = (wearables: string[]) =>
+      act(() =>
+        core().control(
+          new Control.SetLook({
+            bodyShape: `${BASE}BaseMale`,
+            wearables,
+            skin: '#cc9b78',
+            hair: '#3c2415',
+            eyes: '#38c4d4',
+          }),
+        ),
+      );
+    /** Plays as guest up to Avatar Create. The presets are offline in these tests, so what DISCARD
+     * leaves on the avatar is what NEXT goes on with. */
+    const start = async () => {
+      const tree = mount(<EntryFlow onDone={() => {}} />);
+      await act(async () => {
+        jest.advanceTimersByTime(1500);
+      });
+      await press(tree, 'PLAY AS GUEST');
+      await act(async () => {
+        await core().loadAvatarCatalog();
+      });
+      // The avatar outlives each test: without this, one starts with what the last one wore.
+      dress([HOODIE]);
+      expect(worn()).toEqual([HOODIE]);
+      return tree;
+    };
+    const wear = (urn: string) =>
+      act(() => core().control(new Control.Equip({ urn })));
+    const shows = (tree: ReactTestRenderer, text: string) =>
+      JSON.stringify(tree.toJSON()).includes(text);
+
+    it('saves the name with a look that was not edited', async () => {
+      const tree = await start();
+      dress([JACKET]);
+      await press(tree, 'NEXT', 'Let’s Go');
+      expect(saved).toEqual([
+        { name: expect.stringMatching(/\S/), wearables: [JACKET] },
+      ]);
+    });
+
+    it('saves the name with the edited look, and only at LET’S GO', async () => {
+      const tree = await start();
+      await press(tree, 'EDIT');
+      wear(CAP);
+      await press(tree, 'DONE', 'Yes');
+      expect(saved).toEqual([]);
+      await press(tree, 'Let’s Go');
+      expect(saved).toHaveLength(1);
+      expect(saved[0].wearables).toContain(CAP);
+    });
+
+    it('saves the look from before the edit after DISCARD, without waiting for the presets', async () => {
+      const tree = await start();
+      const before = core().avatarState();
+      await press(tree, 'EDIT');
+      wear(CAP);
+      act(() =>
+        core().control(
+          new Control.SetColor({ target: ColorTarget.Hair, color: '#112233' }),
+        ),
+      );
+      expect(core().avatarState()).not.toEqual(before);
+      await press(tree, 'Back');
+      // No time passes between DISCARD and NEXT.
+      await act(async () => find(tree, 'Discard').props.onPress());
+      expect(core().avatarState()).toEqual(before);
+      await act(async () => find(tree, 'NEXT').props.onPress());
+      await press(tree, 'Let’s Go');
+      expect(saved).toHaveLength(1);
+      expect(saved[0].wearables).toEqual(before?.wearables);
+    });
+
+    it('drops a finished look that is discarded after going back from the name', async () => {
+      const tree = await start();
+      const before = core().avatarState();
+      await press(tree, 'EDIT');
+      wear(CAP);
+      await press(tree, 'DONE', 'Yes', 'Back');
+      expect(worn()).toContain(CAP);
+      await press(tree, 'Back', 'Discard');
+      expect(core().avatarState()).toEqual(before);
+      await press(tree, 'NEXT', 'Let’s Go');
+      expect(saved.map(each => each.wearables)).toEqual([before?.wearables]);
+    });
+
+    it('waits for the save, once, and can’t go back meanwhile', async () => {
+      let finish = () => {};
+      save.mockReturnValue(new Promise<void>(resolve => (finish = resolve)));
+      const tree = await start();
+      await press(tree, 'NEXT', 'Let’s Go', 'Let’s Go', 'Back');
+      expect(saved).toHaveLength(1);
+      expect(shows(tree, 'Pick your Name')).toBe(true);
+      await act(async () => finish());
+      await settle();
+      expect(shows(tree, 'Pick your Name')).toBe(false);
+    });
+
+    it('stays on the name when the save fails, and saves the same name and look again', async () => {
+      save.mockRejectedValueOnce(new Error('offline'));
+      const tree = await start();
+      await press(tree, 'NEXT', 'Let’s Go');
+      expect(shows(tree, "Your profile wasn't saved")).toBe(true);
+      expect(shows(tree, 'Pick your Name')).toBe(true);
+      await press(tree, 'Try again');
+      expect(saved).toHaveLength(2);
+      expect(saved[1]).toEqual(saved[0]);
+      expect(shows(tree, 'Pick your Name')).toBe(false);
+    });
+
+    it('can go back after a failed save is cancelled', async () => {
+      save.mockRejectedValueOnce(new Error('offline'));
+      const tree = await start();
+      await press(tree, 'NEXT', 'Let’s Go', 'CANCEL', 'Back');
+      expect(shows(tree, 'Choose your look')).toBe(true);
+    });
   });
 
   describe('from Sign In', () => {

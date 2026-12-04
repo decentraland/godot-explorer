@@ -229,6 +229,9 @@ int8_t
 uniffi_dcl_core_fn_func_is_removable_category(RustBuffer category,
                                               RustCallStatus *uniffi_out_err);
 /*handle*/ uint64_t uniffi_dcl_core_fn_func_load_avatar_catalog();
+/*handle*/ uint64_t uniffi_dcl_core_fn_func_load_owned_avatar_items();
+/*handle*/ uint64_t uniffi_dcl_core_fn_func_save_avatar();
+/*handle*/ uint64_t uniffi_dcl_core_fn_func_save_new_profile(RustBuffer name);
 int8_t
 uniffi_dcl_core_fn_func_connection_healthy(RustCallStatus *uniffi_out_err);
 void uniffi_dcl_core_fn_func_connection_reset(RustCallStatus *uniffi_out_err);
@@ -369,6 +372,7 @@ RustBuffer uniffi_dcl_core_fn_func_address(RustCallStatus *uniffi_out_err);
 void uniffi_dcl_core_fn_func_cancel_sign_in(RustCallStatus *uniffi_out_err);
 /*handle*/ uint64_t
 uniffi_dcl_core_fn_func_complete_browser(RustBuffer identity_id);
+int8_t uniffi_dcl_core_fn_func_counts_as_guest(RustCallStatus *uniffi_out_err);
 RustBuffer
 uniffi_dcl_core_fn_func_handle_deep_link(RustBuffer url, RustBuffer start,
                                          RustCallStatus *uniffi_out_err);
@@ -533,6 +537,9 @@ uint16_t uniffi_dcl_core_checksum_func_avatar_palette();
 uint16_t uniffi_dcl_core_checksum_func_base_emotes();
 uint16_t uniffi_dcl_core_checksum_func_is_removable_category();
 uint16_t uniffi_dcl_core_checksum_func_load_avatar_catalog();
+uint16_t uniffi_dcl_core_checksum_func_load_owned_avatar_items();
+uint16_t uniffi_dcl_core_checksum_func_save_avatar();
+uint16_t uniffi_dcl_core_checksum_func_save_new_profile();
 uint16_t uniffi_dcl_core_checksum_func_connection_healthy();
 uint16_t uniffi_dcl_core_checksum_func_connection_reset();
 uint16_t uniffi_dcl_core_checksum_func_connection_retry();
@@ -607,6 +614,7 @@ uint16_t uniffi_dcl_core_checksum_func_seasonal_skin_take_fetch_attempt();
 uint16_t uniffi_dcl_core_checksum_func_address();
 uint16_t uniffi_dcl_core_checksum_func_cancel_sign_in();
 uint16_t uniffi_dcl_core_checksum_func_complete_browser();
+uint16_t uniffi_dcl_core_checksum_func_counts_as_guest();
 uint16_t uniffi_dcl_core_checksum_func_handle_deep_link();
 uint16_t uniffi_dcl_core_checksum_func_is_guest();
 uint16_t uniffi_dcl_core_checksum_func_sign_in_browser();
@@ -4979,6 +4987,39 @@ NativeDclCore::NativeDclCore(
             return this->cpp_uniffi_dcl_core_fn_func_load_avatar_catalog(
                 rt, thisVal, args, count);
           });
+  props["ubrn_uniffi_dcl_core_fn_func_load_owned_avatar_items"] =
+      jsi::Function::createFromHostFunction(
+          rt,
+          jsi::PropNameID::forAscii(
+              rt, "ubrn_uniffi_dcl_core_fn_func_load_owned_avatar_items"),
+          0,
+          [this](jsi::Runtime &rt, const jsi::Value &thisVal,
+                 const jsi::Value *args, size_t count) -> jsi::Value {
+            return this->cpp_uniffi_dcl_core_fn_func_load_owned_avatar_items(
+                rt, thisVal, args, count);
+          });
+  props["ubrn_uniffi_dcl_core_fn_func_save_avatar"] =
+      jsi::Function::createFromHostFunction(
+          rt,
+          jsi::PropNameID::forAscii(rt,
+                                    "ubrn_uniffi_dcl_core_fn_func_save_avatar"),
+          0,
+          [this](jsi::Runtime &rt, const jsi::Value &thisVal,
+                 const jsi::Value *args, size_t count) -> jsi::Value {
+            return this->cpp_uniffi_dcl_core_fn_func_save_avatar(rt, thisVal,
+                                                                 args, count);
+          });
+  props["ubrn_uniffi_dcl_core_fn_func_save_new_profile"] =
+      jsi::Function::createFromHostFunction(
+          rt,
+          jsi::PropNameID::forAscii(
+              rt, "ubrn_uniffi_dcl_core_fn_func_save_new_profile"),
+          1,
+          [this](jsi::Runtime &rt, const jsi::Value &thisVal,
+                 const jsi::Value *args, size_t count) -> jsi::Value {
+            return this->cpp_uniffi_dcl_core_fn_func_save_new_profile(
+                rt, thisVal, args, count);
+          });
   props["ubrn_uniffi_dcl_core_fn_func_connection_healthy"] =
       jsi::Function::createFromHostFunction(
           rt,
@@ -5788,6 +5829,17 @@ NativeDclCore::NativeDclCore(
           [this](jsi::Runtime &rt, const jsi::Value &thisVal,
                  const jsi::Value *args, size_t count) -> jsi::Value {
             return this->cpp_uniffi_dcl_core_fn_func_complete_browser(
+                rt, thisVal, args, count);
+          });
+  props["ubrn_uniffi_dcl_core_fn_func_counts_as_guest"] =
+      jsi::Function::createFromHostFunction(
+          rt,
+          jsi::PropNameID::forAscii(
+              rt, "ubrn_uniffi_dcl_core_fn_func_counts_as_guest"),
+          0,
+          [this](jsi::Runtime &rt, const jsi::Value &thisVal,
+                 const jsi::Value *args, size_t count) -> jsi::Value {
+            return this->cpp_uniffi_dcl_core_fn_func_counts_as_guest(
                 rt, thisVal, args, count);
           });
   props["ubrn_uniffi_dcl_core_fn_func_handle_deep_link"] =
@@ -6659,6 +6711,40 @@ NativeDclCore::NativeDclCore(
             return this->cpp_uniffi_dcl_core_checksum_func_load_avatar_catalog(
                 rt, thisVal, args, count);
           });
+  props["ubrn_uniffi_dcl_core_checksum_func_load_owned_avatar_items"] =
+      jsi::Function::createFromHostFunction(
+          rt,
+          jsi::PropNameID::forAscii(
+              rt, "ubrn_uniffi_dcl_core_checksum_func_load_owned_avatar_items"),
+          0,
+          [this](jsi::Runtime &rt, const jsi::Value &thisVal,
+                 const jsi::Value *args, size_t count) -> jsi::Value {
+            return this
+                ->cpp_uniffi_dcl_core_checksum_func_load_owned_avatar_items(
+                    rt, thisVal, args, count);
+          });
+  props["ubrn_uniffi_dcl_core_checksum_func_save_avatar"] =
+      jsi::Function::createFromHostFunction(
+          rt,
+          jsi::PropNameID::forAscii(
+              rt, "ubrn_uniffi_dcl_core_checksum_func_save_avatar"),
+          0,
+          [this](jsi::Runtime &rt, const jsi::Value &thisVal,
+                 const jsi::Value *args, size_t count) -> jsi::Value {
+            return this->cpp_uniffi_dcl_core_checksum_func_save_avatar(
+                rt, thisVal, args, count);
+          });
+  props["ubrn_uniffi_dcl_core_checksum_func_save_new_profile"] =
+      jsi::Function::createFromHostFunction(
+          rt,
+          jsi::PropNameID::forAscii(
+              rt, "ubrn_uniffi_dcl_core_checksum_func_save_new_profile"),
+          0,
+          [this](jsi::Runtime &rt, const jsi::Value &thisVal,
+                 const jsi::Value *args, size_t count) -> jsi::Value {
+            return this->cpp_uniffi_dcl_core_checksum_func_save_new_profile(
+                rt, thisVal, args, count);
+          });
   props["ubrn_uniffi_dcl_core_checksum_func_connection_healthy"] =
       jsi::Function::createFromHostFunction(
           rt,
@@ -7489,6 +7575,17 @@ NativeDclCore::NativeDclCore(
           [this](jsi::Runtime &rt, const jsi::Value &thisVal,
                  const jsi::Value *args, size_t count) -> jsi::Value {
             return this->cpp_uniffi_dcl_core_checksum_func_complete_browser(
+                rt, thisVal, args, count);
+          });
+  props["ubrn_uniffi_dcl_core_checksum_func_counts_as_guest"] =
+      jsi::Function::createFromHostFunction(
+          rt,
+          jsi::PropNameID::forAscii(
+              rt, "ubrn_uniffi_dcl_core_checksum_func_counts_as_guest"),
+          0,
+          [this](jsi::Runtime &rt, const jsi::Value &thisVal,
+                 const jsi::Value *args, size_t count) -> jsi::Value {
+            return this->cpp_uniffi_dcl_core_checksum_func_counts_as_guest(
                 rt, thisVal, args, count);
           });
   props["ubrn_uniffi_dcl_core_checksum_func_handle_deep_link"] =
@@ -8599,6 +8696,31 @@ jsi::Value NativeDclCore::cpp_uniffi_dcl_core_fn_func_load_avatar_catalog(
   return uniffi_jsi::Bridging</*handle*/ uint64_t>::toJs(rt, callInvoker,
                                                          value);
 }
+jsi::Value NativeDclCore::cpp_uniffi_dcl_core_fn_func_load_owned_avatar_items(
+    jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
+    size_t count) {
+  auto value = uniffi_dcl_core_fn_func_load_owned_avatar_items();
+
+  return uniffi_jsi::Bridging</*handle*/ uint64_t>::toJs(rt, callInvoker,
+                                                         value);
+}
+jsi::Value NativeDclCore::cpp_uniffi_dcl_core_fn_func_save_avatar(
+    jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
+    size_t count) {
+  auto value = uniffi_dcl_core_fn_func_save_avatar();
+
+  return uniffi_jsi::Bridging</*handle*/ uint64_t>::toJs(rt, callInvoker,
+                                                         value);
+}
+jsi::Value NativeDclCore::cpp_uniffi_dcl_core_fn_func_save_new_profile(
+    jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
+    size_t count) {
+  auto value = uniffi_dcl_core_fn_func_save_new_profile(
+      uniffi::dcl_core::Bridging<RustBuffer>::fromJs(rt, callInvoker, args[0]));
+
+  return uniffi_jsi::Bridging</*handle*/ uint64_t>::toJs(rt, callInvoker,
+                                                         value);
+}
 jsi::Value NativeDclCore::cpp_uniffi_dcl_core_fn_func_connection_healthy(
     jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
     size_t count) {
@@ -9423,6 +9545,17 @@ jsi::Value NativeDclCore::cpp_uniffi_dcl_core_fn_func_complete_browser(
 
   return uniffi_jsi::Bridging</*handle*/ uint64_t>::toJs(rt, callInvoker,
                                                          value);
+}
+jsi::Value NativeDclCore::cpp_uniffi_dcl_core_fn_func_counts_as_guest(
+    jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
+    size_t count) {
+  RustCallStatus status =
+      uniffi::dcl_core::Bridging<RustCallStatus>::rustSuccess(rt);
+  auto value = uniffi_dcl_core_fn_func_counts_as_guest(&status);
+  uniffi::dcl_core::Bridging<RustCallStatus>::copyIntoJs(
+      rt, callInvoker, status, args[count - 1]);
+
+  return uniffi_jsi::Bridging<int8_t>::toJs(rt, callInvoker, value);
 }
 jsi::Value NativeDclCore::cpp_uniffi_dcl_core_fn_func_handle_deep_link(
     jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
@@ -10272,6 +10405,28 @@ jsi::Value NativeDclCore::cpp_uniffi_dcl_core_checksum_func_load_avatar_catalog(
 
   return uniffi_jsi::Bridging<uint16_t>::toJs(rt, callInvoker, value);
 }
+jsi::Value
+NativeDclCore::cpp_uniffi_dcl_core_checksum_func_load_owned_avatar_items(
+    jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
+    size_t count) {
+  auto value = uniffi_dcl_core_checksum_func_load_owned_avatar_items();
+
+  return uniffi_jsi::Bridging<uint16_t>::toJs(rt, callInvoker, value);
+}
+jsi::Value NativeDclCore::cpp_uniffi_dcl_core_checksum_func_save_avatar(
+    jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
+    size_t count) {
+  auto value = uniffi_dcl_core_checksum_func_save_avatar();
+
+  return uniffi_jsi::Bridging<uint16_t>::toJs(rt, callInvoker, value);
+}
+jsi::Value NativeDclCore::cpp_uniffi_dcl_core_checksum_func_save_new_profile(
+    jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
+    size_t count) {
+  auto value = uniffi_dcl_core_checksum_func_save_new_profile();
+
+  return uniffi_jsi::Bridging<uint16_t>::toJs(rt, callInvoker, value);
+}
 jsi::Value NativeDclCore::cpp_uniffi_dcl_core_checksum_func_connection_healthy(
     jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
     size_t count) {
@@ -10804,6 +10959,13 @@ jsi::Value NativeDclCore::cpp_uniffi_dcl_core_checksum_func_complete_browser(
     jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
     size_t count) {
   auto value = uniffi_dcl_core_checksum_func_complete_browser();
+
+  return uniffi_jsi::Bridging<uint16_t>::toJs(rt, callInvoker, value);
+}
+jsi::Value NativeDclCore::cpp_uniffi_dcl_core_checksum_func_counts_as_guest(
+    jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
+    size_t count) {
+  auto value = uniffi_dcl_core_checksum_func_counts_as_guest();
 
   return uniffi_jsi::Bridging<uint16_t>::toJs(rt, callInvoker, value);
 }

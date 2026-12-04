@@ -1,6 +1,6 @@
-import { ReactElement } from 'react';
+import { ReactElement, useEffect, useRef } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
-import { layout } from '@dcl/ui-native';
+import { layout, space } from '@dcl/ui-native';
 
 const SPACER: unique symbol = Symbol('spacer');
 type Cell<T> = T | typeof SPACER;
@@ -12,27 +12,47 @@ export function padToColumns<T>(items: T[], columns: number): Cell<T>[] {
   return [...items, ...fillers];
 }
 
-/** Three-column grid of square cells with an optional header (tabs, slots, ...). */
+/** Room above the first row for card rings drawn outside the card; the list moves up by the same
+ * amount so the cards stay in place. */
+const OVERHANG = space['2xs'];
+
+/** Three-column grid of square cells. */
 export function ItemGrid<T>({
   items,
   keyOf,
   renderItem,
-  header,
   empty,
   columns = layout.columns,
   bottomInset = 0,
+  windowSize = 7,
+  initialNumToRender = 12,
+  rewind = false,
+  footer,
 }: {
   items: T[];
   keyOf: (item: T) => string;
   renderItem: (item: T) => ReactElement;
-  header?: ReactElement;
   empty?: ReactElement;
   columns?: number;
   bottomInset?: number;
+  /** Screens of rows kept rendered around the visible ones (FlatList `windowSize`). */
+  windowSize?: number;
+  initialNumToRender?: number;
+  /** Turning true scrolls back to the top: a hidden section opens again at its first row. */
+  rewind?: boolean;
+  /** Drawn after the last row, scrolling with the cards. */
+  footer?: ReactElement | null;
 }) {
   const cells = padToColumns(items, columns);
+  const ref = useRef<FlatList<Cell<T>>>(null);
+  useEffect(() => {
+    if (rewind) {
+      ref.current?.scrollToOffset({ offset: 0, animated: false });
+    }
+  }, [rewind]);
   return (
     <FlatList
+      ref={ref}
       removeClippedSubviews={false}
       data={cells}
       numColumns={columns}
@@ -40,13 +60,17 @@ export function ItemGrid<T>({
       keyExtractor={(cell, index) =>
         cell === SPACER ? `spacer-${index}` : keyOf(cell as T)
       }
-      ListHeaderComponent={header}
       ListEmptyComponent={empty}
-      contentContainerStyle={{ paddingBottom: bottomInset + 16 }}
+      ListFooterComponent={footer}
+      style={styles.list}
+      contentContainerStyle={[
+        styles.content,
+        { paddingBottom: bottomInset + 16 },
+      ]}
       columnWrapperStyle={styles.row}
       showsVerticalScrollIndicator={false}
-      initialNumToRender={12}
-      windowSize={7}
+      initialNumToRender={initialNumToRender}
+      windowSize={windowSize}
       renderItem={({ item }) => (
         <View style={styles.cell}>
           {item === SPACER ? null : renderItem(item as T)}
@@ -57,6 +81,9 @@ export function ItemGrid<T>({
 }
 
 const styles = StyleSheet.create({
+  list: { marginTop: -OVERHANG },
+  /** Lets an empty state fill the visible sheet. */
+  content: { flexGrow: 1, paddingTop: OVERHANG },
   row: {
     paddingHorizontal: layout.gutter,
     gap: layout.gap,

@@ -258,7 +258,7 @@ async fn finish_boot(started_ms: u64) {
     }
 
     // Dev/testing: no profile deploys, so fake-owned wearables never publish.
-    if link.bind().get_disable_profile_deploy() {
+    if !DclGlobal::is_production() && link.bind().get_disable_profile_deploy() {
         ProfileService::set_deploy_disabled(true);
         godot_print!("[GLOBAL] Profile deploy DISABLED (local-only profile updates)");
     }

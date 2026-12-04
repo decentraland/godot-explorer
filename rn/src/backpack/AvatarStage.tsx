@@ -1,16 +1,59 @@
 import { ComponentRef, ReactNode, useCallback, useEffect, useRef } from 'react';
 import {
+  Image,
   PixelRatio,
   StyleSheet,
   View,
   ViewStyle,
   StyleProp,
 } from 'react-native';
-import { colors, RadialFill } from '@dcl/ui-native';
+import { BrandBackground, colors, RadialFill, u } from '@dcl/ui-native';
 import { core } from '../core';
 import { CameraFocus, Control } from '../core/native';
 
 const REPORT_INTERVAL_MS = 50;
+/** Avatar windows on screen: a screen that replaces another one with its own window takes the
+ * preview over instead of closing and reopening it (the engine takes ~0.5 s to show it again). */
+let mountedHoles = 0;
+/** Figma `Background/Avatar` (1372 x 1475 px): noise, blend modes and blur that React Native cannot
+ * render, exported whole as an image as its description asks. */
+const spotlight = require('../assets/backpack-avatar-spotlight.webp');
+
+const SPOTLIGHT = { width: u(686), height: u(737.5) };
+
+/** The `Background` Glow (DS `BrandBackground`) over the whole screen and, over it, the avatar
+ * spotlight: `center` across, its top edge at `top`, `scale` times its design size. */
+export function BackpackStage({
+  center,
+  top,
+  scale = 1,
+}: {
+  center: number;
+  top: number;
+  scale?: number;
+}) {
+  // Both sizes are set: an image with only a width keeps its file's height, and stretches.
+  const width = SPOTLIGHT.width * scale;
+  return (
+    <View style={styles.stage} pointerEvents="none">
+      <BrandBackground glow />
+      <Image
+        source={spotlight}
+        style={[
+          styles.spotlight,
+          {
+            left: center - width / 2,
+            top,
+            width,
+            height: SPOTLIGHT.height * scale,
+          },
+        ]}
+        resizeMode="stretch"
+        fadeDuration={0}
+      />
+    </View>
+  );
+}
 
 /** Purple stage: a glow centred on the avatar window (everything above `bottom`) and a floor halo at its feet. */
 export function StageBackground({ bottom = 0 }: { bottom?: number }) {
@@ -54,9 +97,12 @@ export function StageBackground({ bottom = 0 }: { bottom?: number }) {
 export function AvatarHole({
   style,
   focus,
+  ready = true,
   children,
 }: {
   style?: StyleProp<ViewStyle>;
+  /** False while the layout around the window is still settling: nothing is reported yet. */
+  ready?: boolean;
   /** Camera framing applied once the preview exists. */
   focus?: CameraFocus;
   children?: ReactNode;
@@ -67,6 +113,9 @@ export function AvatarHole({
   const alive = useRef(true);
 
   const report = useCallback(() => {
+    if (!ready) {
+      return;
+    }
     ref.current?.measureInWindow((x, y, w, h) => {
       if (!alive.current || w <= 0 || h <= 0) {
         return;
@@ -84,9 +133,14 @@ export function AvatarHole({
         core().control(new Control.FocusCamera({ focus }));
       }
     });
-  }, [focus]);
+  }, [focus, ready]);
 
   const schedule = useCallback(() => {
+    // The first rectangle goes out at once: the preview shows as soon as the window has a size.
+    if (!opened.current) {
+      report();
+      return;
+    }
     if (timer.current) {
       return;
     }
@@ -96,19 +150,40 @@ export function AvatarHole({
     }, REPORT_INTERVAL_MS);
   }, [report]);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    if (ready) {
+      report();
+    }
+  }, [ready, report]);
+
+  useEffect(() => {
+    mountedHoles += 1;
+    return () => {
+      mountedHoles -= 1;
       alive.current = false;
       if (timer.current) {
         clearTimeout(timer.current);
       }
-      // Entering a world already closes the preview; closing it again is an invalid call.
-      if (core().state().tag === 'AvatarPreview') {
-        core().hideAvatarPreview();
-      }
-    },
-    [],
-  );
+      const wasOpen = opened.current;
+      // Decided after the commit, once a replacing screen has mounted its own window.
+      requestAnimationFrame(() => {
+        if (mountedHoles > 0) {
+          return;
+        }
+        // In world the preview is an overlay the state does not show, so hide it there too.
+        // Entering a world from the preview already closed it, and closing it again is an
+        // invalid call.
+        const tag = core().state().tag;
+        if (tag === 'AvatarPreview' || (tag === 'InWorld' && wasOpen)) {
+          try {
+            core().hideAvatarPreview();
+          } catch {
+            // Already closed by entering the world.
+          }
+        }
+      });
+    };
+  }, []);
 
   return (
     <View ref={ref} style={style} pointerEvents="none" onLayout={schedule}>
@@ -116,3 +191,8 @@ export function AvatarHole({
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  stage: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
+  spotlight: { position: 'absolute' },
+});

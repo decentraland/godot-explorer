@@ -7,6 +7,7 @@ export type SessionApi = Pick<
   | 'state'
   | 'address'
   | 'isGuest'
+  | 'countsAsGuest'
   | 'installs'
   | 'addListener'
   | 'removeListener'

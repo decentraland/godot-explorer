@@ -264,6 +264,7 @@ export function AvatarNaming({
   initial,
   tag,
   preview,
+  busy = false,
   onSubmit,
   onBack,
 }: {
@@ -272,6 +273,8 @@ export function AvatarNaming({
   /** The account's `#1234` suffix. */
   tag: string;
   preview: ReactNode;
+  /** The profile is being saved. */
+  busy?: boolean;
   onSubmit: (name: string) => void;
   onBack: () => void;
 }) {
@@ -329,6 +332,7 @@ export function AvatarNaming({
           big
           fullWidth
           label={t('FLOW_LETS_GO')}
+          loading={busy}
           disabled={!isValidName(name)}
           onPress={() => onSubmit(name)}
         />

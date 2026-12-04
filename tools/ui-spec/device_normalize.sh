@@ -9,6 +9,8 @@ normalize_device() {
   adb shell settings put system font_scale 1.0
   # A slow emulator can ANR the launcher; its dialog would sit on top of the capture.
   adb shell settings put global hide_error_dialogs 1
+  # On a fresh install Android's "Viewing full screen" tip covers the app.
+  adb shell settings put secure immersive_mode_confirmations confirmed
   adb shell settings put global sysui_demo_allowed 1
   demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; }
   demo enter

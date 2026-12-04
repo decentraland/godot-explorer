@@ -3,6 +3,7 @@ import { BackHandler, StyleSheet, View } from 'react-native';
 import { Button, colors, Dialog, u } from '@dcl/ui-native';
 import type { BackpackApi } from '../backpack/api';
 import { BackpackScreen } from '../backpack/BackpackScreen';
+import type { TabKey } from '../backpack/taxonomy';
 import { t } from '../i18n';
 
 export type CustomizePrompt = 'finish' | 'discard';
@@ -13,11 +14,13 @@ export function AvatarCustomize({
   onDiscard,
   api,
   initialPrompt = null,
+  initialTab = 'face',
 }: {
   onDone: () => void;
   onDiscard: () => void;
   api?: BackpackApi;
   initialPrompt?: CustomizePrompt | null;
+  initialTab?: TabKey;
 }) {
   const [prompt, setPrompt] = useState<CustomizePrompt | null>(initialPrompt);
   const close = () => setPrompt(null);
@@ -35,8 +38,10 @@ export function AvatarCustomize({
     <>
       <BackpackScreen
         api={api}
-        initial={{ tab: 'face' }}
+        initial={{ tab: initialTab }}
         tools={false}
+        // DISCARD must not publish the look: EntryFlow saves the one that is kept, with the name.
+        save={false}
         onBack={() => setPrompt('discard')}
         footer={
           <View style={styles.footer}>
