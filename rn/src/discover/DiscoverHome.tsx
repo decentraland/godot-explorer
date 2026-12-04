@@ -60,28 +60,19 @@ export function DiscoverHome({
   );
   const popular = useRail(offset => api.places('popular', offset), [api]);
   const fresh = useRail(offset => api.places('new', offset), [api]);
-  const gameJam = useRail(offset => api.places('gameJam', offset), [api]);
   const favorites = useRail(offset => api.places('favorites', offset), [api]);
   const mine = useRail(offset => api.places('mine', offset), [api]);
 
   const offline = isOffline([banners.state, events.state, popular.state]);
   const reload = () =>
-    [
-      banners,
-      friends,
-      events,
-      popular,
-      fresh,
-      gameJam,
-      favorites,
-      mine,
-    ].forEach(r => r.reload());
+    [banners, friends, events, popular, fresh, favorites, mine].forEach(r =>
+      r.reload(),
+    );
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => onOffline(offline, reload), [offline]);
   useDiscoverSnapshot({
     banners: banners.state,
     played,
-    gameJam: gameJam.state,
     popular: popular.state,
     friends: friends.state,
     fresh: fresh.state,
@@ -146,9 +137,6 @@ export function DiscoverHome({
           />
         )}
       />
-      {/* No skeleton: while nothing carries the tag the rail never shows. */}
-      {gameJam.state.status === 'ready' &&
-        places(t('DISCOVER_GAME_JAM'), gameJam, 'game_jam')}
       {places(t('DISCOVER_POPULAR'), popular, 'most_active')}
       <Rail
         title={t('DISCOVER_FRIENDS')}

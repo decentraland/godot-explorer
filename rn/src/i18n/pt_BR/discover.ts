@@ -17,7 +17,6 @@ export const discover: Partial<Record<keyof typeof en, string>> = {
   DISCOVER_JUMP_BACK_IN: 'Voltar a acessar',
   DISCOVER_POPULAR: 'Popular',
   DISCOVER_NEW_IN_DECENTRALAND: 'Novo na Decentraland',
-  DISCOVER_GAME_JAM: 'Game Jam',
   DISCOVER_FAVORITES: 'Favoritos',
   DISCOVER_MY_PLACES: 'Meus locais',
   DISCOVER_LAST_VISITED: 'Recém-vistos',

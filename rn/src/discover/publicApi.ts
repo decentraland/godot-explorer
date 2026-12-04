@@ -11,7 +11,7 @@ import {
   placesApi,
 } from './api';
 import { recallEvent, recallFriend, recallPlace, remember } from './catalog';
-import { fetchNewInDecentraland, fetchTagged } from './newInDecentraland';
+import { fetchNewInDecentraland } from './newInDecentraland';
 import { normalizeKeyword, parseCoordinates } from './search';
 import type { DiscoverApi, Page, PlaceRail, VoteState } from './types';
 
@@ -102,12 +102,6 @@ export function createPublicApi(
     places: async (rail, offset) => {
       if (rail === 'new') {
         const found = await fetchNewInDecentraland(get);
-        remember({ places: found });
-        return { items: found, hasMore: false };
-      }
-      if (rail === 'gameJam') {
-        // The tag is the switch: content ops add it for the showcase and remove it after.
-        const found = await fetchTagged(get, 'game-jam');
         remember({ places: found });
         return { items: found, hasMore: false };
       }

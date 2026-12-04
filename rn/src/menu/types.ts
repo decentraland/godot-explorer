@@ -64,8 +64,6 @@ export type SceneInfo = {
 
 export type DiscoverFeed = {
   featured: Place[];
-  /** Tagged `game-jam`, empty while nothing carries the tag. */
-  gameJam: Place[];
   events: DiscoverEvent[];
   /** Event ids that carry the Featured tag. */
   featuredEvents: string[];

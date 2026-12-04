@@ -11,7 +11,6 @@ import type { Banner, Friend } from './types';
 export type CarouselKey =
   | 'featured'
   | 'last_visited'
-  | 'game_jam'
   | 'most_active'
   | 'new_in_decentraland'
   | 'events'
@@ -36,7 +35,6 @@ const LOCATION = 'pre_game';
 export type HomeRails = {
   banners: RailState<Banner>;
   played: Place[];
-  gameJam: RailState<Place>;
   popular: RailState<Place>;
   friends: RailState<Friend>;
   fresh: RailState<Place>;
@@ -57,7 +55,6 @@ export function discoverCarousels(rails: HomeRails): DiscoverCarousel[] {
   const lists: [CarouselKey, DiscoverCarouselItem[]][] = [
     ['featured', shown(rails.banners).map(banner => slot(banner.place))],
     ['last_visited', rails.played.map(slot)],
-    ['game_jam', shown(rails.gameJam).map(slot)],
     ['most_active', shown(rails.popular).map(slot)],
     // The place the friend is in: the id their sheet logs.
     ['friends', shown(rails.friends).map(friend => slot(friend.place))],
@@ -80,17 +77,8 @@ export function discoverCarousels(rails: HomeRails): DiscoverCarousel[] {
 /** Sends DISCOVER once the rails it waits for have settled, and again each time a rail loads after
  * that (My Places, a next page, a retry). */
 export function useDiscoverSnapshot(rails: HomeRails) {
-  const {
-    banners,
-    played,
-    gameJam,
-    popular,
-    friends,
-    fresh,
-    events,
-    favorites,
-    mine,
-  } = rails;
+  const { banners, played, popular, friends, fresh, events, favorites, mine } =
+    rails;
   useEffect(() => {
     if (
       [friends, popular, fresh, events, favorites].some(
@@ -105,17 +93,7 @@ export function useDiscoverSnapshot(rails: HomeRails) {
     }
     // `rails` is rebuilt every render; its parts are what changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    banners,
-    played,
-    gameJam,
-    popular,
-    friends,
-    fresh,
-    events,
-    favorites,
-    mine,
-  ]);
+  }, [banners, played, popular, friends, fresh, events, favorites, mine]);
 }
 
 /** PLACE_DETAILS once the sheet shows what it was opened for (a friend sheet: their place). */

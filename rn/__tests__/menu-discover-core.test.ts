@@ -45,19 +45,5 @@ describe('menu core api', () => {
     });
     expect(feed.events[0]).toMatchObject({ id: 'e1', attendees: 3 });
     expect(feed.featuredEvents).toEqual([]);
-    expect(feed.gameJam[0]).toMatchObject({ title: 'Real Place' });
-  });
-
-  it('keeps the feed when the Game Jam request fails', async () => {
-    const fetchImpl = jest.fn(async (url: string) =>
-      url.includes('game-jam')
-        ? { ok: false, status: 500 }
-        : { ok: true, json: async () => ({ data: [] }) },
-    ) as unknown as typeof fetch;
-    const feed = await createCoreMenuApi(
-      createMockMenuApi(),
-      fetchImpl,
-    ).discover();
-    expect(feed.gameJam).toEqual([]);
   });
 });

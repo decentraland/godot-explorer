@@ -101,7 +101,6 @@ export function createMockApi(opts: MockOptions = {}): DiscoverApi {
             const lists: Record<PlaceRail, Place[]> = {
               popular: PLACES.slice(3, 13),
               new: PLACES.slice(0, 2),
-              gameJam: [],
               favorites: PLACES.slice(6, 8),
               mine: [placeById('mine')!],
             };

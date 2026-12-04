@@ -1,6 +1,5 @@
 import { core } from '../core';
-import { fetchDiscover, getJson, mainRealm } from '../discover/api';
-import { fetchTagged } from '../discover/newInDecentraland';
+import { fetchDiscover, mainRealm } from '../discover/api';
 import { deviceDetails } from '../platform/deviceFacts';
 import { createCoreNotificationsApi } from './coreNotificationsApi';
 import type { DiscoverFeed, MenuApi, SceneInfo } from './types';
@@ -63,13 +62,9 @@ export function createCoreMenuApi(
       });
     },
     discover: async (): Promise<DiscoverFeed> => {
-      const [{ featured, events }, gameJam] = await Promise.all([
-        fetchDiscover(fetchImpl),
-        fetchTagged(url => getJson(url, fetchImpl), 'game-jam').catch(() => []),
-      ]);
+      const { featured, events } = await fetchDiscover(fetchImpl);
       return {
         featured,
-        gameJam,
         events,
         featuredEvents: events.filter(e => e.featured).map(e => e.id),
       };

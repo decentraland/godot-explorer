@@ -148,17 +148,6 @@ export function DiscoverIngame({
             <PageDots count={feed.featured.length} index={hero} />
           </View>
         )}
-        {feed.gameJam.length > 0 && (
-          <Section title={t('DISCOVER_GAME_JAM')}>
-            {feed.gameJam.map(place => (
-              <PlaceCard
-                key={place.id}
-                place={place}
-                onPress={() => onPlace(place)}
-              />
-            ))}
-          </Section>
-        )}
         {online.length > 0 && (
           <Section title={t('DISCOVER_FRIENDS')} count={online.length}>
             {online.map(friend => (

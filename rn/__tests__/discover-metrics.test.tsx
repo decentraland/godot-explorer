@@ -88,7 +88,6 @@ describe('DISCOVER snapshot', () => {
   const rails = (over: Partial<HomeRails> = {}): HomeRails => ({
     banners: ready(BANNERS),
     played: [PLACES[0]],
-    gameJam: ready([]),
     popular: ready(PLACES.slice(3, 5)),
     friends: ready([{ ...FRIENDS[0], place: null }, FRIENDS[1]]),
     fresh: ready([]),
@@ -120,16 +119,6 @@ describe('DISCOVER snapshot', () => {
       { id: FRIENDS[1].place!.id, world: FRIENDS[1].place!.world === true },
     ]);
     expect(carousels[4].items[0].id).toBe(EVENTS[0].id);
-  });
-
-  it('logs the Game Jam rail after Jump back in, once it has places', () => {
-    const carousels = discoverCarousels(rails({ gameJam: ready([PLACES[6]]) }));
-    expect(carousels.map(c => c.key).slice(0, 3)).toEqual([
-      'featured',
-      'last_visited',
-      'game_jam',
-    ]);
-    expect(carousels[2].items[0].id).toBe(PLACES[6].id);
   });
 
   it('is sent from the home once its rails have settled', async () => {
