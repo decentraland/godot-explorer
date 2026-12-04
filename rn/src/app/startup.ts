@@ -1,5 +1,7 @@
+import { hasNativeCore } from '../core/hasNativeCore';
 import { startLinkHandling } from '../flow/browser';
 import { startCoreReports } from '../sentry';
+import { startSocial } from '../social';
 
 let started = false;
 
@@ -12,4 +14,8 @@ export function startApp() {
   started = true;
   startCoreReports();
   startLinkHandling();
+  // The mock core has no identity to sign with: without the engine, friends stay mock data.
+  if (hasNativeCore()) {
+    startSocial();
+  }
 }

@@ -45,7 +45,11 @@ const URLS: Urls = Object.freeze({
   accountDeletion: 'https://mobile-bff.decentraland.org/deletion',
   notificationsApi: 'https://notifications.decentraland.org',
   creditsServer: 'https://credits.decentraland.org',
-  socialService: 'wss://rpc-social-service-ea.decentraland.org',
+  socialApi: 'https://social-api.decentraland.org',
+  socialStream: 'wss://rpc-social-service-ea.decentraland.org/v1/stream',
+  assetBundleRegistryProfiles:
+    'https://asset-bundle-registry.decentraland.org/profiles',
+  archipelagoStats: 'https://archipelago-ea-stats.decentraland.org',
   marketplace: MARKETPLACE,
   marketplaceApi: 'https://marketplace-api.decentraland.org',
   marketplaceCatalogApi:

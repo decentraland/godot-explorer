@@ -25,6 +25,7 @@ mod seasonal_skin;
 mod session;
 mod session_tracker;
 mod settings;
+mod social;
 
 #[derive(Debug, uniffi::Error)]
 pub enum CoreError {
@@ -94,6 +95,8 @@ pub trait AppListener: Send + Sync {
     fn open_backpack(&self, emotes: bool);
     fn loading_detail(&self, detail: crate::app::LoadingDetail);
     fn avatar_changed(&self, avatar: crate::app::AvatarState);
+    /// The remote players of the current world changed; empty once the user leaves it.
+    fn nearby(&self, players: Vec<crate::app::NearbyPlayer>);
     /// A scene asked for the user's say (open a link, teleport, change realm, show an NFT).
     fn scene_request(&self, id: u32, request: crate::scene_requests::SceneRequest);
     /// Something the engine tells the player: a refused entry, a disconnect, a ban.
@@ -209,6 +212,10 @@ impl AppEvents for ListenerAdapter {
     fn avatar_changed(&self, avatar: &crate::app::AvatarState) {
         let avatar = avatar.clone();
         self.deliver(move |l| l.avatar_changed(avatar));
+    }
+    fn nearby(&self, players: &[crate::app::NearbyPlayer]) {
+        let players = players.to_vec();
+        self.deliver(move |l| l.nearby(players));
     }
     fn scene_request(
         &self,
@@ -339,6 +346,7 @@ mod adapter_tests {
         fn open_backpack(&self, _: bool) {}
         fn loading_detail(&self, _: crate::app::LoadingDetail) {}
         fn avatar_changed(&self, _: crate::app::AvatarState) {}
+        fn nearby(&self, _: Vec<crate::app::NearbyPlayer>) {}
         fn scene_request(&self, _: u32, _: crate::scene_requests::SceneRequest) {}
         fn engine_notice(&self, _: crate::app::EngineNotice) {}
         fn report(&self, _: crate::hub::ReportPayload) {}

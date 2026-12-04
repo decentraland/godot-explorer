@@ -6,6 +6,7 @@ import type {
   EngineNotice,
   HudSnapshot,
   LoadingDetail,
+  NearbyPlayer,
   OpenUrl,
   ReportPayload,
   SceneRequest,
@@ -43,6 +44,8 @@ function ensureRegistered() {
       handlers.forEach(h => h.loadingDetail?.(detail)),
     avatarChanged: (avatar: AvatarState) =>
       handlers.forEach(h => h.avatarChanged?.(avatar)),
+    nearby: (players: NearbyPlayer[]) =>
+      handlers.forEach(h => h.nearby?.(players)),
     sceneRequest: (id: number, request: SceneRequest) =>
       handlers.forEach(h => h.sceneRequest?.(id, request)),
     engineNotice: (notice: EngineNotice) =>

@@ -11,6 +11,7 @@ use super::backpack::Backpack;
 use super::chat_commands;
 use super::enter;
 use super::hud::Hud;
+use super::nearby::Nearby;
 use super::session_watch::SessionWatch;
 use super::state;
 use crate::engine::local_task::{next_frame, spawn_local};
@@ -34,6 +35,7 @@ struct EnterArgs {
 struct Host {
     backpack: Backpack,
     hud: Rc<Hud>,
+    nearby: Nearby,
     watch: Rc<SessionWatch>,
     /// The world the host believes is up (set when the explorer shows, cleared as it leaves).
     world_up: Cell<bool>,
@@ -76,6 +78,7 @@ impl INode for EngineHost {
         let host = Rc::new(Host {
             backpack: Backpack::new(me.clone().upcast()),
             hud: Rc::new(Hud::default()),
+            nearby: Nearby::default(),
             watch: Rc::new(SessionWatch::default()),
             world_up: Cell::new(false),
             avatar_host_up: Cell::new(false),
@@ -149,6 +152,7 @@ impl Host {
         if self.state_elapsed.get() >= STATE_INTERVAL {
             self.state_elapsed.set(0.0);
             self.report_hud();
+            self.nearby.report();
         }
     }
 
@@ -260,6 +264,7 @@ impl Host {
 
     fn enter_world_now(self: Rc<Self>, args: EnterArgs) {
         self.backpack.close();
+        self.nearby.reset();
         self.avatar_host_up.set(false);
         self.entering.set(true);
         self.world_up.set(false);
@@ -289,6 +294,7 @@ impl Host {
         } else if self.world_up.get() {
             self.backpack.close();
             self.hud.reset();
+            self.nearby.reset();
             self.world_up.set(false);
             self.avatar_host_up.set(true);
             self.exiting.set(true);

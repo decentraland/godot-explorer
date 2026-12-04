@@ -1459,6 +1459,28 @@ export function marketplaceItemUrl(
 }
 
 /**
+ * The remote players of the current world; `nearby` events bring the changes.
+ */
+export function nearbyPlayers(): Array<NearbyPlayer> /*throws*/ {
+  const __rb: Uint8Array = uniffiCaller.rustCallWithError(
+    /*liftError:*/ FfiConverterTypeCoreError.lift.bind(
+      FfiConverterTypeCoreError,
+    ),
+    /*caller:*/ callStatus => {
+      return nativeModule().ubrn_uniffi_dcl_core_fn_func_nearby_players(
+        callStatus,
+      );
+    },
+    /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+  );
+  try {
+    return FfiConverterSequenceTypeNearbyPlayer.lift(__rb);
+  } finally {
+    nativeModule().rustbuffer_free(__rb);
+  }
+}
+
+/**
  * The user's notifications, newest first. `limit` is clamped to 50. Friend requests from blocked
  * senders are not dropped yet: the blocklist is not in the core.
  */
@@ -2135,6 +2157,27 @@ export function setAnalyticsFlushInterval(seconds: number): void /*throws*/ {
 }
 
 /**
+ * Everyone the user blocked or was blocked by; the engine hides their avatars and chat.
+ */
+export function setBlockedUsers(addresses: Array<string>): void /*throws*/ {
+  uniffiCaller.rustCallWithError(
+    /*liftError:*/ FfiConverterTypeCoreError.lift.bind(
+      FfiConverterTypeCoreError,
+    ),
+    /*caller:*/ callStatus => {
+      nativeModule().ubrn_uniffi_dcl_core_fn_func_set_blocked_users(
+        FfiConverterSequenceString.lower(
+          addresses,
+          nativeModule().rustbuffer_alloc,
+        ),
+        callStatus,
+      );
+    },
+    /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+  );
+}
+
+/**
  * Sets or clears the user's reminder on an event.
  */
 export async function setEventReminder(
@@ -2549,6 +2592,62 @@ export function snoozeVersionGate(): void /*throws*/ {
     },
     /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
   );
+}
+
+/**
+ * Signed-fetch headers for one request to the social API, or for the upgrade of its `/v1/stream`
+ * WebSocket. Any other host is refused.
+ */
+export async function socialSignedHeaders(
+  method: string,
+  url: string,
+  asyncOpts_?: { signal: AbortSignal },
+): Promise<Array<SignedHeader>> /*throws*/ {
+  const __stack = uniffiIsDebug ? new Error().stack : undefined;
+  try {
+    return await uniffiRustCallAsync(
+      /*rustCaller:*/ uniffiCaller,
+      /*rustFutureFunc:*/ () => {
+        return nativeModule().ubrn_uniffi_dcl_core_fn_func_social_signed_headers(
+          FfiConverterString.lower(method, nativeModule().rustbuffer_alloc),
+          FfiConverterString.lower(url, nativeModule().rustbuffer_alloc),
+        );
+      },
+      /*pollFunc:*/ nativeModule()
+        .ubrn_ffi_dcl_core_rust_future_poll_rust_buffer,
+      /*cancelFunc:*/ nativeModule()
+        .ubrn_ffi_dcl_core_rust_future_cancel_rust_buffer,
+      /*completeFunc:*/ nativeModule()
+        .ubrn_ffi_dcl_core_rust_future_complete_rust_buffer,
+      /*freeFunc:*/ nativeModule()
+        .ubrn_ffi_dcl_core_rust_future_free_rust_buffer,
+      // Async returns always go through the JS-side converter: the
+      // FFI symbol returns the future handle (u64), and the user-level
+      // RustBuffer comes back via the shared `rust_future_complete_*`
+      // export. The bytes the runtime hands back must be deserialized
+      // here using the per-callable return-type converter.
+      // Borrowed view over foreign memory: the call site owns the free,
+      // as on the sync paths. Unconditional — a no-op where buffers are
+      // already JS-owned.
+      /*liftFunc:*/ __rb => {
+        try {
+          return FfiConverterSequenceTypeSignedHeader.lift(__rb);
+        } finally {
+          nativeModule().rustbuffer_free(__rb);
+        }
+      },
+      /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+      /*asyncOpts:*/ asyncOpts_,
+      /*errorHandler:*/ FfiConverterTypeCoreError.lift.bind(
+        FfiConverterTypeCoreError,
+      ),
+    );
+  } catch (__error: any) {
+    if (uniffiIsDebug && __error instanceof Error) {
+      __error.stack = __stack;
+    }
+    throw __error;
+  }
 }
 
 export function state(): State /*throws*/ {
@@ -4662,6 +4761,68 @@ const FfiConverterTypeLoadingDetail = (() => {
         FfiConverterUInt64.allocationSize(value.total) +
         FfiConverterFloat32.allocationSize(value.mbps) +
         FfiConverterFloat32.allocationSize(value.percent)
+      );
+    }
+  }
+  return new FFIConverter();
+})();
+
+/**
+ * A remote player in the same world, as the engine knows them.
+ */
+export type NearbyPlayer = {
+  /**
+   * Lowercase hex with `0x`.
+   */
+  address: string;
+  name: string;
+  hasClaimedName: boolean;
+  /**
+   * Empty when the profile carried no face snapshot.
+   */
+  profilePictureUrl: string;
+};
+
+/**
+ * Generated factory for {@link NearbyPlayer} record objects.
+ */
+export const NearbyPlayer = (() => {
+  const defaults = () => ({});
+  const create = (() => {
+    return uniffiCreateRecord<NearbyPlayer, ReturnType<typeof defaults>>(
+      defaults,
+    );
+  })();
+  return Object.freeze({
+    create,
+    new: create,
+    defaults: () => Object.freeze(defaults()) as Partial<NearbyPlayer>,
+  });
+})();
+
+const FfiConverterTypeNearbyPlayer = (() => {
+  type TypeName = NearbyPlayer;
+  class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+    readFromCursor(c: Cursor): TypeName {
+      return {
+        address: FfiConverterString.readFromCursor(c),
+        name: FfiConverterString.readFromCursor(c),
+        hasClaimedName: FfiConverterBool.readFromCursor(c),
+        profilePictureUrl: FfiConverterString.readFromCursor(c),
+      };
+    }
+    writeIntoCursor(value: TypeName, c: Cursor): void {
+      FfiConverterString.writeIntoCursor(value.address, c);
+      FfiConverterString.writeIntoCursor(value.name, c);
+      FfiConverterBool.writeIntoCursor(value.hasClaimedName, c);
+      FfiConverterString.writeIntoCursor(value.profilePictureUrl, c);
+    }
+    allocationSize(value: TypeName): number {
+      return (
+        FfiConverterString.allocationSize(value.address) +
+        FfiConverterString.allocationSize(value.name) +
+        FfiConverterBool.allocationSize(value.hasClaimedName) +
+        FfiConverterString.allocationSize(value.profilePictureUrl)
       );
     }
   }
@@ -9242,6 +9403,51 @@ const FfiConverterTypeSettingEntry = (() => {
   return new FFIConverter();
 })();
 
+export type SignedHeader = {
+  name: string;
+  value: string;
+};
+
+/**
+ * Generated factory for {@link SignedHeader} record objects.
+ */
+export const SignedHeader = (() => {
+  const defaults = () => ({});
+  const create = (() => {
+    return uniffiCreateRecord<SignedHeader, ReturnType<typeof defaults>>(
+      defaults,
+    );
+  })();
+  return Object.freeze({
+    create,
+    new: create,
+    defaults: () => Object.freeze(defaults()) as Partial<SignedHeader>,
+  });
+})();
+
+const FfiConverterTypeSignedHeader = (() => {
+  type TypeName = SignedHeader;
+  class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+    readFromCursor(c: Cursor): TypeName {
+      return {
+        name: FfiConverterString.readFromCursor(c),
+        value: FfiConverterString.readFromCursor(c),
+      };
+    }
+    writeIntoCursor(value: TypeName, c: Cursor): void {
+      FfiConverterString.writeIntoCursor(value.name, c);
+      FfiConverterString.writeIntoCursor(value.value, c);
+    }
+    allocationSize(value: TypeName): number {
+      return (
+        FfiConverterString.allocationSize(value.name) +
+        FfiConverterString.allocationSize(value.value)
+      );
+    }
+  }
+  return new FFIConverter();
+})();
+
 /**
  * Visibility of the engine's own UI, which the shell mirrors.
  */
@@ -9324,7 +9530,22 @@ export type Urls = {
   accountDeletion: string;
   notificationsApi: string;
   creditsServer: string;
-  socialService: string;
+  /**
+   * Social service HTTP API; requests to it are signed with `social_signed_headers`.
+   */
+  socialApi: string;
+  /**
+   * `wss://.../v1/stream`, the social service's real-time updates.
+   */
+  socialStream: string;
+  /**
+   * `POST` with `{ "ids": [...] }` resolves profiles in batches.
+   */
+  assetBundleRegistryProfiles: string;
+  /**
+   * `/comms/peers` lists who is in Genesis City and where.
+   */
+  archipelagoStats: string;
   marketplace: string;
   marketplaceApi: string;
   marketplaceCatalogApi: string;
@@ -9383,7 +9604,10 @@ const FfiConverterTypeUrls = (() => {
         accountDeletion: FfiConverterString.readFromCursor(c),
         notificationsApi: FfiConverterString.readFromCursor(c),
         creditsServer: FfiConverterString.readFromCursor(c),
-        socialService: FfiConverterString.readFromCursor(c),
+        socialApi: FfiConverterString.readFromCursor(c),
+        socialStream: FfiConverterString.readFromCursor(c),
+        assetBundleRegistryProfiles: FfiConverterString.readFromCursor(c),
+        archipelagoStats: FfiConverterString.readFromCursor(c),
         marketplace: FfiConverterString.readFromCursor(c),
         marketplaceApi: FfiConverterString.readFromCursor(c),
         marketplaceCatalogApi: FfiConverterString.readFromCursor(c),
@@ -9417,7 +9641,10 @@ const FfiConverterTypeUrls = (() => {
       FfiConverterString.writeIntoCursor(value.accountDeletion, c);
       FfiConverterString.writeIntoCursor(value.notificationsApi, c);
       FfiConverterString.writeIntoCursor(value.creditsServer, c);
-      FfiConverterString.writeIntoCursor(value.socialService, c);
+      FfiConverterString.writeIntoCursor(value.socialApi, c);
+      FfiConverterString.writeIntoCursor(value.socialStream, c);
+      FfiConverterString.writeIntoCursor(value.assetBundleRegistryProfiles, c);
+      FfiConverterString.writeIntoCursor(value.archipelagoStats, c);
       FfiConverterString.writeIntoCursor(value.marketplace, c);
       FfiConverterString.writeIntoCursor(value.marketplaceApi, c);
       FfiConverterString.writeIntoCursor(value.marketplaceCatalogApi, c);
@@ -9451,7 +9678,10 @@ const FfiConverterTypeUrls = (() => {
         FfiConverterString.allocationSize(value.accountDeletion) +
         FfiConverterString.allocationSize(value.notificationsApi) +
         FfiConverterString.allocationSize(value.creditsServer) +
-        FfiConverterString.allocationSize(value.socialService) +
+        FfiConverterString.allocationSize(value.socialApi) +
+        FfiConverterString.allocationSize(value.socialStream) +
+        FfiConverterString.allocationSize(value.assetBundleRegistryProfiles) +
+        FfiConverterString.allocationSize(value.archipelagoStats) +
         FfiConverterString.allocationSize(value.marketplace) +
         FfiConverterString.allocationSize(value.marketplaceApi) +
         FfiConverterString.allocationSize(value.marketplaceCatalogApi) +
@@ -12878,6 +13108,10 @@ export interface AppListener {
   loadingDetail(detail: LoadingDetail): void;
   avatarChanged(avatar: AvatarState): void;
   /**
+   * The remote players of the current world changed; empty once the user leaves it.
+   */
+  nearby(players: Array<NearbyPlayer>): void;
+  /**
    * A scene asked for the user's say (open a link, teleport, change realm, show an NFT).
    */
   sceneRequest(id: number, request: SceneRequest): void;
@@ -13086,6 +13320,25 @@ export class AppListenerImpl
           uniffiTypeAppListenerImplObjectFactory.clonePointer(this),
           FfiConverterTypeAvatarState.lower(
             avatar,
+            nativeModule().rustbuffer_alloc,
+          ),
+          callStatus,
+        );
+      },
+      /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+    );
+  }
+
+  /**
+   * The remote players of the current world changed; empty once the user leaves it.
+   */
+  nearby(players: Array<NearbyPlayer>): void {
+    uniffiCaller.rustCall(
+      /*caller:*/ callStatus => {
+        nativeModule().ubrn_uniffi_dcl_core_fn_method_applistener_nearby(
+          uniffiTypeAppListenerImplObjectFactory.clonePointer(this),
+          FfiConverterSequenceTypeNearbyPlayer.lower(
+            players,
             nativeModule().rustbuffer_alloc,
           ),
           callStatus,
@@ -13515,6 +13768,27 @@ const uniffiCallbackInterfaceAppListener: {
       );
       return uniffiResult;
     },
+    nearby: (uniffiHandle: bigint, players: Uint8Array) => {
+      const uniffiMakeCall = (): void => {
+        const jsCallback = FfiConverterTypeAppListener.lift(uniffiHandle);
+        return jsCallback.nearby(
+          FfiConverterSequenceTypeNearbyPlayer.lift(players),
+        );
+      };
+      const uniffiResult = UniffiResult.ready<void>();
+      const uniffiHandleSuccess = (obj: any) => {};
+      const uniffiHandleError = (code: number, errBuf: UniffiByteArray) => {
+        UniffiResult.writeError(uniffiResult, code, errBuf);
+      };
+      uniffiTraitInterfaceCall(
+        /*makeCall:*/ uniffiMakeCall,
+        /*handleSuccess:*/ uniffiHandleSuccess,
+        /*handleError:*/ uniffiHandleError,
+        /*lowerString:*/ FfiConverterString.lower.bind(FfiConverterString),
+        /*alloc:*/ nativeModule().rustbuffer_alloc,
+      );
+      return uniffiResult;
+    },
     scene_request: (uniffiHandle: bigint, id: number, request: Uint8Array) => {
       const uniffiMakeCall = (): void => {
         const jsCallback = FfiConverterTypeAppListener.lift(uniffiHandle);
@@ -13725,6 +13999,11 @@ const FfiConverterSequenceTypeControlsFtueElement = new FfiConverterArray(
   FfiConverterTypeControlsFtueElement,
 );
 
+// FfiConverter for Array<NearbyPlayer>
+const FfiConverterSequenceTypeNearbyPlayer = new FfiConverterArray(
+  FfiConverterTypeNearbyPlayer,
+);
+
 // FfiConverter for AvatarState | undefined
 const FfiConverterOptionalTypeAvatarState = new FfiConverterOptional(
   FfiConverterTypeAvatarState,
@@ -13781,6 +14060,11 @@ const FfiConverterSequenceTypeSettingEntry = new FfiConverterArray(
 // FfiConverter for SettingKey | undefined
 const FfiConverterOptionalTypeSettingKey = new FfiConverterOptional(
   FfiConverterTypeSettingKey,
+);
+
+// FfiConverter for Array<SignedHeader>
+const FfiConverterSequenceTypeSignedHeader = new FfiConverterArray(
+  FfiConverterTypeSignedHeader,
 );
 
 // FfiConverter for Array<Property>
@@ -14191,6 +14475,13 @@ function uniffiEnsureInitialized() {
     );
   }
   if (
+    nativeModule().ubrn_uniffi_dcl_core_checksum_func_nearby_players() !== 9403
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      'uniffi_dcl_core_checksum_func_nearby_players',
+    );
+  }
+  if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_func_notifications() !== 89
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
@@ -14341,6 +14632,14 @@ function uniffiEnsureInitialized() {
     );
   }
   if (
+    nativeModule().ubrn_uniffi_dcl_core_checksum_func_set_blocked_users() !==
+    26609
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      'uniffi_dcl_core_checksum_func_set_blocked_users',
+    );
+  }
+  if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_func_set_event_reminder() !==
     64454
   ) {
@@ -14457,6 +14756,14 @@ function uniffiEnsureInitialized() {
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_func_snooze_version_gate',
+    );
+  }
+  if (
+    nativeModule().ubrn_uniffi_dcl_core_checksum_func_social_signed_headers() !==
+    26031
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      'uniffi_dcl_core_checksum_func_social_signed_headers',
     );
   }
   if (nativeModule().ubrn_uniffi_dcl_core_checksum_func_state() !== 49552) {
@@ -14680,8 +14987,16 @@ function uniffiEnsureInitialized() {
     );
   }
   if (
+    nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_nearby() !==
+    57960
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      'uniffi_dcl_core_checksum_method_applistener_nearby',
+    );
+  }
+  if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_scene_request() !==
-    4466
+    13060
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_scene_request',
@@ -14689,7 +15004,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_engine_notice() !==
-    50018
+    1564
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_engine_notice',
@@ -14697,7 +15012,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_report() !==
-    65310
+    51311
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_report',
@@ -14705,7 +15020,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_report_tag() !==
-    52194
+    44098
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_report_tag',
@@ -14713,7 +15028,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_flags_loaded() !==
-    15556
+    51176
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_flags_loaded',
@@ -14770,6 +15085,7 @@ export default Object.freeze({
     FfiConverterTypeIssueType,
     FfiConverterTypeLoadingDetail,
     FfiConverterTypeNavigation,
+    FfiConverterTypeNearbyPlayer,
     FfiConverterTypeNotification,
     FfiConverterTypeNotificationKind,
     FfiConverterTypeNotificationSender,
@@ -14809,6 +15125,7 @@ export default Object.freeze({
     FfiConverterTypeSettingValue,
     FfiConverterTypeSignInMethod,
     FfiConverterTypeSignInStep,
+    FfiConverterTypeSignedHeader,
     FfiConverterTypeStartKind,
     FfiConverterTypeState,
     FfiConverterTypeSupportModal,

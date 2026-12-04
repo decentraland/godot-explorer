@@ -325,6 +325,9 @@ interface NativeModuleInterface {
     itemId: Uint8Array,
     uniffi_out_err: UniffiRustCallStatus,
   ): Uint8Array;
+  ubrn_uniffi_dcl_core_fn_func_nearby_players(
+    uniffi_out_err: UniffiRustCallStatus,
+  ): Uint8Array;
   ubrn_uniffi_dcl_core_fn_func_notifications(
     from: Uint8Array,
     limit: Uint8Array,
@@ -380,6 +383,10 @@ interface NativeModuleInterface {
   ubrn_uniffi_dcl_core_fn_func_set_analytics_consent(accepted: number): bigint;
   ubrn_uniffi_dcl_core_fn_func_set_analytics_flush_interval(
     seconds: number,
+    uniffi_out_err: UniffiRustCallStatus,
+  ): void;
+  ubrn_uniffi_dcl_core_fn_func_set_blocked_users(
+    addresses: Uint8Array,
     uniffi_out_err: UniffiRustCallStatus,
   ): void;
   ubrn_uniffi_dcl_core_fn_func_set_event_reminder(
@@ -440,6 +447,10 @@ interface NativeModuleInterface {
   ubrn_uniffi_dcl_core_fn_func_snooze_version_gate(
     uniffi_out_err: UniffiRustCallStatus,
   ): void;
+  ubrn_uniffi_dcl_core_fn_func_social_signed_headers(
+    method: Uint8Array,
+    url: Uint8Array,
+  ): bigint;
   ubrn_uniffi_dcl_core_fn_func_state(
     uniffi_out_err: UniffiRustCallStatus,
   ): Uint8Array;
@@ -567,6 +578,11 @@ interface NativeModuleInterface {
     avatar: Uint8Array,
     uniffi_out_err: UniffiRustCallStatus,
   ): void;
+  ubrn_uniffi_dcl_core_fn_method_applistener_nearby(
+    uniffiSelf: bigint,
+    players: Uint8Array,
+    uniffi_out_err: UniffiRustCallStatus,
+  ): void;
   ubrn_uniffi_dcl_core_fn_method_applistener_scene_request(
     uniffiSelf: bigint,
     id: number,
@@ -645,6 +661,7 @@ interface NativeModuleInterface {
   ubrn_uniffi_dcl_core_checksum_func_mark_notifications_read(): number;
   ubrn_uniffi_dcl_core_checksum_func_marketplace_browse_url(): number;
   ubrn_uniffi_dcl_core_checksum_func_marketplace_item_url(): number;
+  ubrn_uniffi_dcl_core_checksum_func_nearby_players(): number;
   ubrn_uniffi_dcl_core_checksum_func_notifications(): number;
   ubrn_uniffi_dcl_core_checksum_func_owned_names(): number;
   ubrn_uniffi_dcl_core_checksum_func_pending_campaign(): number;
@@ -665,6 +682,7 @@ interface NativeModuleInterface {
   ubrn_uniffi_dcl_core_checksum_func_session_tick(): number;
   ubrn_uniffi_dcl_core_checksum_func_set_analytics_consent(): number;
   ubrn_uniffi_dcl_core_checksum_func_set_analytics_flush_interval(): number;
+  ubrn_uniffi_dcl_core_checksum_func_set_blocked_users(): number;
   ubrn_uniffi_dcl_core_checksum_func_set_event_reminder(): number;
   ubrn_uniffi_dcl_core_checksum_func_set_favorite(): number;
   ubrn_uniffi_dcl_core_checksum_func_set_push_registration(): number;
@@ -681,6 +699,7 @@ interface NativeModuleInterface {
   ubrn_uniffi_dcl_core_checksum_func_sign_in_wallet_complete(): number;
   ubrn_uniffi_dcl_core_checksum_func_sign_out(): number;
   ubrn_uniffi_dcl_core_checksum_func_snooze_version_gate(): number;
+  ubrn_uniffi_dcl_core_checksum_func_social_signed_headers(): number;
   ubrn_uniffi_dcl_core_checksum_func_state(): number;
   ubrn_uniffi_dcl_core_checksum_func_submit_bug_report(): number;
   ubrn_uniffi_dcl_core_checksum_func_terms_accepted_version(): number;
@@ -711,6 +730,7 @@ interface NativeModuleInterface {
   ubrn_uniffi_dcl_core_checksum_method_applistener_open_backpack(): number;
   ubrn_uniffi_dcl_core_checksum_method_applistener_loading_detail(): number;
   ubrn_uniffi_dcl_core_checksum_method_applistener_avatar_changed(): number;
+  ubrn_uniffi_dcl_core_checksum_method_applistener_nearby(): number;
   ubrn_uniffi_dcl_core_checksum_method_applistener_scene_request(): number;
   ubrn_uniffi_dcl_core_checksum_method_applistener_engine_notice(): number;
   ubrn_uniffi_dcl_core_checksum_method_applistener_report(): number;
@@ -791,23 +811,27 @@ type UniffiCallbackInterfaceDclCoreAppListenerMethod11 = (
 ) => UniffiResult<void>;
 type UniffiCallbackInterfaceDclCoreAppListenerMethod12 = (
   uniffiHandle: bigint,
-  id: number,
-  request: Uint8Array,
+  players: Uint8Array,
 ) => UniffiResult<void>;
 type UniffiCallbackInterfaceDclCoreAppListenerMethod13 = (
   uniffiHandle: bigint,
-  notice: Uint8Array,
+  id: number,
+  request: Uint8Array,
 ) => UniffiResult<void>;
 type UniffiCallbackInterfaceDclCoreAppListenerMethod14 = (
   uniffiHandle: bigint,
-  payload: Uint8Array,
+  notice: Uint8Array,
 ) => UniffiResult<void>;
 type UniffiCallbackInterfaceDclCoreAppListenerMethod15 = (
+  uniffiHandle: bigint,
+  payload: Uint8Array,
+) => UniffiResult<void>;
+type UniffiCallbackInterfaceDclCoreAppListenerMethod16 = (
   uniffiHandle: bigint,
   key: Uint8Array,
   value: Uint8Array,
 ) => UniffiResult<void>;
-type UniffiCallbackInterfaceDclCoreAppListenerMethod16 = (
+type UniffiCallbackInterfaceDclCoreAppListenerMethod17 = (
   uniffiHandle: bigint,
 ) => UniffiResult<void>;
 type UniffiCallbackInterfaceCloneDclCoreAppListener = (
@@ -829,11 +853,12 @@ export type UniffiVTableCallbackInterfaceDclCoreAppListener = {
   open_backpack: UniffiCallbackInterfaceDclCoreAppListenerMethod9;
   loading_detail: UniffiCallbackInterfaceDclCoreAppListenerMethod10;
   avatar_changed: UniffiCallbackInterfaceDclCoreAppListenerMethod11;
-  scene_request: UniffiCallbackInterfaceDclCoreAppListenerMethod12;
-  engine_notice: UniffiCallbackInterfaceDclCoreAppListenerMethod13;
-  report: UniffiCallbackInterfaceDclCoreAppListenerMethod14;
-  report_tag: UniffiCallbackInterfaceDclCoreAppListenerMethod15;
-  flags_loaded: UniffiCallbackInterfaceDclCoreAppListenerMethod16;
+  nearby: UniffiCallbackInterfaceDclCoreAppListenerMethod12;
+  scene_request: UniffiCallbackInterfaceDclCoreAppListenerMethod13;
+  engine_notice: UniffiCallbackInterfaceDclCoreAppListenerMethod14;
+  report: UniffiCallbackInterfaceDclCoreAppListenerMethod15;
+  report_tag: UniffiCallbackInterfaceDclCoreAppListenerMethod16;
+  flags_loaded: UniffiCallbackInterfaceDclCoreAppListenerMethod17;
 };
 
 // UniffiRustFutureContinuationCallback is generated as part of the component interface's
