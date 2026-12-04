@@ -13,6 +13,8 @@ import {
   ChatMessage,
   EmoteName,
   LoaderBar,
+  Accordion,
+  CreditsPack,
   EMOTE_NAME_MAX,
   MentionList,
   SendButton,
@@ -355,6 +357,41 @@ describe('Chat', () => {
   });
 });
 
+describe('Credits', () => {
+  it('Accordion shows the answer only while expanded and toggles on a tap', () => {
+    const onToggle = jest.fn();
+    const row = (expanded: boolean) =>
+      render(
+        <Accordion
+          question="What are Credits?"
+          answer="A digital in-app utility."
+          expanded={expanded}
+          onToggle={onToggle}
+        />,
+      );
+    expect(text(row(false))).not.toContain('A digital in-app utility.');
+    const open = row(true);
+    expect(text(open)).toContain('A digital in-app utility.');
+    act(() => pressable(open, 'What are Credits?').props.onPress());
+    expect(onToggle).toHaveBeenCalled();
+  });
+
+  it('CreditsPack shows the amount and buys from the price button', () => {
+    const onPress = jest.fn();
+    const tree = render(
+      <CreditsPack
+        amount="260"
+        price="$24.99"
+        image="large"
+        onPress={onPress}
+      />,
+    );
+    expect(text(tree)).toContain('"260"');
+    act(() => pressable(tree, '$24.99').props.onPress());
+    expect(onPress).toHaveBeenCalled();
+  });
+});
+
 describe('ActionSquareButton', () => {
   it('presses with its label', () => {
     const onPress = jest.fn();
@@ -629,6 +666,8 @@ describe('demo props', () => {
       'SendButton',
       'EmoteName',
       'LoaderBar',
+      'Accordion',
+      'CreditsPack',
       'InputChat',
       'PageDots',
       'SnapCarousel',
