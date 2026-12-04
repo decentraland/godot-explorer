@@ -9,9 +9,12 @@ const FONT: FontFile = preload("res://assets/themes/fonts/inter/Inter-Bold.ttf")
 # Scaled with the nameplate (NameplateLayer.SCALE), so these are nickname_ui units:
 # the plate reads as ~70% of the name's font, as in the design-system tag.
 const FONT_SIZE := 50
-# Drawn pixels, like NameplateLayer.PLATE_GAP: the design counts 6 px beside the text and
-# 8 px above and below it, so the padding is those pixels over the nameplate's scale.
-const PADDING := Vector2(6.0, 8.0) / NameplateLayer.SCALE
+# Drawn pixels, like NameplateLayer.PLATE_GAP, and measured to the glyph ink — the way the
+# design counts them: 8 px beside the text, 6 px above and below it.
+const PADDING := Vector2(8.0, 6.0) / NameplateLayer.SCALE
+# Share of the line box that is leading rather than ink in this font. A single-line Label is
+# taller than its glyphs and centers them, so half of it eats the padding on each side.
+const LEADING_RATIO := 0.4
 const BORDER_WIDTH := 4
 # Long scene labels truncate instead of stretching the pill off the avatar.
 const MAX_WIDTH := 900.0
@@ -64,7 +67,10 @@ func configure(
 ## `size` is assigned here, not by a container sort, so a reader in the same frame (the
 ## NameplateLayer placement) sees the size of the label it is about to draw.
 func _sync_size() -> void:
-	var height := FONT.get_height(FONT_SIZE) + PADDING.y * 2.0
+	var line := FONT.get_height(FONT_SIZE)
+	# `PADDING` reaches the ink; the line box already carries the leading above and below it.
+	var pad_y := maxf(PADDING.y - line * LEADING_RATIO * 0.5, 0.0)
+	var height := line + pad_y * 2.0
 	var width := height
 	if not label_text.is_empty():
 		width = clampf(_text_width() + PADDING.x * 2.0, height, MAX_WIDTH)
