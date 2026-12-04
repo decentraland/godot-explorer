@@ -162,7 +162,7 @@ const styles = StyleSheet.create({
   rail: {
     width: u(50),
     alignItems: 'center',
-    gap: u(18.5),
+    gap: u(20),
     paddingVertical: u(20),
     backgroundColor: colors.navbar,
   },

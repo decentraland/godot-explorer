@@ -151,6 +151,8 @@ const figmaStyles = {
     fontSize: u(13),
     textTransform: 'uppercase',
   },
+  'Detail/Username': { fontFamily: fonts.semibold, fontSize: u(17) },
+  'Detail/Creator': { fontFamily: fonts.regular, fontSize: u(13) },
 } satisfies Record<string, TextStyle>;
 
 export type FigmaTextStyle = keyof typeof figmaStyles;
