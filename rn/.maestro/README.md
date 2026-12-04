@@ -1,42 +1,54 @@
-# Maestro flows for the React Native UI
+# Maestro flows
 
-UI flows for the React Native layer. They run on the mock build: `src/core/mock` stands in for the core and
-`GodotPlaceholder` for the world and the avatar preview, so the data is fixed and the screens are reproducible.
+Maestro checks what players get, so `cargo run -- maestro` runs on the full app (Godot + React Native) on a phone:
+it builds the app with the release engine, installs it and runs the flows in `app/` with
+[maestro-runner](https://github.com/devicelab-dev/maestro-runner) (pinned in `package.json`), which also drives
+physical iPhones. Never point it at a Metro dev build. QA runs the suite and posts the result on GitHub with the
+`qa-e2e` skill. Writing flows for the full app: `.claude/skills/test-the-app/maestro.md`.
+
+The flows in `flows/` are the UI-only tier: they run on the build without the engine (`--no-godot`), where
+`src/core/mock` stands in for the core and `GodotPlaceholder` for the world and the avatar preview, so the data is
+fixed and the screens are reproducible. They do not pass on the full app.
 
 ## Run
 
-With one Android device or emulator connected (`adb devices`), from the repository root:
+With one Android phone connected (`adb devices`), or an iPhone on a USB cable for `--target ios`, from the
+repository root:
 
 ```bash
-cargo run -- maestro                   # build the mock app, install it, run every flow in file order
-cargo run -- maestro 04 11             # only the flows whose file name starts with 04 and 11
-cargo run -- maestro 04 --skip-build   # reuse the mock build already on the device
-cargo run -- maestro --device <id>     # when several devices are connected
+cargo run -- maestro                       # full app: build, install, run every flow in app/ in file order
+cargo run -- maestro --target ios          # the same on the iPhone (USB); clearState reinstalls the app
+cargo run -- maestro --skip-build          # on the build already installed (e.g. a CI APK)
+cargo run -- maestro --no-godot            # mock build: build, install, run every flow in flows/
+cargo run -- maestro --no-godot 04 11      # only the flows whose file name starts with 04 and 11
+cargo run -- maestro --no-godot 04 --skip-build   # reuse the mock build already on the device
+cargo run -- maestro --device <id>         # when several devices are connected
 ```
 
-The command exits non-zero when a flow fails and prints one `PASS` / `FAIL` line per flow. Each flow leaves a JUnit
-report (`exports/maestro/<flow>.xml`) and a folder with Maestro's logs and failure screenshot
-(`exports/maestro/<flow>/`).
+The command exits non-zero when a flow fails and prints one line per flow with its result and time.
 
-It needs [Maestro](https://docs.maestro.dev/getting-started/installing-maestro), `adb`, Node 22 and JDK 17
-(`JAVA_HOME`).
+It needs `npm ci` in `rn/` (maestro-runner), `adb`, Node 22 and JDK 17 (`JAVA_HOME`); the full app also needs what
+`cargo run -- run --target android|ios -r` needs. iOS: Xcode signed in to the team `8T73XM973P`, Developer Mode on
+the iPhone, and someone at the iPhone to accept the Face ID / passcode prompt when the run starts. Results go to
+`exports/maestro/` (`report.html`, `report.json`, `junit-report.xml`, screenshots).
 
-- **Mock build only.** The flows clear the app's data, sign out, open the delete-account dialog and toggle
-  Favorite / Like. `appId` is the id of the shipping app, so never point them at a build with the engine and a real
-  account. The command installs the mock build itself; it has `versionCode` 1 and the local debug key, so when another
-  build is installed the command removes it first.
-- **English device.** The mock leaves the app language empty, which follows the device language, and every flow
-  asserts English text. Set the device to English.
+- **The session on the phone is lost.** Every flow clears the app's data first. A local build is signed with the
+  local key, so when a build with another key (a CI or store install) is on the phone the command removes it first.
+- **Full app (`app/`).** `01-smoke` signs in as the device's guest, enters Genesis Plaza from Discover and leaves it,
+  in any of the three app languages. Android leaves with Back and `LEAVE`; iOS has no way out of the world, so the
+  flow relaunches the app. The guest is tied to the phone and survives `clearState`, so after the first run
+  the phone is welcomed back instead of creating a new account.
+- **Mock build only (`flows/`).** These flows sign out, open the delete-account dialog and toggle Favorite / Like.
+  `appId` is the id of the shipping app, so never point them at a build with the engine and a real account.
+- **English device** for `flows/`. The mock leaves the app language empty, which follows the device language, and
+  every mock flow asserts English text.
 - **Network.** Featured, Popular, Events, the place lists and search come from the public services (see Data). A flow
   that fails on an empty rail may be a service problem, not a UI regression.
 
-`smoke.yaml`, next to this file, is a different test: it runs on the shipping build with the engine, accepts the three
-app languages and only checks that a new guest reaches the first world. `cargo run -- maestro` does not run it.
+## Mock flows (`flows/`)
 
 Every flow starts from a clean app (`01-entry` clears the app's data and `subflows/ensure-home.yaml` runs it first), so
 flows do not depend on each other or on their order.
-
-## Flows
 
 | Flow | Covers |
 | --- | --- |
@@ -72,9 +84,9 @@ flows do not depend on each other or on their order.
 
 If a file under `src/core/mock` or `src/menu/mockData.ts` changes, the flows that assert its values change with it.
 
-## Writing a flow
+## Writing a mock flow
 
-- Name the file `NN-name.yaml`; the number is the run order and the prefix `cargo run -- maestro NN` selects.
+- Name the file `NN-name.yaml`; the number is the run order and the prefix `cargo run -- maestro --no-godot NN` selects.
 - Start with `subflows/ensure-home.yaml` when the flow needs the Discover home, or with `clearState` and `launchApp`
   otherwise, so the flow does not depend on what ran before it.
 - Check live data by structure (`text: ".+"` with `below` / `above`); check mock data by name.

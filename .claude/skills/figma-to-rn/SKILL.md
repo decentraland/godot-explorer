@@ -67,3 +67,5 @@ Never put raw Figma px in `u()`, and never use unscaled numbers for layout sizes
 - [ ] Every Figma asset is present, local, and at the right place.
 - [ ] Side-by-side screenshot reviewed; differences listed and fixed or explicitly accepted.
 - [ ] Tested on a tall and a short viewport.
+- [ ] Opened once on a phone with the full app (`test-the-app` skill): the emulator and web runs use the mock and
+      `GodotPlaceholder`, which hide the engine surface, real data and load times.

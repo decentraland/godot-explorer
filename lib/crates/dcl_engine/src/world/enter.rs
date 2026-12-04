@@ -5,6 +5,7 @@ use godot::prelude::*;
 
 use super::{api, state};
 use crate::app::audio_settings;
+use crate::app::graphics;
 use crate::engine::local_task::next_frame;
 use crate::fetcher::globals;
 use crate::godot_classes::dcl_global::DclGlobal;
@@ -65,6 +66,8 @@ pub async fn exit() {
     globals::scene_fetcher().bind_mut().reset_for_logout();
     globals::comms().bind_mut().leave(false);
     globals::scene_runner().bind_mut().detach_base_ui();
+    // Back to the menus' budget: on iOS every engine frame takes the main thread the shell needs.
+    graphics::apply_low_processor_mode();
     change_scene(AVATAR_HOST_SCENE);
 }
 

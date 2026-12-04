@@ -15,7 +15,7 @@ pub const GODOT_CURRENT_VERSION: &str = "4.6.2";
 /// (e.g. `4.6.2.stable.gh.6ddcadb64 - Protocol Squad`) and the SHA-tagged release path published
 /// by the godot-engine-releases pipeline. Bump it in lockstep with a new fork publish: it busts the
 /// local download cache (keys embed it) and pins the immutable per-SHA release URLs below.
-pub const GODOT_BUILD_SHA: &str = "ceb589e11";
+pub const GODOT_BUILD_SHA: &str = "3aa4a2e56";
 
 /// Per-checkout override to pull the Godot editor, export templates and `extension_api.json` from a
 /// fork *branch* build (published by CI under `/branches/<slug>/`) instead of the pinned release.

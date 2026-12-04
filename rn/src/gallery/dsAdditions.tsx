@@ -3,7 +3,8 @@
 // Loader/Logo, Image Not Found, Background/Avatar, Tooltip, Alert and Notification on
 // 2026-11-25; Badge-DCL, Badge-Small, Badge-ProfileRow and Bar on 2026-11-27; Chat/Message,
 // NameChat, Input/Chat and the Button/HUD badge on 2026-11-30; Chat/Header, Chat/MentionList,
-// Button/Send, the Tooltip sizes and Emote/Name on 2026-12-01.
+// Button/Send, the Tooltip sizes and Emote/Name on 2026-12-01; Loader/Bar and the Loading/Title and
+// Backpack/Premium Title text styles on 2026-12-02.
 import { useState } from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import {
@@ -28,6 +29,7 @@ import {
   IconProfile,
   ImageNotFound,
   InputUsername,
+  LoaderBar,
   LogoLoader,
   MenuNavItem,
   ModalSpecial,
@@ -40,6 +42,7 @@ import {
   Slider,
   radius,
   color,
+  colors,
   space,
   Switch,
   Tooltip,
@@ -495,6 +498,22 @@ registerPreview('extra/ds-emote-name', {
   ),
 });
 
+registerPreview('extra/ds-loading', {
+  title: 'DS: Loading bar and titles',
+  orientation: 'landscape',
+  render: () => (
+    <ScrollView style={styles.chatPage} contentContainerStyle={styles.emotes}>
+      <AppText variant="Loading/Title">Genesis Plaza</AppText>
+      <LoaderBar progress={0} />
+      <LoaderBar progress={0.575} />
+      <LoaderBar progress={1} />
+      <AppText variant="Backpack/Premium Title" style={styles.premiumTitle}>
+        Recommended for you
+      </AppText>
+    </ScrollView>
+  ),
+});
+
 const styles = StyleSheet.create({
   page: { flex: 1 },
   content: {
@@ -542,4 +561,5 @@ const styles = StyleSheet.create({
   strip: { height: u(180), width: u(60) },
   mentionSmall: { width: u(360) },
   emotes: { padding: space['2xl'], gap: space.lg },
+  premiumTitle: { color: colors.lavender },
 });
