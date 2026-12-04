@@ -131,6 +131,7 @@ pub enum SceneUpdateState {
     InputModifier,
     TouchScreenControls,
     SkyboxTime,
+    Skybox,
     TriggerArea,
     VirtualCameras,
     PostProcessing,
@@ -177,7 +178,8 @@ impl SceneUpdateState {
             Self::CameraModeArea => Self::InputModifier,
             Self::InputModifier => Self::TouchScreenControls,
             Self::TouchScreenControls => Self::SkyboxTime,
-            Self::SkyboxTime => Self::TriggerArea,
+            Self::SkyboxTime => Self::Skybox,
+            Self::Skybox => Self::TriggerArea,
             Self::TriggerArea => Self::VirtualCameras,
             Self::VirtualCameras => Self::PostProcessing,
             Self::PostProcessing => Self::AudioSource,
@@ -282,6 +284,8 @@ pub struct Scene {
     // A scene that sends one non-finite transform normally sends many, every
     // frame. Latch so the rejection is logged once per scene, not per entity.
     pub warned_invalid_transform: bool,
+    // Same latch for a UI tree past MAX_UI_TREE_DEPTH: the scene re-sends it every tick.
+    pub warned_ui_depth: bool,
     // Texture animations (UV offset/scale) driven by TextureMove/TextureMoveContinuous tweens
     pub texture_animations: HashMap<SceneEntityId, TextureAnimation>,
     // Duplicated value to async-access the animator
@@ -435,6 +439,7 @@ impl Scene {
             kinematic_entities: HashSet::new(),
             transform_initialized: HashSet::new(),
             warned_invalid_transform: false,
+            warned_ui_depth: false,
             texture_animations: HashMap::new(),
             dup_animator: HashMap::new(),
             trigger_areas: TriggerAreaState::default(),
@@ -545,6 +550,7 @@ impl Scene {
             kinematic_entities: HashSet::new(),
             transform_initialized: HashSet::new(),
             warned_invalid_transform: false,
+            warned_ui_depth: false,
             texture_animations: HashMap::new(),
             dup_animator: HashMap::new(),
             trigger_areas: TriggerAreaState::default(),

@@ -65,7 +65,8 @@ target to `ws://127.0.0.1:9231`** with no arg, so a hub started
   editor F5 also auto-dials loopback.
 
 If `hub-connect.sh` reports `NO DEVICE`, the app simply isn't dialing — follow the
-hint it prints (usually: relaunch/redeploy the app).
+hint it prints (usually: relaunch/redeploy the app). The hub lives in the engine: a `--no-godot`
+mock build has none. Which build goes where: the `test-the-app` skill.
 
 ## Wiring
 
@@ -73,9 +74,9 @@ hint it prints (usually: relaunch/redeploy the app).
   (`commands.rs`, `collector.rs`, `socket.rs`, the `SceneInspectorBridge` node). The hub is the
   `debug-hub` xtask (`src/log_server.rs`).
 - Rust `#[func]` hooks for state only Rust can reach:
-  - `SceneManager::debug_*` (`lib/src/scene_runner/scene_manager.rs`) —
+  - `SceneManager::debug_*` (`lib/crates/dcl_engine/src/scene_runner/scene_manager.rs`) —
     CRDT enumeration, deserialization, UI control lookup.
-  - `AvatarScene::debug_*` (`lib/src/avatars/avatar_scene.rs`) — avatar
+  - `AvatarScene::debug_*` (`lib/crates/dcl_engine/src/avatars/avatar_scene.rs`) — avatar
     listing, address/alias/entity/local lookup.
 
 ## Protocol (scene-inspector CMD)

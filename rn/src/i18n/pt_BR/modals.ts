@@ -2,10 +2,6 @@ import type { modals as en } from '../en/modals';
 
 export const modals: Partial<Record<keyof typeof en, string>> = {
   NOTIFICATIONS_LIMITED_PERFORMANCE: 'Desempenho limitado',
-  AUTH_UPDATE_BODY:
-    'Nova versão da Decentraland disponível. Atualize para a melhor experiência.',
-  AUTH_UPDATE_TITLE: 'Nova versão liberada!',
-  COMMON_UPDATE: 'ATUALIZAR',
   MODAL_BAN_KICKED_BODY: 'Contate o suporte para obter mais informações.',
   MODAL_BAN_KICKED_PRIMARY: 'IR PARA EXPLORAR',
   MODAL_BAN_KICKED_TITLE: 'Você foi banido(a)',
@@ -40,6 +36,9 @@ export const modals: Partial<Record<keyof typeof en, string>> = {
   MODAL_PRIVATE_WORLD_BODY: 'Só os convidados podem entrar.',
   MODAL_PRIVATE_WORLD_PRIMARY: 'OK',
   MODAL_PRIVATE_WORLD_TITLE: '{world} é privado.',
+  MODAL_RELOAD_SCENE_BODY: 'Volte ao ponto de partida deste lugar.',
+  MODAL_RELOAD_SCENE_PRIMARY: 'RECARREGAR',
+  MODAL_RELOAD_SCENE_TITLE: 'Não consegue sair do lugar?',
   MODAL_SCENE_CRASH_BODY:
     'Esta cena parou de funcionar. Recarregue ou volte à aba Explorar.',
   MODAL_SCENE_CRASH_PRIMARY: 'RECARREGAR',

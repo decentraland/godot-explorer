@@ -42,8 +42,8 @@ Engine (phase 5)
 - Two autoloads remain (`Global`, `GlobalBoot`), both native, by design (see the exit criterion in `phase-5-engine-port.md`). `EngineHost` is created by the boot node and the empty-parcel props scene is instantiated on demand (unverified on device: floating-island props).
 - (done) the four legacy `Explorer` `#[func]`s were removed; the touch-controls tooltip and emote props are typed calls.
 - `dcl_resource_tracker.rs` is dead now that the addon is gone.
-- 5.10 not finished: `dcl-godot-android`, `dcl_build_plugin`, `godot/android`, `emote_converter` and the Swift
-  plugin are kept on purpose (decision 1); removal needs the user's call.
+- 5.10 not finished: `dcl_build_plugin`, `godot/android` and `emote_converter` are kept on purpose (decision 1).
+  `dcl-godot-android` and the Swift plugin were deleted with `plugins/` on 24 Nov 2026 (D-41).
 
 RN (phase 4 and earlier, still open)
 - [x] The name screen's avatar hole kept a small rect: fixed in RN (see above), verified on the Moto.
@@ -59,7 +59,7 @@ iOS: **never built.** Every iOS-affecting change in phases 3–5 is unverified a
 
 - [x] Boot with the branch engine (`4.6.2.stable.gh-29.42086da39`): no panic; `DclGlobal` asserts one core per process in debug builds and did not fire (3.1).
 - [x] **Stale Android template trap:** the first install carried an older engine AAR in the ignored `godot/android/` (the engine lacked `RenderingServer::instance_geometry_is_draw_ready`, the extension panicked at init and entering a world hung at 0%). Deleting `godot/android/` and exporting again fixed it. Nothing in the export notices the mismatch.
-- [x] Fresh install → Terms → guest → avatar → Continue → Genesis Plaza → tutorial Skip, driven by `rn/.maestro/smoke.yaml` (passes). Discover → place sheet → enter works by hand.
+- [x] Fresh install → Terms → guest → avatar → Continue → Genesis Plaza → tutorial Skip, driven by `rn/.maestro/app/01-smoke.yaml` (passes). Discover → place sheet → enter works by hand.
 - [x] Cold-start `https://decentraland.org/jump/?position=10,10` enters the world at 10,10 (it opened Discover before the `App.tsx` / `links.ts` fix).
 - [x] `RUNNING_CRITICAL` trim-memory in the world: same pid, no crash.
 - [x] No panic, "call failed" or "freed" in logcat across these runs. fps was 2-4 in the debug template right after load.

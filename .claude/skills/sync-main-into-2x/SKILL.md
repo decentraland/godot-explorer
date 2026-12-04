@@ -110,10 +110,11 @@ By hand, understanding both sides (`git show "${MB}:<old path>"` against each si
   Never take theirs wholesale on a file 2.x reworked.
 - **Files 2.x deleted on purpose** (`lib/src/notifications.rs` → `dcl_core`, the friends client,
   `src/check_gdscript.rs`) → stay deleted; the change is ported to where the logic lives now.
-- **`src/consts.rs` `GODOT_USE_BRANCH`** → keep 2.x's pin (the iOS RN-host engine,
-  `spike/ios-host-embedding`, engine PR #29, D-23): the typed bindings come from that branch's
-  `extension_api.json`. If main pins another engine branch, merge that branch into the 2.x pin in
-  the engine repo (and retarget the pinned PR onto it), reinstall, and call the new methods typed.
+- **`src/consts.rs` engine pin** → `GODOT_USE_BRANCH` stays `None` and `GODOT_BUILD_SHA` keeps 2.x's
+  `4.6.2` commit, which includes the iOS RN-host engine (engine PR #29, D-23); the typed bindings
+  come from that build's `extension_api.json`. If main pins a later `4.6.2` SHA, take main's: it
+  includes #29 too. If main pins an engine branch, merge that branch into `4.6.2` in the engine
+  repo, bump `GODOT_BUILD_SHA` to the merge commit, reinstall, and call the new methods typed.
   Only when that cannot happen in the sync, use a guarded probe (`port-main-pr-to-2x` §4) and flag it.
 - **`lib/Cargo.toml`** → 2.x's `[workspace]` layout, `version = "2.0.0"` in `[workspace.package]` (never main's); let
   cargo rewrite `Cargo.lock`. **`godot/export_presets.cfg`** → 2.x's rest, version lines stay 2.0.0.

@@ -212,7 +212,7 @@ export function Hud({
             label={t('HUD_CHAT')}
             size={HUD_SIZES.chat / 2}
             active={chatOpen}
-            badge={feed.unread > 0 ? feed.unread : undefined}
+            badge={feed.unread > 0}
             onPress={() => setChat(chatOpen ? 'closed' : 'open')}
           />
         </View>

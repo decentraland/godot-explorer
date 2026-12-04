@@ -1,7 +1,11 @@
 import { ComponentProps } from 'react';
 import {
   ActionSquareButton,
+  Alert,
+  BadgeDCL,
   BottomSheet,
+  ChatHeader,
+  ChatMessage,
   Checkbox,
   Chip,
   EventBadge,
@@ -9,20 +13,25 @@ import {
   Header,
   Dialog,
   Dropdown,
+  EmoteName,
+  LoaderBar,
   EmptyState,
   HudCircleButton,
+  InputChat,
   LinkRow,
+  MentionList,
+  Notification,
   PageDots,
   SnapCarousel,
   ProgressBar,
   SearchField,
   SectionCollapsible,
+  SendButton,
   Skeleton,
   Slider,
   Switch,
   TextField,
   ToastBubble,
-  WarningBanner,
 } from '@dcl/ui-native';
 
 const noop = () => {};
@@ -135,9 +144,49 @@ export const demos = {
     external: true,
     onPress: noop,
   } satisfies ComponentProps<typeof LinkRow>,
-  WarningBanner: {
+  Alert: {
     message: 'Device no longer supported',
-  } satisfies ComponentProps<typeof WarningBanner>,
+    background: 'translucent',
+  } satisfies ComponentProps<typeof Alert>,
+  Notification: {
+    title: 'Unlock the full experience',
+    body: 'Add email to play across mobile and desktop, and claim an exclusive Wearable.',
+    actionLabel: 'Add email',
+    onAction: noop,
+  } satisfies ComponentProps<typeof Notification>,
+  BadgeDCL: {
+    image: { uri: 'https://example.com/badge.png' },
+    name: 'Traveler bronze',
+    progress: 0.4,
+  } satisfies ComponentProps<typeof BadgeDCL>,
+  ChatMessage: {
+    sender: { name: 'NamePlayer', type: 'claimed' },
+    message: 'Meet me by the fountain.',
+  } satisfies ComponentProps<typeof ChatMessage>,
+  ChatHeader: {
+    title: 'Nearby',
+    actionLabel: 'Menu',
+    onAction: noop,
+  } satisfies ComponentProps<typeof ChatHeader>,
+  MentionList: {
+    items: [{ name: 'PlayerName', tag: '#edea' }],
+    onSelect: noop,
+  } satisfies ComponentProps<typeof MentionList>,
+  SendButton: { label: 'Send', onPress: noop } satisfies ComponentProps<
+    typeof SendButton
+  >,
+  EmoteName: {
+    name: 'Dance of the fountain',
+    rarity: 'legendary',
+  } satisfies ComponentProps<typeof EmoteName>,
+  LoaderBar: { progress: 0.5 } satisfies ComponentProps<typeof LoaderBar>,
+  InputChat: {
+    value: '',
+    onChangeText: noop,
+    onSend: noop,
+    placeholder: 'Write a message',
+    sendLabel: 'Send',
+  } satisfies ComponentProps<typeof InputChat>,
   PageDots: { count: 4, index: 1 } satisfies ComponentProps<typeof PageDots>,
   SnapCarousel: {
     data: ['a', 'b', 'c'],

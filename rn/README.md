@@ -59,6 +59,8 @@ screen that makes it and a line in this list.
 The engine is optional at build time. Without the synced Godot artifacts (`rn/ios/Godot`,
 `rn/android/app/godot`) the app builds for simulators and emulators and `src/core/mock` stands in for the core;
 `GodotPlaceholder` stands in for the 3D world and the avatar preview. The iOS simulator never links the engine.
+This is for UI-only work when the emulator is asked for; everything else is tested on a phone with the full app
+(below, and the `test-the-app` skill).
 
 ```bash
 cd rn && npm ci
@@ -69,6 +71,11 @@ npm run android:no-godot       # emulator, even when app/godot is synced
 cargo run -- run --target ios --no-godot
 cargo run -- run --target android --no-godot
 ```
+
+Check screens on the emulator at the Figma frame size: `npm run emulator:figma` pins it to 720x1600 at 320 dpi
+(360x800dp @2x, the size of every Figma frame), so a screenshot is the frame's size and compares 1:1 with the design,
+with no scaling argument. `npm run emulator:reset` gives the phone back. The real aspect ratio is the second check,
+not the first.
 
 The Expo Go workflow ended with the FFI: a custom native module cannot load in Expo Go.
 React Native is pinned to the version of Expo SDK 57 (RN 0.86.3); upgrading RN means moving to the Expo SDK that
@@ -136,6 +143,11 @@ Debug builds never report to Sentry (`src/sentry.ts`), so previews leave no even
   The `AppDelegate` forwards deep links, universal links and APNs callbacks to the core and the notification
   libraries.
 - `--godot-only` stops `export` after Godot's own export, at its usual paths.
+
+Both build the JS into the app. To iterate on RN code on a phone with the engine running, serve it from Metro
+instead: after one `cargo run -- export --target android` (it fills `android/app/godot`), `npm start` and `npm
+run android` build the debug variant with the engine and fast refresh. Rust, Godot or native changes need the
+export again. The debug variant has its own signing key, so it replaces another build only after an uninstall.
 
 ## Crash reports
 
