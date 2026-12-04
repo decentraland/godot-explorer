@@ -62,18 +62,20 @@
     "@types/react-test-renderer": "19.3.0",
     "eslint": "8.57.1",
     "jest": "29.7.0",
+    "maestro-runner": "1.1.31",
     "playwright-core": "1.49.0",
     "prettier": "2.8.8",
     "react-dom": "19.2.3",
     "react-native-web": "0.21.4",
     "react-test-renderer": "19.2.3",
-    "reg-cli": "0.18.10",
+    "reg-cli": "0.18.16",
     "typescript": "6.0.3"
   },
   "overrides": {
     "@walletconnect/keyvaluestorage": {
       "@react-native-async-storage/async-storage": "$@react-native-async-storage/async-storage"
-    }
+    },
+    "cross-spawn": "^7.1.2"
   },
   "engines": {
     "node": ">= 22.11.0"

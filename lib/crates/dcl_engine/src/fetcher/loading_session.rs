@@ -193,6 +193,7 @@ impl LoadingSession {
     pub fn cancel(&self) {
         if self.running.get() {
             self.running.set(false);
+            set_audio(None);
             globals::scene_runner()
                 .bind_mut()
                 .loading_end_episode("cancelled".into());

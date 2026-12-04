@@ -29,6 +29,9 @@ export type FlowState = {
   error: string | null;
   /** The version gate's verdict on `update_available`: no LATER when required. */
   updateRequired: boolean;
+  /** The look was finished in the editor: back from the name returns there, not to the presets,
+   * which would apply the preset over it. */
+  customized: boolean;
 };
 
 export type FlowAction =
@@ -60,6 +63,7 @@ export const initialFlow: FlowState = {
   name: '',
   error: null,
   updateRequired: false,
+  customized: false,
 };
 
 const go = (
@@ -143,7 +147,9 @@ export function reduceFlow(state: FlowState, action: FlowAction): FlowState {
     case 'customizeAvatar':
       return go(state, 'avatar_customize');
     case 'avatarConfirmed':
-      return go(state, 'avatar_naming');
+      return go(state, 'avatar_naming', {
+        customized: state.step === 'avatar_customize',
+      });
     case 'named':
       return go(state, 'ftue', { name: action.name });
     case 'finish':
@@ -174,7 +180,7 @@ function back(state: FlowState): FlowState {
     case 'avatar_customize':
       return go(state, 'avatar_create');
     case 'avatar_naming':
-      return go(state, 'avatar_create');
+      return go(state, state.customized ? 'avatar_customize' : 'avatar_create');
     default:
       return state;
   }
@@ -188,9 +194,10 @@ export const PREVIEW_STEPS: readonly Step[] = [
   'comeback',
 ];
 
-/** Name rule from the lobby's field: letters, digits and inner spaces, 15 characters at most. */
+/** Name rule from the lobby's field: letters (any script, accents included), digits and inner
+ * spaces, 15 characters at most. `\p{M}` admits accents typed as a separate combining mark. */
 export const NAME_MAX = 15;
-export const NAME_PATTERN = /^[A-Za-z0-9]+( +[A-Za-z0-9]+)*$/;
+export const NAME_PATTERN = /^[\p{L}\p{M}\p{N}]+( +[\p{L}\p{M}\p{N}]+)*$/u;
 
 export const isValidName = (name: string) =>
   name.length <= NAME_MAX && NAME_PATTERN.test(name);

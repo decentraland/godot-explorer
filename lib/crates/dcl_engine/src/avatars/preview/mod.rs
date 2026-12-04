@@ -289,7 +289,7 @@ impl ISubViewportContainer for AvatarPreview {
             let profile = identity.bind().get_profile_or_null();
             if let (Some(profile), Some(avatar)) = (profile, self.avatar.clone()) {
                 spawn_local(crate::avatars::avatar::build::update_from_profile(
-                    avatar, profile,
+                    avatar, profile, None,
                 ));
             }
         }

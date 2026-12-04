@@ -1883,8 +1883,11 @@ impl SceneManager {
         if matches!(scene.scene_type, SceneType::Parcel) {
             self.crashed_scene_ids.push(*scene_id);
         }
-        self.abnormal_exits
-            .insert(*scene_id, CRDT_STATE_POISONED.to_string());
+        let reason = match crate::tools::last_panic::take() {
+            Some(panic) => crash_reason_summary(&format!("{CRDT_STATE_POISONED}: {panic}")),
+            None => CRDT_STATE_POISONED.to_string(),
+        };
+        self.abnormal_exits.insert(*scene_id, reason);
         scene.state = SceneState::ToKill(current_time_us);
         self.dying_scene_ids.push(*scene_id);
         true
@@ -2753,6 +2756,13 @@ impl SceneManager {
         };
         let signal_data = (*scene_id, scene.scene_entity_definition.id.clone());
 
+        let entity_id = &scene.scene_entity_definition.id;
+        let reload_alive = self
+            .scenes
+            .values()
+            .any(|other| &other.scene_entity_definition.id == entity_id);
+        crate::avatars::scene_look::forget_removed_scene(*scene_id, entity_id, reload_alive);
+
         // Drop the scene's external-content bookkeeping so a reload restarts
         // its counters from zero.
         crate::content::external_content::clear_scene(&scene.scene_entity_definition.id);
@@ -3237,6 +3247,7 @@ impl SceneManager {
             global_bind.reset_touch_controls();
             let was_skybox_active = global_bind.sdk_skybox_time_active;
             global_bind.reset_skybox_time();
+            global_bind.scene_sky.reset();
             drop(global_bind);
             if was_skybox_active {
                 global
@@ -3319,6 +3330,9 @@ impl SceneManager {
         }
 
         self.last_current_parcel_scene_id = self.current_parcel_scene_id;
+        crate::fetcher::globals::avatars_scene()
+            .bind_mut()
+            .set_current_scene_for_looks(self.current_parcel_scene_id);
 
         let current = self.scenes.get(&self.current_parcel_scene_id).map(|scene| {
             let definition = &scene.scene_entity_definition;
