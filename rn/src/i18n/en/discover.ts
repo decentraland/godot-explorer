@@ -24,6 +24,7 @@ export const discover = {
   DISCOVER_JUMP_BACK_IN: 'Jump back in',
   DISCOVER_POPULAR: 'Popular',
   DISCOVER_NEW_IN_DECENTRALAND: 'New in Decentraland',
+  DISCOVER_GAME_JAM: 'Game Jam',
   DISCOVER_FAVORITES: 'Favorites',
   DISCOVER_MY_PLACES: 'My Places',
   DISCOVER_LAST_VISITED: 'Last Played',

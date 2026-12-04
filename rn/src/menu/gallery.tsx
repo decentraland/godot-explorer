@@ -31,6 +31,7 @@ const noop = () => {};
 const asyncNoop = () => Promise.resolve();
 const feed: DiscoverFeed = {
   featured: mockFeatured,
+  gameJam: [],
   events: mockEvents,
   featuredEvents: ['event-2'],
 };

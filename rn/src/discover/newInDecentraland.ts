@@ -16,9 +16,31 @@ const within = (raw: Raw | undefined, field: string, now: number) => {
 };
 
 const num = (value: unknown) => (typeof value === 'number' ? value : 0);
+// ISO timestamps in one format: the later one is the larger string.
+const text = (value: unknown) => (typeof value === 'string' ? value : '');
+const later = (a: Raw, b: Raw) =>
+  text(b.deployed_at) > text(a.deployed_at)
+    ? 1
+    : text(b.deployed_at) < text(a.deployed_at)
+    ? -1
+    : 0;
 const byActivity = (a: Raw, b: Raw) =>
   num(b.user_count) - num(a.user_count) ||
-  num(b.like_score) - num(a.like_score);
+  num(b.like_score) - num(a.like_score) ||
+  later(a, b);
+
+/** The destinations content ops tag `tag` (a handful: one request), sorted like New in Decentraland. */
+export async function fetchTagged(
+  get: (url: string) => Promise<unknown>,
+  tag: string,
+): Promise<Place[]> {
+  const found = rows(
+    await get(
+      destinationsUrl(`offset=0&tag=${encodeURIComponent(tag)}&limit=${PAGE}`),
+    ),
+  );
+  return parsePlaces({ data: found.sort(byActivity) });
+}
 
 /**
  * Destinations created or redeployed in the last 7 days, the busiest first. The API sorts by one

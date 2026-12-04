@@ -358,6 +358,58 @@ describe('New in Decentraland', () => {
   });
 });
 
+describe('Game Jam', () => {
+  const row = (id: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    title: id,
+    base_position: '0,0',
+    ...extra,
+  });
+
+  it('is the places tagged game-jam, most active, then best rated, then latest deployed', async () => {
+    const urls: string[] = [];
+    const api = createPublicApi((async (url: string) => {
+      urls.push(url);
+      return {
+        ok: true,
+        json: async () => ({
+          data: [
+            row('quiet', { user_count: 1 }),
+            row('older', {
+              user_count: 5,
+              like_score: 0.5,
+              deployed_at: '2026-12-01T10:00:00',
+            }),
+            row('newer', {
+              user_count: 5,
+              like_score: 0.5,
+              deployed_at: '2026-12-02T10:00:00',
+            }),
+            row('liked', { user_count: 5, like_score: 0.9 }),
+            row('busy', { user_count: 9 }),
+          ],
+        }),
+      };
+    }) as unknown as typeof fetch);
+    const page = await api.places('gameJam', 0);
+    expect(page.items.map(p => p.id)).toEqual([
+      'busy',
+      'liked',
+      'newer',
+      'older',
+      'quiet',
+    ]);
+    expect(page.hasMore).toBe(false);
+    expect(urls).toHaveLength(1);
+    expect(urls[0]).toContain('tag=game-jam');
+    expect(recallPlace('busy')).toBeDefined();
+  });
+
+  it('is empty in the mock, so the rail stays hidden', async () => {
+    expect((await createMockApi().places('gameJam', 0)).items).toEqual([]);
+  });
+});
+
 describe('Jump back in', () => {
   it('keeps the six most recent places, newest first, once each', () => {
     const place = (id: string) => ({ ...PLACES[0], id, title: id });
