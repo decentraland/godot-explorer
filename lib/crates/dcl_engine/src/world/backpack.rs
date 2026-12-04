@@ -340,7 +340,7 @@ impl Backpack {
             return false;
         };
         profile.bind_mut().set_avatar(avatar);
-        update_from_profile(preview_avatar, profile).await;
+        update_from_profile(preview_avatar, profile, None).await;
         true
     }
 

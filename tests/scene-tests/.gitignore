@@ -18,3 +18,6 @@ qa-scene.log
 
 .build-hashes*
 .exports*
+
+# written by sdk-commands 7.35 builds
+dclcontext
