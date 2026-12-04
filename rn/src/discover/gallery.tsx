@@ -2,7 +2,7 @@ import '../hud/gallery';
 import { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { NavProvider } from '../app/NavProvider';
-import { BottomNav } from '@dcl/ui-native';
+import { BottomNav, u } from '@dcl/ui-native';
 import { registerAlias, registerPreview } from '../gallery/registry';
 import { GodotPlaceholder } from '../godot/GodotPlaceholder';
 import { PlaceDetail } from './types';
@@ -24,7 +24,8 @@ import type { Place } from './api';
 const noop = () => {};
 const place = (id: string): Place => placeById(id)!;
 const PLAYED = [place('genesis'), place('wonder'), place('dejay')];
-const nav = <BottomNav active="explore" bottomInset={0} onChange={noop} />;
+// The frames' NavBar is 180 px: 154 of bar plus the home-indicator area a phone adds as its inset.
+const nav = <BottomNav active="explore" bottomInset={u(13)} onChange={noop} />;
 const styles = StyleSheet.create({
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0 },
 });

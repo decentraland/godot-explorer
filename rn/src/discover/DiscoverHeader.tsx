@@ -12,7 +12,7 @@ export function DiscoverHeader({
   rails?: boolean;
 }) {
   const insets = useSafeAreaInsets();
-  const top = props.search ? u(45) : props.onBack ? u(40.5) : u(43.5);
+  const top = props.search ? u(45) : props.onBack ? u(42.5) : u(46);
   return (
     <View
       style={[

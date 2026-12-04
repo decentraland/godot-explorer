@@ -128,8 +128,8 @@ export function FeatureBanners({
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginTop: u(16.5) },
-  wrapLoading: { marginTop: u(9.5) },
+  wrap: { marginTop: u(18.5) },
+  wrapLoading: { marginTop: u(12.5) },
   skeleton: { marginLeft: u(24) },
   jump: { position: 'absolute', right: u(16), bottom: u(16) },
   dots: { marginTop: u(8) },
