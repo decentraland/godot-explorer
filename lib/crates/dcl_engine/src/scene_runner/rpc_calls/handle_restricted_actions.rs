@@ -89,15 +89,15 @@ pub fn move_player_to(
     position_target: &[f32; 3],
     camera_target: &Option<[f32; 3]>,
     avatar_target: &Option<[f32; 3]>,
-) {
+) -> bool {
     // Check if player is inside the scene that requested the move
     if !_player_is_inside_scene(scene, current_parcel_scene_id) {
         tracing::warn!("movePlayerTo failed: Primary Player is outside the scene");
-        return;
+        return false;
     }
 
     let Some(engine) = DclEngine::get() else {
-        return;
+        return false;
     };
     let engine = engine.bind();
 
@@ -128,12 +128,12 @@ pub fn move_player_to(
         .contains(&target_parcel)
     {
         tracing::warn!("movePlayerTo failed: Target position is outside the scene");
-        return;
+        return false;
     }
 
     // Set player position
     let position_target = Vector3::new(position_target.x, position_target.y, -position_target.z);
-    engine.move_player_to(position_target, true);
+    let moved = engine.move_player_to(position_target, true);
 
     // Handle avatar and camera targeting according to ADR-257:
     // - avatarTarget: where the avatar body looks
@@ -168,6 +168,7 @@ pub fn move_player_to(
             // No targets: do nothing
         }
     }
+    moved
 }
 
 // Teleport user to world coordinates, optionally in another realm (protocol#477).
@@ -209,7 +210,9 @@ pub fn trigger_emote(scene: &Scene, current_parcel_scene_id: &SceneId, emote_id:
     }
 
     if let Some(engine) = DclEngine::get() {
-        engine.bind().play_emote(emote_id, mask, scene.scene_id.0);
+        engine
+            .bind()
+            .play_emote(emote_id.to_string(), mask, scene.scene_id.0, None);
     }
 
     // Broadcast emote to other players via comms
@@ -226,6 +229,7 @@ pub fn trigger_scene_emote(
     emote_src: &str,
     looping: &bool,
     mask: i64,
+    response: RpcResultSender<bool>,
 ) {
     tracing::debug!(
         "SCENE_EMOTE_TRIGGERED: src={}, loop={}, scene={}",
@@ -277,8 +281,12 @@ pub fn trigger_scene_emote(
             emote_hash.audio_hash.as_deref().unwrap_or_default(),
         );
 
-        // Call the SAME function as wearable emotes!
-        engine.play_emote(&scene_emote_urn, mask, scene.scene_id.0);
+        engine.play_emote(
+            scene_emote_urn.clone(),
+            mask,
+            scene.scene_id.0,
+            Some(response),
+        );
     }
 
     // Broadcast to other players

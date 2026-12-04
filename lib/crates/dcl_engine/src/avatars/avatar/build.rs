@@ -416,7 +416,7 @@ async fn load_wearables(avatar: Gd<DclAvatar>) {
         return;
     }
 
-    let (pending_trigger, pending_emote) = {
+    let (pending_trigger, pending_emote, play_seq) = {
         let mut handle = avatar.clone();
         let mut this = handle.bind_mut();
         // The meshes were recreated: refresh the LOD state and the impostor.
@@ -426,6 +426,7 @@ async fn load_wearables(avatar: Gd<DclAvatar>) {
         (
             this.pending_expression_trigger.take(),
             this.pending_emote.take(),
+            this.emote.play_seq.get(),
         )
     };
     // No bind is held here: listeners read the avatar back.
@@ -435,14 +436,10 @@ async fn load_wearables(avatar: Gd<DclAvatar>) {
         async_play_expression_trigger(avatar.clone(), id).await;
     }
     if let Some(pending) = pending_emote {
-        // A network emote that arrived while loading (Pulse replays the stored announcement).
-        super::emote_load::async_play_emote(
-            avatar.clone(),
-            pending.urn,
-            pending.mask,
-            pending.scene_id,
-        )
-        .await;
+        // Replay a network or scene emote received before the avatar was ready.
+        if alive(&avatar) && pending.can_resume(play_seq, &avatar.bind()) {
+            super::emote_load::async_play_emote(avatar, pending).await;
+        }
     }
 }
 
