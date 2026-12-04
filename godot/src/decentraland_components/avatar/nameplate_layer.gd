@@ -26,6 +26,8 @@ const FADE_END := 25.0
 # Name-only tier: reduced size and max opacity.
 const TIER_NAME_SCALE := 0.8
 const TIER_NAME_ALPHA := 0.7
+# Dead band on the distance thresholds, in metres: see `_content_tier`.
+const TIER_HYSTERESIS := 0.5
 # Crowd cap: at most this many plates show FULL content; the rest degrade to the
 # badge tier. Focused (crosshair) and nearest win.
 const CROWD_MAX_FULL := 7
@@ -429,9 +431,19 @@ static func _is_focused(avatar) -> bool:
 static func _content_tier(ui: Control, dist: float, focused: bool) -> int:
 	if focused:
 		return Tier.FULL
-	if dist > TIER_BADGE_END:
+	# Thresholds carry a dead band around the tier already applied. On a walking avatar
+	# that sits near 8 m or 12 m the raw thresholds flip tier every frame, and every flip
+	# changes the plate's height — which drags the scene tag glued above the pill up and
+	# down while the name beside it stays put.
+	var applied: Variant = _plate_tiers.get(ui.get_instance_id())
+	var current: int = Tier.FULL if applied == null else applied[0]
+	var badge_end := (
+		TIER_BADGE_END - (TIER_HYSTERESIS if current == Tier.NAME else -TIER_HYSTERESIS)
+	)
+	var full_end := TIER_FULL_END - (TIER_HYSTERESIS if current > Tier.FULL else -TIER_HYSTERESIS)
+	if dist > badge_end:
 		return Tier.NAME
-	if dist > TIER_FULL_END:
+	if dist > full_end:
 		return Tier.BADGE
 	if _crowd_allows_full(ui.get_instance_id(), dist):
 		return Tier.FULL
