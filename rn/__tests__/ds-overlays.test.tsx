@@ -5,6 +5,7 @@ import {
   BottomSheet,
   ClaimDialog,
   ClaimState,
+  CreditsPurchaseDialog,
   Dialog,
   OtpDialog,
   OtpState,
@@ -71,6 +72,36 @@ describe('ClaimDialog', () => {
     expect(text(tree)).toContain('Tap to continue');
     act(() => pressable(tree, 'Tap to continue').props.onPress());
     expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe('CreditsPurchaseDialog', () => {
+  it('shows the amount and closes on a tap', () => {
+    const onClose = jest.fn();
+    const tree = render(
+      <CreditsPurchaseDialog
+        visible
+        title="Purchase Successful"
+        amount="Credits x10"
+        continueLabel="Tap to continue"
+        onRequestClose={onClose}
+      />,
+    );
+    expect(text(tree)).toContain('Credits x10');
+    act(() => pressable(tree, 'Tap to continue').props.onPress());
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('leaves the caption out when there is no continue label', () => {
+    const tree = render(
+      <CreditsPurchaseDialog
+        visible
+        title="Purchase Successful"
+        amount="Credits x10"
+        onRequestClose={jest.fn()}
+      />,
+    );
+    expect(text(tree)).not.toContain('Tap to continue');
   });
 });
 

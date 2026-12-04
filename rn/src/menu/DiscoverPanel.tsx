@@ -169,7 +169,7 @@ export function DiscoverPanel({
             onPress={() => setKebabOpen(open => !open)}
             style={styles.kebab}
           >
-            <Icon name="kebab" size={24} color={colors.lavender} />
+            <Icon name="kebab" size={24} color={colors.lavenderLight} />
           </Pressable>
         </View>
         {body()}

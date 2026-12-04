@@ -37,7 +37,7 @@ export function Menu<K extends string>({
   return (
     <View style={[styles.menu, style]} accessibilityRole="menu">
       {items.map(item => {
-        const tint = item.selected ? colors.lavender : colors.snow;
+        const tint = item.selected ? colors.lavenderLight : colors.snow;
         return (
           <Pressable
             key={item.key}

@@ -1900,6 +1900,16 @@
     "orientation": "landscape"
   },
   {
+    "id": "extra/ds-credits",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/ds-credits-purchase",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
     "id": "extra/flow-account",
     "source": "extra",
     "orientation": "portrait"

@@ -144,23 +144,36 @@ export function Dialog({
               ryDp={u(landscape ? 70 : 63.5)}
             />
           </View>
-          <View style={[styles.content, landscape && styles.contentLandscape]}>
-            <View style={styles.text}>
-              <AppText style={styles.title}>{title}</AppText>
-              {(body || link) && (
-                <View style={styles.bodyGroup}>
-                  {body && <AppText style={styles.body}>{body}</AppText>}
-                  {link && (
-                    <Pressable accessibilityRole="link" onPress={link.onPress}>
-                      <AppText numberOfLines={2} style={styles.link}>
-                        {link.label}
-                      </AppText>
-                    </Pressable>
-                  )}
-                </View>
-              )}
+          <View
+            style={[
+              styles.content,
+              landscape && styles.contentLandscape,
+              children !== undefined && styles.contentInput,
+            ]}
+          >
+            <View
+              style={[styles.content, landscape && styles.contentLandscape]}
+            >
+              <View style={styles.text}>
+                <AppText style={styles.title}>{title}</AppText>
+                {(body || link) && (
+                  <View style={styles.bodyGroup}>
+                    {body && <AppText style={styles.body}>{body}</AppText>}
+                    {link && (
+                      <Pressable
+                        accessibilityRole="link"
+                        onPress={link.onPress}
+                      >
+                        <AppText numberOfLines={2} style={styles.link}>
+                          {link.label}
+                        </AppText>
+                      </Pressable>
+                    )}
+                  </View>
+                )}
+              </View>
+              {children}
             </View>
-            {children}
             {buttons.length > 0 && (
               <View
                 style={[styles.buttons, landscape && styles.buttonsLandscape]}
@@ -220,6 +233,8 @@ const styles = StyleSheet.create({
   },
   content: { gap: u(27) },
   contentLandscape: { gap: u(24) },
+  /** Figma `Input=True` / `Form=True`: the text and fields sit 40 px above the CTAs. */
+  contentInput: { gap: u(20) },
   text: { gap: u(8) },
   title: {
     fontFamily: fonts.bold,

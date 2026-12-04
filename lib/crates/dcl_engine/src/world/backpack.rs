@@ -386,7 +386,7 @@ impl Backpack {
         let mut profile = profile;
         profile.bind_mut().set_avatar(look);
         self.freeze();
-        update_from_profile(preview_avatar, profile).await;
+        update_from_profile(preview_avatar, profile, None).await;
         next_frame().await;
         self.thaw();
     }
@@ -444,7 +444,7 @@ impl Backpack {
             return false;
         };
         profile.bind_mut().set_avatar(avatar);
-        update_from_profile(preview_avatar, profile).await;
+        update_from_profile(preview_avatar, profile, None).await;
         true
     }
 

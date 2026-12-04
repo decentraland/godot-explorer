@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: u(12),
     fontFamily: 'Inter-Bold',
-    color: colors.lavender,
+    color: colors.lavenderLight,
     marginBottom: u(8),
   },
   description: { fontSize: u(13), lineHeight: u(19), color: colors.snow },

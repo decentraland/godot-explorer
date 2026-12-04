@@ -154,6 +154,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white30,
   },
   dotDark: { backgroundColor: colors.black40 },
-  dotRound: { backgroundColor: colors.lavender },
+  dotRound: { backgroundColor: colors.lavenderLight },
   dotActive: { width: u(16), backgroundColor: colors.snow },
 });
