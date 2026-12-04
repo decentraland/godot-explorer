@@ -875,8 +875,9 @@ impl Player {
         if version != self.current_profile_version {
             self.current_profile_version = version;
             if let Some(avatar) = &self.avatar {
-                spawn_local(update_from_profile(avatar.clone(), profile));
+                spawn_local(update_from_profile(avatar.clone(), profile.clone()));
             }
+            crate::app::snapshot::request_face(profile);
         }
     }
 

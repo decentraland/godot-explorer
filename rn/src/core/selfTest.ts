@@ -50,6 +50,8 @@ export async function runCoreSelfTest(): Promise<void> {
         openBackpack: () => {},
         loadingDetail: () => {},
         avatarChanged: () => {},
+        openProfile: () => {},
+        faceSnapshot: () => {},
         sceneRequest: () => {},
         engineNotice: () => {},
         report: () => {},

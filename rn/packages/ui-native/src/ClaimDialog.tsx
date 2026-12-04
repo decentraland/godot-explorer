@@ -10,6 +10,7 @@ import {
 import { AppText } from './AppText';
 import { Button } from './Button';
 import { GLOW_BOTTOM, GLOW_TOP } from './Dialog';
+import { MODAL_ORIENTATIONS } from './modalOrientations';
 import { RadialFill } from './Gradient';
 import { Spinner } from './Spinner';
 import { colors, fonts } from './tokens';
@@ -112,6 +113,7 @@ export function ClaimDialog({
       transparent
       animationType="fade"
       statusBarTranslucent
+      supportedOrientations={MODAL_ORIENTATIONS}
       onRequestClose={onRequestClose}
     >
       <View style={styles.scrim}>

@@ -212,6 +212,16 @@ impl DclEngine {
     }
 
     #[func]
+    pub fn report_open_profile(&self, address: GString) {
+        self.report(EngineEvent::OpenProfile(address.to_string()));
+    }
+
+    #[func]
+    pub fn report_face_snapshot(&self, uri: GString) {
+        self.report(EngineEvent::FaceSnapshot(uri.to_string()));
+    }
+
+    #[func]
     pub fn report_unread_chat(&self, count: i32) {
         self.report(EngineEvent::UnreadChat(count.max(0) as u32));
     }

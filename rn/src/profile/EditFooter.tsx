@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import { AppText, colors, u } from '@dcl/ui-native';
+import { AppText, colors, fonts, u } from '@dcl/ui-native';
 import { t } from '../i18n';
 
 /** CANCEL / SAVE bar that replaces the bottom navigation while editing. */
@@ -34,7 +34,10 @@ export function EditFooter({
         onPress={onSave}
         style={[styles.button, styles.save, !canSave && styles.disabled]}
       >
-        <AppText variant="button" style={styles.label}>
+        <AppText
+          variant="button"
+          style={[styles.label, !canSave && styles.labelDisabled]}
+        >
           {t('PROFILE_SAVE')}
         </AppText>
       </Pressable>
@@ -48,7 +51,7 @@ const styles = StyleSheet.create({
     gap: u(9),
     paddingHorizontal: u(24),
     paddingTop: u(9),
-    backgroundColor: colors.purple450,
+    backgroundColor: colors.brand,
   },
   button: {
     flex: 1,
@@ -59,10 +62,13 @@ const styles = StyleSheet.create({
   },
   cancel: { backgroundColor: colors.black40 },
   save: { backgroundColor: colors.ruby },
-  disabled: { opacity: 0.5 },
+  // Disabled is the token pair `Button` primary uses (ruby @ 50% fill + `textDisabled` label),
+  // not a flat opacity: dimming the whole button would darken it again over the brand fill.
+  disabled: { backgroundColor: colors.rubyDisabled },
   label: {
-    fontFamily: 'Inter-Bold',
+    fontFamily: fonts.bold,
     fontSize: u(15),
     textTransform: 'uppercase',
   },
+  labelDisabled: { color: colors.textDisabled },
 });

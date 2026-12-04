@@ -13,9 +13,10 @@ use godot::prelude::*;
 use super::state;
 use crate::avatars::avatar::build::update_from_profile;
 use crate::avatars::avatar::emote_load::async_play_emote_or_stash;
+use crate::avatars::dcl_user_profile::DclUserProfile;
 use crate::avatars::emotes;
 use crate::avatars::preview::{AvatarPreview, PreviewSpinner};
-use crate::engine::local_task::{await_all, next_frame};
+use crate::engine::local_task::{await_all, await_promise, next_frame};
 use crate::fetcher::globals;
 
 const PREVIEW_SCENE: &str = "res://src/ui/pages/backpack/avatar_preview.tscn";
@@ -39,6 +40,10 @@ pub struct Backpack {
     pending_apply: RefCell<Option<VarDictionary>>,
     still: RefCell<Option<Gd<TextureRect>>>,
     spinner: RefCell<Option<Gd<PreviewSpinner>>>,
+    /// Address asked for before the preview existed; applied once `open` has placed it.
+    pending_profile: RefCell<Option<String>>,
+    /// The profile fetched ahead of time for `pending_profile`, so opening does not wait for it.
+    pending_document: RefCell<Option<Gd<DclUserProfile>>>,
 }
 
 impl Backpack {
@@ -55,6 +60,8 @@ impl Backpack {
             pending_apply: RefCell::new(None),
             still: RefCell::new(None),
             spinner: RefCell::new(None),
+            pending_profile: RefCell::new(None),
+            pending_document: RefCell::new(None),
         }
     }
 
@@ -98,10 +105,23 @@ impl Backpack {
         while self.preload_pending.get() {
             next_frame().await;
         }
-        if *self.preloaded_for.borrow() == Self::address() {
-            self.preloaded_for.borrow_mut().clear();
-        } else {
-            self.refresh_avatar().await;
+        // Whose avatar: the other profile's when one was asked for before we had a preview.
+        let pending = self.pending_profile.borrow_mut().take();
+        match pending.as_deref() {
+            Some(address) if !address.is_empty() => {
+                let document = self.pending_document.borrow_mut().take();
+                self.apply_document(Some(address), document).await;
+            }
+            other => {
+                if other.is_some() {
+                    self.pending_document.borrow_mut().take();
+                }
+                if *self.preloaded_for.borrow() == Self::address() {
+                    self.preloaded_for.borrow_mut().clear();
+                } else {
+                    self.refresh_avatar().await;
+                }
+            }
         }
         self.place(rect);
         self.emit_avatar();
@@ -181,6 +201,7 @@ impl Backpack {
     }
 
     pub fn close(&self) {
+        self.pending_profile.borrow_mut().take();
         self.clip_bottom(-1);
         if let Some(preview) = self.preview() {
             self.show_preview(&preview, false);
@@ -340,8 +361,64 @@ impl Backpack {
             return false;
         };
         profile.bind_mut().set_avatar(avatar);
+        // The face the shell shows comes from this avatar (ADR-290: no snapshot is deployed).
+        crate::app::snapshot::request_face(profile.clone());
         update_from_profile(preview_avatar, profile).await;
         true
+    }
+
+    /// Shows someone else's avatar (an empty `address` goes back to the player's own). The profile
+    /// comes from the content provider, as the in-world avatars do.
+    pub async fn show_profile(&self, address: &str) {
+        if address.is_empty() {
+            *self.pending_profile.borrow_mut() = None;
+            self.pending_document.borrow_mut().take();
+            if self.is_shown() {
+                self.refresh_avatar().await;
+                self.emit_avatar();
+            } else {
+                // The shell still shows the owner's face: rendering it needs their avatar back.
+                crate::app::snapshot::request_face(
+                    globals::player_identity().bind().get_mutable_profile(),
+                );
+            }
+            return;
+        }
+        *self.pending_profile.borrow_mut() = Some(address.to_string());
+        // Fetched now, not when the sheet finishes opening: this is the wait the player saw.
+        let document = self.fetch_profile(address).await;
+        if !self.is_shown() || self.preview().is_none() {
+            *self.pending_document.borrow_mut() = document;
+            return;
+        }
+        self.apply_document(Some(address), document).await;
+        self.emit_avatar();
+    }
+
+    async fn fetch_profile(&self, address: &str) -> Option<Gd<DclUserProfile>> {
+        let promise = globals::content_provider()
+            .bind_mut()
+            .fetch_profile(address.into());
+        let fetched = await_promise(promise).await;
+        fetched.try_to::<Gd<DclUserProfile>>().ok()
+    }
+
+    /// Paints `document` on the preview; without one, the player's own avatar goes back up.
+    async fn apply_document(&self, address: Option<&str>, document: Option<Gd<DclUserProfile>>) {
+        match (address, document) {
+            (Some(_), Some(profile)) => {
+                let Some(preview) = self.preview() else {
+                    return;
+                };
+                let Some(preview_avatar) = preview.bind().avatar.clone() else {
+                    return;
+                };
+                update_from_profile(preview_avatar, profile).await;
+            }
+            _ => {
+                self.refresh_avatar().await;
+            }
+        }
     }
 
     /// The avatar is hidden while a new look assembles: a still of the old one stays up meanwhile.

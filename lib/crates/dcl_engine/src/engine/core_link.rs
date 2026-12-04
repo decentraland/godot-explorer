@@ -109,6 +109,9 @@ pub(super) fn control_payload(control: &Control) -> Option<(&'static str, VarDic
             ("play_preview_emote", vdict! { "urn" => urn.clone() })
         }
         Control::SetName { name } => ("set_name", vdict! { "name" => name.clone() }),
+        Control::PreviewProfile { address } => {
+            ("preview_profile", vdict! { "address" => address.clone() })
+        }
         Control::Reconnect => ("reconnect", VarDictionary::new()),
         Control::SetWorldSecret { realm, secret } => (
             "set_world_secret",

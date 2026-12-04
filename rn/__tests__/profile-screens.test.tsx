@@ -1,5 +1,5 @@
 import { ReactElement } from 'react';
-import { Text, TextInput } from 'react-native';
+import { Image, Text, TextInput } from 'react-native';
 import {
   act,
   create,
@@ -9,6 +9,10 @@ import {
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AddLinkDialog } from '../src/profile/AddLinkDialog';
 import { EditProfile } from '../src/profile/EditProfile';
+import {
+  resetFacePictureForTests,
+  setFacePicture,
+} from '../src/profile/facePicture';
 import { MOCK_NAMES, MOCK_PROFILE } from '../src/profile/mockData';
 import { ProfileLandscape } from '../src/profile/ProfileLandscape';
 import { ProfileSheet } from '../src/profile/ProfileSheet';
@@ -210,6 +214,41 @@ describe('EditProfile', () => {
     ).toEqual({ disabled: true });
     press(tree, 'CANCEL');
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('shows the face the engine rendered when the profile carries none', () => {
+    setFacePicture('data:image/png;base64,AQID');
+    const tree = mount(
+      <EditProfile
+        profile={profile}
+        names={[]}
+        onClose={noop}
+        onSave={noop}
+      />,
+    );
+    const image = tree.root
+      .findAllByType(Image)
+      .find(node => String(node.props.source?.uri).startsWith('data:image'));
+    expect(image?.props.source.uri).toBe('data:image/png;base64,AQID');
+    resetFacePictureForTests();
+  });
+
+  it('prefers the engine render over a snapshot the profile still carries', () => {
+    setFacePicture('data:image/png;base64,AQID');
+    const tree = mount(
+      <EditProfile
+        profile={{ ...profile, faceUrl: 'https://peer/content/old.png' }}
+        names={[]}
+        onClose={noop}
+        onSave={noop}
+      />,
+    );
+    const uris = tree.root
+      .findAllByType(Image)
+      .map(node => String(node.props.source?.uri));
+    expect(uris).toContain('data:image/png;base64,AQID');
+    expect(uris).not.toContain('https://peer/content/old.png');
+    resetFacePictureForTests();
   });
 
   it('saves only the changed fields', () => {

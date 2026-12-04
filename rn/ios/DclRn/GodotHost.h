@@ -18,6 +18,14 @@ NS_ASSUME_NONNULL_BEGIN
 /// Puts the Godot view above the React Native view while the avatar preview shows, below otherwise.
 + (void)setGodotOnTop:(BOOL)onTop NS_SWIFT_NAME(setGodotOnTop(_:));
 
+/// Hands the engine's view to `host`, which then owns its frame; nil when the engine has no view
+/// yet (the caller keeps its own placeholder). While borrowed the host stops laying it out and
+/// routing touches to it, and `setGodotOnTop:` does nothing.
++ (nullable UIView *)borrowEngineViewInto:(UIView *)host NS_SWIFT_NAME(borrowEngineView(into:));
+
+/// Takes the engine's view back under the React Native view, filling the window again.
++ (void)returnEngineView NS_SWIFT_NAME(returnEngineView());
+
 @end
 
 NS_ASSUME_NONNULL_END

@@ -6,6 +6,7 @@ import {
   ViewStyle,
   StyleProp,
 } from 'react-native';
+import { GodotSurface, hasGodotSurface } from 'dcl-godot-surface';
 import { colors, RadialFill } from '@dcl/ui-native';
 import { core } from '../core';
 import { CameraFocus, Control } from '../core/native';
@@ -54,11 +55,20 @@ export function StageBackground({ bottom = 0 }: { bottom?: number }) {
 export function AvatarHole({
   style,
   focus,
+  inset = 0,
+  onSwipe,
+  profile,
   children,
 }: {
   style?: StyleProp<ViewStyle>;
   /** Camera framing applied once the preview exists. */
   focus?: CameraFocus;
+  /** Fraction of the area kept empty on every side: the avatar always fills the frame it is given. */
+  inset?: number;
+  /** A vertical drag over the avatar: -1 down, 1 up. Dragging it stays with the engine. */
+  onSwipe?: (direction: number) => void;
+  /** Whose avatar to show; empty is the player's own. */
+  profile?: string;
   children?: ReactNode;
 }) {
   const ref = useRef<ComponentRef<typeof View>>(null);
@@ -74,17 +84,27 @@ export function AvatarHole({
       const scale = PixelRatio.get();
       const first = !opened.current;
       opened.current = true;
+      const padX = w * inset;
+      const padY = h * inset;
       core().showAvatarPreview({
-        x: x * scale,
-        y: y * scale,
-        width: w * scale,
-        height: h * scale,
+        x: (x + padX) * scale,
+        y: (y + padY) * scale,
+        width: (w - padX * 2) * scale,
+        height: (h - padY * 2) * scale,
       });
       if (first && focus !== undefined) {
         core().control(new Control.FocusCamera({ focus }));
       }
     });
-  }, [focus]);
+  }, [focus, inset]);
+
+  // Whose avatar to draw: sent whenever it changes, not only when the hole lays out (the profile
+  // of another player arrives after the first layout).
+  useEffect(() => {
+    if (profile !== undefined) {
+      core().control(new Control.PreviewProfile({ address: profile }));
+    }
+  }, [profile]);
 
   const schedule = useCallback(() => {
     if (timer.current) {
@@ -102,16 +122,27 @@ export function AvatarHole({
       if (timer.current) {
         clearTimeout(timer.current);
       }
-      // Entering a world already closes the preview; closing it again is an invalid call.
-      if (core().state().tag === 'AvatarPreview') {
-        core().hideAvatarPreview();
+      // The core keeps `InWorld` while the preview is an overlay, so the state cannot decide whether
+      // the preview is live: always release it, and drop the call when the core closed it already.
+      if (opened.current) {
+        try {
+          core().hideAvatarPreview();
+        } catch {
+          // Entering a world closes the preview before this unmount runs.
+        }
       }
     },
     [],
   );
 
   return (
-    <View ref={ref} style={style} pointerEvents="none" onLayout={schedule}>
+    <View ref={ref} style={style} pointerEvents="box-none" onLayout={schedule}>
+      {hasGodotSurface() && (
+        <GodotSurface
+          style={StyleSheet.absoluteFill}
+          onSwipe={event => onSwipe?.(event.nativeEvent.direction)}
+        />
+      )}
       {children}
     </View>
   );

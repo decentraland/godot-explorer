@@ -1,8 +1,12 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
 import { Icon, IconName } from './Icon';
-import { colors } from './tokens';
+import { colors, minTouchTarget } from './tokens';
 import { u } from './scale';
+
+const HEIGHT = u(32);
+/** The chip and its X are 32dp tall; the Figma box is the hit area, so the slop makes up the rest. */
+const SLOP = (minTouchTarget - HEIGHT) / 2;
 
 export function Chip({
   label,
@@ -22,6 +26,7 @@ export function Chip({
         accessibilityLabel={label}
         disabled={!onPress}
         onPress={onPress}
+        hitSlop={SLOP}
         style={styles.chipMain}
       >
         {icon && <Icon name={icon} size={16} color={colors.periwinkle} />}
@@ -33,7 +38,7 @@ export function Chip({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Remove ${label}`}
-          hitSlop={8}
+          hitSlop={SLOP}
           onPress={onRemove}
         >
           <Icon name="close" size={14} color={colors.periwinkle} />
@@ -45,7 +50,7 @@ export function Chip({
 
 const styles = StyleSheet.create({
   chip: {
-    height: u(32),
+    height: HEIGHT,
     paddingHorizontal: u(12),
     borderRadius: u(8),
     flexDirection: 'row',

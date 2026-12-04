@@ -93,6 +93,10 @@ pub enum Control {
         target: ColorTarget,
         color: String,
     },
+    /// Whose avatar the preview shows; `address` empty goes back to the player's own.
+    PreviewProfile {
+        address: String,
+    },
     /// An emote played on the preview avatar.
     PlayPreviewEmote {
         urn: String,

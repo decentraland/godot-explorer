@@ -536,6 +536,16 @@ interface NativeModuleInterface {
     count: number,
     uniffi_out_err: UniffiRustCallStatus,
   ): void;
+  ubrn_uniffi_dcl_core_fn_method_applistener_open_profile(
+    uniffiSelf: bigint,
+    address: Uint8Array,
+    uniffi_out_err: UniffiRustCallStatus,
+  ): void;
+  ubrn_uniffi_dcl_core_fn_method_applistener_face_snapshot(
+    uniffiSelf: bigint,
+    uri: Uint8Array,
+    uniffi_out_err: UniffiRustCallStatus,
+  ): void;
   ubrn_uniffi_dcl_core_fn_method_applistener_ui_state(
     uniffiSelf: bigint,
     state: Uint8Array,
@@ -694,6 +704,8 @@ interface NativeModuleInterface {
   ubrn_uniffi_dcl_core_checksum_method_applistener_hud(): number;
   ubrn_uniffi_dcl_core_checksum_method_applistener_chat(): number;
   ubrn_uniffi_dcl_core_checksum_method_applistener_unread_chat(): number;
+  ubrn_uniffi_dcl_core_checksum_method_applistener_open_profile(): number;
+  ubrn_uniffi_dcl_core_checksum_method_applistener_face_snapshot(): number;
   ubrn_uniffi_dcl_core_checksum_method_applistener_ui_state(): number;
   ubrn_uniffi_dcl_core_checksum_method_applistener_open_backpack(): number;
   ubrn_uniffi_dcl_core_checksum_method_applistener_loading_detail(): number;
@@ -762,39 +774,47 @@ type UniffiCallbackInterfaceDclCoreAppListenerMethod7 = (
 ) => UniffiResult<void>;
 type UniffiCallbackInterfaceDclCoreAppListenerMethod8 = (
   uniffiHandle: bigint,
-  state: Uint8Array,
+  address: Uint8Array,
 ) => UniffiResult<void>;
 type UniffiCallbackInterfaceDclCoreAppListenerMethod9 = (
   uniffiHandle: bigint,
-  emotes: number,
+  uri: Uint8Array,
 ) => UniffiResult<void>;
 type UniffiCallbackInterfaceDclCoreAppListenerMethod10 = (
   uniffiHandle: bigint,
-  detail: Uint8Array,
+  state: Uint8Array,
 ) => UniffiResult<void>;
 type UniffiCallbackInterfaceDclCoreAppListenerMethod11 = (
   uniffiHandle: bigint,
-  avatar: Uint8Array,
+  emotes: number,
 ) => UniffiResult<void>;
 type UniffiCallbackInterfaceDclCoreAppListenerMethod12 = (
+  uniffiHandle: bigint,
+  detail: Uint8Array,
+) => UniffiResult<void>;
+type UniffiCallbackInterfaceDclCoreAppListenerMethod13 = (
+  uniffiHandle: bigint,
+  avatar: Uint8Array,
+) => UniffiResult<void>;
+type UniffiCallbackInterfaceDclCoreAppListenerMethod14 = (
   uniffiHandle: bigint,
   id: number,
   request: Uint8Array,
 ) => UniffiResult<void>;
-type UniffiCallbackInterfaceDclCoreAppListenerMethod13 = (
+type UniffiCallbackInterfaceDclCoreAppListenerMethod15 = (
   uniffiHandle: bigint,
   notice: Uint8Array,
 ) => UniffiResult<void>;
-type UniffiCallbackInterfaceDclCoreAppListenerMethod14 = (
+type UniffiCallbackInterfaceDclCoreAppListenerMethod16 = (
   uniffiHandle: bigint,
   payload: Uint8Array,
 ) => UniffiResult<void>;
-type UniffiCallbackInterfaceDclCoreAppListenerMethod15 = (
+type UniffiCallbackInterfaceDclCoreAppListenerMethod17 = (
   uniffiHandle: bigint,
   key: Uint8Array,
   value: Uint8Array,
 ) => UniffiResult<void>;
-type UniffiCallbackInterfaceDclCoreAppListenerMethod16 = (
+type UniffiCallbackInterfaceDclCoreAppListenerMethod18 = (
   uniffiHandle: bigint,
 ) => UniffiResult<void>;
 type UniffiCallbackInterfaceCloneDclCoreAppListener = (
@@ -812,15 +832,17 @@ export type UniffiVTableCallbackInterfaceDclCoreAppListener = {
   hud: UniffiCallbackInterfaceDclCoreAppListenerMethod5;
   chat: UniffiCallbackInterfaceDclCoreAppListenerMethod6;
   unread_chat: UniffiCallbackInterfaceDclCoreAppListenerMethod7;
-  ui_state: UniffiCallbackInterfaceDclCoreAppListenerMethod8;
-  open_backpack: UniffiCallbackInterfaceDclCoreAppListenerMethod9;
-  loading_detail: UniffiCallbackInterfaceDclCoreAppListenerMethod10;
-  avatar_changed: UniffiCallbackInterfaceDclCoreAppListenerMethod11;
-  scene_request: UniffiCallbackInterfaceDclCoreAppListenerMethod12;
-  engine_notice: UniffiCallbackInterfaceDclCoreAppListenerMethod13;
-  report: UniffiCallbackInterfaceDclCoreAppListenerMethod14;
-  report_tag: UniffiCallbackInterfaceDclCoreAppListenerMethod15;
-  flags_loaded: UniffiCallbackInterfaceDclCoreAppListenerMethod16;
+  open_profile: UniffiCallbackInterfaceDclCoreAppListenerMethod8;
+  face_snapshot: UniffiCallbackInterfaceDclCoreAppListenerMethod9;
+  ui_state: UniffiCallbackInterfaceDclCoreAppListenerMethod10;
+  open_backpack: UniffiCallbackInterfaceDclCoreAppListenerMethod11;
+  loading_detail: UniffiCallbackInterfaceDclCoreAppListenerMethod12;
+  avatar_changed: UniffiCallbackInterfaceDclCoreAppListenerMethod13;
+  scene_request: UniffiCallbackInterfaceDclCoreAppListenerMethod14;
+  engine_notice: UniffiCallbackInterfaceDclCoreAppListenerMethod15;
+  report: UniffiCallbackInterfaceDclCoreAppListenerMethod16;
+  report_tag: UniffiCallbackInterfaceDclCoreAppListenerMethod17;
+  flags_loaded: UniffiCallbackInterfaceDclCoreAppListenerMethod18;
 };
 
 // UniffiRustFutureContinuationCallback is generated as part of the component interface's

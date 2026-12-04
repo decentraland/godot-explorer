@@ -13,8 +13,10 @@ import {
   AppText,
   colors,
   Dialog,
+  fonts,
   Icon,
   LinearFill,
+  minTouchTarget,
   TextField,
   u,
 } from '@dcl/ui-native';
@@ -23,6 +25,7 @@ import { t } from '../i18n';
 import { AddLinkDialog } from './AddLinkDialog';
 import { COUNTRIES } from './countries';
 import { EditFooter } from './EditFooter';
+import { useFacePicture } from './facePicture';
 import { FieldDropdown } from './FieldDropdown';
 import { LinkChips } from './LinkChips';
 import {
@@ -81,6 +84,7 @@ const optionList = (options: OptionId[]) =>
 
 const countryOptions = COUNTRIES.map(c => ({ value: c, label: c }));
 
+const ADD_LINK_HEIGHT = u(34);
 const TEXT_FIELDS = [
   ['employmentStatus', 'PROFILE_EMPLOYMENT_STATUS'],
   ['profession', 'PROFILE_PROFESSION'],
@@ -128,6 +132,15 @@ export function EditProfile({
       (names.includes(profile.name) ? profile.name : names[0] ?? ''),
   );
   const [dialog, setDialog] = useState(initial?.dialog);
+  // A face snapshot URL can be stale (guests regenerate theirs), so the fallback glyph has to come
+  // back when the download fails instead of leaving an empty ring.
+  const [faceFailed, setFaceFailed] = useState(false);
+  // ADR-290 keeps snapshots out of the deployment, so the engine's render is the current one: a
+  // `faceUrl` the profile still carries points at a snapshot from before it.
+  const renderedFace = useFacePicture();
+  const face = renderedFace ?? profile.faceUrl;
+  // A new face must not keep the failure of the previous one.
+  useEffect(() => setFaceFailed(false), [face]);
   const [open, setOpen] = useState<DropdownKey | undefined>(initial?.open);
   const [scrollY, setScrollY] = useState(initial?.scrollY ?? 0);
   const [viewport, setViewport] = useState(0);
@@ -211,8 +224,12 @@ export function EditProfile({
         }}
       >
         <View style={styles.avatar}>
-          {profile.faceUrl ? (
-            <Image source={{ uri: profile.faceUrl }} style={styles.face} />
+          {face && !faceFailed ? (
+            <Image
+              source={{ uri: face }}
+              style={styles.face}
+              onError={() => setFaceFailed(true)}
+            />
           ) : (
             <Icon name="user" size={48} color={colors.purple350} />
           )}
@@ -247,7 +264,7 @@ export function EditProfile({
           counterBelow
         />
         <View>
-          <AppText variant="body" style={styles.label}>
+          <AppText variant="H5">
             {t('PROFILE_LINKS')}
           </AppText>
           <AppText variant="caption" style={styles.helper}>
@@ -267,6 +284,10 @@ export function EditProfile({
               accessibilityRole="button"
               accessibilityLabel={t('PROFILE_ADD_LINK_CAPS')}
               onPress={() => setDialog('link')}
+              hitSlop={{
+                top: Math.max(0, (minTouchTarget - ADD_LINK_HEIGHT) / 2),
+                bottom: Math.max(0, (minTouchTarget - ADD_LINK_HEIGHT) / 2),
+              }}
               style={[styles.add, draft.links.length > 0 && styles.addGap]}
             >
               <Icon name="plus" size={10} strokeWidth={2} />
@@ -364,20 +385,19 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: colors.lavender,
   },
-  face: { width: '100%', height: '100%' },
-  label: { fontSize: u(15), fontFamily: 'Inter-Medium', color: colors.snow },
+  face: { width: u(84), height: u(84) },
   helper: { fontSize: u(10), color: colors.pearl, marginVertical: u(5) },
   add: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
     gap: u(6),
-    height: u(34),
+    height: ADD_LINK_HEIGHT,
     paddingHorizontal: u(12),
     marginTop: u(5),
     borderRadius: u(8),
     backgroundColor: colors.black40,
   },
   addGap: { marginTop: u(12) },
-  addLabel: { fontFamily: 'Inter-Bold', fontSize: u(11) },
+  addLabel: { fontFamily: fonts.bold, fontSize: u(11) },
 });

@@ -13,6 +13,7 @@ import { Icon } from './Icon';
 import { Button, ButtonTone } from './Button';
 import { colors, fonts } from './tokens';
 import { u } from './scale';
+import { MODAL_ORIENTATIONS } from './modalOrientations';
 import { t } from './i18n';
 
 export type DialogButton = {
@@ -111,6 +112,7 @@ export function Dialog({
       transparent
       animationType="fade"
       statusBarTranslucent
+      supportedOrientations={MODAL_ORIENTATIONS}
       onRequestClose={onRequestClose}
     >
       <View style={[styles.scrim, { paddingBottom: lift }]}>
