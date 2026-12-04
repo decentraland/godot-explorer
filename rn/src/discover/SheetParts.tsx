@@ -64,8 +64,8 @@ export function SquareButton({
         name={icon}
         size={icon === 'calendar' ? 28 : 22}
         strokeWidth={2.2}
-        color={on ? colors.lavender : colors.snow}
-        fill={on ? colors.lavender : undefined}
+        color={on ? colors.lavenderLight : colors.snow}
+        fill={on ? colors.lavenderLight : undefined}
       />
     </Pressable>
   );
@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
     marginTop: u(26),
     marginBottom: u(17),
   },
-  by: { marginTop: u(6), fontSize: u(13), color: colors.lavender },
+  by: { marginTop: u(6), fontSize: u(13), color: colors.lavenderLight },
   creator: {
     fontSize: u(13),
     color: '#C4B5CD',

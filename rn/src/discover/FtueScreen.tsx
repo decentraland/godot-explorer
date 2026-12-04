@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
     color: colors.snow,
     textAlign: 'center',
   },
-  name: { color: colors.lavender },
+  name: { color: colors.lavenderLight },
   recommended: { alignSelf: 'stretch' },
   label: {
     marginLeft: u(24),
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
     borderRadius: u(4),
     // 0.622 px in the frame, on the settled card.
     borderWidth: u(0.311),
-    borderColor: colors.lavender,
+    borderColor: colors.lavenderLight,
     overflow: 'hidden',
     backgroundColor: colors.purple450,
   },

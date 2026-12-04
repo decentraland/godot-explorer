@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
   },
   filled: { borderColor: colors.pearl },
   empty: { backgroundColor: color.surface.overlay, borderColor: colors.shadow },
-  pressed: { borderWidth: 1, borderColor: colors.lavender },
+  pressed: { borderWidth: 1, borderColor: colors.lavenderLight },
   add: { opacity: 0.3 },
   remove: {
     position: 'absolute',

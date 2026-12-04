@@ -101,6 +101,6 @@ const styles = StyleSheet.create({
   section: { marginTop: u(18) },
   cards: { paddingBottom: u(8) },
   title: { fontSize: u(16), paddingHorizontal: u(24), marginBottom: u(8.5) },
-  count: { fontSize: u(16), color: colors.lavender },
+  count: { fontSize: u(16), color: colors.lavenderLight },
   rail: { paddingHorizontal: u(24), gap: u(16) },
 });

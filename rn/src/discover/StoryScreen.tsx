@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
   },
   info: { position: 'absolute', left: u(24), right: u(24), bottom: 0 },
   title: { fontSize: u(24), lineHeight: u(27) },
-  by: { marginTop: u(6), fontSize: u(14), color: colors.lavender },
+  by: { marginTop: u(6), fontSize: u(14), color: colors.lavenderLight },
   creator: {
     fontSize: u(14),
     fontFamily: 'Inter-SemiBold',

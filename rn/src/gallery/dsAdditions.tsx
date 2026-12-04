@@ -613,6 +613,6 @@ const styles = StyleSheet.create({
   strip: { height: u(180), width: u(60) },
   mentionSmall: { width: u(360) },
   emotes: { padding: space['2xl'], gap: space.lg },
-  premiumTitle: { color: colors.lavender },
+  premiumTitle: { color: colors.lavenderLight },
   credits: { padding: space['2xl'], gap: space['2xl'] },
 });

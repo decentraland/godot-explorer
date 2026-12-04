@@ -35,7 +35,7 @@ describe('PillButton', () => {
 
   it.each([
     ['Lavender', false, colors.white20],
-    ['Lavender', true, colors.lavender],
+    ['Lavender', true, colors.lavenderLight],
     ['Ruby', false, colors.black40],
     ['Ruby', true, colors.ruby],
   ] as const)(
