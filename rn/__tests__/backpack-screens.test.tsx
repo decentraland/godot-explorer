@@ -1,5 +1,11 @@
 import { ReactElement, useState } from 'react';
-import { Dimensions, FlatList, Image, StyleSheet } from 'react-native';
+import {
+  Dimensions,
+  FlatList,
+  Image,
+  ScrollView,
+  StyleSheet,
+} from 'react-native';
 import {
   act,
   create,
@@ -12,6 +18,7 @@ import {
   EmoteName,
   IconButton,
   ItemCard,
+  layout,
   LinkButton,
   PillButton,
   ScrollFade,
@@ -635,6 +642,15 @@ describe('Backpack layouts', () => {
       .findAllByType(ScrollFade)
       .filter(fade => !offScreen(fade as unknown as Node));
     expect(fades).toHaveLength(2);
+    // A scrolled row is cut at the cards' left edge, and its first item starts there too.
+    fades.forEach(fade => {
+      const clip = StyleSheet.flatten(fade.props.style).marginLeft as number;
+      const content = StyleSheet.flatten(
+        fade.findByType(ScrollView).props.contentContainerStyle,
+      ).paddingLeft as number;
+      expect(clip).toBeLessThan(layout.gutter);
+      expect(clip + content).toBe(layout.gutter);
+    });
     expect(bottom(hair.tree)).toBe(0);
     const all = await mount();
     expect(bottom(all.tree)).toBeGreaterThan(0);

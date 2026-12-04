@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useRef } from 'react';
 import { ScrollView, StyleProp, StyleSheet, ViewStyle } from 'react-native';
-import { layout, ScrollFade, u } from '@dcl/ui-native';
+import { layout, ScrollFade, space, u } from '@dcl/ui-native';
 
 /** A horizontally scrolling row of slots or swatches; `fade` ends it with the landscape `ScrollFade`. */
 export function ScrollRow({
@@ -36,9 +36,14 @@ export function ScrollRow({
   return fade ? <ScrollFade style={styles.fade}>{row}</ScrollFade> : row;
 }
 
+/** Room left of the first item for its selected ring, drawn outside the card. */
+const RING = space['2xs'];
+
+/** Figma `ScrollFade` is as wide as the card column: a scrolled row is cut at the cards' left
+ * edge (save its ring) and fades out at their right edge. */
 const styles = StyleSheet.create({
   row: { flexGrow: 0 },
-  fade: { marginRight: layout.gutter },
+  fade: { marginLeft: layout.gutter - RING, marginRight: layout.gutter },
   /** The fade's width, so the last item scrolls clear of it. */
-  fadeContent: { paddingRight: u(40) },
+  fadeContent: { paddingLeft: RING, paddingRight: u(40) },
 });
