@@ -469,10 +469,13 @@ only then publish the page (§8.5). Nothing the user can see by looking may be l
 7. **Scroll like the frame.** A frame whose first rail is not the screen's first (Friends at y 619, Favorites at
    738) is drawn scrolled. Give its gallery entry `scrollTo: { text, y }` (a title and the frame-px y it has in
    the frame): the web capture scrolls until that text sits there. Without it everything below compares shifted.
-8. **Fix the gallery first.** A gallery entry that renders another state than its frame (a live event for an
+8. **Same text as the frame.** Gallery mocks use the frame's sample strings (titles, names, creators, descriptions:
+   "Meta Residence Tower - Apartments in Decentraland", "Namemracte #1234"), copied from `figma_spec.json`, so a capture
+   wraps, clips and grows like the frame. Only numbers the app formats differently ("000") stay as data.
+9. **Fix the gallery first.** A gallery entry that renders another state than its frame (a live event for an
    "in 5 mins" frame, no season tile, no download warning) makes every line of that screen noise. Make the entry
    show the frame's state, then diff.
-9. **Read the auto-layout, don't fit numbers.** When a gap is off, get the frame's rules (`get_design_context`;
+10. **Read the auto-layout, don't fit numbers.** When a gap is off, get the frame's rules (`get_design_context`;
    a large result is saved to a file under `tool-results/`, grep its `className`s for `gap-`, `pt-`, `pb-`) and
    code those (Discover: sections `gap 40`, title row `h 40` + `gap 20`, cards with their own `pb 18`).
 
