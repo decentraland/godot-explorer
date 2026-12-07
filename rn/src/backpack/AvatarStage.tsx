@@ -16,7 +16,7 @@ import {
   StyleProp,
 } from 'react-native';
 import { GodotSurface, hasGodotSurface } from 'dcl-godot-surface';
-import { colors, RadialFill } from '@dcl/ui-native';
+import { colors, RadialFill, Spinner } from '@dcl/ui-native';
 import { core } from '../core';
 import { CameraFocus, Control } from '../core/native';
 import { AvatarStill } from './AvatarStill';
@@ -114,6 +114,7 @@ export function AvatarHole({
   inset = 0,
   onSwipe,
   profile,
+  loading = false,
   children,
 }: {
   style?: StyleProp<ViewStyle>;
@@ -127,6 +128,11 @@ export function AvatarHole({
   ready?: boolean;
   /** Camera framing applied once the preview exists. */
   focus?: CameraFocus;
+  /**
+   * The look being dressed is not on screen yet: the hole shows the loading spinner instead of the
+   * engine's frame. Nothing overlaps the two, so the order cannot depend on who draws first.
+   */
+  loading?: boolean;
   /** Fraction of the area kept empty on every side: the avatar always fills the frame it is given. */
   inset?: number;
   /** A vertical drag over the avatar: -1 down, 1 up. Dragging it stays with the engine. */
@@ -218,11 +224,22 @@ export function AvatarHole({
 
   return (
     <View ref={ref} style={style} pointerEvents="box-none" onLayout={schedule}>
-      {hasGodotSurface() && (
-        <GodotSurface
-          style={StyleSheet.absoluteFill}
-          onSwipe={event => onSwipe?.(event.nativeEvent.direction)}
-        />
+      <View
+        testID="avatar-surface"
+        pointerEvents={loading ? 'none' : 'auto'}
+        style={[StyleSheet.absoluteFill, loading && styles.hidden]}
+      >
+        {hasGodotSurface() && (
+          <GodotSurface
+            style={StyleSheet.absoluteFill}
+            onSwipe={event => onSwipe?.(event.nativeEvent.direction)}
+          />
+        )}
+      </View>
+      {loading && (
+        <View style={styles.loading} pointerEvents="none">
+          <Spinner />
+        </View>
       )}
       {children}
     </View>
@@ -230,6 +247,16 @@ export function AvatarHole({
 }
 
 const styles = StyleSheet.create({
-  stage: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
-  spotlight: { position: 'absolute' },
+  // The engine's view stays mounted underneath: detaching it would hand the window back to the
+  // world view and flash the game behind the spinner.
+  hidden: { opacity: 0 },
+  loading: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

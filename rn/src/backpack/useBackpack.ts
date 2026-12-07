@@ -143,10 +143,13 @@ export function useBackpack(options: BackpackOptions = {}) {
   );
 
   const setColor = useCallback(
-    (target: ColorTarget) => (color: string) =>
+    // A colour is a rebuild of the look too: the preview goes with the spinner until it arrives.
+    (target: ColorTarget) => (color: string) => {
+      setBusy('color');
       api.send(
         new Control.SetColor({ target: coreColorTarget(target), color }),
-      ),
+      );
+    },
     [api],
   );
 
@@ -173,70 +176,9 @@ export function useBackpack(options: BackpackOptions = {}) {
     [api, emoteSlots, state.emoteSlot, state.pendingEmote],
   );
 
-  const selectEmoteSlot = useCallback(
-    (slot: number) => {
-      dispatch({ type: 'emoteSlot', slot });
-      if (emoteSlots[slot]) {
-        api.send(new Control.PlayPreviewEmote({ urn: emoteSlots[slot] }));
-      }
-    },
-    [api, emoteSlots],
-  );
-
-  const shopping = useMemo(
-    () => !!options.shop && api.canShop(),
-    [api, options.shop],
-  );
-  const balance = options.balance ?? 0;
-  const gender = avatar ? genderOf(avatar.bodyShape) : null;
-  const suggestions = useRef(new Map<string, Promise<RecommendedItem[]>>());
-  const load = useCallback(
-    (kind: RecommendedKind, category: string | null) => {
-      const key = `${kind}:${category ?? 'all'}`;
-      let pending = suggestions.current.get(key);
-      if (!pending) {
-        pending = api
-          .loadRecommended(kind, category, gender)
-          .catch(() => [] as RecommendedItem[]);
-        suggestions.current.set(key, pending);
-      }
-      return pending;
-    },
-    [api, gender],
-  );
-  const selectedUrn = tryOn?.item.urn ?? null;
-  const shop = useMemo<ShopController | null>(
-    () =>
-      shopping
-        ? {
-            load,
-            balance,
-            selected: selectedUrn,
-            select: (item, kind) => {
-              if (tryOnRef.current?.item.urn === item.urn) {
-                takeOff();
-                return;
-              }
-              api.send(
-                kind === 'wearables'
-                  ? new Control.PreviewWearable({ urn: item.urn })
-                  : new Control.PlayPreviewEmote({ urn: item.urn }),
-              );
-              setTryOn({ item, kind });
-            },
-            action: item =>
-              cardAction(balance, item.price) === 'detail'
-                ? api.openShop({ item }, gender)
-                : openCredits(),
-            cta: kind =>
-              ctaLabel(balance, tryOnRef.current?.item.price ?? null) ===
-              'get_credits'
-                ? openCredits()
-                : api.openShop({ kind }, gender),
-          }
-        : null,
-    [shopping, load, balance, selectedUrn, takeOff, api, gender],
-  );
+  // The preview has nothing of its own to show until the engine has a look: either the first one,
+  // or the one the last edit asked for (`busy` ends with the core's avatar event).
+  const dressing = avatar === null || busy !== null;
 
   return {
     state,
@@ -245,6 +187,7 @@ export function useBackpack(options: BackpackOptions = {}) {
     retry,
     avatar,
     busy,
+    dressing,
     slot: activeSlot(state),
     emoteSlots,
     toggleWearable,

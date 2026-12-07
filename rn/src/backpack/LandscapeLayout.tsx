@@ -72,48 +72,11 @@ export function LandscapeLayout({
 
   return (
     <View style={styles.root}>
-      {tools ? (
-        <BackpackStage center={stageWidth / 2} top={SPOTLIGHT_TOP} />
-      ) : (
-        <StageBackground />
-      )}
-      {/* The engine draws over RN here, so the avatar must end above the emote toast. */}
+      <StageBackground />
       <AvatarHole
-        still={still}
-        zoom={zoomed}
-        style={[
-          styles.hole,
-          {
-            marginTop: insets.top + AVATAR_TOP,
-            marginBottom,
-          },
-        ]}
+        style={[styles.hole, { marginTop: top + u(48) }]}
+        loading={controller.dressing}
       />
-      {slotsReady && (
-        <View
-          pointerEvents="none"
-          style={[styles.toast, { width: stageWidth }]}
-        >
-          <EmoteChip
-            emote={chipEmote(
-              catalog.emotes,
-              controller.emoteSlots,
-              state.emoteSlot,
-              state.pendingEmote,
-            )}
-            equipped={state.equippedToast}
-          />
-        </View>
-      )}
-      {credits != null && (
-        <CreditsBadge
-          amount={credits}
-          style={[
-            styles.credits,
-            { left: stageWidth / 2 + CREDITS_LEFT, bottom: CREDITS_BOTTOM },
-          ]}
-        />
-      )}
       <View
         pointerEvents="box-none"
         style={[styles.header, { top, width: stageWidth }]}
