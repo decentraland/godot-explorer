@@ -16,7 +16,8 @@ report.json (all keys optional; text takes `code` in backticks):
   {"title": "...", "lede": "...", "meta": ["Rama x @ sha", "Renderer ..."],
    "fixes": [{"sev": "bug|visible|small|gallery|designer", "what": "...", "figma": "...", "app": "...", "where": "file:line"}],
    "sections": [{"title": "...", "items": ["..."]}],
-   "screens": {"<gallery id>": {"group": "...", "state": "same|other|os|na", "note": "measured deltas"}}}
+   "screens": {"<gallery id>": {"group": "...", "name": "<Figma frame name>", "state": "same|other|os|na", "note": "..."}}}
+Folds are numbered in the order the screens are listed (sorted by id; give `group` to keep views together).
 """
 import argparse, html, json, os, re, sys
 
@@ -45,7 +46,8 @@ def in_words(x):
     return html.escape(x)
 
 
-def fold(sid, res, st, note):
+def fold(index, sid, res, st, note, name='', group=''):
+    """One screen: ordinal, the frame's Figma name, its tags (group and gallery state) and the differences in words."""
     at = lambda b: f"{b[0]:g},{b[1]:g}"
     lines = [f"<li><b>{what(r['what'])}</b> en {at(r['at'])}: " + '; '.join(in_words(x) for x in r['diff']) + '</li>'
              for r in res['diffs']]
@@ -54,10 +56,33 @@ def fold(sid, res, st, note):
     lines += [f"<li>Sobra en la app: <b>{what(m['what'])}</b> en {at(m['at'])} ({m['at'][2]:g}×{m['at'][3]:g})</li>"
               for m in res['extra']]
     note = f'<p class="note">{text(note)}</p>' if st != 'same' and note else ''
-    return (f'<details><summary><code>{html.escape(sid)}</code>: {len(lines)} diferencias '
-            f'<span class="chip {st}">{STATE.get(st, st)}</span></summary>{note}'
+    tag = f'<span class="chip tag">{html.escape(group)}</span> ' if group else ''
+    return (f'<details class="scr-fold" data-g="{html.escape(group)}" data-s="{st}"><summary><b>{index}.</b> '
+            f'<b>{html.escape(name or sid)}</b> <code>{html.escape(sid)}</code> · {len(lines)} diferencias '
+            f'{tag}<span class="chip {st}">galería en {STATE.get(st, st)}</span></summary>{note}'
             f'<a href="img/{sid}.jpg" target="_blank" rel="noopener"><img class="cmp" src="img/{sid}.jpg" '
             f'alt="Figma, app y superposición de {html.escape(sid)}" loading="lazy"></a><ul>{"".join(lines)}</ul></details>')
+
+
+def fold_filters(folds_meta):
+    """Buttons over the folds: one row of groups, one of gallery states; a fold shows when it matches both."""
+    groups = list(dict.fromkeys(g for g, _ in folds_meta if g))
+    states = list(dict.fromkeys(s for _, s in folds_meta))
+    row = lambda kind, vals, label: (f'<div class="filters" data-kind="{kind}" role="group" aria-label="{label}">'
+                                     f'<button type="button" data-v="all" aria-pressed="true">Todas</button>'
+                                     + ''.join(f'<button type="button" data-v="{html.escape(v)}" aria-pressed="false">'
+                                               f'{html.escape(STATE.get(v, v) if kind == "s" else v)}</button>' for v in vals)
+                                     + '</div>')
+    return row('g', groups, 'Filtrar por vista') + row('s', states, 'Filtrar por estado de la galería')
+
+
+FOLD_JS = """(()=>{const pick={g:'all',s:'all'};
+document.querySelectorAll('.filters[data-kind] button').forEach(b=>b.addEventListener('click',()=>{
+const k=b.parentElement.dataset.kind;pick[k]=b.dataset.v;
+b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+document.querySelectorAll('details.scr-fold').forEach(d=>{d.hidden=!((pick.g==='all'||d.dataset.g===pick.g)&&(pick.s==='all'||d.dataset.s===pick.s))})}))})();"""
+
+
 from PIL import Image, ImageChops
 
 SEV = {'bug': 'bug', 'visible': 'visible', 'small': 'menor', 'gallery': 'galería', 'designer': 'diseño'}
@@ -145,7 +170,9 @@ def main():
         diff = composite(fp, os.path.join(a.rn, f), os.path.join(a.out, 'img', sid + '.jpg'))
         n = notes.get(sid, {})
         if sid in diffs:
-            folds.append(fold(sid, diffs[sid], n.get('state', 'same'), n.get('note')))
+            folds.append((n.get('group', ''), n.get('state', 'same'),
+                          lambda i, sid=sid, n=n: fold(i, sid, diffs[sid], n.get('state', 'same'), n.get('note'),
+                                                       n.get('name', ''), n.get('group', ''))))
             continue
         g = n.get('group', 'pantallas')
         groups += [g] if g not in groups else []
@@ -155,6 +182,9 @@ def main():
                      f'<img src="img/{sid}.jpg" alt="Figma, RN y diferencias de {sid}" loading="lazy"></a><div class="cap">'
                      f'<div class="top"><span class="id">{html.escape(sid)}</span><span class="chip {st}">{STATE.get(st, st)}</span></div>'
                      f'<div class="note">Frame <code>{node}</code> · {diff:.0%} de píxeles distintos. {text(n.get("note"))}</div></div></article>')
+    # Views stay together, in the order report.json lists its groups.
+    order = list(dict.fromkeys(v.get('group', '') for v in notes.values()))
+    folds.sort(key=lambda f: order.index(f[0]) if f[0] in order else len(order))
     fixes = ''.join(f'<tr><td><span class="chip {x.get("sev", "small")}">{SEV.get(x.get("sev"), x.get("sev"))}</span></td>'
                     f'<td>{text(x.get("what"))}</td><td>{text(x.get("figma"))}</td><td>{text(x.get("app"))}</td>'
                     f'<td class="f">{text(x.get("where"))}</td></tr>' for x in rep.get('fixes', []))
@@ -173,10 +203,11 @@ def main():
 <div class="panels" aria-hidden="true"><span>Figma</span><span>App</span><span>Superposición: rojo = difiere</span></div>
 {f'<h2>Qué falta para igualar el Figma</h2><div class="tbl"><table><thead><tr><th></th><th>Qué</th><th>Figma</th><th>App</th><th>Dónde</th></tr></thead><tbody>{fixes}</tbody></table></div>' if fixes else ''}
 {secs}
-{f'<h2>Diferencias por pantalla ({len(folds)})</h2>' + ''.join(folds) if folds else ''}
+{f'<h2>Diferencias por pantalla ({len(folds)})</h2>' + fold_filters([(g, st) for g, st, _ in folds])
+   + ''.join(make(i + 1) for i, (_, _, make) in enumerate(folds)) if folds else ''}
 <h2>Pantallas ({len(cards)})</h2>
 <div class="filters" role="group" aria-label="Filtrar"><button type="button" data-g="all" aria-pressed="true">Todas</button>{filters if len(groups) > 1 else ''}</div>
-<div class="screens">{''.join(cards)}</div></div><script>{JS}</script></body></html>"""
+<div class="screens">{''.join(cards)}</div></div><script>{JS}{FOLD_JS}</script></body></html>"""
     open(os.path.join(a.out, 'index.html'), 'w').write(page)
     print(f'{a.out}/index.html: {len(cards)} screens, {len(missing)} without a frame', file=sys.stderr)
 
