@@ -7,9 +7,12 @@ name: 🍏 iOS → R2 (unsigned export)
 #
 # Build and publish are separate jobs: `build` compiles the commit under test and holds no
 # secrets; `publish` runs under the `mobile-release` environment, executes no project code and
-# only handles the bytes `build` handed over as an artifact.
+# only handles the bytes a build handed over as an artifact. `build` never runs under
+# pull_request_target: there the `build` label's distribution passes `handoff_run_id`, the
+# isolated mobile_build.yml run that built the PR's code.
 on:
-  # Called by mobile_distribute.yml (the `build` label / release / cron orchestrator).
+  # Called by mobile_distribute.yml (the `build` label / release / cron orchestrator) and by
+  # mobile_build.yml (build_only).
   workflow_call:
     inputs:
       ref:
@@ -66,6 +69,16 @@ on:
         required: false
         type: boolean
         default: false
+      build_only:
+        description: "Build and upload the handoff artifact only (mobile_build.yml's isolated run)"
+        required: false
+        type: boolean
+        default: false
+      handoff_run_id:
+        description: 'Publish the `ios-unsigned` artifact of this run (an isolated mobile_build.yml run) instead of building here'
+        required: false
+        type: string
+        default: ''
     outputs:
       build_version:
         description: 'Rust .build.version captured during the iOS lib build'
@@ -98,6 +111,7 @@ concurrency:
 jobs:
   build:
     name: Build iOS export
+    if: github.event_name != 'pull_request_target' && inputs.handoff_run_id == ''
     # iOS can only be compiled on macOS. Matches ios_builds.yml's runner; if WarpBuild is
     # dropped for this repo too, swap to the GitHub-hosted `macos-26` image.
     runs-on: warp-macos-26-arm64-6x
@@ -256,7 +270,9 @@ jobs:
   publish:
     name: Publish iOS export → R2
     needs: build
-    if: ${{ !inputs.dry_run }}
+    if: >-
+      !cancelled() && !inputs.dry_run && !inputs.build_only &&
+      (needs.build.result == 'success' || inputs.handoff_run_id != '')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:
@@ -264,6 +280,7 @@ jobs:
       deployment: false
     permissions:
       contents: read
+      actions: read   # the isolated run's artifact
     outputs:
       build_version: ${{ steps.validate.outputs.build_version }}
     env:
@@ -289,10 +306,21 @@ jobs:
           ref: ${{ env.TRUSTED_REF }}
           persist-credentials: false
 
-      - uses: actions/download-artifact@v4
+      - name: Download the handoff (this run)
+        if: inputs.handoff_run_id == ''
+        uses: actions/download-artifact@v4
         with:
           name: ios-unsigned
           path: handoff
+
+      - name: Download the handoff (isolated build run)
+        if: inputs.handoff_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: ios-unsigned
+          path: handoff
+          run-id: ${{ inputs.handoff_run_id }}
+          github-token: ${{ github.token }}
 
       - name: Validate segment and handoff metadata
         id: validate

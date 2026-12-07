@@ -3,6 +3,8 @@ name: 🤖 Android
 # or pushed sha) and holds NO secrets. `sign-publish` runs only outside pull_request events, under
 # the `mobile-release` environment (deployment branches main / 1.x / release / release-*),
 # executes no project code, and only ever touches the bytes `build` handed over as an artifact.
+# `build` never runs under pull_request_target: there the `build` label's distribution passes
+# `handoff_run_id`, the isolated mobile_build.yml run that built the PR's code.
 on:
   workflow_call:
     inputs:
@@ -49,6 +51,16 @@ on:
         required: false
         type: boolean
         default: false
+      build_only:
+        description: "Build and upload the handoff artifact only (mobile_build.yml's isolated run)"
+        required: false
+        type: boolean
+        default: false
+      handoff_run_id:
+        description: 'Sign and publish the `android-unsigned` artifact of this run (an isolated mobile_build.yml run) instead of building here'
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -62,10 +74,11 @@ concurrency:
 jobs:
   # The builder image is tagged by a hash of docker/android-builder: a change to the Dockerfile
   # builds and pushes a new tag once, every other run only checks that the tag exists. The
-  # registry build cache is only written from trusted refs, so a PR's Dockerfile can add a tag
-  # of its own but never feeds layers into the cache main/release builds import.
+  # registry build cache is only written from 1.x / release* refs, so a PR's Dockerfile can add a
+  # tag of its own but never feeds layers into the cache main/release builds import.
   builder-image:
     name: Android builder image
+    if: github.event_name != 'pull_request_target' && inputs.handoff_run_id == ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -115,14 +128,14 @@ jobs:
           provenance: false
           tags: ${{ steps.tag.outputs.image }}
           cache-from: type=registry,ref=ghcr.io/decentraland/godot-explorer/android-builder:buildcache
-          cache-to: ${{ (github.event_name != 'pull_request' && github.event_name != 'pull_request_target') && 'type=registry,ref=ghcr.io/decentraland/godot-explorer/android-builder:buildcache,mode=max' || '' }}
+          cache-to: ${{ (github.ref == 'refs/heads/1.x' || github.ref == 'refs/heads/release' || startsWith(github.ref, 'refs/heads/release-')) && 'type=registry,ref=ghcr.io/decentraland/godot-explorer/android-builder:buildcache,mode=max' || '' }}
 
   # The store build number is allocated under the environment so the allocator key never reaches
   # the build job. Skipped on PRs (placeholder versionCode, never shipped) and when the caller
   # already allocated one.
   allocate:
     name: Allocate build number
-    if: github.event_name != 'pull_request' && inputs.build_number == ''
+    if: github.event_name != 'pull_request' && !inputs.build_only && inputs.build_number == ''
     runs-on: ubuntu-latest
     environment:
       name: mobile-release
@@ -340,7 +353,9 @@ jobs:
   sign-publish:
     name: Sign & publish Android
     needs: [allocate, build]
-    if: always() && needs.build.result == 'success' && github.event_name != 'pull_request'
+    if: >-
+      !cancelled() && !inputs.build_only && github.event_name != 'pull_request' &&
+      (needs.build.result == 'success' || inputs.handoff_run_id != '')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     environment:
@@ -348,6 +363,7 @@ jobs:
       deployment: false
     permissions:
       contents: read
+      actions: read   # the isolated run's artifact
     env:
       # Trusted values only: event data and caller inputs, never anything the build job produced.
       EVENT_NAME: ${{ github.event_name }}
@@ -362,10 +378,21 @@ jobs:
       # set, a signature by any other key fails the job.
       EXPECTED_CERT_SHA256: ${{ vars.APK_SIGNING_CERT_SHA256 }}
     steps:
-      - uses: actions/download-artifact@v4
+      - name: Download the handoff (this run)
+        if: inputs.handoff_run_id == ''
+        uses: actions/download-artifact@v4
         with:
           name: android-unsigned
           path: handoff
+
+      - name: Download the handoff (isolated build run)
+        if: inputs.handoff_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: android-unsigned
+          path: handoff
+          run-id: ${{ inputs.handoff_run_id }}
+          github-token: ${{ github.token }}
 
       - name: Validate segment and handoff metadata
         run: |
