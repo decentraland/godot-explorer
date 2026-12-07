@@ -431,7 +431,9 @@ paste it into the chat or a local file. The team reviews against it, and later r
 2. Write `report.json`: the fixes table, the Decisions and questions for the designer as `sections`, and a note per screen
    with its measured deltas. Say where it was checked (web, device), what the capture cannot show (keyboard, safe area,
    OS sheets), and which gallery entries render a different state than their frame. The schema is in the script's docstring.
-3. `python3 scripts/compare_page.py --figma <dir> --rn <dir> --out <page dir> --report report.json` (needs Pillow).
+3. `python3 scripts/compare_page.py --figma <dir> --rn <dir> --out <page dir> --report report.json --diff diff.json`
+   (needs Pillow; `diff.json` is `spec_diff.py --json`, §8.6). Each screen becomes a fold with its differences in words,
+   its comparison image and, when the gallery shows another state, that note; screens without a diff stay as cards.
 4. Publish it with the `dcl-artifacts` skill: `npx -y @dcl-regenesislabs/artifacts push <page dir> --name "<Area> contra Figma"`.
    Every later round pushes with `--id <that url>`, so the link keeps its history. Put the link in the reply and the PR body.
    It opens for any @decentraland.org / @dclregenesislabs.xyz account.

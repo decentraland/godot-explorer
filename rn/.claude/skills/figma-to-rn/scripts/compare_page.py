@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Build the Figma-vs-RN comparison page (§8.5) that every Figma → RN change publishes as a DCL artifact.
 
-  python3 compare_page.py --figma DIR --rn DIR --out DIR [--report report.json]
+  python3 compare_page.py --figma DIR --rn DIR --out DIR [--report report.json] [--diff spec_diff.json]
   npx -y @dcl-regenesislabs/artifacts push DIR --name "<Area> contra Figma"      # first time
   npx -y @dcl-regenesislabs/artifacts push DIR --id <url>                        # later rounds
 
 --figma holds `<node>.png` (node id with '-', from get_screenshot, maxDimension = frame height), --rn holds the
 `ci_capture.sh` captures `<gallery id>.png`; a gallery id ends in `__<node>`, which pairs it with its frame. A frame
 taller than the capture is cropped to its top. Every pair becomes `img/<gallery id>.jpg`: Figma | RN | grey overlay
-with red where they differ by more than 40/255. Needs Pillow.
+with red where they differ by more than 40/255. Needs Pillow. With --diff (the `spec_diff.py --json` output) every
+screen becomes a fold with its differences in words and its comparison image (and the state note when the gallery
+shows another state); only screens without a diff stay as cards at the end.
 
 report.json (all keys optional; text takes `code` in backticks):
   {"title": "...", "lede": "...", "meta": ["Rama x @ sha", "Renderer ..."],
@@ -17,6 +19,45 @@ report.json (all keys optional; text takes `code` in backticks):
    "screens": {"<gallery id>": {"group": "...", "state": "same|other|os|na", "note": "measured deltas"}}}
 """
 import argparse, html, json, os, re, sys
+
+PROP = {'x': 'posición horizontal', 'y': 'posición vertical', 'w': 'ancho', 'h': 'alto', 'centre x': 'centro horizontal',
+        'centre y': 'centro vertical', 'left x': 'borde izquierdo', 'center x': 'centro horizontal', 'right x': 'borde derecho',
+        'font-size': 'tamaño de letra', 'weight': 'peso', 'line-height': 'alto de línea', 'colour': 'color',
+        'decoration': 'subrayado', 'case': 'mayúsculas', 'fill': 'relleno', 'stroke width': 'grosor del borde',
+        'stroke': 'color del borde', 'radius': 'radio', 'opacity': 'opacidad'}
+KIND = {'text': 'Texto', 'icon': 'Ícono', 'image': 'Imagen', 'box': 'Caja'}
+
+
+def what(w):
+    k = w.split(' ')[0]
+    return f"{KIND.get(k, k)} {html.escape(w[len(k):].strip())}".strip()
+
+
+def in_words(x):
+    m = re.match(r'gap after (.+?) ([-\d.]+) -> ([-\d.]+) \(([-+\d.]+)\)$', x)
+    if m:
+        return f'separación con {what(m.group(1))}: Figma {m.group(2)}, app {m.group(3)} ({m.group(4)} px)'
+    m = re.match(r'(.+?) (\[.*\]|None|[-\w#.@%]+) -> (\[.*\]|None|[-\w#.@%]+)(?: \(([-+\d.]+)\))?$', x)
+    if m:
+        unit = f' ({m.group(4)} px)' if m.group(4) else ''
+        return (f'{PROP.get(m.group(1), m.group(1))}: Figma <code>{html.escape(m.group(2))}</code>, '
+                f'app <code>{html.escape(m.group(3))}</code>{unit}')
+    return html.escape(x)
+
+
+def fold(sid, res, st, note):
+    at = lambda b: f"{b[0]:g},{b[1]:g}"
+    lines = [f"<li><b>{what(r['what'])}</b> en {at(r['at'])}: " + '; '.join(in_words(x) for x in r['diff']) + '</li>'
+             for r in res['diffs']]
+    lines += [f"<li>Falta en la app: <b>{what(m['what'])}</b> en {at(m['at'])} ({m['at'][2]:g}×{m['at'][3]:g})</li>"
+              for m in res['missing']]
+    lines += [f"<li>Sobra en la app: <b>{what(m['what'])}</b> en {at(m['at'])} ({m['at'][2]:g}×{m['at'][3]:g})</li>"
+              for m in res['extra']]
+    note = f'<p class="note">{text(note)}</p>' if st != 'same' and note else ''
+    return (f'<details><summary><code>{html.escape(sid)}</code>: {len(lines)} diferencias '
+            f'<span class="chip {st}">{STATE.get(st, st)}</span></summary>{note}'
+            f'<a href="img/{sid}.jpg" target="_blank" rel="noopener"><img class="cmp" src="img/{sid}.jpg" '
+            f'alt="Figma, app y superposición de {html.escape(sid)}" loading="lazy"></a><ul>{"".join(lines)}</ul></details>')
 from PIL import Image, ImageChops
 
 SEV = {'bug': 'bug', 'visible': 'visible', 'small': 'menor', 'gallery': 'galería', 'designer': 'diseño'}
@@ -74,6 +115,9 @@ background:var(--surface);color:var(--fg);border-radius:999px;padding:4px 12px;c
 .scr img{display:block;width:100%;background:#2a2a2e}.cap{padding:10px 12px 12px;display:grid;gap:6px}
 .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.id{font-family:var(--mono);font-size:12px;font-weight:600;overflow-wrap:anywhere}
 .note{font-size:13px;color:var(--muted)}
+details{border:1px solid var(--line);border-radius:8px;margin:6px 0;padding:6px 12px;background:var(--surface)}
+details summary{cursor:pointer;font-size:14px}details ul{font-size:13px;margin:8px 0}
+img.cmp{display:block;width:100%;margin:8px 0;border-radius:6px;background:#2a2a2e}
 """
 
 JS = """document.querySelectorAll('.filters button').forEach(b=>b.addEventListener('click',()=>{
@@ -84,12 +128,13 @@ document.querySelectorAll('.scr').forEach(s=>{s.hidden=b.dataset.g!=='all'&&s.da
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--figma', required=True); ap.add_argument('--rn', required=True)
-    ap.add_argument('--out', required=True); ap.add_argument('--report')
+    ap.add_argument('--out', required=True); ap.add_argument('--report'); ap.add_argument('--diff')
     a = ap.parse_args()
     rep = json.load(open(a.report)) if a.report else {}
     notes = rep.get('screens', {})
     os.makedirs(os.path.join(a.out, 'img'), exist_ok=True)
-    cards, groups, missing = [], [], []
+    diffs = json.load(open(a.diff)) if a.diff else {}
+    cards, groups, missing, folds = [], [], [], []
     for f in sorted(os.listdir(a.rn)):
         if not f.endswith('.png'):
             continue
@@ -99,6 +144,9 @@ def main():
             missing.append(sid); continue
         diff = composite(fp, os.path.join(a.rn, f), os.path.join(a.out, 'img', sid + '.jpg'))
         n = notes.get(sid, {})
+        if sid in diffs:
+            folds.append(fold(sid, diffs[sid], n.get('state', 'same'), n.get('note')))
+            continue
         g = n.get('group', 'pantallas')
         groups += [g] if g not in groups else []
         st = n.get('state', 'same')
@@ -125,6 +173,7 @@ def main():
 <div class="panels" aria-hidden="true"><span>Figma</span><span>App</span><span>Superposición: rojo = difiere</span></div>
 {f'<h2>Qué falta para igualar el Figma</h2><div class="tbl"><table><thead><tr><th></th><th>Qué</th><th>Figma</th><th>App</th><th>Dónde</th></tr></thead><tbody>{fixes}</tbody></table></div>' if fixes else ''}
 {secs}
+{f'<h2>Diferencias por pantalla ({len(folds)})</h2>' + ''.join(folds) if folds else ''}
 <h2>Pantallas ({len(cards)})</h2>
 <div class="filters" role="group" aria-label="Filtrar"><button type="button" data-g="all" aria-pressed="true">Todas</button>{filters if len(groups) > 1 else ''}</div>
 <div class="screens">{''.join(cards)}</div></div><script>{JS}</script></body></html>"""
