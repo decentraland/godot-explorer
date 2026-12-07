@@ -338,8 +338,15 @@ const OS_CALENDAR = 'Native OS calendar/chooser intent over this sheet';
 registerAlias(ID[22], ID[20], 'portrait', OS_SHARE);
 registerAlias(ID[32], ID[19], 'portrait', OS_SHARE);
 registerAlias(ID[47], ID[38], 'portrait', OS_SHARE);
-[40, 48, 49].forEach(seq =>
+[48, 49].forEach(seq =>
   registerAlias(ID[seq], ID[39], 'portrait', OS_CALENDAR),
+);
+// Same expanded event under the calendar chooser; this frame titles it with the place's sample name.
+reg([40], 'Event sheet, expanded, calendar', () =>
+  eventSheet('chiri', {
+    ...expanded,
+    patch: { title: 'Meta Residence Tower - Apartments in Decentraland' },
+  }),
 );
 registerAlias(
   ID[76],
