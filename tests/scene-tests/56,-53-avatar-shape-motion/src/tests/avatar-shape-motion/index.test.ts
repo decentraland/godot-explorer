@@ -91,33 +91,35 @@ test('avatar shape motion: a scene-moved NPC walks, runs and stops by its speed 
     Transform.getMutable(probe).position.x = x
   }
   engine.addSystem(drive)
-  assert(
-    (await untilNode(context, probe, 30)) !== null,
-    'the probe never got an avatar node'
-  )
-
-  const expectGait = async (
-    metersPerSecond: number,
-    scale: number,
-    expected: string
-  ): Promise<void> => {
-    speed = metersPerSecond
-    Transform.getMutable(probe).scale = Vector3.create(scale, scale, scale)
-    await waitSeconds(context, 1.5)
-    const actual = gait(await npcNode(probe))
+  try {
     assert(
-      actual === expected,
-      `${metersPerSecond} m/s at ${scale}x played ${actual}, expected ${expected}`
+      (await untilNode(context, probe, 30)) !== null,
+      'the probe never got an avatar node'
     )
-  }
-  await expectGait(10, 1, 'run')
-  await expectGait(3, 1, 'walk')
-  // 10 m/s on a 3x body is 3.3 m/s for its size.
-  await expectGait(10, 3, 'walk')
-  // 3 m/s on a 6x body is 0.5 m/s for its size, at the idle floor: still visibly moving, so a walk.
-  await expectGait(3, 6, 'walk')
-  await expectGait(0, 1, 'idle')
 
-  engine.removeSystem(drive)
-  engine.removeEntity(probe)
+    const expectGait = async (
+      metersPerSecond: number,
+      scale: number,
+      expected: string
+    ): Promise<void> => {
+      speed = metersPerSecond
+      Transform.getMutable(probe).scale = Vector3.create(scale, scale, scale)
+      await waitSeconds(context, 1.5)
+      const actual = gait(await npcNode(probe))
+      assert(
+        actual === expected,
+        `${metersPerSecond} m/s at ${scale}x played ${actual}, expected ${expected}`
+      )
+    }
+    await expectGait(10, 1, 'run')
+    await expectGait(3, 1, 'walk')
+    // 10 m/s on a 3x body is 3.3 m/s for its size.
+    await expectGait(10, 3, 'walk')
+    // 3 m/s on a 6x body is 0.5 m/s for its size, at the idle floor: still visibly moving, so a walk.
+    await expectGait(3, 6, 'walk')
+    await expectGait(0, 1, 'idle')
+  } finally {
+    engine.removeSystem(drive)
+    engine.removeEntity(probe)
+  }
 })

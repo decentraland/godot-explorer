@@ -74,7 +74,8 @@ impl DclAvatar {
         };
         self.classify_locomotion(speed);
         // The idle floor is about ground covered, so it reads the world speed: a 9x body at
-        // 3 m/s is 0.33 m/s for its size, a slow walk rather than an idle slide.
+        // 3 m/s is 0.33 m/s for its size, a slow walk rather than an idle slide. Keep
+        // `movement_speed` below the floor here: it sets the walk blend, and that walk is slow.
         let gait = self.walk || self.jog || self.run;
         if !gait && speed > 0.0 && world_speed > IDLE_SPEED_FLOOR {
             self.walk = true;
