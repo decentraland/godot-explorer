@@ -339,8 +339,8 @@ const SCROLLED: Record<number, { text: string; y: number }> = {
   95: { text: 'Popular', y: 850 },
 };
 Object.entries(SCROLLED).forEach(([seq, scrollTo]) => {
-  const entry = getPreview(ID[Number(seq)]);
-  if (entry) {
-    registerPreview(ID[Number(seq)], { ...entry, scrollTo });
+  const preview = getPreview(ID[Number(seq)]);
+  if (preview) {
+    registerPreview(ID[Number(seq)], { ...preview, scrollTo });
   }
 });
