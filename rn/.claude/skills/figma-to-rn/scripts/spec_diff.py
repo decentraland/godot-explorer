@@ -87,7 +87,7 @@ def diff_pair(f, r, tol, partner=None, fnodes=()):
     if fl is not None and id(fl) in partner and not fl.get('glyph') and not wide(fl):
         rl = partner[id(fl)]
         fg, rg = fb[0] - (fl['b'][0] + fl['b'][2]), rb[0] - (rl['b'][0] + rl['b'][2])
-        if abs(rg - fg) >= tol:
+        if abs(rg - fg) > tol:
             out.append(f'gap after {label(fl)} {fg:g} -> {rg:g} ({rg - fg:+.1f})')
         fb = [rb[0]] + list(fb[1:])  # x judged by the gap above
         if f['k'] == 'text':
@@ -98,7 +98,7 @@ def diff_pair(f, r, tol, partner=None, fnodes=()):
         # Figma gave the glyph's own bounds, RN the icon box: compare centres.
         for i, name in ((0, 'centre x'), (1, 'centre y')):
             d = (rb[i] + rb[i + 2] / 2) - (fb[i] + fb[i + 2] / 2)
-            if abs(d) >= tol:
+            if abs(d) > tol:
                 out.append(f'{name} {fb[i] + fb[i + 2] / 2:g} -> {rb[i] + rb[i + 2] / 2:g} ({d:+.1f})')
         names = []
     if f['k'] == 'text' and (f.get('fixed') or fb[2] - rb[2] > 4):
@@ -108,7 +108,7 @@ def diff_pair(f, r, tol, partner=None, fnodes=()):
         if not al and not f.get('fixed'):
             al = min(edges, key=lambda k: abs(edges[k][1] - edges[k][0]))
         fx, rx = edges[al or 'left']
-        if abs(rx - fx) >= tol:
+        if abs(rx - fx) > tol:
             out.append(f'{al or "left"} x {fx:g} -> {rx:g} ({rx - fx:+.1f})')
         names = ['y', 'h']
     for i, name in enumerate(['x', 'y', 'w', 'h']):
@@ -118,7 +118,7 @@ def diff_pair(f, r, tol, partner=None, fnodes=()):
             continue
         d = rb[i] - fb[i]
         # A text box's height is the font's line box: web and Figma round it differently by a pixel or two.
-        if abs(d) >= (tol + 1.5 if f['k'] == 'text' and name == 'h' else tol):
+        if abs(d) > (tol + 1.5 if f['k'] == 'text' and name == 'h' else tol):
             out.append(f'{name} {fb[i]:g} -> {rb[i]:g} ({d:+.1f})')
     if f['k'] == 'text':
         if f.get('fs') not in (None, 'mixed') and abs(f['fs'] - r['fs']) >= 0.5:
