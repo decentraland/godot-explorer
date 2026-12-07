@@ -99,7 +99,7 @@ describe('format', () => {
   it('formats rates, users and search', () => {
     expect(formatRate(0.876)).toBe('88%');
     expect(formatRate(null)).toBe('—');
-    expect(formatUsers(7)).toBe('007');
+    expect(formatUsers(7)).toBe('7');
     expect(matchesQuery('Genesis Plaza', ' plaza ')).toBe(true);
     expect(matchesQuery('Genesis Plaza', 'zzz')).toBe(false);
     expect(matchesQuery('Café Génesis', 'CAFE gene')).toBe(true);

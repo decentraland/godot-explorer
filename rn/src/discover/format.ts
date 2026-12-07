@@ -65,8 +65,7 @@ export const downloadEstimateMb = (
 export const formatRate = (rate: number | null): string =>
   rate === null ? '—' : `${Math.round(rate * 100)}%`;
 
-export const formatUsers = (count: number): string =>
-  String(count).padStart(3, '0');
+export const formatUsers = (count: number): string => String(count);
 
 /** Lower case, accents dropped: the search ignores both. */
 const plain = (text: string): string =>
