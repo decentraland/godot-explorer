@@ -65,6 +65,8 @@ Never put raw Figma px in `u()`, and never use unscaled numbers for layout sizes
 - [ ] Figma frame id and version named in the PR (so the next person can re-check).
 - [ ] Every color/text/radius traces to a token or ds component.
 - [ ] Every Figma asset is present, local, and at the right place.
+- [ ] Node-by-node diff run on every frame (`rn/.claude/skills/figma-to-rn/SKILL.md` §8.6: `figma_spec.js`,
+      `ci_capture.sh --dom`, `spec_diff.py`) and every line fixed or triaged; the user never has to find a gap.
 - [ ] Side-by-side screenshot reviewed; differences listed and fixed or explicitly accepted.
 - [ ] Comparison page published as a DCL artifact (`rn/.claude/skills/figma-to-rn/SKILL.md` §8.5,
       `scripts/compare_page.py` + the `dcl-artifacts` skill), its link in the reply and in the PR body.

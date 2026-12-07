@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Screenshots gallery screens from the react-native-web export of the app, one PNG per id.
-//   node tools/ui-spec/web_capture.mjs --dir <export dir> --out <dir> (--set | --ids a,b | --source s1,s2)
+//   node tools/ui-spec/web_capture.mjs --dir <export dir> --out <dir> (--set | --ids a,b | --source s1,s2) [--dom]
+// --dom also writes <id>.json: every visible text, icon, image and painted box in frame px, for spec_diff.py.
 // 360x800 dp at 2x (the Figma frame size), or 800x360 for a landscape screen. CHANNEL=chrome uses the installed Chrome.
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
-import { mkdirSync, readFileSync, existsSync, statSync, createReadStream } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync, existsSync, statSync, createReadStream } from 'node:fs';
 import { dirname, extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -46,6 +47,103 @@ if (args.has('set')) {
   process.exit(2);
 }
 
+// Runs in the page. Boxes are in frame px (2x), clipped to the viewport and to clipping ancestors.
+function domSpec() {
+  const S = 2;
+  const transparent = c => !c || c === 'transparent' || /rgba\(.*,\s*0\)$/.test(c);
+  const hex = c => {
+    const m = c && c.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/);
+    if (!m) return c;
+    const h = '#' + [m[1], m[2], m[3]].map(v => Math.round(+v).toString(16).padStart(2, '0')).join('');
+    return m[4] !== undefined && +m[4] < 1 ? `${h}@${+(+m[4]).toFixed(2)}` : h;
+  };
+  const clipOf = el => {
+    let r = { x0: 0, y0: 0, x1: innerWidth, y1: innerHeight };
+    for (let a = el.parentElement; a; a = a.parentElement) {
+      const cs = getComputedStyle(a);
+      if (cs.overflow !== 'visible' || cs.overflowX !== 'visible' || cs.overflowY !== 'visible') {
+        const q = a.getBoundingClientRect();
+        r = { x0: Math.max(r.x0, q.left), y0: Math.max(r.y0, q.top), x1: Math.min(r.x1, q.right), y1: Math.min(r.y1, q.bottom) };
+      }
+    }
+    return r;
+  };
+  const opacityOf = el => {
+    let o = 1;
+    for (let a = el; a; a = a.parentElement) o *= +getComputedStyle(a).opacity;
+    return o;
+  };
+  const out = [];
+  // A text's box is its glyphs' (a Range over its text nodes), not the element's, which may span the row.
+  const textRect = el => {
+    const range = document.createRange();
+    let r = null;
+    for (const n of el.childNodes) {
+      if (n.nodeType !== 3 || !n.textContent.trim()) continue;
+      range.selectNodeContents(n);
+      const q = range.getBoundingClientRect();
+      r = r ? { left: Math.min(r.left, q.left), top: Math.min(r.top, q.top), right: Math.max(r.right, q.right), bottom: Math.max(r.bottom, q.bottom) } : { left: q.left, top: q.top, right: q.right, bottom: q.bottom };
+    }
+    return r && { ...r, width: r.right - r.left, height: r.bottom - r.top };
+  };
+  const add = (el, e) => {
+    const q = (e.k === 'text' && textRect(el)) || el.getBoundingClientRect();
+    const c = clipOf(el);
+    if (q.width < 0.5 || q.height < 0.5 || q.right <= c.x0 || q.left >= c.x1 || q.bottom <= c.y0 || q.top >= c.y1) return;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === 'hidden' || cs.display === 'none') return;
+    const op = opacityOf(el);
+    if (op < 0.02) return;
+    const x0 = Math.max(q.left, c.x0), y0 = Math.max(q.top, c.y0);
+    const x1 = Math.min(q.right, c.x1), y1 = Math.min(q.bottom, c.y1);
+    e.b = [x0 * S, y0 * S, (x1 - x0) * S, (y1 - y0) * S].map(v => Math.round(v * 10) / 10);
+    if (op < 1) e.op = +op.toFixed(2);
+    out.push(e);
+  };
+  for (const el of document.querySelectorAll('body *')) {
+    const cs = getComputedStyle(el);
+    if (el.tagName === 'svg' || el.tagName === 'SVG') {
+      if (el.closest('svg') !== el) continue;
+      const cols = new Set();
+      for (const p of el.querySelectorAll('path,circle,rect,ellipse,line,polygon,polyline')) {
+        const pc = getComputedStyle(p);
+        if (!transparent(pc.fill) && pc.fill !== 'none' && !pc.fill.startsWith('url')) cols.add(hex(pc.fill));
+        if (pc.stroke && pc.stroke !== 'none' && !transparent(pc.stroke)) cols.add('s' + hex(pc.stroke));
+      }
+      add(el, { k: 'icon', c: [...cols].slice(0, 4) });
+      continue;
+    }
+    if (el.closest('svg')) continue;
+    const own = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim();
+    if (own) {
+      add(el, {
+        k: 'text', s: el.innerText.trim().slice(0, 60), fs: +(parseFloat(cs.fontSize) * S).toFixed(1),
+        fw: cs.fontWeight, ff: cs.fontFamily.split(',')[0].replace(/["']/g, ''),
+        lh: cs.lineHeight === 'normal' ? 'auto' : +(parseFloat(cs.lineHeight) * S).toFixed(1),
+        c: [hex(cs.color)], dec: cs.textDecorationLine !== 'none' ? cs.textDecorationLine : undefined,
+        case: cs.textTransform !== 'none' ? cs.textTransform : undefined, al: cs.textAlign,
+      });
+    }
+    const img = el.tagName === 'IMG' || (cs.backgroundImage && cs.backgroundImage.startsWith('url('));
+    const bw = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs[`border${k}Width`]) * S);
+    const painted = !transparent(cs.backgroundColor) || cs.backgroundImage.includes('gradient') || bw.some(w => w > 0);
+    if (img && el.tagName !== 'IMG') add(el, { k: 'image' });
+    if (painted) {
+      const e = { k: 'box', f: [] };
+      if (!transparent(cs.backgroundColor)) e.f.push(hex(cs.backgroundColor));
+      if (cs.backgroundImage.includes('gradient')) e.f.push('GRADIENT');
+      if (bw.some(w => w > 0)) {
+        e.sw = bw.every(w => w === bw[0]) ? bw[0] : bw;
+        e.st = [hex(cs[`border${['Top', 'Right', 'Bottom', 'Left'][bw.findIndex(w => w > 0)]}Color`])];
+      }
+      const rad = ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'].map(k => parseFloat(cs[`border${k}Radius`]) * S);
+      if (rad.some(r => r > 0)) e.r = rad.every(r => r === rad[0]) ? rad[0] : rad;
+      add(el, e);
+    }
+  }
+  return { w: innerWidth * S, h: innerHeight * S, nodes: out };
+}
+
 const server = createServer((req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname));
   let file = join(dir, path);
@@ -77,6 +175,9 @@ for (const { id, orientation } of rows) {
     const file = join(out, `${id}.png`);
     mkdirSync(dirname(file), { recursive: true });
     await page.screenshot({ path: file, animations: 'disabled', caret: 'hide' });
+    if (args.has('dom')) {
+      writeFileSync(file.replace(/\.png$/, '.json'), JSON.stringify(await page.evaluate(domSpec)));
+    }
     console.log(`ok ${id}`);
   } catch (error) {
     failed.push(id);

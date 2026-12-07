@@ -436,7 +436,50 @@ paste it into the chat or a local file. The team reviews against it, and later r
    Every later round pushes with `--id <that url>`, so the link keeps its history. Put the link in the reply and the PR body.
    It opens for any @decentraland.org / @dclregenesislabs.xyz account.
 
-### 8.6 Pitfalls found (each cost time)
+### 8.6 Automatic node-by-node diff — run it on every screen before anyone looks
+A pixel overlay says *that* something differs, not *what*. Each miss the user had to point out on Discover (card
+rows drifting up, a 2 px border drawn 0.6, `012` instead of `12`, a filled icon with a gap, an icon of another
+colour) is a field this diff compares. Run it on every frame of the change, fix what it lists, run it again, and
+only then publish the page (§8.5). Nothing the user can see by looking may be left for them to find.
+
+1. **Figma spec.** `scripts/figma_spec.js` is a read-only `use_figma` script: for each frame it returns every
+   visible leaf in frame px (box clipped to the frame and its clipping parents; text with size, weight, line
+   height, colour, decoration, case; icons with their paint colours; images and painted boxes with fills, stroke
+   width and colour, radius, opacity). The tool returns at most 48 KB: run it once with `SIZES = true` to get each
+   frame's size, pack the frames into batches under 44 KB, and give each batch to a subagent that pastes the
+   script with its `FRAMES` and writes the return verbatim to `<dir>/figmaN.json` (that keeps ~300 KB of JSON out
+   of your context). Merge them into one `figma_spec.json`.
+2. **RN spec.** `tools/ui-spec/ci_capture.sh <dir> --ids ... --dom` writes `<id>.json` next to each PNG: the same
+   leaves read from the react-native-web DOM (computed styles, frame px).
+3. **Diff.** `python3 -I scripts/spec_diff.py --figma figma_spec.json --rn <dir> [--json out.json]` pairs every
+   Figma leaf with the nearest RN element of the same kind (the same string wins for text) and prints, per pair,
+   every field beyond tolerance (2 px, exact colour ±4/255, stroke ±0.5 px, radius ±1 px), then the Figma leaves
+   with no partner (MISSING) and painted RN boxes with no partner (EXTRA).
+4. **Triage every line** into: a bug to fix (shared component first: one fix in `ui-native` corrects every
+   screen), sample data (Figma "000", "Casai": the diff skips width/content of unequal strings already), a state
+   the gallery renders differently (fix the gallery entry), or a decision for the designer (the frame disagrees
+   with the DS; the DS wins, §8.5 lists it). Write the counts per screen into `report.json`.
+5. **Repeating offsets are one bug.** The same Δy growing down a list is a height inside the repeated item
+   (padding, line height, gap), not a margin on each row: fix the item and re-run until the rows land exactly.
+6. Things the diff cannot see stay on the checklist (§8.4): icon *shape* (mirrored, a gap where two DS vectors
+   overlap: render the glyph next to the DS symbol), text content and number format (leading zeros), behaviour,
+   keyboard, native-only offsets (§8.3).
+7. **Fix the gallery first.** A gallery entry that renders another state than its frame (a live event for an
+   "in 5 mins" frame, no season tile, no download warning) makes every line of that screen noise. Make the entry
+   show the frame's state, then diff.
+8. **Read the auto-layout, don't fit numbers.** When a gap is off, get the frame's rules (`get_design_context`;
+   a large result is saved to a file under `tool-results/`, grep its `className`s for `gap-`, `pt-`, `pb-`) and
+   code those (Discover: sections `gap 40`, title row `h 40` + `gap 20`, cards with their own `pb 18`).
+
+Known false positives (do not "fix" the code for these):
+- Blurred layers: Figma reports the unblurred box (an 82 px disc), RN the gradient's full extent.
+- Chrome draws any border under 1 css px as 1 css px (2 frame px): a Figma 0.6 px stroke reads as 2. The code
+  must still say `u(0.3)` or `StyleSheet.hairlineWidth`; read the style, not the capture.
+- Web `numberOfLines` ends on a word and the range keeps the hidden lines (a 3-line height); Android cuts mid-word.
+- A text after sample text of another width ("000" vs "42") shifts in x: judged by the gap to its neighbour.
+- An icon Figma exports as loose vectors is compared by centre; an icon inside a framed box (Jump in's arrow) too.
+
+### 8.7 Pitfalls found (each cost time)
 - Release APKs have no gallery/deep link; use `npx react-native run-android --main-activity com.godot.game.GodotAppLauncher
   --extra-params -PdclNoGodot=true` + Metro + `adb reverse tcp:8081 tcp:8081` (uninstall a differently signed build first).
 - A `--no-godot` Android build that crashes on `libdclgodot.so`: delete `rn/android/build/generated/autolinking`.
