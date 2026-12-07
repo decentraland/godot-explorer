@@ -157,6 +157,13 @@ impl LocomotionState {
         c.push((cond!("rise_walk"), s.rise && kind < 3));
         c.push((cond!("rise_run"), s.rise && kind == 3));
         c.push((cond!("rise_bounce"), s.rise && s.jump_count == 0));
+        // #3376: the pad escape out of Grounded, for the moving case this PR rerouted. A walk/jog
+        // landing used to park in Jump_End, where `je2jr` skipped the Jump_Start wind-up on a pad
+        // hit; it now resolves to Grounded, which had no such edge. Split by gait so a running
+        // launch keeps the run chain, and left off at a standstill, where Grounded already played
+        // the wind-up before this PR.
+        c.push((cond!("rise_bounce_walk"), s.rise && s.jump_count == 0 && kind > 0 && kind < 3));
+        c.push((cond!("rise_bounce_run"), s.rise && s.jump_count == 0 && kind == 3));
         c.push((cond!("rise"), s.rise));
         c.push((cond!("fall"), s.fall));
         c.push((cond!("land"), s.land));
@@ -192,7 +199,12 @@ impl LocomotionState {
         // Long_Fall exits: the hard landing (stunned) must beat the normal landing.
         c.push((cond!("land_soft"), s.grounded && !stunned));
         // #3376: a landing while moving goes straight into the gait blend instead of Jump_End.
-        c.push((cond!("land_moving"), s.grounded && !stunned && kind > 0));
+        // `!s.rise` keeps the edge off while the avatar is going up: a bounce pad launches with no
+        // jump, so `resolve_is_grounded`'s grace window (suppressed only for JUMP_COOLDOWN after a
+        // jump) can still report grounded for a tick as the pad lifts, and the edge would drop a
+        // rising avatar back into the gait blend in mid-air. A remote cannot reach it either: there
+        // `rise` is `!grounded && vy > 1` by construction.
+        c.push((cond!("land_moving"), s.grounded && !stunned && kind > 0 && !s.rise));
 
         let mut jump_rising_edge = s.jump_count > self.last_jump_count && s.jump_count >= 2;
         if self.jump_count_sync_pending {
@@ -353,6 +365,9 @@ mod itest {
     #[derive(Default, Clone, Copy)]
     struct World {
         grounded: bool,
+        /// The short touchdown pulse. The runtime raises it together with `grounded`, so a rise
+        /// state sees it at the same time as `land_moving`.
+        land: bool,
         rise: bool,
         fall: bool,
         fall_fast: bool,
@@ -367,21 +382,23 @@ mod itest {
     }
 
     /// The condition vector the runtime publishes for a world (see `LocomotionState::step`).
-    fn vector(w: World) -> [(&'static str, bool); 22] {
+    fn vector(w: World) -> [(&'static str, bool); 24] {
         [
             ("nfall", w.grounded),
             ("rise", w.rise),
             ("rise_walk", w.rise && w.gait < 3),
             ("rise_run", w.rise && w.gait == 3),
             ("rise_bounce", w.rise && w.jump_count == 0),
+            ("rise_bounce_walk", w.rise && w.jump_count == 0 && w.gait > 0 && w.gait < 3),
+            ("rise_bounce_run", w.rise && w.jump_count == 0 && w.gait == 3),
             ("fall", w.fall),
             ("fall_fast", w.fall_fast),
             ("fall_short", w.fall_fast && !w.long_fall),
             ("long_fall", w.long_fall),
             ("apex", !w.grounded && !w.rise && !w.fall_fast),
-            ("land", false),
+            ("land", w.land),
             ("land_soft", w.grounded && !w.stunned),
-            ("land_moving", w.grounded && !w.stunned && w.gait > 0),
+            ("land_moving", w.grounded && !w.stunned && w.gait > 0 && !w.rise),
             ("stunned", w.stunned),
             ("gliding", w.gliding),
             ("double_jump", w.double_jump),
@@ -662,6 +679,76 @@ mod itest {
                 "Run_Jump_Fall",
                 ground,
                 &["Run_Jump_Fall", "Run_Jump_End", "Grounded"],
+            ),
+            // A real touchdown raises `land` together with `grounded`, so the new edge has to beat
+            // each rise state's own `land` edge into Jump_End / Run_Jump_End, not just win by
+            // being the only one enabled.
+            ("Jump_Rise", World { land: true, ..jog }, &["Jump_Rise", "Grounded"]),
+            ("Run_Jump_Rise", World { land: true, ..jog }, &["Run_Jump_Rise", "Grounded"]),
+            ("Double_Jump_Rise", World { land: true, ..jog }, &["Double_Jump_Rise", "Grounded"]),
+            ("Jump_Mid", World { land: true, ..jog }, &["Jump_Mid", "Grounded"]),
+            ("Jump_Fall", World { land: true, ..jog }, &["Jump_Fall", "Grounded"]),
+            // The same pulse from a standstill still plays the landing clip.
+            (
+                "Jump_Rise",
+                World {
+                    land: true,
+                    ..ground
+                },
+                &["Jump_Rise", "Jump_End", "Grounded"],
+            ),
+            (
+                "Run_Jump_Rise",
+                World {
+                    land: true,
+                    ..ground
+                },
+                &["Run_Jump_Rise", "Run_Jump_End", "Grounded"],
+            ),
+            // A bounce pad launches with no jump (jump_count 0). A moving landing now resolves to
+            // Grounded, so Grounded is where the pad has to skip the Jump_Start wind-up, and it
+            // keeps the gait's own chain.
+            (
+                "Grounded",
+                World {
+                    rise: true,
+                    gait: 2,
+                    ..Default::default()
+                },
+                &["Grounded", "Jump_Rise"],
+            ),
+            (
+                "Grounded",
+                World {
+                    rise: true,
+                    gait: 3,
+                    ..Default::default()
+                },
+                &["Grounded", "Run_Jump_Rise"],
+            ),
+            // A real jump (jump_count 1) still plays the wind-up: priority 0 on the pad edges must
+            // not hijack it.
+            (
+                "Grounded",
+                World {
+                    rise: true,
+                    gait: 2,
+                    jump_count: 1,
+                    ..Default::default()
+                },
+                &["Grounded", "Jump_Start", "Jump_Rise"],
+            ),
+            // A rising avatar is never dropped into the gait blend, even while `grounded` is
+            // still reported (the pad's grace-window tick).
+            (
+                "Jump_Rise",
+                World {
+                    grounded: true,
+                    rise: true,
+                    gait: 2,
+                    ..Default::default()
+                },
+                &["Jump_Rise"],
             ),
             // The hard landing still wins over a moving one.
             (
