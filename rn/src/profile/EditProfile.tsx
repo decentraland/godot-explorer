@@ -362,7 +362,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    backgroundColor: colors.lavender,
+    backgroundColor: colors.lavenderLight,
   },
   face: { width: '100%', height: '100%' },
   label: { fontSize: u(15), fontFamily: 'Inter-Medium', color: colors.snow },

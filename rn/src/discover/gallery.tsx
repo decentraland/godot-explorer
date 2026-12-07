@@ -112,7 +112,6 @@ reg([13], 'FTUE static', () => (
     <FtueScreen
       username="UserName"
       places={[place('genesis')]}
-      skipLabel="FTUE_SKIP_AND_EXPLORE"
       onJump={noop}
       onSkip={noop}
     />
@@ -169,6 +168,7 @@ const placeSheet = (
       initial={over.initial}
       onClose={noop}
       onJumpIn={noop}
+      onShare={noop}
       onFavorite={noop}
       onVote={noop}
     />,
@@ -214,6 +214,7 @@ reg([89], 'Place sheet, loading', () =>
       detail={null}
       onClose={noop}
       onJumpIn={noop}
+      onShare={noop}
       onFavorite={noop}
       onVote={noop}
     />,

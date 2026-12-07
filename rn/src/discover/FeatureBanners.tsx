@@ -123,7 +123,7 @@ export function FeatureBanners({
 }: {
   banners: Banner[] | null;
   loading: boolean;
-  onOpen: (banner: Banner) => void;
+  onOpen: (banner: Banner, index: number) => void;
   onJump: (banner: Banner) => void;
   initialIndex?: number;
 }) {
@@ -157,7 +157,7 @@ export function FeatureBanners({
             banner={banner}
             position={position}
             active={i === index}
-            onOpen={() => onOpen(banner)}
+            onOpen={() => onOpen(banner, i)}
             onJump={() => onJump(banner)}
           />
         )}
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     borderRadius: u(4),
     borderWidth: 0.5,
-    borderColor: colors.lavender,
+    borderColor: colors.lavenderLight,
   },
   scrim: {
     position: 'absolute',

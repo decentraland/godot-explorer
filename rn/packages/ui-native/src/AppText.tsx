@@ -27,6 +27,11 @@ const figmaStyles = {
     fontSize: u(12),
     textTransform: 'uppercase',
   },
+  'Btn/XLarge': {
+    fontFamily: fonts.bold,
+    fontSize: u(16),
+    textTransform: 'uppercase',
+  },
   'Btn/Small': {
     fontFamily: fonts.bold,
     fontSize: u(11),
@@ -121,8 +126,34 @@ const figmaStyles = {
   },
   'Badge/Title': { fontFamily: fonts.semibold, fontSize: u(16) },
   'Badge/Date': { fontFamily: fonts.medium, fontSize: u(9) },
+  'NameChat/Big': { fontFamily: fonts.medium, fontSize: u(16) },
+  'Input/Chat Large': {
+    fontFamily: fonts.medium,
+    fontSize: u(19),
+    lineHeight: u(23.5),
+  },
   'Badge/Progress': { fontFamily: fonts.bold, fontSize: u(8) },
   'Badge/Progress Total': { fontFamily: fonts.regular, fontSize: u(8) },
+  'Tooltip/Short': { fontFamily: fonts.medium, fontSize: u(13) },
+  'Tooltip/Long': {
+    fontFamily: fonts.semibold,
+    fontSize: u(9),
+    lineHeight: u(12),
+  },
+  'Alert/Body': { fontFamily: fonts.regular, fontSize: u(13) },
+  'Loading/Title': {
+    fontFamily: fonts.extrabold,
+    fontSize: u(34),
+    lineHeight: u(39),
+  },
+  'Backpack/Premium Title': {
+    fontFamily: fonts.semibold,
+    fontSize: u(13),
+    textTransform: 'uppercase',
+  },
+  'Credits/Amount': { fontFamily: fonts.bold, fontSize: u(28) },
+  'Detail/Username': { fontFamily: fonts.semibold, fontSize: u(17) },
+  'Detail/Creator': { fontFamily: fonts.regular, fontSize: u(13) },
 } satisfies Record<string, TextStyle>;
 
 export type FigmaTextStyle = keyof typeof figmaStyles;
@@ -178,16 +209,20 @@ export function AppText({
   style,
   children,
   numberOfLines,
+  textBreakStrategy,
 }: {
   variant?: TextVariant;
   style?: StyleProp<TextStyle>;
   children: ReactNode;
   numberOfLines?: number;
+  /** `simple` breaks greedily, as Figma does; Android's default balances the lines. */
+  textBreakStrategy?: 'simple' | 'highQuality' | 'balanced';
 }) {
   return (
     <Text
       allowFontScaling={false}
       numberOfLines={numberOfLines}
+      textBreakStrategy={textBreakStrategy}
       style={[variants[variant], style]}
     >
       {children}

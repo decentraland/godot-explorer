@@ -2,25 +2,38 @@
 
 pub mod native_player;
 
-use crate::engine::settings_link::get_variant;
+use godot::classes::AudioServer;
+use godot::obj::Singleton;
 
-/// A volume setting stored as a percentage, as 0..1; a missing or odd value reads as full.
-pub fn setting_ratio(name: &str) -> f32 {
-    let value = get_variant(name);
-    let percent = value
-        .try_to::<f64>()
-        .or_else(|_| value.try_to::<i64>().map(|v| v as f64))
-        .unwrap_or(100.0);
-    (percent / 100.0) as f32
-}
+use crate::app::audio_settings::MIN_VOLUME_DB;
 
-/// The level a native player plays at: master x scene x the component's own volume. Native
-/// players bypass Godot's buses, so every level is applied here (it matches Unity).
+/// The level a native player plays at: the Master and Scene bus gains x the component's own
+/// volume. Native players bypass Godot's mixer, so the buses' level is applied here: the
+/// player's volume settings (it matches Unity) and the loading and leave-world ducking alike.
 pub fn native_effective_volume(muted: bool, own_volume: f32) -> f32 {
     if muted {
         return 0.0;
     }
-    setting_ratio("audio_general_volume") * setting_ratio("audio_scene_volume") * own_volume
+    bus_gain("Master") * bus_gain("Scene") * own_volume
+}
+
+fn bus_gain(bus: &str) -> f32 {
+    let server = AudioServer::singleton();
+    let index = server.get_bus_index(bus);
+    if index < 0 {
+        return 1.0;
+    }
+    db_to_gain(server.get_bus_volume_db(index))
+}
+
+/// A bus volume as linear amplitude, the inverse of `audio_settings::percentage_to_db`; its
+/// floor is silence.
+fn db_to_gain(db: f32) -> f32 {
+    if db <= MIN_VOLUME_DB {
+        0.0
+    } else {
+        10f32.powf(db / 20.0)
+    }
 }
 
 /// Play and pause commands closer than this are held back and applied once the window passes: a
@@ -53,5 +66,18 @@ mod tests {
         assert_eq!(debounce(1000, 950), Debounce::Hold);
         assert_eq!(debounce(1000, 900), Debounce::Apply);
         assert_eq!(debounce(0, 0), Debounce::Hold);
+    }
+
+    #[test]
+    fn bus_volume_reads_back_as_the_setting() {
+        use crate::app::audio_settings::percentage_to_db;
+        for percent in [100.0, 50.0, 10.0, 1.0] {
+            let gain = db_to_gain(percentage_to_db(percent));
+            assert!(
+                (gain - percent / 100.0).abs() < 1e-4,
+                "{percent}% -> {gain}"
+            );
+        }
+        assert_eq!(db_to_gain(percentage_to_db(0.0)), 0.0);
     }
 }

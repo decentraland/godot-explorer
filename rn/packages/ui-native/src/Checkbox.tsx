@@ -70,13 +70,13 @@ const styles = StyleSheet.create({
   },
   boxChecked: { borderColor: colors.ruby },
   /** The Small checked node is Lavender Light, not Ruby. */
-  boxCheckedSm: { borderColor: colors.lavender },
+  boxCheckedSm: { borderColor: colors.lavenderLight },
   boxDisabled: {
     backgroundColor: colors.black30,
     borderColor: colors.textDisabled,
   },
   fill: { flex: 1, borderRadius: u(1), backgroundColor: colors.ruby },
-  fillSm: { backgroundColor: colors.lavender },
+  fillSm: { backgroundColor: colors.lavenderLight },
   fillDisabled: { backgroundColor: colors.textDisabled },
   label: {
     flexShrink: 1,

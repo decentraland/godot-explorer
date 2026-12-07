@@ -66,6 +66,11 @@ pub enum Control {
     FocusCamera {
         focus: CameraFocus,
     },
+    /// The avatar window is drawn only above this screen row, in device pixels: a card that slides
+    /// over it covers the avatar instead of the avatar showing over the card. Negative: no limit.
+    PreviewClip {
+        bottom: i32,
+    },
     Equip {
         urn: String,
     },
@@ -74,6 +79,14 @@ pub enum Control {
     },
     SetBodyShape {
         urn: String,
+    },
+    /// The whole look in one edit, so a preset lands without the avatars in between.
+    SetLook {
+        body_shape: String,
+        wearables: Vec<String>,
+        skin: String,
+        hair: String,
+        eyes: String,
     },
     /// `color` is `#rrggbb`.
     SetColor {
@@ -98,6 +111,9 @@ pub enum Control {
     },
     /// Connects to the room again after a disconnect the player chose to retry.
     Reconnect,
+    /// Reloads the current place behind the loading screen, like `/reload`: the player lands on
+    /// the scene's spawn point.
+    ReloadScene,
     /// The password the player gave for a protected world, checked by the shell; the engine
     /// presents it when it connects to `realm`.
     SetWorldSecret {

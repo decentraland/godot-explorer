@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: u(11),
     fontFamily: fonts.bold,
-    color: colors.lavender,
+    color: colors.lavenderLight,
     marginBottom: u(6),
   },
   description: { fontSize: u(12), lineHeight: u(16), color: colors.snow },

@@ -44,7 +44,7 @@ cargo run -- build --target android       # Android build (no cargo-ndk, uses di
 cargo run -- build --target ios           # iOS build (macOS only)
 
 # Run the client (automatically builds first)
-cargo run -- run                          # Run client (always a phone layout: --emulate-ios by default)
+cargo run -- run                          # Desktop client, for scenes (phone layout: --emulate-ios by default)
 cargo run -- run -- --emulate-android     # Run client with the Android layout instead
 cargo run -- run -r                       # Release mode
 cargo run -- run -e                       # Run editor
@@ -63,7 +63,8 @@ cargo run -- run --itest                  # Integration tests
 scripts/ci/scene-tests.sh                 # Scene tests, headless (docs/scene-tests.md)
 scripts/qa-scene.sh <name>                # One scene test in QA mode (production build, QA panel)
 cargo run -- run --stest                  # Scene tests via xtask, with scripts/serve-scene-tests.sh running
-cargo run -- maestro                      # RN UI flows on the mock build, Android device (rn/.maestro/README.md)
+cargo run -- maestro [--target ios]       # Maestro flows on the full app (maestro-runner), Android phone or USB iPhone; clears the app's data
+cargo run -- maestro --no-godot           # Mock-bound RN UI flows on the build without the engine (UI-only tier)
 ```
 
 ### Android Development
@@ -81,16 +82,29 @@ cargo run -- export --target android --format aab --release # Build AAB for Play
 ### Mobile app (`rn/`)
 The shipping iOS/Android app is the React Native app in `rn/`, which embeds the Godot client (see
 `rn/README.md`). `export`/`run --target android|ios` run Godot's export and then build the RN app from it
-(`--godot-only` stops after Godot's export). The engine is optional at build time, so the UI can be iterated on
-without it:
+(`--godot-only` stops after Godot's export). The engine is optional at build time, so the UI alone can run
+without it on an emulator (the UI-only tier below):
 ```bash
 cargo run -- run --target ios --no-godot       # simulator, mock bridge + placeholders
 cargo run -- run --target android --no-godot   # emulator
 cd rn && npm start                              # Metro + fast refresh; then, in another shell:
-cd rn && npm run android:no-godot               # or: npm run ios (simulator), npm run expo (Expo Go)
+cd rn && npm run android:no-godot               # or: npm run ios (simulator)
 ```
-iOS needs the engine built with `embedded_host=yes`: the `ios_host_release.a` template (`install --targets ios`)
-or `GODOT_HOST_LIB=<path to libgodot.ios.template_release.arm64.a>`.
+Expo Go cannot load the app (the core is a custom native module). iOS needs the engine built with
+`embedded_host=yes`: the `ios_host_release.a` template (`install --targets ios`) or
+`GODOT_HOST_LIB=<path to libgodot.ios.template_release.arm64.a>`.
+
+### Testing: where to run what
+Commands and details are in the `test-the-app` skill.
+- **Default: a physical phone with the full app** (Godot + React Native). To iterate on RN code, a debug
+  build with the engine plus Metro (`cargo run -- export --target android` once, then `cd rn && npm start` and
+  `npm run android`). To verify, a bundled build with the release engine (`cargo run -- run --target
+  android|ios -r`, or the commit's CI APK); unattended checks run Maestro on that build (`cargo run -- maestro`),
+  never on Metro. QA runs them and reports on GitHub with the `qa-e2e` skill; no CI runs them.
+- **UI only, and only when the emulator is asked for**: RN without the engine on an emulator or the iOS
+  simulator (`--no-godot`, mock core, placeholders). `cargo run -- maestro --no-godot` runs the mock-bound flows.
+- **Scenes only**: the desktop client (`cargo run -- run`, scene tests). Desktop has no RN UI.
+- Say where a check ran. A mock or desktop run does not verify what players get.
 
 ### Code Quality
 ```bash
@@ -164,9 +178,9 @@ bypasses that check for local debugging only. The baked files live in
    cd lib && cargo fmt --all
    ```
 
-2. **Test changes with**:
+2. **Test changes on a phone with the full app** (see "Testing: where to run what"):
    ```bash
-   cargo run -- run
+   cargo run -- run --target android -r    # or --target ios -r
    ```
 
 3. **For Android development**:
@@ -277,7 +291,7 @@ The habits AI-assisted changes most often get wrong in this repo. Reviewers hold
   `content_provider.rs` are past 3000 lines and nothing enforces a cap: new behaviour goes in its own
   file — a component, a helper, a module — and the big file gets one call into it, not a new block.
 - **No GDScript.** CI fails on any `.gd` under `godot/src`; only the kept editor/export addons
-  (`dcl-godot-android`, `dcl_build_plugin`, `emote_converter`) carry `.gd`.
+  (`dcl_build_plugin`, `emote_converter`) carry `.gd`.
 - **Rule of thumb:** over ~1500 lines, ask where else the code could live before adding to it.
 
 ### Diff discipline

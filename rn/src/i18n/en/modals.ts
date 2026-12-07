@@ -1,10 +1,6 @@
 /** Copy of the dialogs the player meets: scene requests, entry refusals, disconnects, update and device notices. */
 export const modals = {
   NOTIFICATIONS_LIMITED_PERFORMANCE: 'Limited performance',
-  AUTH_UPDATE_BODY:
-    'A new version of Decentraland is available. Update for the best experience.',
-  AUTH_UPDATE_TITLE: 'New Version Available',
-  COMMON_UPDATE: 'UPDATE',
   MODAL_BAN_KICKED_BODY: 'Please contact support for more information.',
   MODAL_BAN_KICKED_PRIMARY: 'BACK TO DISCOVER',
   MODAL_BAN_KICKED_TITLE: "You've been banned",
@@ -39,6 +35,9 @@ export const modals = {
   MODAL_PRIVATE_WORLD_BODY: 'Only invited people can enter.',
   MODAL_PRIVATE_WORLD_PRIMARY: 'OK',
   MODAL_PRIVATE_WORLD_TITLE: '{world} is private',
+  MODAL_RELOAD_SCENE_BODY: 'Return to the starting point of this place.',
+  MODAL_RELOAD_SCENE_PRIMARY: 'RELOAD',
+  MODAL_RELOAD_SCENE_TITLE: 'Stuck somewhere?',
   MODAL_SCENE_CRASH_BODY:
     'This scene stopped working. Please reload or go back to discover.',
   MODAL_SCENE_CRASH_PRIMARY: 'RELOAD',

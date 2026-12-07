@@ -9,6 +9,7 @@ use godot::classes::{
 };
 use godot::prelude::*;
 
+use super::scene_look::SceneLooks;
 use crate::{
     auth::wallet::AsH160,
     avatars::dcl_user_profile::DclUserProfile,
@@ -116,14 +117,14 @@ pub struct AvatarScene {
 
     // map alias to the entity_id
     avatar_entity: HashMap<AvatarAlias, SceneEntityId>,
-    avatar_godot_scene: HashMap<SceneEntityId, Gd<DclAvatar>>,
+    pub(super) avatar_godot_scene: HashMap<SceneEntityId, Gd<DclAvatar>>,
     avatar_address: HashMap<H160, AvatarAlias>,
     pending_avatars: VecDeque<PendingAvatar>,
     slots_full_warned: bool,
 
-    crdt_state: SceneCrdtState,
+    pub(super) crdt_state: SceneCrdtState,
 
-    last_updated_profile: HashMap<SceneEntityId, UserProfile>,
+    pub(super) last_updated_profile: HashMap<SceneEntityId, UserProfile>,
 
     // Timestamp tracking for movement messages
     last_movement_timestamp: HashMap<AvatarAlias, f32>,
@@ -140,6 +141,10 @@ pub struct AvatarScene {
     // so the cache survives cross-session.
     impostor_cache_last_used: HashMap<String, i64>,
     impostor_cache_last_cleanup_ms: i64,
+
+    pub(super) scene_looks: SceneLooks,
+    /// Wearable-definition promises an outfit's `AvatarEquippedData` visibility waits for.
+    pub(super) pending_equipped_visibility: HashMap<SceneEntityId, Vec<InstanceId>>,
 }
 
 #[godot_api]
@@ -163,6 +168,8 @@ impl INode for AvatarScene {
             impostor_free_instances: (0..IMPOSTOR_MAX_INSTANCES).rev().collect(),
             impostor_cache_last_used: HashMap::new(),
             impostor_cache_last_cleanup_ms: 0,
+            scene_looks: SceneLooks::default(),
+            pending_equipped_visibility: HashMap::new(),
         }
     }
 
@@ -186,6 +193,8 @@ impl INode for AvatarScene {
         if !self.pending_avatars.is_empty() {
             self.promote_pending_avatar();
         }
+        self.apply_dirty_scene_looks();
+        self.resolve_pending_equipped_visibility();
         self.maybe_run_cache_cleanup();
     }
 }
@@ -1417,8 +1426,8 @@ impl AvatarScene {
         }
     }
 
-    const FROM_ENTITY_ID: u16 = 32;
-    const MAX_ENTITY_ID: u16 = 256;
+    pub(crate) const FROM_ENTITY_ID: u16 = 32;
+    pub(crate) const MAX_ENTITY_ID: u16 = 256;
 
     // This function is not optimized, it will iterate over all the entities but this happens only when add an player
     fn get_next_entity_id(&self) -> Result<SceneEntityId, &'static str> {
@@ -1616,6 +1625,8 @@ impl AvatarScene {
             self.last_updated_profile.remove(&entity_id);
             self.last_movement_timestamp.remove(&alias);
             self.last_position_index.remove(&alias);
+            self.forget_entity_looks(entity_id);
+            self.pending_equipped_visibility.remove(&entity_id);
 
             // Remove from tree first, then queue_free (correct order)
             self.base_mut()
@@ -2040,12 +2051,14 @@ impl AvatarScene {
         }
         self.last_updated_profile.insert(entity_id, profile.clone());
 
+        let look = self.scene_look_for(entity_id, &profile.content.avatar);
         if let Some(avatar_scene) = self.avatar_godot_scene.get_mut(&entity_id) {
             let dcl_user_profile = DclUserProfile::from_gd(profile.clone());
             crate::engine::local_task::spawn_local(
                 crate::avatars::avatar::build::update_from_profile(
                     avatar_scene.clone(),
                     dcl_user_profile,
+                    look,
                 ),
             );
         }
@@ -2070,12 +2083,16 @@ impl AvatarScene {
                 .put(entity_id, new_avatar_base);
         }
 
-        let new_avatar_equipped_data = Some(profile.content.to_pb_avatar_equipped_data());
+        let mut new_avatar_equipped_data = Some(profile.content.to_pb_avatar_equipped_data());
         let avatar_equipped_data_component =
             SceneCrdtStateProtoComponents::get_avatar_equipped_data(&self.crdt_state);
         let avatar_equipped_data_value = avatar_equipped_data_component
             .get(&entity_id)
             .and_then(|v| v.value.clone());
+        super::equipped_visibility::keep_resolved_visibility(
+            &mut new_avatar_equipped_data,
+            &avatar_equipped_data_value,
+        );
         if avatar_equipped_data_value != new_avatar_equipped_data {
             // Push dirty state in all the scenes
             let mut scene_runner = DclGlobal::singleton().bind().scene_runner.clone();
@@ -2091,6 +2108,7 @@ impl AvatarScene {
             SceneCrdtStateProtoComponents::get_avatar_equipped_data_mut(&mut self.crdt_state)
                 .put(entity_id, new_avatar_equipped_data);
         }
+        self.request_equipped_visibility(entity_id, profile);
 
         let new_player_identity_data = Some(profile.content.to_pb_player_identity_data());
         let player_identity_data_component =

@@ -13,15 +13,21 @@ export const colors = {
   gray: '#CFCDD4',
   silver: '#A09BA8',
   textDisabled: 'rgba(160,155,168,0.5)',
-  lavender: '#E8B9FF',
-  magenta: '#C640CD',
+  /** Figma `color/lavender-light`. */
+  lavenderLight: '#E8B9FF',
+  /** Figma `color/lavender`. */
+  lavender: '#C640CD',
   purple100: '#DCCBEC',
   /** `Purple/200`: the claimed (disabled) Claim button. */
   purple200: '#AE8AD2',
+  /** Figma `color/purple/250`: `Button/Send` pressed. */
+  purple250: '#966AC5',
   purple350: '#691FA9',
   purple450: '#460F6F',
   purple500: '#350854',
   purple550: '#24033B',
+  /** `background/brand`, the plain `Background` of the entry flow frames. */
+  brand: '#470071',
   cardLight: '#B48CD7',
   glass: 'rgba(105,31,169,0.4)',
   glassPressed: 'rgba(105,31,169,0.6)',
@@ -61,8 +67,6 @@ export const colors = {
   green: '#30CD00',
   modal: '#4C147C',
   menu: '#1B002D',
-  /** Figma `background/brand` (the `Background` component). */
-  brand: '#470071',
   /** `Card-Profile` Type=Name tile: base fill and its violet / peach glows. */
   nameCard: '#604CB0',
   nameCardViolet: '#BC93FF',
@@ -91,6 +95,12 @@ export const colors = {
   aqua: '#34FEE6',
   /** Figma `color/success/300`. */
   success300: '#34CE77',
+  /** Figma `color/mint` (end of the Trending tag gradient). */
+  mint: '#34C070',
+  /** Figma `color/orchid`: the NavBar selected-item glow. */
+  orchid: '#DF9CFF',
+  /** Figma `color/magenta`. */
+  magenta: '#D400DF',
 } as const;
 
 /** The Figma `alpha/*` primitives by name: `alpha/white-30` is `alpha['white-30']`. */
@@ -124,6 +134,7 @@ export const alpha = {
   'purple-70': 'rgba(105,31,169,0.7)',
   'deep-purple-40': 'rgba(53,8,84,0.4)',
   'deep-purple-50': 'rgba(53,8,84,0.5)',
+  'deep-purple-70': 'rgba(53,8,84,0.7)',
   'lavender-30': 'rgba(232,185,255,0.3)',
   'lavender-50': 'rgba(232,185,255,0.5)',
   'lavender-70': 'rgba(232,185,255,0.7)',
@@ -132,6 +143,7 @@ export const alpha = {
   'shadow-90': 'rgba(22,21,24,0.9)',
   'midnight-90': 'rgba(26,9,37,0.9)',
   'midnight-violet-90': 'rgba(37,26,59,0.9)',
+  'mauve-0': 'rgba(134,94,153,0)',
 } as const;
 
 /** The Figma "Color" collection (Design System Mobile, Colors page 1:154) by its own names: `text/link`
@@ -182,7 +194,7 @@ export const color = {
     primary: colors.ruby,
     'primary-pressed': colors.rubyPressed,
     'primary-disabled': colors.rubyDisabled,
-    selected: colors.lavender,
+    selected: colors.lavenderLight,
   },
   status: {
     success: colors.success300,
@@ -204,7 +216,7 @@ export const color = {
 export const lightRainbow = [
   { offset: 0, color: '#FFBC5B' },
   { offset: 0.505, color: colors.ruby },
-  { offset: 1, color: colors.magenta },
+  { offset: 1, color: colors.lavender },
 ];
 
 /** `Button/Primary` `Type=Claim` image fill, read along its middle row: magenta into Ruby, which it
@@ -350,6 +362,7 @@ export const fonts = {
   medium: 'Inter-Medium',
   semibold: 'Inter-SemiBold',
   bold: 'Inter-Bold',
+  extrabold: 'Inter-ExtraBold',
   black: 'Inter-Black',
 } as const;
 

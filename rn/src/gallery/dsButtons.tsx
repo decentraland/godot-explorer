@@ -393,6 +393,19 @@ function DsButtons() {
                 />
               ),
             },
+            {
+              label: 'Badge=True',
+              render: s => (
+                <IconButton
+                  icon="filter"
+                  badge
+                  selected={on(s)}
+                  disabled={off(s)}
+                  accessibilityLabel="Filter"
+                  onPress={noop}
+                />
+              ),
+            },
           ]}
         />
         <Block
@@ -642,7 +655,7 @@ const styles = StyleSheet.create({
   asideSpec: { color: colors.gray, fontSize: u(11), lineHeight: u(16) },
   grid: { flex: 1, gap: u(12) },
   gridRow: { flexDirection: 'row', gap: u(32), alignItems: 'center' },
-  column: { flex: 1, color: colors.lavender, textAlign: 'center' },
+  column: { flex: 1, color: colors.lavenderLight, textAlign: 'center' },
   rowLabel: { marginBottom: u(6) },
   cell: {
     flex: 1,
