@@ -208,10 +208,12 @@ jobs:
 
       # Raw target/ (NO cleaning, unlike rust-cache): the v8 crate's prebuilt static lib lives under
       # target/.../build/v8-*/out, and cleaning it strips the lib while keeping v8's fingerprint, so
-      # warm builds then fail to link. Restore runs on every branch; the save only on main, so PRs
-      # restore main's cache without paying the multi-minute save on each push.
+      # warm builds then fail to link. The save runs only on main, so PRs restore main's cache
+      # without paying the multi-minute save. release* builds ship, so they start cold: labelled PR
+      # runs execute in main's cache scope and could have written that cache.
       - name: Restore build cache
         id: cache
+        if: ${{ !startsWith(inputs.ref || github.head_ref || github.ref_name, 'release') }}
         uses: actions/cache/restore@v4
         with:
           path: |
@@ -548,10 +550,9 @@ jobs:
           if-no-files-found: warn
 
       # `sentry-cli releases set-commits` and the sentry-godot symbols URL (src/consts.rs) need
-      # the built commit's git tree. It is only read, never executed, and only for main/release*
-      # (trusted pushes).
+      # the built commit's git tree. It is only read, never executed, and never for a PR's code.
       - name: Check out the built commit (read-only, for Sentry)
-        if: env.PUBLISH_AAB == 'true'
+        if: env.PUBLISH_AAB == 'true' && env.EVENT_NAME != 'pull_request_target'
         uses: actions/checkout@v4
         with:
           ref: ${{ env.SHA }}
@@ -573,6 +574,7 @@ jobs:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+          SENTRY_URL: https://sentry.io/
           SENTRY_CLI_VERSION: "3.7.0"
         run: |
           set -euo pipefail
@@ -607,6 +609,13 @@ jobs:
 
           # 2. The engine library from the AAR.
           upload_dif "libgodot_android.so" "handoff/symbols/libgodot_android.so"
+
+          # Everything below reads the built commit's tree, and sentry-cli picks up a .sentryclirc
+          # or .env from its working folder: trusted refs only, never a PR's code.
+          if [ "$EVENT_NAME" = "pull_request_target" ]; then
+            echo "PR build: debug files uploaded, release registration skipped"
+            exit 0
+          fi
 
           # 3. sentry-godot's own native lib, so a crash inside the SDK is readable too. Its
           #    debug files are a separate asset of the pinned release (src/consts.rs); the

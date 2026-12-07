@@ -136,10 +136,12 @@ jobs:
 
       # Cache the Rust dep compilation (host + iOS) so we don't rebuild the whole tree every
       # run. WarpBuild-native cache (handles the large iOS target; runner is WarpBuild).
-      # Restore runs on every branch; the save (below) only writes on main, so PRs restore from
-      # main's cache without paying the multi-minute save on each push.
+      # The save (below) only writes on main, so PRs restore from main's cache without paying the
+      # multi-minute save. release* builds ship, so they start cold: labelled PR runs execute in
+      # main's cache scope and could have written that cache.
       - name: Set up build cache
         id: cache
+        if: ${{ !startsWith(inputs.ref, 'release') }}
         uses: ./.github/actions/set-up-warp-cache
         with:
           cache-name: ios-r2-build
@@ -437,8 +439,9 @@ jobs:
           python3 .github/scripts/report-build-event.py
 
       # `sentry-cli releases set-commits` needs the built commit's git tree. It is only read,
-      # never executed.
+      # never executed, and never for a PR's code.
       - name: Check out the built commit (read-only, for Sentry)
+        if: env.EVENT_NAME != 'pull_request_target'
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           ref: ${{ env.SHA }}
@@ -457,6 +460,7 @@ jobs:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+          SENTRY_URL: https://sentry.io/
         run: |
           if [ -z "${SENTRY_AUTH_TOKEN:-}" ] || [ -z "${SENTRY_ORG:-}" ] || [ -z "${SENTRY_PROJECT:-}" ]; then
             echo "⚠️  Sentry secrets not configured, skipping libdclgodot dSYM upload"; exit 0
@@ -471,6 +475,12 @@ jobs:
             echo "✅ libdclgodot uploaded to Sentry"
           else
             echo "⚠️  libdclgodot not found at $LIBDCLGODOT_PATH"
+          fi
+          # Everything below reads the built commit's tree, and sentry-cli picks up a .sentryclirc
+          # or .env from its working folder: trusted refs only, never a PR's code.
+          if [ "$EVENT_NAME" = "pull_request_target" ]; then
+            echo "PR build: debug files uploaded, release registration skipped"
+            exit 0
           fi
           # Register the release under the exact string the runtime reports (lib/build.rs), so
           # iOS issues get "first seen in" / suspect commits like Android. The iOS build number
