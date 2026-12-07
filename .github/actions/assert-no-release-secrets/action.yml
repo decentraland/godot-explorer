@@ -1,0 +1,23 @@
+name: Assert build isolation
+description: >
+  Fail when any release secret is present in the job's environment. The mobile build jobs run the
+  commit under test, so none of the release material may be reachable from them; this fails
+  loudly if a workflow is ever edited to pass one in again.
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        for v in APK_ANDROID_KEYSTORE_BASE64 APK_ANDROID_KEYSTORE_PASSWORD \
+                 ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD \
+                 ASC_DEPLOY_DISPATCH_TOKEN SENTRY_AUTH_TOKEN BUILD_REPORTER_TOKEN \
+                 AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY \
+                 MOBILE_ARTIFACTS_R2_ACCESS_KEY_ID MOBILE_ARTIFACTS_R2_SECRET_ACCESS_KEY \
+                 BUILD_NUMBER_SECRET GH_TOKEN; do
+          if [ -n "${!v:-}" ]; then
+            echo "::error::$v must never be present in a build job"
+            exit 1
+          fi
+        done
+        echo "✅ build job holds no release secrets"
