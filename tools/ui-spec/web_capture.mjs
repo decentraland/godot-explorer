@@ -47,12 +47,14 @@ if (args.has('set')) {
   process.exit(2);
 }
 
-// Runs in the page: a gallery entry's `scrollTo` puts its text's top at the frame's y, as the frame is scrolled.
-function scrollToHint() {
+// Runs in the page: the gallery entry's capture hints (`scrollTo`, `frameHeight`), from the ready marker.
+function captureHint() {
   const flag = document.querySelector('[data-testid="preview-ready"]');
-  const hint = flag && flag.id.match(/^scroll:([\d.]+):(.+)$/);
-  if (!hint) return false;
-  const [y, text] = [Number(hint[1]) / 2, hint[2]];
+  return flag && flag.id.startsWith('capture:') ? JSON.parse(flag.id.slice(8)) : {};
+}
+
+// Runs in the page: `scrollTo` puts its text's top at the frame's y, as the frame is scrolled.
+function scrollToHint({ text, y }) {
   const el = [...document.querySelectorAll('body *')].find(
     e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim() === text),
   );
@@ -60,7 +62,7 @@ function scrollToHint() {
   for (let a = el.parentElement; a; a = a.parentElement) {
     const cs = getComputedStyle(a);
     if (/(auto|scroll)/.test(cs.overflowY) && a.scrollHeight > a.clientHeight) {
-      a.scrollTop += el.getBoundingClientRect().top - y;
+      a.scrollTop += el.getBoundingClientRect().top - y / 2;
       return true;
     }
   }
@@ -192,7 +194,12 @@ for (const { id, orientation } of rows) {
     await page.goto(`${base}/?preview=${encodeURIComponent(id)}`);
     await page.waitForSelector('[data-testid="preview-ready"]', { state: 'attached', timeout: READY_TIMEOUT_MS });
     await page.evaluate(() => document.fonts.ready);
-    if (await page.evaluate(scrollToHint)) {
+    const hint = await page.evaluate(captureHint);
+    if (hint.frameHeight) {
+      await page.setViewportSize({ width: 360, height: hint.frameHeight / 2 });
+      await page.waitForTimeout(1500);
+    }
+    if (hint.scrollTo && (await page.evaluate(scrollToHint, hint.scrollTo))) {
       await page.waitForTimeout(600);
     }
     const file = join(out, `${id}.png`);

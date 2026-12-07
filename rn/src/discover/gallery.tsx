@@ -82,8 +82,11 @@ const home = (
   </Frame>
 );
 
-reg([16, 44, 50, 61, 65, 72, 74, 83, 87, 95, 98, 99], 'Discover home', () =>
+reg([16, 44, 50, 61, 65, 72, 74, 83, 87, 95, 99], 'Discover home', () =>
   home(),
+);
+reg([98], 'Discover home, every rail', () =>
+  home({}, { friendNames: ['Username', 'Username', 'Username'] }),
 );
 reg([17, 78], 'Discover pushed', () =>
   home({ footer: undefined, onBack: noop }),
@@ -378,6 +381,14 @@ const SCROLLED: Record<number, { text: string; y: number }> = {
   92: { text: 'Friends online', y: 610 },
   95: { text: 'Popular', y: 850 },
 };
+// Frames that draw the whole scroll at once (720 × their height): captured at that height.
+const TALL: Record<number, number> = { 98: 3368 };
+Object.entries(TALL).forEach(([seq, frameHeight]) => {
+  const preview = getPreview(ID[Number(seq)]);
+  if (preview) {
+    registerPreview(ID[Number(seq)], { ...preview, frameHeight });
+  }
+});
 Object.entries(SCROLLED).forEach(([seq, scrollTo]) => {
   const preview = getPreview(ID[Number(seq)]);
   if (preview) {

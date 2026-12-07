@@ -472,16 +472,19 @@ only then publish the page (§8.5). Nothing the user can see by looking may be l
 7. **Scroll like the frame.** A frame whose first rail is not the screen's first (Friends at y 619, Favorites at
    738) is drawn scrolled. Give its gallery entry `scrollTo: { text, y }` (a title and the frame-px y it has in
    the frame): the web capture scrolls until that text sits there. Without it everything below compares shifted.
-8. **Every text as the frame.** Each gallery entry renders exactly the frame's strings: titles, names, creators, tags,
+8. **Tall frames are a whole scroll.** A frame taller than 1600 (Discover's 720×3368 "all carousels") draws every
+   rail at once with the NavBar at its bottom: give its entry `frameHeight` (frame px) and the web capture uses a
+   viewport that tall. Never compare it cropped to the top 1600 against a phone-height capture.
+9. **Every text as the frame.** Each gallery entry renders exactly the frame's strings: titles, names, creators, tags,
    descriptions, dates, durations, places ("Meta Residence Tower - Apartments in Decentraland", "Namemracte #1234",
    "🛠️ Chiri Builds" starting in 5 min, Weekly · 1 Hr). Copy them from `figma_spec.json` (it cuts at 60 characters:
    long copy comes from `get_design_context`). When frames show different data for one component, the entry patches
    the mock (`eventSheet('chiri', { patch })`) instead of picking whichever mock item looks close. Only numbers the
    app formats differently ("000") stay as data. The live app keeps fetching; this is the capture only.
-9. **Fix the gallery first.** A gallery entry that renders another state than its frame (a live event for an
+10. **Fix the gallery first.** A gallery entry that renders another state than its frame (a live event for an
    "in 5 mins" frame, no season tile, no download warning) makes every line of that screen noise. Make the entry
    show the frame's state, then diff.
-10. **Read the auto-layout, don't fit numbers.** When a gap is off, get the frame's rules (`get_design_context`;
+11. **Read the auto-layout, don't fit numbers.** When a gap is off, get the frame's rules (`get_design_context`;
    a large result is saved to a file under `tool-results/`, grep its `className`s for `gap-`, `pt-`, `pb-`) and
    code those (Discover: sections `gap 40`, title row `h 40` + `gap 20`, cards with their own `pb 18`).
 

@@ -61,7 +61,7 @@ export const PLACES: Place[] = [
   place('dejay', '. dejay Bar & Restaurant', 4, { users: 9 }),
   place('butterfly', 'Butterfly Prawn Farming Game', 5, { users: 3 }),
   place('audio', 'Audio Hot Lab', 6, { users: 2, likeRate: 0.95 }),
-  place('exodus', 'Exodus (casa)', 7, { users: 1 }),
+  place('exodus', 'Exodus', 7, { users: 1 }),
   place('casai', 'Casai', 8, { users: 4 }),
   place('rousto', 'Casa Rousto', 9, { users: 6 }),
   place('crystal', 'Casa Crystal City', 10, { users: 2 }),

@@ -28,6 +28,8 @@ export type MockOptions = {
   downloadMb?: number | null;
   /** Place rails that come back empty. */
   empty?: PlaceRail[];
+  /** Friend names for a frame that labels its friends differently. */
+  friendNames?: string[];
 };
 
 const FIRST_PAGE = 6;
@@ -82,7 +84,13 @@ export function createMockApi(opts: MockOptions = {}): DiscoverApi {
     ftuePlaces: () => run('ftuePlaces', () => BANNERS.map(b => b.place)),
     friends: () =>
       run('friends', () => {
-        const friends = opts.noFriends ? [] : FRIENDS;
+        const named = opts.friendNames
+          ? FRIENDS.map((f, i) => ({
+              ...f,
+              name: opts.friendNames![i] ?? f.name,
+            }))
+          : FRIENDS;
+        const friends = opts.noFriends ? [] : named;
         remember({ friends });
         return friends;
       }),
@@ -110,10 +118,12 @@ export function createMockApi(opts: MockOptions = {}): DiscoverApi {
               ]
                 .map(id => placeById(id)!)
                 .concat(PLACES.slice(6, 13)),
-              new: PLACES.slice(0, 2),
+              new: [placeById('audio')!, placeById('exodus')!],
               favorites: PLACES.slice(6, 8),
               mine: [placeById('mine')!],
-              gameJam: PLACES.slice(0, 3),
+              gameJam: ['butterfly', 'genesis', 'tree'].map(
+                id => placeById(id)!,
+              ),
             };
             const list = opts.empty?.includes(rail) ? [] : lists[rail];
             const page = pageOf(list, offset);
