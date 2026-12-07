@@ -222,11 +222,9 @@ jobs:
       # Raw target/ (NO cleaning, unlike rust-cache): the v8 crate's prebuilt static lib lives under
       # target/.../build/v8-*/out, and cleaning it strips the lib while keeping v8's fingerprint, so
       # warm builds then fail to link. The save runs only on main, so PRs restore main's cache
-      # without paying the multi-minute save. release* builds ship, so they start cold: labelled PR
-      # runs execute in main's cache scope and could have written that cache.
+      # without paying the multi-minute save.
       - name: Restore build cache
         id: cache
-        if: ${{ !startsWith(inputs.ref || github.head_ref || github.ref_name, 'release') }}
         uses: actions/cache/restore@v4
         with:
           path: |
