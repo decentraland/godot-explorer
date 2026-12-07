@@ -86,7 +86,10 @@ reg([16, 44, 50, 61, 65, 72, 74, 83, 87, 95, 99], 'Discover home', () =>
   home(),
 );
 reg([98], 'Discover home, every rail', () =>
-  home({}, { friendNames: ['Username', 'Username', 'Username'] }),
+  home(
+    {},
+    { gameJam: true, friendNames: ['Username', 'Username', 'Username'] },
+  ),
 );
 reg([17, 78], 'Discover pushed', () =>
   home({ footer: undefined, onBack: noop }),
@@ -144,7 +147,9 @@ const placeSheet = (
 };
 const expanded = { initial: 'expanded' as const };
 
-reg([19], 'Place sheet, collapsed', () => placeSheet('meta'));
+reg([19], 'Place sheet, collapsed', () =>
+  placeSheet('meta', { downloadMb: 120 }),
+);
 reg([20], 'Place sheet, expanded', () => placeSheet('meta', expanded));
 reg([21], 'Place sheet, expanded favorite', () =>
   placeSheet('meta', { ...expanded, favorite: true }),
@@ -155,24 +160,37 @@ reg([23], 'Place sheet, expanded liked', () =>
 reg([24], 'Place sheet, expanded disliked', () =>
   placeSheet('meta', { ...expanded, favorite: true, vote: 'dislike' }),
 );
+// These frames show Meta Residence by Name Creator with its download warning; only the stats differ.
 reg([26], 'Place sheet, location and likes', () =>
-  placeSheet('genesis-lite', { place: { location: '0,0' } }),
+  placeSheet('meta', { downloadMb: 120, place: { users: 0 } }),
 );
-reg([27], 'World sheet, name and likes', () => placeSheet('world'));
+reg([27], 'World sheet, name and likes', () =>
+  placeSheet('world', {
+    downloadMb: 120,
+    place: { title: place('meta').title, creator: 'Name Creator' },
+  }),
+);
 reg([31], 'Place sheet, favorite', () =>
-  placeSheet('meta', { favorite: true }),
+  placeSheet('meta', { favorite: true, downloadMb: 120 }),
 );
-reg([33], 'Place sheet, liked', () => placeSheet('meta', { vote: 'like' }));
+reg([33], 'Place sheet, liked', () =>
+  placeSheet('meta', { vote: 'like', downloadMb: 120 }),
+);
 reg([34], 'Place sheet, disliked', () =>
-  placeSheet('meta', { vote: 'dislike' }),
+  placeSheet('meta', { vote: 'dislike', downloadMb: 120 }),
 );
 reg([35], 'Place sheet, location only', () =>
-  placeSheet('bare', { place: { location: '-0,-0' } }),
+  placeSheet('meta', {
+    downloadMb: 120,
+    place: { users: 0, likeRate: null },
+  }),
 );
 reg([82], 'Place sheet with download warning', () =>
   placeSheet('meta', { downloadMb: 120 }),
 );
-reg([88], 'Place sheet over banners', () => placeSheet('meta'));
+reg([88], 'Place sheet over banners', () =>
+  placeSheet('meta', { downloadMb: 120 }),
+);
 reg([89], 'Place sheet, loading', () =>
   sheetOverHome(
     <PlaceSheet
@@ -191,6 +209,7 @@ const eventSheet = (
   over: {
     initial?: SheetSnap;
     reminder?: boolean;
+    downloadMb?: number;
     patch?: Partial<(typeof EVENTS)[0]>;
   } = {},
 ) => {
@@ -199,6 +218,7 @@ const eventSheet = (
     <EventSheet
       event={event}
       reminder={over.reminder ?? false}
+      downloadMb={over.downloadMb}
       now={MOCK_NOW}
       initial={over.initial}
       onClose={noop}
@@ -217,7 +237,9 @@ const SOON = {
   startsAt: MOCK_NOW + 5 * 60_000,
   endsAt: MOCK_NOW + 5 * 60_000 + 3_600_000,
 };
-reg([81], 'Event sheet, live', () => eventSheet('chiri'));
+reg([81], 'Event sheet, live, download warning', () =>
+  eventSheet('chiri', { downloadMb: 120 }),
+);
 reg([38], 'Event sheet, starting soon', () =>
   eventSheet('chiri', {
     patch: { ...SOON, place: { ...CHIRI_PLACE, location: '' } },
@@ -226,7 +248,12 @@ reg([38], 'Event sheet, starting soon', () =>
 reg([39], 'Event sheet, expanded', () => eventSheet('chiri', expanded));
 reg([41], 'Event sheet, in a world', () =>
   eventSheet('world-event', {
-    patch: { ...SOON, title: '🛠️ Chiri Builds', creator: 'Lazaro' },
+    patch: {
+      ...SOON,
+      title: '🛠️ Chiri Builds',
+      creator: 'Lazaro',
+      place: { ...CHIRI_PLACE, location: '' },
+    },
   }),
 );
 reg([45], 'Event sheet, reminder off', () =>
@@ -273,14 +300,24 @@ reg([53, 54], 'Search, suggestions', () =>
 reg([55], 'Search, loading', () =>
   searchWithNav({ query: 'Casa', phase: 'loading' }, { hang: true }),
 );
+const MOST_ACTIVE = ['butterfly', 'genesis', 'tree'];
 reg([56], 'Search, results', () =>
-  searchWithNav({ query: 'Casa', phase: 'loading' }),
+  searchWithNav(
+    { query: 'Casa', phase: 'loading' },
+    {
+      searchResults: {
+        events: ['fashion', 'she'],
+        mostActive: MOST_ACTIVE,
+        favorites: ['audio', 'exodus'],
+      },
+    },
+  ),
 );
 reg([57], 'Search, error', () =>
   searchWithNav({ query: 'Casa', phase: 'loading' }, { fail: ['search'] }),
 );
 reg([58], 'Search, no results', () =>
-  searchWithNav({ query: 'zzzz', phase: 'loading' }),
+  searchWithNav({ query: 'Casa', phase: 'loading' }, { searchResults: {} }),
 );
 reg([59], 'Search, recents', () => search({ history: ['Casa'] }));
 reg([63], 'Search, coordinates suggestion', () =>
@@ -293,11 +330,20 @@ reg([67], 'Search, partial coordinates', () =>
   search({ query: '44,-', phase: 'suggest' }),
 );
 reg([68], 'Search, results in several rails', () =>
-  searchWithNav({ query: 'a', phase: 'loading' }),
+  searchWithNav(
+    { query: '44,', phase: 'loading' },
+    {
+      searchResults: {
+        featured: ['golf'],
+        mostActive: MOST_ACTIVE,
+        favorites: ['audio', 'exodus'],
+      },
+    },
+  ),
 );
 
 reg([96], 'Category page', () =>
-  home({ startCategory: CATEGORIES[2], footer: nav }),
+  home({ startCategory: CATEGORIES[0], footer: nav }),
 );
 reg([97], 'Category search', () =>
   home({

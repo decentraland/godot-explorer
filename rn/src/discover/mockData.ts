@@ -159,7 +159,7 @@ export const EVENTS: DiscoverEvent[] = [
     startsAt: MOCK_NOW + 30 * 60_000,
     endsAt: MOCK_NOW + 90 * 60_000,
   }),
-  event('she', 'Casa SheFi Salon', 18, {
+  event('she', 'Casa SheFi Salon 💫 💫', 18, {
     creator: 'Msjoedor',
     recurrence: 'once',
     startsAt: MOCK_NOW + 2 * 24 * HOUR,

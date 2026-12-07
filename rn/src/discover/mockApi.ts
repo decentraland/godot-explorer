@@ -30,6 +30,15 @@ export type MockOptions = {
   empty?: PlaceRail[];
   /** Friend names for a frame that labels its friends differently. */
   friendNames?: string[];
+  /** The Game Jam rail has places (only the all-carousels frame draws it). */
+  gameJam?: boolean;
+  /** A frame's search results by id, whatever the query. */
+  searchResults?: {
+    featured?: string[];
+    events?: string[];
+    mostActive?: string[];
+    favorites?: string[];
+  };
 };
 
 const FIRST_PAGE = 6;
@@ -121,9 +130,9 @@ export function createMockApi(opts: MockOptions = {}): DiscoverApi {
               new: [placeById('audio')!, placeById('exodus')!],
               favorites: PLACES.slice(6, 8),
               mine: [placeById('mine')!],
-              gameJam: ['butterfly', 'genesis', 'tree'].map(
-                id => placeById(id)!,
-              ),
+              gameJam: opts.gameJam
+                ? ['butterfly', 'genesis', 'tree'].map(id => placeById(id)!)
+                : [],
             };
             const list = opts.empty?.includes(rail) ? [] : lists[rail];
             const page = pageOf(list, offset);
@@ -149,6 +158,24 @@ export function createMockApi(opts: MockOptions = {}): DiscoverApi {
       }),
     search: query =>
       run('search', () => {
+        const fixed = opts.searchResults;
+        if (fixed) {
+          const ids = (list?: string[]) =>
+            (list ?? []).map(id => placeById(id)!);
+          const results = {
+            featured: ids(fixed.featured),
+            events: (fixed.events ?? []).map(
+              id => EVENTS.find(e => e.id === id)!,
+            ),
+            mostActive: ids(fixed.mostActive),
+            favorites: ids(fixed.favorites),
+          };
+          remember({
+            places: [...results.featured, ...results.mostActive],
+            events: results.events,
+          });
+          return results;
+        }
         const found = matching(query);
         const results = {
           featured: found.slice(0, 2),

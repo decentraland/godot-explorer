@@ -109,7 +109,7 @@ function domSpec() {
     return r && { ...r, width: r.right - r.left, height: r.bottom - r.top };
   };
   const add = (el, e) => {
-    const q = (e.k === 'text' && textRect(el)) || el.getBoundingClientRect();
+    const q = (e.k === 'text' && el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA' && textRect(el)) || el.getBoundingClientRect();
     const c = clipOf(el);
     if (q.width < 0.5 || q.height < 0.5 || q.right <= c.x0 || q.left >= c.x1 || q.bottom <= c.y0 || q.top >= c.y1) return;
     const cs = getComputedStyle(el);
@@ -136,10 +136,11 @@ function domSpec() {
       continue;
     }
     if (el.closest('svg')) continue;
-    const own = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim();
+    const field = el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' ? (el.value || el.placeholder || '').trim() : '';
+    const own = field || [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim();
     if (own) {
       add(el, {
-        k: 'text', s: el.innerText.trim().slice(0, 60), fs: +(parseFloat(cs.fontSize) * S).toFixed(1),
+        k: 'text', s: (field || el.innerText.trim()).slice(0, 60), fs: +(parseFloat(cs.fontSize) * S).toFixed(1),
         fw: cs.fontWeight, ff: cs.fontFamily.split(',')[0].replace(/["']/g, ''),
         lh: cs.lineHeight === 'normal' ? 'auto' : +(parseFloat(cs.lineHeight) * S).toFixed(1),
         c: [hex(cs.color)], dec: cs.textDecorationLine !== 'none' ? cs.textDecorationLine : undefined,

@@ -170,9 +170,18 @@ def main():
         diff = composite(fp, os.path.join(a.rn, f), os.path.join(a.out, 'img', sid + '.jpg'))
         n = notes.get(sid, {})
         if sid in diffs:
-            folds.append((n.get('group', ''), n.get('state', 'same'),
-                          lambda i, sid=sid, n=n: fold(i, sid, diffs[sid], n.get('state', 'same'), n.get('note'),
-                                                       n.get('name', ''), n.get('group', ''))))
+            res = diffs[sid]
+            # The gallery state comes from the diff unless report.json says otherwise: a text of the frame absent
+            # from the capture (or the reverse) means the entry renders another state.
+            absent, unexpected = res.get('absent', []), res.get('unexpected', [])
+            auto = '. '.join(x for x in (
+                'Falta en la app: ' + ', '.join(f'"{t[:40]}"' for t in absent) if absent else '',
+                'Sobra en la app: ' + ', '.join(f'"{t[:40]}"' for t in unexpected) if unexpected else '') if x)
+            st = n.get('state') or ('other' if auto else 'same')
+            note = n.get('note') or auto
+            folds.append((n.get('group', ''), st,
+                          lambda i, sid=sid, n=n, st=st, note=note, res=res: fold(i, sid, res, st, note,
+                                                                         n.get('name', ''), n.get('group', ''))))
             continue
         g = n.get('group', 'pantallas')
         groups += [g] if g not in groups else []

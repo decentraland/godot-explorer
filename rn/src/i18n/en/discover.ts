@@ -53,7 +53,7 @@ export const discover = {
   COMMON_SHARE: 'Share',
   COMMON_DESCRIPTION: 'DESCRIPTION',
   COMMON_BY: 'by',
-  PLACE_DOWNLOAD_WARNING: 'May download up to {megabytes}MB of data',
+  PLACE_DOWNLOAD_WARNING: 'May download up to {megabytes} MB of data',
   PLACE_FAVORITE: 'Favorite',
   PLACE_LIKE: 'Like',
   PLACE_DISLIKE: 'Dislike',

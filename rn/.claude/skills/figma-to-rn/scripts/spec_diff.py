@@ -7,7 +7,8 @@
 (`<gallery id>.json`, whose id ends in `__<node with ->`). Both are in frame px (720x1600). Every Figma leaf is paired
 with the nearest RN element of the same kind (text, icon, image/box), preferring the same text, and each pair prints
 what differs beyond the tolerance. Unpaired Figma leaves are "missing", unpaired painted RN boxes "extra". Sample text
-(Figma "000", "Casai") is data, so text width and content are only compared when both strings are equal.
+(Figma "000", "Casai") is data, so text width and content are only compared when both strings are equal. In a frame
+with a bottom sheet only the sheet is compared: the dimmed home behind it is the standard screen.
 """
 import argparse, json, os, re, sys
 
@@ -214,11 +215,30 @@ def normalise_rn(nodes):
     return out
 
 
+def sheet_index(nodes):
+    """The bottom sheet: a full-width box with rounded top corners that does not start at the top. Nodes come in
+    paint order, so what follows it is the sheet's content and what precedes it is the home behind."""
+    for i, n in enumerate(nodes):
+        b, r = n['b'], n.get('r')
+        # Index > 2: the screen's own background layers come first and are never the sheet (expanded, it starts at 0).
+        if i > 2 and n['k'] == 'box' and b[2] >= 700 and b[1] < 1400 and isinstance(r, list) and r[0] > 0 and r[3] == 0:
+            return i
+    return None
+
+
 def compare(fspec, rspec, tol):
     area = fspec['w'] * fspec['h']
     big = lambda n: n['b'][2] * n['b'][3] > 0.85 * area  # backgrounds: compared by the page's overlay, not here
-    fn = normalise_figma([n for n in fspec['nodes'] if not big(n)])
-    rn = normalise_rn([n for n in rspec['nodes'] if not big(n)])
+    # A sheet over the home: what the frame shows is the sheet; the dimmed home behind is the standard one.
+    fi, ri = sheet_index(fspec['nodes']), sheet_index(rspec['nodes'])
+    fnodes, rnodes = fspec['nodes'], rspec['nodes']
+    # An expanded frame draws no home at all; the app still has it under the opaque sheet.
+    if fi is not None:
+        fnodes = fnodes[fi:]
+    if ri is not None:
+        rnodes = rnodes[ri:]
+    fn = normalise_figma([n for n in fnodes if not big(n)])
+    rn = normalise_rn([n for n in rnodes if not big(n)])
     for n in fn + rn:
         n['k'] = kind(n, area)
     pairs = []
@@ -246,7 +266,22 @@ def compare(fspec, rspec, tol):
     extra = [{'what': label(r), 'at': r['b']} for j, r in enumerate(rn)
              if j not in used_r and (r['k'] != 'box' or r.get('f') or r.get('sw'))
              and not (r['k'] == 'image' and any(inside(r['b'], c) for c in images))]
-    return {'pairs': len(matched), 'diffs': rows, 'missing': missing, 'extra': extra}
+    return {'pairs': len(matched), 'diffs': rows, 'missing': missing, 'extra': extra,
+            'absent': absent_texts(fn, rn), 'unexpected': absent_texts(rn, fn)}
+
+
+def absent_texts(have, other):
+    """Texts of `have` found nowhere on the other side (read in order, so "by" + "Name Creator" match "by Name Creator").
+    Numbers are data; a cut or wrapped copy counts by its first 12 characters. Any such text means the capture shows
+    another state than the frame."""
+    up = lambda t: re.sub(r'\s+', ' ', t).strip().upper()
+    reading = ' '.join(up(n['s']) for n in sorted(other, key=lambda n: (round(n['b'][1] / 8), n['b'][0])) if n['k'] == 'text')
+    out = []
+    for n in have:
+        t = up(n.get('s', '')) if n['k'] == 'text' else ''
+        if t and not any(c.isdigit() for c in t) and t[:12] not in reading and t not in out:
+            out.append(t)
+    return out
 
 
 def main():
