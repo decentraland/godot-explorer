@@ -444,6 +444,9 @@ rows drifting up, a 2 px border drawn 0.6, `012` instead of `12`, a filled icon 
 colour) is a field this diff compares. Run it on every frame of the change, fix what it lists, run it again, and
 only then publish the page (§8.5). Nothing the user can see by looking may be left for them to find.
 
+0. **Same moment for every Figma read.** Fetch the frame PNGs (`get_screenshot`) in the same run as `figma_spec.json`
+   and again before each publish: the designer edits frames mid-review (376:7236 went from a place sample to an
+   event), and a stale PNG makes a page compare an event sheet against an old place frame.
 1. **Figma spec.** `scripts/figma_spec.js` is a read-only `use_figma` script: for each frame it returns every
    visible leaf in frame px (box clipped to the frame and its clipping parents; text with size, weight, line
    height, colour, decoration, case; icons with their paint colours; images and painted boxes with fills, stroke
