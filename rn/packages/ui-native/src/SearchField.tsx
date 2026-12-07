@@ -78,10 +78,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.black40,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'transparent',
   },
-  focused: { borderColor: colors.lavender50 },
+  focused: { borderColor: colors.lavenderLight },
   input: {
     flex: 1,
     marginHorizontal: u(4),

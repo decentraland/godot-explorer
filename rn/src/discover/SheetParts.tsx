@@ -74,7 +74,13 @@ export function Hero({
 }) {
   return (
     <View style={[styles.hero, style]}>
-      <Thumb uri={image} width="100%" height="100%" radius={6} />
+      <Thumb
+        uri={image}
+        width="100%"
+        height="100%"
+        radius={8}
+        bordered={false}
+      />
       {children}
       {downloadMb ? (
         <View style={styles.strip}>
@@ -164,8 +170,10 @@ const styles = StyleSheet.create({
     width: '100%',
     aspectRatio: 1 / HERO_RATIO,
     overflow: 'hidden',
-    borderRadius: u(6),
-    marginTop: u(18),
+    borderRadius: u(8),
+    borderWidth: u(1 / 3),
+    borderColor: colors.lavenderLight,
+    marginTop: u(15.25),
   },
   strip: {
     position: 'absolute',
@@ -184,9 +192,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginTop: u(13),
-    paddingHorizontal: u(6),
   },
-  statRule: { width: 1, height: u(20), backgroundColor: colors.white30 },
+  statRule: {
+    width: StyleSheet.hairlineWidth,
+    height: u(24),
+    backgroundColor: colors.pearl,
+  },
   statShrinks: { flexShrink: 1, minWidth: 0 },
   descLabel: { color: colors.lavender50, textTransform: 'uppercase' },
   desc: { marginTop: u(7), color: colors.pearl },
@@ -197,6 +208,6 @@ const styles = StyleSheet.create({
     marginTop: u(22),
     marginBottom: u(17),
   },
-  by: { marginTop: u(6), color: colors.lavenderLight },
+  by: { marginTop: u(9), lineHeight: u(15.5), color: colors.lavenderLight },
   creator: { color: colors.white70 },
 });

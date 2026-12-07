@@ -301,7 +301,7 @@ const styles = StyleSheet.create({
   detailText: {
     fontFamily: fonts.regular,
     fontSize: u(15),
-    color: colors.snow,
+    color: colors.pearl,
   },
   detailWorld: { maxWidth: u(74) },
   placeSkeleton: { paddingTop: u(7), paddingBottom: u(9), gap: u(8) },

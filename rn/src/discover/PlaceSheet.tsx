@@ -103,17 +103,19 @@ export function PlaceSheet({
         place && stats && detail ? (
           <View>
             <View style={styles.head}>
-              <View style={styles.headText}>
-                <AppText variant="title" numberOfLines={2}>
-                  {place.title}
-                </AppText>
-                <Byline creator={place.creator} />
-              </View>
+              <AppText
+                variant="title"
+                numberOfLines={2}
+                style={styles.headText}
+              >
+                {place.title}
+              </AppText>
               <HeartButton
                 on={detail.favorite}
                 onPress={() => onFavorite(!detail.favorite)}
               />
             </View>
+            <Byline creator={place.creator} />
             <Hero
               image={place.image}
               downloadMb={detail.downloadMb}
@@ -156,8 +158,9 @@ export function PlaceSheet({
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center' },
-  headText: { flex: 1 },
+  // The heart sits 9 dp after the title and is centred on it, not on the byline.
+  head: { flexDirection: 'row', alignItems: 'center', gap: u(9) },
+  headText: { flex: 1, lineHeight: u(25.5) },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: u(5) },
   gap: { marginTop: u(10) },
   hero: { marginTop: u(16) },

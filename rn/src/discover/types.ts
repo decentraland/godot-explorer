@@ -34,6 +34,10 @@ export type Category = {
   color: string;
   /** Inset glow of the tile's rim. */
   glow: string;
+  /** Blurred disc of this colour multiplied under the icon. */
+  shadow: { color: string; opacity: number };
+  /** The icon's side in dp when the frame draws it bigger than the usual 42. */
+  iconSize?: number;
 };
 
 export type VoteState = 'like' | 'dislike' | null;

@@ -55,7 +55,7 @@ export function Rail<T>({
   const loading = state.status === 'loading';
   const wide = skeleton === 'event';
   return (
-    <View style={[styles.section, skeleton !== 'compact' && styles.cards]}>
+    <View style={styles.section}>
       <SectionTitle
         title={title}
         count={
@@ -98,12 +98,12 @@ export function Rail<T>({
 }
 
 const styles = StyleSheet.create({
-  section: { marginTop: u(18) },
-  cards: { paddingBottom: u(8) },
+  section: { marginTop: u(20) },
   title: {
     color: colors.pearl,
+    lineHeight: u(20),
     paddingHorizontal: u(24),
-    marginBottom: u(8.5),
+    marginBottom: u(10),
   },
   count: { color: colors.lavenderLight },
   rail: { paddingHorizontal: u(24), gap: u(16) },

@@ -107,6 +107,7 @@ export function EventSheet({
             <AppText
               variant="title"
               numberOfLines={snap === 'expanded' ? undefined : 2}
+              style={styles.title}
             >
               {event.title}
             </AppText>
@@ -157,6 +158,8 @@ export function EventSheet({
 }
 
 const styles = StyleSheet.create({
+  // The frame's line, so an emoji in the title does not make it taller.
+  title: { lineHeight: u(25.5) },
   heroCollapsed: { marginTop: u(14) },
   heroExpanded: { marginTop: u(15) },
   statsCollapsed: { marginTop: u(16) },

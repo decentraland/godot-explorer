@@ -38,6 +38,7 @@ export const CATEGORIES: Category[] = [
     icon: require('../assets/categories/game.png'),
     color: rarityColors.epic.dark,
     glow: categoryGlow.game,
+    shadow: { color: rarityColors.epic.dark, opacity: 0.8 },
   },
   {
     id: 'social',
@@ -46,6 +47,8 @@ export const CATEGORIES: Category[] = [
     icon: require('../assets/categories/social.png'),
     color: rarityColors.legendary.dark,
     glow: categoryGlow.social,
+    shadow: { color: colors.purple350, opacity: 0.7 },
+    iconSize: 44,
   },
   {
     id: 'music',
@@ -54,6 +57,7 @@ export const CATEGORIES: Category[] = [
     icon: require('../assets/categories/music.png'),
     color: colors.lavender,
     glow: categoryGlow.music,
+    shadow: { color: colors.magenta, opacity: 0.8 },
   },
   {
     id: 'art',
@@ -62,6 +66,7 @@ export const CATEGORIES: Category[] = [
     icon: require('../assets/categories/art.png'),
     color: colors.yellow,
     glow: categoryGlow.art,
+    shadow: { color: colors.orange, opacity: 0.6 },
   },
 ];
 
@@ -76,6 +81,7 @@ const SEASON_CATEGORIES: Record<string, Category> = {
     icon: require('../assets/categories/halloween.png'),
     color: colors.purple350,
     glow: categoryGlow.season,
+    shadow: { color: colors.purple350, opacity: 0.6 },
   },
 };
 

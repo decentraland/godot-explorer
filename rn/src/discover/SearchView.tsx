@@ -229,14 +229,14 @@ const styles = StyleSheet.create({
     marginBottom: u(10),
   },
   recentTitle: { color: colors.white70 },
-  clean: { color: colors.lavenderLight },
+  clean: { color: colors.periwinkle, textDecorationLine: 'underline' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: u(5),
+    gap: u(4),
     marginHorizontal: u(24),
     height: u(60),
-    borderBottomWidth: 1,
-    borderBottomColor: colors.white70,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.lavenderLight,
   },
 });
