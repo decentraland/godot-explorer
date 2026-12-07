@@ -557,7 +557,7 @@ const styles = StyleSheet.create({
   ring: {
     position: 'absolute',
     borderWidth: u(1.5),
-    borderColor: colors.lavender,
+    borderColor: colors.lavenderLight,
   },
   skip: {
     position: 'absolute',

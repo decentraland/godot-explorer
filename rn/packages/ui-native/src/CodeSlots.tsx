@@ -145,7 +145,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   slotFilled: { borderColor: colors.pearl },
-  slotTyping: { borderColor: colors.lavender, backgroundColor: colors.black70 },
+  slotTyping: {
+    borderColor: colors.lavenderLight,
+    backgroundColor: colors.black70,
+  },
   slotError: { borderColor: colors.danger },
   digit: { fontFamily: fonts.semibold, fontSize: u(24), color: colors.snow },
   digitError: { color: colors.danger },

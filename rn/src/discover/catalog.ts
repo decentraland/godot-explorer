@@ -52,7 +52,7 @@ export const CATEGORIES: Category[] = [
     label: 'CATEGORY_MUSIC',
     title: 'CATEGORY_MUSIC_TITLE',
     icon: require('../assets/categories/music.png'),
-    color: colors.magenta,
+    color: colors.lavender,
     glow: categoryGlow.music,
   },
   {

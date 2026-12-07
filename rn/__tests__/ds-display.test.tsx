@@ -1,6 +1,6 @@
 import { ReactElement } from 'react';
 import { act, create, ReactTestInstance } from 'react-test-renderer';
-import { Text, TextInput } from 'react-native';
+import { StyleSheet, Text, TextInput } from 'react-native';
 import { Path } from 'react-native-svg';
 import {
   ActionSquareButton,
@@ -12,6 +12,9 @@ import {
   ChatHeader,
   ChatMessage,
   EmoteName,
+  LoaderBar,
+  Accordion,
+  CreditsPack,
   EMOTE_NAME_MAX,
   MentionList,
   SendButton,
@@ -313,7 +316,7 @@ describe('Chat', () => {
     const onPress = jest.fn();
     const tree = render(<SendButton label="Send" onPress={onPress} />);
     expect(tree.root.findByType(AppText).props.style.color).toBe(
-      colors.lavender,
+      colors.lavenderLight,
     );
     act(() =>
       tree.root.findByProps({ accessibilityLabel: 'Send' }).props.onPress(),
@@ -323,7 +326,7 @@ describe('Chat', () => {
       tree.update(<SendButton label="Send" onPress={onPress} disabled />),
     );
     expect(tree.root.findByType(AppText).props.style.color).not.toBe(
-      colors.lavender,
+      colors.lavenderLight,
     );
   });
 
@@ -374,6 +377,53 @@ describe('Chat', () => {
     expect(
       text(render(<EmoteName name={`${exact}bcd`} rarity="epic" />)),
     ).toContain(`"${exact}…"`);
+  });
+
+  it('LoaderBar clamps progress and fills that share of the track', () => {
+    const bar = (progress: number) => {
+      const tree = render(<LoaderBar progress={progress} label="Loading" />);
+      const track = tree.root.findByProps({ accessibilityRole: 'progressbar' });
+      const fill = StyleSheet.flatten(track.props.children[1].props.style);
+      return { now: track.props.accessibilityValue.now, width: fill.width };
+    };
+    expect(bar(0.25)).toEqual({ now: 25, width: '25%' });
+    expect(bar(2)).toEqual({ now: 100, width: '100%' });
+    expect(bar(-1)).toEqual({ now: 0, width: '0%' });
+  });
+});
+
+describe('Credits', () => {
+  it('Accordion shows the answer only while expanded and toggles on a tap', () => {
+    const onToggle = jest.fn();
+    const row = (expanded: boolean) =>
+      render(
+        <Accordion
+          question="What are Credits?"
+          answer="A digital in-app utility."
+          expanded={expanded}
+          onToggle={onToggle}
+        />,
+      );
+    expect(text(row(false))).not.toContain('A digital in-app utility.');
+    const open = row(true);
+    expect(text(open)).toContain('A digital in-app utility.');
+    act(() => pressable(open, 'What are Credits?').props.onPress());
+    expect(onToggle).toHaveBeenCalled();
+  });
+
+  it('CreditsPack shows the amount and buys from the price button', () => {
+    const onPress = jest.fn();
+    const tree = render(
+      <CreditsPack
+        amount="260"
+        price="$24.99"
+        image="large"
+        onPress={onPress}
+      />,
+    );
+    expect(text(tree)).toContain('"260"');
+    act(() => pressable(tree, '$24.99').props.onPress());
+    expect(onPress).toHaveBeenCalled();
   });
 });
 
@@ -650,6 +700,9 @@ describe('demo props', () => {
       'MentionList',
       'SendButton',
       'EmoteName',
+      'LoaderBar',
+      'Accordion',
+      'CreditsPack',
       'InputChat',
       'PageDots',
       'SnapCarousel',

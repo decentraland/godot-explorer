@@ -62,6 +62,6 @@ const styles = StyleSheet.create({
   scrim: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '45%' },
   header: { position: 'absolute', left: 0, right: 0, top: 0 },
   info: { position: 'absolute', left: u(24), right: u(24), bottom: 0 },
-  by: { marginTop: u(6), color: colors.lavender },
+  by: { marginTop: u(6), color: colors.lavenderLight },
   jump: { flexDirection: 'row', marginTop: u(14) },
 });

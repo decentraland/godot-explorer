@@ -9,6 +9,7 @@ import { CategoryChips } from './CategoryChips';
 import { FeatureBanners } from './FeatureBanners';
 import { CompactRow, FriendCard } from './MoreCards';
 import { Rail } from './Rail';
+import { CarouselKey, UNTRACKED, useDiscoverSnapshot } from './metrics';
 import { isOffline, RailState, useRail } from './rails';
 import { useSeasonalSkin } from './seasonalSkin';
 import { u } from '@dcl/ui-native';
@@ -77,6 +78,16 @@ export function DiscoverHome({
     ].forEach(r => r.reload());
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => onOffline(offline, reload), [offline]);
+  useDiscoverSnapshot({
+    banners: banners.state,
+    played,
+    popular: popular.state,
+    friends: friends.state,
+    fresh: fresh.state,
+    events: events.state,
+    favorites: favorites.state,
+    mine: mine.state,
+  });
 
   const playedState: RailState<Place> = {
     status: 'ready',
@@ -89,16 +100,24 @@ export function DiscoverHome({
   const firstLoad = [banners, events, popular].every(
     rail => rail.state.status === 'loading',
   );
-  const places = (title: string, rail: typeof popular, count = false) => (
+  const places = (
+    title: string,
+    rail: typeof popular,
+    key: CarouselKey | null,
+  ) => (
     <Rail
       title={title}
-      count={count}
       state={rail.state}
       loadingMore={rail.loadingMore}
       onEnd={rail.loadMore}
       keyOf={(place, i) => `${place.id}:${i}`}
-      renderItem={place => (
-        <PlaceCard place={place} onPress={() => open.place(place)} />
+      renderItem={(place, i) => (
+        <PlaceCard
+          place={place}
+          onPress={() =>
+            open.place(place, key ? { carousel: key, position: i } : UNTRACKED)
+          }
+        />
       )}
     />
   );
@@ -117,7 +136,9 @@ export function DiscoverHome({
         banners={bannerList}
         loading={banners.state.status === 'loading'}
         initialIndex={bannerIndex}
-        onOpen={banner => open.place(banner.place)}
+        onOpen={(banner, i) =>
+          open.place(banner.place, { carousel: 'featured', position: i })
+        }
         onJump={(banner: Banner) => onJump(banner.place)}
       />
       {firstLoad ? (
@@ -144,22 +165,36 @@ export function DiscoverHome({
             state={playedState}
             skeleton="compact"
             keyOf={place => place.id}
-            renderItem={place => (
-              <CompactRow place={place} onPress={() => open.place(place)} />
+            renderItem={(place, i) => (
+              <CompactRow
+                place={place}
+                onPress={() =>
+                  open.place(place, { carousel: 'last_visited', position: i })
+                }
+              />
             )}
           />
           {gameJam.state.status === 'ready' &&
-            places(t('DISCOVER_GAME_JAM'), gameJam)}
-          {places(t('DISCOVER_POPULAR'), popular)}
+            places(t('DISCOVER_GAME_JAM'), gameJam, null)}
+          {places(t('DISCOVER_POPULAR'), popular, 'most_active')}
           <Rail
             title={t('DISCOVER_FRIENDS_ONLINE')}
             state={friends.state}
             keyOf={friend => friend.address}
-            renderItem={friend => (
-              <FriendCard friend={friend} onPress={() => open.friend(friend)} />
+            renderItem={(friend, i) => (
+              <FriendCard
+                friend={friend}
+                onPress={() =>
+                  open.friend(friend, { carousel: 'friends', position: i })
+                }
+              />
             )}
           />
-          {places(t('DISCOVER_NEW_IN_DECENTRALAND'), fresh)}
+          {places(
+            t('DISCOVER_NEW_IN_DECENTRALAND'),
+            fresh,
+            'new_in_decentraland',
+          )}
           <Rail
             title={t('DISCOVER_EVENTS')}
             state={events.state}
@@ -173,8 +208,8 @@ export function DiscoverHome({
               />
             )}
           />
-          {places(t('DISCOVER_FAVORITES'), favorites)}
-          {places(t('DISCOVER_MY_PLACES'), mine)}
+          {places(t('DISCOVER_FAVORITES'), favorites, 'favorites')}
+          {places(t('DISCOVER_MY_PLACES'), mine, 'my_places')}
         </>
       )}
     </ScrollView>

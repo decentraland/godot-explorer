@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
   },
   headline: { alignItems: 'center' },
   welcome: { textAlign: 'center' },
-  name: { color: colors.lavender },
+  name: { color: colors.lavenderLight },
   recommended: { alignSelf: 'stretch' },
   label: { marginLeft: u(24), color: colors.white70 },
   carousel: { marginTop: u(12.5) },
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
     borderRadius: u(4),
     // 0.622 px in the frame, on the settled card.
     borderWidth: u(0.311),
-    borderColor: colors.lavender,
+    borderColor: colors.lavenderLight,
     overflow: 'hidden',
     backgroundColor: colors.purple450,
   },

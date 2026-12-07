@@ -3,10 +3,15 @@
 // Loader/Logo, Image Not Found, Background/Avatar, Tooltip, Alert and Notification on
 // 2026-11-25; Badge-DCL, Badge-Small, Badge-ProfileRow and Bar on 2026-11-27; Chat/Message,
 // NameChat, Input/Chat and the Button/HUD badge on 2026-11-30; Chat/Header, Chat/MentionList,
-// Button/Send, the Tooltip sizes and Emote/Name on 2026-12-01.
+// Button/Send, the Tooltip sizes and Emote/Name on 2026-12-01; Loader/Bar and the Loading/Title and
+// Backpack/Premium Title text styles on 2026-12-02; Accordion, Credits/Pack, Credits/Image,
+// Modal/CreditsPurchase and the Credits/Amount text style on 2026-12-03.
 import { useState } from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import {
+  Accordion,
+  CreditsPack,
+  CreditsPurchaseDialog,
   Alert,
   AppText,
   AvatarBackground,
@@ -28,6 +33,7 @@ import {
   IconProfile,
   ImageNotFound,
   InputUsername,
+  LoaderBar,
   LogoLoader,
   MenuNavItem,
   ModalSpecial,
@@ -40,6 +46,7 @@ import {
   Slider,
   radius,
   color,
+  colors,
   space,
   Switch,
   Tooltip,
@@ -495,6 +502,70 @@ registerPreview('extra/ds-emote-name', {
   ),
 });
 
+registerPreview('extra/ds-loading', {
+  title: 'DS: Loading bar and titles',
+  orientation: 'landscape',
+  render: () => (
+    <ScrollView style={styles.chatPage} contentContainerStyle={styles.emotes}>
+      <AppText variant="Loading/Title">Genesis Plaza</AppText>
+      <LoaderBar progress={0} />
+      <LoaderBar progress={0.575} />
+      <LoaderBar progress={1} />
+      <AppText variant="Backpack/Premium Title" style={styles.premiumTitle}>
+        Recommended for you
+      </AppText>
+    </ScrollView>
+  ),
+});
+
+registerPreview('extra/ds-credits', {
+  title: 'DS: Credits packs and FAQ',
+  orientation: 'portrait',
+  render: () => <CreditsPreview />,
+});
+
+function CreditsPreview() {
+  const [open, setOpen] = useState(true);
+  return (
+    <ScrollView style={styles.page} contentContainerStyle={styles.credits}>
+      <BrandBackground />
+      <CreditsPack amount="260" price="$24.99" image="large" onPress={noop} />
+      <CreditsPack amount="100" price="$9.99" image="medium" onPress={noop} />
+      <CreditsPack amount="40" price="$4.99" image="small" onPress={noop} />
+      <CreditsPack amount="225" price="$19.99" image="chest" onPress={noop} />
+      <Accordion
+        question="What are Credits?"
+        answer="Credits are a limited digital in-app utility bought with real money via Apple In-App Purchases. You can use them to acquire digital content like Wearables and Emotes in the iOS App."
+        expanded={open}
+        onToggle={() => setOpen(!open)}
+      />
+      <Accordion
+        question="Can Credits be refunded?"
+        answer=""
+        expanded={false}
+        onToggle={noop}
+      />
+    </ScrollView>
+  );
+}
+
+registerPreview('extra/ds-credits-purchase', {
+  title: 'DS: Modal/CreditsPurchase',
+  orientation: 'portrait',
+  render: () => (
+    <View style={styles.page}>
+      <BrandBackground />
+      <CreditsPurchaseDialog
+        visible
+        title={'Purchase\nSuccessful'}
+        amount="Credits x10"
+        continueLabel="Tap to continue"
+        onRequestClose={noop}
+      />
+    </View>
+  ),
+});
+
 const styles = StyleSheet.create({
   page: { flex: 1 },
   content: {
@@ -542,4 +613,6 @@ const styles = StyleSheet.create({
   strip: { height: u(180), width: u(60) },
   mentionSmall: { width: u(360) },
   emotes: { padding: space['2xl'], gap: space.lg },
+  premiumTitle: { color: colors.lavenderLight },
+  credits: { padding: space['2xl'], gap: space['2xl'] },
 });

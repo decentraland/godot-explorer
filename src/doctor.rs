@@ -216,6 +216,20 @@ fn check_godot_installation() {
     // Check export templates per platform
     print_message(MessageType::Info, "Export templates status:");
     if let Some(templates_path) = crate::install_dependency::godot_export_templates_path() {
+        let expected = crate::consts::godot_release_tag();
+        match crate::export::installed_templates_build() {
+            Some(build) if build == expected => {
+                print_message(MessageType::Success, &format!("  engine build {build}"))
+            }
+            Some(build) => print_message(
+                MessageType::Warning,
+                &format!("  engine build {build}, expected {expected}: run `cargo run -- install --targets <platforms>`"),
+            ),
+            None => print_message(
+                MessageType::Warning,
+                "  engine build unknown: run `cargo run -- install --targets <platforms>` to reinstall them",
+            ),
+        }
         let platforms = vec![
             (
                 "android",

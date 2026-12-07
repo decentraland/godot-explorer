@@ -84,11 +84,11 @@ export function Group({
 
 const styles = StyleSheet.create({
   captionText: {
-    color: colors.lavender,
+    color: colors.lavenderLight,
     fontFamily: fonts.bold,
     fontSize: u(12),
     paddingBottom: u(4),
   },
-  divider: { height: 1, backgroundColor: colors.lavender },
+  divider: { height: 1, backgroundColor: colors.lavenderLight },
   toggleRow: { marginVertical: -space.xs },
 });

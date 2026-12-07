@@ -11,6 +11,7 @@ import { PlaceSkeleton } from './MoreCards';
 import { useRail } from './rails';
 import { SEARCH_DEBOUNCE_MS } from './search';
 import type { Category } from './types';
+import { UNTRACKED } from './metrics';
 import { useOpeners } from './useOpeners';
 
 /** Two-column grid of a category's places with infinite scroll and an inline search. */
@@ -96,7 +97,10 @@ export function CategoryScreen({
           onEndReachedThreshold={0.5}
           renderItem={({ item }) =>
             item ? (
-              <PlaceCard place={item} onPress={() => open.place(item)} />
+              <PlaceCard
+                place={item}
+                onPress={() => open.place(item, UNTRACKED)}
+              />
             ) : (
               <PlaceSkeleton />
             )

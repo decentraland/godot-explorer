@@ -188,13 +188,12 @@ pub fn get_curated_wearable_list(
         let item = wearable(wearable_id);
         if is_valid(&item, body_shape_id) {
             if let Some(item) = item {
+                // Of two wearables with the same category, the later one is used.
                 let category = item.bind().get_category().to_string();
-                if !ret.by_category.contains(&category) {
-                    ret.by_category.insert(&category, item);
-                }
+                ret.by_category.insert(&category, item);
             }
         } else {
-            godot_error!("invalid wearable {wearable_id} for body_shape {body_shape_id}");
+            godot_print!("invalid wearable {wearable_id} for body_shape {body_shape_id}");
         }
     }
 

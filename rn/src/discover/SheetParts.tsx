@@ -197,6 +197,6 @@ const styles = StyleSheet.create({
     marginTop: u(22),
     marginBottom: u(17),
   },
-  by: { marginTop: u(6), color: colors.lavender },
+  by: { marginTop: u(6), color: colors.lavenderLight },
   creator: { color: colors.white70 },
 });

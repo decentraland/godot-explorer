@@ -69,3 +69,5 @@ Never put raw Figma px in `u()`, and never use unscaled numbers for layout sizes
 - [ ] Comparison page published as a DCL artifact (`rn/.claude/skills/figma-to-rn/SKILL.md` §8.5,
       `scripts/compare_page.py` + the `dcl-artifacts` skill), its link in the reply and in the PR body.
 - [ ] Tested on a tall and a short viewport.
+- [ ] Opened once on a phone with the full app (`test-the-app` skill): the emulator and web runs use the mock and
+      `GodotPlaceholder`, which hide the engine surface, real data and load times.

@@ -33,7 +33,7 @@ use crate::{
 #[cfg(target_os = "macos")]
 fn strip_ios_template_symbols(templates_path: &str) -> Result<(), anyhow::Error> {
     use walkdir::WalkDir;
-    use zip::write::FileOptions;
+    use zip::write::SimpleFileOptions;
 
     let ios_zip_path = Path::new(templates_path).join("ios.zip");
 
@@ -80,7 +80,7 @@ fn strip_ios_template_symbols(templates_path: &str) -> Result<(), anyhow::Error>
 
     for i in 0..archive.len() {
         let mut file = archive.by_index(i)?;
-        let outpath = temp_dir.join(file.mangled_name());
+        let outpath = temp_dir.join(file.mangled_name()?);
 
         if file.is_dir() {
             fs::create_dir_all(&outpath)?;
@@ -145,7 +145,7 @@ fn strip_ios_template_symbols(templates_path: &str) -> Result<(), anyhow::Error>
     let new_zip_file = fs::File::create(&new_zip_path)?;
     let mut zip_writer = zip::ZipWriter::new(new_zip_file);
 
-    let options = FileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+    let options = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
 
     for entry in WalkDir::new(&temp_dir).into_iter().filter_map(|e| e.ok()) {
         let path = entry.path();
@@ -668,6 +668,16 @@ pub fn export(
     Ok(())
 }
 
+/// Inside the export templates folder: the engine build its templates were downloaded from.
+pub const TEMPLATES_BUILD_MARKER: &str = ".dcl_build_sha";
+
+/// The engine build the installed export templates come from (`None`: not installed, or installed
+/// before the folder had a marker).
+pub fn installed_templates_build() -> Option<String> {
+    let path = Path::new(&godot_export_templates_path()?).join(TEMPLATES_BUILD_MARKER);
+    fs::read_to_string(path).ok().map(|s| s.trim().to_string())
+}
+
 pub fn prepare_templates(
     platforms: &[String],
     use_cache: bool,
@@ -694,70 +704,65 @@ pub fn prepare_templates(
         platforms.to_vec()
     };
 
-    // Process each template and download the associated files
     let dest_path = godot_export_templates_path().expect("Failed to get template path");
-
-    // Helper: only pass cache key when --cache is enabled
-    let cache_key = |key: String| -> Option<String> {
-        if use_cache {
-            Some(key)
-        } else {
-            None
-        }
-    };
+    let dest = Path::new(&dest_path);
 
     // Effective branch = explicit `--branch` (takes precedence) or the `GODOT_USE_BRANCH` override.
-    // Drives the marker-skip guard, cache key and marker stamp so a branch build is never skipped as
-    // if it were the pinned stable release. The download URL itself resolves the same override inside
-    // godot_templates_base_url() below.
+    // The download URL itself resolves the same override inside godot_templates_base_url() below.
     let effective_branch = branch.or(GODOT_USE_BRANCH);
+    let build = match effective_branch {
+        Some(b) => format!(
+            "{GODOT_CURRENT_VERSION}.branch-{}",
+            sanitize_branch_for_url(b)
+        ),
+        None => godot_release_tag(),
+    };
+
+    // The folder holds the templates of one engine build, named in its marker. Another build (a
+    // GODOT_BUILD_SHA bump, or a branch, whose builds move without a SHA) is a reinstall: the
+    // previous build's files are deleted and every template is downloaded, never from --cache.
+    let installed = installed_templates_build();
+    let reinstall = effective_branch.is_some() || installed.as_deref() != Some(build.as_str());
+    if reinstall && dest.exists() {
+        print_message(
+            MessageType::Info,
+            &format!(
+                "Export templates are from {}, expected {build}: deleting them and downloading again",
+                installed.as_deref().unwrap_or("an unknown engine build")
+            ),
+        );
+        fs::remove_dir_all(dest)?;
+    }
+    fs::create_dir_all(dest)?;
+    // Written back once every download succeeded, so an interrupted install is redone in full.
+    let marker = dest.join(TEMPLATES_BUILD_MARKER);
+    if marker.exists() {
+        fs::remove_file(&marker)?;
+    }
 
     let templates_base_url = match branch {
         Some(b) => godot_templates_base_url_for_branch(b),
         None => godot_templates_base_url(),
     };
+    let cache_key = |file: &str| -> Option<String> {
+        (use_cache && !reinstall).then(|| {
+            format!("{GODOT_CURRENT_VERSION}-{GODOT_BUILD_SHA}.{file}.export-templates.zip")
+        })
+    };
 
-    let expected_tag = godot_release_tag();
     for template in &templates {
         if let Some(files) = file_map.get(template.as_str()) {
-            // Skip-guard: on a non-branch install, if our per-platform SHA marker matches the
-            // expected release tag AND every template file is present, the (potentially multi-GB —
-            // iOS `ios.zip` ≈ 2 GB) download + re-extract is redundant, so skip it entirely. Godot's
-            // own `version.txt` only carries the version (no SHA), hence our own marker. Branch
-            // builds are never marked/skipped (their fork SHA isn't tracked at const time).
-            let marker = Path::new(&dest_path).join(format!(".dcl_build_sha_{template}"));
-            let marker_ok = effective_branch.is_none()
-                && fs::read_to_string(&marker)
-                    .map(|s| s.trim() == expected_tag)
-                    .unwrap_or(false);
-            let all_present = files.iter().all(|f| Path::new(&dest_path).join(f).exists());
-            if marker_ok && all_present {
-                print_message(
-                    MessageType::Info,
-                    &format!("{template} templates already at {expected_tag} — skipping download"),
-                );
-                continue;
-            }
-
             for file in files {
+                if dest.join(file).exists() {
+                    print_message(
+                        MessageType::Info,
+                        &format!("{file} already at {build} — skipping download"),
+                    );
+                    continue;
+                }
                 println!("Downloading file for {}: {}", template, file);
-
                 let url = format!("{}{}.zip", templates_base_url, file);
-                let cache_id = match effective_branch {
-                    Some(b) => format!(
-                        "{GODOT_CURRENT_VERSION}.branch-{}.{file}.export-templates.zip",
-                        sanitize_branch_for_url(b)
-                    ),
-                    None => format!(
-                        "{GODOT_CURRENT_VERSION}-{GODOT_BUILD_SHA}.{file}.export-templates.zip"
-                    ),
-                };
-                download_and_extract_zip(url.as_str(), dest_path.as_str(), cache_key(cache_id))?;
-            }
-            // Stamp the SHA marker after a successful extract so the next run can skip.
-            // Skipped for branch builds (their fork SHA isn't tracked at const time).
-            if effective_branch.is_none() {
-                let _ = fs::write(&marker, &expected_tag);
+                download_and_extract_zip(url.as_str(), dest_path.as_str(), cache_key(file))?;
             }
         } else {
             println!("No files mapped for template: {}", template);
@@ -767,16 +772,12 @@ pub fn prepare_templates(
     // The React Native iOS app links an engine built with embedded_host=yes, published next to
     // ios.zip. Optional while engine releases without it exist (rn_app::resolve_godot_host_lib
     // explains the alternatives).
-    let host_template = Path::new(&dest_path).join(crate::rn_app::IOS_HOST_TEMPLATE);
-    if templates.iter().any(|t| t == "ios")
-        && (!host_template.exists() || effective_branch.is_some())
-    {
+    let host_template = dest.join(crate::rn_app::IOS_HOST_TEMPLATE);
+    if templates.iter().any(|t| t == "ios") && !host_template.exists() {
         let file = crate::rn_app::IOS_HOST_TEMPLATE;
         let url = format!("{templates_base_url}{file}.zip");
-        let cache_id =
-            format!("{GODOT_CURRENT_VERSION}-{GODOT_BUILD_SHA}.{file}.export-templates.zip");
         if let Err(err) =
-            download_and_extract_zip(url.as_str(), dest_path.as_str(), cache_key(cache_id))
+            download_and_extract_zip(url.as_str(), dest_path.as_str(), cache_key(file))
         {
             print_message(
                 MessageType::Warning,
@@ -784,6 +785,7 @@ pub fn prepare_templates(
             );
         }
     }
+    fs::write(&marker, &build)?;
 
     // Strip iOS templates only if --strip-ios is specified
     if templates.iter().any(|t| t == "ios") && strip_ios {
@@ -912,10 +914,23 @@ fn extract_android_template() -> Result<(), anyhow::Error> {
     let android_build_dir = format!("{}/android/", GODOT_PROJECT_FOLDER);
     let android_build_path = Path::new(&android_build_dir);
 
-    // Check if already extracted
+    // The extracted Gradle project carries the engine of the templates it came from: extract it
+    // again whenever the installed templates are from another build.
+    let templates_build = installed_templates_build();
+    let marker = android_build_path.join(TEMPLATES_BUILD_MARKER);
     if android_build_path.exists() {
-        print_message(MessageType::Info, "Android template already extracted");
-        return Ok(());
+        let extracted_build = fs::read_to_string(&marker)
+            .ok()
+            .map(|s| s.trim().to_string());
+        if templates_build.is_some() && extracted_build == templates_build {
+            print_message(MessageType::Info, "Android template already extracted");
+            return Ok(());
+        }
+        print_message(
+            MessageType::Info,
+            "Android template is from another engine build: extracting it again",
+        );
+        fs::remove_dir_all(android_build_path)?;
     }
 
     print_message(MessageType::Step, "Extracting Android template...");
@@ -945,7 +960,7 @@ fn extract_android_template() -> Result<(), anyhow::Error> {
 
     for i in 0..archive.len() {
         let mut file = archive.by_index(i)?;
-        let outpath = Path::new(&build_dir).join(file.mangled_name());
+        let outpath = Path::new(&build_dir).join(file.mangled_name()?);
 
         if file.is_dir() {
             fs::create_dir_all(&outpath)?;
@@ -971,6 +986,9 @@ fn extract_android_template() -> Result<(), anyhow::Error> {
     if Path::new(&gradlew_path).exists() {
         set_executable_permission(Path::new(&gradlew_path))?;
         print_message(MessageType::Info, "Set executable permission on gradlew");
+    }
+    if let Some(build) = &templates_build {
+        fs::write(&marker, build)?;
     }
 
     print_message(

@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
   players: {
     height: u(15),
     paddingHorizontal: u(4),
-    gap: u(1),
+    gap: u(2),
     borderRadius: u(2),
     flexDirection: 'row',
     alignItems: 'center',

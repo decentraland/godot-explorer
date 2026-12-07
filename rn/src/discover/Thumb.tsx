@@ -12,7 +12,7 @@ const PALETTE = [
   [colors.purple350, colors.orange],
   [colors.ruby, colors.purple450],
   [rarityColors.rare.dark, rarityColors.epic.dark],
-  [colors.yellow, colors.magenta],
+  [colors.yellow, colors.lavender],
   [colors.teal, colors.purple500],
   [colors.mint, colors.periwinkle],
   [colors.shadow, colors.paleBlack],

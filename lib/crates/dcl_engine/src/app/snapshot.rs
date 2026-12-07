@@ -81,7 +81,7 @@ async fn generate(
         preview.queue_free();
         return;
     };
-    update_from_profile(avatar, profile).await;
+    update_from_profile(avatar, profile, None).await;
     if !this.is_instance_valid() {
         return;
     }
