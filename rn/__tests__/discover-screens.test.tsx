@@ -125,14 +125,14 @@ describe('DiscoverScreen', () => {
   it('opens a place sheet route from a card', async () => {
     const tree = await mount(<DiscoverScreen onJumpIn={noop} played={[]} />);
     const card = tree.root.findAllByProps({
-      accessibilityLabel: 'Butterfly Prawn Farming',
+      accessibilityLabel: 'Butterfly Prawn Farming Game',
     })[0];
     await act(async () => card.props.onPress());
     expect(nav.route).toEqual({
       name: 'placeDetail',
       params: {
         placeId: 'butterfly',
-        origin: { carousel: 'most_active', position: 2 },
+        origin: { carousel: 'most_active', position: 0 },
       },
     });
   });

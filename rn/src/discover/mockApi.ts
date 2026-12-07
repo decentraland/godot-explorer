@@ -99,7 +99,17 @@ export function createMockApi(opts: MockOptions = {}): DiscoverApi {
         ? new Promise(() => undefined)
         : run('places', () => {
             const lists: Record<PlaceRail, Place[]> = {
-              popular: PLACES.slice(3, 13),
+              // The frames' Popular rail: Butterfly, Genesis Plaza, The Tree, then the rest.
+              popular: [
+                'butterfly',
+                'genesis',
+                'tree',
+                'wonder',
+                'dejay',
+                'audio',
+              ]
+                .map(id => placeById(id)!)
+                .concat(PLACES.slice(6, 13)),
               new: PLACES.slice(0, 2),
               favorites: PLACES.slice(6, 8),
               mine: [placeById('mine')!],
@@ -112,7 +122,12 @@ export function createMockApi(opts: MockOptions = {}): DiscoverApi {
           }),
     categoryPlaces: (_category, offset, search) =>
       run('categoryPlaces', () => {
-        const list = [...PLACES, ...PLACES].filter(
+        // The category frame alternates Casai and Casa Rousto.
+        const sample = [0, 1, 2, 3, 4].flatMap(() => [
+          placeById('casai')!,
+          placeById('rousto')!,
+        ]);
+        const list = [...sample, ...PLACES].filter(
           p => !search || matchesQuery(p.title, search),
         );
         const page = {

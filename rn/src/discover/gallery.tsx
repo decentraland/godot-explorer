@@ -27,7 +27,7 @@ import type { Place } from './api';
 
 const noop = () => {};
 const place = (id: string): Place => placeById(id)!;
-const PLAYED = [place('genesis'), place('wonder'), place('dejay')];
+const PLAYED = [place('sample'), place('wonder'), place('dejay')];
 // The frames' NavBar is 180 px: 154 of bar plus the home-indicator area a phone adds as its inset.
 const nav = <BottomNav active="explore" bottomInset={u(13)} onChange={noop} />;
 const styles = StyleSheet.create({

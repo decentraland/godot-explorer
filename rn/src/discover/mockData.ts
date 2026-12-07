@@ -3,7 +3,8 @@ import type { DiscoverEvent, Place } from './api';
 import { mockUrls, mockWorldRealm } from '../core/mock/gates';
 import type { Banner, Friend } from './types';
 
-/** `mock:<n>` images draw a deterministic gradient so previews need no network. */
+/** `mock:<n>` images draw a deterministic gradient so previews need no network. Titles and names are the
+ * Figma frames' sample text, so captures wrap and clip like the frames. */
 export const MOCK_DESCRIPTION =
   'Meta Residence Tower - The First Skyscraper with 10 000 NFT Apartments in Decentraland. Own your home in Metaverse. No-code solution, Powerful editor, more than 700+ units of furniture, floors, wallpapers, ceilings. Advanced Access to Apartments. And much more. Join our\ndiscord: https://discordzgg/fgwHmvpDwf\nTwitter: https://twitter.com/residence_meta';
 
@@ -43,10 +44,10 @@ export const PLACES: Place[] = [
     likeRate: 0.8,
   }),
   place('dejay', '. dejay Bar & Restaurant', 4, { users: 9 }),
-  place('butterfly', 'Butterfly Prawn Farming', 5, { users: 3 }),
+  place('butterfly', 'Butterfly Prawn Farming Game', 5, { users: 3 }),
   place('audio', 'Audio Hot Lab', 6, { users: 2, likeRate: 0.95 }),
   place('exodus', 'Exodus (casa)', 7, { users: 1 }),
-  place('casai', 'Casai Knights of Antrom', 8, { users: 4 }),
+  place('casai', 'Casai', 8, { users: 4 }),
   place('rousto', 'Casa Rousto', 9, { users: 6 }),
   place('crystal', 'Casa Crystal City', 10, { users: 2 }),
   place('golf', 'GolfCraft mini golf', 11, {
@@ -63,6 +64,10 @@ export const PLACES: Place[] = [
   }),
   place('genesis-lite', 'Genesis Plaza', 0, { users: 0, likeRate: 1 }),
   place('bare', 'Fresh parcel', 13, { users: 0, likeRate: null }),
+  place('tree', 'The Tree', 15, { users: 8 }),
+  place('sample', 'Experience Name two lines example elipsis', 16, {
+    users: 3,
+  }),
   place('mine', 'My place name', 14, {
     creator: 'You',
     users: 0,
@@ -109,13 +114,13 @@ const event = (
 });
 
 export const EVENTS: DiscoverEvent[] = [
-  event('chiri', '🛠 Chiri Builds', 15, {
+  event('chiri', '🛠️ Chiri Builds', 15, {
     live: true,
     trending: true,
     startsAt: MOCK_NOW - HOUR,
     endsAt: MOCK_NOW + HOUR,
   }),
-  event('crypto', 'CRYPTOMINOTAURS Party', 16, {
+  event('crypto', 'CRYPT0M1NOTAUR — THURSDAY TRANSMISSIONS', 16, {
     creator: 'Crypt0M1',
     featured: true,
   }),
@@ -159,7 +164,7 @@ const FRIEND_COLORS = [
   rarityColors.uncommon.light,
 ];
 export const FRIENDS: Friend[] = [
-  'User p name',
+  'Namemracte',
   'Username',
   'Username',
   'Ana',
@@ -169,7 +174,7 @@ export const FRIENDS: Friend[] = [
   name,
   tag: i === 0 ? '#1234' : undefined,
   color: FRIEND_COLORS[i],
-  place: PLACES[i % 3],
+  place: i === 0 ? placeById('meta')! : PLACES[i % 3],
 }));
 
 export const BANNERS: Banner[] = [
