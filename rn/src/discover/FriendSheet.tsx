@@ -3,22 +3,34 @@ import { AppText, colors, u } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { SheetShell } from './SheetShell';
 import { FriendAvatar } from './MoreCards';
-import { ActionRow, Byline, Hero, JumpButton } from './SheetParts';
-import type { Friend } from './types';
+import {
+  ActionRow,
+  Byline,
+  Hero,
+  JumpButton,
+  PlaceActions,
+} from './SheetParts';
+import type { Friend, VoteState } from './types';
 
 const FRACTION = 0.605;
 
-/** A friend and the place they are in; JUMP IN is the only action. */
+/** A friend and the place they are in, with that place's actions. */
 export function FriendSheet({
   friend,
   downloadMb,
+  vote,
   onClose,
   onJumpIn,
+  onShare,
+  onVote,
 }: {
   friend: Friend;
   downloadMb: number | null;
+  vote: VoteState;
   onClose: () => void;
   onJumpIn: () => void;
+  onShare: () => void;
+  onVote: (vote: VoteState) => void;
 }) {
   const { place } = friend;
   return (
@@ -28,7 +40,10 @@ export function FriendSheet({
       onClose={onClose}
       footer={
         <ActionRow>
-          <JumpButton glyph={false} onPress={onJumpIn} />
+          {place ? (
+            <PlaceActions vote={vote} onShare={onShare} onVote={onVote} />
+          ) : null}
+          <JumpButton onPress={onJumpIn} />
         </ActionRow>
       }
     >
@@ -36,7 +51,7 @@ export function FriendSheet({
         <View>
           <View style={styles.who}>
             <FriendAvatar friend={friend} size={40} />
-            <AppText variant="Account/Name">
+            <AppText variant="Account/Name" style={styles.name}>
               {friend.name}
               {friend.tag ? (
                 <AppText
@@ -48,7 +63,7 @@ export function FriendSheet({
           </View>
           {place ? (
             <>
-              <AppText variant="title" style={styles.title}>
+              <AppText variant="title" numberOfLines={2} style={styles.title}>
                 {place.title}
               </AppText>
               <Byline creator={place.creator} />
@@ -70,10 +85,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: u(10),
-    marginTop: u(6),
+    gap: u(12),
+    marginTop: u(2),
   },
+  name: { fontSize: u(17) },
   tag: { color: colors.white70 },
-  title: { marginTop: u(20) },
+  title: { marginTop: u(20), lineHeight: u(25.5) },
   offline: { marginTop: u(20), color: colors.white70 },
 });

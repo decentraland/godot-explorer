@@ -51,10 +51,11 @@ function useLoaded<T>(load: () => Promise<T>, deps: unknown[]) {
   return { value, setValue, failed };
 }
 
-export function usePlaceDetail(placeId: string) {
+/** `placeId` undefined (a friend's place not known yet) loads nothing until it is. */
+export function usePlaceDetail(placeId: string | undefined) {
   const api = useApi();
   const { value, setValue, failed } = useLoaded<PlaceDetail>(
-    () => api.placeDetail(placeId),
+    () => (placeId ? api.placeDetail(placeId) : new Promise(() => {})),
     [api, placeId],
   );
 
@@ -76,7 +77,7 @@ export function usePlaceDetail(placeId: string) {
   const setFavorite = useCallback(
     (on: boolean) =>
       update({ favorite: on }, () =>
-        api.setFavorite(placeId, on).then(() => {
+        api.setFavorite(placeId!, on).then(() => {
           if (on) {
             maybeAskForReview('place_favorited').catch(() => {});
           }
@@ -87,7 +88,7 @@ export function usePlaceDetail(placeId: string) {
   const setVote = useCallback(
     (vote: VoteState) =>
       update({ vote }, () =>
-        api.setVote(placeId, vote).then(() => {
+        api.setVote(placeId!, vote).then(() => {
           if (vote === 'like') {
             maybeAskForReview('place_upvoted').catch(() => {});
           }
@@ -134,14 +135,12 @@ export function useFriendDetail(address: string) {
     () => api.friend(address),
     [api, address],
   );
-  const placeId = friend.value?.place?.id;
-  const place = useLoaded<PlaceDetail | null>(
-    () => (placeId ? api.placeDetail(placeId) : Promise.resolve(null)),
-    [api, placeId],
-  );
+  const place = usePlaceDetail(friend.value?.place?.id);
   return {
     friend: friend.value,
-    downloadMb: place.value?.downloadMb ?? null,
+    downloadMb: place.detail?.downloadMb ?? null,
+    vote: place.detail?.vote ?? null,
+    setVote: place.setVote,
     failed: friend.failed,
   };
 }

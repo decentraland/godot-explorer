@@ -69,7 +69,9 @@ function EventSheetRoute({ params }: ScreenProps<'eventDetail'>) {
 function FriendSheetRoute({ params }: ScreenProps<'friendDetail'>) {
   const { pop } = useNav();
   const jump = useJumpIn();
-  const { friend, downloadMb, failed } = useFriendDetail(params.address);
+  const { friend, downloadMb, vote, setVote, failed } = useFriendDetail(
+    params.address,
+  );
   const origin = params.origin ?? DEEPLINK;
   usePlaceDetailsView(friend !== null, friend?.place ?? null, origin);
   useEffect(() => (failed ? pop() : undefined), [failed, pop]);
@@ -77,6 +79,7 @@ function FriendSheetRoute({ params }: ScreenProps<'friendDetail'>) {
     <FriendSheet
       friend={friend}
       downloadMb={downloadMb}
+      vote={vote}
       onClose={pop}
       onJumpIn={() => {
         if (friend.place) {
@@ -84,6 +87,13 @@ function FriendSheetRoute({ params }: ScreenProps<'friendDetail'>) {
           jump(friend.place);
         }
       }}
+      onShare={() => {
+        if (friend.place) {
+          trackPlaceDetailClick('SHARE', friend.place.id, origin);
+          sharePlace(friend.place);
+        }
+      }}
+      onVote={setVote}
     />
   ) : null;
 }

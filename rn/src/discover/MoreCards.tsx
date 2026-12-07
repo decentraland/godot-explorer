@@ -4,7 +4,6 @@ import {
   colors,
   DiscoverCard,
   DiscoverCardSkeleton,
-  rarityColors,
   u,
 } from '@dcl/ui-native';
 import { t } from '../i18n';
@@ -106,7 +105,7 @@ const styles = StyleSheet.create({
   friend: { width: u(124), alignItems: 'center' },
   avatar: {
     borderWidth: 2,
-    borderColor: rarityColors.mythic.light,
+    borderColor: colors.white,
     alignItems: 'center',
     justifyContent: 'center',
   },

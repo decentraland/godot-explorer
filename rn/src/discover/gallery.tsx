@@ -218,8 +218,11 @@ reg([84], 'Friend sheet', () =>
     <FriendSheet
       friend={FRIENDS[0]}
       downloadMb={120}
+      vote={null}
       onClose={noop}
       onJumpIn={noop}
+      onShare={noop}
+      onVote={noop}
     />,
   ),
 );

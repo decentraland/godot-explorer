@@ -8,11 +8,20 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { AppText, Button, colors, DetailRow, Icon, u } from '@dcl/ui-native';
+import {
+  AppText,
+  Button,
+  colors,
+  DetailRow,
+  Icon,
+  IconButton,
+  u,
+} from '@dcl/ui-native';
 import { t } from '../i18n';
 import { splitLinks } from './links';
 import type { StatCell } from './stats';
 import { Thumb } from './Thumb';
+import type { VoteState } from './types';
 
 const HERO_RATIO = 368 / 624;
 
@@ -33,6 +42,44 @@ export function HeartButton({
     >
       <Icon name={on ? 'favFilled' : 'fav'} size={36} color={colors.snow} />
     </Pressable>
+  );
+}
+
+/** Share, like and dislike of a place, before its JUMP IN (place and friend sheets). */
+export function PlaceActions({
+  vote,
+  onShare,
+  onVote,
+}: {
+  vote: VoteState;
+  onShare: () => void;
+  onVote: (vote: VoteState) => void;
+}) {
+  const toggle = (next: 'like' | 'dislike') =>
+    onVote(vote === next ? null : next);
+  return (
+    <>
+      <IconButton
+        big
+        icon="share"
+        accessibilityLabel={t('COMMON_SHARE')}
+        onPress={onShare}
+      />
+      <IconButton
+        big
+        icon={vote === 'like' ? 'likeFilled' : 'like'}
+        accessibilityLabel={t('PLACE_LIKE')}
+        selected={vote === 'like'}
+        onPress={() => toggle('like')}
+      />
+      <IconButton
+        big
+        icon={vote === 'dislike' ? 'dislikeFilled' : 'dislike'}
+        accessibilityLabel={t('PLACE_DISLIKE')}
+        selected={vote === 'dislike'}
+        onPress={() => toggle('dislike')}
+      />
+    </>
   );
 }
 
