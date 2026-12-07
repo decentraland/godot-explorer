@@ -172,22 +172,9 @@ export function PortraitLayout({
         {covered && !still ? (
           <View style={styles.hole} />
         ) : (
-          // The engine draws over RN here, so the avatar must end above the emote chip and slots.
           <AvatarHole
-            still={still}
-            zoom={zoom}
-            coverTop={sheetTop}
-            ready={area > 0}
-            style={[
-              styles.hole,
-              {
-                // A still is cropped by the sheet as it moves (`coverTop`), so its window spans
-                // down to the lowest snap; the live view is cut at the snap the sheet rests at.
-                marginBottom:
-                  heights[still ? 'peek' : rest] +
-                  (showSlots ? slotRow + SLOTS_GAP : 0),
-              },
-            ]}
+            style={[styles.hole, { marginBottom: heights[rest] }]}
+            loading={controller.dressing}
           />
         )}
         {showSlots && (
