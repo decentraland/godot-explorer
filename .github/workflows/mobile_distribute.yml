@@ -322,15 +322,14 @@ jobs:
 
   # iOS leg, step 1: build the unsigned Godot export and publish it to R2 (no Apple creds).
   # Before paying for a WarpBuild rebuild, check whether an unsigned export for THIS exact commit
-  # already exists in R2 under the trusted segment (a previous distribution of the same commit, or
-  # the self-hosted iOS runner when enabled). If so, skip the rebuild and sign that artifact
-  # directly (ios-dispatch). Mirrors android-resolve's R2 poll + fail-fast.
+  # already exists in R2 under the trusted segment (a previous distribution of the same commit). If
+  # so, skip the rebuild and sign that artifact directly (ios-dispatch).
   ios-resolve:
     name: 🍏 iOS — resolve (reuse existing export?)
     needs: prepare
     if: needs.prepare.outputs.should_build == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 10
     environment:
       name: mobile-release
       deployment: false
@@ -352,12 +351,6 @@ jobs:
       SHA:         ${{ needs.prepare.outputs.sha }}
       R2_SEGMENT:  ${{ needs.prepare.outputs.r2_segment }}
       PR_NUMBER:   ${{ needs.prepare.outputs.pr_number }}
-      REPO:        ${{ github.repository }}
-      GH_TOKEN:    ${{ secrets.GITHUB_TOKEN }}
-      # ios_self_hosted.yml is DISABLED (the `dcl-ios` Mac was shut down), so no self-hosted export
-      # will ever appear for a commit — don't burn 20 minutes polling for one. Flip back to 'true'
-      # together with that workflow's triggers if the runner comes back.
-      IOS_SELF_HOSTED_ENABLED: 'false'
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
@@ -373,40 +366,17 @@ jobs:
           if [ -n "$MISSING" ]; then echo "❌ Missing required secrets:$MISSING"; exit 1; fi
           echo "✅ Required secrets present"
 
-      - name: Poll for an existing export
+      - name: Look for an existing export
         id: poll
         run: |
           KEY="ios/${R2_SEGMENT}/${SHA}/export.tar.gz"
           echo "Looking for an existing unsigned export at s3://${AWS_S3_BUCKET}/${KEY}"
-          have_export() { aws s3api head-object --bucket "$AWS_S3_BUCKET" --key "$KEY" --endpoint-url "$AWS_ENDPOINT_URL" >/dev/null 2>&1; }
-
-          have=false
-          if have_export; then
+          if aws s3api head-object --bucket "$AWS_S3_BUCKET" --key "$KEY" --endpoint-url "$AWS_ENDPOINT_URL" >/dev/null 2>&1; then
             echo "✅ Export already present."
             have=true
-          elif [ "$IOS_SELF_HOSTED_ENABLED" != "true" ]; then
-            echo "ℹ️  self-hosted iOS runner is disabled → building on CI."
           else
-            # The self-hosted build for this commit may still be in flight (~12 min). Poll for it,
-            # but stop the moment that run concludes without a usable export (→ build on CI).
-            DEADLINE=$(( $(date +%s) + 20 * 60 ))
-            while true; do
-              if have_export; then echo "✅ Export appeared."; have=true; break; fi
-              # SHA is read by jq from the environment — no shell interpolation in the filter.
-              CONCLUSION=$(gh run list --repo "$REPO" --workflow ios_self_hosted.yml \
-                --limit 100 --json headSha,conclusion \
-                --jq 'first(.[] | select(.headSha==env.SHA)) | .conclusion // empty' 2>/dev/null || true)
-              case "$CONCLUSION" in
-                failure|cancelled|skipped|timed_out|success)
-                  echo "ℹ️  self-hosted run for $SHA concluded '$CONCLUSION' with no usable export → building on CI."
-                  break ;;
-              esac
-              if [ "$(date +%s)" -ge "$DEADLINE" ]; then
-                echo "ℹ️  timed out waiting for the self-hosted export → building on CI."
-                break
-              fi
-              sleep 30
-            done
+            echo "ℹ️  no export for this commit → building on CI."
+            have=false
           fi
           echo "have_export=$have" >> "$GITHUB_OUTPUT"
 
