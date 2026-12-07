@@ -151,11 +151,9 @@ jobs:
       # Cache the Rust dep compilation (host + iOS) so we don't rebuild the whole tree every
       # run. WarpBuild-native cache (handles the large iOS target; runner is WarpBuild).
       # The save (below) only writes on main, so PRs restore from main's cache without paying the
-      # multi-minute save. release* builds ship, so they start cold: labelled PR runs execute in
-      # main's cache scope and could have written that cache.
+      # multi-minute save.
       - name: Set up build cache
         id: cache
-        if: ${{ !startsWith(inputs.ref, 'release') }}
         uses: ./.github/actions/set-up-warp-cache
         with:
           cache-name: ios-r2-build
