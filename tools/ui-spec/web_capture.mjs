@@ -47,6 +47,26 @@ if (args.has('set')) {
   process.exit(2);
 }
 
+// Runs in the page: a gallery entry's `scrollTo` puts its text's top at the frame's y, as the frame is scrolled.
+function scrollToHint() {
+  const flag = document.querySelector('[data-testid="preview-ready"]');
+  const hint = flag && flag.id.match(/^scroll:([\d.]+):(.+)$/);
+  if (!hint) return false;
+  const [y, text] = [Number(hint[1]) / 2, hint[2]];
+  const el = [...document.querySelectorAll('body *')].find(
+    e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim() === text),
+  );
+  if (!el) return false;
+  for (let a = el.parentElement; a; a = a.parentElement) {
+    const cs = getComputedStyle(a);
+    if (/(auto|scroll)/.test(cs.overflowY) && a.scrollHeight > a.clientHeight) {
+      a.scrollTop += el.getBoundingClientRect().top - y;
+      return true;
+    }
+  }
+  return false;
+}
+
 // Runs in the page. Boxes are in frame px (2x), clipped to the viewport and to clipping ancestors.
 function domSpec() {
   const S = 2;
@@ -172,6 +192,9 @@ for (const { id, orientation } of rows) {
     await page.goto(`${base}/?preview=${encodeURIComponent(id)}`);
     await page.waitForSelector('[data-testid="preview-ready"]', { state: 'attached', timeout: READY_TIMEOUT_MS });
     await page.evaluate(() => document.fonts.ready);
+    if (await page.evaluate(scrollToHint)) {
+      await page.waitForTimeout(600);
+    }
     const file = join(out, `${id}.png`);
     mkdirSync(dirname(file), { recursive: true });
     await page.screenshot({ path: file, animations: 'disabled', caret: 'hide' });

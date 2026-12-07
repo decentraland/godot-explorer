@@ -3,7 +3,11 @@ import { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { NavProvider } from '../app/NavProvider';
 import { BottomNav, u } from '@dcl/ui-native';
-import { registerAlias, registerPreview } from '../gallery/registry';
+import {
+  getPreview,
+  registerAlias,
+  registerPreview,
+} from '../gallery/registry';
 import { GodotPlaceholder } from '../godot/GodotPlaceholder';
 import { PlaceDetail } from './types';
 import { ApiProvider } from './ApiContext';
@@ -319,3 +323,24 @@ registerAlias(
     render: () => <GodotPlaceholder label="Loading (Godot)" />,
   }),
 );
+
+// Frames drawn scrolled: the capture scrolls the home until this rail title sits where the frame has it.
+const SCROLLED: Record<number, { text: string; y: number }> = {
+  26: { text: 'Friends online', y: 619 },
+  27: { text: 'Friends online', y: 619 },
+  35: { text: 'Friends online', y: 619 },
+  56: { text: 'Events', y: 200 },
+  71: { text: 'Friends online', y: 620 },
+  72: { text: 'Favorites', y: 738 },
+  73: { text: 'Friends online', y: 200 },
+  75: { text: 'Favorites', y: 739 },
+  78: { text: 'Friends online', y: 620 },
+  92: { text: 'Friends online', y: 610 },
+  95: { text: 'Popular', y: 850 },
+};
+Object.entries(SCROLLED).forEach(([seq, scrollTo]) => {
+  const entry = getPreview(ID[Number(seq)]);
+  if (entry) {
+    registerPreview(ID[Number(seq)], { ...entry, scrollTo });
+  }
+});

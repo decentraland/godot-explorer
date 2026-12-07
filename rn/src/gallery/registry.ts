@@ -9,6 +9,8 @@ export type PreviewEntry = {
   /** Time to wait after layout before the capture marker (async content). */
   settleMs?: number;
   notes?: string;
+  /** The frame is scrolled: the web capture scrolls until this text's top is at `y` (frame px). */
+  scrollTo?: { text: string; y: number };
 };
 
 const entries = new Map<string, PreviewEntry>();

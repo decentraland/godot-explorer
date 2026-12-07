@@ -30,6 +30,7 @@ export function GalleryHost({
       id={id}
       orientation={orientation ?? entry.orientation}
       settleMs={entry.settleMs}
+      scrollTo={entry.scrollTo}
     >
       {entry.render(state)}
     </PreviewFrame>
