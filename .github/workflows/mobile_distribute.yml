@@ -17,7 +17,7 @@ name: 📱 Mobile Build & Distribute (iOS TestFlight + Android APK)
 #   - The `build` label on a PR (alias: `build-ios` for backward compatibility)
 #   - Manual workflow dispatch on the main / release branch
 #
-# The label runs from pull_request_target: mobile_build_label.yml calls this file through
+# The label runs from pull_request_target: mobile_build_label_1x.yml calls this file through
 # workflow_call, and github.ref is main there, so the `mobile-release` environment (deployment
 # branches main / 1.x / release / release-*) admits the orchestration jobs and every checkout is
 # main's. No job of that run executes the PR's code: ios-isolated and android-isolated dispatch
@@ -37,7 +37,7 @@ on:
       - release          # every release push → full distribution
   schedule:
     - cron: '0 9 * * 1-5'  # weekdays 09:00 UTC → main, only if changed since last build
-  # The `build` label, via mobile_build_label.yml (see above).
+  # The `build` label, via mobile_build_label_1x.yml (see above).
   workflow_call:
   workflow_dispatch:
     inputs:
