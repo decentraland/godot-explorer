@@ -214,8 +214,8 @@ def main():
 {secs}
 {f'<h2>Diferencias por pantalla ({len(folds)})</h2>' + fold_filters([(g, st) for g, st, _ in folds])
    + ''.join(make(i + 1) for i, (_, _, make) in enumerate(folds)) if folds else ''}
-<h2>Pantallas ({len(cards)})</h2>
-<div class="filters" role="group" aria-label="Filtrar"><button type="button" data-g="all" aria-pressed="true">Todas</button>{filters if len(groups) > 1 else ''}</div>
+{f'<h2>Pantallas ({len(cards)})</h2>' if cards else ''}
+{f'<div class="filters" role="group" aria-label="Filtrar"><button type="button" data-g="all" aria-pressed="true">Todas</button>{filters if len(groups) > 1 else ""}</div>' if cards else ''}
 <div class="screens">{''.join(cards)}</div></div><script>{JS}{FOLD_JS}</script></body></html>"""
     open(os.path.join(a.out, 'index.html'), 'w').write(page)
     print(f'{a.out}/index.html: {len(cards)} screens, {len(missing)} without a frame', file=sys.stderr)

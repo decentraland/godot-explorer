@@ -2,6 +2,10 @@
 """Node-by-node Figma-vs-RN diff (§8.6): positions, sizes, colours, strokes, radii and type, no eyeballing.
 
   python3 -I spec_diff.py --figma figma_spec.json --rn <capture dir> [--ids a,b] [--json out.json] [--tol 2]
+                          [--aliases aliases.json]
+
+--aliases maps copy the Figma still uses to the current string ({"Last Played": "Jump back in"}): renamed copy is
+compared as the current one.
 
 --figma is the return of `figma_spec.js` ({frame id: {w, h, nodes}}); --rn holds `ci_capture.sh ... --dom` output
 (`<gallery id>.json`, whose id ends in `__<node with ->`). Both are in frame px (720x1600). Every Figma leaf is paired
@@ -41,8 +45,12 @@ def colours_equal(fa, fb):
     return len(sa) == len(sb) and all(any(same_colour(a, b) for b in sb) for a in sa)
 
 
+ALIASES = {}
+
+
 def norm_text(s, case=None):
     s = re.sub(r'\s+', ' ', s or '').strip()
+    s = ALIASES.get(s.upper(), s)
     return s.upper() if case in ('UPPER', 'uppercase') else s
 
 
@@ -274,7 +282,7 @@ def absent_texts(have, other):
     """Texts of `have` found nowhere on the other side (read in order, so "by" + "Name Creator" match "by Name Creator").
     Numbers are data; a cut or wrapped copy counts by its first 12 characters. Any such text means the capture shows
     another state than the frame."""
-    up = lambda t: re.sub(r'\s+', ' ', t).strip().upper()
+    up = lambda t: ALIASES.get(re.sub(r'\s+', ' ', t).strip().upper(), re.sub(r'\s+', ' ', t).strip()).upper()
     reading = ' '.join(up(n['s']) for n in sorted(other, key=lambda n: (round(n['b'][1] / 8), n['b'][0])) if n['k'] == 'text')
     out = []
     for n in have:
@@ -291,7 +299,10 @@ def main():
     ap.add_argument('--ids')
     ap.add_argument('--json')
     ap.add_argument('--tol', type=float, default=2)
+    ap.add_argument('--aliases')
     a = ap.parse_args()
+    if a.aliases:
+        ALIASES.update({k.upper(): v for k, v in json.load(open(a.aliases)).items()})
     figma = json.load(open(a.figma))
     want = set(a.ids.split(',')) if a.ids else None
     report = {}

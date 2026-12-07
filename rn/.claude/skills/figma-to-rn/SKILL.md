@@ -460,6 +460,10 @@ only then publish the page (§8.5). Nothing the user can see by looking may be l
    Figma leaf with the nearest RN element of the same kind (the same string wins for text) and prints, per pair,
    every field beyond tolerance (more than 2 px, exact colour ±4/255, stroke ±0.5 px, radius ±1 px), then the Figma leaves
    with no partner (MISSING) and painted RN boxes with no partner (EXTRA).
+3b. **Renamed copy.** Frames keep old strings after a rename ("Last Played" is now "Jump back in", "Most Active" is
+   "Popular"): list them in an aliases file and pass `--aliases`, or every such frame reads as another state.
+   The page's "galería en otro estado" tag comes from the diff (`absent` / `unexpected` texts); report.json only
+   overrides it for frames that draw an OS layer (`os`) or a surface the gallery cannot render (`na`).
 4. **Triage every line** into: a bug to fix (shared component first: one fix in `ui-native` corrects every
    screen), sample data (Figma "000", "Casai": the diff skips width/content of unequal strings already), a state
    the gallery renders differently (fix the gallery entry), or a decision for the designer (the frame disagrees
