@@ -471,6 +471,9 @@ impl Backpack {
             0.5
         });
         spinner.set_visibility_layer(OVERLAY_CANVAS_LAYER);
+        // Above the frozen frame of the look being replaced, which `freeze` adds later: the ring
+        // has to read as in front of the avatar on every edit, not on the ones that add it last.
+        spinner.set_z_index(1);
         preview.add_child(&spinner);
         *self.spinner.borrow_mut() = Some(spinner);
     }
