@@ -575,16 +575,83 @@ impl Backpack {
         match (address, document) {
             (Some(_), Some(profile)) => update_from_profile(preview_avatar, profile).await,
             _ => {
-                let identity = globals::player_identity();
-                let (mut profile, avatar) = {
-                    let identity = identity.bind();
-                    (
-                        identity.get_mutable_profile(),
-                        identity.get_mutable_avatar(),
-                    )
-                };
-                profile.bind_mut().set_avatar(avatar);
-                update_from_profile(preview_avatar, profile).await;
+                self.refresh_avatar().await;
+            }
+        }
+    }
+
+    /// The avatar is hidden while a new look assembles: a still of the old one stays up meanwhile.
+    fn freeze(&self) {
+        if let Some(mut old) = self.still.borrow_mut().take() {
+            old.queue_free();
+        }
+        if !self.is_shown() {
+            return;
+        }
+        let Some(preview) = self.preview() else {
+            return;
+        };
+        let Some(viewport) = preview.bind().subviewport.clone() else {
+            return;
+        };
+        let Some(image) = viewport.get_texture().and_then(|t| t.get_image()) else {
+            return;
+        };
+        let Some(texture) = ImageTexture::create_from_image(&image) else {
+            return;
+        };
+        let mut still = TextureRect::new_alloc();
+        still.set_texture(&texture);
+        still.set_expand_mode(ExpandMode::IGNORE_SIZE);
+        still.set_stretch_mode(StretchMode::SCALE);
+        still.set_anchors_preset(LayoutPreset::FULL_RECT);
+        still.set_mouse_filter(MouseFilter::IGNORE);
+        still.set_visibility_layer(OVERLAY_CANVAS_LAYER);
+        preview.clone().add_child(&still);
+        *self.still.borrow_mut() = Some(still);
+    }
+
+    /// A ring over the avatar from the edit until the new look is drawn.
+    fn show_spinner(&self, loading_look: bool) {
+        if !self.is_shown() || self.spinner.borrow().is_some() {
+            return;
+        }
+        let Some(mut preview) = self.preview() else {
+            return;
+        };
+        let mut spinner = PreviewSpinner::centred(if loading_look {
+            LOADING_LOOK_CENTRE
+        } else {
+            0.5
+        });
+        spinner.set_visibility_layer(OVERLAY_CANVAS_LAYER);
+        // Above the frozen frame of the look being replaced, which `freeze` adds later: the ring
+        // has to read as in front of the avatar on every edit, not on the ones that add it last.
+        spinner.set_z_index(1);
+        preview.add_child(&spinner);
+        *self.spinner.borrow_mut() = Some(spinner);
+    }
+
+    /// The avatar node of the preview, shown or not; the spinner and the stage stay.
+    fn set_avatar_visible(&self, visible: bool) {
+        let Some(preview) = self.preview() else {
+            return;
+        };
+        let avatar = preview.bind().avatar.clone();
+        if let Some(mut avatar) = avatar {
+            avatar.set_visible(visible);
+        }
+    }
+
+    fn thaw(&self) {
+        if let Some(mut still) = self.still.borrow_mut().take() {
+            if still.is_instance_valid() {
+                still.queue_free();
+            }
+        }
+        if let Some(mut spinner) = self.spinner.borrow_mut().take() {
+            if spinner.is_instance_valid() {
+                spinner.queue_free();
             }
         }
     }
