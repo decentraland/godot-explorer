@@ -342,7 +342,7 @@ pub fn parse_godot_version(line: &str) -> Option<(String, String)> {
 
 /// Run the installed `godot4_bin --version` and compare against `GODOT_CURRENT_VERSION` +
 /// `GODOT_BUILD_SHA`. Always validates the HOST editor binary (never the cross-compiled export
-/// templates — those are covered by the per-platform SHA marker in `prepare_templates`).
+/// templates — those are covered by the folder's build marker in `prepare_templates`).
 pub fn validate_installed_godot_binary() -> GodotBinaryStatus {
     let bin = BinPaths::godot_bin(); // .bin/godot/godot4_bin — same file is_tool_installed checks
     if !bin.exists() {

@@ -1,0 +1,75 @@
+name: 📦 Mobile build (isolated)
+run-name: "📦 ${{ inputs.platform }} · ${{ inputs.segment }} @ ${{ inputs.sha }}"
+
+# The `build` label's build of a PR's code. mobile_distribute's isolated-build jobs dispatch this
+# workflow on the PR's head branch (.github/actions/run-isolated-build), so the PR's code never runs
+# in the label's pull_request_target run: it runs here, under the branch's own cache scope, and the
+# mobile-release environment does not admit the branch. This run only builds and uploads the
+# handoff artifact; the label's run validates, signs and publishes it.
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        type: choice
+        options: [android, ios]
+        required: true
+      sha:
+        description: Commit to build.
+        required: true
+        type: string
+      ref:
+        description: Branch that decides the prod flag.
+        required: true
+        type: string
+      segment:
+        description: The distribution's R2 segment (pr-<N>), for the run name.
+        required: false
+        type: string
+        default: ''
+      build_number:
+        description: Store build number allocated by the distribution.
+        required: false
+        type: string
+        default: ''
+      publish_aab:
+        description: Also export the AAB (PRs into release*).
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-build-${{ inputs.platform }}-${{ inputs.segment || inputs.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: 🤖 Android
+    if: inputs.platform == 'android'
+    uses: ./.github/workflows/android_builds.yml
+    permissions:
+      contents: read
+      packages: write   # the builder image, when the PR changed its Dockerfile
+      actions: read
+    with:
+      ref: ${{ inputs.ref }}
+      sha: ${{ inputs.sha }}
+      build_number: ${{ inputs.build_number }}
+      publish_aab: ${{ inputs.publish_aab }}
+      build_only: true
+      concurrency_key: isolated-${{ inputs.sha }}
+
+  ios:
+    name: 🍏 iOS
+    if: inputs.platform == 'ios'
+    uses: ./.github/workflows/ios_r2_artifact.yml
+    permissions:
+      contents: read
+      actions: read
+    with:
+      ref: ${{ inputs.ref }}
+      sha: ${{ inputs.sha }}
+      build_number: ${{ inputs.build_number }}
+      build_only: true
