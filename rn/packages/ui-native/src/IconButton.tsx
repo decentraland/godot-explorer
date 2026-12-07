@@ -116,7 +116,7 @@ export function IconButton({
         ? colors.white30
         : colors.snow10
       : selected || pressed
-      ? colors.lavender
+      ? colors.lavenderLight
       : colors.snow;
   return (
     <PressableBase

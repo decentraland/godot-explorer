@@ -36,7 +36,7 @@ import { AppText, Button, color, space, u } from '@dcl/ui-native';
 | Export | Figma | Example |
 |---|---|---|
 | `color` | the semantic **Color** collection | `color.text.primary`, `color.surface.modal`, `color.icon.hud` |
-| `colors` | the primitive palette | `colors.ruby`, `colors.lavender`, `colors.purple500` |
+| `colors` | the primitive palette | `colors.ruby`, `colors.lavenderLight`, `colors.purple500` |
 | `alpha` | the `alpha/*` primitives | `alpha['white-30']`, `alpha['purple-70']` |
 | `space` | Spacing & Sizes | `space.md` (16 px in Figma), `space['40']` (the Figma `space/40`) |
 | `radius` | radii | `radius.lg`, `radius.pill` |

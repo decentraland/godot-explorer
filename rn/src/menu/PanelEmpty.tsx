@@ -14,7 +14,12 @@ export function PanelEmpty({
   return (
     <View style={styles.root}>
       <View style={styles.box}>
-        <Icon name={icon} size={30} color={colors.lavender} strokeWidth={1.6} />
+        <Icon
+          name={icon}
+          size={30}
+          color={colors.lavenderLight}
+          strokeWidth={1.6}
+        />
       </View>
       <AppText variant="title" style={styles.title}>
         {title}

@@ -15,6 +15,8 @@ import {
   Dropdown,
   EmoteName,
   LoaderBar,
+  Accordion,
+  CreditsPack,
   EmptyState,
   HudCircleButton,
   InputChat,
@@ -180,6 +182,18 @@ export const demos = {
     rarity: 'legendary',
   } satisfies ComponentProps<typeof EmoteName>,
   LoaderBar: { progress: 0.5 } satisfies ComponentProps<typeof LoaderBar>,
+  Accordion: {
+    question: 'What are Credits?',
+    answer: 'Credits are a digital in-app utility.',
+    expanded: true,
+    onToggle: noop,
+  } satisfies ComponentProps<typeof Accordion>,
+  CreditsPack: {
+    amount: '260',
+    price: '$24.99',
+    image: 'large',
+    onPress: noop,
+  } satisfies ComponentProps<typeof CreditsPack>,
   InputChat: {
     value: '',
     onChangeText: noop,

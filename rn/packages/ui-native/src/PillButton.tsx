@@ -33,7 +33,7 @@ export function PillButton({
   const bg = selected
     ? ruby
       ? colors.ruby
-      : colors.lavender
+      : colors.lavenderLight
     : ruby
     ? colors.black40
     : colors.white20;

@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
     minHeight: u(108),
   },
   boxDisabled: { backgroundColor: colors.black30 },
-  focused: { borderColor: colors.lavender },
+  focused: { borderColor: colors.lavenderLight },
   error: { borderColor: colors.danger },
   input: {
     flex: 1,

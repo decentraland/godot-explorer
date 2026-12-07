@@ -95,6 +95,6 @@ const styles = StyleSheet.create({
   seal: { marginLeft: u(6), alignSelf: 'center' },
   push: { flex: 1 },
   addressRow: { flexDirection: 'row', alignItems: 'center', marginTop: u(4) },
-  address: { color: colors.lavender, fontFamily: fonts.semibold },
+  address: { color: colors.lavenderLight, fontFamily: fonts.semibold },
   copy: { marginLeft: u(10), alignSelf: 'center' },
 });

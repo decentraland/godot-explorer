@@ -216,7 +216,7 @@ const styles = StyleSheet.create({
   dots: { alignItems: 'center', marginTop: u(10) },
   section: { marginTop: u(20) },
   sectionTitle: { fontSize: u(17), paddingHorizontal: u(24) },
-  count: { color: colors.lavender, fontSize: u(17) },
+  count: { color: colors.lavenderLight, fontSize: u(17) },
   rail: { gap: u(16), paddingHorizontal: u(24), marginTop: u(10) },
   friend: { width: u(100), alignItems: 'center', gap: u(4) },
   friendName: { fontSize: u(14) },

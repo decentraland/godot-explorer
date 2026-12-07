@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     borderRadius: u(4),
     borderWidth: 0.5,
-    borderColor: colors.lavender,
+    borderColor: colors.lavenderLight,
   },
   scrim: {
     position: 'absolute',

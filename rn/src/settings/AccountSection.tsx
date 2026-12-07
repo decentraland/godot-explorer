@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
   address: {
     fontFamily: fonts.bold,
     fontSize: u(12),
-    color: colors.lavender,
+    color: colors.lavenderLight,
     marginTop: u(4),
   },
   gap: { marginTop: u(26) },

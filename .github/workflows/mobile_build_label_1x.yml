@@ -1,30 +1,74 @@
-name: 📱 Mobile build label (1.x)
+name: 📱 Mobile build label
 
-# GitHub reads a pull_request_target workflow from the default branch whatever the PR's base, so
-# the `build` label on a PR into 1.x, or on a 1.x release candidate into release / release-*,
-# lands here. It runs 1.x's own mobile_distribute.yml, which builds the PR's code with the base
-# branch's scripts.
+# The `build` label (alias `build-ios`) on a PR. GitHub reads a pull_request_target workflow from
+# the default branch whatever the PR's base, so this is the label's only entry point. It picks the
+# line the PR belongs to and runs that line's mobile_distribute.yml: main's for 2.x (main, and
+# release candidates that carry the React Native app in rn/), 1.x's for 1.x and its release
+# candidates. Neither runs the PR's code in this run. The file keeps its old `_1x` name because the
+# mobile board only accepts build events from runs of mobile_distribute.yml or this file.
 on:
   pull_request_target:
     types: [labeled]
-    branches: [1.x, release, 'release-*']
+    branches: [main, 1.x, release, 'release-*']
 
 permissions:
   contents: read
 
 # Per label, so adding an unrelated label does not cancel a running build.
 concurrency:
-  group: mobile-label-1x-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
+  group: mobile-label-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
   cancel-in-progress: true
 
 jobs:
-  distribute:
+  line:
+    name: Pick the line
     if: >-
       (github.event.label.name == 'build' || github.event.label.name == 'build-ios') &&
       github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      line: ${{ steps.pick.outputs.line }}
+    steps:
+      - id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          case "$BASE_REF" in
+            main) LINE=2.x ;;
+            1.x) LINE=1.x ;;
+            *)
+              if gh api "repos/$REPO/contents/rn/package.json?ref=$HEAD_SHA" --silent 2>/dev/null; then
+                LINE=2.x
+              else
+                LINE=1.x
+              fi ;;
+          esac
+          echo "line=$LINE" >> "$GITHUB_OUTPUT"
+          echo "PR into $BASE_REF → $LINE"
+
+  # The most any job in the called workflows asks for: prepare removes the label and cancels older
+  # runs, the isolated builds are dispatched with actions:write, the Android builder image is pushed
+  # to ghcr, and Firebase authenticates via OIDC.
+  distribute:
+    needs: line
+    if: needs.line.outputs.line == '2.x'
+    uses: ./.github/workflows/mobile_distribute.yml
+    permissions:
+      contents: read
+      pull-requests: write
+      actions: write
+      packages: write
+      id-token: write
+    secrets: inherit
+
+  distribute-1x:
+    needs: line
+    if: needs.line.outputs.line == '1.x'
     uses: decentraland/godot-explorer/.github/workflows/mobile_distribute.yml@1.x
-    # The most any job in the called workflows asks for: prepare removes the label and cancels
-    # older runs, the Android builder image is pushed to ghcr, and Firebase authenticates via OIDC.
     permissions:
       contents: read
       pull-requests: write

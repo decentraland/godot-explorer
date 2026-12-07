@@ -19,7 +19,7 @@ const MAX_WIDTH: Record<Exclude<ChatMessageContext, 'vertical'>, number> = {
 /** Figma's 2 px `Mention` border, Ruby into Magenta, with the stroke's own handles. */
 const MENTION_BORDER = [
   { offset: 0, color: colors.ruby },
-  { offset: 1, color: colors.magenta },
+  { offset: 1, color: colors.lavender },
 ];
 
 /** A chat bubble: `NameChat` over the message. `mention` (a message that mentions you) starts with
