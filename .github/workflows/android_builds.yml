@@ -192,9 +192,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # @stable
         with:
           toolchain: "1.94"
-      # release* builds ship, so they start cold (see android-lib).
       - name: Set up cache
-        if: ${{ !startsWith(inputs.ref || github.head_ref || github.ref_name, 'release') }}
         uses: ./.github/actions/set-up-cache
       - name: Install dependencies
         uses: ./.github/actions/install-deps
@@ -289,11 +287,9 @@ jobs:
       # Raw target/ (NO cleaning, unlike rust-cache): the v8 crate's prebuilt static lib lives under
       # target/.../build/v8-*/out, and cleaning it strips the lib while keeping v8's fingerprint, so
       # warm builds then fail to link. The save runs only on main, so PRs restore main's cache
-      # without paying the multi-minute save. release* builds ship, so they start cold: 1.x's
-      # labelled PR runs still execute in main's cache scope and could have written it.
+      # without paying the multi-minute save.
       - name: Restore build cache
         id: cache
-        if: ${{ !startsWith(inputs.ref || github.head_ref || github.ref_name, 'release') }}
         uses: actions/cache/restore@v4
         with:
           path: |
@@ -425,7 +421,6 @@ jobs:
       # target/ and cargo registry are cached on their own (a few hundred MB, not the 2.8 GB build).
       - name: Restore xtask cache
         id: xtask-cache
-        if: ${{ !startsWith(inputs.ref || github.head_ref || github.ref_name, 'release') }}
         uses: actions/cache/restore@v4
         with:
           path: |
@@ -481,7 +476,6 @@ jobs:
       # Godot's gradle template and the RN app share ~/.gradle; cold, Gradle spends minutes resolving.
       - name: Restore Gradle cache
         id: gradle-cache
-        if: ${{ !startsWith(inputs.ref || github.head_ref || github.ref_name, 'release') }}
         uses: WarpBuilds/cache/restore@v1.4.6
         with:
           path: |
@@ -507,8 +501,8 @@ jobs:
       - name: Native libraries are 16 KB aligned
         run: python3 .github/scripts/check-16kb-alignment.py exports/decentraland.godot.client.apk
 
-      - name: Save Gradle cache (main/2.x only)
-        if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/2.x') && steps.gradle-cache.outputs.cache-hit != 'true'
+      - name: Save Gradle cache (main only)
+        if: github.ref == 'refs/heads/main' && steps.gradle-cache.outputs.cache-hit != 'true'
         uses: WarpBuilds/cache/save@v1.4.6
         with:
           path: |
