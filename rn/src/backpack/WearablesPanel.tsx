@@ -61,7 +61,7 @@ export type WearablesPanelProps = {
   subRow?: SubRow;
   /** Landscape: the slot and swatch rows end in a fade. */
   fade?: boolean;
-  /** The entry flow's editor: 62 dp category tiles and no colour row, as Figma AVATAR_CUSTOMIZE draws it. */
+  /** The entry flow's editor: 62 dp category tiles, as Figma AVATAR_CUSTOMIZE draws them. */
   entry?: boolean;
   onTab: (tab: TabKey) => void;
   onSlot: (slot: Slot) => void;
@@ -239,7 +239,7 @@ function SlotGridView(props: SlotGridProps) {
 
   return (
     <View style={styles.fill}>
-      {color && avatar && showSwatches && !props.entry ? (
+      {color && avatar && showSwatches ? (
         <View style={styles.swatches}>
           <SwatchStrip
             palette={palette}

@@ -99,9 +99,9 @@ export function wearableCommand(
   return new Control.Equip({ urn: item.id });
 }
 
-/** The UNEQUIP strip is drawn on the body shape too (Figma), though tapping it does nothing. */
+/** The UNEQUIP strip only where a tap takes the item off: not on the body shape, eyes or mouth. */
 export const showsUnequipStrip = (category: string): boolean =>
-  category === 'body_shape' || isRemovable(category);
+  isRemovable(category);
 
 /** True when the colour is none of the palette's presets, i.e. the rainbow wheel is the selected swatch. */
 export const isCustomColor = (palette: string[], value: string): boolean =>

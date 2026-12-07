@@ -37,7 +37,7 @@ export function SheetContent({
   bottomInset?: number;
   /** Landscape: the slot and swatch rows end in a fade. */
   fade?: boolean;
-  /** The entry flow's editor (Figma AVATAR_CUSTOMIZE): bigger category tiles, no colour row. */
+  /** The entry flow's editor (Figma AVATAR_CUSTOMIZE): bigger category tiles. */
   entry?: boolean;
 }) {
   const { state, dispatch, catalog, avatar } = controller;

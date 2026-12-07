@@ -122,8 +122,8 @@ describe('wearable taps', () => {
     expect(wearableCommand(item('eyes'), true)).toBeNull();
   });
 
-  it('draws the UNEQUIP strip on the body shape but not on eyes', () => {
-    expect(showsUnequipStrip('body_shape')).toBe(true);
+  it('draws the UNEQUIP strip only where tapping takes the item off', () => {
+    expect(showsUnequipStrip('body_shape')).toBe(false);
     expect(showsUnequipStrip('eyes')).toBe(false);
     expect(showsUnequipStrip('hat')).toBe(true);
   });

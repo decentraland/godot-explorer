@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { Image, StyleSheet } from 'react-native';
 import {
   act,
   create,
@@ -133,5 +133,23 @@ describe('ItemCard action bar', () => {
     act(() => bar.props.onPress());
     expect(onAction).toHaveBeenCalledTimes(1);
     expect(onPress).not.toHaveBeenCalled();
+  });
+});
+
+describe('ItemCard thumbnail', () => {
+  it('asks for a thumbnail again after it fails to load, so a dropped connection does not leave the card blank', () => {
+    jest.useFakeTimers();
+    try {
+      const tree = render(<ItemCard thumbnail="https://peer/contents/abc" />);
+      const first = tree.root.findByType(Image);
+      act(() => first.props.onError?.({ nativeEvent: { error: 'offline' } }));
+      act(() => jest.advanceTimersByTime(60_000));
+      const again = tree.root.findByType(Image);
+      // A new image view: the platform's image loader requests the URL again.
+      expect(again).not.toBe(first);
+      expect(again.props.source).toEqual({ uri: 'https://peer/contents/abc' });
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

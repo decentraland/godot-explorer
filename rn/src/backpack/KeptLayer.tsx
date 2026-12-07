@@ -15,6 +15,9 @@ export function KeptLayer({
 }) {
   return (
     <View
+      // Never flattened: on iOS, flattening it when shown and recreating it when hidden, while
+      // sibling grids mount, corrupted the native subview order (QA: tabs hidden, taps dead).
+      collapsable={false}
       style={shown ? styles.shown : styles.hidden}
       pointerEvents={shown ? 'auto' : 'none'}
       importantForAccessibility={shown ? 'auto' : 'no-hide-descendants'}

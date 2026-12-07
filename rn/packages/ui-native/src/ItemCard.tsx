@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import {
   Image,
   Pressable,
@@ -161,6 +161,46 @@ function CardFace({ rarity, disabled }: { rarity: Rarity; disabled: boolean }) {
   );
 }
 
+/** Seconds before asking again for a thumbnail that failed, then doubled each time. */
+const RETRY_S = 2;
+const RETRY_MAX_S = 60;
+
+/** A card's image. A failed load is asked for again: the grids stay mounted, so without it a
+ * thumbnail lost to a dropped connection stayed blank until the app restarted. */
+function Thumbnail({ uri }: { uri: string }) {
+  const [attempt, setAttempt] = useState(0);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    setAttempt(0);
+    setFailed(false);
+  }, [uri]);
+  useEffect(() => {
+    if (!failed) {
+      return undefined;
+    }
+    const wait = Math.min(RETRY_S * 2 ** attempt, RETRY_MAX_S) * 1000;
+    const timer = setTimeout(() => {
+      setFailed(false);
+      setAttempt(n => n + 1);
+    }, wait);
+    return () => clearTimeout(timer);
+  }, [failed, attempt]);
+  return (
+    <Image
+      // A new view per attempt: the image loader requests the URL again.
+      key={attempt}
+      source={{ uri }}
+      // No fade-in (Android's default is 300 ms), and decoded at the tile's size: some
+      // thumbnails are 1024 px.
+      fadeDuration={0}
+      resizeMethod="resize"
+      style={styles.fill}
+      resizeMode="cover"
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
 export type ItemCardState =
   | 'default'
   | 'disabled'
@@ -313,15 +353,7 @@ export function ItemCard({
             {!empty && (
               <View style={[styles.image, disabled && styles.dim]}>
                 {thumbnail ? (
-                  <Image
-                    source={{ uri: thumbnail }}
-                    // No fade-in (Android's default is 300 ms), and decoded at the tile's size: some
-                    // thumbnails are 1024 px.
-                    fadeDuration={0}
-                    resizeMethod="resize"
-                    style={styles.fill}
-                    resizeMode="cover"
-                  />
+                  <Thumbnail uri={thumbnail} />
                 ) : (
                   art ?? null
                 )}

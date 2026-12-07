@@ -66,6 +66,7 @@ async function mount(
     footer?: ReactElement | null;
     subRow?: 'tiles' | 'pills';
     credits?: boolean;
+    tools?: boolean;
   } = {},
 ): Promise<{ tree: ReactTestRenderer; api: MockApi }> {
   const api = createMockApi(options.api);
@@ -79,6 +80,7 @@ async function mount(
           emptyCopy={options.copy ?? 'marketplace_link'}
           subRow={options.subRow}
           credits={options.credits ?? false}
+          tools={options.tools}
           footer={options.footer === undefined ? null : options.footer}
         />
       </SafeAreaProvider>,
@@ -455,6 +457,50 @@ describe('Backpack emotes', () => {
       api: { catalog: { ...MOCK_CATALOG, emotes: DEFAULT_EMOTES } },
     });
     expect(text(none.tree)).toContain('Nothing here yet');
+  });
+});
+
+describe('Backpack QA feedback on build 2954', () => {
+  it.each([
+    ['body', 'shape'],
+    ['face', 'hair'],
+    ['face', 'eyes'],
+  ] as const)(
+    'shows the colour presets in the onboarding editor too: %s %s',
+    async (tab, slot) => {
+      const { tree } = await mount({
+        tools: false,
+        initial: { tab, slotByTab: { [tab]: slot } },
+      });
+      expect(find(tree, 'Custom color')).toBeDefined();
+    },
+  );
+
+  it('never lets the kept grids be flattened, which broke iOS tab switches', async () => {
+    const { tree } = await mount({ tools: false, initial: { tab: 'face' } });
+    const layers = tree.root.findAll(
+      node =>
+        typeof node.type === 'string' &&
+        node.props.accessibilityElementsHidden !== undefined &&
+        node.props.pointerEvents !== undefined,
+    );
+    expect(layers.length).toBeGreaterThan(1);
+    layers.forEach(layer => expect(layer.props.collapsable).toBe(false));
+  });
+
+  it('draws no UNEQUIP bar on the worn body shape: it cannot be taken off', async () => {
+    const { tree } = await mount({
+      initial: { tab: 'body', slotByTab: { body: 'shape' } },
+    });
+    const shapes = tree.root
+      .findAllByType(ItemCard)
+      .filter(
+        card =>
+          !offScreen(card as unknown as Node) &&
+          card.props.state === 'unequip',
+      );
+    expect(shapes.length).toBeGreaterThan(0);
+    shapes.forEach(card => expect(card.props.actionLabel).toBeUndefined());
   });
 });
 
