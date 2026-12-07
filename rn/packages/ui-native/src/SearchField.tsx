@@ -1,4 +1,11 @@
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  TextStyle,
+  View,
+} from 'react-native';
 import { Icon } from './Icon';
 import { colors, fonts } from './tokens';
 import { u } from './scale';
@@ -89,5 +96,9 @@ const styles = StyleSheet.create({
     fontFamily: fonts.medium,
     fontSize: u(15),
     color: colors.snow,
+    // The field's own border marks focus: no browser focus ring on web (RN types no 'none').
+    ...Platform.select({
+      web: { outlineStyle: 'none' } as unknown as TextStyle,
+    }),
   },
 });
