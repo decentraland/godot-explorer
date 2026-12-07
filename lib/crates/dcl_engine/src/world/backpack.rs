@@ -172,8 +172,13 @@ impl Backpack {
             Some(v) if window_width > 0 => v.get_visible_rect().size.x / window_width as f32,
             _ => 1.0,
         };
-        preview.set_position(rect.position * scale);
-        preview.set_size(rect.size * scale);
+        let placed = super::preview_place::placement(preview.get_size(), rect, scale);
+        preview.set_position(placed.position);
+        // A size the shell already asked for is left alone: the resize reallocates the render
+        // target and refits the camera for nothing.
+        if let Some(size) = placed.size {
+            preview.set_size(size);
+        }
     }
 
     /// Draws the preview only above this screen row, in device pixels; negative lifts the limit.

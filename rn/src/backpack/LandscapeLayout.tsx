@@ -32,7 +32,10 @@ export function LandscapeLayout({
   return (
     <View style={styles.root}>
       <StageBackground />
-      <AvatarHole style={[styles.hole, { marginTop: top + u(48) }]} />
+      <AvatarHole
+        style={[styles.hole, { marginTop: top + u(48) }]}
+        loading={controller.dressing}
+      />
       <View
         pointerEvents="box-none"
         style={[styles.header, { top, left: u(119) }]}

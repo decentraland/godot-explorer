@@ -97,7 +97,10 @@ export function PortraitLayout({
         {covered ? (
           <View style={styles.hole} />
         ) : (
-          <AvatarHole style={[styles.hole, { marginBottom: heights[rest] }]} />
+          <AvatarHole
+            style={[styles.hole, { marginBottom: heights[rest] }]}
+            loading={controller.dressing}
+          />
         )}
         {emotes && catalog.status === 'ready' && !covered && (
           <View

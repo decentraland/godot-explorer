@@ -71,10 +71,13 @@ export function useBackpack(options: BackpackOptions = {}) {
   );
 
   const setColor = useCallback(
-    (target: ColorTarget) => (color: string) =>
+    // A colour is a rebuild of the look too: the preview goes with the spinner until it arrives.
+    (target: ColorTarget) => (color: string) => {
+      setBusy('color');
       api.send(
         new Control.SetColor({ target: coreColorTarget(target), color }),
-      ),
+      );
+    },
     [api],
   );
 
@@ -101,6 +104,10 @@ export function useBackpack(options: BackpackOptions = {}) {
     [api, emoteSlots, state.emoteSlot, state.pendingEmote],
   );
 
+  // The preview has nothing of its own to show until the engine has a look: either the first one,
+  // or the one the last edit asked for (`busy` ends with the core's avatar event).
+  const dressing = avatar === null || busy !== null;
+
   return {
     state,
     dispatch,
@@ -108,6 +115,7 @@ export function useBackpack(options: BackpackOptions = {}) {
     retry,
     avatar,
     busy,
+    dressing,
     slot: activeSlot(state),
     emoteSlots,
     toggleWearable,
