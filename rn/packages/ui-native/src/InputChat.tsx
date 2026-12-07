@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
   },
   focused: {
-    borderColor: colors.lavender,
+    borderColor: colors.lavenderLight,
     backgroundColor: alpha['black-70'],
   },
   // `Card/Body` and `Input/Chat Large`: TextInput takes no AppText variant.

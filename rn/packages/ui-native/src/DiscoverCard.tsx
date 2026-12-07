@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
     width: '100%',
     borderRadius: radius.sm,
     borderWidth: u(0.3),
-    borderColor: colors.lavender,
+    borderColor: colors.lavenderLight,
     overflow: 'hidden',
   },
   fill: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
   stat: { flexDirection: 'row', alignItems: 'center', gap: u(2) },
   small: { fontFamily: fonts.regular, fontSize: u(12), color: colors.snow },
   creator: { flexDirection: 'row', gap: u(2) },
-  by: { color: colors.lavender },
+  by: { color: colors.lavenderLight },
   shrink: { flexShrink: 1 },
   detail: {
     flexDirection: 'row',

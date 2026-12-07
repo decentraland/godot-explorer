@@ -15,16 +15,19 @@ const TOON_ALPHA_BLEND: &str = "res://assets/avatar/dcl_toon_alpha_blend.gdshade
 const TOON_DOUBLE: &str = "res://assets/avatar/dcl_toon_double.gdshader";
 const TOON_ALPHA_CLIP_DOUBLE: &str = "res://assets/avatar/dcl_toon_alpha_clip_double.gdshader";
 const TOON_ALPHA_BLEND_DOUBLE: &str = "res://assets/avatar/dcl_toon_alpha_blend_double.gdshader";
+const HIDDEN_SURFACE: &str = "res://assets/avatar/dcl_hidden_surface.gdshader";
 
 thread_local! {
     /// Toon materials keyed by the source material's instance id, so avatars wearing the same
     /// wearable share one material. Skin and hair surfaces clone on write when they are tinted.
     static TOON_CACHE: RefCell<HashMap<i64, Gd<ShaderMaterial>>> = RefCell::new(HashMap::new());
+    static HIDDEN_SURFACE_MATERIAL: RefCell<Option<Gd<ShaderMaterial>>> = const { RefCell::new(None) };
 }
 
 /// At engine shutdown: see `crate::release_thread_local_engine_objects`.
 pub(crate) fn release_engine_objects() {
     TOON_CACHE.take();
+    HIDDEN_SURFACE_MATERIAL.take();
 }
 
 /// `Avatar_Hips_2` -> `Avatar_Hips`: a Blender-style duplicate-import suffix (issue #1945).
@@ -196,6 +199,34 @@ pub fn apply_toon_material(node: &Gd<Node>) {
             toon
         });
         mesh_instance.set_surface_override_material(surface, &cached);
+    }
+}
+
+/// Show only wearables: hides every skin and hair surface, a wearable's as well as the body's,
+/// found by material name as the skin and hair tint does (the Unity explorer's rule).
+pub fn hide_skin_and_hair(meshes: Vec<Gd<MeshInstance3D>>) {
+    let material = HIDDEN_SURFACE_MATERIAL.with(|cell| {
+        cell.borrow_mut()
+            .get_or_insert_with(|| {
+                let mut material = ShaderMaterial::new_gd();
+                material.set_shader(&load::<Shader>(HIDDEN_SURFACE));
+                material
+            })
+            .clone()
+    });
+    for mut mesh_instance in meshes {
+        let Some(mesh) = mesh_instance.get_mesh() else {
+            continue;
+        };
+        for surface in 0..mesh.get_surface_count() {
+            let name = mesh
+                .get(format!("surface_{surface}/name").as_str())
+                .to_string()
+                .to_lowercase();
+            if name.contains("skin") || name.contains("hair") {
+                mesh_instance.set_surface_override_material(surface, &material);
+            }
+        }
     }
 }
 

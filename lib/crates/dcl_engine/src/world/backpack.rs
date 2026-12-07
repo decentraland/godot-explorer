@@ -363,7 +363,7 @@ impl Backpack {
         profile.bind_mut().set_avatar(avatar);
         // The face the shell shows comes from this avatar (ADR-290: no snapshot is deployed).
         crate::app::snapshot::request_face(profile.clone());
-        update_from_profile(preview_avatar, profile).await;
+        update_from_profile(preview_avatar, profile, None).await;
         true
     }
 
@@ -413,7 +413,7 @@ impl Backpack {
                 let Some(preview_avatar) = preview.bind().avatar.clone() else {
                     return;
                 };
-                update_from_profile(preview_avatar, profile).await;
+                update_from_profile(preview_avatar, profile, None).await;
             }
             _ => {
                 self.refresh_avatar().await;

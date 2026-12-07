@@ -383,7 +383,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    backgroundColor: colors.lavender,
+    backgroundColor: colors.lavenderLight,
   },
   face: { width: u(84), height: u(84) },
   helper: { fontSize: u(10), color: colors.pearl, marginVertical: u(5) },

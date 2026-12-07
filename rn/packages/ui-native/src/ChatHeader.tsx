@@ -63,7 +63,7 @@ export function ChatHeader({
           <Icon
             name={ACTION_ICON[type]}
             size={big ? 26.67 : 17.78}
-            color={pressed ? colors.lavender : colors.snow}
+            color={pressed ? colors.lavenderLight : colors.snow}
           />
         )}
       </PressableBase>

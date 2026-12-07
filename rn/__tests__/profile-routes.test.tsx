@@ -201,8 +201,6 @@ describe("someone else's profile", () => {
     const tree = await mount(<ProfileTab params={{ address: OTHER }} />);
     await flush();
     await flush();
-    // eslint-disable-next-line no-console
-    console.log('TREE', JSON.stringify(tree.toJSON()).slice(0, 4000));
     expect(JSON.stringify(tree.toJSON())).not.toContain(MOCK_PROFILE.name);
     await press(tree, 'TRY AGAIN');
     await flush();
