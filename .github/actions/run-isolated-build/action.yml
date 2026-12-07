@@ -1,0 +1,99 @@
+name: Run an isolated build
+description: >
+  Build a PR's code for the `build` label without running it in the label's own run.
+  Dispatches mobile_build.yml on the PR's head branch and waits for that run. The PR's code then
+  builds outside pull_request_target, under its branch's cache scope and with no access to the
+  mobile-release environment, which only admits main / 1.x / release*. Outputs the run id whose
+  handoff artifact the publish job downloads.
+
+inputs:
+  gh-token:
+    description: GITHUB_TOKEN with actions:write.
+    required: true
+  head-ref:
+    description: The PR's head branch. The dispatched run uses this branch's mobile_build.yml.
+    required: true
+  platform:
+    description: android or ios.
+    required: true
+  sha:
+    description: Commit to build.
+    required: true
+  ref:
+    description: Branch that decides the prod flag (prepare's ref).
+    required: true
+  segment:
+    description: Trusted R2 segment (pr-<N>), only for the run's name and concurrency group.
+    required: true
+  build-number:
+    required: false
+    default: ''
+  publish-aab:
+    required: false
+    default: 'false'
+  timeout-minutes:
+    required: false
+    default: '90'
+
+outputs:
+  run-id:
+    value: ${{ steps.run.outputs.run-id }}
+
+runs:
+  using: composite
+  steps:
+    - id: run
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.gh-token }}
+        REPO: ${{ github.repository }}
+        HEAD_REF: ${{ inputs.head-ref }}
+        PLATFORM: ${{ inputs.platform }}
+        SHA: ${{ inputs.sha }}
+        BUILD_REF: ${{ inputs.ref }}
+        SEGMENT: ${{ inputs.segment }}
+        BUILD_NUMBER: ${{ inputs.build-number }}
+        PUBLISH_AAB: ${{ inputs.publish-aab }}
+        TIMEOUT_MIN: ${{ inputs.timeout-minutes }}
+      run: |
+        set -euo pipefail
+        BODY=$(jq -n --arg ref "$HEAD_REF" --arg platform "$PLATFORM" --arg sha "$SHA" \
+          --arg build_ref "$BUILD_REF" --arg segment "$SEGMENT" --arg build_number "$BUILD_NUMBER" \
+          --arg publish_aab "$PUBLISH_AAB" \
+          '{ref: $ref, inputs: {platform: $platform, sha: $sha, ref: $build_ref, segment: $segment,
+            build_number: $build_number, publish_aab: $publish_aab}}')
+        SINCE=$(date -u -d '-1 minute' +%Y-%m-%dT%H:%M:%SZ)
+        if ! RESP=$(gh api -X POST "repos/$REPO/actions/workflows/mobile_build.yml/dispatches" --input - <<<"$BODY"); then
+          echo "::error::Could not start mobile_build.yml on '$HEAD_REF'. A branch older than that workflow needs its base merged in first."
+          exit 1
+        fi
+        RUN_ID=$(jq -r '.workflow_run_id // empty' <<<"$RESP" 2>/dev/null || true)
+        # Without a run id in the answer, find the run by its name (mobile_build.yml's run-name).
+        export TITLE="📦 ${PLATFORM} · ${SEGMENT} @ ${SHA}" SINCE
+        for _ in $(seq 1 12); do
+          [ -n "$RUN_ID" ] && break
+          sleep 10
+          RUN_ID=$(gh api "repos/$REPO/actions/workflows/mobile_build.yml/runs?event=workflow_dispatch&per_page=30" \
+            --jq 'first(.workflow_runs[] | select(.display_title == env.TITLE and .created_at >= env.SINCE) | .id) // empty')
+        done
+        [[ "$RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::could not find the dispatched run: ${RESP:-no response body}"; exit 1; }
+        URL="https://github.com/$REPO/actions/runs/$RUN_ID"
+        echo "run-id=$RUN_ID" >> "$GITHUB_OUTPUT"
+        echo "🔨 Building $PLATFORM for $SHA in $URL"
+
+        # A cancelled distribution takes its build down with it.
+        trap 'gh run cancel "$RUN_ID" --repo "$REPO" >/dev/null 2>&1 || true' INT TERM
+        DEADLINE=$(( $(date +%s) + TIMEOUT_MIN * 60 ))
+        while :; do
+          STATE=$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq '"\(.status) \(.conclusion // "")"' 2>/dev/null || echo "unknown ")
+          case "$STATE" in
+            "completed success") echo "✅ isolated build succeeded"; exit 0 ;;
+            completed*) echo "::error::the isolated build ended '${STATE#completed }': $URL"; exit 1 ;;
+          esac
+          if [ "$(date +%s)" -ge "$DEADLINE" ]; then
+            gh run cancel "$RUN_ID" --repo "$REPO" >/dev/null 2>&1 || true
+            echo "::error::the isolated build did not finish in ${TIMEOUT_MIN} min: $URL"
+            exit 1
+          fi
+          sleep 30
+        done

@@ -44,6 +44,7 @@ jobs:
     permissions:
       contents: read
       packages: write
+      actions: read   # sign-publish can download an isolated run's artifact
     uses: ./.github/workflows/android_builds.yml
     with:
       r2_segment: ${{ github.event_name == 'push' && github.ref_name || '' }}

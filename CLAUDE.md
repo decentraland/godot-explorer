@@ -249,8 +249,11 @@ bypasses that check for local debugging only. The baked files live in
      compares against).
    - **The `build` label** (or legacy alias `build-ios`) on a same-repo PR into `main`, `1.x` or
      `release*`. This runs as `pull_request_target`: the workflow, `.github/actions/*` and
-     `.github/scripts/*` come from the base branch, and only the secret-less build jobs run the
-     PR's code. Branch names and other PR-controlled values reach shell steps through `env:` only.
+     `.github/scripts/*` come from the base branch, and that run never executes the PR's code. It
+     dispatches `mobile_build.yml` on the PR's head branch, which builds it in a run of its own,
+     and then signs and publishes that run's artifacts; a branch older than `mobile_build.yml`
+     needs 1.x merged in. Branch names and other PR-controlled values reach shell steps through
+     `env:` only.
    - **Manual `workflow_dispatch`** on `main`/`1.x`/`release`; the `ref` input must be `main`,
      `1.x`, `release` or `release-*`.
    ```bash
