@@ -205,18 +205,43 @@ const eventSheet = (
   );
 };
 
-reg([38, 81], 'Event sheet, live', () => eventSheet('chiri'));
+const CHIRI_PLACE = EVENTS.find(e => e.id === 'chiri')!.place!;
+// The collapsed event frames: Chiri Builds starting in 5 minutes, featured, date and duration only.
+const SOON = {
+  live: false,
+  trending: false,
+  featured: true,
+  startsAt: MOCK_NOW + 5 * 60_000,
+  endsAt: MOCK_NOW + 5 * 60_000 + 3_600_000,
+};
+reg([81], 'Event sheet, live', () => eventSheet('chiri'));
+reg([38], 'Event sheet, starting soon', () =>
+  eventSheet('chiri', {
+    patch: { ...SOON, place: { ...CHIRI_PLACE, location: '' } },
+  }),
+);
 reg([39], 'Event sheet, expanded', () => eventSheet('chiri', expanded));
-reg([41], 'Event sheet, in a world', () => eventSheet('world-event'));
-reg([45], 'Event sheet, reminder off', () => eventSheet('crypto'));
+reg([41], 'Event sheet, in a world', () =>
+  eventSheet('world-event', {
+    patch: { ...SOON, title: '🛠️ Chiri Builds', creator: 'Lazaro' },
+  }),
+);
+reg([45], 'Event sheet, reminder off', () =>
+  eventSheet('chiri', {
+    patch: { ...SOON, place: { ...CHIRI_PLACE, location: '' } },
+  }),
+);
 reg([46], 'Event sheet, reminder set', () =>
-  eventSheet('crypto', { reminder: true }),
+  eventSheet('chiri', {
+    reminder: true,
+    patch: { ...SOON, place: { ...CHIRI_PLACE, location: '' } },
+  }),
 );
 
 reg([84], 'Friend sheet', () =>
   sheetOverHome(
     <FriendSheet
-      friend={FRIENDS[0]}
+      friend={{ ...FRIENDS[0], name: 'Namemracte', place: place('meta') }}
       downloadMb={120}
       vote={null}
       onClose={noop}
@@ -283,7 +308,12 @@ registerPreview(
   ID[93],
   entry('Story', () => (
     <Frame>
-      <StoryScreen enabled place={PLACES[2]} onBack={noop} onJump={noop} />
+      <StoryScreen
+        enabled
+        place={place('antrom')}
+        onBack={noop}
+        onJump={noop}
+      />
       <View style={styles.bar}>{nav}</View>
     </Frame>
   )),
