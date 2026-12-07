@@ -214,6 +214,8 @@ bypasses that check for local debugging only. The baked files live in
    - Local installs **keep debug symbols by default** (useful for Sentry crash symbolication)
    - Use `--strip-ios` to strip debug symbols and save disk space (~2.1GB -> ~234MB)
    - Use `--cache` to reuse previously downloaded files instead of re-downloading
+   - A `GODOT_BUILD_SHA` change reinstalls the export templates: the previous build's are deleted and
+     everything is downloaded again, ignoring `--cache`; `doctor` shows which engine build they come from
    - The strip command auto-detects already-stripped templates (< 1GB) and skips
 
 5. **Android APK hosting & mobile distribution**:
