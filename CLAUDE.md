@@ -217,10 +217,12 @@ bypasses that check for local debugging only. The baked files live in
    - The strip command auto-detects already-stripped templates (< 1GB) and skips
 
 5. **Android APK hosting & mobile distribution**:
-   Every Android CI build (`android_builds.yml`, on every push/PR) uploads the signed
-   APK to the R2 mobile-artifacts bucket and links it from the PR build-report comment.
-   Required repo secrets: `MOBILE_ARTIFACTS_R2_{ACCESS_KEY_ID,SECRET_ACCESS_KEY,ENDPOINT,BUCKET}`.
-   APKs are served at `https://mobile-artifacts.dclregenesislabs.xyz/android/<branch>/<sha>/decentraland.godot.client.apk`.
+   Every Android push build of `main`/`release` (`android_builds.yml`) and every distribution
+   uploads the signed APK to the R2 mobile-artifacts bucket. The build jobs hold no secrets:
+   signing, R2 (`MOBILE_ARTIFACTS_R2_{ACCESS_KEY_ID,SECRET_ACCESS_KEY,ENDPOINT,BUCKET}`), Sentry
+   and the build-number allocator run in jobs bound to the `mobile-release` environment.
+   APKs are served at `https://mobile-artifacts.dclregenesislabs.xyz/android/<segment>/<sha>/decentraland.godot.client.apk`,
+   where the segment is `main`, `release`, `release-x`, or `pr-<N>` for a `build`-label build.
 
    `mobile_distribute.yml` builds & ships iOS → TestFlight and, once the commit's APK is
    in R2, surfaces the APK (and, for **`main`/`release`** builds, the **AAB** — only uploaded
@@ -240,7 +242,7 @@ bypasses that check for local debugging only. The baked files live in
    `run_id` from that source); `ios-wait` is the fallback for outcomes it cannot send. The board
    URL is the `BOARD_EVENTS_URL` repository variable.
    The `ios-wait` job runs for every distribution: it watches the asc-deploy run (matched by its
-   `run-name` `🍏 <branch> @ <sha>`, via `ASC_DEPLOY_DISPATCH_TOKEN`) and reports the TestFlight
+   `run-name` `🍏 <segment> @ <sha>`, via `ASC_DEPLOY_DISPATCH_TOKEN`) and reports the TestFlight
    result. The script never fails the build; CI reaches the board through its `workers.dev` host
    because the custom domain's Bot Fight Mode blocks GitHub runners.
 
@@ -252,7 +254,11 @@ bypasses that check for local debugging only. The baked files live in
      unchanged the `prepare` job logs "main unchanged — skipping" and the iOS/Android jobs
      are skipped (the run still concludes successfully, which is what the next cron run
      compares against).
-   - **The `build` label** (or legacy alias `build-ios`) on a PR.
+   - **The `build` label** (or legacy alias `build-ios`) on a PR. `mobile_build_label.yml` runs
+     it from `pull_request_target` and picks the line: main's `mobile_distribute.yml`, or 1.x's for
+     PRs into `1.x` and 1.x release candidates. On main the PR's code never runs in that run: it is
+     built by `mobile_build.yml`, dispatched on the PR's head branch, and the distribution signs and
+     publishes that run's artifacts. A branch older than `mobile_build.yml` needs main merged in.
    - **Manual `workflow_dispatch`** on `main`/`release`.
    ```bash
    # On a PR: add the build label (iOS TestFlight + Android APK on the build card)
