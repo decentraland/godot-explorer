@@ -127,6 +127,7 @@ jobs:
           PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_NUM: ${{ github.event.pull_request.number }}
+          BASE_REF: ${{ github.base_ref }}
         run: |
           set -eu
           case "$EVENT_NAME" in
@@ -162,8 +163,11 @@ jobs:
               echo "::error::unsupported event $EVENT_NAME"; exit 1 ;;
           esac
           [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::could not resolve a commit sha"; exit 1; }
-          # The AAB (Play Store artifact) is only produced for main / release* refs.
-          case "$REF" in main|release*) PUBLISH_AAB=true;; *) PUBLISH_AAB=false;; esac
+          # The AAB (Play Store artifact) is only produced for main / release* refs. A PR counts by
+          # the branch it targets: its own branch name is whatever its author picked.
+          AAB_REF="$REF"
+          if [ "$EVENT_NAME" = "pull_request_target" ]; then AAB_REF="$BASE_REF"; fi
+          case "$AAB_REF" in main|release*) PUBLISH_AAB=true;; *) PUBLISH_AAB=false;; esac
           PR_URL=""
           [ -n "$PR_NUMBER" ] && PR_URL="${SERVER_URL}/${REPO}/pull/${PR_NUMBER}"
           {
