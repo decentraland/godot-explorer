@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingBottom: u(8),
   },
-  placeContent: { paddingTop: u(5), paddingBottom: u(7.5), gap: u(3) },
+  placeContent: { paddingTop: u(7), paddingBottom: u(9), gap: u(6) },
   backIn: { flexDirection: 'row', gap: space['20'] },
   backInImage: {
     flexGrow: 0,
@@ -273,6 +273,7 @@ const styles = StyleSheet.create({
   placeTitle: {
     fontFamily: fonts.semibold,
     fontSize: u(13),
+    lineHeight: u(15.5),
     color: colors.snow,
   },
   eventTitle: {
@@ -282,7 +283,12 @@ const styles = StyleSheet.create({
   },
   stats: { flexDirection: 'row', alignItems: 'center', gap: u(8) },
   stat: { flexDirection: 'row', alignItems: 'center', gap: u(2) },
-  small: { fontFamily: fonts.regular, fontSize: u(12), color: colors.snow },
+  small: {
+    fontFamily: fonts.regular,
+    fontSize: u(12),
+    lineHeight: u(14.5),
+    color: colors.snow,
+  },
   creator: { flexDirection: 'row', gap: u(2) },
   by: { color: colors.lavenderLight },
   shrink: { flexShrink: 1 },

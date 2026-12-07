@@ -115,9 +115,9 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   grid: {
     paddingHorizontal: u(24),
-    paddingTop: u(9.5),
+    paddingTop: u(12.5),
     paddingBottom: u(24),
     gap: u(16),
   },
-  columns: { gap: u(16) },
+  columns: { gap: u(18) },
 });
