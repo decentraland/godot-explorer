@@ -45,7 +45,7 @@ jobs:
 
   # Mobile distribution (iOS TestFlight + Android APK on the board's build card) is
   # triggered separately via mobile_distribute.yml:
-  # - Label 'build' (alias 'build-ios') on PRs, through mobile_build_label.yml
+  # - Label 'build' (alias 'build-ios') on PRs, through mobile_build_label_1x.yml
   # - Manual workflow dispatch (ref: main/release)
   # The signed Android APK is uploaded to R2 by android_builds.yml on every push build.
 

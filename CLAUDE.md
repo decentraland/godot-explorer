@@ -256,7 +256,7 @@ bypasses that check for local debugging only. The baked files live in
      unchanged the `prepare` job logs "main unchanged — skipping" and the iOS/Android jobs
      are skipped (the run still concludes successfully, which is what the next cron run
      compares against).
-   - **The `build` label** (or legacy alias `build-ios`) on a PR. `mobile_build_label.yml` runs
+   - **The `build` label** (or legacy alias `build-ios`) on a PR. `mobile_build_label_1x.yml` runs
      it from `pull_request_target` and picks the line: main's `mobile_distribute.yml`, or 1.x's for
      PRs into `1.x` and 1.x release candidates. On main the PR's code never runs in that run: it is
      built by `mobile_build.yml`, dispatched on the PR's head branch, and the distribution signs and
