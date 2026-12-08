@@ -161,24 +161,36 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
     setOverlay(null);
     setOrientation('landscape');
   };
+  // Explore more hands the screen back to the world, not to the drawer it was opened from.
+  const leaveDiscover = () => {
+    leavePortrait();
+    closeMenu();
+  };
   // Discover, and the bug form over it, cover the whole world.
   const inDiscover = overlay?.kind === 'discover' || overlay?.kind === 'bug';
+  const backClosesMenu = overlay?.kind === 'discover';
   useEffect(() => {
     if (!inDiscover) {
       return;
     }
     // Discover hides the whole world: the engine stops drawing it meanwhile.
     core().control(new Control.WorldCovered({ covered: true }));
+    return () => core().control(new Control.WorldCovered({ covered: false }));
+  }, [inDiscover]);
+  useEffect(() => {
+    if (!inDiscover) {
+      return;
+    }
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       setOverlay(null);
       setOrientation('landscape');
+      if (backClosesMenu) {
+        closeMenu();
+      }
       return true;
     });
-    return () => {
-      sub.remove();
-      core().control(new Control.WorldCovered({ covered: false }));
-    };
-  }, [inDiscover]);
+    return () => sub.remove();
+  }, [inDiscover, backClosesMenu]);
 
   const select = (next: MenuSection) => {
     if (next === 'backpack' || next === 'settings' || next === 'profile') {
@@ -301,7 +313,7 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
 
   const discover = (
     <DiscoverScreen
-      onBack={leavePortrait}
+      onBack={leaveDiscover}
       onJumpIn={place => {
         setOrientation('landscape');
         jumpTo(place);

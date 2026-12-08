@@ -269,6 +269,24 @@ describe('MenuDrawer', () => {
     await settle();
     expect(json(tree)).toContain(t('DISCOVER_POPULAR'));
   });
+
+  it('closes the menu when coming back from EXPLORE MORE', async () => {
+    const tree = mount(
+      <ApiProvider api={createDiscoverMockApi()}>
+        <NavProvider>
+          <MenuDrawer navigate={jest.fn()} />
+        </NavProvider>
+      </ApiProvider>,
+    );
+    act(() => openMenu('discover'));
+    await settle();
+    press(tree, 'Explore more'.toUpperCase());
+    await settle();
+    press(tree, 'Back');
+    await settle();
+    expect(json(tree)).not.toContain(t('DISCOVER_POPULAR'));
+    expect(json(tree)).not.toContain('Settings');
+  });
 });
 
 describe('world drawer slot', () => {
