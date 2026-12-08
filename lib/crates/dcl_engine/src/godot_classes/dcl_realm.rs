@@ -1,3 +1,4 @@
+use dcl_core::realm::EntityUrn;
 use godot::prelude::*;
 
 use crate::{godot_classes::dcl_global::DclGlobal, urls};
@@ -25,6 +26,8 @@ pub struct DclRealm {
     realm_scene_urns: Array<VarDictionary>,
     #[var(pub)]
     realm_global_scene_urns: Array<VarDictionary>,
+    /// A world's scenes with their parcels, from its `/scenes` listing; empty for other realms.
+    world_scenes: Vec<EntityUrn>,
     #[var(pub)]
     realm_city_loader_content_base_url: GString,
 
@@ -76,6 +79,7 @@ impl DclRealm {
         self.realm_about = VarDictionary::new();
         self.realm_scene_urns.clear();
         self.realm_global_scene_urns.clear();
+        self.world_scenes.clear();
         self.realm_city_loader_content_base_url = GString::new();
         self.realm_name = GString::new();
         self.network_id = 0;
@@ -145,6 +149,7 @@ impl DclRealm {
         self.realm_about = commit.about;
         self.realm_scene_urns = commit.scene_urns;
         self.realm_global_scene_urns = commit.global_scene_urns;
+        self.world_scenes = commit.world_scenes;
         self.realm_city_loader_content_base_url =
             commit.city_loader_content_base_url.as_str().into();
         self.lambda_server_base_url = commit.lambda_server_base_url.as_str().into();
@@ -159,6 +164,10 @@ impl DclRealm {
     pub(crate) fn set_credential(&mut self, credential: &str) {
         self.realm_credential = credential.into();
     }
+
+    pub(crate) fn world_scenes(&self) -> &[EntityUrn] {
+        &self.world_scenes
+    }
 }
 
 pub(crate) struct RealmData {
@@ -167,6 +176,7 @@ pub(crate) struct RealmData {
     pub about: VarDictionary,
     pub scene_urns: Array<VarDictionary>,
     pub global_scene_urns: Array<VarDictionary>,
+    pub world_scenes: Vec<EntityUrn>,
     pub city_loader_content_base_url: String,
     pub lambda_server_base_url: String,
     pub realm_name: String,

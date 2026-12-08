@@ -108,6 +108,7 @@ async fn commit(mut realm_node: Gd<DclRealm>, landing: Landing) -> bool {
         about: realm_about,
         scene_urns: rows(&commit.scene_urns),
         global_scene_urns: rows(&commit.global_scene_urns),
+        world_scenes,
         city_loader_content_base_url: commit.city_loader_content_base_url,
         lambda_server_base_url: commit.lambda_server_base_url,
         realm_name,
