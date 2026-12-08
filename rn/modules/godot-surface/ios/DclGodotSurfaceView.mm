@@ -14,8 +14,14 @@ NSString *const DclGodotReturnSelector = @"returnEngineView";
 @interface DclGodotSurfaceView : RCTViewComponentView <UIGestureRecognizerDelegate>
 @end
 
+/// A swipe this long moves the sheet one snap. Shorter than the 50 the touch used to need: past
+/// 30 the intent is clear and the drawer answers while the finger is still down.
+static const CGFloat kSwipeDistance = 30.0;
+
 @implementation DclGodotSurfaceView {
   UIView *_engineView;
+  /// One snap per gesture: the swipe is reported once, at the moment it clears the distance.
+  BOOL _swipeReported;
 }
 
 + (ComponentDescriptorProvider)componentDescriptorProvider
@@ -75,16 +81,25 @@ NSString *const DclGodotReturnSelector = @"returnEngineView";
 }
 
 - (void)onPan:(UIPanGestureRecognizer *)recognizer {
-  if (recognizer.state != UIGestureRecognizerStateEnded) {
+  if (recognizer.state == UIGestureRecognizerStateBegan) {
+    _swipeReported = NO;
+    return;
+  }
+  if (recognizer.state != UIGestureRecognizerStateChanged &&
+      recognizer.state != UIGestureRecognizerStateEnded) {
+    return;
+  }
+  if (_swipeReported) {
     return;
   }
   CGPoint translation = [recognizer translationInView:self];
-  if (fabs(translation.y) < 50.0) {
+  if (fabs(translation.y) < kSwipeDistance) {
     return;
   }
   if (!_eventEmitter) {
     return;
   }
+  _swipeReported = YES;
   auto emitter = std::static_pointer_cast<const DclGodotSurfaceEventEmitter>(_eventEmitter);
   emitter->onSwipe(
       {.direction = static_cast<int>(translation.y > 0 ? -1 : 1)});
