@@ -306,6 +306,6 @@ const styles = StyleSheet.create({
     color: colors.pearl,
   },
   detailWorld: { maxWidth: u(74) },
-  placeSkeleton: { paddingTop: u(7), paddingBottom: u(9), gap: u(8) },
-  eventSkeleton: { paddingTop: u(10), paddingBottom: u(12), gap: u(6) },
+  placeSkeleton: { paddingTop: u(7), paddingBottom: u(10), gap: u(8) },
+  eventSkeleton: { paddingTop: u(10), paddingBottom: u(13.25), gap: u(6) },
 });

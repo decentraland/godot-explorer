@@ -175,7 +175,16 @@ function domSpec() {
         e.sw = bw.every(w => w === bw[0]) ? bw[0] : bw;
         e.st = [hex(cs[`border${['Top', 'Right', 'Bottom', 'Left'][bw.findIndex(w => w > 0)]}Color`])];
       }
-      const rad = ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'].map(k => parseFloat(cs[`border${k}Radius`]) * S);
+      let rad = ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'].map(k => parseFloat(cs[`border${k}Radius`]) * S);
+      // A fill layer inside a rounded clipping box is drawn with the box's corners.
+      const host = el.parentElement;
+      if (rad.every(r => r === 0) && host && getComputedStyle(host).overflow === 'hidden') {
+        const a = el.getBoundingClientRect(), b = host.getBoundingClientRect();
+        if (Math.abs(a.width - b.width) < 1 && Math.abs(a.height - b.height) < 1) {
+          const hs = getComputedStyle(host);
+          rad = ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'].map(k => parseFloat(hs[`border${k}Radius`]) * S);
+        }
+      }
       if (rad.some(r => r > 0)) e.r = rad.every(r => r === rad[0]) ? rad[0] : rad;
       add(el, e);
     }
