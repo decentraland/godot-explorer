@@ -68,7 +68,7 @@ Never put raw Figma px in `u()`, and never use unscaled numbers for layout sizes
 - [ ] Node-by-node diff run on every frame (`rn/.claude/skills/figma-to-rn/SKILL.md` §8.6: `figma_spec.js`,
       `ci_capture.sh --dom`, `spec_diff.py`) and every line fixed or triaged; the user never has to find a gap.
 - [ ] Side-by-side screenshot reviewed; differences listed and fixed or explicitly accepted.
-- [ ] Comparison page published as a DCL artifact (`rn/.claude/skills/figma-to-rn/SKILL.md` §8.5,
+- [ ] The comparison document (Comparisons / How to use / Notes for design, es/en) published as a DCL artifact (`rn/.claude/skills/figma-to-rn/SKILL.md` §8.5,
       `scripts/compare_page.py` + the `dcl-artifacts` skill), its link in the reply and in the PR body.
 - [ ] Tested on a tall and a short viewport.
 - [ ] Opened once on a phone with the full app (`test-the-app` skill): the emulator and web runs use the mock and

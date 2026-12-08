@@ -424,11 +424,19 @@ keyboard behaviour · copy in en/es/pt_BR · gallery entry per state, with the F
 Per screen: frame id → what was compared (states) → measured deltas → fixes → **Decisions** (ambiguities, slips, behaviours
 chosen). Lead with what does not match. Do not write "coincide" without numbers behind it.
 
-**Every Figma → RN change ends with this report published as a DCL artifact**, unprompted, from the first round. Do not
-paste it into the chat or a local file. The team reviews against it, and later rounds add versions to the same link:
+**Every UI task (Figma → RN) ends with this document published as a DCL artifact**, unprompted, from the first round.
+It is the team's working pattern: whoever does UI work produces it the same way. Do not paste it into the chat or a
+local file. The team reviews against it, and later rounds add versions to the same link. `compare_page.py` builds it
+with a language switch (es/en; every report.json text is `{"es", "en"}`) and three tabs:
+- **Comparisons:** one numbered fold per screen (Figma frame name, gallery id, view and gallery-state tags, the image
+  and the differences in words), filters by view and state and a live count.
+- **How to use:** how to read the page, how it is made, what was done this round, what the comparison cannot see.
+- **Notes for design:** what the design team has to decide or fix in the file (say "design", not a person).
+Publish only when asked while the user is still iterating; keep the local page current.
 1. Get each frame with `get_screenshot` (`maxDimension` = the frame height) and save it as `<figma dir>/<node with ->.png`.
    Capture the gallery entries with `tools/ui-spec/ci_capture.sh <rn dir> --ids ...`.
-2. Write `report.json`: the fixes table, the Decisions and questions for the designer as `sections`, and a note per screen
+2. Write `report.json`: `sections` with `"tab": "how"` (how to read, what was done, what cannot be seen) and
+   `"tab": "design"` (notes for design), `groups` with each view's label, and a note per screen
    with its measured deltas. Say where it was checked (web, device), what the capture cannot show (keyboard, safe area,
    OS sheets), and which gallery entries render a different state than their frame. The schema is in the script's docstring.
 3. `python3 scripts/compare_page.py --figma <dir> --rn <dir> --out <page dir> --report report.json --diff diff.json`
