@@ -182,37 +182,32 @@ impl Backpack {
     }
 
     /// Draws the preview only above this screen row, in device pixels; negative lifts the limit.
+    /// The sheet's top edge, in window pixels. The window itself is never cut: it covers the stage
+    /// and the sheet is drawn over it, so the edge only says how much of the window is visible, and
+    /// the avatar is framed for that instead of being clipped against it.
     pub fn clip_bottom(&self, bottom: i32) {
-        let Some(mut clipper) = self.clipper.borrow().clone() else {
+        let Some(mut preview) = self.preview() else {
             return;
         };
         if bottom < 0 {
-            clipper.set_anchors_and_offsets_preset(LayoutPreset::FULL_RECT);
-            if let Some(mut preview) = self.preview() {
-                preview.bind_mut().set_visible_height(-1.0);
+            if let Some(mut clipper) = self.clipper.borrow().clone() {
+                clipper.set_anchors_and_offsets_preset(LayoutPreset::FULL_RECT);
             }
+            preview.bind_mut().set_visible_height(-1.0);
             return;
         }
         let Some(viewport) = self.host.get_viewport() else {
             return;
         };
-        let width = viewport.get_visible_rect().size.x;
         let window_width = DisplayServer::singleton().window_get_size().x;
         let scale = if window_width > 0 {
-            width / window_width as f32
+            viewport.get_visible_rect().size.x / window_width as f32
         } else {
             1.0
         };
-        clipper.set_anchors_preset(LayoutPreset::TOP_LEFT);
-        clipper.set_position(Vector2::ZERO);
-        let cut = bottom as f32 * scale;
-        clipper.set_size(Vector2::new(width, cut));
-        if let Some(mut preview) = self.preview() {
-            // The same packet that cuts the window reframes it: the avatar follows the drawer
-            // frame by frame instead of waiting for the layout to report a new size.
-            let visible = cut - preview.get_global_position().y;
-            preview.bind_mut().set_visible_height(visible);
-        }
+        let edge = bottom as f32 * scale;
+        let visible = edge - preview.get_global_position().y;
+        preview.bind_mut().set_visible_height(visible);
     }
 
     pub fn close(&self) {
