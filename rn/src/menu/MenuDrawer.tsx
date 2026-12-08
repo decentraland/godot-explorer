@@ -88,10 +88,6 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
 
   const loadSocial = useCallback(
     (silent = false) => {
-      if (api.isGuest()) {
-        dispatch({ type: 'guest' });
-        return;
-      }
       if (!silent) {
         dispatch({ type: 'loading' });
       }

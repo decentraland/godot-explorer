@@ -17,7 +17,7 @@ let session: SocialSession | null = null;
 let owner = '';
 const listeners = new Set<(change: SocialChange) => void>();
 
-/** The signed-in account's friends; `null` for guests and while signed out. */
+/** The signed-in account's friends; `null` while signed out. */
 export function socialSession(): SocialSession | null {
   return session;
 }
@@ -45,8 +45,9 @@ function accountOf(state: State): string {
   if (SIGNED_OUT.includes(state.tag)) {
     return '';
   }
+  // No `isGuest()` check: the guest login is a real, server-managed wallet that keeps its friends.
   try {
-    return core().isGuest() ? '' : (core().address() ?? '').toLowerCase();
+    return (core().address() ?? '').toLowerCase();
   } catch {
     return '';
   }
@@ -82,7 +83,7 @@ function sync(state: State) {
   notify('friends');
 }
 
-/** Keeps one session per signed-in, non-guest account, from sign-in to sign-out. */
+/** Keeps one session per signed-in account, from sign-in to sign-out. */
 export function startSocial(): () => void {
   sync(core().state());
   return onCoreEvents({ stateChanged: sync });

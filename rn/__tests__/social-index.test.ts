@@ -35,7 +35,6 @@ describe('social sessions', () => {
     let stateChanged = (_state: unknown) => {};
     setCoreForTests({
       state: () => ({ tag }),
-      isGuest: () => false,
       address: () => address,
       addListener: (listener: { stateChanged: typeof stateChanged }) => {
         stateChanged = listener.stateChanged;
@@ -57,6 +56,20 @@ describe('social sessions', () => {
     emit(mockSessions[1], 'nearby');
     expect(seen).toEqual(['friends', 'nearby', 'friends', 'nearby']);
 
+    stop();
+    setCoreForTests(undefined);
+  });
+
+  it('gives guests a session: the guest login is a real wallet', () => {
+    setCoreForTests({
+      state: () => ({ tag: 'SignedIn' }),
+      isGuest: () => true,
+      address: () => '0xGuest',
+      addListener: () => {},
+    } as unknown as CoreApi);
+    const before = mockSessions.length;
+    const stop = startSocial();
+    expect(mockSessions).toHaveLength(before + 1);
     stop();
     setCoreForTests(undefined);
   });
