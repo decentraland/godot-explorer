@@ -418,7 +418,7 @@ reg([40], 'Event sheet, expanded, calendar', () =>
 );
 // The whole expanded event sheet laid out at full length: Weekly, 1 Hr and the frame's
 // `-000,-000` placeholder in the stats, six dates and the venue row.
-reg([343], 'Event sheet, expanded, full length', () =>
+reg([362], 'Event sheet, expanded, full length', () =>
   eventSheet('chiri', {
     ...expanded,
     patch: {
@@ -455,7 +455,7 @@ const SCROLLED: Record<number, { text: string; y: number }> = {
   95: { text: 'Popular', y: 850 },
 };
 // Frames that draw the whole scroll at once (720 × their height): captured at that height.
-const TALL: Record<number, number> = { 98: 3368, 343: 2700 };
+const TALL: Record<number, number> = { 98: 3368, 362: 2700 };
 Object.entries(TALL).forEach(([seq, frameHeight]) => {
   const preview = getPreview(ID[Number(seq)]);
   if (preview) {

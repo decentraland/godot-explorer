@@ -14,11 +14,11 @@ use std::sync::Arc;
 
 use rand::{rngs::StdRng, SeedableRng};
 
-use crate::avatar::{self, Catalog};
+use crate::avatar::{self, item_urn, Catalog, TokenUrns};
 
 pub use control::{
     AvatarState, CameraFocus, CameraMode, ChatLine, ChatProfile, ColorTarget, Control, HudInsets,
-    HudSnapshot, LoadingDetail, UiState, Vec3,
+    HudSnapshot, LoadingDetail, NearbyPlayer, UiState, Vec3,
 };
 pub use policy::EngineStartPolicy;
 pub use shared::{CommandQueue, HostEvents};
@@ -40,11 +40,17 @@ pub struct App {
     rendering_sent: Option<bool>,
     avatar: Option<AvatarState>,
     last_hud: Option<HudSnapshot>,
+    /// The remote players of the current world, as the engine last reported them.
+    nearby: Vec<NearbyPlayer>,
+    /// Who the signed-in user blocked or was blocked by; the engine gets it whenever it attaches.
+    blocked: Vec<String>,
     /// The preview is shown over a running world (the in-world backpack), not as a state of its own.
     overlay: bool,
     /// A shell page covers the whole world (`Control::WorldCovered`).
     world_covered: bool,
     catalog: Catalog,
+    /// Token URNs of the collectibles the engine reported worn; the avatar keeps item URNs.
+    worn_tokens: TokenUrns,
     rng: StdRng,
 }
 
@@ -61,9 +67,12 @@ impl App {
             rendering_sent: None,
             avatar: None,
             last_hud: None,
+            nearby: Vec::new(),
+            blocked: Vec::new(),
             overlay: false,
             world_covered: false,
             catalog: Catalog::default(),
+            worn_tokens: TokenUrns::new(),
             rng: StdRng::from_entropy(),
         }
     }
@@ -82,6 +91,31 @@ impl App {
         self.last_hud.as_ref()
     }
 
+    pub fn nearby(&self) -> &[NearbyPlayer] {
+        &self.nearby
+    }
+
+    /// Hands the blocked addresses to the engine, now or when it attaches; never starts it.
+    pub fn set_blocked(&mut self, addresses: Vec<String>) {
+        let mut addresses: Vec<String> = addresses.iter().map(|a| a.to_lowercase()).collect();
+        addresses.sort();
+        addresses.dedup();
+        if self.blocked == addresses {
+            return;
+        }
+        self.blocked = addresses;
+        if let Some(engine) = &self.engine {
+            engine.send(EngineCommand::SetBlocked(self.blocked.clone()));
+        }
+    }
+
+    fn clear_nearby(&mut self) {
+        if !self.nearby.is_empty() {
+            self.nearby.clear();
+            self.events.nearby(&[]);
+        }
+    }
+
     /// The wearables the avatar edits resolve against; set once the shell loaded them.
     pub fn set_catalog(&mut self, catalog: Catalog) {
         self.catalog = catalog;
@@ -89,6 +123,36 @@ impl App {
 
     pub fn catalog(&self) -> &Catalog {
         &self.catalog
+    }
+
+    pub fn catalog_mut(&mut self) -> &mut Catalog {
+        &mut self.catalog
+    }
+
+    /// The token URN to deploy for each collectible, by lowercase item URN.
+    pub fn avatar_tokens(&self) -> TokenUrns {
+        let mut tokens = self.worn_tokens.clone();
+        tokens.extend(self.catalog.tokens().clone());
+        tokens
+    }
+
+    /// The engine takes the saved profile (JSON content) as the player's own.
+    pub fn commit_avatar(&mut self, profile: String) {
+        self.send(EngineCommand::CommitAvatar(profile));
+    }
+
+    /// Item URNs in place of token URNs, so the avatar compares with the catalog; the tokens are
+    /// kept for the next deploy.
+    fn with_item_urns(&mut self, mut avatar: AvatarState) -> AvatarState {
+        for urn in avatar.wearables.iter_mut().chain(avatar.emotes.iter_mut()) {
+            let item = item_urn(urn).to_string();
+            if item != *urn {
+                self.worn_tokens
+                    .insert(item.to_lowercase(), std::mem::take(urn));
+                *urn = item;
+            }
+        }
+        avatar
     }
 
     #[cfg(test)]
@@ -241,6 +305,8 @@ impl App {
         if self.state.is_preview() {
             self.send(EngineCommand::HideAvatarPreview);
         }
+        self.set_blocked(Vec::new());
+        self.clear_nearby();
         self.set_state(State::SignedOut);
         Ok(())
     }
@@ -253,6 +319,7 @@ impl App {
         }
         self.send(EngineCommand::EnterWorld(destination.clone()));
         self.last_hud = None;
+        self.clear_nearby();
         self.set_state(State::Loading {
             destination,
             progress: 0.0,
@@ -265,6 +332,7 @@ impl App {
         self.expect(self.state.in_world_flow(), "exit_world")?;
         self.set_overlay(false);
         self.send(EngineCommand::ExitWorld);
+        self.clear_nearby();
         self.set_state(State::SignedIn);
         Ok(())
     }
@@ -324,6 +392,9 @@ impl App {
         for command in links.into_iter().chain(std::mem::take(&mut self.queued)) {
             engine.send(command);
         }
+        if !self.blocked.is_empty() {
+            engine.send(EngineCommand::SetBlocked(self.blocked.clone()));
+        }
         self.rendering_sent = None;
         self.sync_rendering();
     }
@@ -361,8 +432,13 @@ impl App {
                 self.events.loading_detail(&detail)
             }
             (EngineEvent::Avatar(avatar), _) => {
+                let avatar = self.with_item_urns(avatar);
                 self.events.avatar_changed(&avatar);
                 self.avatar = Some(avatar);
+            }
+            (EngineEvent::Nearby(players), state) if state.in_world_flow() => {
+                self.events.nearby(&players);
+                self.nearby = players;
             }
             (EngineEvent::Notice(notice), state) => {
                 tracing::debug!("engine notice: {notice:?} in {state:?}");

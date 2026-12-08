@@ -2,7 +2,7 @@ use std::{rc::Rc, sync::Arc};
 
 use dcl_core::app::{
     AvatarState, ChatLine, ChatProfile, CommandQueue, DisconnectReason, EngineEvent, EngineNotice,
-    EntryRefusal, HudSnapshot, LoadingDetail, Parcel, UiState,
+    EntryRefusal, HudSnapshot, LoadingDetail, NearbyPlayer, Parcel, UiState,
 };
 
 use godot::classes::{DisplayServer, Engine};
@@ -234,6 +234,10 @@ impl DclEngine {
             mbps,
             percent,
         }));
+    }
+
+    pub fn report_nearby(&self, players: Vec<NearbyPlayer>) {
+        self.report(EngineEvent::Nearby(players));
     }
 
     /// The equipped avatar; colors are `#rrggbb`, an empty emote slot is `""`.

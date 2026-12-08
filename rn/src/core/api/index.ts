@@ -10,6 +10,7 @@ import type { GatesApi } from './gates';
 import type { LifecycleApi } from './lifecycle';
 import type { SceneApi } from './scene';
 import type { SeasonalSkinApi } from './seasonalSkin';
+import type { SocialApi } from './social';
 
 /** Everything the shell can ask of the core: one slice per domain. */
 export type CoreApi = SessionApi &
@@ -23,6 +24,7 @@ export type CoreApi = SessionApi &
   GatesApi &
   LifecycleApi &
   SceneApi &
-  SeasonalSkinApi;
+  SeasonalSkinApi &
+  SocialApi;
 
 export type { SessionApi };

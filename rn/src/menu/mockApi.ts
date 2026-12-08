@@ -60,6 +60,8 @@ export function createMockApi(options: MockOptions = {}): MenuApi {
         }
         return social;
       }),
+    socialNearby: () => later(() => social.nearby),
+    subscribeSocial: () => () => undefined,
     notifications: () =>
       later((): NotificationsResult => {
         if (options.notifications) {

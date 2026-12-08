@@ -98,6 +98,8 @@ export const coreHudApi: HudApi = {
   enterWorld: destination => core().enterWorld(destination),
   resolveProfile: address => lookup(address, false),
   ownProfile: () => lookup(undefined, true),
-  // The core has no nearby list; suggestions come back with friends in TypeScript (phase 6.9).
-  nearby: async () => [],
+  nearby: async () =>
+    core()
+      .nearbyPlayers()
+      .map(p => toChatProfile(p)),
 };

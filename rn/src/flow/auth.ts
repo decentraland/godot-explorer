@@ -1,6 +1,6 @@
 import { core } from '../core';
 import { onCoreEvents } from '../core/events';
-import { Control, CoreError } from '../core/native';
+import { CoreError } from '../core/native';
 
 export type AuthResult = { hasProfile: boolean; name: string };
 
@@ -72,6 +72,3 @@ export async function acceptTerms(): Promise<void> {
 
 /** The `#1234` after a name: the last four characters of the address. */
 export const nameTag = () => (core().address() ?? '').slice(-4);
-
-export const setAvatarName = (name: string) =>
-  core().control(new Control.SetName({ name }));

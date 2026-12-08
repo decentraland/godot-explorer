@@ -1,17 +1,13 @@
 import { core } from '../core';
 import { Control } from '../core/native';
+import type { AvatarState } from '../core/native';
 
 const PRESET_COUNT = 12;
 
-export type PresetAvatar = {
-  id: string;
-  thumbnail: string;
-  bodyShape: string;
-  wearables: string[];
-  skin: string;
-  hair: string;
-  eyes: string;
-};
+/** What an avatar looks like: everything but its emotes. */
+export type Look = Omit<AvatarState, 'emotes'>;
+
+export type PresetAvatar = Look & { id: string; thumbnail: string };
 
 type PeerAvatar = {
   bodyShape?: string;
@@ -73,15 +69,15 @@ export async function fetchPresetAvatars(): Promise<PresetAvatar[]> {
   return results.filter((p): p is PresetAvatar => p !== null);
 }
 
-/** The preset's body shape, wearables and colors, as one edit: the engine draws the result only. */
-export function applyPresetAvatar(preset: PresetAvatar): void {
+/** The look as one edit: the engine draws the result only. */
+export function applyLook(look: Look): void {
   core().control(
     new Control.SetLook({
-      bodyShape: preset.bodyShape,
-      wearables: preset.wearables,
-      skin: preset.skin,
-      hair: preset.hair,
-      eyes: preset.eyes,
+      bodyShape: look.bodyShape,
+      wearables: look.wearables,
+      skin: look.skin,
+      hair: look.hair,
+      eyes: look.eyes,
     }),
   );
 }

@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { ComponentProps } from 'react';
+import { StyleSheet, View } from 'react-native';
 import {
   AppText,
   colors,
@@ -10,6 +11,8 @@ import { t } from '../i18n';
 import { Place } from './api';
 import { mockArt } from './Thumb';
 import type { Friend } from './types';
+
+export type SkeletonType = ComponentProps<typeof DiscoverCardSkeleton>['type'];
 
 /** "Jump back in": the `Cards-Discovery` BackIn card. */
 export function CompactRow({
@@ -57,42 +60,11 @@ export function FriendAvatar({
   );
 }
 
-export function FriendCard({
-  friend,
-  onPress,
-}: {
-  friend: Friend;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={friend.name}
-      onPress={onPress}
-      style={({ pressed }) => [styles.friend, pressed && styles.pressed]}
-    >
-      <FriendAvatar friend={friend} size={80} />
-      <AppText variant="Title/Card" numberOfLines={1} style={styles.friendName}>
-        {friend.name}
-      </AppText>
-      {friend.place ? (
-        <AppText
-          variant="Caption2"
-          numberOfLines={2}
-          style={styles.friendPlace}
-        >
-          {friend.place.title}
-        </AppText>
-      ) : null}
-    </Pressable>
-  );
-}
-
 /** Trailing skeleton card shown at the end of a rail while the next page loads. */
-export function LoadMoreCard({ wide = false }: { wide?: boolean }) {
+export function LoadMoreCard({ type }: { type: SkeletonType }) {
   return (
     <View accessibilityLabel={t('DISCOVER_LOAD_MORE')}>
-      <PlaceSkeleton wide={wide} />
+      <DiscoverCardSkeleton type={type} />
     </View>
   );
 }
@@ -102,8 +74,6 @@ export function PlaceSkeleton({ wide = false }: { wide?: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  // Fixed height: one or two lines of place keep the rail the frame's 138 dp.
-  friend: { width: u(127.5), height: u(138), alignItems: 'center' },
   avatar: {
     borderWidth: 2,
     borderColor: colors.white,
@@ -111,7 +81,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   initial: { color: colors.purple450 },
-  friendName: { marginTop: u(8), lineHeight: u(16) },
-  friendPlace: { marginTop: u(2), textAlign: 'center' },
-  pressed: { opacity: 0.85 },
 });

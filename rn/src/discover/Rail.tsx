@@ -1,7 +1,8 @@
 import { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { AppText, colors, u } from '@dcl/ui-native';
-import { LoadMoreCard, PlaceSkeleton } from './MoreCards';
+import { DiscoverCardSkeleton } from '@dcl/ui-native';
+import { LoadMoreCard } from './MoreCards';
 import type { RailState } from './rails';
 
 export function SectionTitle({
@@ -43,7 +44,7 @@ export function Rail<T>({
   state: RailState<T>;
   keyOf: (item: T, index: number) => string;
   renderItem: (item: T, index: number) => ReactNode;
-  skeleton?: 'place' | 'event' | 'compact';
+  skeleton?: 'place' | 'event' | 'compact' | 'friend';
   loadingMore?: boolean;
   onEnd?: () => void;
   /** Space between cards in dp when the rail's own differs from the 16 of place rails. */
@@ -56,7 +57,7 @@ export function Rail<T>({
     return null;
   }
   const loading = state.status === 'loading';
-  const wide = skeleton === 'event';
+  const type = skeleton === 'compact' ? 'backIn' : skeleton;
   return (
     <View style={styles.section}>
       <SectionTitle
@@ -88,15 +89,15 @@ export function Rail<T>({
       >
         {loading ? (
           <>
-            <PlaceSkeleton wide={wide} />
-            <PlaceSkeleton wide={wide} />
+            <DiscoverCardSkeleton type={type} />
+            <DiscoverCardSkeleton type={type} />
           </>
         ) : (
           <>
             {state.items.map((item, i) => (
               <View key={keyOf(item, i)}>{renderItem(item, i)}</View>
             ))}
-            {loadingMore || state.hasMore ? <LoadMoreCard wide={wide} /> : null}
+            {loadingMore || state.hasMore ? <LoadMoreCard type={type} /> : null}
           </>
         )}
       </ScrollView>

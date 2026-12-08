@@ -4,8 +4,8 @@ import type { I18nKey } from '../i18n';
 
 export type TabKey = 'all' | 'body' | 'face' | 'clothing' | 'extras';
 
-/** What the editor titles say; hair, facial hair and eyebrows all edit the one `hair` colour. */
-export type ColorTarget = 'skin' | 'hair' | 'facial_hair' | 'eyebrows' | 'eyes';
+/** The avatar's colours. Facial hair and eyebrows have none of their own: they follow `hair`. */
+export type ColorTarget = 'skin' | 'hair' | 'eyes';
 
 /** A row entry under a tab: a wearable category, optionally with the colour its swatches edit. */
 export type Slot = {
@@ -25,13 +25,13 @@ export const TABS: { key: TabKey; label: I18nKey }[] = [
 
 export const SLOTS: Record<Exclude<TabKey, 'all'>, Slot[]> = {
   body: [
-    { key: 'shape', label: 'BACKPACK_SLOT_SHAPE', category: 'body_shape' },
     {
-      key: 'skin',
-      label: 'BACKPACK_SLOT_SKIN',
-      category: 'skin',
+      key: 'shape',
+      label: 'BACKPACK_SLOT_SHAPE',
+      category: 'body_shape',
       color: 'skin',
     },
+    { key: 'skin', label: 'BACKPACK_SLOT_SKIN', category: 'skin' },
   ],
   face: [
     {
@@ -44,7 +44,6 @@ export const SLOTS: Record<Exclude<TabKey, 'all'>, Slot[]> = {
       key: 'facial_hair',
       label: 'BACKPACK_SLOT_FACIAL_HAIR',
       category: 'facial_hair',
-      color: 'facial_hair',
     },
     {
       key: 'eyes',
@@ -56,7 +55,6 @@ export const SLOTS: Record<Exclude<TabKey, 'all'>, Slot[]> = {
       key: 'eyebrows',
       label: 'BACKPACK_SLOT_EYEBROWS',
       category: 'eyebrows',
-      color: 'eyebrows',
     },
     { key: 'mouth', label: 'BACKPACK_SLOT_MOUTH', category: 'mouth' },
   ],
@@ -83,29 +81,20 @@ export const isRemovable = (category: string) =>
 export const COLOR_TITLES: Record<ColorTarget, I18nKey> = {
   skin: 'BACKPACK_COLOR_SKIN',
   hair: 'BACKPACK_COLOR_HAIR',
-  facial_hair: 'BACKPACK_COLOR_FACIAL_HAIR',
-  eyebrows: 'BACKPACK_COLOR_EYEBROWS',
   eyes: 'BACKPACK_COLOR_EYES',
 };
 
-/** The avatar's colours: the engine only knows skin, hair and eyes; the other hair-like targets
- * share `hair`. */
-export type AvatarColorKey = 'skin' | 'hair' | 'eyes';
-
-export const colorKey = (target: ColorTarget): AvatarColorKey =>
-  target === 'skin' || target === 'eyes' ? target : 'hair';
-
-const CORE_COLOR: Record<AvatarColorKey, CoreColorTarget> = {
+const CORE_COLOR: Record<ColorTarget, CoreColorTarget> = {
   skin: CoreColorTarget.Skin,
   hair: CoreColorTarget.Hair,
   eyes: CoreColorTarget.Eyes,
 };
 
 export const coreColorTarget = (target: ColorTarget): CoreColorTarget =>
-  CORE_COLOR[colorKey(target)];
+  CORE_COLOR[target];
 
 /** The swatches the editor offers, from the core. */
-export const PALETTES: Record<AvatarColorKey, string[]> = {
+export const PALETTES: Record<ColorTarget, string[]> = {
   skin: core().avatarPalette(CoreColorTarget.Skin),
   hair: core().avatarPalette(CoreColorTarget.Hair),
   eyes: core().avatarPalette(CoreColorTarget.Eyes),

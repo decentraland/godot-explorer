@@ -1,8 +1,10 @@
 import { Platform } from 'react-native';
 import { core } from '../core';
+import { hasNativeCore } from '../core/hasNativeCore';
 import { fetchDiscover, fetchGameJam, mainRealm } from '../discover/api';
 import { deviceDetails } from '../platform/deviceFacts';
 import { createCoreNotificationsApi } from './coreNotificationsApi';
+import { coreSocialApi } from './coreSocialApi';
 import type { DiscoverFeed, MenuApi, SceneInfo } from './types';
 
 const safeVersion = (): string => {
@@ -21,8 +23,8 @@ const fallbackScene = (): SceneInfo => ({
 
 /**
  * Scene, screenshots and notifications come from the core, the discover feed from the public
- * places/events APIs; friends stay with `base` (mock data until friends are
- * reimplemented in TypeScript, 6.9).
+ * places/events APIs, friends from the social service. Without the engine the core is a mock with
+ * no identity to sign with, so friends stay with `base`.
  */
 export function createCoreMenuApi(
   base: MenuApi,
@@ -75,5 +77,6 @@ export function createCoreMenuApi(
       };
     },
     ...createCoreNotificationsApi(),
+    ...(hasNativeCore() ? coreSocialApi : {}),
   };
 }

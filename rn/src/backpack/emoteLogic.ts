@@ -66,15 +66,15 @@ export function tapEmote(
   };
 }
 
-/** Name in the chip above the slot row: the previewed candidate, else the selected slot's emote. */
-export function chipName(
+/** Emote named in the chip above the slot row: the previewed candidate, else the selected slot's. */
+export function chipEmote(
   emotes: Emote[],
   slots: string[],
   selected: number | null,
   pending: string | null,
-): string | null {
+): Emote | null {
   const id =
     pending ??
     (selected !== null && slots[selected] ? emoteIdOf(slots[selected]) : null);
-  return emotes.find(emote => emote.id === id)?.name ?? null;
+  return emotes.find(emote => emote.id === id) ?? null;
 }

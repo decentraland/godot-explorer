@@ -106,10 +106,6 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
 
   const loadSocial = useCallback(
     (silent = false) => {
-      if (api.isGuest()) {
-        dispatch({ type: 'guest' });
-        return;
-      }
       if (!silent) {
         dispatch({ type: 'loading' });
       }
@@ -126,6 +122,20 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
     [api],
   );
   useEffect(() => loadSocial(), [loadSocial]);
+  useEffect(
+    () =>
+      api.subscribeSocial(change => {
+        if (change === 'friends') {
+          loadSocial(true);
+          return;
+        }
+        api
+          .socialNearby()
+          .then(nearby => dispatch({ type: 'nearby', nearby }))
+          .catch(() => undefined);
+      }),
+    [api, loadSocial],
+  );
 
   const items =
     notes.state.status === 'ready' && notes.state.data.status === 'ok'
