@@ -134,6 +134,7 @@ export function PortraitLayout({
           onSnapChange={sheet => dispatch({ type: 'sheet', sheet })}
           containerHeight={area || undefined}
           config={config}
+          dragFromBody={false}
           onVisibleChange={follow}
         >
           <SheetContent

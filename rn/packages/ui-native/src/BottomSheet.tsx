@@ -45,9 +45,10 @@ export function useSheetDrag(): GestureResponderHandlers {
 export const SHEET_HANDLE_HEIGHT = u(32);
 
 /**
- * Figma `Sheet` (Handle=On) that rests at peek / half / full. Only the handle + `header` area
- * drags, so scrollable `children` keep their own gestures. `snap` is
- * controlled: the sheet reports the target through `onSnapChange`.
+ * Figma `Sheet` (Handle=On) that rests at peek / half / full. `snap` is controlled: the sheet
+ * reports the target through `onSnapChange`. `dragFromBody` says whether a drag over the scrollable
+ * `children` moves the sheet or stays with them; children that want the drag opt in with
+ * `useSheetDrag()`.
  * Figma Sheet: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=841-1057
  */
 export function BottomSheet({
@@ -59,6 +60,7 @@ export function BottomSheet({
   onMovingChange,
   onVisibleChange,
   scrollOffset,
+  dragFromBody = true,
   children,
 }: {
   snap: Snap;
@@ -72,6 +74,9 @@ export function BottomSheet({
   onVisibleChange?: (visible: number) => void;
   /** Vertical offset of the scrollable children, so a drag at their top moves the sheet instead. */
   scrollOffset?: { current: number };
+  /** A drag that starts over the scrollable `children` moves the sheet. Off: they scroll, and only
+   * the handle, the `header` and whatever takes `useSheetDrag()` move it. */
+  dragFromBody?: boolean;
   children?: ReactNode;
 }) {
   const window = useWindowDimensions();
@@ -190,12 +195,12 @@ export function BottomSheet({
         styles.sheet,
         { height: heights.full, transform: [{ translateY: offset }] },
       ]}
-      {...drag.panHandlers}
+      {...(dragFromBody ? drag.panHandlers : {})}
     >
       <View style={styles.clip}>
         <SheetGlow />
       </View>
-      <View>
+      <View {...(dragFromBody ? {} : drag.panHandlers)}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={expanded ? 'Collapse sheet' : 'Expand sheet'}
