@@ -96,7 +96,7 @@ export function DiscoverHome({
   };
   const bannerList =
     banners.state.status === 'ready' ? banners.state.items : null;
-  // Figma loading state: banner, Events and Jump back in as skeletons, nothing else yet.
+  // Figma loading state: banner, Events, Jump back in and Popular as skeletons, nothing else yet.
   const firstLoad = [banners, events, popular].every(
     rail => rail.state.status === 'loading',
   );
@@ -152,6 +152,12 @@ export function DiscoverHome({
           />
           <Rail
             title={t('DISCOVER_JUMP_BACK_IN')}
+            state={popular.state}
+            keyOf={place => place.id}
+            renderItem={() => null}
+          />
+          <Rail
+            title={t('DISCOVER_POPULAR')}
             state={popular.state}
             keyOf={place => place.id}
             renderItem={() => null}

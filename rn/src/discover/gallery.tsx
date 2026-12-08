@@ -95,8 +95,12 @@ reg([98], 'Discover home, every rail', () =>
 reg([17, 78], 'Discover pushed', () =>
   home({ footer: undefined, onBack: noop }),
 );
-reg([77, 85], 'Discover pushed, loading', () =>
+reg([77], 'Discover pushed, loading', () =>
   home({ footer: undefined, onBack: noop }, { hang: true }),
+);
+// First entry into the app: no explorer to go back to, so no back arrow.
+reg([85], 'Discover loading, first entry', () =>
+  home({ footer: undefined }, { hang: true }),
 );
 reg([71], 'Discover with broken images', () => home({}, { imageFail: true }));
 reg([73], 'Discover rail loading more', () =>

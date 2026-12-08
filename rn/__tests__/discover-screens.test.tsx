@@ -90,14 +90,15 @@ describe('DiscoverScreen', () => {
     expect(text(tree)).toContain('Butterfly Prawn Farming');
   });
 
-  it('shows only the banner, Events and Jump back in skeletons on the first load', async () => {
+  it('shows only the banner, Events, Jump back in and Popular skeletons on the first load', async () => {
     const tree = await mount(<DiscoverScreen onJumpIn={noop} played={[]} />, {
       hang: true,
     });
     expect(text(tree)).toContain('Events');
     expect(text(tree)).toContain('Jump back in');
+    expect(text(tree)).toContain('Popular');
     expect(text(tree)).not.toContain('GAME');
-    expect(text(tree)).not.toContain('Popular');
+    expect(text(tree)).not.toContain('Friends');
   });
 
   it('hides Jump back in and Friends for a new player', async () => {
