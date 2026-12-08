@@ -621,9 +621,16 @@ impl SceneFetcher {
             .and_then(|c| c.get("scenesUrn"))
             .and_then(|v| v.try_to::<VarArray>().ok())
             .unwrap_or_default();
-        self.coordinator
-            .bind_mut()
-            .set_fixed_desired_entities_urns(scenes_urn);
+        {
+            // A world loads like Genesis City: only the scene under the player, not its list.
+            let realm = realm.bind();
+            let mut coordinator = self.coordinator.bind_mut();
+            if realm.world_scenes().is_empty() {
+                coordinator.set_fixed_desired_entities_urns(scenes_urn);
+            } else {
+                coordinator._set_world_scenes(realm.world_scenes());
+            }
+        }
         self.coordinator.bind_mut().set_current_position(
             self.current_position.x as i16,
             self.current_position.y as i16,
@@ -655,12 +662,14 @@ impl SceneFetcher {
     }
 
     /// Genesis City ignores scene.json `landscapeTerrain: false`; multi-scene setups keep the
-    /// terrain too (Unity Explorer parity). Only a single loaded world or local-dev scene can
-    /// opt out.
+    /// terrain too (Unity Explorer parity), counted on the realm's scene list since a world
+    /// loads one scene at a time. Only a world's or local-dev realm's only scene can opt out.
     fn should_disable_landscape_terrain(&self) -> bool {
         let realm = globals::realm();
         let realm_name = realm.bind().get_realm_name().to_string();
-        if dcl_core::realm::is_genesis_city(&realm_name) {
+        if dcl_core::realm::is_genesis_city(&realm_name)
+            || self.coordinator.bind().fixed_scene_count() > 1
+        {
             return false;
         }
         let mut scenes = self.loaded_scenes.values().filter(|scene| !scene.is_global);
@@ -1315,7 +1324,9 @@ async fn async_on_desired_scene_changed(mut this: Gd<SceneFetcher>) {
         // loading screen now, unless a realm change is still on its way.
         if !loading_session_started
             && !runner.bind().has_active_loading_session()
-            && (coordinator_was_busy || !is_reloading_now)
+            && (coordinator_was_busy
+                || !is_reloading_now
+                || coordinator.bind().is_on_empty_world_parcel())
         {
             runner.signals().loading_complete().emit(-1_i64);
         }
