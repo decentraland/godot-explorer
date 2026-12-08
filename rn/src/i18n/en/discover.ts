@@ -28,7 +28,6 @@ export const discover = {
   DISCOVER_NEW_IN_DECENTRALAND: 'New in Decentraland',
   DISCOVER_FAVORITES: 'Favorites',
   DISCOVER_MY_PLACES: 'My Places',
-  DISCOVER_MOST_ACTIVES: 'Most Active',
   DISCOVER_LIVE: 'LIVE',
   DISCOVER_TRENDING: 'Trending',
   DISCOVER_SEARCH: 'Search',

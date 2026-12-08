@@ -162,6 +162,20 @@ describe('DiscoverScreen', () => {
     expect(text(tree)).toContain('Discover');
   });
 
+  it('suggests the place at typed coordinates', async () => {
+    const tree = await mount(<DiscoverScreen onJumpIn={noop} played={[]} />);
+    await act(async () =>
+      tree.root.findByProps({ accessibilityLabel: 'Search' }).props.onPress(),
+    );
+    await act(async () =>
+      tree.root.findByType(TextInput).props.onChangeText('44,-48'),
+    );
+    await act(async () => {
+      jest.advanceTimersByTime(500);
+    });
+    expect(text(tree)).toContain('GolfCraft mini golf');
+  });
+
   it('opens a category and searches inside it', async () => {
     const tree = await mount(<DiscoverScreen onJumpIn={noop} played={[]} />);
     await act(async () =>

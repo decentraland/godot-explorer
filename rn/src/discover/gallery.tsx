@@ -290,24 +290,32 @@ reg([84], 'Friend sheet', () =>
 );
 
 const search = (startSearch: Partial<SearchState>, options?: MockOptions) =>
-  home({ startSearch, footer: undefined }, options);
+  home({ startSearch, footer: undefined, played: SEARCH_PLAYED }, options);
 /** Once the keyboard is gone (Done) the bottom bar is back, as in the Figma result states. */
 const searchWithNav = (
   startSearch: Partial<SearchState>,
   options?: MockOptions,
-) => home({ startSearch, footer: nav }, options);
+) => home({ startSearch, footer: nav, played: SEARCH_PLAYED }, options);
 
 reg([51, 62, 66], 'Search, focused', () => search({}));
 reg([52, 60], 'Search, typing', () =>
   search({ query: 'Ca', phase: 'suggest' }),
 );
-reg([53, 54], 'Search, suggestions', () =>
+reg([53], 'Search, suggestions', () =>
   search({ query: 'Casa', phase: 'suggest' }),
+);
+reg([54], 'Search, suggestions, keyboard closed', () =>
+  searchWithNav({ query: 'Casa', phase: 'suggest' }),
 );
 reg([55], 'Search, loading', () =>
   searchWithNav({ query: 'Casa', phase: 'loading' }, { hang: true }),
 );
 const MOST_ACTIVE = ['butterfly', 'genesis', 'tree'];
+// The results frames' Jump back in: two played places that match "Casa" and sit at 44,y.
+const SEARCH_PLAYED = [
+  { ...place('crystal'), location: '44,-30' },
+  { ...place('exodus'), title: 'Exodus (casa)', location: '44,12' },
+];
 reg([56], 'Search, results', () =>
   searchWithNav(
     { query: 'Casa', phase: 'loading' },
@@ -334,7 +342,7 @@ reg([64], 'Search, coordinates results', () =>
   searchWithNav({ query: '44,-48', phase: 'loading' }),
 );
 reg([67], 'Search, partial coordinates', () =>
-  search({ query: '44,-', phase: 'suggest' }),
+  search({ query: '44,', phase: 'suggest' }),
 );
 reg([68], 'Search, results in several rails', () =>
   searchWithNav(

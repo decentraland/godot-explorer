@@ -3,7 +3,6 @@ import { useApi } from './ApiContext';
 import { loadSearchHistory, saveSearchHistory } from './history';
 import {
   initialSearch,
-  normalizeKeyword,
   SEARCH_DEBOUNCE_MS,
   SearchState,
   searchReducer,
@@ -33,7 +32,8 @@ export function useSearch(initial?: Partial<SearchState>) {
     const id = ++request.current;
     const timer = setTimeout(() => {
       api
-        .suggest(normalizeKeyword(state.query))
+        // Raw text: the api reads coordinates ("44,-48") before it normalizes a keyword.
+        .suggest(state.query.trim())
         .then(
           items =>
             id === request.current &&

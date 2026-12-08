@@ -65,10 +65,15 @@ export function SearchView({
 }) {
   const { state, change, submit, clearHistory } = useSearch(initial);
   const { phase, query, results, history, suggestions } = state;
-  const played = useMemo(
-    () => lastPlayed.filter(place => matchesQuery(place.title, query)),
-    [lastPlayed, query],
-  );
+  // By name, or by the start of its coordinates when the query is coordinates ("44," finds 44,-30).
+  const played = useMemo(() => {
+    const coords = /^-?\d+(,-?\d*)?$/.test(query.trim()) ? query.trim() : null;
+    return lastPlayed.filter(place =>
+      coords
+        ? !place.world && place.location.startsWith(coords)
+        : matchesQuery(place.title, query),
+    );
+  }, [lastPlayed, query]);
 
   const pick = (item: Suggestion) => {
     Keyboard.dismiss();
@@ -164,7 +169,7 @@ export function SearchView({
               )}
             />
             {places(t('DISCOVER_JUMP_BACK_IN'), played)}
-            {places(t('DISCOVER_MOST_ACTIVES'), results.mostActive)}
+            {places(t('DISCOVER_POPULAR'), results.mostActive)}
             {places(t('DISCOVER_FAVORITES'), results.favorites)}
           </>
         ) : null;
