@@ -41,7 +41,8 @@ export function StoryScreen({
       <View style={styles.header}>
         <DiscoverHeader title="" onBack={onBack} />
       </View>
-      <View style={[styles.info, { paddingBottom: insets.bottom + u(103) }]}>
+      {/* The nav (77 dp over the inset) and the frame's 12 dp above it. */}
+      <View style={[styles.info, { paddingBottom: insets.bottom + u(89) }]}>
         <AppText variant="Header/Title Landscape" numberOfLines={2}>
           {place.title}
         </AppText>
@@ -63,5 +64,5 @@ const styles = StyleSheet.create({
   header: { position: 'absolute', left: 0, right: 0, top: 0 },
   info: { position: 'absolute', left: u(24), right: u(24), bottom: 0 },
   by: { marginTop: u(6), color: colors.lavenderLight },
-  jump: { flexDirection: 'row', marginTop: u(14) },
+  jump: { flexDirection: 'row', marginTop: u(17.5) },
 });
