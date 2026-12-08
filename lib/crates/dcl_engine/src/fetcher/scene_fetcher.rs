@@ -419,6 +419,12 @@ impl SceneFetcher {
         self.loaded_scenes.clear();
         self.current_position = INVALID_PARCEL;
         self.current_scene_entity_id.clear();
+        // The next session starts as the first one did: an answer this realm gave would end that
+        // session's loading before its own realm is committed.
+        self.coordinator_configured = false;
+        self.coordinator
+            .bind_mut()
+            .config(GString::new(), GString::new(), false);
         self.last_version_updated = -1;
         self.last_version_checked = -1;
         self.last_scene_group_hash = 0;
@@ -1311,11 +1317,14 @@ async fn async_on_desired_scene_changed(mut this: Gd<SceneFetcher>) {
 
         regenerate_floating_islands(&mut this);
 
-        // No session started in islands mode (e.g. a teleport to an empty parcel): end the
-        // loading screen now, unless a realm change is still on its way.
+        // No session started in islands mode (e.g. landing on an empty parcel): end the loading
+        // screen now, unless a realm change is still on its way. The realm's "no scene here" is
+        // final even when the run that saw it being fetched was superseded by its answer.
         if !loading_session_started
             && !runner.bind().has_active_loading_session()
-            && (coordinator_was_busy || !is_reloading_now)
+            && (coordinator_was_busy
+                || !is_reloading_now
+                || coordinator.bind().is_on_empty_parcel())
         {
             runner.signals().loading_complete().emit(-1_i64);
         }

@@ -706,6 +706,13 @@ impl SceneEntityCoordinator {
         &self.empty_parcels
     }
 
+    /// The realm answered that no scene holds the player's parcel, so nothing will load there.
+    pub fn is_on_empty_parcel(&self) -> bool {
+        self.cache_city_pointers
+            .get(&self.current_position)
+            .is_some_and(String::is_empty)
+    }
+
     pub fn _get_version(&self) -> u32 {
         self.version
     }
@@ -943,3 +950,52 @@ fn some() {
     tracing::debug!("this is a itest");
 }
 */
+
+#[cfg(test)]
+mod empty_parcel_tests {
+    use super::*;
+
+    /// A coordinator standing on `(x, y)` that asked the realm for that parcel.
+    fn asking_at(x: i16, y: i16) -> SceneEntityCoordinator {
+        let mut coordinator = SceneEntityCoordinator::new(
+            "https://peer.example.com/content/entities/active".into(),
+            "https://peer.example.com/content/".into(),
+            false,
+            None,
+            None,
+        );
+        coordinator.current_position = Coord(x, y);
+        coordinator
+            .requested_city_pointers
+            .insert(1, HashSet::from([Coord(x, y)]));
+        coordinator
+    }
+
+    #[test]
+    fn a_parcel_the_realm_holds_no_scene_for_is_empty_once_it_answered() {
+        let mut coordinator = asking_at(-9, -9);
+        assert!(!coordinator.is_on_empty_parcel());
+
+        coordinator.handle_entity_pointers(1, serde_json::json!([]));
+        assert!(!coordinator.is_busy());
+        assert!(coordinator.is_on_empty_parcel());
+    }
+
+    #[test]
+    fn a_parcel_with_a_scene_is_not_empty() {
+        let mut coordinator = asking_at(52, -52);
+        coordinator
+            .cache_city_pointers
+            .insert(Coord(52, -52), "bafkscene".into());
+        assert!(!coordinator.is_on_empty_parcel());
+    }
+
+    #[test]
+    fn a_new_realm_has_not_answered_for_the_parcel_yet() {
+        let mut coordinator = asking_at(-9, -9);
+        coordinator.handle_entity_pointers(1, serde_json::json!([]));
+        coordinator._config(String::new(), String::new(), false);
+        coordinator.current_position = Coord(-9, -9);
+        assert!(!coordinator.is_on_empty_parcel());
+    }
+}
