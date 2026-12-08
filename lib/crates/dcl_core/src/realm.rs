@@ -170,6 +170,8 @@ pub struct EntityUrn {
     pub urn: String,
     pub entity_id: String,
     pub base_url: String,
+    /// The parcels a world's listing gives the scene; empty when only its urn is known.
+    pub parcels: Vec<String>,
 }
 
 /// `urn:decentraland:entity:ba…` optionally followed by `?=&baseUrl=…`.
@@ -192,6 +194,7 @@ pub fn parse_urn(urn: &str) -> Option<EntityUrn> {
         urn: format!("{ENTITY_URN_PREFIX}{id}"),
         entity_id: id.to_string(),
         base_url,
+        parcels: Vec::new(),
     })
 }
 
@@ -514,6 +517,7 @@ mod tests {
             urn: format!("{ENTITY_URN_PREFIX}{ENTITY}"),
             entity_id: ENTITY.into(),
             base_url: "https://w/contents/".into(),
+            parcels: vec!["0,0".into()],
         };
         let world = json!({"content": {"publicUrl": "https://c"}, "configurations": {"realmName": "foo.dcl.eth"}});
         let commit = commit_from_about(&world, std::slice::from_ref(&scene));
