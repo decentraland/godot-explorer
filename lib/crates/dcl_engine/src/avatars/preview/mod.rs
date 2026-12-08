@@ -31,8 +31,12 @@ use crate::godot_classes::dcl_avatar::DclAvatar;
 use crate::godot_classes::promise::Promise;
 use crate::player::outline_system::OutlineSystem;
 
-const CAMERA_PAN_SMOOTH: f32 = 10.0;
 const CAMERA_ZOOM_SMOOTH: f32 = 10.0;
+/// After a resize the fit is a new framing, not a nudge: it eases faster for that much time so the
+/// avatar follows the layout instead of lagging half a second behind it. Still an ease, not a
+/// snap: a hole that moves with a drag has to be followed, not jumped to.
+const RESIZE_SETTLE_SECONDS: f32 = 0.3;
+const RESIZE_CAMERA_SMOOTH: f32 = 25.0;
 const AVATAR_ROTATION_SMOOTH: f32 = 15.0;
 
 // Camera of the profile snapshots.
@@ -111,6 +115,8 @@ pub struct AvatarPreview {
     target_camera_center_y: f32,
     target_camera_size: f32,
     target_avatar_rotation_y: f32,
+    /// Seconds left of the faster ease that follows a resize.
+    resize_settle: f32,
     lerp_paused: bool,
     touch_points: HashMap<i32, Vector2>,
     pinch_start_distance: f32,
@@ -172,6 +178,7 @@ impl ISubViewportContainer for AvatarPreview {
             target_camera_center_y: 0.0,
             target_camera_size: MAX_CAMERA_SIZE,
             target_avatar_rotation_y: 0.0,
+            resize_settle: 0.0,
             lerp_paused: false,
             touch_points: HashMap::new(),
             pinch_start_distance: 0.0,
@@ -324,16 +331,20 @@ impl ISubViewportContainer for AvatarPreview {
             self.target_camera_size,
             self.target_avatar_rotation_y,
         );
+        let smooth = if self.resize_settle > 0.0 {
+            self.resize_settle = (self.resize_settle - delta).max(0.0);
+            RESIZE_CAMERA_SMOOTH
+        } else {
+            CAMERA_ZOOM_SMOOTH
+        };
         if let Some(center) = self.camera_center.as_mut() {
             let mut position = center.get_position();
-            position.y += (center_y - position.y) * (1.0 - (-CAMERA_PAN_SMOOTH * delta).exp());
+            position.y += (center_y - position.y) * (1.0 - (-smooth * delta).exp());
             center.set_position(position);
         }
         if let Some(camera) = self.camera_3d.as_mut() {
             let size = camera.get_size();
-            camera.set_size(
-                size + (camera_size - size) * (1.0 - (-CAMERA_ZOOM_SMOOTH * delta).exp()),
-            );
+            camera.set_size(size + (camera_size - size) * (1.0 - (-smooth * delta).exp()));
         }
         if let Some(avatar) = self.avatar.as_mut() {
             let mut rotation = avatar.get_rotation();
@@ -636,9 +647,8 @@ impl AvatarPreview {
         }
     }
 
-    /// Writes the framing in this frame instead of easing into it. A resize means the hole jumped
-    /// or is being dragged: the avatar has to frame itself against the new size now, not over the
-    /// half second the easing takes (measured: 50 frames, 0.45 s at 1170x900 -> 1170x1400).
+    /// Writes the framing in this frame instead of easing into it, for the callers that ask for an
+    /// instant fit (a capture, a look that just arrived).
     fn snap_to_target(&mut self) {
         if self.lerp_paused {
             return;
@@ -1021,10 +1031,8 @@ impl AvatarPreview {
             self.fit_to_overall();
         } else if self.pending_camera_fit {
             self.refit_focus();
-        } else {
-            return;
         }
-        self.snap_to_target();
+        self.resize_settle = RESIZE_SETTLE_SECONDS;
     }
 
     #[func]
