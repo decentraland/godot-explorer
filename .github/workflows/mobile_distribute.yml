@@ -43,11 +43,6 @@ on:
   workflow_call:
   workflow_dispatch:
     inputs:
-      ref:
-        description: 'Branch to build & distribute (main, 1.x or any release* branch)'
-        required: true
-        type: string
-        default: 'main'
       whats_new:
         description: 'TestFlight "What to Test" notes (optional; auto-generated from the commit when empty)'
         required: false
@@ -117,14 +112,13 @@ jobs:
       - name: Resolve build context
         id: ctx
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           EVENT_NAME: ${{ github.event_name }}
           REPO: ${{ github.repository }}
           SERVER_URL: ${{ github.server_url }}
           ACTOR: ${{ github.actor }}
           REF_NAME: ${{ github.ref_name }}
           GH_SHA: ${{ github.sha }}
-          INPUT_REF: ${{ github.event.inputs.ref }}
+          REF_TYPE: ${{ github.ref_type }}
           PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_NUM: ${{ github.event.pull_request.number }}
@@ -133,12 +127,13 @@ jobs:
           set -eu
           case "$EVENT_NAME" in
             workflow_dispatch)
-              if ! [[ "$INPUT_REF" =~ ^(main|1\.x|release([-/][A-Za-z0-9._-]+)?)$ ]]; then
-                echo "::error::ref must be main, 1.x, release or release-*; got '$INPUT_REF'"
+              # The branch picked in "Use workflow from", at the commit the run started on: the
+              # mobile-release environment and the cache scope both follow that branch.
+              REF="$REF_NAME"; SHA="$GH_SHA"
+              if [ "$REF_TYPE" != branch ] || ! [[ "$REF" =~ ^(main|1\.x|release(-[A-Za-z0-9._-]+)?)$ ]]; then
+                echo "::error::run this on main, 1.x, release or release-*; got '$REF'"
                 exit 1
               fi
-              REF="$INPUT_REF"
-              SHA=$(gh api "repos/$REPO/commits/$REF" --jq '.sha')
               PR_NUMBER=""
               TRIGGERED_BY="manual by $ACTOR"
               SEGMENT=$(echo "$REF" | tr '/' '-')
