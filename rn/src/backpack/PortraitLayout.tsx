@@ -2,7 +2,7 @@ import { ComponentRef, useCallback, useRef, useState } from 'react';
 import { PixelRatio, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheet, colors, nearestSnap, snapHeights, u } from '@dcl/ui-native';
-import type { SnapConfig } from '@dcl/ui-native';
+import type { Snap, SnapConfig } from '@dcl/ui-native';
 import { AvatarHole, StageBackground } from './AvatarStage';
 import {
   BackButton,
@@ -22,6 +22,7 @@ import { Control } from '../core/native';
 const WEARABLES_SNAPS: SnapConfig = { peek: u(27), half: 0.531, full: 0.863 };
 const EMOTES_SNAPS: SnapConfig = { peek: u(27), half: 0.427, full: 0.863 };
 const SLOTS_GAP = u(12);
+const ORDER: Snap[] = ['peek', 'half', 'full'];
 
 
 export function PortraitLayout({
@@ -104,6 +105,16 @@ export function PortraitLayout({
           <AvatarHole
             style={[styles.hole, { marginBottom: config.peek }]}
             loading={controller.dressing}
+            // A vertical swipe on the avatar moves the drawer, one snap, as it does in the profile:
+            // the window is above every RN view, so the gesture has to come from the native side.
+            // Sideways stays with the engine, which rotates the avatar.
+            onSwipe={direction => {
+              const next =
+                ORDER[ORDER.indexOf(state.sheet) + (direction > 0 ? 1 : -1)];
+              if (next) {
+                dispatch({ type: 'sheet', sheet: next });
+              }
+            }}
           />
         )}
         {emotes && catalog.status === 'ready' && !covered && (
