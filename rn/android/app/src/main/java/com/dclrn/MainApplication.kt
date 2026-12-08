@@ -3,7 +3,7 @@ package com.dclrn
 import android.app.Application
 import com.facebook.react.PackageList
 import com.facebook.react.ReactApplication
-import com.dclrn.auth.DclAuthWebViewPackage
+import com.dclrn.auth.DclWalletConnectPackage
 import com.dclrn.push.DclPushPackage
 import com.facebook.react.ReactHost
 import com.facebook.react.ReactNativeApplicationEntryPoint.loadReactNative
@@ -17,7 +17,7 @@ class MainApplication : Application(), ReactApplication {
       packageList =
           PackageList(this).packages.apply {
             add(DclPushPackage())
-            add(DclAuthWebViewPackage())
+            add(DclWalletConnectPackage())
           },
     )
   }

@@ -1,4 +1,4 @@
-import { Linking, NativeModules, Platform } from 'react-native';
+import { Linking } from 'react-native';
 import InAppBrowser from 'react-native-inappbrowser-reborn';
 import { applyRouted } from '../app/links';
 import { core } from '../core';
@@ -32,19 +32,8 @@ export function startLinkHandling() {
   );
 }
 
-/** Opens a web page in the in-app browser, or the system one where there is none. On Android a
- * WalletConnect sign-in goes to the host's WebView, as 1.x did: the tab dies on the way back from
- * the wallet. */
+/** Opens a web page in the in-app browser, or the system one where there is none. */
 export function openPage(url: string) {
-  const webView = NativeModules.DclAuthWebView;
-  if (
-    Platform.OS === 'android' &&
-    webView &&
-    /[?&]provider=wallet[-_]connect\b/.test(url)
-  ) {
-    webView.open(url);
-    return;
-  }
   InAppBrowser.isAvailable()
     .then(available => (available ? openAndWatch(url) : Linking.openURL(url)))
     .catch(() => Linking.openURL(url));
