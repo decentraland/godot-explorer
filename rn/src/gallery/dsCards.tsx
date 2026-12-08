@@ -14,6 +14,7 @@ import {
   DetailRow,
   DiscoverCard,
   DiscoverCardSkeleton,
+  FriendCard,
   EmptyState,
   EventBadge,
   EventTimeTag,
@@ -178,9 +179,22 @@ registerPreview('extra/ds-cards-discover', {
         <DetailRow type="world" value="Aaaaaaaaaaaaaaa" />
       </View>
       <View style={styles.row}>
+        <FriendCard
+          name="Username"
+          place="Experience Name max character"
+          onPress={noop}
+        />
+        <FriendCard name="Username" onPress={noop} />
+      </View>
+      <View style={styles.row}>
         <DiscoverCardSkeleton type="place" />
         <DiscoverCardSkeleton type="event" />
       </View>
+      <View style={styles.row}>
+        <DiscoverCardSkeleton type="backIn" />
+        <DiscoverCardSkeleton type="category" />
+      </View>
+      <DiscoverCardSkeleton type="friend" />
     </ScrollView>
   ),
 });

@@ -104,6 +104,7 @@ export { Alert } from './Alert';
 export type { AlertBackground } from './Alert';
 export { Notification } from './Notification';
 export { BugReportDialog, BUG_DESCRIPTION_MAX } from './BugReportDialog';
+export { FriendCard } from './FriendCard';
 export { FriendRow } from './FriendRow';
 export type { FriendAction } from './FriendRow';
 export { MenuDrawer } from './MenuDrawer';
