@@ -37,6 +37,9 @@ const CAMERA_ZOOM_SMOOTH: f32 = 10.0;
 /// snap: a hole that moves with a drag has to be followed, not jumped to.
 const RESIZE_SETTLE_SECONDS: f32 = 0.3;
 const RESIZE_CAMERA_SMOOTH: f32 = 25.0;
+/// Below this the sheet has all but covered the window: framing a sliver would blow the camera up,
+/// so the last framing stands under the sheet instead.
+const MIN_VISIBLE_HEIGHT: f32 = 24.0;
 const AVATAR_ROTATION_SMOOTH: f32 = 15.0;
 
 // Camera of the profile snapshots.
@@ -117,6 +120,9 @@ pub struct AvatarPreview {
     target_avatar_rotation_y: f32,
     /// Seconds left of the faster ease that follows a resize.
     resize_settle: f32,
+    /// Height of the window the sheet leaves visible, from its top edge. Negative means the whole
+    /// container: the framing is then the one the size alone gives.
+    visible_height: f32,
     lerp_paused: bool,
     touch_points: HashMap<i32, Vector2>,
     pinch_start_distance: f32,
@@ -179,6 +185,7 @@ impl ISubViewportContainer for AvatarPreview {
             target_camera_size: MAX_CAMERA_SIZE,
             target_avatar_rotation_y: 0.0,
             resize_settle: 0.0,
+            visible_height: -1.0,
             lerp_paused: false,
             touch_points: HashMap::new(),
             pinch_start_distance: 0.0,
@@ -476,7 +483,12 @@ impl AvatarPreview {
 
     fn view(&self) -> FitView {
         let size = self.base().get_size();
-        let (top, bottom) = (self.effective_margin_top(), self.effective_margin_bottom());
+        let (top, mut bottom) = (self.effective_margin_top(), self.effective_margin_bottom());
+        // The sheet is an occluder on the bottom edge: framing against what it leaves visible makes
+        // the avatar follow the drawer instead of jumping to the size the layout settled on.
+        if self.visible_height >= 0.0 {
+            bottom += (size.y - self.visible_height).max(0.0);
+        }
         let available = (size.y - top - bottom).max(0.0);
         FitView {
             size,
@@ -1033,6 +1045,36 @@ impl AvatarPreview {
             self.refit_focus();
         }
         self.resize_settle = RESIZE_SETTLE_SECONDS;
+    }
+
+    /// How much of the window the occluder on its bottom edge leaves visible, in container units.
+    #[func]
+    pub fn set_visible_height(&mut self, height: f32) {
+        let height = if height.is_finite() { height } else { -1.0 };
+        if (self.visible_height - height).abs() < 0.5 {
+            return;
+        }
+        self.visible_height = height;
+        if height < MIN_VISIBLE_HEIGHT {
+            return;
+        }
+        self.refit_current();
+        self.resize_settle = RESIZE_SETTLE_SECONDS;
+    }
+
+    /// Frames whatever the camera is focused on against the view as it is now.
+    fn refit_current(&mut self) {
+        if !self.base().is_inside_tree() {
+            return;
+        }
+        if self.cached_aabbs.contains_key("overall")
+            && (self.pending_fit_overall
+                || self.fit_avatar && self.camera_focus == "overall" && !self.user_has_panned)
+        {
+            self.fit_to_overall();
+        } else {
+            self.refit_focus();
+        }
     }
 
     #[func]

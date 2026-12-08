@@ -37,8 +37,9 @@ export function PortraitLayout({
   const areaRef = useRef<ComponentRef<typeof View>>(null);
   const areaTop = useRef(0);
   const { state, dispatch, catalog } = controller;
-  // The window is sized for the snap the sheet is closest to, so it has already resized by the time
-  // the drawer lands. Measuring it from the release made the avatar start a whole spring late.
+  // The window is as tall as the tallest the sheet ever leaves it, and the engine cuts and reframes
+  // it from the drawer's own position: a window that resized with the sheet would have to travel
+  // back through the layout and the native measure before the avatar moved.
   const [rest, setRest] = useState(state.sheet);
   const emotes = state.mode === 'emotes';
   const config = emotes ? EMOTES_SNAPS : WEARABLES_SNAPS;
@@ -101,7 +102,7 @@ export function PortraitLayout({
           <View style={styles.hole} />
         ) : (
           <AvatarHole
-            style={[styles.hole, { marginBottom: heights[rest] }]}
+            style={[styles.hole, { marginBottom: config.peek }]}
             loading={controller.dressing}
           />
         )}

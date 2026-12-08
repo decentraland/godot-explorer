@@ -27,6 +27,12 @@ import { u } from './scale';
 
 const ORDER: Snap[] = ['peek', 'half', 'full'];
 
+/** A swipe this long moves the sheet one snap. 1.x asked for 50 px; half of that still reads as a
+ * swipe, and a shorter drag that is still moving fast is taken as one too. */
+const DRAG_STEP_DP = 24;
+/** dp/ms. A flick across the handle is ~1, a deliberate slow drag stays under 0.2. */
+const FLING_SPEED = 0.3;
+
 const SheetDrag = createContext<GestureResponderHandlers>({});
 
 /** The handlers that drag the sheet by a vertical move, for a strip inside it (e.g. the tab row)
@@ -159,9 +165,12 @@ export function BottomSheet({
         },
         onPanResponderRelease: (_, g) => {
           const { heights: h, onSnapChange: change, snap: from } = latest.current;
-          // 1.x moved exactly one snap per swipe (`_DRAG_THRESHOLD` 50): a drag past the threshold
-          // steps in its direction instead of landing on whatever snap is nearest.
-          const step = Math.abs(g.dy) > u(50) ? (g.dy > 0 ? -1 : 1) : 0;
+          // One snap per swipe, as in 1.x, but a short drag that was still moving fast counts: with
+          // the distance alone the drawer only answered to a deliberate half-screen swipe.
+          const flung = Math.abs(g.vy) > FLING_SPEED;
+          const moved = Math.abs(g.dy) > u(DRAG_STEP_DP) || flung;
+          const direction = Math.sign(g.dy) || Math.sign(g.vy);
+          const step = moved ? (direction > 0 ? -1 : 1) : 0;
           const next = ORDER[ORDER.indexOf(from) + step] ?? from;
           settle(h[next]);
           change(next);

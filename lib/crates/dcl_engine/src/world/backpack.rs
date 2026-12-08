@@ -188,6 +188,9 @@ impl Backpack {
         };
         if bottom < 0 {
             clipper.set_anchors_and_offsets_preset(LayoutPreset::FULL_RECT);
+            if let Some(mut preview) = self.preview() {
+                preview.bind_mut().set_visible_height(-1.0);
+            }
             return;
         }
         let Some(viewport) = self.host.get_viewport() else {
@@ -202,7 +205,14 @@ impl Backpack {
         };
         clipper.set_anchors_preset(LayoutPreset::TOP_LEFT);
         clipper.set_position(Vector2::ZERO);
-        clipper.set_size(Vector2::new(width, bottom as f32 * scale));
+        let cut = bottom as f32 * scale;
+        clipper.set_size(Vector2::new(width, cut));
+        if let Some(mut preview) = self.preview() {
+            // The same packet that cuts the window reframes it: the avatar follows the drawer
+            // frame by frame instead of waiting for the layout to report a new size.
+            let visible = cut - preview.get_global_position().y;
+            preview.bind_mut().set_visible_height(visible);
+        }
     }
 
     pub fn close(&self) {
