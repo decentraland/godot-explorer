@@ -16,7 +16,8 @@ report.json (all keys optional; text takes `code` in backticks):
   {"title": "...", "lede": "...", "meta": ["Rama x @ sha", "Renderer ..."],
    "fixes": [{"sev": "bug|visible|small|gallery|designer", "what": "...", "figma": "...", "app": "...", "where": "file:line"}],
    "sections": [{"title": "...", "items": ["..."]}],
-   "screens": {"<gallery id>": {"group": "...", "name": "<Figma frame name>", "state": "same|other|os|na", "note": "..."}}}
+   "screens": {"<gallery id>": {"group": "...", "name": "<Figma frame name>", "state": "same|other|os|na", "note": "..."}},
+   "skip": ["<gallery id or node id out of scope>"]}
 Folds are numbered in the order the screens are listed (sorted by id; give `group` to keep views together).
 """
 import argparse, html, json, os, re, sys
@@ -168,6 +169,7 @@ def main():
     a = ap.parse_args()
     rep = json.load(open(a.report)) if a.report else {}
     notes = rep.get('screens', {})
+    skip = set(rep.get('skip', []))  # gallery ids or node ids out of scope: left off the page
     os.makedirs(os.path.join(a.out, 'img'), exist_ok=True)
     diffs = json.load(open(a.diff)) if a.diff else {}
     cards, groups, missing, folds, seen = [], [], [], [], []
@@ -175,6 +177,8 @@ def main():
         if not f.endswith('.png'):
             continue
         sid = f[:-4]
+        if sid in skip or sid.rsplit('__', 1)[-1].replace('-', ':', 1) in skip:
+            continue
         fp = os.path.join(a.figma, sid.rsplit('__', 1)[-1] + '.png')
         if not os.path.exists(fp):
             missing.append(sid); continue
