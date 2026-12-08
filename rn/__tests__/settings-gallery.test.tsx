@@ -95,6 +95,42 @@ describe('settings tab registration', () => {
       window: { width: 360, height: 640, scale: 1, fontScale: 1 },
     });
   });
+
+  it("opened from the world's menu, back returns to the world", async () => {
+    const Tab = getScreen('settings')!;
+    let nav!: Nav;
+    const Probe = () => {
+      nav = useNav();
+      return null;
+    };
+    await act(async () =>
+      Dimensions.set({
+        window: { width: 900, height: 400, scale: 1, fontScale: 1 },
+      }),
+    );
+    let tree!: ReturnType<typeof create>;
+    await act(async () => {
+      tree = create(
+        <SafeAreaProvider initialMetrics={metrics}>
+          <NavProvider>
+            <Probe />
+            <Tab params={undefined as never} footer={null} />
+          </NavProvider>
+        </SafeAreaProvider>,
+      );
+    });
+    act(() => nav.push({ name: 'world', params: { place: {} as never } }));
+    act(() => nav.push({ name: 'settings' }));
+    const back = tree.root.findAll(
+      n => n.props.accessibilityLabel === 'Back' && !!n.props.onPress,
+    )[0];
+    await act(async () => back.props.onPress());
+    expect(nav.route.name).toBe('world');
+    act(() => tree.unmount());
+    Dimensions.set({
+      window: { width: 360, height: 640, scale: 1, fontScale: 1 },
+    });
+  });
 });
 
 describe('ds additive props', () => {
