@@ -47,6 +47,8 @@ export const flow = {
   FLOW_NAME_INVALID: 'Letters, numbers and spaces only',
   FLOW_NAME_RANDOMIZE: 'Random name',
   FLOW_LETS_GO: 'Let’s Go',
+  FLOW_PROFILE_SAVE_FAILED: "Your profile wasn't saved",
+  FLOW_PROFILE_SAVE_FAILED_BODY: 'Something went wrong. Please try again.',
   FLOW_AVATAR_CHOOSE_LOOK: 'Choose your look',
   FLOW_AVATAR_EDIT: 'EDIT',
   FLOW_AVATAR_NEXT: 'NEXT',

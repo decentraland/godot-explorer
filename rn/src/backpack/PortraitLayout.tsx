@@ -1,9 +1,21 @@
-import { ComponentRef, useCallback, useRef, useState } from 'react';
-import { PixelRatio, StyleSheet, View } from 'react-native';
+import { ComponentRef, useCallback, useMemo, useRef, useState } from 'react';
+import {
+  PixelRatio,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BottomSheet, colors, snapHeights, u } from '@dcl/ui-native';
+import {
+  BottomSheet,
+  color,
+  control,
+  snapHeights,
+  space,
+  u,
+} from '@dcl/ui-native';
 import type { Snap, SnapConfig } from '@dcl/ui-native';
-import { AvatarHole, StageBackground } from './AvatarStage';
+import { AvatarHole, BackpackStage, StageBackground } from './AvatarStage';
 import {
   BackButton,
   FilterOverlay,
@@ -12,7 +24,7 @@ import {
 } from './BackpackChrome';
 import { EmoteChip } from './EmoteChip';
 import { EmoteSlots } from './EmoteSlots';
-import { chipName } from './emoteLogic';
+import { chipEmote } from './emoteLogic';
 import { SheetContent } from './SheetContent';
 import { core } from '../core';
 import { Control } from '../core/native';
@@ -21,40 +33,65 @@ import { Control } from '../core/native';
 /** `peek` is Figma `Sheet` Height=Collapsed: 54 px, the handle alone. */
 const WEARABLES_SNAPS: SnapConfig = { peek: u(27), half: 0.531, full: 0.863 };
 const EMOTES_SNAPS: SnapConfig = { peek: u(27), half: 0.427, full: 0.863 };
-const SLOTS_GAP = u(12);
+/** Figma `Avatar Background`, which starts above the screen: it grows with the avatar when the sheet
+ * is collapsed. */
+const SPOTLIGHT = { top: -u(180.5), scale: 1 };
+const SPOTLIGHT_PEEK = { top: -u(442.5), scale: 2927 / 1372 };
+/** Figma `Emote Wheel`: 16 px above the sheet, half of it the row's own ring padding. */
+const SLOTS_GAP = space.xs;
+/** Figma `Header Content` gap: filter button, pills and credits badge 64 px apart. */
+const FILTER_GAP = space['64'];
 const ORDER: Snap[] = ['peek', 'half', 'full'];
-
 
 export function PortraitLayout({
   controller,
   copy,
   subRow,
+  credits,
   footer,
   onBack,
   tools = true,
 }: LayoutProps) {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const [area, setArea] = useState(0);
+  const [slotRow, setSlotRow] = useState(0);
   const areaRef = useRef<ComponentRef<typeof View>>(null);
   const areaTop = useRef(0);
   const { state, dispatch, catalog } = controller;
+  // The avatar window is sized for the snap the sheet rests at, not for the one it is heading to:
+  // it keeps its size while the sheet slides over it.
+  const [rest, setRest] = useState(state.sheet);
+  const heading = useRef(state.sheet);
+  heading.current = state.sheet;
   const emotes = state.mode === 'emotes';
-  const config = emotes ? EMOTES_SNAPS : WEARABLES_SNAPS;
-  const heights = snapHeights(area, config);
+  const covered = rest === 'full';
+  const showSlots = emotes && catalog.status === 'ready' && !covered;
   const top = Math.max(insets.top + u(4), u(43));
+  // Figma `Full`: the open sheet starts right under the header (pills row + 30 px).
+  const headerBottom = top + control['pill-lg'] + space['30'];
+  const config = useMemo(() => {
+    const base = emotes ? EMOTES_SNAPS : WEARABLES_SNAPS;
+    return area > headerBottom
+      ? { ...base, full: (area - headerBottom) / area }
+      : base;
+  }, [emotes, area, headerBottom]);
+  const heights = snapHeights(area, config);
 
-  // The window is full screen behind the sheet, which covers it: nothing is ever cut. The drawer's
-  // height reaches the engine on every frame it moves, and the engine reframes the camera instead.
-  const follow = useCallback(
+  // The window covers the stage behind the sheet and is never cut: the sheet, drawn over it, hides
+  // the part the camera should ignore. What the drawer leaves visible is what the avatar is framed
+  // for, and the slots row is painted over the engine, so it is subtracted here too.
+  const clip = useCallback(
     (visible: number) => {
       if (!area) {
         return;
       }
+      const framed = visible - (showSlots ? slotRow + SLOTS_GAP : 0);
       try {
         core().control(
           new Control.PreviewClip({
             bottom: Math.round(
-              (areaTop.current + area - visible) * PixelRatio.get(),
+              (areaTop.current + area - framed) * PixelRatio.get(),
             ),
           }),
         );
@@ -62,7 +99,7 @@ export function PortraitLayout({
         // The window is not open (yet): there is nothing to frame.
       }
     },
-    [area],
+    [area, showSlots, slotRow],
   );
 
   return (
@@ -77,7 +114,14 @@ export function PortraitLayout({
           });
         }}
       >
-        <StageBackground bottom={heights.peek} />
+        {tools ? (
+          <BackpackStage
+            center={width / 2}
+            {...(rest === 'peek' ? SPOTLIGHT_PEEK : SPOTLIGHT)}
+          />
+        ) : (
+          <StageBackground bottom={heights.peek} />
+        )}
         <View style={[styles.header, { paddingTop: top }]}>
           {onBack ? (
             // The same arrow, size and place as the avatar screen it follows: the box is 1 dp
@@ -88,11 +132,19 @@ export function PortraitLayout({
               style={{ left: u(23), top: top - u(1) }}
             />
           ) : null}
-          {tools ? <HeaderRow controller={controller} /> : null}
+          {tools ? (
+            <HeaderRow
+              controller={controller}
+              filterGap={FILTER_GAP}
+              filterFirst
+              credits={credits}
+            />
+          ) : null}
         </View>
         <AvatarHole
-          style={styles.hole}
+          ready={area > 0}
           loading={controller.dressing}
+          style={styles.hole}
           // A vertical swipe on the avatar moves the drawer, one snap, as it does in the profile:
           // the window is above every RN view, so the gesture has to come from the native side.
           // Sideways stays with the engine, which rotates the avatar.
@@ -104,13 +156,14 @@ export function PortraitLayout({
             }
           }}
         />
-        {emotes && catalog.status === 'ready' && (
+        {showSlots && (
           <View
             pointerEvents="box-none"
             style={[styles.slots, { bottom: heights[state.sheet] + SLOTS_GAP }]}
+            onLayout={event => setSlotRow(event.nativeEvent.layout.height)}
           >
             <EmoteChip
-              name={chipName(
+              emote={chipEmote(
                 catalog.emotes,
                 controller.emoteSlots,
                 state.emoteSlot,
@@ -123,30 +176,45 @@ export function PortraitLayout({
               emotes={catalog.emotes}
               selected={state.emoteSlot}
               flash={state.equippedToast}
-              onSelect={slot => dispatch({ type: 'emoteSlot', slot })}
+              onSelect={controller.selectEmoteSlot}
             />
           </View>
         )}
-        <BottomSheet
-          snap={state.sheet}
-          onSnapChange={sheet => dispatch({ type: 'sheet', sheet })}
-          containerHeight={area || undefined}
-          config={config}
-          dragFromBody={false}
-          onVisibleChange={follow}
+        {/* Hidden until measured: drawn before, the sheet shows a frame at the wrong height. */}
+        <View
+          style={[StyleSheet.absoluteFill, area === 0 && styles.unmeasured]}
+          pointerEvents="box-none"
         >
-          <SheetContent
-            controller={controller}
-            copy={copy}
-            subRow={subRow}
-            bottomInset={heights.full - heights[state.sheet]}
-            entry={!tools}
-          />
-        </BottomSheet>
+          <BottomSheet
+            snap={state.sheet}
+            onSnapChange={sheet => dispatch({ type: 'sheet', sheet })}
+            containerHeight={area || undefined}
+            config={config}
+            handle={!emotes}
+            onMovingChange={moving => {
+              if (!moving) {
+                setRest(heading.current);
+              }
+            }}
+            onVisibleChange={clip}
+          >
+            <SheetContent
+              controller={controller}
+              copy={copy}
+              subRow={subRow}
+              bottomInset={heights.full - heights[state.sheet]}
+              entry={!tools}
+            />
+          </BottomSheet>
+        </View>
         {tools ? (
           <FilterOverlay
             controller={controller}
-            position={{ top: top + u(36), right: u(24) }}
+            position={{
+              // 8 px under the filter button, centred on the pill row.
+              top: top + (control['pill-lg'] + control.sm) / 2 + space.xs,
+              left: space['2xl'],
+            }}
           />
         ) : null}
       </View>
@@ -156,10 +224,12 @@ export function PortraitLayout({
 }
 
 const styles = StyleSheet.create({
-  root: { ...StyleSheet.absoluteFill, backgroundColor: colors.purple500 },
+  root: { ...StyleSheet.absoluteFill, backgroundColor: color.background.brand },
   /** Clipped so the sheet stops at the nav bar instead of running under it. */
   area: { flex: 1, overflow: 'hidden' },
-  header: { paddingLeft: u(80), paddingRight: u(24) },
+  /** Figma `Header Content`: 48 px from the left edge. */
+  header: { paddingHorizontal: space['2xl'], alignItems: 'flex-start' },
   hole: { flex: 1 },
   slots: { position: 'absolute', left: 0, right: 0 },
+  unmeasured: { opacity: 0 },
 });

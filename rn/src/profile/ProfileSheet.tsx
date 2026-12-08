@@ -1,4 +1,4 @@
-import { ReactNode, useMemo, useRef, useState } from 'react';
+import { ReactNode, useMemo, useState } from 'react';
 import {
   PanResponder,
   Pressable,
@@ -66,7 +66,6 @@ export function ProfileSheet({
 }: ProfileSheetProps) {
   const { height } = useWindowDimensions();
   const [area, setArea] = useState(height);
-  const scrollY = useRef(0);
   const hasAbout = profile ? aboutMode(profile) !== 'none' : true;
   const screen = snapHeights(height, {
     peek: u(PEEK_DP),
@@ -131,15 +130,10 @@ export function ProfileSheet({
           onSnapChange={onSnapChange}
           config={config}
           containerHeight={area}
-          scrollOffset={scrollY}
         >
           <ScrollView
             contentContainerStyle={styles.content}
             showsVerticalScrollIndicator={false}
-            scrollEventThrottle={16}
-            onScroll={event => {
-              scrollY.current = event.nativeEvent.contentOffset.y;
-            }}
           >
             {snap === 'full' && (
               <View style={styles.close}>

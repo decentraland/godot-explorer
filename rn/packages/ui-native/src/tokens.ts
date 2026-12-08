@@ -101,6 +101,10 @@ export const colors = {
   orchid: '#DF9CFF',
   /** Figma `color/magenta`. */
   magenta: '#D400DF',
+  /** Figma `color/yellow`. */
+  yellow: '#FFC95B',
+  /** Figma `color/gold`. */
+  gold: '#FEC817',
 } as const;
 
 /** The Figma `alpha/*` primitives by name: `alpha/white-30` is `alpha['white-30']`. */
@@ -144,6 +148,11 @@ export const alpha = {
   'midnight-90': 'rgba(26,9,37,0.9)',
   'midnight-violet-90': 'rgba(37,26,59,0.9)',
   'mauve-0': 'rgba(134,94,153,0)',
+  /** `color/lavender` (#C640CD); `lavender-*` above is lavender-light. */
+  'lavender-dark-70': 'rgba(198,64,205,0.7)',
+  'lavender-dark-80': 'rgba(198,64,205,0.8)',
+  'orchid-50': 'rgba(223,156,255,0.5)',
+  'yellow-40': 'rgba(255,201,91,0.4)',
 } as const;
 
 /** The Figma "Color" collection (Design System Mobile, Colors page 1:154) by its own names: `text/link`

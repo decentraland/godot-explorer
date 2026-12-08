@@ -3,6 +3,8 @@ import type { AvatarState } from '../core/native';
 import type { Catalog } from './api';
 import { BASE_PREFIX, FEMALE, MALE, Wearable } from './catalog';
 import { DEFAULT_EMOTES, Emote } from './emotes';
+import { mockThumbnail } from './mockThumbnails';
+import type { RecommendedItem } from './recommended';
 
 const COLLECTION = 'urn:decentraland:matic:collections-v2:0xmock:';
 
@@ -19,7 +21,7 @@ function wearable(
     id: base ? `${BASE_PREFIX}${name}` : `${COLLECTION}${counter}`,
     name,
     category,
-    thumbnail: '',
+    thumbnail: mockThumbnail(category, counter),
     rarity,
     bodyShapes: [MALE, FEMALE],
     collectible: !base,
@@ -134,11 +136,13 @@ export const MOCK_EMOTES: Emote[] = [
   ...DEFAULT_EMOTES.map((emote, index) => ({
     ...emote,
     name: `Emote Name${String(index + 1).padStart(2, '0')}`,
+    thumbnail: mockThumbnail('emote', index),
   })),
   ...COLLECTIBLE_EMOTES.map(([name, rarity], index) => ({
     id: `collectible-${index}`,
     urn: `${COLLECTION}emote-${index}`,
     name,
+    thumbnail: mockThumbnail('emote', index),
     rarity,
     collectible: true,
   })),
@@ -169,3 +173,20 @@ export const MOCK_AVATAR: AvatarState = {
   hair: '#3b2412',
   eyes: '#4a3220',
 };
+
+/** Items on sale for credits, for the iOS "Recommended for you" row. */
+export const MOCK_ON_SALE: RecommendedItem[] = (
+  [
+    ['upper_body', 'epic', 40],
+    ['hat', 'legendary', 120],
+    ['feet', 'rare', 15],
+  ] as const
+).map(([category, rarity, price], index) => ({
+  urn: `urn:decentraland:matic:collections-v2:0xsale:${index}`,
+  name: `On sale ${index + 1}`,
+  thumbnail: mockThumbnail(category, index + 7),
+  rarity,
+  price,
+  contract: '0xsale',
+  itemId: String(index),
+}));

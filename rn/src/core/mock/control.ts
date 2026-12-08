@@ -56,6 +56,7 @@ export function createMockControl(
     },
     showAvatarPreview: rect => {
       const state = bus.state();
+      // In world the core shows the preview as an overlay and the state stays InWorld.
       if (state.tag === 'InWorld') {
         overlay = true;
         return;

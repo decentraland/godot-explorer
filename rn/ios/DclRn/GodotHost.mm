@@ -116,14 +116,11 @@ static __weak DclHostViewController *sController = nil;
 static __weak UIView *sBorrowed = nil;
 
 #if DCL_WITH_GODOT
-// Engine arguments: the host's defaults, then the exporter's debug command line (scene inspector,
-// remote debug) shipped as godot_cmdline.txt, then the arguments the process was launched with.
+// Engine arguments: the executable, then the exporter's debug command line (scene inspector, remote
+// debug) shipped as godot_cmdline.txt, then the arguments the process was launched with.
 static NSArray<NSString *> *engineArguments(void) {
 	NSArray<NSString *> *launch = NSProcessInfo.processInfo.arguments;
-	NSMutableArray<NSString *> *args = [NSMutableArray arrayWithArray:@[
-		launch.firstObject,
-		@"--force-mobile", @"--no-pulse",
-	]];
+	NSMutableArray<NSString *> *args = [NSMutableArray arrayWithObject:launch.firstObject];
 	NSString *cmdlinePath = [NSBundle.mainBundle pathForResource:@"godot_cmdline" ofType:@"txt"];
 	NSString *cmdline = cmdlinePath ? [NSString stringWithContentsOfFile:cmdlinePath encoding:NSUTF8StringEncoding error:nil] : nil;
 	for (NSString *line in [cmdline componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]) {

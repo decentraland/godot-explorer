@@ -103,6 +103,12 @@ pub fn is_guest() -> Result<bool, CoreError> {
     Ok(hub()?.with_session(|s| s.is_thirdweb_guest || s.is_disposable_guest()))
 }
 
+/// A guest that can't buy: a throwaway wallet, or a thirdweb guest that has not linked an email.
+#[uniffi::export]
+pub fn counts_as_guest() -> Result<bool, CoreError> {
+    Ok(hub()?.with_session(|s| s.counts_as_guest()))
+}
+
 /// Routes a deep link. A browser sign-in it carries is finished here; the shell gets the
 /// navigation, the settings the engine owns and the analytics to record.
 #[uniffi::export]

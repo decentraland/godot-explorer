@@ -115,17 +115,7 @@
     "orientation": "portrait"
   },
   {
-    "id": "backpack__face-facialhair-color__342-13098",
-    "source": "backpack",
-    "orientation": "portrait"
-  },
-  {
     "id": "backpack__face-eye-color__342-13288",
-    "source": "backpack",
-    "orientation": "portrait"
-  },
-  {
-    "id": "backpack__face-eyebrows-color__342-13478",
     "source": "backpack",
     "orientation": "portrait"
   },
@@ -325,6 +315,96 @@
     "orientation": "portrait"
   },
   {
+    "id": "backpack__all__1779-16911",
+    "source": "backpack",
+    "orientation": "portrait"
+  },
+  {
+    "id": "backpack__body__1779-16777",
+    "source": "backpack",
+    "orientation": "portrait"
+  },
+  {
+    "id": "backpack__body-empty__1779-16841",
+    "source": "backpack",
+    "orientation": "portrait"
+  },
+  {
+    "id": "backpack__face__1779-16668",
+    "source": "backpack",
+    "orientation": "portrait"
+  },
+  {
+    "id": "backpack__face-color__1802-27932",
+    "source": "backpack",
+    "orientation": "portrait"
+  },
+  {
+    "id": "backpack__color-picker__1802-28210",
+    "source": "backpack",
+    "orientation": "portrait"
+  },
+  {
+    "id": "backpack__clothing__1779-16450",
+    "source": "backpack",
+    "orientation": "portrait"
+  },
+  {
+    "id": "backpack__extra__1779-16556",
+    "source": "backpack",
+    "orientation": "portrait"
+  },
+  {
+    "id": "backpack__full__1779-17079",
+    "source": "backpack",
+    "orientation": "portrait"
+  },
+  {
+    "id": "backpack__full-empty__1779-17159",
+    "source": "backpack",
+    "orientation": "portrait"
+  },
+  {
+    "id": "backpack__full-avatar__1779-17004",
+    "source": "backpack",
+    "orientation": "portrait"
+  },
+  {
+    "id": "backpack__filter-menu__1802-26864",
+    "source": "backpack",
+    "orientation": "portrait"
+  },
+  {
+    "id": "backpack__filter-badge__1816-31466",
+    "source": "backpack",
+    "orientation": "portrait"
+  },
+  {
+    "id": "backpack__emotes__1812-30105",
+    "source": "backpack",
+    "orientation": "portrait"
+  },
+  {
+    "id": "backpack__iap-portrait__1875-18202",
+    "source": "backpack",
+    "orientation": "portrait"
+  },
+  {
+    "id": "backpack__iap-recommended__1913-5728",
+    "source": "backpack",
+    "orientation": "portrait"
+  },
+  {
+    "id": "backpack__iap-empty__1913-6041",
+    "source": "backpack",
+    "orientation": "portrait"
+  },
+  {
+    "id": "backpack__iap-emotes__1915-27768",
+    "source": "backpack",
+    "orientation": "portrait"
+  },
+  {
     "id": "backpack__wearables__226-12623",
     "source": "backpack",
     "orientation": "landscape"
@@ -367,6 +447,11 @@
   {
     "id": "menu__backpack-emotes__609-3439",
     "source": "menu",
+    "orientation": "landscape"
+  },
+  {
+    "id": "backpack__iap-landscape__1915-26867",
+    "source": "backpack",
     "orientation": "landscape"
   },
   {
@@ -901,6 +986,11 @@
   },
   {
     "id": "extra/flow-customize-discard",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/flow-customize-all",
     "source": "extra",
     "orientation": "portrait"
   },
@@ -1816,6 +1906,11 @@
   },
   {
     "id": "extra/ds-credits-purchase",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/ds-streak",
     "source": "extra",
     "orientation": "portrait"
   },

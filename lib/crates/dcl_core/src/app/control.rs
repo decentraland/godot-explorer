@@ -101,6 +101,13 @@ pub enum Control {
     PlayPreviewEmote {
         urn: String,
     },
+    /// Stops the emote the preview avatar is playing.
+    StopPreviewEmote,
+    /// A wearable tried on the preview avatar only: never part of the avatar the core saves.
+    /// Empty `urn` takes it off.
+    PreviewWearable {
+        urn: String,
+    },
     SetEmoteSlot {
         slot: u32,
         urn: String,

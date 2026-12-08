@@ -2,6 +2,7 @@
 export const backpack = {
   BACKPACK_WEARABLES: 'Wearables',
   BACKPACK_EMOTES: 'Emotes',
+  BACKPACK_WHEEL: 'Wheel',
   BACKPACK_ALL: 'All',
   BACKPACK_ALL_CAPS: 'ALL',
   BACKPACK_BODY: 'BODY',
@@ -45,7 +46,16 @@ export const backpack = {
   BACKPACK_SLOT_EARRINGS: 'Earrings',
   BACKPACK_COLOR_SKIN: 'Skin color',
   BACKPACK_COLOR_HAIR: 'Hair color',
-  BACKPACK_COLOR_FACIAL_HAIR: 'Facial hair color',
-  BACKPACK_COLOR_EYEBROWS: 'Eyebrows color',
   BACKPACK_COLOR_EYES: 'Eye color',
+  BACKPACK_SAVE_FAILED: "Your avatar wasn't saved",
+  BACKPACK_SAVE_FAILED_BODY:
+    'Please check your internet connection and try again.',
+  BACKPACK_RECOMMENDED_FOR_YOU: 'Recommended for you',
+  BACKPACK_GO_TO_SHOP: 'Go to Shop',
+  BACKPACK_GET_CREDITS: 'Get Credits',
+  BACKPACK_DETAIL: 'Detail',
+  BACKPACK_CREDITS_UNAVAILABLE: 'Not available yet',
+  BACKPACK_CREDITS_UNAVAILABLE_BODY:
+    "Buying Credits isn't available in this version yet.",
+  BACKPACK_OK: 'OK',
 } as const;
