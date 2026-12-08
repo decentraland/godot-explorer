@@ -13,8 +13,10 @@ export const colors = {
   gray: '#CFCDD4',
   silver: '#A09BA8',
   textDisabled: 'rgba(160,155,168,0.5)',
-  lavender: '#E8B9FF',
-  magenta: '#C640CD',
+  /** Figma `color/lavender-light`. */
+  lavenderLight: '#E8B9FF',
+  /** Figma `color/lavender`. */
+  lavender: '#C640CD',
   purple100: '#DCCBEC',
   /** `Purple/200`: the claimed (disabled) Claim button. */
   purple200: '#AE8AD2',
@@ -97,6 +99,12 @@ export const colors = {
   mint: '#34C070',
   /** Figma `color/orchid`: the NavBar selected-item glow. */
   orchid: '#DF9CFF',
+  /** Figma `color/magenta`. */
+  magenta: '#D400DF',
+  /** Figma `color/yellow`. */
+  yellow: '#FFC95B',
+  /** Figma `color/gold`. */
+  gold: '#FEC817',
 } as const;
 
 /** The Figma `alpha/*` primitives by name: `alpha/white-30` is `alpha['white-30']`. */
@@ -130,6 +138,7 @@ export const alpha = {
   'purple-70': 'rgba(105,31,169,0.7)',
   'deep-purple-40': 'rgba(53,8,84,0.4)',
   'deep-purple-50': 'rgba(53,8,84,0.5)',
+  'deep-purple-70': 'rgba(53,8,84,0.7)',
   'lavender-30': 'rgba(232,185,255,0.3)',
   'lavender-50': 'rgba(232,185,255,0.5)',
   'lavender-70': 'rgba(232,185,255,0.7)',
@@ -139,6 +148,11 @@ export const alpha = {
   'midnight-90': 'rgba(26,9,37,0.9)',
   'midnight-violet-90': 'rgba(37,26,59,0.9)',
   'mauve-0': 'rgba(134,94,153,0)',
+  /** `color/lavender` (#C640CD); `lavender-*` above is lavender-light. */
+  'lavender-dark-70': 'rgba(198,64,205,0.7)',
+  'lavender-dark-80': 'rgba(198,64,205,0.8)',
+  'orchid-50': 'rgba(223,156,255,0.5)',
+  'yellow-40': 'rgba(255,201,91,0.4)',
 } as const;
 
 /** The Figma "Color" collection (Design System Mobile, Colors page 1:154) by its own names: `text/link`
@@ -189,7 +203,7 @@ export const color = {
     primary: colors.ruby,
     'primary-pressed': colors.rubyPressed,
     'primary-disabled': colors.rubyDisabled,
-    selected: colors.lavender,
+    selected: colors.lavenderLight,
   },
   status: {
     success: colors.success300,
@@ -211,7 +225,7 @@ export const color = {
 export const lightRainbow = [
   { offset: 0, color: '#FFBC5B' },
   { offset: 0.505, color: colors.ruby },
-  { offset: 1, color: colors.magenta },
+  { offset: 1, color: colors.lavender },
 ];
 
 /** `Button/Primary` `Type=Claim` image fill, read along its middle row: magenta into Ruby, which it
@@ -357,6 +371,7 @@ export const fonts = {
   medium: 'Inter-Medium',
   semibold: 'Inter-SemiBold',
   bold: 'Inter-Bold',
+  extrabold: 'Inter-ExtraBold',
   black: 'Inter-Black',
 } as const;
 

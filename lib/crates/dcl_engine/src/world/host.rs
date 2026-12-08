@@ -11,6 +11,7 @@ use super::backpack::Backpack;
 use super::chat_commands;
 use super::enter;
 use super::hud::Hud;
+use super::nearby::Nearby;
 use super::session_watch::SessionWatch;
 use super::state;
 use crate::engine::local_task::{next_frame, spawn_local};
@@ -23,7 +24,14 @@ use dcl_core::app::{CameraMode as HudCameraMode, HudSnapshot, Parcel, Vec3};
 /// Seconds between the HUD snapshots reported while in a world.
 const STATE_INTERVAL: f32 = 0.25;
 /// Commands that act on the avatar preview, which exists with or without a world.
-const AVATAR_CONTROLS: [&str; 3] = ["apply_avatar", "play_preview_emote", "set_name"];
+const AVATAR_CONTROLS: [&str; 6] = [
+    "apply_avatar",
+    "commit_avatar",
+    "play_preview_emote",
+    "stop_preview_emote",
+    "preview_wearable",
+    "set_name",
+];
 
 #[derive(Clone)]
 struct EnterArgs {
@@ -34,6 +42,7 @@ struct EnterArgs {
 struct Host {
     backpack: Backpack,
     hud: Rc<Hud>,
+    nearby: Nearby,
     watch: Rc<SessionWatch>,
     /// The world the host believes is up (set when the explorer shows, cleared as it leaves).
     world_up: Cell<bool>,
@@ -76,6 +85,7 @@ impl INode for EngineHost {
         let host = Rc::new(Host {
             backpack: Backpack::new(me.clone().upcast()),
             hud: Rc::new(Hud::default()),
+            nearby: Nearby::default(),
             watch: Rc::new(SessionWatch::default()),
             world_up: Cell::new(false),
             avatar_host_up: Cell::new(false),
@@ -149,6 +159,7 @@ impl Host {
         if self.state_elapsed.get() >= STATE_INTERVAL {
             self.state_elapsed.set(0.0);
             self.report_hud();
+            self.nearby.report();
         }
     }
 
@@ -207,7 +218,13 @@ impl Host {
                 let args = args.clone();
                 spawn_local(async move { me.backpack.apply_avatar(&args).await });
             }
+            "commit_avatar" => self.backpack.commit_avatar(&text("profile")),
             "play_preview_emote" => self.backpack.play_emote(&text("urn")),
+            "stop_preview_emote" => self.backpack.stop_emote(),
+            "preview_wearable" => {
+                let urn = text("urn");
+                spawn_local(async move { me.backpack.preview_wearable(&urn).await });
+            }
             "set_name" => {
                 let name = text("name");
                 spawn_local(async move { me.backpack.set_profile_name(&name).await });
@@ -228,6 +245,9 @@ impl Host {
                 .bind()
                 .teleport(Vector2i::new(int("x"), int("y"))),
             "send_chat" => chat_commands::submit_message(&text("text")),
+            "reload_scene" => {
+                DclNavigator::reload_current("on_reload".into());
+            }
             "emote" => globals::engine()
                 .bind()
                 .play_local_emote(text("urn").as_str().into()),
@@ -257,6 +277,7 @@ impl Host {
 
     fn enter_world_now(self: Rc<Self>, args: EnterArgs) {
         self.backpack.close();
+        self.nearby.reset();
         self.avatar_host_up.set(false);
         self.entering.set(true);
         self.world_up.set(false);
@@ -286,6 +307,7 @@ impl Host {
         } else if self.world_up.get() {
             self.backpack.close();
             self.hud.reset();
+            self.nearby.reset();
             self.world_up.set(false);
             self.avatar_host_up.set(true);
             self.exiting.set(true);

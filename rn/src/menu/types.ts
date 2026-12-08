@@ -1,4 +1,5 @@
 import type { DiscoverEvent, Place } from '../discover/api';
+import type { SocialChange } from '../social/session';
 
 export type Person = {
   address: string;
@@ -58,8 +59,8 @@ export type NotificationsResult =
 export type SceneInfo = {
   title: string;
   creator: string;
-  /** Link tail for Share: `position=x,y` or `realm=name`. */
-  linkQuery: string;
+  /** The web link Share sends (the core builds it). */
+  link: string;
 };
 
 export type DiscoverFeed = {
@@ -81,6 +82,10 @@ export interface MenuApi {
   scene(): Promise<SceneInfo>;
   discover(): Promise<DiscoverFeed>;
   social(): Promise<SocialData>;
+  /** The nearby part of `social()` alone. */
+  socialNearby(): Promise<Person[]>;
+  /** Calls `listener` whenever the friends, requests or nearby players change. */
+  subscribeSocial(listener: (change: SocialChange) => void): () => void;
   notifications(): Promise<NotificationsResult>;
   markRead(id: string): Promise<void>;
   markAllRead(): Promise<void>;

@@ -43,13 +43,16 @@ fn signal_payload(command: &EngineCommand) -> Option<(&'static str, VarDictionar
         EngineCommand::HideAvatarPreview => Some(("hide_avatar_preview", VarDictionary::new())),
         EngineCommand::SetRendering(_) => None,
         EngineCommand::ApplyAvatar(avatar) => Some(("apply_avatar", avatar_args(avatar))),
+        EngineCommand::CommitAvatar(profile) => {
+            Some(("commit_avatar", vdict! { "profile" => profile.clone() }))
+        }
         EngineCommand::ApplyLook(avatar) => {
             let mut args = avatar_args(avatar);
             args.set("replace", true);
             Some(("apply_avatar", args))
         }
         EngineCommand::Control(control) => control_payload(control),
-        EngineCommand::ApplyLink { .. } => None,
+        EngineCommand::ApplyLink { .. } | EngineCommand::SetBlocked(_) => None,
     }
 }
 
@@ -108,8 +111,11 @@ pub(super) fn control_payload(control: &Control) -> Option<(&'static str, VarDic
         Control::PlayPreviewEmote { urn } => {
             ("play_preview_emote", vdict! { "urn" => urn.clone() })
         }
+        Control::StopPreviewEmote => ("stop_preview_emote", VarDictionary::new()),
+        Control::PreviewWearable { urn } => ("preview_wearable", vdict! { "urn" => urn.clone() }),
         Control::SetName { name } => ("set_name", vdict! { "name" => name.clone() }),
         Control::Reconnect => ("reconnect", VarDictionary::new()),
+        Control::ReloadScene => ("reload_scene", VarDictionary::new()),
         Control::SetWorldSecret { realm, secret } => (
             "set_world_secret",
             vdict! { "realm" => realm.clone(), "secret" => secret.clone() },
@@ -212,6 +218,12 @@ impl DclEngine {
                     // without this guard that bind panics and drops the rest of the batch.
                     let _reentrant = self.base_mut();
                     crate::app::global_runtime::apply_launch_link(url, *cold);
+                }
+                EngineCommand::SetBlocked(addresses) => {
+                    let blocked: VarArray = addresses.iter().map(|a| a.to_variant()).collect();
+                    crate::fetcher::globals::social_blacklist()
+                        .bind_mut()
+                        .init_from_blocking_status(blocked);
                 }
                 _ => {}
             }

@@ -59,6 +59,8 @@ screen that makes it and a line in this list.
 The engine is optional at build time. Without the synced Godot artifacts (`rn/ios/Godot`,
 `rn/android/app/godot`) the app builds for simulators and emulators and `src/core/mock` stands in for the core;
 `GodotPlaceholder` stands in for the 3D world and the avatar preview. The iOS simulator never links the engine.
+This is for UI-only work when the emulator is asked for; everything else is tested on a phone with the full app
+(below, and the `test-the-app` skill).
 
 ```bash
 cd rn && npm ci
@@ -130,7 +132,7 @@ Debug builds never report to Sentry (`src/sentry.ts`), so previews leave no even
   Gradle (`app/godot.gradle`) builds the app to `exports/decentraland.godot.client.apk|aab`, the paths CI signs and
   uploads. `versionCode` comes from `DCL_BUILD_NUMBER`, `versionName` from `lib/Cargo.toml`. The
   `com.godot.game.GodotAppLauncher` activity alias keeps the deep-link filters and the xtask launch command of the
-  Godot-exported app. `MainActivity.BOOT_ARGS` passes `--force-mobile --no-pulse` (and `--perf-log` in debug builds).
+  Godot-exported app. `MainActivity.BOOT_ARGS` passes `--perf-log` in debug builds.
 - **iOS**: needs the engine built with `embedded_host=yes` (no SwiftUI `@main`; the RN `AppDelegate` boots it with
   `godot_host_init`). `cargo run -- install --targets ios` fetches it as the `ios_host_release.a` template, or set
   `GODOT_HOST_LIB=<engine>/bin/libgodot.ios.template_release.arm64.a` (`BUILD_NAME=gh scons platform=ios
@@ -141,6 +143,11 @@ Debug builds never report to Sentry (`src/sentry.ts`), so previews leave no even
   The `AppDelegate` forwards deep links, universal links and APNs callbacks to the core and the notification
   libraries.
 - `--godot-only` stops `export` after Godot's own export, at its usual paths.
+
+Both build the JS into the app. To iterate on RN code on a phone with the engine running, serve it from Metro
+instead: after one `cargo run -- export --target android` (it fills `android/app/godot`), `npm start` and `npm
+run android` build the debug variant with the engine and fast refresh. Rust, Godot or native changes need the
+export again. The debug variant has its own signing key, so it replaces another build only after an uninstall.
 
 ## Crash reports
 

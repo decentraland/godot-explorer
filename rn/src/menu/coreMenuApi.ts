@@ -1,8 +1,9 @@
 import { core } from '../core';
+import { hasNativeCore } from '../core/hasNativeCore';
 import { fetchDiscover, mainRealm } from '../discover/api';
 import { deviceDetails } from '../platform/deviceFacts';
 import { createCoreNotificationsApi } from './coreNotificationsApi';
-import { linkQueryFor } from './api';
+import { coreSocialApi } from './coreSocialApi';
 import type { DiscoverFeed, MenuApi, SceneInfo } from './types';
 
 const safeVersion = (): string => {
@@ -13,16 +14,16 @@ const safeVersion = (): string => {
   }
 };
 
-const FALLBACK_SCENE: SceneInfo = {
+const fallbackScene = (): SceneInfo => ({
   title: 'Decentraland',
   creator: '',
-  linkQuery: 'position=0,0',
-};
+  link: core().sceneLinkUrl(mainRealm(), 0, 0),
+});
 
 /**
  * Scene, screenshots and notifications come from the core, the discover feed from the public
- * places/events APIs; friends stay with `base` (mock data until friends are
- * reimplemented in TypeScript, 6.9).
+ * places/events APIs, friends from the social service. Without the engine the core is a mock with
+ * no identity to sign with, so friends stay with `base`.
  */
 export function createCoreMenuApi(
   base: MenuApi,
@@ -35,16 +36,16 @@ export function createCoreMenuApi(
         const { title, creator, parcel, realm, genesis } =
           await core().currentScene();
         return {
-          title: title || FALLBACK_SCENE.title,
+          title: title || fallbackScene().title,
           creator,
-          linkQuery: linkQueryFor(
+          link: core().sceneLinkUrl(
             genesis ? mainRealm() : realm,
             parcel.x,
             parcel.y,
           ),
         };
       } catch {
-        return FALLBACK_SCENE;
+        return fallbackScene();
       }
     },
     captureScreenshot: async () => `file://${await core().captureScreenshot()}`,
@@ -71,5 +72,6 @@ export function createCoreMenuApi(
       };
     },
     ...createCoreNotificationsApi(),
+    ...(hasNativeCore() ? coreSocialApi : {}),
   };
 }

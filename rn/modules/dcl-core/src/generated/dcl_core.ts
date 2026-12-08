@@ -529,6 +529,25 @@ export function controlsFtueDismissed(
 }
 
 /**
+ * A guest that can't buy: a throwaway wallet, or a thirdweb guest that has not linked an email.
+ */
+export function countsAsGuest(): boolean /*throws*/ {
+  return FfiConverterBool.lift(
+    uniffiCaller.rustCallWithError(
+      /*liftError:*/ FfiConverterTypeCoreError.lift.bind(
+        FfiConverterTypeCoreError,
+      ),
+      /*caller:*/ callStatus => {
+        return nativeModule().ubrn_uniffi_dcl_core_fn_func_counts_as_guest(
+          callStatus,
+        );
+      },
+      /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+    ),
+  );
+}
+
+/**
  * Spendable credits of the signed-in wallet.
  */
 export async function creditsBalance(asyncOpts_?: {
@@ -1318,7 +1337,7 @@ export function jumpRealmUrl(realm: string): string {
 }
 
 /**
- * Loads the base wearables once, makes them the catalog the avatar edits use and returns them.
+ * Loads the base wearables once, adds them to the catalog the avatar edits use and returns them.
  */
 export async function loadAvatarCatalog(asyncOpts_?: {
   signal: AbortSignal;
@@ -1349,6 +1368,57 @@ export async function loadAvatarCatalog(asyncOpts_?: {
       /*liftFunc:*/ __rb => {
         try {
           return FfiConverterSequenceTypeCatalogItem.lift(__rb);
+        } finally {
+          nativeModule().rustbuffer_free(__rb);
+        }
+      },
+      /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+      /*asyncOpts:*/ asyncOpts_,
+      /*errorHandler:*/ FfiConverterTypeCoreError.lift.bind(
+        FfiConverterTypeCoreError,
+      ),
+    );
+  } catch (__error: any) {
+    if (uniffiIsDebug && __error instanceof Error) {
+      __error.stack = __stack;
+    }
+    throw __error;
+  }
+}
+
+/**
+ * Fetches the wearables and emotes the signed-in account owns and makes the wearables part of
+ * the catalog; a guest owns none. Call it each time the editor opens: purchases show up.
+ */
+export async function loadOwnedAvatarItems(asyncOpts_?: {
+  signal: AbortSignal;
+}): Promise<OwnedAvatarItems> /*throws*/ {
+  const __stack = uniffiIsDebug ? new Error().stack : undefined;
+  try {
+    return await uniffiRustCallAsync(
+      /*rustCaller:*/ uniffiCaller,
+      /*rustFutureFunc:*/ () => {
+        return nativeModule().ubrn_uniffi_dcl_core_fn_func_load_owned_avatar_items();
+      },
+      /*pollFunc:*/ nativeModule()
+        .ubrn_ffi_dcl_core_rust_future_poll_rust_buffer,
+      /*cancelFunc:*/ nativeModule()
+        .ubrn_ffi_dcl_core_rust_future_cancel_rust_buffer,
+      /*completeFunc:*/ nativeModule()
+        .ubrn_ffi_dcl_core_rust_future_complete_rust_buffer,
+      /*freeFunc:*/ nativeModule()
+        .ubrn_ffi_dcl_core_rust_future_free_rust_buffer,
+      // Async returns always go through the JS-side converter: the
+      // FFI symbol returns the future handle (u64), and the user-level
+      // RustBuffer comes back via the shared `rust_future_complete_*`
+      // export. The bytes the runtime hands back must be deserialized
+      // here using the per-callable return-type converter.
+      // Borrowed view over foreign memory: the call site owns the free,
+      // as on the sync paths. Unconditional — a no-op where buffers are
+      // already JS-owned.
+      /*liftFunc:*/ __rb => {
+        try {
+          return FfiConverterTypeOwnedAvatarItems.lift(__rb);
         } finally {
           nativeModule().rustbuffer_free(__rb);
         }
@@ -1453,6 +1523,28 @@ export function marketplaceItemUrl(
   );
   try {
     return FfiConverterString.lift(__rb);
+  } finally {
+    nativeModule().rustbuffer_free(__rb);
+  }
+}
+
+/**
+ * The remote players of the current world; `nearby` events bring the changes.
+ */
+export function nearbyPlayers(): Array<NearbyPlayer> /*throws*/ {
+  const __rb: Uint8Array = uniffiCaller.rustCallWithError(
+    /*liftError:*/ FfiConverterTypeCoreError.lift.bind(
+      FfiConverterTypeCoreError,
+    ),
+    /*caller:*/ callStatus => {
+      return nativeModule().ubrn_uniffi_dcl_core_fn_func_nearby_players(
+        callStatus,
+      );
+    },
+    /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+  );
+  try {
+    return FfiConverterSequenceTypeNearbyPlayer.lift(__rb);
   } finally {
     nativeModule().rustbuffer_free(__rb);
   }
@@ -1960,6 +2052,81 @@ export function reviewFire(
 }
 
 /**
+ * Publishes the avatar the editor left on the player, and has the engine wear it in the world.
+ * False when the profile already wore it.
+ */
+export async function saveAvatar(asyncOpts_?: {
+  signal: AbortSignal;
+}): Promise<boolean> /*throws*/ {
+  const __stack = uniffiIsDebug ? new Error().stack : undefined;
+  try {
+    return await uniffiRustCallAsync(
+      /*rustCaller:*/ uniffiCaller,
+      /*rustFutureFunc:*/ () => {
+        return nativeModule().ubrn_uniffi_dcl_core_fn_func_save_avatar();
+      },
+      /*pollFunc:*/ nativeModule().ubrn_ffi_dcl_core_rust_future_poll_i8,
+      /*cancelFunc:*/ nativeModule().ubrn_ffi_dcl_core_rust_future_cancel_i8,
+      /*completeFunc:*/ nativeModule()
+        .ubrn_ffi_dcl_core_rust_future_complete_i8,
+      /*freeFunc:*/ nativeModule().ubrn_ffi_dcl_core_rust_future_free_i8,
+      // Async returns always go through the JS-side converter: the
+      // FFI symbol returns the future handle (u64), and the user-level
+      // RustBuffer comes back via the shared `rust_future_complete_*`
+      // export. The bytes the runtime hands back must be deserialized
+      // here using the per-callable return-type converter.
+      /*liftFunc:*/ FfiConverterBool.lift.bind(FfiConverterBool),
+      /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+      /*asyncOpts:*/ asyncOpts_,
+      /*errorHandler:*/ FfiConverterTypeCoreError.lift.bind(
+        FfiConverterTypeCoreError,
+      ),
+    );
+  } catch (__error: any) {
+    if (uniffiIsDebug && __error instanceof Error) {
+      __error.stack = __stack;
+    }
+    throw __error;
+  }
+}
+
+/**
+ * Publishes a new account's name with the look it wears, and has the engine take both.
+ */
+export async function saveNewProfile(
+  name: string,
+  asyncOpts_?: { signal: AbortSignal },
+): Promise<void> /*throws*/ {
+  const __stack = uniffiIsDebug ? new Error().stack : undefined;
+  try {
+    return await uniffiRustCallAsync(
+      /*rustCaller:*/ uniffiCaller,
+      /*rustFutureFunc:*/ () => {
+        return nativeModule().ubrn_uniffi_dcl_core_fn_func_save_new_profile(
+          FfiConverterString.lower(name, nativeModule().rustbuffer_alloc),
+        );
+      },
+      /*pollFunc:*/ nativeModule().ubrn_ffi_dcl_core_rust_future_poll_void,
+      /*cancelFunc:*/ nativeModule().ubrn_ffi_dcl_core_rust_future_cancel_void,
+      /*completeFunc:*/ nativeModule()
+        .ubrn_ffi_dcl_core_rust_future_complete_void,
+      /*freeFunc:*/ nativeModule().ubrn_ffi_dcl_core_rust_future_free_void,
+      /*liftFunc:*/ _v => {},
+      /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+      /*asyncOpts:*/ asyncOpts_,
+      /*errorHandler:*/ FfiConverterTypeCoreError.lift.bind(
+        FfiConverterTypeCoreError,
+      ),
+    );
+  } catch (__error: any) {
+    if (uniffiIsDebug && __error instanceof Error) {
+      __error.stack = __stack;
+    }
+    throw __error;
+  }
+}
+
+/**
  * Shareable link to a scene: a position in Genesis City, the world's name elsewhere.
  */
 export function sceneLinkUrl(realm: string, x: number, y: number): string {
@@ -2127,6 +2294,27 @@ export function setAnalyticsFlushInterval(seconds: number): void /*throws*/ {
     /*caller:*/ callStatus => {
       nativeModule().ubrn_uniffi_dcl_core_fn_func_set_analytics_flush_interval(
         FfiConverterFloat64.lower(seconds, nativeModule().rustbuffer_alloc),
+        callStatus,
+      );
+    },
+    /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+  );
+}
+
+/**
+ * Everyone the user blocked or was blocked by; the engine hides their avatars and chat.
+ */
+export function setBlockedUsers(addresses: Array<string>): void /*throws*/ {
+  uniffiCaller.rustCallWithError(
+    /*liftError:*/ FfiConverterTypeCoreError.lift.bind(
+      FfiConverterTypeCoreError,
+    ),
+    /*caller:*/ callStatus => {
+      nativeModule().ubrn_uniffi_dcl_core_fn_func_set_blocked_users(
+        FfiConverterSequenceString.lower(
+          addresses,
+          nativeModule().rustbuffer_alloc,
+        ),
         callStatus,
       );
     },
@@ -2551,6 +2739,62 @@ export function snoozeVersionGate(): void /*throws*/ {
   );
 }
 
+/**
+ * Signed-fetch headers for one request to the social API, or for the upgrade of its `/v1/stream`
+ * WebSocket. Any other host is refused.
+ */
+export async function socialSignedHeaders(
+  method: string,
+  url: string,
+  asyncOpts_?: { signal: AbortSignal },
+): Promise<Array<SignedHeader>> /*throws*/ {
+  const __stack = uniffiIsDebug ? new Error().stack : undefined;
+  try {
+    return await uniffiRustCallAsync(
+      /*rustCaller:*/ uniffiCaller,
+      /*rustFutureFunc:*/ () => {
+        return nativeModule().ubrn_uniffi_dcl_core_fn_func_social_signed_headers(
+          FfiConverterString.lower(method, nativeModule().rustbuffer_alloc),
+          FfiConverterString.lower(url, nativeModule().rustbuffer_alloc),
+        );
+      },
+      /*pollFunc:*/ nativeModule()
+        .ubrn_ffi_dcl_core_rust_future_poll_rust_buffer,
+      /*cancelFunc:*/ nativeModule()
+        .ubrn_ffi_dcl_core_rust_future_cancel_rust_buffer,
+      /*completeFunc:*/ nativeModule()
+        .ubrn_ffi_dcl_core_rust_future_complete_rust_buffer,
+      /*freeFunc:*/ nativeModule()
+        .ubrn_ffi_dcl_core_rust_future_free_rust_buffer,
+      // Async returns always go through the JS-side converter: the
+      // FFI symbol returns the future handle (u64), and the user-level
+      // RustBuffer comes back via the shared `rust_future_complete_*`
+      // export. The bytes the runtime hands back must be deserialized
+      // here using the per-callable return-type converter.
+      // Borrowed view over foreign memory: the call site owns the free,
+      // as on the sync paths. Unconditional — a no-op where buffers are
+      // already JS-owned.
+      /*liftFunc:*/ __rb => {
+        try {
+          return FfiConverterSequenceTypeSignedHeader.lift(__rb);
+        } finally {
+          nativeModule().rustbuffer_free(__rb);
+        }
+      },
+      /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+      /*asyncOpts:*/ asyncOpts_,
+      /*errorHandler:*/ FfiConverterTypeCoreError.lift.bind(
+        FfiConverterTypeCoreError,
+      ),
+    );
+  } catch (__error: any) {
+    if (uniffiIsDebug && __error instanceof Error) {
+      __error.stack = __stack;
+    }
+    throw __error;
+  }
+}
+
 export function state(): State /*throws*/ {
   const __rb: Uint8Array = uniffiCaller.rustCallWithError(
     /*liftError:*/ FfiConverterTypeCoreError.lift.bind(
@@ -2673,6 +2917,58 @@ export function track(event: string, props: Array<Property>): void /*throws*/ {
         FfiConverterString.lower(event, nativeModule().rustbuffer_alloc),
         FfiConverterSequenceTypeProperty.lower(
           props,
+          nativeModule().rustbuffer_alloc,
+        ),
+        callStatus,
+      );
+    },
+    /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+  );
+}
+
+/**
+ * Queues a "Click Button" for `button` on `screen`.
+ */
+export function trackClick(
+  button: string,
+  screen: string,
+  props: Array<Property>,
+): void /*throws*/ {
+  uniffiCaller.rustCallWithError(
+    /*liftError:*/ FfiConverterTypeCoreError.lift.bind(
+      FfiConverterTypeCoreError,
+    ),
+    /*caller:*/ callStatus => {
+      nativeModule().ubrn_uniffi_dcl_core_fn_func_track_click(
+        FfiConverterString.lower(button, nativeModule().rustbuffer_alloc),
+        FfiConverterString.lower(screen, nativeModule().rustbuffer_alloc),
+        FfiConverterSequenceTypeProperty.lower(
+          props,
+          nativeModule().rustbuffer_alloc,
+        ),
+        callStatus,
+      );
+    },
+    /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+  );
+}
+
+/**
+ * Queues the `DISCOVER` screen view listing what each carousel shows.
+ */
+export function trackDiscover(
+  location: string,
+  carousels: Array<DiscoverCarousel>,
+): void /*throws*/ {
+  uniffiCaller.rustCallWithError(
+    /*liftError:*/ FfiConverterTypeCoreError.lift.bind(
+      FfiConverterTypeCoreError,
+    ),
+    /*caller:*/ callStatus => {
+      nativeModule().ubrn_uniffi_dcl_core_fn_func_track_discover(
+        FfiConverterString.lower(location, nativeModule().rustbuffer_alloc),
+        FfiConverterSequenceTypeDiscoverCarousel.lower(
+          carousels,
           nativeModule().rustbuffer_alloc,
         ),
         callStatus,
@@ -4089,6 +4385,106 @@ const FfiConverterTypeDeviceSupport = (() => {
   return new FFIConverter();
 })();
 
+export type DiscoverCarouselItem = {
+  id: string;
+  world: boolean;
+};
+
+/**
+ * Generated factory for {@link DiscoverCarouselItem} record objects.
+ */
+export const DiscoverCarouselItem = (() => {
+  const defaults = () => ({});
+  const create = (() => {
+    return uniffiCreateRecord<
+      DiscoverCarouselItem,
+      ReturnType<typeof defaults>
+    >(defaults);
+  })();
+  return Object.freeze({
+    create,
+    new: create,
+    defaults: () => Object.freeze(defaults()) as Partial<DiscoverCarouselItem>,
+  });
+})();
+
+const FfiConverterTypeDiscoverCarouselItem = (() => {
+  type TypeName = DiscoverCarouselItem;
+  class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+    readFromCursor(c: Cursor): TypeName {
+      return {
+        id: FfiConverterString.readFromCursor(c),
+        world: FfiConverterBool.readFromCursor(c),
+      };
+    }
+    writeIntoCursor(value: TypeName, c: Cursor): void {
+      FfiConverterString.writeIntoCursor(value.id, c);
+      FfiConverterBool.writeIntoCursor(value.world, c);
+    }
+    allocationSize(value: TypeName): number {
+      return (
+        FfiConverterString.allocationSize(value.id) +
+        FfiConverterBool.allocationSize(value.world)
+      );
+    }
+  }
+  return new FFIConverter();
+})();
+
+/**
+ * One Discover carousel as it shows; an item's index is its `position`.
+ */
+export type DiscoverCarousel = {
+  /**
+   * The key the place sheet also logs as `carousel` (`featured`, `most_active`, ...).
+   */
+  key: string;
+  items: Array<DiscoverCarouselItem>;
+};
+
+/**
+ * Generated factory for {@link DiscoverCarousel} record objects.
+ */
+export const DiscoverCarousel = (() => {
+  const defaults = () => ({});
+  const create = (() => {
+    return uniffiCreateRecord<DiscoverCarousel, ReturnType<typeof defaults>>(
+      defaults,
+    );
+  })();
+  return Object.freeze({
+    create,
+    new: create,
+    defaults: () => Object.freeze(defaults()) as Partial<DiscoverCarousel>,
+  });
+})();
+
+const FfiConverterTypeDiscoverCarousel = (() => {
+  type TypeName = DiscoverCarousel;
+  class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+    readFromCursor(c: Cursor): TypeName {
+      return {
+        key: FfiConverterString.readFromCursor(c),
+        items: FfiConverterSequenceTypeDiscoverCarouselItem.readFromCursor(c),
+      };
+    }
+    writeIntoCursor(value: TypeName, c: Cursor): void {
+      FfiConverterString.writeIntoCursor(value.key, c);
+      FfiConverterSequenceTypeDiscoverCarouselItem.writeIntoCursor(
+        value.items,
+        c,
+      );
+    }
+    allocationSize(value: TypeName): number {
+      return (
+        FfiConverterString.allocationSize(value.key) +
+        FfiConverterSequenceTypeDiscoverCarouselItem.allocationSize(value.items)
+      );
+    }
+  }
+  return new FFIConverter();
+})();
+
 /**
  * The remote tunables of both, already clamped to what 1.x accepted.
  */
@@ -4510,6 +4906,68 @@ const FfiConverterTypeLoadingDetail = (() => {
         FfiConverterUInt64.allocationSize(value.total) +
         FfiConverterFloat32.allocationSize(value.mbps) +
         FfiConverterFloat32.allocationSize(value.percent)
+      );
+    }
+  }
+  return new FFIConverter();
+})();
+
+/**
+ * A remote player in the same world, as the engine knows them.
+ */
+export type NearbyPlayer = {
+  /**
+   * Lowercase hex with `0x`.
+   */
+  address: string;
+  name: string;
+  hasClaimedName: boolean;
+  /**
+   * Empty when the profile carried no face snapshot.
+   */
+  profilePictureUrl: string;
+};
+
+/**
+ * Generated factory for {@link NearbyPlayer} record objects.
+ */
+export const NearbyPlayer = (() => {
+  const defaults = () => ({});
+  const create = (() => {
+    return uniffiCreateRecord<NearbyPlayer, ReturnType<typeof defaults>>(
+      defaults,
+    );
+  })();
+  return Object.freeze({
+    create,
+    new: create,
+    defaults: () => Object.freeze(defaults()) as Partial<NearbyPlayer>,
+  });
+})();
+
+const FfiConverterTypeNearbyPlayer = (() => {
+  type TypeName = NearbyPlayer;
+  class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+    readFromCursor(c: Cursor): TypeName {
+      return {
+        address: FfiConverterString.readFromCursor(c),
+        name: FfiConverterString.readFromCursor(c),
+        hasClaimedName: FfiConverterBool.readFromCursor(c),
+        profilePictureUrl: FfiConverterString.readFromCursor(c),
+      };
+    }
+    writeIntoCursor(value: TypeName, c: Cursor): void {
+      FfiConverterString.writeIntoCursor(value.address, c);
+      FfiConverterString.writeIntoCursor(value.name, c);
+      FfiConverterBool.writeIntoCursor(value.hasClaimedName, c);
+      FfiConverterString.writeIntoCursor(value.profilePictureUrl, c);
+    }
+    allocationSize(value: TypeName): number {
+      return (
+        FfiConverterString.allocationSize(value.address) +
+        FfiConverterString.allocationSize(value.name) +
+        FfiConverterBool.allocationSize(value.hasClaimedName) +
+        FfiConverterString.allocationSize(value.profilePictureUrl)
       );
     }
   }
@@ -4948,6 +5406,114 @@ const FfiConverterTypeOpenUrl = (() => {
       return (
         FfiConverterString.allocationSize(value.url) +
         FfiConverterBool.allocationSize(value.useWebview)
+      );
+    }
+  }
+  return new FFIConverter();
+})();
+
+/**
+ * An emote the account owns.
+ */
+export type OwnedEmote = {
+  urn: string;
+  name: string;
+  thumbnail: string;
+  rarity: string;
+  category: string;
+};
+
+/**
+ * Generated factory for {@link OwnedEmote} record objects.
+ */
+export const OwnedEmote = (() => {
+  const defaults = () => ({});
+  const create = (() => {
+    return uniffiCreateRecord<OwnedEmote, ReturnType<typeof defaults>>(
+      defaults,
+    );
+  })();
+  return Object.freeze({
+    create,
+    new: create,
+    defaults: () => Object.freeze(defaults()) as Partial<OwnedEmote>,
+  });
+})();
+
+const FfiConverterTypeOwnedEmote = (() => {
+  type TypeName = OwnedEmote;
+  class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+    readFromCursor(c: Cursor): TypeName {
+      return {
+        urn: FfiConverterString.readFromCursor(c),
+        name: FfiConverterString.readFromCursor(c),
+        thumbnail: FfiConverterString.readFromCursor(c),
+        rarity: FfiConverterString.readFromCursor(c),
+        category: FfiConverterString.readFromCursor(c),
+      };
+    }
+    writeIntoCursor(value: TypeName, c: Cursor): void {
+      FfiConverterString.writeIntoCursor(value.urn, c);
+      FfiConverterString.writeIntoCursor(value.name, c);
+      FfiConverterString.writeIntoCursor(value.thumbnail, c);
+      FfiConverterString.writeIntoCursor(value.rarity, c);
+      FfiConverterString.writeIntoCursor(value.category, c);
+    }
+    allocationSize(value: TypeName): number {
+      return (
+        FfiConverterString.allocationSize(value.urn) +
+        FfiConverterString.allocationSize(value.name) +
+        FfiConverterString.allocationSize(value.thumbnail) +
+        FfiConverterString.allocationSize(value.rarity) +
+        FfiConverterString.allocationSize(value.category)
+      );
+    }
+  }
+  return new FFIConverter();
+})();
+
+/**
+ * What the account owns, on top of the base catalog.
+ */
+export type OwnedAvatarItems = {
+  wearables: Array<CatalogItem>;
+  emotes: Array<OwnedEmote>;
+};
+
+/**
+ * Generated factory for {@link OwnedAvatarItems} record objects.
+ */
+export const OwnedAvatarItems = (() => {
+  const defaults = () => ({});
+  const create = (() => {
+    return uniffiCreateRecord<OwnedAvatarItems, ReturnType<typeof defaults>>(
+      defaults,
+    );
+  })();
+  return Object.freeze({
+    create,
+    new: create,
+    defaults: () => Object.freeze(defaults()) as Partial<OwnedAvatarItems>,
+  });
+})();
+
+const FfiConverterTypeOwnedAvatarItems = (() => {
+  type TypeName = OwnedAvatarItems;
+  class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+    readFromCursor(c: Cursor): TypeName {
+      return {
+        wearables: FfiConverterSequenceTypeCatalogItem.readFromCursor(c),
+        emotes: FfiConverterSequenceTypeOwnedEmote.readFromCursor(c),
+      };
+    }
+    writeIntoCursor(value: TypeName, c: Cursor): void {
+      FfiConverterSequenceTypeCatalogItem.writeIntoCursor(value.wearables, c);
+      FfiConverterSequenceTypeOwnedEmote.writeIntoCursor(value.emotes, c);
+    }
+    allocationSize(value: TypeName): number {
+      return (
+        FfiConverterSequenceTypeCatalogItem.allocationSize(value.wearables) +
+        FfiConverterSequenceTypeOwnedEmote.allocationSize(value.emotes)
       );
     }
   }
@@ -5425,6 +5991,7 @@ export enum PropertyValue_Tags {
   Int = 'Int',
   Float = 'Float',
   Bool = 'Bool',
+  Null = 'Null',
 }
 export const PropertyValue = (() => {
   type Text__interface = {
@@ -5531,6 +6098,29 @@ export const PropertyValue = (() => {
     }
   }
 
+  type Null__interface = {
+    tag: PropertyValue_Tags.Null;
+  };
+  class Null_ extends UniffiEnum implements Null__interface {
+    /**
+     * @private
+     * This field is private and should not be used, use `tag` instead.
+     */
+    readonly [uniffiTypeNameSymbol] = 'PropertyValue';
+    readonly tag = PropertyValue_Tags.Null;
+    constructor() {
+      super('PropertyValue', 'Null');
+    }
+
+    static new(): Null_ {
+      return new Null_();
+    }
+
+    static instanceOf(obj: any): obj is Null_ {
+      return obj.tag === PropertyValue_Tags.Null;
+    }
+  }
+
   function instanceOf(obj: any): obj is PropertyValue {
     return obj[uniffiTypeNameSymbol] === 'PropertyValue';
   }
@@ -5541,10 +6131,11 @@ export const PropertyValue = (() => {
     Int: Int_,
     Float: Float_,
     Bool: Bool_,
+    Null: Null_,
   });
 })();
 export type PropertyValue = InstanceType<
-  (typeof PropertyValue)['Text' | 'Int' | 'Float' | 'Bool']
+  (typeof PropertyValue)['Text' | 'Int' | 'Float' | 'Bool' | 'Null']
 >;
 
 // FfiConverter for enum PropertyValue
@@ -5569,6 +6160,8 @@ const FfiConverterTypePropertyValue = (() => {
           return new PropertyValue.Bool({
             value: FfiConverterBool.readFromCursor(c),
           });
+        case 5:
+          return new PropertyValue.Null();
         default:
           throw new UniffiInternalError.UnexpectedEnumCase();
       }
@@ -5597,6 +6190,10 @@ const FfiConverterTypePropertyValue = (() => {
           c.writeI32(4);
           const inner = value.inner;
           FfiConverterBool.writeIntoCursor(inner.value, c);
+          return;
+        }
+        case PropertyValue_Tags.Null: {
+          c.writeI32(5);
           return;
         }
         default:
@@ -5629,6 +6226,9 @@ const FfiConverterTypePropertyValue = (() => {
           let size = 4;
           size += FfiConverterBool.allocationSize(inner.value);
           return size;
+        }
+        case PropertyValue_Tags.Null: {
+          return 4;
         }
         default:
           throw new UniffiInternalError.UnexpectedEnumCase();
@@ -6992,6 +7592,8 @@ export enum ConfigParam_Tags {
   SafeMarginDebug = 'SafeMarginDebug',
   ControlsFtueShow = 'ControlsFtueShow',
   FtueTutorialStart = 'FtueTutorialStart',
+  FakeOwnedWearables = 'FakeOwnedWearables',
+  DisableProfileDeploy = 'DisableProfileDeploy',
 }
 /**
  * A setting a link carries, for the owner of that setting to apply.
@@ -7477,6 +8079,67 @@ export const ConfigParam = (() => {
     }
   }
 
+  type FakeOwnedWearables__interface = {
+    tag: ConfigParam_Tags.FakeOwnedWearables;
+    inner: Readonly<{ urns: Array<string> }>;
+  };
+  /**
+   * Dev/testing: wearables the Backpack lists as owned (see `avatar::set_fake_owned`).
+   */
+  class FakeOwnedWearables_
+    extends UniffiEnum
+    implements FakeOwnedWearables__interface
+  {
+    /**
+     * @private
+     * This field is private and should not be used, use `tag` instead.
+     */
+    readonly [uniffiTypeNameSymbol] = 'ConfigParam';
+    readonly tag = ConfigParam_Tags.FakeOwnedWearables;
+    readonly inner: Readonly<{ urns: Array<string> }>;
+    constructor(inner: { urns: Array<string> }) {
+      super('ConfigParam', 'FakeOwnedWearables');
+
+      this.inner = Object.freeze(inner);
+    }
+    static new(inner: { urns: Array<string> }): FakeOwnedWearables_ {
+      return new FakeOwnedWearables_(inner);
+    }
+
+    static instanceOf(obj: any): obj is FakeOwnedWearables_ {
+      return obj.tag === ConfigParam_Tags.FakeOwnedWearables;
+    }
+  }
+
+  type DisableProfileDeploy__interface = {
+    tag: ConfigParam_Tags.DisableProfileDeploy;
+  };
+  /**
+   * Dev/testing: profile changes stay on this device.
+   */
+  class DisableProfileDeploy_
+    extends UniffiEnum
+    implements DisableProfileDeploy__interface
+  {
+    /**
+     * @private
+     * This field is private and should not be used, use `tag` instead.
+     */
+    readonly [uniffiTypeNameSymbol] = 'ConfigParam';
+    readonly tag = ConfigParam_Tags.DisableProfileDeploy;
+    constructor() {
+      super('ConfigParam', 'DisableProfileDeploy');
+    }
+
+    static new(): DisableProfileDeploy_ {
+      return new DisableProfileDeploy_();
+    }
+
+    static instanceOf(obj: any): obj is DisableProfileDeploy_ {
+      return obj.tag === ConfigParam_Tags.DisableProfileDeploy;
+    }
+  }
+
   function instanceOf(obj: any): obj is ConfigParam {
     return obj[uniffiTypeNameSymbol] === 'ConfigParam';
   }
@@ -7501,6 +8164,8 @@ export const ConfigParam = (() => {
     SafeMarginDebug: SafeMarginDebug_,
     ControlsFtueShow: ControlsFtueShow_,
     FtueTutorialStart: FtueTutorialStart_,
+    FakeOwnedWearables: FakeOwnedWearables_,
+    DisableProfileDeploy: DisableProfileDeploy_,
   });
 })();
 /**
@@ -7525,7 +8190,9 @@ export type ConfigParam = InstanceType<
     | 'GpBenchmark'
     | 'SafeMarginDebug'
     | 'ControlsFtueShow'
-    | 'FtueTutorialStart']
+    | 'FtueTutorialStart'
+    | 'FakeOwnedWearables'
+    | 'DisableProfileDeploy']
 >;
 
 // FfiConverter for enum ConfigParam
@@ -7592,6 +8259,12 @@ const FfiConverterTypeConfigParam = (() => {
           return new ConfigParam.ControlsFtueShow();
         case 18:
           return new ConfigParam.FtueTutorialStart();
+        case 19:
+          return new ConfigParam.FakeOwnedWearables({
+            urns: FfiConverterSequenceString.readFromCursor(c),
+          });
+        case 20:
+          return new ConfigParam.DisableProfileDeploy();
         default:
           throw new UniffiInternalError.UnexpectedEnumCase();
       }
@@ -7692,6 +8365,16 @@ const FfiConverterTypeConfigParam = (() => {
           c.writeI32(18);
           return;
         }
+        case ConfigParam_Tags.FakeOwnedWearables: {
+          c.writeI32(19);
+          const inner = value.inner;
+          FfiConverterSequenceString.writeIntoCursor(inner.urns, c);
+          return;
+        }
+        case ConfigParam_Tags.DisableProfileDeploy: {
+          c.writeI32(20);
+          return;
+        }
         default:
           // Throwing from here means that ConfigParam_Tags hasn't matched an ordinal.
           throw new UniffiInternalError.UnexpectedEnumCase();
@@ -7784,6 +8467,15 @@ const FfiConverterTypeConfigParam = (() => {
           return 4;
         }
         case ConfigParam_Tags.FtueTutorialStart: {
+          return 4;
+        }
+        case ConfigParam_Tags.FakeOwnedWearables: {
+          const inner = value.inner;
+          let size = 4;
+          size += FfiConverterSequenceString.allocationSize(inner.urns);
+          return size;
+        }
+        case ConfigParam_Tags.DisableProfileDeploy: {
           return 4;
         }
         default:
@@ -9056,6 +9748,51 @@ const FfiConverterTypeSettingEntry = (() => {
   return new FFIConverter();
 })();
 
+export type SignedHeader = {
+  name: string;
+  value: string;
+};
+
+/**
+ * Generated factory for {@link SignedHeader} record objects.
+ */
+export const SignedHeader = (() => {
+  const defaults = () => ({});
+  const create = (() => {
+    return uniffiCreateRecord<SignedHeader, ReturnType<typeof defaults>>(
+      defaults,
+    );
+  })();
+  return Object.freeze({
+    create,
+    new: create,
+    defaults: () => Object.freeze(defaults()) as Partial<SignedHeader>,
+  });
+})();
+
+const FfiConverterTypeSignedHeader = (() => {
+  type TypeName = SignedHeader;
+  class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+    readFromCursor(c: Cursor): TypeName {
+      return {
+        name: FfiConverterString.readFromCursor(c),
+        value: FfiConverterString.readFromCursor(c),
+      };
+    }
+    writeIntoCursor(value: TypeName, c: Cursor): void {
+      FfiConverterString.writeIntoCursor(value.name, c);
+      FfiConverterString.writeIntoCursor(value.value, c);
+    }
+    allocationSize(value: TypeName): number {
+      return (
+        FfiConverterString.allocationSize(value.name) +
+        FfiConverterString.allocationSize(value.value)
+      );
+    }
+  }
+  return new FFIConverter();
+})();
+
 /**
  * Visibility of the engine's own UI, which the shell mirrors.
  */
@@ -9138,7 +9875,22 @@ export type Urls = {
   accountDeletion: string;
   notificationsApi: string;
   creditsServer: string;
-  socialService: string;
+  /**
+   * Social service HTTP API; requests to it are signed with `social_signed_headers`.
+   */
+  socialApi: string;
+  /**
+   * `wss://.../v1/stream`, the social service's real-time updates.
+   */
+  socialStream: string;
+  /**
+   * `POST` with `{ "ids": [...] }` resolves profiles in batches.
+   */
+  assetBundleRegistryProfiles: string;
+  /**
+   * `/comms/peers` lists who is in Genesis City and where.
+   */
+  archipelagoStats: string;
   marketplace: string;
   marketplaceApi: string;
   marketplaceCatalogApi: string;
@@ -9197,7 +9949,10 @@ const FfiConverterTypeUrls = (() => {
         accountDeletion: FfiConverterString.readFromCursor(c),
         notificationsApi: FfiConverterString.readFromCursor(c),
         creditsServer: FfiConverterString.readFromCursor(c),
-        socialService: FfiConverterString.readFromCursor(c),
+        socialApi: FfiConverterString.readFromCursor(c),
+        socialStream: FfiConverterString.readFromCursor(c),
+        assetBundleRegistryProfiles: FfiConverterString.readFromCursor(c),
+        archipelagoStats: FfiConverterString.readFromCursor(c),
         marketplace: FfiConverterString.readFromCursor(c),
         marketplaceApi: FfiConverterString.readFromCursor(c),
         marketplaceCatalogApi: FfiConverterString.readFromCursor(c),
@@ -9231,7 +9986,10 @@ const FfiConverterTypeUrls = (() => {
       FfiConverterString.writeIntoCursor(value.accountDeletion, c);
       FfiConverterString.writeIntoCursor(value.notificationsApi, c);
       FfiConverterString.writeIntoCursor(value.creditsServer, c);
-      FfiConverterString.writeIntoCursor(value.socialService, c);
+      FfiConverterString.writeIntoCursor(value.socialApi, c);
+      FfiConverterString.writeIntoCursor(value.socialStream, c);
+      FfiConverterString.writeIntoCursor(value.assetBundleRegistryProfiles, c);
+      FfiConverterString.writeIntoCursor(value.archipelagoStats, c);
       FfiConverterString.writeIntoCursor(value.marketplace, c);
       FfiConverterString.writeIntoCursor(value.marketplaceApi, c);
       FfiConverterString.writeIntoCursor(value.marketplaceCatalogApi, c);
@@ -9265,7 +10023,10 @@ const FfiConverterTypeUrls = (() => {
         FfiConverterString.allocationSize(value.accountDeletion) +
         FfiConverterString.allocationSize(value.notificationsApi) +
         FfiConverterString.allocationSize(value.creditsServer) +
-        FfiConverterString.allocationSize(value.socialService) +
+        FfiConverterString.allocationSize(value.socialApi) +
+        FfiConverterString.allocationSize(value.socialStream) +
+        FfiConverterString.allocationSize(value.assetBundleRegistryProfiles) +
+        FfiConverterString.allocationSize(value.archipelagoStats) +
         FfiConverterString.allocationSize(value.marketplace) +
         FfiConverterString.allocationSize(value.marketplaceApi) +
         FfiConverterString.allocationSize(value.marketplaceCatalogApi) +
@@ -9576,11 +10337,14 @@ export enum Control_Tags {
   SetLook = 'SetLook',
   SetColor = 'SetColor',
   PlayPreviewEmote = 'PlayPreviewEmote',
+  StopPreviewEmote = 'StopPreviewEmote',
+  PreviewWearable = 'PreviewWearable',
   SetEmoteSlot = 'SetEmoteSlot',
   RandomizeAvatar = 'RandomizeAvatar',
   SetPreviewUrl = 'SetPreviewUrl',
   SetName = 'SetName',
   Reconnect = 'Reconnect',
+  ReloadScene = 'ReloadScene',
   SetWorldSecret = 'SetWorldSecret',
   AnswerSceneRequest = 'AnswerSceneRequest',
 }
@@ -10026,6 +10790,68 @@ export const Control = (() => {
     }
   }
 
+  type StopPreviewEmote__interface = {
+    tag: Control_Tags.StopPreviewEmote;
+  };
+  /**
+   * Stops the emote the preview avatar is playing.
+   */
+  class StopPreviewEmote_
+    extends UniffiEnum
+    implements StopPreviewEmote__interface
+  {
+    /**
+     * @private
+     * This field is private and should not be used, use `tag` instead.
+     */
+    readonly [uniffiTypeNameSymbol] = 'Control';
+    readonly tag = Control_Tags.StopPreviewEmote;
+    constructor() {
+      super('Control', 'StopPreviewEmote');
+    }
+
+    static new(): StopPreviewEmote_ {
+      return new StopPreviewEmote_();
+    }
+
+    static instanceOf(obj: any): obj is StopPreviewEmote_ {
+      return obj.tag === Control_Tags.StopPreviewEmote;
+    }
+  }
+
+  type PreviewWearable__interface = {
+    tag: Control_Tags.PreviewWearable;
+    inner: Readonly<{ urn: string }>;
+  };
+  /**
+   * A wearable tried on the preview avatar only: never part of the avatar the core saves.
+   * Empty `urn` takes it off.
+   */
+  class PreviewWearable_
+    extends UniffiEnum
+    implements PreviewWearable__interface
+  {
+    /**
+     * @private
+     * This field is private and should not be used, use `tag` instead.
+     */
+    readonly [uniffiTypeNameSymbol] = 'Control';
+    readonly tag = Control_Tags.PreviewWearable;
+    readonly inner: Readonly<{ urn: string }>;
+    constructor(inner: { urn: string }) {
+      super('Control', 'PreviewWearable');
+
+      this.inner = Object.freeze(inner);
+    }
+    static new(inner: { urn: string }): PreviewWearable_ {
+      return new PreviewWearable_(inner);
+    }
+
+    static instanceOf(obj: any): obj is PreviewWearable_ {
+      return obj.tag === Control_Tags.PreviewWearable;
+    }
+  }
+
   type SetEmoteSlot__interface = {
     tag: Control_Tags.SetEmoteSlot;
     inner: Readonly<{ slot: number; urn: string }>;
@@ -10159,6 +10985,33 @@ export const Control = (() => {
     }
   }
 
+  type ReloadScene__interface = {
+    tag: Control_Tags.ReloadScene;
+  };
+  /**
+   * Reloads the current place behind the loading screen, like `/reload`: the player lands on
+   * the scene's spawn point.
+   */
+  class ReloadScene_ extends UniffiEnum implements ReloadScene__interface {
+    /**
+     * @private
+     * This field is private and should not be used, use `tag` instead.
+     */
+    readonly [uniffiTypeNameSymbol] = 'Control';
+    readonly tag = Control_Tags.ReloadScene;
+    constructor() {
+      super('Control', 'ReloadScene');
+    }
+
+    static new(): ReloadScene_ {
+      return new ReloadScene_();
+    }
+
+    static instanceOf(obj: any): obj is ReloadScene_ {
+      return obj.tag === Control_Tags.ReloadScene;
+    }
+  }
+
   type SetWorldSecret__interface = {
     tag: Control_Tags.SetWorldSecret;
     inner: Readonly<{ realm: string; secret: string }>;
@@ -10245,11 +11098,14 @@ export const Control = (() => {
     SetLook: SetLook_,
     SetColor: SetColor_,
     PlayPreviewEmote: PlayPreviewEmote_,
+    StopPreviewEmote: StopPreviewEmote_,
+    PreviewWearable: PreviewWearable_,
     SetEmoteSlot: SetEmoteSlot_,
     RandomizeAvatar: RandomizeAvatar_,
     SetPreviewUrl: SetPreviewUrl_,
     SetName: SetName_,
     Reconnect: Reconnect_,
+    ReloadScene: ReloadScene_,
     SetWorldSecret: SetWorldSecret_,
     AnswerSceneRequest: AnswerSceneRequest_,
   });
@@ -10276,11 +11132,14 @@ export type Control = InstanceType<
     | 'SetLook'
     | 'SetColor'
     | 'PlayPreviewEmote'
+    | 'StopPreviewEmote'
+    | 'PreviewWearable'
     | 'SetEmoteSlot'
     | 'RandomizeAvatar'
     | 'SetPreviewUrl'
     | 'SetName'
     | 'Reconnect'
+    | 'ReloadScene'
     | 'SetWorldSecret'
     | 'AnswerSceneRequest']
 >;
@@ -10357,28 +11216,36 @@ const FfiConverterTypeControl = (() => {
             urn: FfiConverterString.readFromCursor(c),
           });
         case 16:
+          return new Control.StopPreviewEmote();
+        case 17:
+          return new Control.PreviewWearable({
+            urn: FfiConverterString.readFromCursor(c),
+          });
+        case 18:
           return new Control.SetEmoteSlot({
             slot: FfiConverterUInt32.readFromCursor(c),
             urn: FfiConverterString.readFromCursor(c),
           });
-        case 17:
+        case 19:
           return new Control.RandomizeAvatar();
-        case 18:
+        case 20:
           return new Control.SetPreviewUrl({
             url: FfiConverterString.readFromCursor(c),
           });
-        case 19:
+        case 21:
           return new Control.SetName({
             name: FfiConverterString.readFromCursor(c),
           });
-        case 20:
+        case 22:
           return new Control.Reconnect();
-        case 21:
+        case 23:
+          return new Control.ReloadScene();
+        case 24:
           return new Control.SetWorldSecret({
             realm: FfiConverterString.readFromCursor(c),
             secret: FfiConverterString.readFromCursor(c),
           });
-        case 22:
+        case 25:
           return new Control.AnswerSceneRequest({
             id: FfiConverterUInt32.readFromCursor(c),
             accepted: FfiConverterBool.readFromCursor(c),
@@ -10484,42 +11351,56 @@ const FfiConverterTypeControl = (() => {
           FfiConverterString.writeIntoCursor(inner.urn, c);
           return;
         }
-        case Control_Tags.SetEmoteSlot: {
+        case Control_Tags.StopPreviewEmote: {
           c.writeI32(16);
+          return;
+        }
+        case Control_Tags.PreviewWearable: {
+          c.writeI32(17);
+          const inner = value.inner;
+          FfiConverterString.writeIntoCursor(inner.urn, c);
+          return;
+        }
+        case Control_Tags.SetEmoteSlot: {
+          c.writeI32(18);
           const inner = value.inner;
           FfiConverterUInt32.writeIntoCursor(inner.slot, c);
           FfiConverterString.writeIntoCursor(inner.urn, c);
           return;
         }
         case Control_Tags.RandomizeAvatar: {
-          c.writeI32(17);
+          c.writeI32(19);
           return;
         }
         case Control_Tags.SetPreviewUrl: {
-          c.writeI32(18);
+          c.writeI32(20);
           const inner = value.inner;
           FfiConverterString.writeIntoCursor(inner.url, c);
           return;
         }
         case Control_Tags.SetName: {
-          c.writeI32(19);
+          c.writeI32(21);
           const inner = value.inner;
           FfiConverterString.writeIntoCursor(inner.name, c);
           return;
         }
         case Control_Tags.Reconnect: {
-          c.writeI32(20);
+          c.writeI32(22);
+          return;
+        }
+        case Control_Tags.ReloadScene: {
+          c.writeI32(23);
           return;
         }
         case Control_Tags.SetWorldSecret: {
-          c.writeI32(21);
+          c.writeI32(24);
           const inner = value.inner;
           FfiConverterString.writeIntoCursor(inner.realm, c);
           FfiConverterString.writeIntoCursor(inner.secret, c);
           return;
         }
         case Control_Tags.AnswerSceneRequest: {
-          c.writeI32(22);
+          c.writeI32(25);
           const inner = value.inner;
           FfiConverterUInt32.writeIntoCursor(inner.id, c);
           FfiConverterBool.writeIntoCursor(inner.accepted, c);
@@ -10627,6 +11508,15 @@ const FfiConverterTypeControl = (() => {
           size += FfiConverterString.allocationSize(inner.urn);
           return size;
         }
+        case Control_Tags.StopPreviewEmote: {
+          return 4;
+        }
+        case Control_Tags.PreviewWearable: {
+          const inner = value.inner;
+          let size = 4;
+          size += FfiConverterString.allocationSize(inner.urn);
+          return size;
+        }
         case Control_Tags.SetEmoteSlot: {
           const inner = value.inner;
           let size = 4;
@@ -10650,6 +11540,9 @@ const FfiConverterTypeControl = (() => {
           return size;
         }
         case Control_Tags.Reconnect: {
+          return 4;
+        }
+        case Control_Tags.ReloadScene: {
           return 4;
         }
         case Control_Tags.SetWorldSecret: {
@@ -12653,6 +13546,10 @@ export interface AppListener {
   loadingDetail(detail: LoadingDetail): void;
   avatarChanged(avatar: AvatarState): void;
   /**
+   * The remote players of the current world changed; empty once the user leaves it.
+   */
+  nearby(players: Array<NearbyPlayer>): void;
+  /**
    * A scene asked for the user's say (open a link, teleport, change realm, show an NFT).
    */
   sceneRequest(id: number, request: SceneRequest): void;
@@ -12861,6 +13758,25 @@ export class AppListenerImpl
           uniffiTypeAppListenerImplObjectFactory.clonePointer(this),
           FfiConverterTypeAvatarState.lower(
             avatar,
+            nativeModule().rustbuffer_alloc,
+          ),
+          callStatus,
+        );
+      },
+      /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+    );
+  }
+
+  /**
+   * The remote players of the current world changed; empty once the user leaves it.
+   */
+  nearby(players: Array<NearbyPlayer>): void {
+    uniffiCaller.rustCall(
+      /*caller:*/ callStatus => {
+        nativeModule().ubrn_uniffi_dcl_core_fn_method_applistener_nearby(
+          uniffiTypeAppListenerImplObjectFactory.clonePointer(this),
+          FfiConverterSequenceTypeNearbyPlayer.lower(
+            players,
             nativeModule().rustbuffer_alloc,
           ),
           callStatus,
@@ -13290,6 +14206,27 @@ const uniffiCallbackInterfaceAppListener: {
       );
       return uniffiResult;
     },
+    nearby: (uniffiHandle: bigint, players: Uint8Array) => {
+      const uniffiMakeCall = (): void => {
+        const jsCallback = FfiConverterTypeAppListener.lift(uniffiHandle);
+        return jsCallback.nearby(
+          FfiConverterSequenceTypeNearbyPlayer.lift(players),
+        );
+      };
+      const uniffiResult = UniffiResult.ready<void>();
+      const uniffiHandleSuccess = (obj: any) => {};
+      const uniffiHandleError = (code: number, errBuf: UniffiByteArray) => {
+        UniffiResult.writeError(uniffiResult, code, errBuf);
+      };
+      uniffiTraitInterfaceCall(
+        /*makeCall:*/ uniffiMakeCall,
+        /*handleSuccess:*/ uniffiHandleSuccess,
+        /*handleError:*/ uniffiHandleError,
+        /*lowerString:*/ FfiConverterString.lower.bind(FfiConverterString),
+        /*alloc:*/ nativeModule().rustbuffer_alloc,
+      );
+      return uniffiResult;
+    },
     scene_request: (uniffiHandle: bigint, id: number, request: Uint8Array) => {
       const uniffiMakeCall = (): void => {
         const jsCallback = FfiConverterTypeAppListener.lift(uniffiHandle);
@@ -13439,6 +14376,21 @@ const FfiConverterOptionalTypeSupportModal = new FfiConverterOptional(
   FfiConverterTypeSupportModal,
 );
 
+// FfiConverter for Array<DiscoverCarouselItem>
+const FfiConverterSequenceTypeDiscoverCarouselItem = new FfiConverterArray(
+  FfiConverterTypeDiscoverCarouselItem,
+);
+
+// FfiConverter for Array<CatalogItem>
+const FfiConverterSequenceTypeCatalogItem = new FfiConverterArray(
+  FfiConverterTypeCatalogItem,
+);
+
+// FfiConverter for Array<OwnedEmote>
+const FfiConverterSequenceTypeOwnedEmote = new FfiConverterArray(
+  FfiConverterTypeOwnedEmote,
+);
+
 // FfiConverter for number | undefined
 const FfiConverterOptionalFloat64 = new FfiConverterOptional(
   FfiConverterFloat64,
@@ -13495,6 +14447,11 @@ const FfiConverterSequenceTypeControlsFtueElement = new FfiConverterArray(
   FfiConverterTypeControlsFtueElement,
 );
 
+// FfiConverter for Array<NearbyPlayer>
+const FfiConverterSequenceTypeNearbyPlayer = new FfiConverterArray(
+  FfiConverterTypeNearbyPlayer,
+);
+
 // FfiConverter for AvatarState | undefined
 const FfiConverterOptionalTypeAvatarState = new FfiConverterOptional(
   FfiConverterTypeAvatarState,
@@ -13513,11 +14470,6 @@ const FfiConverterSequenceTypeIssueType = new FfiConverterArray(
 // FfiConverter for Array<Place>
 const FfiConverterSequenceTypePlace = new FfiConverterArray(
   FfiConverterTypePlace,
-);
-
-// FfiConverter for Array<CatalogItem>
-const FfiConverterSequenceTypeCatalogItem = new FfiConverterArray(
-  FfiConverterTypeCatalogItem,
 );
 
 // FfiConverter for number | undefined
@@ -13553,9 +14505,19 @@ const FfiConverterOptionalTypeSettingKey = new FfiConverterOptional(
   FfiConverterTypeSettingKey,
 );
 
+// FfiConverter for Array<SignedHeader>
+const FfiConverterSequenceTypeSignedHeader = new FfiConverterArray(
+  FfiConverterTypeSignedHeader,
+);
+
 // FfiConverter for Array<Property>
 const FfiConverterSequenceTypeProperty = new FfiConverterArray(
   FfiConverterTypeProperty,
+);
+
+// FfiConverter for Array<DiscoverCarousel>
+const FfiConverterSequenceTypeDiscoverCarousel = new FfiConverterArray(
+  FfiConverterTypeDiscoverCarousel,
 );
 
 /**
@@ -13724,6 +14686,14 @@ function uniffiEnsureInitialized() {
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_func_controls_ftue_dismissed',
+    );
+  }
+  if (
+    nativeModule().ubrn_uniffi_dcl_core_checksum_func_counts_as_guest() !==
+    19132
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      'uniffi_dcl_core_checksum_func_counts_as_guest',
     );
   }
   if (
@@ -13925,10 +14895,18 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_func_load_avatar_catalog() !==
-    40773
+    12027
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_func_load_avatar_catalog',
+    );
+  }
+  if (
+    nativeModule().ubrn_uniffi_dcl_core_checksum_func_load_owned_avatar_items() !==
+    34009
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      'uniffi_dcl_core_checksum_func_load_owned_avatar_items',
     );
   }
   if (
@@ -13953,6 +14931,13 @@ function uniffiEnsureInitialized() {
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_func_marketplace_item_url',
+    );
+  }
+  if (
+    nativeModule().ubrn_uniffi_dcl_core_checksum_func_nearby_players() !== 9403
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      'uniffi_dcl_core_checksum_func_nearby_players',
     );
   }
   if (
@@ -14037,6 +15022,21 @@ function uniffiEnsureInitialized() {
     );
   }
   if (
+    nativeModule().ubrn_uniffi_dcl_core_checksum_func_save_avatar() !== 36651
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      'uniffi_dcl_core_checksum_func_save_avatar',
+    );
+  }
+  if (
+    nativeModule().ubrn_uniffi_dcl_core_checksum_func_save_new_profile() !==
+    48971
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      'uniffi_dcl_core_checksum_func_save_new_profile',
+    );
+  }
+  if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_func_scene_link_url() !== 17535
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
@@ -14103,6 +15103,14 @@ function uniffiEnsureInitialized() {
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_func_set_analytics_flush_interval',
+    );
+  }
+  if (
+    nativeModule().ubrn_uniffi_dcl_core_checksum_func_set_blocked_users() !==
+    26609
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      'uniffi_dcl_core_checksum_func_set_blocked_users',
     );
   }
   if (
@@ -14224,6 +15232,14 @@ function uniffiEnsureInitialized() {
       'uniffi_dcl_core_checksum_func_snooze_version_gate',
     );
   }
+  if (
+    nativeModule().ubrn_uniffi_dcl_core_checksum_func_social_signed_headers() !==
+    26031
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      'uniffi_dcl_core_checksum_func_social_signed_headers',
+    );
+  }
   if (nativeModule().ubrn_uniffi_dcl_core_checksum_func_state() !== 49552) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_func_state',
@@ -14255,6 +15271,20 @@ function uniffiEnsureInitialized() {
   if (nativeModule().ubrn_uniffi_dcl_core_checksum_func_track() !== 58769) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_func_track',
+    );
+  }
+  if (
+    nativeModule().ubrn_uniffi_dcl_core_checksum_func_track_click() !== 48424
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      'uniffi_dcl_core_checksum_func_track_click',
+    );
+  }
+  if (
+    nativeModule().ubrn_uniffi_dcl_core_checksum_func_track_discover() !== 12015
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      'uniffi_dcl_core_checksum_func_track_discover',
     );
   }
   if (
@@ -14431,8 +15461,16 @@ function uniffiEnsureInitialized() {
     );
   }
   if (
+    nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_nearby() !==
+    57960
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      'uniffi_dcl_core_checksum_method_applistener_nearby',
+    );
+  }
+  if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_scene_request() !==
-    4466
+    13060
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_scene_request',
@@ -14440,7 +15478,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_engine_notice() !==
-    50018
+    1564
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_engine_notice',
@@ -14448,7 +15486,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_report() !==
-    65310
+    51311
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_report',
@@ -14456,7 +15494,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_report_tag() !==
-    52194
+    44098
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_report_tag',
@@ -14464,7 +15502,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_flags_loaded() !==
-    15556
+    51176
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_flags_loaded',
@@ -14509,6 +15547,8 @@ export default Object.freeze({
     FfiConverterTypeDeviceFacts,
     FfiConverterTypeDeviceSupport,
     FfiConverterTypeDisconnectReason,
+    FfiConverterTypeDiscoverCarousel,
+    FfiConverterTypeDiscoverCarouselItem,
     FfiConverterTypeEffect,
     FfiConverterTypeEngineNotice,
     FfiConverterTypeEntryRefusal,
@@ -14519,10 +15559,13 @@ export default Object.freeze({
     FfiConverterTypeIssueType,
     FfiConverterTypeLoadingDetail,
     FfiConverterTypeNavigation,
+    FfiConverterTypeNearbyPlayer,
     FfiConverterTypeNotification,
     FfiConverterTypeNotificationKind,
     FfiConverterTypeNotificationSender,
     FfiConverterTypeOpenUrl,
+    FfiConverterTypeOwnedAvatarItems,
+    FfiConverterTypeOwnedEmote,
     FfiConverterTypeParamPair,
     FfiConverterTypeParcel,
     FfiConverterTypePlace,
@@ -14558,6 +15601,7 @@ export default Object.freeze({
     FfiConverterTypeSettingValue,
     FfiConverterTypeSignInMethod,
     FfiConverterTypeSignInStep,
+    FfiConverterTypeSignedHeader,
     FfiConverterTypeStartKind,
     FfiConverterTypeState,
     FfiConverterTypeSupportModal,

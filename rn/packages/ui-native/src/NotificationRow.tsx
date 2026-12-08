@@ -9,7 +9,7 @@ export type NotificationKind = 'player' | 'event' | 'item';
 const TITLE_COLOR: Record<NotificationKind, string> = {
   player: colors.periwinkle,
   event: color.text.primary,
-  item: colors.lavender,
+  item: colors.lavenderLight,
 };
 
 /** Notifications panel row: an 80 px thumbnail (avatar, event image or item card), title in the

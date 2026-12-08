@@ -31,6 +31,12 @@ engine-facing fix.
   Main #3067 (7-day login streak) is not on 2.x yet: port it before 2.0.0. Main #3087: sign-in verifier needs a device round trip (Google/Apple, 401, app killed in the browser hop) once decentraland/auth#542 is deployed. Main #3068: the backface-culling flag has no `#[itest]`. Main #3110/#3046: ADR-290 profiles carry no picture URL on 2.x, so the edit-profile screen shows a placeholder; `app/snapshot.rs` is never driven.
   Main #3134: the seasonal skin's ambient track is not played on 2.x (menu music is engine-side, RN has no audio library): a core to engine request with the `ambient_url` already in `SeasonalSkin`, restore on leaving Discover. Main #3148: `first_social_action` has no friend request or accept hook until RN friends (6.9) calls `track_first_social_action`. Main #3115: head-sync changed meaning on the wire (world yaw), so old and new clients disagree on remote head angles until the old build ages out.
   Main #3155: the `RENDER_READY` probe is only unit-tested; check on a device that the event arrives after a load and after a graphics change, and that its `[RenderReady]` line reaches Sentry as a breadcrumb. Main #3152, ef7dc40843, 5a9370dcd4: the guest-upgrade nudge (6.8) must wait for the loading screen to end and orientation to settle, and close if a loading screen starts after it shows. Main #3138, #2481, f55c08a121: reward claims are not on 2.x (same gap as the streak).
+  1.x #3198, #3379, #3337: Tenjin attribution, the iOS tracking prompt and the device/ad ids go into the RN host services the plugins migration (#3360) added: Tenjin SDK and ad ids in `rn/android` / `rn/ios`, `NSPrivacyTracking` with `track.tenjin.com` and the ATT purpose string (en/es/pt_BR) in the iOS app, the ids and `Attribution Init` (without `analytics_installation_id`) through `dcl_core::analytics`, the notification prompt moved to the Let's Go screens. Store privacy labels and the Segment destination filter go with it.
+  1.x #3114: video focus mode needs a core event for "playing video under the crosshair", an RN overlay with the Nearby chat, and an engine-drawn video under it; the 1.x pointer claim on playing screens ships only together with that overlay.
+  1.x #3169 (CI half), 3cc6dd1849, cf9a956c47, df8e8d77de, #3312: main's mobile workflows still build and sign in one job with repository-level secrets. Split them into secret-less build jobs and `mobile-release` sign/publish jobs, with the `pull_request_target` label flow and ios-wait through Apple processing, before the repository-level mobile secrets are removed (removing them first breaks main's mobile builds).
+  1.x #3348: leaving a world silences its audio on Discover; muting the world while the in-world menu drawer shows Discover needs a core control and a product call on which drawer pages mute.
+  1.x #3309: a reload from inside the world (the menu's Reload, `/reload`, the scene-crash RELOAD) and an in-world teleport show no loading cover: the core stays `InWorld` and RN restarts the cover only from its own Reload button. The Reload item's copy and pin icon were written for Figma's "Respawn" and wait for design; a portrait entry point stays open in #3229.
+  1.x #3351 (scene NPC locomotion, `excludeIds` for plain ids) lands on main through #3345. 1.x #3130: tokio-tungstenite 0.24 refuses a WebSocket whose server does not echo the requested subprotocol; check comms connects on a phone.
 - [ ] **6.2 Device matrix QA**. Moto Edge 60 Pro, a low-end Android (Mali, 4 GB), iPhone 14 Pro, an
   older iPhone, one tablet per platform. Each parity row run with a
   signed-in account, including the paths never tested on the branch: friends actions, notifications
@@ -58,13 +64,13 @@ engine-facing fix.
 - [ ] **6.8 Real sign-in on devices**. Complete a real email OTP, Google, Apple and wallet login on
   both platforms (none was completed in phase 3, only the screens and the hand-off), with the
   keyboard, cancel, close-the-browser and deep-link-return paths, and the sign-in resume cap.
-- [ ] **6.9 Friends in RN/TypeScript**. The core's friends API and the Rust RPC client are gone since
-  phase 3 (D-43). Reimplement friends, requests, blocked users, nearby, mutual friends and online status
-  in RN with TypeScript (a social service client in `rn/`), behind the existing `menu/` and `discover/`
-  screens, which run on mock data until then. The service contract to write it against is 1.x's
-  client (#3131, `lib/src/social/` on the `1.x` branch): signed HTTP (`/v2` address-only reads,
-  `/v1` writes), a `/v1/stream` WebSocket for requests, online status and blocks, and profiles
-  resolved by the client through the asset-bundle-registry.
+- [x] **6.9 Friends in RN/TypeScript**. `rn/src/social` ports 1.x's client (#3131): signed HTTP
+  (`/v2` reads, `/v1` writes), the `/v1/stream` WebSocket, profiles from the asset-bundle-registry,
+  locations from archipelago peers and connected worlds. It drives the Social panel (friends, online,
+  requests, blocked, nearby), the Discover friends rail and the chat mention list. The core signs only
+  social-service requests (`social_signed_headers`), keeps the blocked list (blocked and blocked-by)
+  for the engine, and relays the engine's nearby players. Left out: block, unfriend and mutual friends
+  have no RN screen yet; `first_social_action` on a friend request (main #3148).
 - [ ] **6.6 Localization pass**. es and pt_BR strings reviewed in place on every screen.
 ## Verification
 

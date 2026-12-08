@@ -1,7 +1,8 @@
 import { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { AppText, colors, u } from '@dcl/ui-native';
-import { LoadMoreCard, PlaceSkeleton } from './MoreCards';
+import { DiscoverCardSkeleton } from '@dcl/ui-native';
+import { LoadMoreCard } from './MoreCards';
 import type { RailState } from './rails';
 
 export function SectionTitle({
@@ -41,8 +42,8 @@ export function Rail<T>({
   count?: boolean;
   state: RailState<T>;
   keyOf: (item: T, index: number) => string;
-  renderItem: (item: T) => ReactNode;
-  skeleton?: 'place' | 'event' | 'compact';
+  renderItem: (item: T, index: number) => ReactNode;
+  skeleton?: 'place' | 'event' | 'compact' | 'friend';
   loadingMore?: boolean;
   onEnd?: () => void;
 }) {
@@ -53,7 +54,7 @@ export function Rail<T>({
     return null;
   }
   const loading = state.status === 'loading';
-  const wide = skeleton === 'event';
+  const type = skeleton === 'compact' ? 'backIn' : skeleton;
   return (
     <View style={[styles.section, skeleton !== 'compact' && styles.cards]}>
       <SectionTitle
@@ -81,15 +82,15 @@ export function Rail<T>({
       >
         {loading ? (
           <>
-            <PlaceSkeleton wide={wide} />
-            <PlaceSkeleton wide={wide} />
+            <DiscoverCardSkeleton type={type} />
+            <DiscoverCardSkeleton type={type} />
           </>
         ) : (
           <>
             {state.items.map((item, i) => (
-              <View key={keyOf(item, i)}>{renderItem(item)}</View>
+              <View key={keyOf(item, i)}>{renderItem(item, i)}</View>
             ))}
-            {loadingMore || state.hasMore ? <LoadMoreCard wide={wide} /> : null}
+            {loadingMore || state.hasMore ? <LoadMoreCard type={type} /> : null}
           </>
         )}
       </ScrollView>
@@ -101,6 +102,6 @@ const styles = StyleSheet.create({
   section: { marginTop: u(18) },
   cards: { paddingBottom: u(8) },
   title: { fontSize: u(16), paddingHorizontal: u(24), marginBottom: u(8.5) },
-  count: { fontSize: u(16), color: colors.lavender },
+  count: { fontSize: u(16), color: colors.lavenderLight },
   rail: { paddingHorizontal: u(24), gap: u(16) },
 });

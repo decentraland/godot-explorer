@@ -107,7 +107,7 @@ export function Dropdown({
               )}
               <View style={styles.spacer} />
               {isSelected && (
-                <Icon name="check" size={20} color={colors.lavender} />
+                <Icon name="check" size={20} color={colors.lavenderLight} />
               )}
             </Pressable>
           );
@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'transparent',
   },
-  fieldOpen: { borderColor: colors.lavender },
+  fieldOpen: { borderColor: colors.lavenderLight },
   fieldError: { borderColor: colors.danger },
   fieldDisabled: { backgroundColor: colors.black30 },
   text: {
@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
   placeholder: { color: colors.white50 },
   textReadOnly: { color: colors.gray },
   textDisabled: { color: colors.white20 },
-  textSelected: { color: colors.lavender },
+  textSelected: { color: colors.lavenderLight },
   optionIcon: { marginLeft: u(4) },
   spacer: { flex: 1 },
   helper: {

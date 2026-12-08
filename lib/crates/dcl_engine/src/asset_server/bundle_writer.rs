@@ -6,7 +6,7 @@
 use std::fs::File;
 use std::io::{BufWriter, Write};
 
-use zip::write::FileOptions;
+use zip::write::SimpleFileOptions;
 use zip::CompressionMethod;
 
 /// One entry of a bundle.
@@ -26,7 +26,7 @@ pub fn write_bundle(
 ) -> Result<u64, anyhow::Error> {
     let file = File::create(zip_path).map_err(|e| anyhow::anyhow!("create {}: {}", zip_path, e))?;
     let mut writer = zip::ZipWriter::new(BufWriter::new(file));
-    let options = FileOptions::default()
+    let options = SimpleFileOptions::default()
         .compression_method(method)
         .large_file(false);
 

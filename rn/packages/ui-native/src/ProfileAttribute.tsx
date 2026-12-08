@@ -23,7 +23,7 @@ export function ProfileAttribute({
   return (
     <View style={styles.attribute}>
       <View style={styles.title}>
-        <IconProfile type={icon} size={12} color={colors.lavender} />
+        <IconProfile type={icon} size={12} color={colors.lavenderLight} />
         <AppText variant="Tags" style={styles.titleText}>
           {title}
         </AppText>
@@ -38,6 +38,6 @@ export function ProfileAttribute({
 const styles = StyleSheet.create({
   attribute: { width: u(150), gap: space['3xs'] },
   title: { flexDirection: 'row', alignItems: 'center' },
-  titleText: { color: colors.lavender },
+  titleText: { color: colors.lavenderLight },
   value: { color: color.text.primary },
 });

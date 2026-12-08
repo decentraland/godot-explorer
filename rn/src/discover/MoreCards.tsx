@@ -1,11 +1,11 @@
+import { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { AppText, colors, DiscoverCardSkeleton, u } from '@dcl/ui-native';
+import { AppText, DiscoverCardSkeleton, u } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { Place } from './api';
 import { Thumb } from './Thumb';
-import type { Friend } from './types';
 
-const AVATAR = 80;
+export type SkeletonType = ComponentProps<typeof DiscoverCardSkeleton>['type'];
 
 /** "Jump back in" compact row: square thumbnail and a two-line title. */
 export function CompactRow({
@@ -32,43 +32,11 @@ export function CompactRow({
   );
 }
 
-/** Round avatar with a white ring; the engine thumbnail replaces the initial in wave 3. */
-export function FriendCard({
-  friend,
-  onPress,
-}: {
-  friend: Friend;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={friend.name}
-      onPress={onPress}
-      style={({ pressed }) => [styles.friend, pressed && styles.pressed]}
-    >
-      <View style={[styles.avatar, { backgroundColor: friend.color }]}>
-        <AppText variant="heading" style={styles.initial}>
-          {friend.name.charAt(0).toUpperCase()}
-        </AppText>
-      </View>
-      <AppText variant="button" numberOfLines={1} style={styles.friendName}>
-        {friend.name}
-      </AppText>
-      {friend.place ? (
-        <AppText variant="caption" numberOfLines={2} style={styles.friendPlace}>
-          {friend.place.title}
-        </AppText>
-      ) : null}
-    </Pressable>
-  );
-}
-
 /** Trailing skeleton card shown at the end of a rail while the next page loads. */
-export function LoadMoreCard({ wide = false }: { wide?: boolean }) {
+export function LoadMoreCard({ type }: { type: SkeletonType }) {
   return (
     <View accessibilityLabel={t('DISCOVER_LOAD_MORE')}>
-      <PlaceSkeleton wide={wide} />
+      <DiscoverCardSkeleton type={type} />
     </View>
   );
 }
@@ -86,24 +54,5 @@ const styles = StyleSheet.create({
   },
   compactText: { flex: 1 },
   compactTitle: { fontSize: u(12), lineHeight: u(16) },
-  friend: { width: u(124), alignItems: 'center' },
-  avatar: {
-    width: u(AVATAR),
-    height: u(AVATAR),
-    borderRadius: u(AVATAR / 2),
-    borderWidth: 2,
-    borderColor: colors.snow,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  initial: { color: colors.purple450, fontSize: u(28) },
-  friendName: { marginTop: u(6), fontSize: u(14), fontFamily: 'Inter-Bold' },
-  friendPlace: {
-    marginTop: u(2),
-    fontSize: u(12),
-    lineHeight: u(13.5),
-    textAlign: 'center',
-    color: colors.white70,
-  },
   pressed: { opacity: 0.85 },
 });

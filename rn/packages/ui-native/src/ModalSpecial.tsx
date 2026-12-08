@@ -46,6 +46,8 @@ export function ModalSpecial(props: ModalSpecialProps) {
       transparent
       animationType="fade"
       statusBarTranslucent
+      // iOS defaults to portrait and aborts when the screen is locked to landscape (in world).
+      supportedOrientations={['portrait', 'landscape']}
       onRequestClose={onRequestClose}
     >
       <View style={styles.scrim}>
@@ -172,6 +174,6 @@ const styles = StyleSheet.create({
   texts: { alignSelf: 'stretch', gap: space['14'] },
   title: { color: colors.white, textAlign: 'center' },
   body: { color: color.text.primary, textAlign: 'center' },
-  highlight: { fontFamily: 'Inter-Bold', color: colors.lavender },
+  highlight: { fontFamily: 'Inter-Bold', color: colors.lavenderLight },
   ctas: { alignSelf: 'stretch', gap: space.xl },
 });

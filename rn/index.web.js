@@ -11,6 +11,7 @@ const FACES = {
   [fonts.medium]: require('./android/app/src/rnassets/fonts/Inter-Medium.ttf'),
   [fonts.semibold]: require('./android/app/src/rnassets/fonts/Inter-SemiBold.ttf'),
   [fonts.bold]: require('./android/app/src/rnassets/fonts/Inter-Bold.ttf'),
+  [fonts.extrabold]: require('./android/app/src/rnassets/fonts/Inter-ExtraBold.ttf'),
   [fonts.black]: require('./android/app/src/rnassets/fonts/Inter-Black.ttf'),
 };
 const style = document.createElement('style');

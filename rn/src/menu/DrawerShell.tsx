@@ -109,9 +109,9 @@ export function DrawerShell({
               <Icon
                 name={on ? item.on : item.off}
                 size={24}
-                color={on ? colors.lavender : colors.snow}
+                color={on ? colors.lavenderLight : colors.snow}
                 strokeWidth={2}
-                fill={on && item.filled ? colors.lavender : undefined}
+                fill={on && item.filled ? colors.lavenderLight : undefined}
               />
               {item.key === 'notifications' && unreadNotifications && (
                 <View style={styles.dot}>
@@ -129,7 +129,11 @@ export function DrawerShell({
           style={styles.item}
         >
           <View style={styles.profile}>
-            <Avatar uri={avatarUri} size={u(21)} backdrop={colors.lavender} />
+            <Avatar
+              uri={avatarUri}
+              size={u(21)}
+              backdrop={colors.lavenderLight}
+            />
           </View>
         </Pressable>
       </View>

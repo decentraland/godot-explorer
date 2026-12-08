@@ -47,7 +47,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
     borderWidth: u(1.5),
-    borderColor: colors.lavender,
+    borderColor: colors.lavenderLight,
     backgroundColor: colors.pearl,
   },
   face: { width: '100%', height: '100%' },

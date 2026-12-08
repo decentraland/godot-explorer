@@ -382,6 +382,6 @@ const styles = StyleSheet.create({
   },
   sectionLabel: { fontFamily: 'Inter-SemiBold', fontSize: u(13) },
   pair: { flexDirection: 'row', gap: u(12) },
-  unblock: { fontSize: u(12), color: colors.lavender },
+  unblock: { fontSize: u(12), color: colors.lavenderLight },
   skeletons: { gap: u(14), paddingTop: u(16) },
 });

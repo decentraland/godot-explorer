@@ -152,10 +152,18 @@ pub fn comms_gatekeeper_local() -> String {
         suffix(ServiceGroup::Comms)
     )
 }
-pub fn social_service() -> String {
+/// Social service HTTP API (friends, blocks).
+pub fn social_api() -> String {
     format!(
-        "wss://rpc-social-service-ea.decentraland.{}",
-        suffix(ServiceGroup::Comms)
+        "https://social-api.decentraland.{}",
+        suffix(ServiceGroup::Social)
+    )
+}
+/// Social service real-time updates (WebSocket).
+pub fn social_stream() -> String {
+    format!(
+        "wss://rpc-social-service-ea.decentraland.{}/v1/stream",
+        suffix(ServiceGroup::Social)
     )
 }
 pub fn archipelago_stats() -> String {
@@ -167,7 +175,7 @@ pub fn archipelago_stats() -> String {
 
 // Web3 (ungrouped — uses default)
 pub fn ethereum_rpc() -> String {
-    format!("wss://rpc.decentraland.{}/mainnet", default_suffix())
+    format!("https://rpc.decentraland.{}/mainnet", default_suffix())
 }
 pub fn ethereum_rpc_with_project(project: &str) -> String {
     format!("{}?project={}", ethereum_rpc(), project)
@@ -198,6 +206,10 @@ pub fn jump_events() -> String {
         "https://decentraland.{}/jump/events",
         suffix(ServiceGroup::Events)
     )
+}
+/// Base of shared place/world links (`?position=x,y` or `?realm=<world>`).
+pub fn jump_places() -> String {
+    format!("{}/jump/places", host())
 }
 
 // Seasonal Discover assets: one folder per season key, the same on every environment.
@@ -563,7 +575,8 @@ mod tests {
             peer_lambdas(),
             comms_gatekeeper(),
             comms_gatekeeper_local(),
-            social_service(),
+            social_api(),
+            social_stream(),
             archipelago_stats(),
             ethereum_rpc(),
             places_api(),
@@ -579,6 +592,7 @@ mod tests {
             terms_of_service(),
             content_policy(),
             jump_events(),
+            jump_places(),
             account_deletion(),
             intercom_tickets(),
             intercom_origin(),

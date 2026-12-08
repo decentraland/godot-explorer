@@ -16,7 +16,7 @@ import {
   View,
 } from 'react-native';
 import { SheetGlow } from './Sheet';
-import { colors, elevation, radius } from './tokens';
+import { colors, elevation, radius, space } from './tokens';
 import {
   DEFAULT_SNAP_CONFIG,
   nearestSnap,
@@ -28,7 +28,8 @@ import { u } from './scale';
 
 const ORDER: Snap[] = ['peek', 'half', 'full'];
 
-const SheetDrag = createContext<GestureResponderHandlers>({});
+const NO_DRAG: GestureResponderHandlers = {};
+const SheetDrag = createContext(NO_DRAG);
 
 /** The handlers that drag the sheet by a vertical move, for a strip inside it (e.g. the tab row)
  * that should drag as well. They never claim a tap, so its buttons keep working. */
@@ -50,6 +51,7 @@ export function BottomSheet({
   onSnapChange,
   containerHeight,
   config = DEFAULT_SNAP_CONFIG,
+  handle = true,
   header,
   onMovingChange,
   onVisibleChange,
@@ -59,6 +61,8 @@ export function BottomSheet({
   onSnapChange: (snap: Snap) => void;
   containerHeight?: number;
   config?: SnapConfig;
+  /** `Handle=Off`: no bar, the content starts 20 dp down, and the sheet can't be dragged or toggled. */
+  handle?: boolean;
   header?: ReactNode;
   /** True from the moment a drag starts until the sheet has come to rest. */
   onMovingChange?: (moving: boolean) => void;
@@ -126,7 +130,19 @@ export function BottomSheet({
     [offset],
   );
 
-  useEffect(() => settle(heights[snap]), [snap, heights, settle]);
+  // A new container size (first measure, rotation) places the sheet at once; a snap or a config
+  // change animates it there.
+  const placedFor = useRef(height);
+  useEffect(() => {
+    if (placedFor.current !== height) {
+      placedFor.current = height;
+      offset.setValue(heights.full - heights[snap]);
+      // `setValue` stops a running spring, whose callback then does not report the end.
+      latest.current.onMovingChange?.(false);
+      return;
+    }
+    settle(heights[snap]);
+  }, [snap, heights, height, settle, offset]);
 
   const [grab, area] = useMemo(() => {
     const visibleAfter = (dy: number) => {
@@ -186,19 +202,23 @@ export function BottomSheet({
       <View style={styles.clip}>
         <SheetGlow />
       </View>
-      <View {...grab}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={expanded ? 'Collapse sheet' : 'Expand sheet'}
-          hitSlop={12}
-          onPress={() => onSnapChange(target)}
-          style={styles.handleArea}
-        >
-          <View style={styles.handle} />
-        </Pressable>
+      <View {...(handle ? grab : undefined)}>
+        {handle ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={expanded ? 'Collapse sheet' : 'Expand sheet'}
+            hitSlop={12}
+            onPress={() => onSnapChange(target)}
+            style={styles.handleArea}
+          >
+            <View style={styles.handle} />
+          </Pressable>
+        ) : (
+          <View style={styles.handleOff} />
+        )}
         {header}
       </View>
-      <SheetDrag.Provider value={area}>
+      <SheetDrag.Provider value={handle ? area : NO_DRAG}>
         <View style={styles.body}>{children}</View>
       </SheetDrag.Provider>
     </Animated.View>
@@ -227,6 +247,7 @@ const styles = StyleSheet.create({
     paddingTop: u(8),
     paddingBottom: u(20),
   },
+  handleOff: { height: space['40'] },
   handle: {
     width: u(100),
     height: u(4),

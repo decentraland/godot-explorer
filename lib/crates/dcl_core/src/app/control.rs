@@ -97,6 +97,13 @@ pub enum Control {
     PlayPreviewEmote {
         urn: String,
     },
+    /// Stops the emote the preview avatar is playing.
+    StopPreviewEmote,
+    /// A wearable tried on the preview avatar only: never part of the avatar the core saves.
+    /// Empty `urn` takes it off.
+    PreviewWearable {
+        urn: String,
+    },
     SetEmoteSlot {
         slot: u32,
         urn: String,
@@ -111,6 +118,9 @@ pub enum Control {
     },
     /// Connects to the room again after a disconnect the player chose to retry.
     Reconnect,
+    /// Reloads the current place behind the loading screen, like `/reload`: the player lands on
+    /// the scene's spawn point.
+    ReloadScene,
     /// The password the player gave for a protected world, checked by the shell; the engine
     /// presents it when it connects to `realm`.
     SetWorldSecret {
@@ -177,6 +187,18 @@ pub struct ChatLine {
     pub message: String,
     pub timestamp: f64,
     pub profile: Option<ChatProfile>,
+}
+
+/// A remote player in the same world, as the engine knows them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ffi", derive(uniffi::Record))]
+pub struct NearbyPlayer {
+    /// Lowercase hex with `0x`.
+    pub address: String,
+    pub name: String,
+    pub has_claimed_name: bool,
+    /// Empty when the profile carried no face snapshot.
+    pub profile_picture_url: String,
 }
 
 /// Visibility of the engine's own UI, which the shell mirrors.

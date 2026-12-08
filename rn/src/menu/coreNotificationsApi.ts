@@ -7,7 +7,7 @@ import {
 import { nameColor } from '../hud/chatModel';
 import type { MenuApi, MenuNotification, NotificationsResult } from './types';
 
-/** Thrown by `social()` when the account has no social service (guests). */
+/** Thrown by `social()` when no account is signed in. */
 export class GuestError extends Error {}
 
 const NOTIFICATION_LIMIT = 50;

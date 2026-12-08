@@ -58,6 +58,8 @@ export function reduceBackpack(
       return {
         ...state,
         mode: action.mode,
+        // The emotes sheet does not move, so it can't stay where the wearables one was left.
+        sheet: action.mode === 'emotes' ? 'half' : state.sheet,
         filterMenuOpen: false,
         colorTarget: null,
         pendingEmote: null,

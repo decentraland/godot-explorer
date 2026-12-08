@@ -29,6 +29,8 @@ export const flow: Partial<Record<keyof typeof en, string>> = {
   FLOW_NAME_INVALID: 'Solo letras, números y espacios',
   FLOW_NAME_RANDOMIZE: 'Nombre aleatorio',
   FLOW_LETS_GO: 'Vamos',
+  FLOW_PROFILE_SAVE_FAILED: 'No se guardó tu perfil',
+  FLOW_PROFILE_SAVE_FAILED_BODY: 'Algo salió mal. Vuelve a intentarlo.',
   FLOW_WELCOME_BACK: 'Bienvenido de nuevo',
   FLOW_SIGNED_IN_AS: 'Iniciaste sesión como\n{name}.',
   FLOW_USE_ANOTHER_ACCOUNT: 'Usar otra cuenta',

@@ -67,7 +67,14 @@ pub struct Urls {
     pub account_deletion: String,
     pub notifications_api: String,
     pub credits_server: String,
-    pub social_service: String,
+    /// Social service HTTP API; requests to it are signed with `social_signed_headers`.
+    pub social_api: String,
+    /// `wss://.../v1/stream`, the social service's real-time updates.
+    pub social_stream: String,
+    /// `POST` with `{ "ids": [...] }` resolves profiles in batches.
+    pub asset_bundle_registry_profiles: String,
+    /// `/comms/peers` lists who is in Genesis City and where.
+    pub archipelago_stats: String,
 
     pub marketplace: String,
     pub marketplace_api: String,
@@ -110,7 +117,10 @@ pub fn build() -> Urls {
         account_deletion: urls::account_deletion(),
         notifications_api: urls::notifications_api(),
         credits_server: urls::credits_server(),
-        social_service: urls::social_service(),
+        social_api: urls::social_api(),
+        social_stream: urls::social_stream(),
+        asset_bundle_registry_profiles: urls::asset_bundle_registry_profiles(),
+        archipelago_stats: urls::archipelago_stats(),
 
         marketplace: urls::marketplace(),
         marketplace_api: urls::marketplace_api(),
@@ -147,17 +157,18 @@ pub fn marketplace_item(contract_address: &str, item_id: &str) -> String {
 
 /// Web link that opens the explorer in a world.
 pub fn jump_realm_link(realm_name: &str) -> String {
-    format!("{}/jump/?realm={}", urls::host(), encode(realm_name))
+    format!("{}?realm={}", urls::jump_places(), encode(realm_name))
 }
 
 /// Web link that opens the explorer at a Genesis City position (`"x,y"`).
 pub fn jump_position_link(position: &str) -> String {
-    format!("{}/jump/?position={}", urls::host(), encode(position))
+    let position: Vec<String> = position.split(',').map(encode).collect();
+    format!("{}?position={}", urls::jump_places(), position.join(","))
 }
 
-/// Web page of an event.
+/// Web link that opens an event's details in the explorer.
 pub fn event_link(event_id: &str) -> String {
-    format!("{}/events/event/?id={}", urls::host(), encode(event_id))
+    format!("{}?id={}", urls::jump_events(), encode(event_id))
 }
 
 /// Shareable link to a scene: `position=x,y` in Genesis City, `realm=<world>` otherwise.
@@ -174,7 +185,7 @@ pub fn scene_link(realm_url: &str, x: i32, y: i32) -> String {
             .unwrap_or_default();
         format!("realm={name}")
     };
-    format!("{MOBILE_OPEN}?{query}")
+    format!("{}?{query}", urls::jump_places())
 }
 
 #[cfg(test)]
@@ -205,7 +216,13 @@ mod tests {
             ("account_deletion", &all.account_deletion),
             ("notifications_api", &all.notifications_api),
             ("credits_server", &all.credits_server),
-            ("social_service", &all.social_service),
+            ("social_api", &all.social_api),
+            ("social_stream", &all.social_stream),
+            (
+                "asset_bundle_registry_profiles",
+                &all.asset_bundle_registry_profiles,
+            ),
+            ("archipelago_stats", &all.archipelago_stats),
             ("marketplace", &all.marketplace),
             ("marketplace_api", &all.marketplace_api),
             ("marketplace_catalog_api", &all.marketplace_catalog_api),
@@ -229,16 +246,16 @@ mod tests {
 
     #[test]
     fn links_encode_their_parameter() {
-        assert!(jump_position_link("-9,-9").ends_with("/jump/?position=-9%2C-9"));
-        assert!(jump_realm_link("a b.dcl.eth").ends_with("/jump/?realm=a%20b.dcl.eth"));
-        assert!(event_link("x&y").ends_with("/events/event/?id=x%26y"));
+        assert!(jump_position_link("-9,-9").ends_with("/jump/places?position=-9,-9"));
+        assert!(jump_realm_link("a b.dcl.eth").ends_with("/jump/places?realm=a%20b.dcl.eth"));
+        assert!(event_link("x&y").ends_with("/jump/events?id=x%26y"));
     }
 
     #[test]
     fn scene_links_name_a_position_in_genesis_and_a_world_elsewhere() {
         assert_eq!(
             scene_link(&urls::main_realm(), 3, -4),
-            "https://mobile.dclexplorer.com/open?position=3,-4"
+            format!("{}/jump/places?position=3,-4", urls::host())
         );
         assert_eq!(
             scene_link(
@@ -246,7 +263,7 @@ mod tests {
                 0,
                 0
             ),
-            "https://mobile.dclexplorer.com/open?realm=foo.dcl.eth"
+            format!("{}/jump/places?realm=foo.dcl.eth", urls::host())
         );
     }
 }

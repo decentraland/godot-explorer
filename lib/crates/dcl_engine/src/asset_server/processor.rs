@@ -315,6 +315,7 @@ async fn process_wearable_gltf(
     let optimized_path = load_and_save_wearable_gltf(
         file_path,
         request.hash.clone(),
+        request.hash.clone(),
         content_mapping.clone(),
         scene_ctx,
     )
