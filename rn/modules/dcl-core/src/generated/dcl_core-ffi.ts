@@ -332,7 +332,10 @@ interface NativeModuleInterface {
   ): bigint;
   ubrn_uniffi_dcl_core_fn_func_owned_names(): bigint;
   ubrn_uniffi_dcl_core_fn_func_pending_campaign(): bigint;
-  ubrn_uniffi_dcl_core_fn_func_place_user_state(placeId: Uint8Array): bigint;
+  ubrn_uniffi_dcl_core_fn_func_place_user_state(
+    placeId: Uint8Array,
+    isWorld: number,
+  ): bigint;
   ubrn_uniffi_dcl_core_fn_func_probe_connection(): bigint;
   ubrn_uniffi_dcl_core_fn_func_profile(address: Uint8Array): bigint;
   ubrn_uniffi_dcl_core_fn_func_remove_listener(

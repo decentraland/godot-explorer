@@ -1627,6 +1627,7 @@ export async function pendingCampaign(asyncOpts_?: {
  */
 export async function placeUserState(
   placeId: string,
+  isWorld: boolean,
   asyncOpts_?: { signal: AbortSignal },
 ): Promise<PlaceUserState | undefined> /*throws*/ {
   const __stack = uniffiIsDebug ? new Error().stack : undefined;
@@ -1636,6 +1637,7 @@ export async function placeUserState(
       /*rustFutureFunc:*/ () => {
         return nativeModule().ubrn_uniffi_dcl_core_fn_func_place_user_state(
           FfiConverterString.lower(placeId, nativeModule().rustbuffer_alloc),
+          FfiConverterBool.lower(isWorld, nativeModule().rustbuffer_alloc),
         );
       },
       /*pollFunc:*/ nativeModule()
@@ -8679,6 +8681,11 @@ export type SeasonalSkin = {
   key: string;
   overlayUrl: string;
   ambientUrl: string;
+  categoryIconUrl: string;
+  /**
+   * `{"en": …, "es": …, "pt_BR": …}`: the category's name per app language.
+   */
+  categoryNamesUrl: string;
 };
 
 /**
@@ -8706,18 +8713,24 @@ const FfiConverterTypeSeasonalSkin = (() => {
         key: FfiConverterString.readFromCursor(c),
         overlayUrl: FfiConverterString.readFromCursor(c),
         ambientUrl: FfiConverterString.readFromCursor(c),
+        categoryIconUrl: FfiConverterString.readFromCursor(c),
+        categoryNamesUrl: FfiConverterString.readFromCursor(c),
       };
     }
     writeIntoCursor(value: TypeName, c: Cursor): void {
       FfiConverterString.writeIntoCursor(value.key, c);
       FfiConverterString.writeIntoCursor(value.overlayUrl, c);
       FfiConverterString.writeIntoCursor(value.ambientUrl, c);
+      FfiConverterString.writeIntoCursor(value.categoryIconUrl, c);
+      FfiConverterString.writeIntoCursor(value.categoryNamesUrl, c);
     }
     allocationSize(value: TypeName): number {
       return (
         FfiConverterString.allocationSize(value.key) +
         FfiConverterString.allocationSize(value.overlayUrl) +
-        FfiConverterString.allocationSize(value.ambientUrl)
+        FfiConverterString.allocationSize(value.ambientUrl) +
+        FfiConverterString.allocationSize(value.categoryIconUrl) +
+        FfiConverterString.allocationSize(value.categoryNamesUrl)
       );
     }
   }
@@ -9770,6 +9783,7 @@ export enum Control_Tags {
   ReloadScene = 'ReloadScene',
   SetWorldSecret = 'SetWorldSecret',
   AnswerSceneRequest = 'AnswerSceneRequest',
+  WorldCovered = 'WorldCovered',
 }
 /**
  * What the shell asks of the engine once a world or the avatar preview is up. All of them are
@@ -10438,6 +10452,36 @@ export const Control = (() => {
     }
   }
 
+  type WorldCovered__interface = {
+    tag: Control_Tags.WorldCovered;
+    inner: Readonly<{ covered: boolean }>;
+  };
+  /**
+   * A full-screen shell page hides the world (the in-world Discover): the engine stops drawing
+   * it until the page goes. Cleared when the player leaves the world.
+   */
+  class WorldCovered_ extends UniffiEnum implements WorldCovered__interface {
+    /**
+     * @private
+     * This field is private and should not be used, use `tag` instead.
+     */
+    readonly [uniffiTypeNameSymbol] = 'Control';
+    readonly tag = Control_Tags.WorldCovered;
+    readonly inner: Readonly<{ covered: boolean }>;
+    constructor(inner: { covered: boolean }) {
+      super('Control', 'WorldCovered');
+
+      this.inner = Object.freeze(inner);
+    }
+    static new(inner: { covered: boolean }): WorldCovered_ {
+      return new WorldCovered_(inner);
+    }
+
+    static instanceOf(obj: any): obj is WorldCovered_ {
+      return obj.tag === Control_Tags.WorldCovered;
+    }
+  }
+
   function instanceOf(obj: any): obj is Control {
     return obj[uniffiTypeNameSymbol] === 'Control';
   }
@@ -10467,6 +10511,7 @@ export const Control = (() => {
     ReloadScene: ReloadScene_,
     SetWorldSecret: SetWorldSecret_,
     AnswerSceneRequest: AnswerSceneRequest_,
+    WorldCovered: WorldCovered_,
   });
 })();
 /**
@@ -10498,7 +10543,8 @@ export type Control = InstanceType<
     | 'Reconnect'
     | 'ReloadScene'
     | 'SetWorldSecret'
-    | 'AnswerSceneRequest']
+    | 'AnswerSceneRequest'
+    | 'WorldCovered']
 >;
 
 // FfiConverter for enum Control
@@ -10600,6 +10646,10 @@ const FfiConverterTypeControl = (() => {
           return new Control.AnswerSceneRequest({
             id: FfiConverterUInt32.readFromCursor(c),
             accepted: FfiConverterBool.readFromCursor(c),
+          });
+        case 24:
+          return new Control.WorldCovered({
+            covered: FfiConverterBool.readFromCursor(c),
           });
         default:
           throw new UniffiInternalError.UnexpectedEnumCase();
@@ -10747,6 +10797,12 @@ const FfiConverterTypeControl = (() => {
           FfiConverterBool.writeIntoCursor(inner.accepted, c);
           return;
         }
+        case Control_Tags.WorldCovered: {
+          c.writeI32(24);
+          const inner = value.inner;
+          FfiConverterBool.writeIntoCursor(inner.covered, c);
+          return;
+        }
         default:
           // Throwing from here means that Control_Tags hasn't matched an ordinal.
           throw new UniffiInternalError.UnexpectedEnumCase();
@@ -10889,6 +10945,12 @@ const FfiConverterTypeControl = (() => {
           let size = 4;
           size += FfiConverterUInt32.allocationSize(inner.id);
           size += FfiConverterBool.allocationSize(inner.accepted);
+          return size;
+        }
+        case Control_Tags.WorldCovered: {
+          const inner = value.inner;
+          let size = 4;
+          size += FfiConverterBool.allocationSize(inner.covered);
           return size;
         }
         default:
@@ -14214,7 +14276,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_func_place_user_state() !==
-    56631
+    9036
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_func_place_user_state',

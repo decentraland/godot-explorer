@@ -36,6 +36,15 @@ fn apply_bus(bus: &str, percentage: f32) {
     server.set_bus_volume_db(index, percentage_to_db(percentage));
 }
 
+/// Silences the scenes without touching their volume setting (a shell page covers the world).
+pub fn mute_scene(muted: bool) {
+    let mut server = AudioServer::singleton();
+    let index = server.get_bus_index("Scene");
+    if index >= 0 {
+        server.set_bus_mute(index, muted);
+    }
+}
+
 pub const SCENE_VOLUME: &str = "audio_scene_volume";
 pub const VOICE_CHAT_VOLUME: &str = "audio_voice_chat_volume";
 pub const AVATAR_AND_EMOTES_VOLUME: &str = "audio_avatar_and_emotes_volume";

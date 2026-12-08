@@ -74,6 +74,10 @@ class MainActivity : ReactActivity(), GodotHost {
   fun startEngine() {
     if (godotFragment != null) return
     val content = findViewById<ViewGroup>(android.R.id.content)
+    // With a SurfaceView in the window Android composites only where it last saw views draw; Fabric
+    // lays views out without a traversal, so that region goes stale and cuts the RN UI. A content view
+    // that draws keeps the whole window composited.
+    content.setWillNotDraw(false)
     val container = FrameLayout(this).apply { id = GODOT_CONTAINER_ID }
     content.addView(
         container,
