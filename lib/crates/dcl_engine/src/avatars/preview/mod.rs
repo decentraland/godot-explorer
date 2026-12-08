@@ -612,7 +612,9 @@ impl AvatarPreview {
     /// not animate in from a wrong frame, but never while a capture owns the camera: a deferred
     /// first-load fit landing mid-capture clobbers the fixed ortho size and renders the avatar
     /// oversized (it broke the first avatar's snapshot).
-    fn fit_camera_to_aabb(&mut self, aabb: Aabb, extra_margin: i32, instant: bool) {
+    /// `force` reframes even when the region and its margin are the ones already framed: the view
+    /// itself moved (a resize, the sheet covering more of the window), so the framing is stale.
+    fn fit_camera_to_aabb(&mut self, aabb: Aabb, extra_margin: i32, instant: bool, force: bool) {
         if !self.base().is_inside_tree() {
             return;
         }
@@ -634,7 +636,10 @@ impl AvatarPreview {
         self.pending_camera_fit = false;
         self.update_fit_limits(aabb, capped_extra);
         let stable = stable_aabb(&self.camera_focus, &self.cached_aabbs);
-        if self.last_fit_stable == Some(stable) && capped_extra == self.last_fit_extra_margin {
+        if !force
+            && self.last_fit_stable == Some(stable)
+            && capped_extra == self.last_fit_extra_margin
+        {
             return;
         }
         self.last_fit_stable = Some(stable);
@@ -678,7 +683,7 @@ impl AvatarPreview {
 
     fn refit_focus(&mut self) {
         if let Some(aabb) = self.focus_aabb() {
-            self.fit_camera_to_aabb(aabb, focus_extra_margin(&self.camera_focus), false);
+            self.fit_camera_to_aabb(aabb, focus_extra_margin(&self.camera_focus), false, true);
         }
     }
 
@@ -1019,7 +1024,7 @@ impl AvatarPreview {
             return;
         }
         self.user_has_panned = false;
-        self.fit_camera_to_aabb(aabb, margin, instant);
+        self.fit_camera_to_aabb(aabb, margin, instant, false);
     }
 
     #[func]
@@ -1194,7 +1199,7 @@ impl AvatarPreview {
             if let Some(aabb) = self.focus_aabb() {
                 self.last_fit_stable = None;
                 self.last_fit_extra_margin = -1;
-                self.fit_camera_to_aabb(aabb, focus_extra_margin(&self.camera_focus), false);
+                self.fit_camera_to_aabb(aabb, focus_extra_margin(&self.camera_focus), false, false);
             }
         }
     }
@@ -1218,7 +1223,7 @@ impl AvatarPreview {
                         preview
                             .clone()
                             .bind_mut()
-                            .fit_camera_to_aabb(aabb, margin, true);
+                            .fit_camera_to_aabb(aabb, margin, true, false);
                     }
                 });
             }
