@@ -27,36 +27,27 @@ jobs:
   #   uses: ./.github/workflows/coverage.yml
 
   # PRs build Android only through the `build` label (mobile_distribute.yml); here they run the
-  # Linux library and the scene tests.
+  # Linux library and the scene tests. On pushes the build jobs hold no secrets: the
+  # environment-bound allocate and sign-publish jobs read them, which is what `inherit` is for.
   android-build:
     name: 🛠️ Build & scene tests
     permissions:
       contents: read
-      pull-requests: write
+      pull-requests: read   # the `changes` job lists the PR's files
       packages: write
+      actions: read
     uses: ./.github/workflows/android_builds.yml
     with:
       run_scene_tests: true
       build_android: ${{ github.event_name != 'pull_request' }}
-    secrets:
-      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-      APK_ANDROID_KEYSTORE_BASE64: ${{ secrets.APK_ANDROID_KEYSTORE_BASE64 }}
-      APK_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.APK_ANDROID_KEYSTORE_PASSWORD }}
-      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-      SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
-      SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
-      MOBILE_ARTIFACTS_R2_ACCESS_KEY_ID: ${{ secrets.MOBILE_ARTIFACTS_R2_ACCESS_KEY_ID }}
-      MOBILE_ARTIFACTS_R2_SECRET_ACCESS_KEY: ${{ secrets.MOBILE_ARTIFACTS_R2_SECRET_ACCESS_KEY }}
-      MOBILE_ARTIFACTS_R2_ENDPOINT: ${{ secrets.MOBILE_ARTIFACTS_R2_ENDPOINT }}
-      MOBILE_ARTIFACTS_R2_BUCKET: ${{ secrets.MOBILE_ARTIFACTS_R2_BUCKET }}
-      BUILD_NUMBER_SECRET: ${{ secrets.BUILD_NUMBER_SECRET }}
+      publish_aab: ${{ github.event_name == 'push' }}
+    secrets: inherit
 
   # Mobile distribution (iOS TestFlight + Android APK on the board's build card) is
   # triggered separately via mobile_distribute.yml:
-  # - Label 'build' (alias 'build-ios') on PRs
+  # - Label 'build' (alias 'build-ios') on PRs, through mobile_build_label_1x.yml
   # - Manual workflow dispatch (ref: main/release)
-  # The signed Android APK is uploaded to R2 by android_builds.yml on every build.
+  # The signed Android APK is uploaded to R2 by android_builds.yml on every push build.
 
   # Desktop Linux does not ship; it only feeds the Docker image (avatar/asset renderer), so it runs on
   # main/release pushes, or on a PR with the publish-docker label. clippy checks the asset_server feature.

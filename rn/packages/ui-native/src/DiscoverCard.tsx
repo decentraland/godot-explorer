@@ -205,7 +205,41 @@ export function DiscoverCard(
 /** Figma `Card-Discover-Skeleton`: the loaded card's exact size, built from `Skeleton`.
  * Figma Card-Discover-Skeleton: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=806-88
  */
-export function DiscoverCardSkeleton({ type }: { type: 'place' | 'event' }) {
+export function DiscoverCardSkeleton({
+  type,
+}: {
+  type: 'place' | 'event' | 'backIn' | 'friend' | 'category';
+}) {
+  if (type === 'backIn') {
+    return (
+      <View style={styles.backInSkeleton}>
+        <Skeleton width={u(60)} height={60} radius={4} />
+        <View style={[styles.placeSkeleton, styles.grow]}>
+          <Skeleton width="100%" height={14} />
+          <Skeleton width="100%" height={14} />
+        </View>
+      </View>
+    );
+  }
+  if (type === 'friend') {
+    return (
+      <View style={styles.friendSkeleton}>
+        <Skeleton width={u(80)} height={80} radius={40} />
+        <View style={styles.friendLines}>
+          <Skeleton width="100%" height={14} />
+          <Skeleton width="100%" height={14} />
+        </View>
+      </View>
+    );
+  }
+  if (type === 'category') {
+    return (
+      <View style={styles.categorySkeleton}>
+        <Skeleton width={u(60)} height={60} radius={4} />
+        <Skeleton width="100%" height={11} />
+      </View>
+    );
+  }
   const size = DISCOVER_CARD[type];
   const event = type === 'event';
   return (
@@ -300,4 +334,14 @@ const styles = StyleSheet.create({
   detailWorld: { maxWidth: u(74) },
   placeSkeleton: { paddingTop: u(7), paddingBottom: u(9), gap: u(8) },
   eventSkeleton: { paddingTop: u(10), paddingBottom: u(12), gap: u(6) },
+  backInSkeleton: {
+    width: u(190),
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space['20'],
+  },
+  grow: { flex: 1 },
+  friendSkeleton: { width: u(138), alignItems: 'center', gap: space.md },
+  friendLines: { alignSelf: 'stretch', gap: space.md },
+  categorySkeleton: { width: u(60), gap: space.xs },
 });

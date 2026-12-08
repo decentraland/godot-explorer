@@ -1820,6 +1820,11 @@
     "orientation": "portrait"
   },
   {
+    "id": "extra/ds-streak",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
     "id": "extra/flow-account",
     "source": "extra",
     "orientation": "portrait"

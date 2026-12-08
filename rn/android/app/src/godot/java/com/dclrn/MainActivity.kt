@@ -128,7 +128,7 @@ class MainActivity : ReactActivity(), GodotHost {
     private const val GODOT_CONTAINER_ID = 0x00D0D0
 
     private val BOOT_ARGS =
-        listOf("--force-mobile", "--no-pulse") + if (BuildConfig.DEBUG) listOf("--perf-log") else emptyList()
+        if (BuildConfig.DEBUG) listOf("--perf-log") else emptyList()
 
     @Volatile var instance: MainActivity? = null
   }

@@ -132,7 +132,7 @@ Debug builds never report to Sentry (`src/sentry.ts`), so previews leave no even
   Gradle (`app/godot.gradle`) builds the app to `exports/decentraland.godot.client.apk|aab`, the paths CI signs and
   uploads. `versionCode` comes from `DCL_BUILD_NUMBER`, `versionName` from `lib/Cargo.toml`. The
   `com.godot.game.GodotAppLauncher` activity alias keeps the deep-link filters and the xtask launch command of the
-  Godot-exported app. `MainActivity.BOOT_ARGS` passes `--force-mobile --no-pulse` (and `--perf-log` in debug builds).
+  Godot-exported app. `MainActivity.BOOT_ARGS` passes `--perf-log` in debug builds.
 - **iOS**: needs the engine built with `embedded_host=yes` (no SwiftUI `@main`; the RN `AppDelegate` boots it with
   `godot_host_init`). `cargo run -- install --targets ios` fetches it as the `ios_host_release.a` template, or set
   `GODOT_HOST_LIB=<engine>/bin/libgodot.ios.template_release.arm64.a` (`BUILD_NAME=gh scons platform=ios
