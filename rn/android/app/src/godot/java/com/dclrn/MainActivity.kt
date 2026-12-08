@@ -1,6 +1,7 @@
 package com.dclrn
 
 import android.content.Intent
+import android.graphics.Region
 import android.os.Bundle
 import android.view.MotionEvent
 import android.view.View
@@ -76,9 +77,14 @@ class MainActivity : ReactActivity(), GodotHost {
     val content = findViewById<ViewGroup>(android.R.id.content)
     // With a SurfaceView in the window Android composites only where it last saw views draw; Fabric
     // lays views out without a traversal, so that region goes stale and cuts the RN UI. A content view
-    // that draws keeps the whole window composited.
+    // that draws, and a container that keeps the SurfaceView from punching its hole into that region,
+    // keep the whole window composited.
     content.setWillNotDraw(false)
-    val container = FrameLayout(this).apply { id = GODOT_CONTAINER_ID }
+    val container =
+        object : FrameLayout(this) {
+              override fun gatherTransparentRegion(region: Region?) = true
+            }
+            .apply { id = GODOT_CONTAINER_ID }
     content.addView(
         container,
         0,
