@@ -1,5 +1,6 @@
 import { ComponentRef, useCallback, useMemo, useRef, useState } from 'react';
 import {
+  Animated,
   PixelRatio,
   StyleSheet,
   useWindowDimensions,
@@ -77,6 +78,9 @@ export function PortraitLayout({
       : base;
   }, [emotes, area, headerBottom]);
   const heights = snapHeights(area, config);
+  // How collapsed the sheet is, 0 at rest to 1 at peek, driven by the drawer on every frame: the
+  // spotlight and the camera both ride it instead of switching states when the sheet lands.
+  const collapsed = useRef(new Animated.Value(state.sheet === 'peek' ? 1 : 0)).current;
 
   // The window covers the stage behind the sheet and is never cut: the sheet, drawn over it, hides
   // the part the camera should ignore. What the drawer leaves visible is what the avatar is framed
@@ -86,6 +90,8 @@ export function PortraitLayout({
       if (!area) {
         return;
       }
+      const span = heights.full - heights.peek;
+      collapsed.setValue(span > 0 ? (heights.full - visible) / span : 0);
       const framed = visible - (showSlots ? slotRow + SLOTS_GAP : 0);
       try {
         core().control(
@@ -99,7 +105,7 @@ export function PortraitLayout({
         // The window is not open (yet): there is nothing to frame.
       }
     },
-    [area, showSlots, slotRow],
+    [area, heights, collapsed, showSlots, slotRow],
   );
 
   return (
@@ -117,7 +123,10 @@ export function PortraitLayout({
         {tools ? (
           <BackpackStage
             center={width / 2}
-            {...(rest === 'peek' ? SPOTLIGHT_PEEK : SPOTLIGHT)}
+            top={SPOTLIGHT.top}
+            scale={SPOTLIGHT.scale}
+            peek={SPOTLIGHT_PEEK}
+            progress={collapsed}
           />
         ) : (
           <StageBackground bottom={heights.peek} />

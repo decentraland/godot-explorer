@@ -1016,15 +1016,10 @@ impl AvatarPreview {
             return;
         };
         let margin = focus_extra_margin(&self.camera_focus);
-        if !instant
-            && self.last_fit_stable == Some(stable_aabb(&self.camera_focus, &self.cached_aabbs))
-            && margin == self.last_fit_extra_margin
-        {
-            self.update_fit_limits(aabb, margin);
-            return;
-        }
+        // Always reframes: asking for a focus is the screen saying what it wants to show, and the
+        // window it asks it against may be the one another screen left behind.
         self.user_has_panned = false;
-        self.fit_camera_to_aabb(aabb, margin, instant, false);
+        self.fit_camera_to_aabb(aabb, margin, instant, true);
     }
 
     #[func]
