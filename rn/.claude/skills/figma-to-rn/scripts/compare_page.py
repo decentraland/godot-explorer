@@ -145,8 +145,8 @@ details summary{cursor:pointer;font-size:14px}details ul{font-size:13px;margin:8
 img.cmp{display:block;width:100%;margin:8px 0;border-radius:6px;background:#2a2a2e}
 """
 
-JS = """document.querySelectorAll('.filters button').forEach(b=>b.addEventListener('click',()=>{
-document.querySelectorAll('.filters button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+JS = """document.querySelectorAll('.filters:not([data-kind]) button').forEach(b=>b.addEventListener('click',()=>{
+document.querySelectorAll('.filters:not([data-kind]) button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
 document.querySelectorAll('.scr').forEach(s=>{s.hidden=b.dataset.g!=='all'&&s.dataset.g!==b.dataset.g})}))"""
 
 
@@ -216,7 +216,8 @@ def main():
    + ''.join(make(i + 1) for i, (_, _, make) in enumerate(folds)) if folds else ''}
 {f'<h2>Pantallas ({len(cards)})</h2>' if cards else ''}
 {f'<div class="filters" role="group" aria-label="Filtrar"><button type="button" data-g="all" aria-pressed="true">Todas</button>{filters if len(groups) > 1 else ""}</div>' if cards else ''}
-<div class="screens">{''.join(cards)}</div></div><script>{JS}{FOLD_JS}</script></body></html>"""
+<div class="screens">{''.join(cards)}</div></div><script>{JS};
+{FOLD_JS}</script></body></html>"""
     open(os.path.join(a.out, 'index.html'), 'w').write(page)
     print(f'{a.out}/index.html: {len(cards)} screens, {len(missing)} without a frame', file=sys.stderr)
 
