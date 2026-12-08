@@ -209,6 +209,7 @@ export function Hud({
           />
           <HudCircleButton
             icon="chat"
+            activeIcon="chatFilled"
             label={t('HUD_CHAT')}
             size={HUD_SIZES.chat / 2}
             active={chatOpen}

@@ -1,9 +1,15 @@
 import { Image, Pressable, StyleSheet, View } from 'react-native';
-import { Badge, colors, Icon, u } from '@dcl/ui-native';
+import { alpha, Badge, colors, Icon, LinearFill, u } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { HUD_SIZES } from './layout';
 
-/** Avatar face in a ringed circle; opens the menu. */
+const BACK = [
+  { offset: 0, color: colors.white },
+  { offset: 1, color: colors.lavenderLight },
+];
+
+/** Avatar face in a snow ring; opens the menu.
+ * Figma Button/HUDProfile (HUD-Revamp 1655:30713). */
 export function MenuButton({
   face,
   badge,
@@ -14,43 +20,75 @@ export function MenuButton({
   onPress: () => void;
 }) {
   const size = u(HUD_SIZES.menu / 2);
+  const round = { width: size, height: size, borderRadius: size / 2 };
   return (
-    <View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('HUD_MENU')}
-        onPress={onPress}
-        style={({ pressed }) => [
-          styles.ring,
-          { width: size, height: size, borderRadius: size / 2 },
-          pressed && styles.pressed,
-        ]}
-      >
-        {face ? (
-          <Image source={{ uri: face }} style={styles.face} />
-        ) : (
-          <Icon name="user" size={22} color={colors.silver} />
-        )}
-      </Pressable>
-      {badge ? (
-        <View style={styles.badge} pointerEvents="none">
-          <Badge />
-        </View>
-      ) : null}
-    </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('HUD_MENU')}
+      onPress={onPress}
+      style={round}
+    >
+      {({ pressed }) => (
+        <>
+          <View style={[styles.clip, round]}>
+            <LinearFill
+              stops={BACK}
+              start={{ x: 0.09, y: 0.23 }}
+              end={{ x: 0.79, y: 0.92 }}
+            />
+            {face ? (
+              <Image source={{ uri: face }} style={styles.face} />
+            ) : (
+              <Icon name="user" size={22} color={colors.silver} />
+            )}
+          </View>
+          <View style={[styles.ring, round]} pointerEvents="none" />
+          {pressed && (
+            <View style={[styles.outline, round]} pointerEvents="none" />
+          )}
+          {badge ? (
+            <View style={styles.badge} pointerEvents="none">
+              <Badge />
+            </View>
+          ) : null}
+        </>
+      )}
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  ring: {
+  clip: {
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    borderWidth: u(1.5),
-    borderColor: colors.lavenderLight,
-    backgroundColor: colors.pearl,
   },
-  face: { width: '100%', height: '100%' },
-  pressed: { opacity: 0.8 },
+  face: { ...StyleSheet.absoluteFill },
+  ring: {
+    ...StyleSheet.absoluteFill,
+    borderWidth: u(0.57),
+    borderColor: colors.snow,
+  },
+  // Figma: an 8 px lavender-light stroke at 70% under a 4 px layer blur, centred on the edge.
+  outline: {
+    ...StyleSheet.absoluteFill,
+    boxShadow: [
+      {
+        offsetX: 0,
+        offsetY: 0,
+        blurRadius: u(2),
+        spreadDistance: u(1),
+        color: alpha['lavender-70'],
+      },
+      {
+        inset: true,
+        offsetX: 0,
+        offsetY: 0,
+        blurRadius: u(2),
+        spreadDistance: u(1),
+        color: alpha['lavender-70'],
+      },
+    ],
+  },
   badge: { position: 'absolute', top: -u(2), right: -u(2) },
 });
