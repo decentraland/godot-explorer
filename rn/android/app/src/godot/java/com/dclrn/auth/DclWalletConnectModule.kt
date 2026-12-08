@@ -28,12 +28,14 @@ import org.json.JSONArray
 class DclWalletConnectModule(private val context: ReactApplicationContext) :
     ReactContextBaseJavaModule(context), LifecycleEventListener {
 
-  private var pending: Promise? = null
-  private var message = ""
-  private var pairingUri = ""
-  private var sessionTopic = ""
-  private var address = ""
-  private var signRequested = false
+  // Written from the relay's callbacks and the RN thread, read on the main thread.
+  @Volatile private var pending: Promise? = null
+  @Volatile private var message = ""
+  @Volatile private var pairingTopic = ""
+  @Volatile private var pairingUri = ""
+  @Volatile private var sessionTopic = ""
+  @Volatile private var address = ""
+  @Volatile private var signRequested = false
 
   init {
     context.addLifecycleEventListener(this)
@@ -48,6 +50,7 @@ class DclWalletConnectModule(private val context: ReactApplicationContext) :
     synchronized(this) {
       pending = promise
       this.message = message
+      pairingTopic = ""
       pairingUri = ""
       sessionTopic = ""
       address = ""
@@ -56,7 +59,9 @@ class DclWalletConnectModule(private val context: ReactApplicationContext) :
     try {
       startClient()
       val pairing =
-          CoreClient.Pairing.create { fail("pairing_failed", it.throwable.message) } ?: return
+          CoreClient.Pairing.create { fail("pairing_failed", it.throwable.message) }
+              ?: return fail("pairing_failed", null)
+      pairingTopic = pairing.topic
       SignClient.connect(
           connect =
               Sign.Params.Connect(
@@ -66,11 +71,20 @@ class DclWalletConnectModule(private val context: ReactApplicationContext) :
                   pairing = pairing),
           onSuccess = { uri ->
             pairingUri = uri
+            Log.d(TAG, "paired ${pairing.topic.take(8)}, opening MetaMask")
             // The relay needs a moment to register the pairing before MetaMask looks it up.
-            Handler(Looper.getMainLooper()).postDelayed({ openMetaMask() }, PAIRING_DELAY_MS)
+            main.postDelayed(
+                {
+                  if (pending != null && pairingTopic == pairing.topic) {
+                    openMetaMask()
+                    watchApproval(pairing.topic)
+                  }
+                },
+                PAIRING_DELAY_MS)
           },
           onError = { fail("connect_failed", it.throwable.message) })
     } catch (e: Exception) {
+      initialized = false
       fail("init_failed", e.message)
     }
   }
@@ -78,27 +92,40 @@ class DclWalletConnectModule(private val context: ReactApplicationContext) :
   @ReactMethod
   fun cancel() {
     settle { it.reject("cancelled", "Sign-in cancelled") }
-    val topic = sessionTopic
-    if (topic.isNotEmpty()) {
-      SignClient.disconnect(Sign.Params.Disconnect(sessionTopic = topic)) {
-        Log.w(TAG, "disconnect failed: ${it.throwable.message}")
-      }
-    }
+    disconnect(sessionTopic)
   }
 
-  // The approval can land while the app is in the background and its callback be missed; the
-  // session is there on return.
   override fun onHostResume() {
-    if (pending == null || sessionTopic.isNotEmpty() || pairingUri.isEmpty()) return
+    adoptSession()
+  }
+
+  // The approval can reach the store while the app is in the background and its callback be
+  // missed, so the attempt also looks for its session until it has one, as 1.x polled.
+  private fun watchApproval(pairing: String) {
+    main.postDelayed(
+        {
+          if (pending != null && !signRequested && pairingTopic == pairing) {
+            adoptSession()
+            watchApproval(pairing)
+          }
+        },
+        WATCH_MS)
+  }
+
+  /** Only this attempt's pairing counts, never an older session. */
+  private fun adoptSession() {
+    val pairing = pairingTopic
+    if (pending == null || signRequested || pairing.isEmpty()) return
     val session =
         try {
-          SignClient.getListOfActiveSessions().firstOrNull()
+          SignClient.getListOfActiveSessions().firstOrNull { it.pairingTopic == pairing }
         } catch (e: Exception) {
           Log.w(TAG, "active sessions unavailable: ${e.message}")
           null
         } ?: return
     val account =
         session.namespaces.values.flatMap { it.accounts }.firstOrNull()?.split(":")?.lastOrNull()
+    Log.d(TAG, "found the session of ${pairing.take(8)}")
     if (!account.isNullOrEmpty()) approved(session.topic, account)
   }
 
@@ -112,6 +139,7 @@ class DclWalletConnectModule(private val context: ReactApplicationContext) :
       SignClient.setDappDelegate(delegate)
       return
     }
+    initialized = true
     CoreClient.initialize(
         projectId = PROJECT_ID,
         connectionType = ConnectionType.AUTOMATIC,
@@ -123,22 +151,24 @@ class DclWalletConnectModule(private val context: ReactApplicationContext) :
                 url = "https://decentraland.org",
                 icons = listOf("https://decentraland.org/images/decentraland.png"),
                 redirect = "decentraland://walletconnect")) {
+          initialized = false
           fail("init_failed", it.throwable.message)
         }
     SignClient.initialize(Sign.Params.Init(core = CoreClient)) {
+      initialized = false
       fail("init_failed", it.throwable.message)
     }
     SignClient.setDappDelegate(delegate)
-    initialized = true
   }
 
   private fun approved(topic: String, account: String) {
     synchronized(this) {
-      if (signRequested) return
+      if (pending == null || signRequested) return
       signRequested = true
       sessionTopic = topic
       address = account
     }
+    Log.d(TAG, "approved, requesting the signature")
     // personal_sign takes the message as 0x-prefixed hex of its UTF-8 bytes, then the address.
     val hex = "0x" + message.toByteArray(Charsets.UTF_8).joinToString("") { "%02x".format(it) }
     SignClient.request(
@@ -149,6 +179,7 @@ class DclWalletConnectModule(private val context: ReactApplicationContext) :
                 params = JSONArray(listOf(hex, account)).toString(),
                 chainId = CHAIN),
         onError = { fail("sign_failed", it.throwable.message) })
+    // Only brings MetaMask to the front for the signature prompt, as 1.x did.
     openMetaMask()
   }
 
@@ -163,8 +194,15 @@ class DclWalletConnectModule(private val context: ReactApplicationContext) :
     }
   }
 
+  private fun disconnect(topic: String) {
+    if (topic.isEmpty()) return
+    SignClient.disconnect(Sign.Params.Disconnect(sessionTopic = topic)) {
+      Log.w(TAG, "disconnect failed: ${it.throwable.message}")
+    }
+  }
+
   private fun fail(code: String, detail: String?) {
-    Log.e(TAG, "$code: $detail")
+    if (code in EXPECTED) Log.w(TAG, "$code: $detail") else Log.e(TAG, "$code: $detail")
     settle { it.reject(code, detail ?: code) }
   }
 
@@ -173,9 +211,18 @@ class DclWalletConnectModule(private val context: ReactApplicationContext) :
     block(promise)
   }
 
+  private val main = Handler(Looper.getMainLooper())
+
   private val delegate =
       object : SignClient.DappDelegate {
         override fun onSessionApproved(approvedSession: Sign.Model.ApprovedSession) {
+          // A late approval of a replaced attempt must not sign this one in.
+          val pairing = SignClient.getActiveSessionByTopic(approvedSession.topic)?.pairingTopic
+          Log.d(TAG, "session approved for ${pairing?.take(8)}, attempt ${pairingTopic.take(8)}")
+          if (pairing != null && pairing != pairingTopic) {
+            Log.w(TAG, "approval for another pairing ignored")
+            return
+          }
           val account = approvedSession.accounts.firstOrNull()?.split(":")?.lastOrNull()
           if (account.isNullOrEmpty()) fail("no_account", null)
           else approved(approvedSession.topic, account)
@@ -185,15 +232,19 @@ class DclWalletConnectModule(private val context: ReactApplicationContext) :
             fail("rejected", rejectedSession.reason)
 
         override fun onSessionRequestResponse(response: Sign.Model.SessionRequestResponse) {
+          if (response.topic != sessionTopic) return
           when (val result = response.result) {
-            is Sign.Model.JsonRpcResponse.JsonRpcResult ->
-                settle {
-                  it.resolve(
-                      Arguments.createMap().apply {
-                        putString("address", address)
-                        putString("signature", result.result.toString())
-                      })
-                }
+            is Sign.Model.JsonRpcResponse.JsonRpcResult -> {
+              settle {
+                it.resolve(
+                    Arguments.createMap().apply {
+                      putString("address", address)
+                      putString("signature", result.result.toString())
+                    })
+              }
+              // The session was only for this signature; none stays behind for the next sign-in.
+              disconnect(response.topic)
+            }
             is Sign.Model.JsonRpcResponse.JsonRpcError -> fail("rejected", result.message)
           }
         }
@@ -225,6 +276,9 @@ class DclWalletConnectModule(private val context: ReactApplicationContext) :
     const val PROJECT_ID = "71f57f4190df9de6326bd07de6c40dcc"
     const val CHAIN = "eip155:1"
     const val PAIRING_DELAY_MS = 500L
+    const val WATCH_MS = 500L
+    /** What the player did or lacks, not a fault. */
+    val EXPECTED = setOf("cancelled", "rejected", "expired", "metamask_missing")
     val NAMESPACES =
         mapOf(
             "eip155" to
