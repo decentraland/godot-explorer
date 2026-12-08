@@ -156,11 +156,13 @@ export const EVENTS: DiscoverEvent[] = [
   }),
   event('fashion', 'Casa Fashion', 17, {
     creator: 'Hancos',
+    trending: true,
     startsAt: MOCK_NOW + 30 * 60_000,
     endsAt: MOCK_NOW + 90 * 60_000,
   }),
   event('she', 'Casa SheFi Salon 💫 💫', 18, {
     creator: 'Msjoedor',
+    trending: true,
     recurrence: 'once',
     startsAt: MOCK_NOW + 2 * 24 * HOUR,
     endsAt: MOCK_NOW + 2 * 24 * HOUR + HOUR,
