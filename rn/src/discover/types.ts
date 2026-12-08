@@ -28,8 +28,6 @@ export type Banner = {
 
 export type Category = {
   id: string;
-  label: I18nKey;
-  title: I18nKey;
   icon: ImageSourcePropType;
   color: string;
   /** Inset glow of the tile's rim. */
@@ -38,7 +36,11 @@ export type Category = {
   shadow: { color: string; opacity: number };
   /** The icon's side in dp when the frame draws it bigger than the usual 42. */
   iconSize?: number;
-};
+} & (
+  | { label: I18nKey; title: I18nKey; name?: undefined }
+  /** The season's tile: named as its key, not translated. */
+  | { name: string; label?: undefined; title?: undefined }
+);
 
 export type VoteState = 'like' | 'dislike' | null;
 

@@ -46,7 +46,8 @@ UI = {
     'what': ('Qué', 'What'), 'where': ('Dónde', 'Where'), 'px_diff': ('de píxeles distintos', 'of pixels differ'),
 }
 STATE = {'same': ('mismo estado', 'same state'), 'other': ('otro estado', 'another state'),
-         'os': ('capa del sistema', 'system layer'), 'na': ('no comparable', 'not comparable')}
+         'os': ('capa del sistema', 'system layer'), 'na': ('no comparable', 'not comparable'),
+         'device': ('teléfono, app completa', 'phone, full app')}
 SEV = {'bug': ('bug', 'bug'), 'visible': ('visible', 'visible'), 'small': ('menor', 'minor'),
        'gallery': ('galería', 'gallery'), 'designer': ('diseño', 'design')}
 PROP = {'x': ('posición horizontal', 'x position'), 'y': ('posición vertical', 'y position'), 'w': ('ancho', 'width'),
@@ -190,7 +191,7 @@ color:var(--muted);padding:10px 14px;cursor:pointer;white-space:nowrap}
 .tabs button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--accent)}
 .chip{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:999px;white-space:nowrap}
 .bug{color:var(--bug);background:var(--bug-bg)}.visible{color:var(--visible);background:var(--visible-bg)}
-.small,.same{color:var(--small);background:var(--small-bg)}.gallery,.other{color:var(--gallery);background:var(--gallery-bg)}
+.small,.same,.device{color:var(--small);background:var(--small-bg)}.gallery,.other{color:var(--gallery);background:var(--gallery-bg)}
 .designer,.os,.na{color:var(--designer);background:var(--designer-bg)}.tag{color:var(--fg);background:var(--line)}
 .tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
 table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}

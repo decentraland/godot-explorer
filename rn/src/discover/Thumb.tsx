@@ -88,6 +88,7 @@ export function Thumb({
           source={{ uri }}
           style={styles.fill}
           resizeMode="cover"
+          resizeMethod="resize"
           onError={() => setFailed(true)}
         />
       )}

@@ -19,7 +19,8 @@ import {
   recallFriend,
   recallPlace,
   remember,
-  SEASON_CATEGORY_ID,
+  SEASON_CATEGORY_PREFIX,
+  SEASON_TAG,
 } from './catalog';
 import { downloadEstimateMb, matchesQuery } from './format';
 import { fetchNewInDecentraland } from './newInDecentraland';
@@ -103,7 +104,7 @@ export function createPublicApi(
     banners: async (season = false) => {
       // Nothing tagged `season` yet, or the request failed: the regular featured places.
       const seasonal = season
-        ? await taggedPlaces('season').catch(() => [])
+        ? await taggedPlaces(SEASON_TAG).catch(() => [])
         : [];
       return toBanners(
         seasonal.length > 0 ? seasonal : await taggedPlaces('featured'),
@@ -133,8 +134,8 @@ export function createPublicApi(
         : { items: [], hasMore: false };
     },
     categoryPlaces: async (category, offset, search) => {
-      if (category === SEASON_CATEGORY_ID) {
-        const found = await taggedPlaces('season', offset);
+      if (category.startsWith(SEASON_CATEGORY_PREFIX)) {
+        const found = await taggedPlaces(SEASON_TAG, offset);
         const items = search
           ? found.filter(p => matchesQuery(p.title, search))
           : found;

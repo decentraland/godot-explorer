@@ -53,6 +53,7 @@ function BannerCard({
           outputRange: [0, 1, 0],
         })}
         onPress={onOpen}
+        onJump={onJump}
         jumpLabel={t('COMMON_JUMP_IN')}
         action={
           banner.cta === 'button' ? (

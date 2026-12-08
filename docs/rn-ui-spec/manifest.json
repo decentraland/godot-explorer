@@ -1666,6 +1666,22 @@
    "seq": 103
   },
   {
+   "source": "discover",
+   "fileKey": "Tz8ekjVNmv2OpkmfZb8KwU",
+   "page": "125:2915",
+   "nodeId": "2330:32990",
+   "name": "Sheet",
+   "x": 6897,
+   "y": 6855,
+   "w": 720,
+   "h": 2345,
+   "kind": "frame",
+   "orient": "portrait",
+   "id": "discover__sheet-event-full__2330-32990",
+   "file": "shots/discover/discover__sheet-event-full__2330-32990.png",
+   "seq": 343
+  },
+  {
    "source": "backpack",
    "fileKey": "jkkuZWmTjjFlhlqWUQoGF4",
    "page": "20:2779",

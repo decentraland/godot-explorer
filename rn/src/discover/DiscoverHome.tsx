@@ -12,6 +12,7 @@ import { Rail } from './Rail';
 import { CarouselKey, UNTRACKED, useDiscoverSnapshot } from './metrics';
 import { isOffline, RailState, useRail } from './rails';
 import { useSeasonalSkin } from './seasonalSkin';
+import { onFavoritesChanged } from './sheetHooks';
 import { u } from '@dcl/ui-native';
 import { useOpeners } from './useOpeners';
 
@@ -63,6 +64,7 @@ export function DiscoverHome({
   const fresh = useRail(offset => api.places('new', offset), [api]);
   const favorites = useRail(offset => api.places('favorites', offset), [api]);
   const mine = useRail(offset => api.places('mine', offset), [api]);
+  useEffect(() => onFavoritesChanged(favorites.reload), [favorites.reload]);
 
   const offline = isOffline([banners.state, events.state, popular.state]);
   const reload = () =>
@@ -128,7 +130,7 @@ export function DiscoverHome({
       onContentSizeChange={() =>
         startScrolled && scroll.current?.scrollToEnd({ animated: false })
       }
-      removeClippedSubviews={false}
+      removeClippedSubviews
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.scroll}
     >

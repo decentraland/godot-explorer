@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { u } from '@dcl/ui-native';
 import { t } from '../i18n';
+import { categoryTitle } from './catalog';
 import { Place } from './api';
 import { useApi } from './ApiContext';
 import { PlaceCard } from './Cards';
@@ -49,7 +50,7 @@ export function CategoryScreen({
   return (
     <View style={styles.root}>
       <DiscoverHeader
-        title={t(category.title)}
+        title={categoryTitle(category)}
         onBack={onBack}
         onSearch={() => setSearching(true)}
         search={

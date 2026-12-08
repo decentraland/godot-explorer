@@ -47,7 +47,7 @@ export function createCoreDiscoverApi(base: DiscoverApi): DiscoverApi {
     placeDetail: async id => {
       const detail = await base.placeDetail(id);
       const state = await core()
-        .placeUserState(id)
+        .placeUserState(id, detail.place.world === true)
         .catch(() => undefined);
       return state
         ? { ...detail, favorite: state.favorite, vote: voteState(state.vote) }

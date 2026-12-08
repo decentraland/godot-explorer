@@ -1,4 +1,4 @@
-import { ReactNode, useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import {
   Keyboard,
   Pressable,
@@ -43,7 +43,8 @@ const ready = <T,>(items: T[]) => ({
 
 /**
  * Search mode: field header, then recents / suggestions / skeleton / result rails / message by phase.
- * `idleContent` stays visible while the field is empty and there is no history.
+ * With the field empty and no history it is the header alone, and `onIdle` lets the screen keep
+ * Discover showing (and mounted) under it.
  */
 export function SearchView({
   initial,
@@ -51,7 +52,7 @@ export function SearchView({
   onPlace,
   onEvent,
   lastPlayed,
-  idleContent,
+  onIdle,
   now,
 }: {
   initial?: Partial<SearchState>;
@@ -60,11 +61,13 @@ export function SearchView({
   onPlace: (place: Place, position: number) => void;
   onEvent: (event: DiscoverEvent) => void;
   lastPlayed: Place[];
-  idleContent?: ReactNode;
+  onIdle?: (idle: boolean) => void;
   now: number;
 }) {
   const { state, change, submit, clearHistory } = useSearch(initial);
   const { phase, query, results, history, suggestions } = state;
+  const idle = phase === 'idle' && history.length === 0;
+  useEffect(() => onIdle?.(idle), [idle, onIdle]);
   // By name, or by the start of its coordinates when the query is coordinates ("44," finds 44,-30).
   const played = useMemo(() => {
     const coords = /^-?\d+(,-?\d*)?$/.test(query.trim()) ? query.trim() : null;
@@ -114,9 +117,7 @@ export function SearchView({
               />
             ))}
           </View>
-        ) : (
-          idleContent
-        );
+        ) : null;
       case 'suggest':
         return (
           <View>
@@ -179,7 +180,7 @@ export function SearchView({
   };
 
   return (
-    <View style={styles.root}>
+    <View style={idle ? null : styles.root}>
       <DiscoverHeader
         title={t('DISCOVER_SEARCH')}
         rails={phase === 'loading' || phase === 'results'}
@@ -195,14 +196,16 @@ export function SearchView({
             initial.phase === 'suggest',
         }}
       />
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        onTouchStart={Keyboard.dismiss}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scroll}
-      >
-        {body()}
-      </ScrollView>
+      {idle ? null : (
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          onTouchStart={Keyboard.dismiss}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scroll}
+        >
+          {body()}
+        </ScrollView>
+      )}
       {phase === 'empty' ? (
         <MessageState
           glyph="search"

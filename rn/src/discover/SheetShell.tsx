@@ -76,23 +76,23 @@ export function SheetShell({
       >
         <View style={{ height: visible - SHEET_HANDLE_HEIGHT }}>
           {expanded ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('DISCOVER_CLOSE')}
-              hitSlop={12}
-              onPress={onClose}
-              style={styles.close}
-            >
-              <Icon name="close" size={30} strokeWidth={2.2} />
-            </Pressable>
+            <View style={styles.header}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('DISCOVER_CLOSE')}
+                hitSlop={12}
+                onPress={onClose}
+                style={styles.close}
+              >
+                <Icon name="close" size={30} strokeWidth={2.2} />
+              </Pressable>
+            </View>
           ) : null}
           <ScrollView
+            style={styles.scroll}
             scrollEnabled={expanded}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={[
-              styles.content,
-              expanded && styles.contentExpanded,
-            ]}
+            contentContainerStyle={styles.content}
           >
             {children(snap)}
           </ScrollView>
@@ -106,9 +106,11 @@ export function SheetShell({
 const styles = StyleSheet.create({
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.black40 },
 
-  close: { position: 'absolute', top: u(15), left: u(24), zIndex: 1 },
+  // Expanded: the X keeps its own band and the content scrolls below it, never under it.
+  header: { height: u(76) },
+  close: { position: 'absolute', top: u(15), left: u(24) },
+  scroll: { flex: 1 },
   content: { paddingHorizontal: u(24), paddingBottom: u(15) },
-  contentExpanded: { paddingTop: u(76) },
 });
 
 /** What sits under a sheet: Figma blurs it behind the 40% scrim (Android 12+ only; elsewhere it is just dimmed). */

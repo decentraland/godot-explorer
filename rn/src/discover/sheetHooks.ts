@@ -5,6 +5,8 @@ import { t } from '../i18n';
 import { syncEventReminder } from '../notifications/push';
 import { maybeAskForReview } from '../notifications/review';
 import { enterPlaceChecked } from '../modals/destination';
+import { closeMenu } from '../menu/drawerState';
+import { setOrientation } from '../platform/orientation';
 import { Place } from './api';
 import { useApi } from './ApiContext';
 import { eventJumpLink } from './eventTime';
@@ -14,15 +16,23 @@ import type { EventDetail, Friend, PlaceDetail, VoteState } from './types';
 /** Enters the world at `place` from a sheet route (the Discover tab gets the same via its onJumpIn
  * prop). Resolves whether the player went. */
 export function useJumpIn(): (place: Place) => Promise<boolean> {
-  const { push } = useNav();
+  const { push, pop, state } = useNav();
   const toast = useToast();
+  // Opened from Discover inside the world: teleport there instead of stacking a second world.
+  const inWorld = state.stack.some(route => route.name === 'world');
   return useCallback(
     place =>
       enterPlaceChecked(place)
         .then(entered => {
           if (entered) {
             recordPlayed(place);
-            push({ name: 'world', params: { place } });
+            if (inWorld) {
+              pop();
+              closeMenu();
+              setOrientation('landscape');
+            } else {
+              push({ name: 'world', params: { place } });
+            }
           }
           return entered;
         })
@@ -30,8 +40,16 @@ export function useJumpIn(): (place: Place) => Promise<boolean> {
           toast(t('DISCOVER_ACTION_FAILED'));
           return false;
         }),
-    [push, toast],
+    [push, pop, inWorld, toast],
   );
+}
+
+const favoriteListeners = new Set<() => void>();
+
+/** Called after a sheet saved a favorite, so the Favorites rail can reload. */
+export function onFavoritesChanged(listener: () => void): () => void {
+  favoriteListeners.add(listener);
+  return () => favoriteListeners.delete(listener);
 }
 
 /** Loads one item; `failed` once the api rejects so the sheet can close instead of spinning. */
@@ -78,6 +96,7 @@ export function usePlaceDetail(placeId: string | undefined) {
     (on: boolean) =>
       update({ favorite: on }, () =>
         api.setFavorite(placeId!, on).then(() => {
+          favoriteListeners.forEach(listener => listener());
           if (on) {
             maybeAskForReview('place_favorited').catch(() => {});
           }

@@ -69,6 +69,14 @@ describe('discover core api', () => {
     });
   });
 
+  it('reads the user state of a world as a world', async () => {
+    const api = install({
+      placeUserState: spy('placeUserState', async () => undefined),
+    });
+    await api.placeDetail('world');
+    expect(calls).toEqual([['placeUserState', ['world', true]]]);
+  });
+
   it('keeps the base detail when the service does not know the place', async () => {
     const api = install({ placeUserState: async () => undefined });
     expect((await api.placeDetail('genesis')).favorite).toBe(false);
@@ -158,6 +166,6 @@ describe('places mock', () => {
   it('serves the credits balance and ignores unknown places', async () => {
     const mock = createMockPlacesWithoutNotifications();
     expect((await mock.creditsBalance()).credits).toBeGreaterThan(0n);
-    expect(await mock.placeUserState('nope')).toBeUndefined();
+    expect(await mock.placeUserState('nope', false)).toBeUndefined();
   });
 });

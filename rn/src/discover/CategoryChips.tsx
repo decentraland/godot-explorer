@@ -1,9 +1,11 @@
+import { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { AppText, u } from '@dcl/ui-native';
-import { t } from '../i18n';
-import { CATEGORIES, seasonCategory } from './catalog';
-import { useSeasonalSkin } from './seasonalSkin';
+import { CATEGORIES, categoryLabel, seasonCategory } from './catalog';
+import { getLocale } from '../i18n';
+import { seasonName, useSeasonalSkin, useSeasonNames } from './seasonalSkin';
+import { useApi } from './ApiContext';
 import type { Category } from './types';
 
 /** Row of category tiles (3D icon on a flat colour with an inset glow) that open the category page. */
@@ -12,7 +14,13 @@ export function CategoryChips({
 }: {
   onOpen: (category: Category) => void;
 }) {
-  const season = seasonCategory(useSeasonalSkin()?.key);
+  const skin = useSeasonalSkin();
+  const names = useSeasonNames(skin?.categoryNamesUrl);
+  const tile = seasonCategory(
+    skin,
+    skin && seasonName(skin.key, names, getLocale()),
+  );
+  const season = useHasPlaces(tile?.id) ? tile : undefined;
   const categories = season ? [season, ...CATEGORIES] : CATEGORIES;
   return (
     <ScrollView
@@ -28,7 +36,7 @@ export function CategoryChips({
         <Pressable
           key={category.id}
           accessibilityRole="button"
-          accessibilityLabel={t(category.label)}
+          accessibilityLabel={categoryLabel(category)}
           onPress={() => onOpen(category)}
           style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
         >
@@ -51,24 +59,73 @@ export function CategoryChips({
             ]}
           >
             <Shadow {...category.shadow} />
-            <Image
-              source={category.icon}
-              style={
-                category.iconSize
-                  ? {
-                      width: u(category.iconSize),
-                      height: u(category.iconSize),
-                    }
-                  : styles.icon
-              }
-            />
+            <TileIcon category={category} />
           </View>
           <AppText variant="Tags" style={styles.label}>
-            {t(category.label)}
+            {categoryLabel(category)}
           </AppText>
         </Pressable>
       ))}
     </ScrollView>
+  );
+}
+
+// Per season, once per app run: the answer does not change while Discover is open and closed.
+const hasPlaces = new Map<string, boolean>();
+
+/** Whether the category's page has anything to list: the season tile stays hidden until it does. */
+function useHasPlaces(categoryId: string | undefined): boolean {
+  const api = useApi();
+  const [found, setFound] = useState(
+    categoryId ? hasPlaces.get(categoryId) ?? false : false,
+  );
+  useEffect(() => {
+    if (!categoryId) {
+      setFound(false);
+      return;
+    }
+    const known = hasPlaces.get(categoryId);
+    if (known !== undefined) {
+      setFound(known);
+      return;
+    }
+    let live = true;
+    api
+      .categoryPlaces(categoryId, 0)
+      .then(page => {
+        hasPlaces.set(categoryId, page.items.length > 0);
+        if (live) {
+          setFound(page.items.length > 0);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [api, categoryId]);
+  return found;
+}
+
+/** The tile's icon; a season tile whose hosted icon is missing or fails shows its name's initial. */
+function TileIcon({ category }: { category: Category }) {
+  const [failed, setFailed] = useState(false);
+  if (failed && category.name) {
+    return (
+      <AppText variant="heading" style={styles.initial}>
+        {[...category.name][0]?.toUpperCase()}
+      </AppText>
+    );
+  }
+  return (
+    <Image
+      source={category.icon}
+      onError={() => setFailed(true)}
+      style={
+        category.iconSize
+          ? { width: u(category.iconSize), height: u(category.iconSize) }
+          : styles.icon
+      }
+    />
   );
 }
 
@@ -137,6 +194,7 @@ const styles = StyleSheet.create({
     mixBlendMode: 'multiply',
   },
   icon: { width: u(42), height: u(42) },
+  initial: { textAlign: 'center' },
   // The frame's label box is the font's own line, not Tags' 18 px.
   label: { lineHeight: u(11) },
   pressed: { opacity: 0.85 },

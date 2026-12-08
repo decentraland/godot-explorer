@@ -6,6 +6,7 @@ import { NavProvider, useNav, Nav } from '../src/app/NavProvider';
 import { getScreen } from '../src/app/registry';
 import { ApiProvider } from '../src/discover/ApiContext';
 import { DiscoverScreen } from '../src/discover/DiscoverScreen';
+import { CategoryChips } from '../src/discover/CategoryChips';
 import { FeatureBanners } from '../src/discover/FeatureBanners';
 import { forgetAll } from '../src/discover/catalog';
 import { setFlags } from '../src/discover/flags';
@@ -274,10 +275,12 @@ describe('StoryScreen flag', () => {
 });
 
 describe('FeatureBanners', () => {
-  it('a button banner jumps in from the DS Button, the arrow one opens the sheet', async () => {
+  it.each(['button', 'arrow'])('the %s banner jumps straight in', async cta => {
     const onJump = jest.fn();
     const onOpen = jest.fn();
-    const banner = BANNERS.find(b => b.cta === 'button')!;
+    const banner = BANNERS.find(b =>
+      cta === 'button' ? b.cta === 'button' : b.cta !== 'button',
+    )!;
     const tree = await mount(
       <FeatureBanners
         banners={[banner]}
@@ -294,5 +297,54 @@ describe('FeatureBanners', () => {
     await act(async () => jump[0].props.onPress());
     expect(onJump).toHaveBeenCalledWith(banner);
     expect(onOpen).not.toHaveBeenCalled();
+  });
+});
+
+describe('CategoryChips', () => {
+  it('the season tile shows its initial without an icon, and hides with nothing to list', async () => {
+    const realFetch = global.fetch;
+    global.fetch = jest.fn(async () => ({
+      ok: true,
+      json: async () => ({ en: 'Christmas', es: 'Navidad' }),
+    })) as unknown as typeof fetch;
+    setCoreForTests({
+      ...createMockCore({ signedIn: true }),
+      seasonalSkin: () => ({
+        key: 'christmas',
+        overlayUrl: 'https://cdn.test/o.png',
+        ambientUrl: 'https://cdn.test/a.mp3',
+        categoryIconUrl: 'https://cdn.test/i.png',
+        categoryNamesUrl: 'https://cdn.test/n.json',
+      }),
+    });
+    const tree = await mount(<CategoryChips onOpen={noop} />);
+    expect(text(tree)).toContain('Christmas');
+    const icon = tree.root.find(
+      n => n.props.source?.uri === 'https://cdn.test/i.png',
+    );
+    await act(async () => icon.props.onError());
+    expect(text(tree)).toContain('"C"');
+    // Checked once per season: mounting again (with the service down) keeps the tile.
+    const again = await mount(<CategoryChips onOpen={noop} />, {
+      fail: ['categoryPlaces'],
+    });
+    expect(text(again)).toContain('Christmas');
+    setCoreForTests({
+      ...createMockCore({ signedIn: true }),
+      seasonalSkin: () => ({
+        key: 'winter',
+        overlayUrl: 'https://cdn.test/o.png',
+        ambientUrl: 'https://cdn.test/a.mp3',
+        categoryIconUrl: 'https://cdn.test/w.png',
+        categoryNamesUrl: 'https://cdn.test/w.json',
+      }),
+    });
+    const empty = await mount(<CategoryChips onOpen={noop} />, {
+      fail: ['categoryPlaces'],
+    });
+    expect(text(empty)).not.toContain('winter');
+    expect(text(empty)).not.toContain('Christmas');
+    expect(text(empty)).toContain('GAME');
+    global.fetch = realFetch;
   });
 });

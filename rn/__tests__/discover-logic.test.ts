@@ -104,8 +104,10 @@ describe('eventTime', () => {
   });
   it('formats the schedule line in the given offset', () => {
     const start = Date.UTC(2026, 0, 19, 19, 10);
-    const line = formatSchedule(start, start + 2 * 3_600_000, 180);
-    expect(line).toBe('Mon, Jan 19. 04:10pm to 06:10pm (UTC-3)');
+    expect(formatSchedule(start, start + 2 * 3_600_000, 180)).toEqual({
+      day: 'Mon, Jan 19.',
+      time: '04:10pm to 06:10pm (UTC-3)',
+    });
   });
   it('builds the calendar link and the jump links', () => {
     const url = calendarUrl({

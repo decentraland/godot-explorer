@@ -115,10 +115,10 @@ const event = (
   endsAt: MOCK_NOW + 5 * 60_000 + HOUR,
   recurrence: 'weekly',
   description: EVENT_DESCRIPTION,
-  // The frame lists six dates, all Mon, Jan 19 04:10pm to 06:10pm (UTC-3).
+  // The frame lists six dates, all Mon, Jan 19 04:10pm to 06:10pm (UTC-3): a Monday after MOCK_NOW.
   schedule: [0, 1, 2, 3, 4, 5].map(() => ({
-    start: Date.parse('2026-01-19T19:10:00Z'),
-    end: Date.parse('2026-01-19T21:10:00Z'),
+    start: Date.parse('2032-01-19T19:10:00Z'),
+    end: Date.parse('2032-01-19T21:10:00Z'),
   })),
   place: place(`event-${id}`, title, image, {
     location: '-35,-31',
@@ -146,6 +146,7 @@ export const EVENTS: DiscoverEvent[] = [
     trending: true,
     startsAt: MOCK_NOW - HOUR / 2,
     endsAt: MOCK_NOW + HOUR / 2,
+    venue: 'DCL Japan Lab beta',
     place: place('event-chiri', 'DCL Japan Lab beta', 15, {
       location: '37,-4',
       x: 37,

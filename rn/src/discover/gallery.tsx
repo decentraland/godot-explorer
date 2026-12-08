@@ -416,6 +416,20 @@ reg([40], 'Event sheet, expanded, calendar', () =>
     patch: { title: 'Meta Residence Tower - Apartments in Decentraland' },
   }),
 );
+// The whole expanded event sheet laid out at full length: Weekly, 1 Hr and the frame's
+// `-000,-000` placeholder in the stats, six dates and the venue row.
+reg([343], 'Event sheet, expanded, full length', () =>
+  eventSheet('chiri', {
+    ...expanded,
+    patch: {
+      ...SOON,
+      featured: false,
+      title: 'Meta Residence Tower - Apartments in Decentraland',
+      creator: 'Lazaro',
+      place: { ...CHIRI_PLACE, location: '-000,-000' },
+    },
+  }),
+);
 [25, 91].forEach(seq =>
   registerPreview(ID[seq], {
     title: 'Godot loading screen',
@@ -441,7 +455,7 @@ const SCROLLED: Record<number, { text: string; y: number }> = {
   95: { text: 'Popular', y: 850 },
 };
 // Frames that draw the whole scroll at once (720 × their height): captured at that height.
-const TALL: Record<number, number> = { 98: 3368 };
+const TALL: Record<number, number> = { 98: 3368, 343: 2700 };
 Object.entries(TALL).forEach(([seq, frameHeight]) => {
   const preview = getPreview(ID[Number(seq)]);
   if (preview) {

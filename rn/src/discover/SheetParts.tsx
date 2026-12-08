@@ -161,8 +161,17 @@ export function StatRow({
           {layout === 'thirds' && i > 0 ? (
             <View style={styles.statRule} />
           ) : null}
-          <View style={cell.kind === 'location' && styles.statShrinks}>
-            <DetailRow type={cell.type} value={cell.text} />
+          <View
+            style={
+              cell.kind === 'location' &&
+              (layout === 'ends' ? styles.statWide : styles.statShrinks)
+            }
+          >
+            <DetailRow
+              type={cell.type}
+              value={cell.text}
+              wide={layout === 'ends' && cell.kind === 'location'}
+            />
           </View>
         </Fragment>
       ))}
@@ -246,6 +255,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.pearl,
   },
   statShrinks: { flexShrink: 1, minWidth: 0 },
+  // Without a middle column the location spans both, clipped only past the other end's cell.
+  statWide: { flex: 1, minWidth: 0, marginRight: u(12) },
   descLabel: { color: colors.lavender50, textTransform: 'uppercase' },
   desc: { marginTop: u(7), color: colors.pearl },
   link: { color: colors.periwinkle },

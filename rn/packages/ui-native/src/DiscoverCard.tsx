@@ -44,16 +44,23 @@ const DETAIL_ICON: Record<DetailType, IconName> = {
 export function DetailRow({
   type,
   value,
+  wide = false,
 }: {
   type: DetailType;
   value: string;
+  /** A world name that may use the whole width its parent gives it, not one column's. */
+  wide?: boolean;
 }) {
   return (
-    <View style={styles.detail}>
+    <View style={[styles.detail, wide && styles.detailWide]}>
       <Icon name={DETAIL_ICON[type]} size={16} color={colors.snow} />
       <AppText
         numberOfLines={1}
-        style={[styles.detailText, type === 'world' && styles.detailWorld]}
+        style={[
+          styles.detailText,
+          type === 'world' && !wide && styles.detailWorld,
+          wide && styles.detailTextWide,
+        ]}
       >
         {value}
       </AppText>
@@ -111,6 +118,7 @@ export function DiscoverCard(
                 source={{ uri: image }}
                 style={styles.fill}
                 resizeMode="cover"
+                resizeMethod="resize"
                 onError={() => setFailed(true)}
               />
             )}
@@ -149,6 +157,7 @@ export function DiscoverCard(
               source={{ uri: image }}
               style={styles.fill}
               resizeMode="cover"
+              resizeMethod="resize"
               onError={() => setFailed(true)}
             />
           ))}
@@ -257,6 +266,8 @@ const styles = StyleSheet.create({
   placeContent: { paddingTop: u(7), paddingBottom: u(9), gap: u(6) },
   backIn: { flexDirection: 'row', gap: space['20'] },
   backInImage: {
+    // ImageNotFound's `flex: 1` would make the native basis 0, ignoring the width.
+    flex: 0,
     flexGrow: 0,
     flexShrink: 0,
     flexBasis: 'auto',
@@ -300,12 +311,17 @@ const styles = StyleSheet.create({
     gap: u(2),
     padding: u(4),
   },
+  // Figma's `normal` leading for Inter 30 px (36.3); without it Android adds font padding to the row.
   detailText: {
     fontFamily: fonts.regular,
     fontSize: u(15),
+    lineHeight: u(18.15),
+    includeFontPadding: false,
     color: colors.pearl,
   },
   detailWorld: { maxWidth: u(74) },
+  detailWide: { flexShrink: 1, minWidth: 0 },
+  detailTextWide: { flexShrink: 1 },
   placeSkeleton: { paddingTop: u(7), paddingBottom: u(10), gap: u(8) },
   eventSkeleton: { paddingTop: u(10), paddingBottom: u(13.25), gap: u(6) },
 });

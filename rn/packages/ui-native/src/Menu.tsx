@@ -71,8 +71,10 @@ export function Menu<K extends string>({
 }
 
 const styles = StyleSheet.create({
+  // The node's 160 dp is the least: a longer label (a translation) widens the menu instead of being cut.
   menu: {
-    width: u(160),
+    minWidth: u(160),
+    alignSelf: 'flex-start',
     paddingHorizontal: u(12),
     paddingVertical: u(8),
     gap: u(13),
@@ -98,5 +100,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: { flex: 1 },
+  label: { flexGrow: 1 },
 });

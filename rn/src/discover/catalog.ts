@@ -1,5 +1,7 @@
 import { categoryGlow, colors, rarityColors } from '@dcl/ui-native';
 import type { DiscoverEvent, Place } from './api';
+import type { SeasonalSkin } from '../core/native';
+import { t } from '../i18n';
 import type { Category, Friend } from './types';
 
 const places = new Map<string, Place>();
@@ -70,21 +72,29 @@ export const CATEGORIES: Category[] = [
   },
 ];
 
-/** The id of the season's tile: its page lists the places tagged `season`. */
-export const SEASON_CATEGORY_ID = 'season';
+/** Season tiles' ids: the prefix plus the season key. */
+export const SEASON_CATEGORY_PREFIX = 'season:';
+/** The tag of the active season's places, whatever its key: the banners swap to it too. */
+export const SEASON_TAG = 'season';
 
-const SEASON_CATEGORIES: Record<string, Category> = {
-  halloween: {
-    id: SEASON_CATEGORY_ID,
-    label: 'CATEGORY_HALLOWEEN',
-    title: 'CATEGORY_HALLOWEEN_TITLE',
-    icon: require('../assets/categories/halloween.png'),
-    color: colors.purple350,
-    glow: categoryGlow.season,
-    shadow: { color: colors.purple350, opacity: 0.6 },
-  },
-};
+/** The active season's tile, first in the row: `name` comes from the season's names file (the key
+ * when it has none); the icon is hosted next to the season's other assets. */
+export const seasonCategory = (
+  skin: SeasonalSkin | undefined,
+  name: string = skin?.key ?? '',
+): Category | undefined =>
+  skin
+    ? {
+        id: `${SEASON_CATEGORY_PREFIX}${skin.key}`,
+        name,
+        icon: { uri: skin.categoryIconUrl },
+        color: colors.purple350,
+        glow: categoryGlow.season,
+        shadow: { color: colors.purple350, opacity: 0.6 },
+      }
+    : undefined;
 
-/** The season's tile, first in the row; none when no season is active or it has no tile. */
-export const seasonCategory = (key: string | undefined) =>
-  key ? SEASON_CATEGORIES[key] : undefined;
+export const categoryLabel = (category: Category): string =>
+  category.name ?? t(category.label);
+export const categoryTitle = (category: Category): string =>
+  category.name ?? t(category.title);

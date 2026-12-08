@@ -70,6 +70,7 @@ export function Feature({
               source={{ uri: image }}
               style={styles.fill}
               resizeMode="cover"
+              resizeMethod="resize"
               onError={() => setFailed(true)}
             />
           )

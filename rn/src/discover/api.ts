@@ -56,8 +56,10 @@ export type DiscoverEvent = {
   endsAt?: number;
   recurrence?: 'once' | 'daily' | 'weekly' | 'monthly';
   description?: string;
-  /** Upcoming occurrences for the schedule rows of the expanded sheet. */
+  /** Occurrences for the schedule rows of the expanded sheet; the sheet hides past ones. */
   schedule?: { start: number; end: number }[];
+  /** The scene's name, for the location row of the expanded sheet. */
+  venue?: string;
   featured?: boolean;
 };
 
@@ -152,6 +154,14 @@ export function parseEvents(payload: unknown): DiscoverEvent[] {
     }
     const attendees = num(raw.total_attendees);
     const world = raw.world === true;
+    const startsAt = Date.parse(str(raw.start_at)) || 0;
+    const endsAt = Date.parse(str(raw.finish_at)) || undefined;
+    const duration = num(raw.duration) || (endsAt ? endsAt - startsAt : 0);
+    const dates = Array.isArray(raw.recurrent_dates) ? raw.recurrent_dates : [];
+    const schedule = dates
+      .map(date => Date.parse(str(date)))
+      .filter(start => start > 0)
+      .map(start => ({ start, end: start + duration }));
     return [
       {
         id,
@@ -161,10 +171,12 @@ export function parseEvents(payload: unknown): DiscoverEvent[] {
         live: raw.live === true,
         trending: raw.trending === true,
         attendees,
-        startsAt: Date.parse(str(raw.start_at)) || 0,
-        endsAt: Date.parse(str(raw.finish_at)) || undefined,
+        startsAt,
+        endsAt,
         recurrence: recurrenceOf(raw),
         description: str(raw.description) || undefined,
+        schedule: schedule.length ? schedule : undefined,
+        venue: str(raw.scene_name) || undefined,
         place: {
           id,
           title,

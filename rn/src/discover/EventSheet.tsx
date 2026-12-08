@@ -1,5 +1,5 @@
-import { Linking, Share, StyleSheet, View } from 'react-native';
-import { AppText, Button, colors, IconButton, u } from '@dcl/ui-native';
+import { Linking, Share, StyleSheet, Text, View } from 'react-native';
+import { AppText, Button, colors, fonts, IconButton, u } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { DiscoverEvent } from './api';
 import { EventBadges } from './Cards';
@@ -9,7 +9,6 @@ import {
   ActionRow,
   Byline,
   Description,
-  Divider,
   Hero,
   JumpButton,
   StatRow,
@@ -65,6 +64,8 @@ export function EventSheet({
 }) {
   const meta = eventMeta(event);
   const offset = new Date().getTimezoneOffset();
+  // As 1.x, dates already started are not listed.
+  const upcoming = (event.schedule ?? []).filter(slot => slot.start >= now);
   return (
     <SheetShell
       fraction={COLLAPSED}
@@ -130,25 +131,58 @@ export function EventSheet({
             }
           />
           {snap === 'expanded' ? (
-            <View>
-              <Divider />
+            <View style={styles.more}>
               {event.description ? (
-                <Description text={event.description} />
-              ) : null}
-              {event.schedule?.length ? <Divider /> : null}
-              {event.schedule?.map(slot => (
-                <View key={slot.start} style={styles.slot}>
-                  <AppText variant="Caption2" style={styles.slotText}>
-                    {formatSchedule(slot.start, slot.end, offset)}
-                  </AppText>
-                  <IconButton
-                    big
-                    icon="calendar"
-                    accessibilityLabel={t('EVENT_ADD_TO_CALENDAR')}
-                    onPress={() => addToCalendar(event, slot.start, slot.end)}
-                  />
+                <View style={[styles.section, styles.about]}>
+                  <Description text={event.description} />
                 </View>
-              ))}
+              ) : null}
+              {upcoming.length ? (
+                <View style={styles.section}>
+                  {upcoming.map((slot, i) => {
+                    const { day, time } = formatSchedule(
+                      slot.start,
+                      slot.end,
+                      offset,
+                    );
+                    return (
+                      <View key={i} style={styles.row}>
+                        <AppText style={styles.line}>
+                          {day} <Text style={styles.accent}>{time}</Text>
+                        </AppText>
+                        <IconButton
+                          big
+                          size={32}
+                          icon="calendar"
+                          accessibilityLabel={t('EVENT_ADD_TO_CALENDAR')}
+                          onPress={() =>
+                            addToCalendar(event, slot.start, slot.end)
+                          }
+                        />
+                      </View>
+                    );
+                  })}
+                </View>
+              ) : null}
+              <View style={[styles.section, styles.row]}>
+                <AppText style={[styles.line, styles.where]} numberOfLines={1}>
+                  {event.venue ? (
+                    <Text style={styles.venue}>{`${event.venue} `}</Text>
+                  ) : null}
+                  <Text style={styles.accent}>
+                    {event.place.world
+                      ? event.place.location
+                      : `(${event.place.x},${event.place.y})`}
+                  </Text>
+                </AppText>
+                <IconButton
+                  variant="primary"
+                  size={32}
+                  icon="jumpIn"
+                  accessibilityLabel={t('COMMON_JUMP_IN')}
+                  onPress={onJumpIn}
+                />
+              </View>
             </View>
           ) : null}
         </View>
@@ -163,13 +197,31 @@ const styles = StyleSheet.create({
   heroCollapsed: { marginTop: u(14) },
   heroExpanded: { marginTop: u(15) },
   statsCollapsed: { marginTop: u(16) },
-  statsExpanded: { marginTop: u(16) },
+  statsExpanded: { marginTop: u(14) },
   remind: { flex: 1 },
-  slot: {
+  // Figma Dates / location blocks: a top rule, 40 px padding, rows 32 px apart.
+  section: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.lavender50,
+    paddingVertical: u(20),
+    gap: u(16),
+  },
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: u(10),
+    gap: u(8),
   },
-  slotText: { color: colors.pearl },
+  line: {
+    flexShrink: 1,
+    fontSize: u(11),
+    lineHeight: u(26.75),
+    color: colors.pearl,
+  },
+  accent: { color: colors.lavenderLight },
+  // Figma More Info: 40 px under the stats, then ruled blocks (description, dates, venue).
+  more: { marginTop: u(20) },
+  about: { gap: 0 },
+  where: { flex: 1 },
+  venue: { fontFamily: fonts.semibold },
 });

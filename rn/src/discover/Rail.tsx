@@ -67,7 +67,8 @@ export function Rail<T>({
       />
       <ScrollView
         horizontal
-        removeClippedSubviews={false}
+        // Off-screen cards leave the render tree; kept, their images overflow the GPU cache every frame.
+        removeClippedSubviews
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={[
           styles.rail,
