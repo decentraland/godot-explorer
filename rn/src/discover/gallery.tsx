@@ -397,12 +397,6 @@ reg([40], 'Event sheet, expanded, calendar', () =>
     patch: { title: 'Meta Residence Tower - Apartments in Decentraland' },
   }),
 );
-registerAlias(
-  ID[76],
-  'hud__hud__609-7021',
-  'landscape',
-  'In-world HUD; same screen as the HUD preview',
-);
 [25, 91].forEach(seq =>
   registerPreview(ID[seq], {
     title: 'Godot loading screen',

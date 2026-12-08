@@ -56,7 +56,6 @@ export const ID: Record<number, string> = {
   73: 'discover__discover-skeleton-scroll__546-16084',
   74: 'discover__discover-skeleton-scroll__546-16604',
   75: 'discover__discover-skeleton-scroll__546-17533',
-  76: 'discover__thirdperson__635-18454',
   77: 'discover__discover-landscape-loading__635-18547',
   78: 'discover__discover-landscape__635-18998',
   79: 'discover__discover-landscape__1293-25430',

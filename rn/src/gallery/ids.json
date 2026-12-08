@@ -515,12 +515,12 @@
     "orientation": "portrait"
   },
   {
-    "id": "discover__discover-all-carousels__2123-26835",
+    "id": "discover__discover-categories01__2190-22565",
     "source": "discover",
     "orientation": "portrait"
   },
   {
-    "id": "discover__discover-categories01__2190-22565",
+    "id": "discover__discover-all-carousels__2123-26835",
     "source": "discover",
     "orientation": "portrait"
   },
@@ -640,12 +640,12 @@
     "orientation": "portrait"
   },
   {
-    "id": "discover__02-detail-event__376-5429",
+    "id": "discover__01-alert-data-events__771-15737",
     "source": "discover",
     "orientation": "portrait"
   },
   {
-    "id": "discover__01-alert-data-events__771-15737",
+    "id": "discover__02-detail-event__376-5429",
     "source": "discover",
     "orientation": "portrait"
   },
@@ -790,11 +790,6 @@
     "orientation": "portrait"
   },
   {
-    "id": "discover__04-detail-event-more-calendar__461-11695",
-    "source": "discover",
-    "orientation": "portrait"
-  },
-  {
     "id": "discover__05-detail-event-calendar__399-13457",
     "source": "discover",
     "orientation": "portrait"
@@ -805,9 +800,9 @@
     "orientation": "portrait"
   },
   {
-    "id": "discover__thirdperson__635-18454",
+    "id": "discover__04-detail-event-more-calendar__461-11695",
     "source": "discover",
-    "orientation": "landscape"
+    "orientation": "portrait"
   },
   {
     "id": "discover__loading__319-8950",
