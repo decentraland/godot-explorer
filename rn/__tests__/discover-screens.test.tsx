@@ -30,6 +30,10 @@ function Probe() {
   return null;
 }
 
+// Unmounted after each test: a mounted Discover keeps listening (favorites) and would reload
+// under every later test.
+const mounted: ReactTestRenderer[] = [];
+
 async function mount(node: ReactElement, options?: MockOptions) {
   let tree!: ReactTestRenderer;
   await act(async () => {
@@ -45,6 +49,7 @@ async function mount(node: ReactElement, options?: MockOptions) {
     );
   });
   await act(async () => {});
+  mounted.push(tree);
   return tree;
 }
 
@@ -55,7 +60,10 @@ beforeEach(() => {
   forgetAll();
   jest.useFakeTimers();
 });
-afterEach(() => jest.useRealTimers());
+afterEach(() => {
+  act(() => mounted.splice(0).forEach(tree => tree.unmount()));
+  jest.useRealTimers();
+});
 
 beforeEach(() => setCoreForTests(createMockCore({ signedIn: true })));
 afterEach(() => setCoreForTests(undefined));
