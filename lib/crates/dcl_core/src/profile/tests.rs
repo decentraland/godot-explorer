@@ -500,3 +500,204 @@ fn updates_name_only_what_they_carry() {
     assert_eq!(base.profile().pronouns, "");
     assert_eq!(next.avatar(), base.avatar());
 }
+
+const HAT: &str = "urn:decentraland:matic:collections-v2:0xab:0";
+
+fn worn(wearables: &[&str], emotes: &[&str]) -> crate::app::AvatarState {
+    let mut slots: Vec<String> = emotes.iter().map(|e| e.to_string()).collect();
+    slots.resize(10, String::new());
+    crate::app::AvatarState {
+        body_shape: "urn:body".into(),
+        wearables: wearables.iter().map(|w| w.to_string()).collect(),
+        emotes: slots,
+        skin: "#ffddbc".into(),
+        hair: "#985f37".into(),
+        eyes: "#4c38fc".into(),
+    }
+}
+
+#[tokio::test]
+async fn deploy_avatar_publishes_collectibles_as_their_tokens() {
+    let transport = FakeTransport::replying(vec![
+        ok(catalyst_profile(4)),
+        ok(json!({ "creationTimestamp": 1 })),
+    ]);
+    let service = service(&transport, identity(false));
+    let tokens = [(HAT.to_lowercase(), format!("{HAT}:77"))]
+        .into_iter()
+        .collect();
+    let saved = service
+        .deploy_avatar(&worn(&["urn:w1", HAT], &["urn:e0", "wave"]), &tokens)
+        .await
+        .unwrap()
+        .expect("the avatar changed");
+    assert_eq!(saved.version(), 5);
+
+    let body = String::from_utf8(transport.sent()[1].body.clone()).unwrap();
+    let entity_id = field(&body, "entityId");
+    let entity: Value = serde_json::from_str(field(&body, entity_id)).unwrap();
+    let avatar = &entity["metadata"]["avatars"][0]["avatar"];
+    assert_eq!(avatar["wearables"], json!(["urn:w1", format!("{HAT}:77")]));
+    assert_eq!(
+        avatar["emotes"],
+        json!([{ "slot": 0, "urn": "urn:e0" }, { "slot": 1, "urn": "wave" }])
+    );
+    assert_eq!(avatar["skin"]["color"]["r"], json!(1.0));
+    assert_eq!(entity["metadata"]["avatars"][0]["name"], "Ana");
+}
+
+#[tokio::test]
+async fn deploy_avatar_skips_an_avatar_the_profile_already_wears() {
+    let transport = FakeTransport::replying(vec![
+        ok(catalyst_profile(4)),
+        ok(json!({ "creationTimestamp": 1 })),
+    ]);
+    let service = service(&transport, identity(false));
+    let avatar = worn(&["urn:w1"], &["urn:e0"]);
+    let tokens = Default::default();
+    assert!(service
+        .deploy_avatar(&avatar, &tokens)
+        .await
+        .unwrap()
+        .is_some());
+    assert!(service
+        .deploy_avatar(&avatar, &tokens)
+        .await
+        .unwrap()
+        .is_none());
+    assert_eq!(transport.sent().len(), 2, "one fetch, one deploy");
+}
+
+#[test]
+fn with_avatar_keeps_the_token_the_profile_already_wore() {
+    let mut content = catalyst_profile(1)["avatars"][0].clone();
+    content["avatar"]["wearables"] = json!([format!("{HAT}:77")]);
+    let Value::Object(content) = content else {
+        unreachable!()
+    };
+    let document = ProfileDocument::from_content(content);
+    let edited = document
+        .with_avatar(&worn(&[HAT, "urn:w2"], &[]), &Default::default())
+        .unwrap();
+    assert_eq!(
+        edited.content()["avatar"]["wearables"],
+        json!([format!("{HAT}:77"), "urn:w2"])
+    );
+    assert!(edited
+        .with_avatar(&worn(&[HAT, "urn:w2"], &[]), &Default::default())
+        .is_none());
+}
+
+#[tokio::test]
+async fn a_guest_avatar_is_saved_on_the_device_only() {
+    let transport = FakeTransport::replying(vec![]);
+    let service = service(&transport, identity(true));
+    let saved = service
+        .deploy_avatar(&worn(&["urn:w1"], &[]), &Default::default())
+        .await
+        .unwrap();
+    assert!(saved.is_some());
+    assert!(transport.sent().is_empty());
+}
+
+#[tokio::test]
+async fn deploy_new_publishes_the_name_and_the_look_in_one_deploy() {
+    let transport = FakeTransport::replying(vec![
+        ok(catalyst_profile(4)),
+        ok(json!({ "creationTimestamp": 1 })),
+    ]);
+    let service = service(&transport, identity(false));
+    let saved = service
+        .deploy_new("Nova", &worn(&["urn:w2"], &[]), &Default::default())
+        .await
+        .unwrap();
+    assert_eq!(saved.version(), 5);
+    assert_eq!(transport.sent().len(), 2, "one fetch, one deploy");
+
+    let body = String::from_utf8(transport.sent()[1].body.clone()).unwrap();
+    let entity_id = field(&body, "entityId");
+    let entity: Value = serde_json::from_str(field(&body, entity_id)).unwrap();
+    let profile = &entity["metadata"]["avatars"][0];
+    assert_eq!(profile["name"], "Nova");
+    assert_eq!(profile["hasConnectedWeb3"], json!(true));
+    assert_eq!(profile["avatar"]["wearables"], json!(["urn:w2"]));
+}
+
+#[tokio::test]
+async fn deploy_new_publishes_the_name_of_a_look_the_profile_already_wears() {
+    let transport = FakeTransport::replying(vec![
+        ok(catalyst_profile(4)),
+        ok(json!({ "creationTimestamp": 1 })),
+        ok(json!({ "creationTimestamp": 2 })),
+    ]);
+    let service = service(&transport, identity(false));
+    let look = worn(&["urn:w1"], &["urn:e0"]);
+    let tokens = Default::default();
+    service.deploy_avatar(&look, &tokens).await.unwrap();
+    let saved = service.deploy_new("Nova", &look, &tokens).await.unwrap();
+    assert_eq!(saved.content()["name"], "Nova");
+    assert_eq!(transport.sent().len(), 3);
+}
+
+#[tokio::test]
+async fn a_failed_deploy_new_can_be_tried_again() {
+    let transport = FakeTransport::replying(vec![
+        ok(catalyst_profile(4)),
+        Err("offline".into()),
+        ok(json!({ "creationTimestamp": 1 })),
+    ]);
+    let service = service(&transport, identity(false));
+    let look = worn(&["urn:w2"], &[]);
+    let tokens = Default::default();
+    assert!(service.deploy_new("Nova", &look, &tokens).await.is_err());
+    assert_eq!(service.profile(None).await.unwrap().name, "Ana");
+    let saved = service.deploy_new("Nova", &look, &tokens).await.unwrap();
+    assert_eq!(saved.version(), 5);
+    assert_eq!(saved.content()["name"], "Nova");
+}
+
+#[tokio::test]
+async fn deploy_new_of_a_disposable_wallet_stays_on_the_device() {
+    let transport = FakeTransport::replying(vec![]);
+    let service = service(&transport, identity(true));
+    let saved = service
+        .deploy_new("Nova", &worn(&["urn:w2"], &[]), &Default::default())
+        .await
+        .unwrap();
+    assert_eq!(saved.content()["name"], "Nova");
+    assert_eq!(saved.content()["hasConnectedWeb3"], json!(false));
+    assert!(transport.sent().is_empty());
+}
+
+#[tokio::test]
+async fn deploy_new_keeps_the_emotes_of_the_profile() {
+    // Seen on the emulator: the preset was put on the engine's random placeholder, whose
+    // collectible emotes went out with it, and the catalyst rejected the profile.
+    const EMOTE: &str =
+        "urn:decentraland:matic:collections-v2:0x1b559817181633db1246da7dc3722c31a034d5cc:0";
+    let tokens = [(EMOTE.to_lowercase(), format!("{EMOTE}:3"))]
+        .into_iter()
+        .collect();
+    let look = worn(&["urn:w2"], &[EMOTE, EMOTE, "wave"]);
+
+    let transport = FakeTransport::replying(vec![
+        ok(catalyst_profile(4)),
+        ok(json!({ "creationTimestamp": 1 })),
+    ]);
+    let known = catalyst_profile(4)["avatars"][0]["avatar"]["emotes"].clone();
+    let saved = service(&transport, identity(false))
+        .deploy_new("Nova", &look, &tokens)
+        .await
+        .unwrap();
+    assert_eq!(saved.content()["avatar"]["wearables"], json!(["urn:w2"]));
+    assert_eq!(saved.content()["avatar"]["emotes"], known);
+    let sent = String::from_utf8(transport.sent()[1].body.clone()).unwrap();
+    assert!(!sent.contains(EMOTE));
+
+    // No profile published yet.
+    let saved = service(&FakeTransport::replying(vec![]), identity(true))
+        .deploy_new("Nova", &look, &tokens)
+        .await
+        .unwrap();
+    assert_eq!(saved.content()["avatar"]["emotes"], json!([]));
+}

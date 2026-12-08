@@ -8,3 +8,13 @@ jest.mock('@react-native-masked-view/masked-view', () => {
   const { createElement } = require('react');
   return ({ maskElement: _mask, ...props }) => createElement(View, props);
 });
+
+// The in-app browser ships untranspiled TypeScript: tests get a browser that is never available.
+jest.mock('react-native-inappbrowser-reborn', () => ({
+  __esModule: true,
+  default: {
+    isAvailable: () => Promise.resolve(false),
+    open: () => Promise.resolve({ type: 'dismiss' }),
+    close: () => {},
+  },
+}));

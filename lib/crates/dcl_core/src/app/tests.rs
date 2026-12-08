@@ -746,6 +746,26 @@ fn other_controls_still_go_to_the_engine() {
 }
 
 #[test]
+fn a_tried_on_wearable_goes_to_the_engine_and_never_into_the_saved_avatar() {
+    let facts = Arc::new(Facts::default());
+    let (mut app, engine) = in_a_world(&facts);
+    reported(&mut app);
+    let before = app.avatar().cloned();
+    engine.take();
+    let urn = "urn:decentraland:matic:collections-v2:0xabc:0".to_string();
+    app.control(Control::PreviewWearable { urn: urn.clone() });
+    app.control(Control::StopPreviewEmote);
+    assert_eq!(
+        engine.take(),
+        vec![
+            EngineCommand::Control(Control::PreviewWearable { urn }),
+            EngineCommand::Control(Control::StopPreviewEmote),
+        ]
+    );
+    assert_eq!(app.avatar().cloned(), before);
+}
+
+#[test]
 fn randomize_draws_from_the_catalog_and_is_repeatable_for_a_seed() {
     let facts = Arc::new(Facts::default());
     let (mut a, engine_a) = in_a_world(&facts);

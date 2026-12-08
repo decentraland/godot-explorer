@@ -25,7 +25,7 @@ import { core } from '../core';
 import { CameraFocus } from '../core/native';
 import { useAvatar } from '../backpack/useAvatar';
 import {
-  applyPresetAvatar,
+  applyLook,
   fetchPresetAvatars,
   PresetAvatar,
 } from './presetAvatars';
@@ -182,7 +182,7 @@ export function AvatarCreate({
   const current = presets.find(p => p.id === selected) ?? presets[0];
   useEffect(() => {
     if (current && hasAvatar) {
-      applyPresetAvatar(current);
+      applyLook(current);
       setReleased(true);
     }
   }, [current, hasAvatar]);

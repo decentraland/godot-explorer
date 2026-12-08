@@ -30,6 +30,7 @@ export function createMockSession(
     state: () => bus.state(),
     address: () => wallet,
     isGuest: () => wallet?.startsWith('0xguest') ?? false,
+    countsAsGuest: () => wallet?.startsWith('0xguest') ?? false,
     installs: () => 1,
     addListener: listener => bus.add(listener),
     removeListener: id => bus.remove(id),

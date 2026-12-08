@@ -43,6 +43,9 @@ fn signal_payload(command: &EngineCommand) -> Option<(&'static str, VarDictionar
         EngineCommand::HideAvatarPreview => Some(("hide_avatar_preview", VarDictionary::new())),
         EngineCommand::SetRendering(_) => None,
         EngineCommand::ApplyAvatar(avatar) => Some(("apply_avatar", avatar_args(avatar))),
+        EngineCommand::CommitAvatar(profile) => {
+            Some(("commit_avatar", vdict! { "profile" => profile.clone() }))
+        }
         EngineCommand::ApplyLook(avatar) => {
             let mut args = avatar_args(avatar);
             args.set("replace", true);
@@ -108,6 +111,8 @@ pub(super) fn control_payload(control: &Control) -> Option<(&'static str, VarDic
         Control::PlayPreviewEmote { urn } => {
             ("play_preview_emote", vdict! { "urn" => urn.clone() })
         }
+        Control::StopPreviewEmote => ("stop_preview_emote", VarDictionary::new()),
+        Control::PreviewWearable { urn } => ("preview_wearable", vdict! { "urn" => urn.clone() }),
         Control::SetName { name } => ("set_name", vdict! { "name" => name.clone() }),
         Control::Reconnect => ("reconnect", VarDictionary::new()),
         Control::ReloadScene => ("reload_scene", VarDictionary::new()),

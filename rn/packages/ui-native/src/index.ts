@@ -54,6 +54,7 @@ export { EmptyState } from './EmptyState';
 export { ImageNotFound } from './ImageNotFound';
 export { GradientView, LinearFill, RadialFill } from './Gradient';
 export { Header } from './Header';
+export { CreditsBadge } from './CreditsBadge';
 export { HudCircleButton } from './HudCircleButton';
 export { ChatHeader } from './ChatHeader';
 export type { ChatHeaderType } from './ChatHeader';
