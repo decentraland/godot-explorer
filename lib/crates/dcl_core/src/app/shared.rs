@@ -96,6 +96,9 @@ impl AppEvents for HostEvents {
     fn avatar_changed(&self, avatar: &super::AvatarState) {
         self.each(|l| l.avatar_changed(avatar));
     }
+    fn nearby(&self, players: &[super::NearbyPlayer]) {
+        self.each(|l| l.nearby(players));
+    }
     fn scene_request(
         &self,
         id: crate::scene_requests::RequestId,

@@ -165,6 +165,8 @@ pub enum EngineCommand {
         url: String,
         cold: bool,
     },
+    /// Everyone the user blocked or was blocked by: the engine hides their avatars and chat.
+    SetBlocked(Vec<String>),
 }
 
 /// Engine → core.
@@ -185,6 +187,8 @@ pub enum EngineEvent {
     },
     LoadingDetail(super::LoadingDetail),
     Avatar(super::AvatarState),
+    /// The remote players in the world changed (someone came, left or their profile loaded).
+    Nearby(Vec<super::NearbyPlayer>),
     /// The player has to hear about this; see `EngineNotice`.
     Notice(EngineNotice),
     /// A scene asked the user for something; answered with `Control::AnswerSceneRequest`.
@@ -219,6 +223,7 @@ pub trait AppEvents: Send + Sync {
     fn open_backpack(&self, _emotes: bool) {}
     fn loading_detail(&self, _detail: &super::LoadingDetail) {}
     fn avatar_changed(&self, _avatar: &super::AvatarState) {}
+    fn nearby(&self, _players: &[super::NearbyPlayer]) {}
     fn scene_request(
         &self,
         _id: crate::scene_requests::RequestId,

@@ -157,6 +157,11 @@ describe('social', () => {
     expect(
       un.status === 'ready' && groupFriends(un.friends).blocked.length,
     ).toBe(1);
+    const moved = socialReducer(ready, {
+      type: 'nearby',
+      nearby: mockSocial.nearby.slice(0, 2),
+    });
+    expect(tabBadges(moved)).toEqual({ ...tabBadges(ready), nearby: 2 });
   });
 
   it('handles load states and ignores edits before data', () => {
@@ -171,6 +176,9 @@ describe('social', () => {
     });
     const loading: SocialState = { status: 'loading' };
     expect(socialReducer(loading, { type: 'removed', address: 'x' })).toBe(
+      loading,
+    );
+    expect(socialReducer(loading, { type: 'nearby', nearby: [] })).toBe(
       loading,
     );
     expect(
