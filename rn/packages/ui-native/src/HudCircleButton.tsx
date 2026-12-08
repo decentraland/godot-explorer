@@ -1,8 +1,8 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Badge } from './Badge';
-import { RadialFill } from './Gradient';
+import { LinearFill, RadialFill } from './Gradient';
 import { Icon, IconName } from './Icon';
-import { alpha, color } from './tokens';
+import { alpha, color, colors } from './tokens';
 import { u } from './scale';
 
 const BACK = [
@@ -10,12 +10,23 @@ const BACK = [
   { offset: 1, color: alpha['shadow-90'] },
 ];
 
+/** `HUD/Glass` light at -45°: a hairline rim lit at the top-left and bottom-right, faint between.
+ * Matched by angle to a Figma capture; a circle spans 0.15-0.85 of a 45° gradient across its box. */
+const SHINE = [
+  { offset: 0.15, color: colors.snow, opacity: 0.24 },
+  { offset: 0.32, color: colors.snow, opacity: 0.05 },
+  { offset: 0.5, color: colors.snow, opacity: 0 },
+  { offset: 0.68, color: colors.snow, opacity: 0.11 },
+  { offset: 0.85, color: colors.snow, opacity: 0.28 },
+];
+
 /** Paint opacity of the back by Figma `State`. */
 const BACK_OPACITY = { default: 0.8, pressed: 1, selected: 0.9 } as const;
 
 /** Translucent round in-world HUD button (chat, emotes, close). `active` is Figma `State=Selected`
  * (filled `activeIcon` when given). `badge={true}` is the red new-messages dot at the top right;
- * a number shows a count pill. The `HUD/Glass` refraction has no RN equivalent: only its glow is drawn.
+ * a number shows a count pill. The `HUD/Glass` refraction has no RN equivalent: only its glow and
+ * light are drawn.
  * Figma Button/HUD: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=1045-3217
  */
 export function HudCircleButton({
@@ -58,6 +69,15 @@ export function HudCircleButton({
               style={[styles.glow, round, state !== 'default' && styles.stroke]}
               pointerEvents="none"
             />
+            <View style={styles.shine} pointerEvents="none">
+              <LinearFill
+                stops={SHINE}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                stroke={u(0.5)}
+                radius={u(size / 2)}
+              />
+            </View>
             {pressed && (
               <View style={[styles.outline, round]} pointerEvents="none" />
             )}
@@ -92,6 +112,7 @@ const styles = StyleSheet.create({
       { inset: true, offsetX: 0, offsetY: 0, blurRadius: u(1.5), color: GLOW },
     ],
   },
+  shine: StyleSheet.absoluteFill,
   stroke: { borderWidth: u(0.5), borderColor: color.icon.hud },
   // Figma: a 2 px icon/hud stroke under a 4 px layer blur.
   outline: {
