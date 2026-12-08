@@ -5,7 +5,8 @@
 // NameChat, Input/Chat and the Button/HUD badge on 2026-11-30; Chat/Header, Chat/MentionList,
 // Button/Send, the Tooltip sizes and Emote/Name on 2026-12-01; Loader/Bar and the Loading/Title and
 // Backpack/Premium Title text styles on 2026-12-02; Accordion, Credits/Pack, Credits/Image,
-// Modal/CreditsPurchase and the Credits/Amount text style on 2026-12-03.
+// Modal/CreditsPurchase and the Credits/Amount text style on 2026-12-03; Streak/Day, Streak/Panel
+// and Streak/Reward on 2026-12-08.
 import { useState } from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import {
@@ -44,6 +45,9 @@ import {
   SendButton,
   SettingsRow,
   Slider,
+  StreakDay,
+  StreakPanel,
+  StreakReward,
   radius,
   color,
   colors,
@@ -52,7 +56,7 @@ import {
   Tooltip,
   u,
 } from '@dcl/ui-native';
-import type { Rarity } from '@dcl/ui-native';
+import type { Rarity, StreakDayState } from '@dcl/ui-native';
 import { registerPreview } from './registry';
 
 const media = require('./assets/modal-special-media.jpg');
@@ -566,6 +570,47 @@ registerPreview('extra/ds-credits-purchase', {
   ),
 });
 
+const STREAK_DEFAULT: StreakDayState[] = [
+  { state: 'current' },
+  { state: 'empty' },
+  { reward: true, state: 'empty' },
+  { state: 'empty' },
+  { state: 'empty' },
+  { state: 'empty' },
+  { reward: true, state: 'empty' },
+];
+
+const STREAK_DAYS: StreakDayState[] = [
+  { state: 'empty' },
+  { state: 'current' },
+  { state: 'completed' },
+  { reward: true, state: 'empty' },
+  { reward: true, state: 'current' },
+  { reward: true, state: 'current-completed' },
+  { reward: true, state: 'claimed' },
+  { reward: true, state: 'completed-claimed' },
+];
+
+registerPreview('extra/ds-streak', {
+  title: 'DS: Streak',
+  orientation: 'portrait',
+  render: () => (
+    <ScrollView style={styles.page} contentContainerStyle={styles.streak}>
+      <BrandBackground />
+      <StreakPanel days={STREAK_DEFAULT} />
+      <View style={styles.streakDays}>
+        {STREAK_DAYS.map((d, i) => (
+          <StreakDay key={i} {...d} day={i + 1} />
+        ))}
+      </View>
+      <View style={styles.row}>
+        <StreakReward size={u(120)} />
+        <StreakReward state="claimed" size={u(120)} />
+      </View>
+    </ScrollView>
+  ),
+});
+
 const styles = StyleSheet.create({
   page: { flex: 1 },
   content: {
@@ -615,4 +660,6 @@ const styles = StyleSheet.create({
   emotes: { padding: space['2xl'], gap: space.lg },
   premiumTitle: { color: colors.lavenderLight },
   credits: { padding: space['2xl'], gap: space['2xl'] },
+  streak: { padding: space['2xl'], gap: space['64'], alignItems: 'center' },
+  streakDays: { flexDirection: 'row', flexWrap: 'wrap', gap: space['40'] },
 });

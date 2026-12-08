@@ -101,6 +101,10 @@ export const colors = {
   orchid: '#DF9CFF',
   /** Figma `color/magenta`. */
   magenta: '#D400DF',
+  /** Figma `color/yellow`. */
+  yellow: '#FFC95B',
+  /** Figma `color/gold`. */
+  gold: '#FEC817',
 } as const;
 
 /** The Figma `alpha/*` primitives by name: `alpha/white-30` is `alpha['white-30']`. */
