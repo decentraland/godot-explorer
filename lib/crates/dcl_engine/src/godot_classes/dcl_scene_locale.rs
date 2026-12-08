@@ -1,4 +1,5 @@
-//! Locale forwarded to SDK7 scenes (#2707): the client's resolved app locale, never the OS one.
+//! Locales forwarded to SDK7 scenes: the client's resolved app locale (#2707), and the raw OS
+//! locale, which the SDK exposes only through `getSystemLanguage()` (#3029).
 //!
 //! Set from `app::locale::apply_locale` via `DclGlobal.set_scene_locale`, read by the scene
 //! threads through `getExplorerInformation` and the `localeChanged` event. The version counter
@@ -16,6 +17,8 @@ const FALLBACK_LOCALE: &str = "en";
 // Empty means "never set", reported as FALLBACK_LOCALE.
 static SCENE_LOCALE: RwLock<String> = RwLock::new(String::new());
 static SCENE_LOCALE_VERSION: AtomicU64 = AtomicU64::new(0);
+// The device (OS) locale, for the SDK's getSystemLanguage(). Empty means "never set".
+static SYSTEM_LOCALE: RwLock<String> = RwLock::new(String::new());
 // ICU's default locale can only be set once the first JsRuntime has loaded the ICU data.
 #[cfg(feature = "use_deno")]
 static ICU_READY: AtomicBool = AtomicBool::new(false);
@@ -58,6 +61,34 @@ pub fn get_scene_locale() -> String {
     }
 }
 
+/// Same shape the SDK's `normalizeLocale` accepts: `[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*`.
+fn is_language_tag(tag: &str) -> bool {
+    let mut subtags = tag.split('-');
+    let primary = subtags.next().unwrap_or_default();
+    (2..=3).contains(&primary.len())
+        && primary.bytes().all(|b| b.is_ascii_alphabetic())
+        && subtags
+            .all(|s| (2..=8).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_alphanumeric()))
+}
+
+/// The OS can report a value that is not a language (`C`, `POSIX`): scenes get English then.
+pub fn set_system_locale(locale: &str) {
+    let mut tag = to_bcp47(locale);
+    if !is_language_tag(&tag) {
+        tag = FALLBACK_LOCALE.to_owned();
+    }
+    *SYSTEM_LOCALE.write().unwrap_or_else(|e| e.into_inner()) = tag;
+}
+
+pub fn get_system_locale() -> String {
+    let current = SYSTEM_LOCALE.read().unwrap_or_else(|e| e.into_inner());
+    if current.is_empty() {
+        FALLBACK_LOCALE.to_owned()
+    } else {
+        current.clone()
+    }
+}
+
 pub fn get_scene_locale_version() -> u64 {
     SCENE_LOCALE_VERSION.load(Ordering::SeqCst)
 }
@@ -81,7 +112,7 @@ pub fn init_icu_default_locale() {
 
 #[cfg(test)]
 mod tests {
-    use super::to_bcp47;
+    use super::{get_scene_locale, get_system_locale, set_system_locale, to_bcp47};
 
     #[test]
     fn converts_godot_locale_to_bcp47() {
@@ -94,5 +125,17 @@ mod tests {
     fn empty_locale_falls_back_to_en() {
         assert_eq!(to_bcp47(""), "en");
         assert_eq!(to_bcp47("  "), "en");
+    }
+
+    #[test]
+    fn system_locale_is_stored_as_bcp47_apart_from_the_scene_locale() {
+        let scene_locale = get_scene_locale();
+        set_system_locale("es_AR");
+        assert_eq!(get_system_locale(), "es-AR");
+        assert_eq!(get_scene_locale(), scene_locale);
+        for not_a_language in ["", "C", "POSIX"] {
+            set_system_locale(not_a_language);
+            assert_eq!(get_system_locale(), "en", "for {not_a_language:?}");
+        }
     }
 }
