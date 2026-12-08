@@ -85,9 +85,10 @@ const home = (
 reg([16, 44, 50, 61, 65, 72, 74, 83, 87, 95, 99], 'Discover home', () =>
   home(),
 );
+// The whole scroll at once: without the nav, so the last rail (under the frame's translucent nav) shows.
 reg([98], 'Discover home, every rail', () =>
   home(
-    {},
+    { footer: undefined },
     { gameJam: true, friendNames: ['Username', 'Username', 'Username'] },
   ),
 );
