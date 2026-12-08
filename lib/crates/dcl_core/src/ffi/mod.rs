@@ -90,6 +90,10 @@ pub trait AppListener: Send + Sync {
     fn hud(&self, snapshot: crate::app::HudSnapshot);
     fn chat(&self, line: crate::app::ChatLine);
     fn unread_chat(&self, count: u32);
+    /// The player clicked an avatar or its name; the shell opens that profile.
+    fn open_profile(&self, address: String);
+    /// The owner's face picture was rendered; `uri` is a `data:` URI the shell shows.
+    fn face_snapshot(&self, uri: String);
     fn ui_state(&self, state: crate::app::UiState);
     fn open_backpack(&self, emotes: bool);
     fn loading_detail(&self, detail: crate::app::LoadingDetail);
@@ -194,6 +198,14 @@ impl AppEvents for ListenerAdapter {
     }
     fn unread_chat(&self, count: u32) {
         self.deliver(move |l| l.unread_chat(count));
+    }
+    fn open_profile(&self, address: &str) {
+        let address = address.to_string();
+        self.deliver(move |l| l.open_profile(address));
+    }
+    fn face_snapshot(&self, uri: &str) {
+        let uri = uri.to_string();
+        self.deliver(move |l| l.face_snapshot(uri));
     }
     fn ui_state(&self, state: &crate::app::UiState) {
         let state = *state;
@@ -339,6 +351,8 @@ mod adapter_tests {
         fn open_backpack(&self, _: bool) {}
         fn loading_detail(&self, _: crate::app::LoadingDetail) {}
         fn avatar_changed(&self, _: crate::app::AvatarState) {}
+        fn face_snapshot(&self, _: String) {}
+        fn open_profile(&self, _: String) {}
         fn scene_request(&self, _: u32, _: crate::scene_requests::SceneRequest) {}
         fn engine_notice(&self, _: crate::app::EngineNotice) {}
         fn report(&self, _: crate::hub::ReportPayload) {}

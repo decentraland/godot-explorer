@@ -9,6 +9,7 @@ import { I18nKey, t } from '../i18n';
 import { useNav } from './NavProvider';
 import { getScreen } from './registry';
 import type { Place } from '../discover/api';
+import { useFacePicture } from '../profile/facePicture';
 
 const TITLES: Record<'settings' | 'profile', I18nKey> = {
   settings: 'SETTINGS_SETTINGS',
@@ -20,10 +21,16 @@ export function HomeTabs({ onJumpIn }: { onJumpIn: (place: Place) => void }) {
   const { state, setTab } = useNav();
   const insets = useSafeAreaInsets();
   const tab = state.tab;
+  const profilePicture = useFacePicture();
   // The Backpack is one tap away: load its catalog now so it opens ready.
   useEffect(() => preloadCatalog(), []);
   const footer = (
-    <BottomNav active={tab} bottomInset={insets.bottom} onChange={setTab} />
+    <BottomNav
+      active={tab}
+      bottomInset={insets.bottom}
+      onChange={setTab}
+      profilePicture={profilePicture}
+    />
   );
 
   if (tab === 'backpack') {

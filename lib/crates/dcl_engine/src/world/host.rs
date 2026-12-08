@@ -101,6 +101,19 @@ impl INode for EngineHost {
                     host.on_core_command(&kind.to_string(), &args);
                 }
             });
+        // The profile of whoever the player clicks: neither the Reticle nor the avatar keeps a
+        // consumer for this signal (the shell is React now), so the host forwards it to the core.
+        DclGlobal::singleton()
+            .signals()
+            .open_profile_by_avatar()
+            .connect_other(&me, |_, avatar| {
+                let address = avatar.bind().avatar_id.to_string();
+                if !address.is_empty() {
+                    globals::engine()
+                        .bind()
+                        .report_open_profile(address.as_str().into());
+                }
+            });
         host.hud.connect(&me);
         host.watch.connect(&me);
         spawn_local(first_launch_benchmark());
@@ -190,6 +203,11 @@ impl Host {
                 }
             }
             "hide_avatar_preview" => self.backpack.close(),
+            "preview_profile" => {
+                let address = text("address");
+                let me = self.clone();
+                spawn_local(async move { me.backpack.show_profile(&address).await });
+            }
             "set_preview_url" => {
                 *self.preview_url.borrow_mut() = text("url");
                 if self.world_up.get() {

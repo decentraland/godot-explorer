@@ -886,8 +886,9 @@ impl Player {
                 let look = globals::avatars_scene()
                     .bind()
                     .get_player_scene_look(profile.clone());
-                spawn_local(update_from_profile(avatar.clone(), profile, look));
+                spawn_local(update_from_profile(avatar.clone(), profile.clone(), look));
             }
+            crate::app::snapshot::request_face(profile);
         }
     }
 

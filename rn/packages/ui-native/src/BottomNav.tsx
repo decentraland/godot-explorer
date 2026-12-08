@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import Svg, {
   Defs,
   Ellipse,
@@ -103,6 +103,7 @@ export function BottomNav({
   badges,
   landscape = false,
   onChange,
+  profilePicture,
 }: {
   active: NavKey;
   bottomInset?: number;
@@ -110,6 +111,8 @@ export function BottomNav({
   badges?: Partial<Record<NavKey, boolean>>;
   landscape?: boolean;
   onChange: (key: NavKey) => void;
+  /** The owner's face; Figma shows it in place of the profile icon. */
+  profilePicture?: string;
 }) {
   const size = landscape ? 32 : 41;
   return (
@@ -142,10 +145,17 @@ export function BottomNav({
                 <SelectedIndicator landscape={landscape} />
               </View>
             )}
-            <Icon
-              name={selected ? ICONS[key].active : ICONS[key].idle}
-              size={size}
-            />
+            {key === 'profile' && profilePicture ? (
+              <Image
+                source={{ uri: profilePicture }}
+                style={[styles.face, { width: u(size), height: u(size) }]}
+              />
+            ) : (
+              <Icon
+                name={selected ? ICONS[key].active : ICONS[key].idle}
+                size={size}
+              />
+            )}
             {badges?.[key] && <NotificationBadge style={styles.badge} />}
           </Pressable>
         );
@@ -188,4 +198,5 @@ const styles = StyleSheet.create({
     height: INDICATOR_RAIL_HEIGHT,
   },
   badge: { position: 'absolute', top: 0, right: 0 },
+  face: { borderRadius: u(100), backgroundColor: colors.lavenderLight },
 });

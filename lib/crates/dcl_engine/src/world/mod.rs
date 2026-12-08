@@ -12,6 +12,7 @@ pub mod explorer;
 mod host;
 mod hud;
 mod navigate;
+mod preview_place;
 mod session_watch;
 pub mod state;
 mod tick;

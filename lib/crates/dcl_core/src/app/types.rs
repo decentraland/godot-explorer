@@ -179,6 +179,10 @@ pub enum EngineEvent {
     Hud(super::HudSnapshot),
     Chat(super::ChatLine),
     UnreadChat(u32),
+    /// The player clicked an avatar or its name: the shell opens that profile.
+    OpenProfile(String),
+    /// The owner's face was rendered locally: `uri` is a `data:` URI the shell shows (ADR-290).
+    FaceSnapshot(String),
     UiState(super::UiState),
     OpenBackpack {
         emotes: bool,
@@ -215,6 +219,10 @@ pub trait AppEvents: Send + Sync {
     fn hud(&self, _snapshot: &super::HudSnapshot) {}
     fn chat(&self, _line: &super::ChatLine) {}
     fn unread_chat(&self, _count: u32) {}
+    /// The player asked to see a profile: an avatar or a name was clicked.
+    fn open_profile(&self, _address: &str) {}
+    /// The owner's face picture was rendered; `uri` is a `data:` URI the shell shows.
+    fn face_snapshot(&self, _uri: &str) {}
     fn ui_state(&self, _state: &super::UiState) {}
     fn open_backpack(&self, _emotes: bool) {}
     fn loading_detail(&self, _detail: &super::LoadingDetail) {}

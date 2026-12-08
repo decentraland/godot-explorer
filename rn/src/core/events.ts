@@ -35,6 +35,10 @@ function ensureRegistered() {
       handlers.forEach(h => h.settingsChanged?.(entry)),
     hud: (snapshot: HudSnapshot) => handlers.forEach(h => h.hud?.(snapshot)),
     chat: (line: ChatLine) => handlers.forEach(h => h.chat?.(line)),
+    openProfile: (address: string) =>
+      handlers.forEach(h => h.openProfile?.(address)),
+    faceSnapshot: (uri: string) =>
+      handlers.forEach(h => h.faceSnapshot?.(uri)),
     unreadChat: (count: number) => handlers.forEach(h => h.unreadChat?.(count)),
     uiState: (state: UiState) => handlers.forEach(h => h.uiState?.(state)),
     openBackpack: (emotes: boolean) =>

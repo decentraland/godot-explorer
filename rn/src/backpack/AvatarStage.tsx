@@ -1,5 +1,6 @@
 import { ComponentRef, ReactNode, useCallback, useEffect, useRef } from 'react';
 import {
+  Animated,
   Image,
   PixelRatio,
   StyleSheet,
@@ -7,7 +8,8 @@ import {
   ViewStyle,
   StyleProp,
 } from 'react-native';
-import { BrandBackground, colors, RadialFill, u } from '@dcl/ui-native';
+import { GodotSurface, hasGodotSurface } from 'dcl-godot-surface';
+import { BrandBackground, colors, RadialFill, Spinner, u } from '@dcl/ui-native';
 import { core } from '../core';
 import { CameraFocus, Control } from '../core/native';
 
@@ -22,30 +24,67 @@ const spotlight = require('../assets/backpack-avatar-spotlight.webp');
 const SPOTLIGHT = { width: u(686), height: u(737.5) };
 
 /** The `Background` Glow (DS `BrandBackground`) over the whole screen and, over it, the avatar
- * spotlight: `center` across, its top edge at `top`, `scale` times its design size. */
+ * spotlight: `center` across, its top edge at `top`, `scale` times its design size.
+ *
+ * With `peek` and `progress` the spotlight travels between its resting size and the collapsed one
+ * as the drawer moves, instead of swapping between the two: the sheet already reports its position
+ * on every frame, and a background that jumps reads as the layout breaking. */
 export function BackpackStage({
   center,
   top,
   scale = 1,
+  peek,
+  progress,
 }: {
   center: number;
   top: number;
   scale?: number;
+  peek?: { top: number; scale: number };
+  /** 0 at the resting size, 1 fully collapsed. */
+  progress?: Animated.Value;
 }) {
   // Both sizes are set: an image with only a width keeps its file's height, and stretches.
-  const width = SPOTLIGHT.width * scale;
+  if (!peek || !progress) {
+    const width = SPOTLIGHT.width * scale;
+    return (
+      <View style={styles.stage} pointerEvents="none">
+        <BrandBackground glow />
+        <Image
+          source={spotlight}
+          style={[
+            styles.spotlight,
+            {
+              left: center - width / 2,
+              top,
+              width,
+              height: SPOTLIGHT.height * scale,
+            },
+          ]}
+          resizeMode="stretch"
+          fadeDuration={0}
+        />
+      </View>
+    );
+  }
+  const range = { inputRange: [0, 1] };
+  const top_ = progress.interpolate({ ...range, outputRange: [top, peek.top] });
+  const scale_ = progress.interpolate({
+    ...range,
+    outputRange: [scale, peek.scale],
+  });
+  const width = Animated.multiply(scale_, SPOTLIGHT.width);
   return (
     <View style={styles.stage} pointerEvents="none">
       <BrandBackground glow />
-      <Image
+      <Animated.Image
         source={spotlight}
         style={[
           styles.spotlight,
           {
-            left: center - width / 2,
-            top,
+            left: Animated.subtract(center, Animated.divide(width, 2)),
+            top: top_,
             width,
-            height: SPOTLIGHT.height * scale,
+            height: Animated.multiply(scale_, SPOTLIGHT.height),
           },
         ]}
         resizeMode="stretch"
@@ -98,6 +137,10 @@ export function AvatarHole({
   style,
   focus,
   ready = true,
+  inset = 0,
+  onSwipe,
+  profile,
+  loading = false,
   children,
 }: {
   style?: StyleProp<ViewStyle>;
@@ -105,6 +148,17 @@ export function AvatarHole({
   ready?: boolean;
   /** Camera framing applied once the preview exists. */
   focus?: CameraFocus;
+  /**
+   * The look being dressed is not on screen yet: the hole shows the loading spinner instead of the
+   * engine's frame. Nothing overlaps the two, so the order cannot depend on who draws first.
+   */
+  loading?: boolean;
+  /** Fraction of the area kept empty on every side: the avatar always fills the frame it is given. */
+  inset?: number;
+  /** A vertical drag over the avatar: -1 down, 1 up. Dragging it stays with the engine. */
+  onSwipe?: (direction: number) => void;
+  /** Whose avatar to show; empty is the player's own. */
+  profile?: string;
   children?: ReactNode;
 }) {
   const ref = useRef<ComponentRef<typeof View>>(null);
@@ -123,17 +177,33 @@ export function AvatarHole({
       const scale = PixelRatio.get();
       const first = !opened.current;
       opened.current = true;
+      const padX = w * inset;
+      const padY = h * inset;
       core().showAvatarPreview({
-        x: x * scale,
-        y: y * scale,
-        width: w * scale,
-        height: h * scale,
+        x: (x + padX) * scale,
+        y: (y + padY) * scale,
+        width: (w - padX * 2) * scale,
+        height: (h - padY * 2) * scale,
       });
-      if (first && focus !== undefined) {
-        core().control(new Control.FocusCamera({ focus }));
+      // A hole that opens owns the preview, whatever the last screen left on it: a sheet's cut and
+      // a category's framing from the backpack used to survive into the profile, which frames the
+      // whole avatar and cuts nothing.
+      if (first) {
+        core().control(new Control.PreviewClip({ bottom: -1 }));
+        core().control(
+          new Control.FocusCamera({ focus: focus ?? CameraFocus.Overall }),
+        );
       }
     });
-  }, [focus, ready]);
+  }, [focus, inset, ready]);
+
+  // Whose avatar to draw: sent whenever it changes, not only when the hole lays out (the profile
+  // of another player arrives after the first layout).
+  useEffect(() => {
+    if (profile !== undefined) {
+      core().control(new Control.PreviewProfile({ address: profile }));
+    }
+  }, [profile]);
 
   const schedule = useCallback(() => {
     // The first rectangle goes out at once: the preview shows as soon as the window has a size.
@@ -186,7 +256,24 @@ export function AvatarHole({
   }, []);
 
   return (
-    <View ref={ref} style={style} pointerEvents="none" onLayout={schedule}>
+    <View ref={ref} style={style} pointerEvents="box-none" onLayout={schedule}>
+      <View
+        testID="avatar-surface"
+        pointerEvents={loading ? 'none' : 'auto'}
+        style={[StyleSheet.absoluteFill, loading && styles.hidden]}
+      >
+        {hasGodotSurface() && (
+          <GodotSurface
+            style={StyleSheet.absoluteFill}
+            onSwipe={event => onSwipe?.(event.nativeEvent.direction)}
+          />
+        )}
+      </View>
+      {loading && (
+        <View style={styles.loading} pointerEvents="none">
+          <Spinner />
+        </View>
+      )}
       {children}
     </View>
   );
@@ -195,4 +282,16 @@ export function AvatarHole({
 const styles = StyleSheet.create({
   stage: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
   spotlight: { position: 'absolute' },
+  // The engine's view stays mounted underneath: detaching it would hand the window back to the
+  // world view and flash the game behind the spinner.
+  hidden: { opacity: 0 },
+  loading: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

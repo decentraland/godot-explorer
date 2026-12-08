@@ -45,6 +45,14 @@ export async function saveProfile(
   }
 }
 
+/** The engine rendered the owner's face (ADR-290 keeps snapshots out of the deployment). */
+export function setProfileFace(uri: string | undefined): void {
+  if (state.status !== 'ready' || !uri || state.profile.faceUrl === uri) {
+    return;
+  }
+  publish({ status: 'ready', profile: { ...state.profile, faceUrl: uri } });
+}
+
 export const getProfileState = (): ProfileState => state;
 
 export function useProfile(): ProfileState {

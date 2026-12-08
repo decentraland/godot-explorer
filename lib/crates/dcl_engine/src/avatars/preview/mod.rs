@@ -31,8 +31,15 @@ use crate::godot_classes::dcl_avatar::DclAvatar;
 use crate::godot_classes::promise::Promise;
 use crate::player::outline_system::OutlineSystem;
 
-const CAMERA_PAN_SMOOTH: f32 = 10.0;
 const CAMERA_ZOOM_SMOOTH: f32 = 10.0;
+/// After a resize the fit is a new framing, not a nudge: it eases faster for that much time so the
+/// avatar follows the layout instead of lagging half a second behind it. Still an ease, not a
+/// snap: a hole that moves with a drag has to be followed, not jumped to.
+const RESIZE_SETTLE_SECONDS: f32 = 0.3;
+const RESIZE_CAMERA_SMOOTH: f32 = 25.0;
+/// Below this the sheet has all but covered the window: framing a sliver would blow the camera up,
+/// so the last framing stands under the sheet instead.
+const MIN_VISIBLE_HEIGHT: f32 = 24.0;
 const AVATAR_ROTATION_SMOOTH: f32 = 15.0;
 
 // Camera of the profile snapshots.
@@ -111,6 +118,11 @@ pub struct AvatarPreview {
     target_camera_center_y: f32,
     target_camera_size: f32,
     target_avatar_rotation_y: f32,
+    /// Seconds left of the faster ease that follows a resize.
+    resize_settle: f32,
+    /// Height of the window the sheet leaves visible, from its top edge. Negative means the whole
+    /// container: the framing is then the one the size alone gives.
+    visible_height: f32,
     lerp_paused: bool,
     touch_points: HashMap<i32, Vector2>,
     pinch_start_distance: f32,
@@ -172,6 +184,8 @@ impl ISubViewportContainer for AvatarPreview {
             target_camera_center_y: 0.0,
             target_camera_size: MAX_CAMERA_SIZE,
             target_avatar_rotation_y: 0.0,
+            resize_settle: 0.0,
+            visible_height: -1.0,
             lerp_paused: false,
             touch_points: HashMap::new(),
             pinch_start_distance: 0.0,
@@ -324,16 +338,20 @@ impl ISubViewportContainer for AvatarPreview {
             self.target_camera_size,
             self.target_avatar_rotation_y,
         );
+        let smooth = if self.resize_settle > 0.0 {
+            self.resize_settle = (self.resize_settle - delta).max(0.0);
+            RESIZE_CAMERA_SMOOTH
+        } else {
+            CAMERA_ZOOM_SMOOTH
+        };
         if let Some(center) = self.camera_center.as_mut() {
             let mut position = center.get_position();
-            position.y += (center_y - position.y) * (1.0 - (-CAMERA_PAN_SMOOTH * delta).exp());
+            position.y += (center_y - position.y) * (1.0 - (-smooth * delta).exp());
             center.set_position(position);
         }
         if let Some(camera) = self.camera_3d.as_mut() {
             let size = camera.get_size();
-            camera.set_size(
-                size + (camera_size - size) * (1.0 - (-CAMERA_ZOOM_SMOOTH * delta).exp()),
-            );
+            camera.set_size(size + (camera_size - size) * (1.0 - (-smooth * delta).exp()));
         }
         if let Some(avatar) = self.avatar.as_mut() {
             let mut rotation = avatar.get_rotation();
@@ -465,7 +483,12 @@ impl AvatarPreview {
 
     fn view(&self) -> FitView {
         let size = self.base().get_size();
-        let (top, bottom) = (self.effective_margin_top(), self.effective_margin_bottom());
+        let (top, mut bottom) = (self.effective_margin_top(), self.effective_margin_bottom());
+        // The sheet is an occluder on the bottom edge: framing against what it leaves visible makes
+        // the avatar follow the drawer instead of jumping to the size the layout settled on.
+        if self.visible_height >= 0.0 {
+            bottom += (size.y - self.visible_height).max(0.0);
+        }
         let available = (size.y - top - bottom).max(0.0);
         FitView {
             size,
@@ -589,7 +612,9 @@ impl AvatarPreview {
     /// not animate in from a wrong frame, but never while a capture owns the camera: a deferred
     /// first-load fit landing mid-capture clobbers the fixed ortho size and renders the avatar
     /// oversized (it broke the first avatar's snapshot).
-    fn fit_camera_to_aabb(&mut self, aabb: Aabb, extra_margin: i32, instant: bool) {
+    /// `force` reframes even when the region and its margin are the ones already framed: the view
+    /// itself moved (a resize, the sheet covering more of the window), so the framing is stale.
+    fn fit_camera_to_aabb(&mut self, aabb: Aabb, extra_margin: i32, instant: bool, force: bool) {
         if !self.base().is_inside_tree() {
             return;
         }
@@ -611,7 +636,10 @@ impl AvatarPreview {
         self.pending_camera_fit = false;
         self.update_fit_limits(aabb, capped_extra);
         let stable = stable_aabb(&self.camera_focus, &self.cached_aabbs);
-        if self.last_fit_stable == Some(stable) && capped_extra == self.last_fit_extra_margin {
+        if !force
+            && self.last_fit_stable == Some(stable)
+            && capped_extra == self.last_fit_extra_margin
+        {
             return;
         }
         self.last_fit_stable = Some(stable);
@@ -632,21 +660,30 @@ impl AvatarPreview {
             ));
         }
         if instant && !self.lerp_paused {
-            let (size, center_y) = (self.target_camera_size, self.target_camera_center_y);
-            if let Some(camera) = self.camera_3d.as_mut() {
-                camera.set_size(size);
-            }
-            if let Some(center) = self.camera_center.as_mut() {
-                let mut position = center.get_position();
-                position.y = center_y;
-                center.set_position(position);
-            }
+            self.snap_to_target();
+        }
+    }
+
+    /// Writes the framing in this frame instead of easing into it, for the callers that ask for an
+    /// instant fit (a capture, a look that just arrived).
+    fn snap_to_target(&mut self) {
+        if self.lerp_paused {
+            return;
+        }
+        let (size, center_y) = (self.target_camera_size, self.target_camera_center_y);
+        if let Some(camera) = self.camera_3d.as_mut() {
+            camera.set_size(size);
+        }
+        if let Some(center) = self.camera_center.as_mut() {
+            let mut position = center.get_position();
+            position.y = center_y;
+            center.set_position(position);
         }
     }
 
     fn refit_focus(&mut self) {
         if let Some(aabb) = self.focus_aabb() {
-            self.fit_camera_to_aabb(aabb, focus_extra_margin(&self.camera_focus), false);
+            self.fit_camera_to_aabb(aabb, focus_extra_margin(&self.camera_focus), false, true);
         }
     }
 
@@ -979,15 +1016,10 @@ impl AvatarPreview {
             return;
         };
         let margin = focus_extra_margin(&self.camera_focus);
-        if !instant
-            && self.last_fit_stable == Some(stable_aabb(&self.camera_focus, &self.cached_aabbs))
-            && margin == self.last_fit_extra_margin
-        {
-            self.update_fit_limits(aabb, margin);
-            return;
-        }
+        // Always reframes: asking for a focus is the screen saying what it wants to show, and the
+        // window it asks it against may be the one another screen left behind.
         self.user_has_panned = false;
-        self.fit_camera_to_aabb(aabb, margin, instant);
+        self.fit_camera_to_aabb(aabb, margin, instant, true);
     }
 
     #[func]
@@ -1009,9 +1041,38 @@ impl AvatarPreview {
             // insets, sheet animation): keep it live until the user pans or zooms, or the
             // avatar reads tiny at the final size (#2685).
             self.fit_to_overall();
+        } else if self.pending_camera_fit {
+            self.refit_focus();
+        }
+        self.resize_settle = RESIZE_SETTLE_SECONDS;
+    }
+
+    /// How much of the window the occluder on its bottom edge leaves visible, in container units.
+    #[func]
+    pub fn set_visible_height(&mut self, height: f32) {
+        let height = if height.is_finite() { height } else { -1.0 };
+        if (self.visible_height - height).abs() < 0.5 {
             return;
         }
-        if self.pending_camera_fit {
+        self.visible_height = height;
+        if height < MIN_VISIBLE_HEIGHT {
+            return;
+        }
+        self.refit_current();
+        self.resize_settle = RESIZE_SETTLE_SECONDS;
+    }
+
+    /// Frames whatever the camera is focused on against the view as it is now.
+    fn refit_current(&mut self) {
+        if !self.base().is_inside_tree() {
+            return;
+        }
+        if self.cached_aabbs.contains_key("overall")
+            && (self.pending_fit_overall
+                || self.fit_avatar && self.camera_focus == "overall" && !self.user_has_panned)
+        {
+            self.fit_to_overall();
+        } else {
             self.refit_focus();
         }
     }
@@ -1133,7 +1194,7 @@ impl AvatarPreview {
             if let Some(aabb) = self.focus_aabb() {
                 self.last_fit_stable = None;
                 self.last_fit_extra_margin = -1;
-                self.fit_camera_to_aabb(aabb, focus_extra_margin(&self.camera_focus), false);
+                self.fit_camera_to_aabb(aabb, focus_extra_margin(&self.camera_focus), false, false);
             }
         }
     }
@@ -1157,7 +1218,7 @@ impl AvatarPreview {
                         preview
                             .clone()
                             .bind_mut()
-                            .fit_camera_to_aabb(aabb, margin, true);
+                            .fit_camera_to_aabb(aabb, margin, true, false);
                     }
                 });
             }

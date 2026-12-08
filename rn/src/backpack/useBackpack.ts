@@ -173,6 +173,9 @@ export function useBackpack(options: BackpackOptions = {}) {
     [api, emoteSlots, state.emoteSlot, state.pendingEmote],
   );
 
+  // Nothing to show until the core has reported a look. Not `busy`: the core echoes the edit as it
+  // sends it, so `busy` ends while the engine is still dressing and the hole would blink.
+  const dressing = avatar === null;
   const selectEmoteSlot = useCallback(
     (slot: number) => {
       dispatch({ type: 'emoteSlot', slot });
@@ -242,6 +245,7 @@ export function useBackpack(options: BackpackOptions = {}) {
     retry,
     avatar,
     busy,
+    dressing,
     slot: activeSlot(state),
     emoteSlots,
     toggleWearable,

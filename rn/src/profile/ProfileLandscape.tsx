@@ -7,6 +7,7 @@ import {
   fonts,
   Icon,
   LinearFill,
+  minTouchTarget,
   RadialFill,
   u,
 } from '@dcl/ui-native';
@@ -19,6 +20,9 @@ import { ProfileHeader } from './ProfileHeader';
 import { ProfileSkeleton } from './ProfileSkeleton';
 import type { EquippedItem, Profile } from './types';
 
+const CLOSE_SIZE = u(29);
+const TOGGLE_HEIGHT = u(12);
+
 const CARD_STOPS = [
   { offset: 0, color: '#431478' },
   { offset: 0.6, color: '#2E0A50' },
@@ -30,9 +34,14 @@ export type ProfileLandscapeProps = {
   profile: Profile | null;
   /** Full-screen page (back chevron) instead of the floating card (X). */
   fullscreen?: boolean;
+  /** Off while another route covers the page: the preview would keep the engine on top of it. */
+  avatarVisible?: boolean;
+  /** Whose avatar the hole shows; empty is the player's own. */
+  avatarProfile?: string;
   initialExpanded?: boolean;
   onClose: () => void;
-  onEdit: () => void;
+  /** Absent for someone else's profile: it is read-only. */
+  onEdit?: () => void;
   onCopyAddress: () => void;
   onEquippedPress?: (item: EquippedItem) => void;
 };
@@ -41,6 +50,8 @@ export type ProfileLandscapeProps = {
 export function ProfileLandscape({
   profile,
   fullscreen = false,
+  avatarVisible = true,
+  avatarProfile = '',
   initialExpanded = false,
   onClose,
   onEdit,
@@ -54,7 +65,12 @@ export function ProfileLandscape({
   );
   const body = (
     <View style={styles.row}>
-      <AvatarHole style={fullscreen ? styles.holeFull : styles.hole} />
+      {avatarVisible && (
+        <AvatarHole
+          style={fullscreen ? styles.holeFull : styles.hole}
+          profile={avatarProfile}
+        />
+      )}
       <ScrollView
         style={styles.flex}
         contentContainerStyle={[
@@ -73,12 +89,13 @@ export function ProfileLandscape({
                 onCopyAddress={onCopyAddress}
               />
               <View style={styles.buttons}>
-                <EditButton compact onPress={onEdit} />
+                {onEdit ? <EditButton compact onPress={onEdit} /> : null}
                 {!fullscreen && (
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={t('PROFILE_CLOSE')}
                     onPress={onClose}
+                    hitSlop={Math.max(0, (minTouchTarget - CLOSE_SIZE) / 2)}
                     style={styles.close}
                   >
                     <Icon name="close" size={14} strokeWidth={2.4} />
@@ -114,6 +131,7 @@ export function ProfileLandscape({
                     accessibilityRole="button"
                     accessibilityLabel={toggleLabel}
                     onPress={() => setExpanded(!expanded)}
+                    hitSlop={Math.max(0, (minTouchTarget - TOGGLE_HEIGHT) / 2)}
                     style={styles.toggle}
                   >
                     <AppText variant="label" style={styles.toggleText}>
@@ -206,8 +224,8 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between' },
   buttons: { flexDirection: 'row', gap: u(10), alignItems: 'flex-start' },
   close: {
-    width: u(29),
-    height: u(29),
+    width: CLOSE_SIZE,
+    height: CLOSE_SIZE,
     borderRadius: u(8),
     alignItems: 'center',
     justifyContent: 'center',
@@ -222,12 +240,11 @@ const styles = StyleSheet.create({
   },
   description: { fontSize: u(12), lineHeight: u(16), color: colors.snow },
   fields: { marginTop: u(8) },
-  toggle: { alignSelf: 'flex-end', marginTop: u(6) },
+  toggle: { alignSelf: 'flex-end', marginTop: u(6), height: TOGGLE_HEIGHT },
   toggleText: {
     fontFamily: fonts.bold,
-    fontSize: u(10),
-    color: colors.periwinkle,
-    textDecorationLine: 'underline',
+    fontSize: u(11),
+    color: colors.snow,
   },
   equipped: { marginTop: u(8) },
   back: { position: 'absolute', left: u(56), top: u(18) },

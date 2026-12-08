@@ -81,6 +81,12 @@ impl AppEvents for HostEvents {
     fn chat(&self, line: &super::ChatLine) {
         self.each(|l| l.chat(line));
     }
+    fn open_profile(&self, address: &str) {
+        self.each(|l| l.open_profile(address));
+    }
+    fn face_snapshot(&self, uri: &str) {
+        self.each(|l| l.face_snapshot(uri));
+    }
     fn unread_chat(&self, count: u32) {
         self.each(|l| l.unread_chat(count));
     }
@@ -220,6 +226,28 @@ mod tests {
         events.state_changed(&State::SignedIn);
         assert_eq!(*shell.0.lock().unwrap(), 1);
         assert_eq!(*host.0.lock().unwrap(), 2);
+    }
+
+    #[test]
+    fn the_owner_face_reaches_the_listeners() {
+        // The trait's default drops the event, so a fan-out that forgets it loses the picture.
+        #[derive(Default)]
+        struct Seen(Mutex<Vec<String>>);
+        impl AppEvents for Seen {
+            fn state_changed(&self, _: &State) {}
+            fn engine_required(&self) {}
+            fn avatar_preview_mode(&self, _: bool) {}
+            fn scene_crashed(&self) {}
+            fn face_snapshot(&self, uri: &str) {
+                self.0.lock().unwrap().push(uri.to_string());
+            }
+        }
+
+        let events = HostEvents::default();
+        let seen = Arc::new(Seen::default());
+        events.add_listener(seen.clone());
+        events.face_snapshot("data:image/png;base64,AQID");
+        assert_eq!(*seen.0.lock().unwrap(), vec!["data:image/png;base64,AQID"]);
     }
 
     #[test]

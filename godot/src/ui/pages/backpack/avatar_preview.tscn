@@ -27,6 +27,10 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 size_flags_horizontal = 4
+preview_margin_top = 64
+preview_margin_bottom = 26
+preview_margin_left = 20
+preview_margin_right = 20
 
 [node name="SubViewport" type="SubViewport" parent="." unique_id=677482808]
 unique_name_in_owner = true
