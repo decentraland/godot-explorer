@@ -8,9 +8,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheet, colors, nearestSnap, snapHeights, u } from '@dcl/ui-native';
-import type { SnapConfig } from '@dcl/ui-native';
-import { AvatarHole, BackpackStage, StageBackground } from './AvatarStage';
-import { useStillAvatarPreview } from './stillPreview';
+import type { Snap, SnapConfig } from '@dcl/ui-native';
+import { AvatarHole, StageBackground } from './AvatarStage';
 import {
   BackButton,
   FilterOverlay,
@@ -29,12 +28,8 @@ import { cameraFocusFor } from './taxonomy';
 /** `peek` is Figma `Sheet` Height=Collapsed: 54 px, the handle alone. */
 const WEARABLES_SNAPS: SnapConfig = { peek: u(27), half: 0.531, full: 0.863 };
 const EMOTES_SNAPS: SnapConfig = { peek: u(27), half: 0.427, full: 0.863 };
-/** Figma `Avatar Background`, which starts above the screen: it grows with the avatar when the sheet
- * is collapsed. */
-const SPOTLIGHT = { top: -u(180.5), scale: 1 };
-const SPOTLIGHT_PEEK = { top: -u(442.5), scale: 2927 / 1372 };
-/** Figma `Emote Wheel`: 16 px above the sheet, half of it the row's own ring padding. */
-const SLOTS_GAP = space.xs;
+const SLOTS_GAP = u(12);
+const ORDER: Snap[] = ['peek', 'half', 'full'];
 
 
 export function PortraitLayout({
@@ -139,6 +134,16 @@ export function PortraitLayout({
           <AvatarHole
             style={[styles.hole, { marginBottom: config.peek }]}
             loading={controller.dressing}
+            // A vertical swipe on the avatar moves the drawer, one snap, as it does in the profile:
+            // the window is above every RN view, so the gesture has to come from the native side.
+            // Sideways stays with the engine, which rotates the avatar.
+            onSwipe={direction => {
+              const next =
+                ORDER[ORDER.indexOf(state.sheet) + (direction > 0 ? 1 : -1)];
+              if (next) {
+                dispatch({ type: 'sheet', sheet: next });
+              }
+            }}
           />
         )}
         {showSlots && (
