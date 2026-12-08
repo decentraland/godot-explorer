@@ -167,6 +167,10 @@ async fn resolve(navigation: &mut Navigation) -> Verdict {
         let secret = world_secret(&navigation.realm);
         resolution = resolve_once(&navigation.realm, navigation.parcel, secret).await;
     }
+    verdict(navigation, resolution)
+}
+
+fn verdict(navigation: &Navigation, resolution: Resolution) -> Verdict {
     let resolved = &resolution.resolved;
     match (resolved.failure, resolved.access) {
         // A restoration never refuses a parcel: it lands on grass.
@@ -437,6 +441,39 @@ mod tests {
         set_world_secret("Arena.dcl.eth", "hunter2");
         assert_eq!(world_secret("arena.dcl.eth").as_deref(), Some("hunter2"));
         assert_eq!(world_secret("other.dcl.eth"), None);
+    }
+
+    /// What the resolve answers for a Genesis City parcel that holds no scene.
+    fn parcel_without_scene(failure: ResolveFailure) -> Resolution {
+        let mut resolution = Resolution::timed_out();
+        resolution.resolved.failure = Some(failure);
+        resolution.about = Some(serde_json::json!({}));
+        resolution
+    }
+
+    #[test]
+    fn a_teleport_to_a_parcel_without_a_scene_is_refused() {
+        let teleport = Navigation::from_input(
+            "https://realm-provider-ea.decentraland.org/main",
+            Some((-9, -9)),
+        );
+        for failure in [
+            ResolveFailure::ParcelEmpty,
+            ResolveFailure::ParcelOutOfBounds,
+        ] {
+            let outcome = verdict(&teleport, parcel_without_scene(failure));
+            assert!(matches!(outcome, Verdict::Failed(refused) if refused == failure));
+        }
+    }
+
+    #[test]
+    fn a_restoration_still_lands_on_an_empty_parcel() {
+        let restore = Navigation::restore(
+            "https://realm-provider-ea.decentraland.org/main",
+            Some((-9, -9)),
+        );
+        let outcome = verdict(&restore, parcel_without_scene(ResolveFailure::ParcelEmpty));
+        assert!(matches!(outcome, Verdict::Ready(_)));
     }
 
     #[test]
