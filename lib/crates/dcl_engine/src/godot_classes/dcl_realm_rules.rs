@@ -23,6 +23,7 @@ fn urn_from_dict(dict: &VarDictionary) -> Option<EntityUrn> {
         urn: text("urn")?,
         entity_id: text("entityId")?,
         base_url: text("baseUrl")?,
+        parcels: Vec::new(),
     })
 }
 

@@ -16,6 +16,10 @@
 //! - Scenes remain loaded regardless of player position
 //! - Falls back to coordinate-based loading only when no fixed scenes are configured
 //!
+//! ## Worlds (`set_world_scenes`)
+//! - The world's listing maps its parcels to its scenes up front
+//! - Scenes load by position with the city's radius logic; only their definitions are fetched
+//!
 //! # Data Flow
 //!
 //! 1. Configuration: `config()` sets up realm URLs and clears caches
@@ -25,7 +29,7 @@
 //! 5. Scene Resolution: `update_loadable_and_keep_alive_scenes()` determines which scenes should be loaded
 //! 6. Consumption: GDScript reads `get_desired_scenes()` and loads/unloads accordingly
 
-use dcl_core::Core;
+use dcl_core::{realm::EntityUrn, Core};
 use std::{
     collections::{HashMap, HashSet},
     sync::Arc,
@@ -93,6 +97,9 @@ pub struct SceneEntityCoordinator {
 
     // Floating islands mode: fixed scene loading
     fixed_desired_entities: HashSet<String>,
+    // A world: the fixed scenes load by position, mapped in `cache_city_pointers` from its
+    // listing before their definitions are fetched.
+    fixed_scenes_by_position: bool,
     // Entity hash -> its EntityBase for every fixed/global scene, so it can be re-fetched on
     // reload (fixed and global scenes are not re-discovered by position, unlike city-mode).
     reloadable_entity_bases: HashMap<String, EntityBase>,
@@ -143,6 +150,7 @@ impl SceneEntityCoordinator {
 
             global_desired_entities: Default::default(),
             fixed_desired_entities: Default::default(),
+            fixed_scenes_by_position: false,
             reloadable_entity_bases: Default::default(),
             requested_entity: Default::default(),
             cache_scene_data: Default::default(),
@@ -193,6 +201,7 @@ impl SceneEntityCoordinator {
         self.should_load_city_scenes = should_load_city_scenes;
         self.global_desired_entities.clear();
         self.fixed_desired_entities.clear();
+        self.fixed_scenes_by_position = false;
         self.reloadable_entity_bases.clear();
         self.cache_city_pointers.clear();
         self.cache_scene_data.clear();
@@ -430,7 +439,7 @@ impl SceneEntityCoordinator {
     /// 2. All fixed desired entities (from realm config)
     /// 3. All global scenes (portable experiences)
     ///
-    /// # City Mode
+    /// # City Mode and Worlds
     /// Loads scenes dynamically based on player position:
     /// 1. Inner parcels: scenes within radius (loadable_scenes)
     /// 2. Outer parcels: scenes in outer ring (keep_alive_scenes)
@@ -441,7 +450,7 @@ impl SceneEntityCoordinator {
         self.keep_alive_scenes.clear();
         self.empty_parcels.clear();
 
-        if !self.should_load_city_scenes {
+        if !self.should_load_city_scenes && !self.fixed_scenes_by_position {
             let current_coord = self.current_position;
 
             if let Some(entity_id) = self.cache_city_pointers.get(&current_coord) {
@@ -482,7 +491,8 @@ impl SceneEntityCoordinator {
             if let Some(entity_id) = self.cache_city_pointers.get(&coord) {
                 if entity_id.is_empty() {
                     self.empty_parcels.insert(coord.to_string());
-                } else {
+                } else if self.cache_scene_data.contains_key(entity_id) {
+                    // A world maps its scenes before their definitions arrive.
                     self.loadable_scenes.insert(entity_id.clone());
                 }
             } else if unexisting_taken_as_empty {
@@ -552,6 +562,57 @@ impl SceneEntityCoordinator {
             self.request_scene_data(entity_base);
         }
         self.prune_reloadable_entity_bases();
+    }
+
+    /// A world's scenes, placed by the parcels its listing gives them. They load like Genesis
+    /// City scenes, by the player's position, and only the definitions of the scenes around the
+    /// player are fetched.
+    pub fn _set_world_scenes(&mut self, scenes: &[EntityUrn]) {
+        self.dirty_loadable_scenes = true;
+        self.fixed_scenes_by_position = true;
+        self.fixed_desired_entities.clear();
+
+        for scene in scenes {
+            let hash = scene.entity_id.clone();
+            for parcel in &scene.parcels {
+                self.cache_city_pointers
+                    .insert(Coord::from(parcel), hash.clone());
+            }
+            self.fixed_desired_entities.insert(hash.clone());
+            self.reloadable_entity_bases.insert(
+                hash.clone(),
+                EntityBase {
+                    hash,
+                    base_url: scene.base_url.clone(),
+                },
+            );
+        }
+        self.prune_reloadable_entity_bases();
+    }
+
+    /// The world scenes on the inner parcels whose definitions are neither cached nor on their
+    /// way.
+    fn world_scenes_to_fetch(&self) -> Vec<EntityBase> {
+        let mut missing: Vec<EntityBase> = Vec::new();
+        for coord in self.parcel_radius_calculator.get_inner_parcels() {
+            let coord = coord.plus(&self.current_position);
+            let Some(hash) = self.cache_city_pointers.get(&coord) else {
+                continue;
+            };
+            let known = self.cache_scene_data.contains_key(hash)
+                || missing.iter().any(|base| &base.hash == hash)
+                || self
+                    .requested_entity
+                    .values()
+                    .any(|base| &base.hash == hash);
+            if known {
+                continue;
+            }
+            if let Some(base) = self.reloadable_entity_bases.get(hash) {
+                missing.push(base.clone());
+            }
+        }
+        missing
     }
 
     /// Drop reloadable bases for scenes no longer desired (fixed or global), so the map doesn't
@@ -656,6 +717,10 @@ impl SceneEntityCoordinator {
 
             // Request the new pointers
             self.request_pointers(request_pointers);
+        } else if self.fixed_scenes_by_position {
+            for entity_base in self.world_scenes_to_fetch() {
+                self.request_scene_data(entity_base);
+            }
         } else if self.fixed_desired_entities.is_empty()
             && !self
                 .cache_city_pointers
@@ -708,6 +773,20 @@ impl SceneEntityCoordinator {
 
     pub fn _get_version(&self) -> u32 {
         self.version
+    }
+
+    /// How many scenes the realm names: a world's whole listing, even while one scene loads.
+    pub fn fixed_scene_count(&self) -> usize {
+        self.fixed_desired_entities.len()
+    }
+
+    /// The world's listing puts no scene on the player's parcel, so nothing is fetched for it:
+    /// where Genesis City waits for a pointer request, this answer is already final.
+    pub fn is_on_empty_world_parcel(&self) -> bool {
+        self.fixed_scenes_by_position
+            && !self
+                .cache_city_pointers
+                .contains_key(&self.current_position)
     }
 
     #[allow(dead_code)]
@@ -860,6 +939,199 @@ impl INode for SceneEntityCoordinator {
         } else {
             SceneEntityCoordinator::new("".into(), "".into(), false, None, None)
         }
+    }
+}
+
+#[cfg(test)]
+mod world_tests {
+    use super::*;
+
+    const CONTENT: &str = "https://worlds.example.com/contents/";
+
+    fn scene(id: &str, parcels: &[&str]) -> EntityUrn {
+        EntityUrn {
+            urn: format!("urn:decentraland:entity:{id}"),
+            entity_id: id.to_string(),
+            base_url: CONTENT.to_string(),
+            parcels: parcels.iter().map(|parcel| parcel.to_string()).collect(),
+        }
+    }
+
+    /// Radius 0 is the floating islands' (one scene); the dynamic mode streams with 5.
+    fn coordinator(radius: i16) -> SceneEntityCoordinator {
+        let mut coordinator = SceneEntityCoordinator::new(
+            format!("{CONTENT}entities/active"),
+            CONTENT.to_string(),
+            false,
+            None,
+            None,
+        );
+        coordinator.parcel_radius_calculator = ParcelRadiusCalculator::new(radius);
+        coordinator
+    }
+
+    fn world(radius: i16, scenes: &[EntityUrn]) -> SceneEntityCoordinator {
+        let mut coordinator = coordinator(radius);
+        coordinator._set_world_scenes(scenes);
+        coordinator
+    }
+
+    /// The ids `update_position` would fetch at `(x, y)`, sorted.
+    fn to_fetch_at(coordinator: &mut SceneEntityCoordinator, x: i16, y: i16) -> Vec<String> {
+        coordinator.current_position = Coord(x, y);
+        let mut ids: Vec<String> = coordinator
+            .world_scenes_to_fetch()
+            .into_iter()
+            .map(|base| base.hash)
+            .collect();
+        ids.sort();
+        ids
+    }
+
+    /// What a definition response leaves in the cache.
+    fn arrive(coordinator: &mut SceneEntityCoordinator, id: &str) {
+        coordinator
+            .cache_scene_data
+            .insert(id.to_string(), Arc::new(SceneEntityDefinition::default()));
+    }
+
+    fn sorted(ids: &HashSet<String>) -> Vec<&str> {
+        let mut ids: Vec<&str> = ids.iter().map(String::as_str).collect();
+        ids.sort();
+        ids
+    }
+
+    fn nicoe_like() -> Vec<EntityUrn> {
+        vec![
+            scene("plaza", &["0,0", "1,0", "0,1", "1,1"]),
+            scene("video", &["0,-1"]),
+            scene("stage", &["-20,0", "-21,0"]),
+        ]
+    }
+
+    #[test]
+    fn a_world_maps_every_listed_parcel_and_fetches_nothing_up_front() {
+        let coordinator = world(0, &nicoe_like());
+        assert_eq!(coordinator.cache_city_pointers.len(), 7);
+        assert_eq!(coordinator.cache_city_pointers[&Coord(1, 1)], "plaza");
+        assert_eq!(coordinator.cache_city_pointers[&Coord(-21, 0)], "stage");
+        assert!(coordinator.requested_entity.is_empty());
+        assert!(coordinator.cache_scene_data.is_empty());
+        assert_eq!(coordinator.fixed_scene_count(), 3);
+    }
+
+    #[test]
+    fn only_the_scene_under_the_player_is_fetched_and_loaded() {
+        let mut coordinator = world(0, &nicoe_like());
+        assert_eq!(to_fetch_at(&mut coordinator, 1, 1), ["plaza"]);
+
+        // Mapped but not fetched yet: nothing to load.
+        coordinator.update_loadable_and_keep_alive_scenes();
+        assert!(coordinator.get_loadable_scenes().is_empty());
+
+        arrive(&mut coordinator, "plaza");
+        coordinator.update_loadable_and_keep_alive_scenes();
+        assert_eq!(sorted(coordinator.get_loadable_scenes()), ["plaza"]);
+    }
+
+    #[test]
+    fn a_scene_already_on_its_way_is_not_requested_again() {
+        let mut coordinator = world(0, &nicoe_like());
+        let plaza = coordinator.reloadable_entity_bases["plaza"].clone();
+        coordinator.requested_entity.insert(7, plaza);
+        assert!(to_fetch_at(&mut coordinator, 0, 0).is_empty());
+    }
+
+    #[test]
+    fn teleporting_to_another_scene_swaps_the_loaded_one() {
+        let mut coordinator = world(0, &nicoe_like());
+        arrive(&mut coordinator, "plaza");
+        coordinator.current_position = Coord(0, 0);
+        coordinator.update_loadable_and_keep_alive_scenes();
+        assert_eq!(sorted(coordinator.get_loadable_scenes()), ["plaza"]);
+
+        assert_eq!(to_fetch_at(&mut coordinator, -20, 0), ["stage"]);
+        arrive(&mut coordinator, "stage");
+        coordinator.update_loadable_and_keep_alive_scenes();
+        assert_eq!(sorted(coordinator.get_loadable_scenes()), ["stage"]);
+        assert!(!coordinator.get_keep_alive_scenes().contains("plaza"));
+    }
+
+    #[test]
+    fn the_dynamic_mode_streams_a_world_with_the_city_radius() {
+        let mut coordinator = world(5, &nicoe_like());
+        assert_eq!(to_fetch_at(&mut coordinator, 0, 0), ["plaza", "video"]);
+        arrive(&mut coordinator, "plaza");
+        arrive(&mut coordinator, "video");
+        coordinator.update_loadable_and_keep_alive_scenes();
+        assert_eq!(
+            sorted(coordinator.get_loadable_scenes()),
+            ["plaza", "video"]
+        );
+    }
+
+    #[test]
+    fn a_single_scene_world_loads_its_scene_from_any_of_its_parcels() {
+        let parcels: Vec<String> = (0..100)
+            .flat_map(|x| (0..100).map(move |y| format!("{x},{y}")))
+            .collect();
+        let parcels: Vec<&str> = parcels.iter().map(String::as_str).collect();
+        let mut coordinator = world(0, &[scene("racing", &parcels)]);
+        assert_eq!(coordinator.cache_city_pointers.len(), 10_000);
+        assert_eq!(to_fetch_at(&mut coordinator, 57, 33), ["racing"]);
+        arrive(&mut coordinator, "racing");
+        coordinator.update_loadable_and_keep_alive_scenes();
+        assert_eq!(sorted(coordinator.get_loadable_scenes()), ["racing"]);
+    }
+
+    #[test]
+    fn an_empty_parcel_inside_a_world_loads_nothing_and_asks_for_nothing() {
+        let mut coordinator = world(0, &nicoe_like());
+        assert!(to_fetch_at(&mut coordinator, 10, 10).is_empty());
+        coordinator.update_loadable_and_keep_alive_scenes();
+        assert!(coordinator.get_loadable_scenes().is_empty());
+        assert!(coordinator.get_empty_parcels().contains("10,10"));
+        assert!(coordinator.requested_city_pointers.is_empty());
+        assert!(coordinator.is_on_empty_world_parcel());
+
+        coordinator.current_position = Coord(1, 1);
+        assert!(!coordinator.is_on_empty_world_parcel());
+    }
+
+    #[test]
+    fn global_scenes_still_load_in_a_world() {
+        let mut coordinator = world(0, &nicoe_like());
+        coordinator.global_desired_entities.push(EntityBase {
+            hash: "portable".into(),
+            base_url: CONTENT.into(),
+        });
+        arrive(&mut coordinator, "portable");
+        coordinator.current_position = Coord(10, 10);
+        coordinator.update_loadable_and_keep_alive_scenes();
+        assert_eq!(sorted(coordinator.get_loadable_scenes()), ["portable"]);
+    }
+
+    #[test]
+    fn fixed_scenes_of_other_realms_still_all_load() {
+        let mut coordinator = coordinator(0);
+        for id in ["preview-a", "preview-b"] {
+            coordinator.fixed_desired_entities.insert(id.to_string());
+            arrive(&mut coordinator, id);
+        }
+        coordinator.current_position = Coord(40, 40);
+        coordinator.update_loadable_and_keep_alive_scenes();
+        assert_eq!(
+            sorted(coordinator.get_loadable_scenes()),
+            ["preview-a", "preview-b"]
+        );
+    }
+
+    #[test]
+    fn a_new_realm_forgets_the_world() {
+        let mut coordinator = world(0, &nicoe_like());
+        coordinator._config(String::new(), CONTENT.to_string(), false);
+        assert!(!coordinator.fixed_scenes_by_position);
+        assert!(coordinator.cache_city_pointers.is_empty());
     }
 }
 
