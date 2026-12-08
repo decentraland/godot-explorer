@@ -85,14 +85,18 @@ def fold_filters(folds_meta):
                                      + ''.join(f'<button type="button" data-v="{html.escape(v)}" aria-pressed="false">'
                                                f'{html.escape(STATE.get(v, v) if kind == "s" else v)}</button>' for v in vals)
                                      + '</div>')
-    return row('g', groups, 'Filtrar por vista') + row('s', states, 'Filtrar por estado de la galería')
+    total = len(folds_meta)
+    count = (f'<span class="fold-count" aria-live="polite">{total} de {total} pantallas</span>')
+    return row('g', groups, 'Filtrar por vista') + row('s', states, 'Filtrar por estado de la galería')[:-6] + count + '</div>'
 
 
 FOLD_JS = """(()=>{const pick={g:'all',s:'all'};
 document.querySelectorAll('.filters[data-kind] button').forEach(b=>b.addEventListener('click',()=>{
 const k=b.parentElement.dataset.kind;pick[k]=b.dataset.v;
 b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
-document.querySelectorAll('details.scr-fold').forEach(d=>{d.hidden=!((pick.g==='all'||d.dataset.g===pick.g)&&(pick.s==='all'||d.dataset.s===pick.s))})}))})();"""
+const all=document.querySelectorAll('details.scr-fold');let n=0;
+all.forEach(d=>{d.hidden=!((pick.g==='all'||d.dataset.g===pick.g)&&(pick.s==='all'||d.dataset.s===pick.s));n+=!d.hidden});
+const c=document.querySelector('.fold-count');if(c)c.textContent=n+' de '+all.length+' pantallas'}))})();"""
 
 
 from PIL import Image, ImageChops
@@ -155,6 +159,7 @@ background:var(--surface);color:var(--fg);border-radius:999px;padding:4px 12px;c
 details{border:1px solid var(--line);border-radius:8px;margin:6px 0;padding:6px 12px;background:var(--surface)}
 details summary{cursor:pointer;font-size:14px}details ul{font-size:13px;margin:8px 0}
 img.cmp{display:block;width:100%;margin:8px 0;border-radius:6px;background:#2a2a2e}
+.fold-count{margin-left:auto;align-self:center;font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap}
 """
 
 JS = """document.querySelectorAll('.filters:not([data-kind]) button').forEach(b=>b.addEventListener('click',()=>{
