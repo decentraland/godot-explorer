@@ -7,7 +7,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BottomSheet, colors, nearestSnap, snapHeights, u } from '@dcl/ui-native';
+import { BottomSheet, colors, snapHeights, u } from '@dcl/ui-native';
 import type { Snap, SnapConfig } from '@dcl/ui-native';
 import { AvatarHole, StageBackground } from './AvatarStage';
 import {
@@ -49,13 +49,9 @@ export function PortraitLayout({
   const areaRef = useRef<ComponentRef<typeof View>>(null);
   const areaTop = useRef(0);
   const { state, dispatch, catalog } = controller;
-  // The window is as tall as the tallest the sheet ever leaves it, and the engine cuts and reframes
-  // it from the drawer's own position: a window that resized with the sheet would have to travel
-  // back through the layout and the native measure before the avatar moved.
-  const [rest, setRest] = useState(state.sheet);
   const emotes = state.mode === 'emotes';
-  const covered = rest === 'full';
-  const showSlots = emotes && catalog.status === 'ready' && !covered;
+  const config = emotes ? EMOTES_SNAPS : WEARABLES_SNAPS;
+  const heights = snapHeights(area, config);
   const top = Math.max(insets.top + u(4), u(43));
   // Figma `Full`: the open sheet starts right under the header (pills row + 30 px).
   const headerBottom = top + control['pill-lg'] + space['30'];
@@ -67,17 +63,13 @@ export function PortraitLayout({
   }, [emotes, area, headerBottom]);
   const heights = snapHeights(area, config);
 
-  // The avatar window is above every RN view: the engine cuts it at the sheet's top edge, so the
-  // sheet covers the avatar while it moves, instead of the avatar showing over the sheet.
-  // One callback per drawer frame: it both cuts the window at the sheet's edge and picks the snap
-  // the window is sized for.
+  // The window is full screen behind the sheet, which covers it: nothing is ever cut. The drawer's
+  // height reaches the engine on every frame it moves, and the engine reframes the camera instead.
   const follow = useCallback(
     (visible: number) => {
       if (!area) {
         return;
       }
-      // No fling: the window follows where the sheet is, not where a flick would take it.
-      setRest(nearestSnap(visible, 0, heights));
       try {
         core().control(
           new Control.PreviewClip({
@@ -87,10 +79,10 @@ export function PortraitLayout({
           }),
         );
       } catch {
-        // The window is not open (yet): there is nothing to cut.
+        // The window is not open (yet): there is nothing to frame.
       }
     },
-    [area, heights],
+    [area],
   );
 
   return (
@@ -128,25 +120,21 @@ export function PortraitLayout({
             <HeaderRow controller={controller} filterFirst credits={credits} />
           ) : null}
         </View>
-        {covered && !still ? (
-          <View style={styles.hole} />
-        ) : (
-          <AvatarHole
-            style={[styles.hole, { marginBottom: config.peek }]}
-            loading={controller.dressing}
-            // A vertical swipe on the avatar moves the drawer, one snap, as it does in the profile:
-            // the window is above every RN view, so the gesture has to come from the native side.
-            // Sideways stays with the engine, which rotates the avatar.
-            onSwipe={direction => {
-              const next =
-                ORDER[ORDER.indexOf(state.sheet) + (direction > 0 ? 1 : -1)];
-              if (next) {
-                dispatch({ type: 'sheet', sheet: next });
-              }
-            }}
-          />
-        )}
-        {showSlots && (
+        <AvatarHole
+          style={styles.hole}
+          loading={controller.dressing}
+          // A vertical swipe on the avatar moves the drawer, one snap, as it does in the profile:
+          // the window is above every RN view, so the gesture has to come from the native side.
+          // Sideways stays with the engine, which rotates the avatar.
+          onSwipe={direction => {
+            const next =
+              ORDER[ORDER.indexOf(state.sheet) + (direction > 0 ? 1 : -1)];
+            if (next) {
+              dispatch({ type: 'sheet', sheet: next });
+            }
+          }}
+        />
+        {emotes && catalog.status === 'ready' && (
           <View
             pointerEvents="box-none"
             style={[styles.slots, { bottom: heights[state.sheet] + SLOTS_GAP }]}
