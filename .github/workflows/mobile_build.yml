@@ -45,8 +45,23 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # This run writes its branch's cache, so it only builds that branch's own tip. Any other commit
+  # could leave files in a cache the branch's release builds restore.
+  check:
+    name: Check the commit
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          SHA: ${{ inputs.sha }}
+        run: |
+          if [ "$SHA" != "$GITHUB_SHA" ]; then
+            echo "::error::this run builds only the tip of $GITHUB_REF_NAME ($GITHUB_SHA), not $SHA. If the PR got a new push, add the build label again."
+            exit 1
+          fi
+
   android:
     name: 🤖 Android
+    needs: check
     if: inputs.platform == 'android'
     uses: ./.github/workflows/android_builds.yml
     permissions:
@@ -63,6 +78,7 @@ jobs:
 
   ios:
     name: 🍏 iOS
+    needs: check
     if: inputs.platform == 'ios'
     uses: ./.github/workflows/ios_r2_artifact.yml
     permissions:
