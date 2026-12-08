@@ -44,4 +44,32 @@ describe('the sign-in browser', () => {
     const core = await openedBy({ type: 'dismiss' });
     expect(core.state().tag).toBe('SigningIn');
   });
+
+  it('opens a WalletConnect sign-in in the host WebView on Android, as 1.x did', async () => {
+    const { NativeModules, Platform } = require('react-native');
+    const webView = { open: jest.fn(), close: jest.fn() };
+    NativeModules.DclAuthWebView = webView;
+    const os = Platform.OS;
+    Platform.OS = 'android';
+    mockBrowser.open.mockClear();
+    mockBrowser.isAvailable.mockResolvedValue(true);
+    mockBrowser.open.mockResolvedValue({ type: 'dismiss' });
+    const { openPage } = require('../src/flow/browser');
+    try {
+      openPage('https://auth.example/login?provider=wallet_connect');
+      await new Promise(resolve => setImmediate(resolve));
+      expect(webView.open).toHaveBeenCalledWith(
+        'https://auth.example/login?provider=wallet_connect',
+      );
+      expect(mockBrowser.open).not.toHaveBeenCalled();
+      openPage('https://auth.example/login?provider=google');
+      await new Promise(resolve => setImmediate(resolve));
+      expect(mockBrowser.open).toHaveBeenCalledWith(
+        'https://auth.example/login?provider=google',
+      );
+    } finally {
+      Platform.OS = os;
+      delete NativeModules.DclAuthWebView;
+    }
+  });
 });
