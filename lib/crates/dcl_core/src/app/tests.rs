@@ -918,6 +918,14 @@ fn a_page_covering_the_world_pauses_its_rendering_until_it_goes() {
 }
 
 #[test]
+fn covering_the_menu_without_an_engine_does_not_start_it() {
+    let (mut app, events) = signed_in();
+    app.control(Control::WorldCovered { covered: true });
+    app.control(Control::WorldCovered { covered: false });
+    assert_eq!(*events.engine_required.lock().unwrap(), 0);
+}
+
+#[test]
 fn blocked_users_wait_for_the_engine_without_starting_it() {
     let (mut app, events) = signed_in();
     app.set_blocked(vec!["0xB".into(), "0xa".into(), "0xb".into()]);

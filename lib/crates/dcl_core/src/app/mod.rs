@@ -166,8 +166,10 @@ impl App {
         if let Control::WorldCovered { covered } = control {
             self.world_covered = covered;
             self.sync_rendering();
-            // The engine mutes the scenes meanwhile.
-            self.send(EngineCommand::Control(control));
+            // The engine mutes the scenes meanwhile; a covered menu never starts it.
+            if let Some(engine) = &self.engine {
+                engine.send(EngineCommand::Control(control));
+            }
             return;
         }
         let whole_look = matches!(control, Control::SetLook { .. });

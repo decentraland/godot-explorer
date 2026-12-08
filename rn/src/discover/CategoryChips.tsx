@@ -141,8 +141,11 @@ const BLUR = [
 ] as const;
 
 function Shadow({ color, opacity }: { color: string; opacity: number }) {
-  // Gradient ids are document-wide on web: one per colour.
-  const id = `shadow${color.replace(/\W/g, '')}`;
+  // Gradient ids are document-wide on web: one per colour and opacity.
+  const id = `shadow${color.replace(/\W/g, '')}${String(opacity).replace(
+    '.',
+    '',
+  )}`;
   return (
     <View style={styles.shadow} pointerEvents="none">
       <Svg width="100%" height="100%" viewBox="0 0 138 138">

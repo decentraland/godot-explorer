@@ -26,10 +26,10 @@ export const discover: Partial<Record<keyof typeof en, string>> = {
   DISCOVER_CLEAN_ALL: 'Limpar tudo',
   DISCOVER_NO_RESULT_FOUND: 'Nada encontrado',
   DISCOVER_TRY_SEARCHING_WITH_DIFFERENT_KEYWORDS:
-    'Tente pesquisar com\noutras palavras.',
-  DISCOVER_SOMETHING_WENT_WRONG: 'Algo deu\nerrado aqui',
+    'Tente pesquisar com outras palavras.',
+  DISCOVER_SOMETHING_WENT_WRONG: 'Algo deu errado aqui',
   DISCOVER_WE_COULDN_T_LOAD_THE_RESULTS:
-    'Falha ao carregar resultados.\nTente novamente.',
+    'Falha ao carregar resultados. Tente novamente.',
   COMMON_TRY_AGAIN: 'REPETIR',
   COMMON_JUMP_IN: 'ACESSAR',
   COMMON_SHARE: 'Compartilhar',
@@ -69,7 +69,7 @@ export const discover: Partial<Record<keyof typeof en, string>> = {
   DISCOVER_EXPAND: 'Expandir',
   DISCOVER_CONNECTION_LOST: 'Conexão perdida',
   DISCOVER_CONNECTION_LOST_BODY:
-    'Verifique sua conexão com a internet\ne tente novamente.',
+    'Verifique sua conexão com a internet e tente novamente.',
   PLACE_FAVORITE: 'Favorito',
   PLACE_LIKE: 'Curtir',
   PLACE_DISLIKE: 'Não curtir',

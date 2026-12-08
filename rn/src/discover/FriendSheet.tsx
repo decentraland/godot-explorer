@@ -26,7 +26,8 @@ export function FriendSheet({
 }: {
   friend: Friend;
   downloadMb: number | null;
-  vote: VoteState;
+  /** Undefined while the friend's place is loading: the actions show once it has. */
+  vote: VoteState | undefined;
   onClose: () => void;
   onJumpIn: () => void;
   onShare: () => void;
@@ -40,7 +41,7 @@ export function FriendSheet({
       onClose={onClose}
       footer={
         <ActionRow>
-          {place ? (
+          {place && vote !== undefined ? (
             <PlaceActions vote={vote} onShare={onShare} onVote={onVote} />
           ) : null}
           <JumpButton onPress={onJumpIn} />

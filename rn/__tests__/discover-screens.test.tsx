@@ -260,6 +260,19 @@ describe('sheet routes', () => {
     expect(nav.route.name).toBe('world');
   });
 
+  it('friend sheet shows the place actions only once the place has loaded', async () => {
+    const Friend = getScreen('friendDetail')!;
+    const tree = await mount(<Friend params={{ address: '0x0' } as never} />, {
+      fail: ['placeDetail'],
+    });
+    expect(
+      tree.root.findAllByProps({ accessibilityLabel: 'Like' }),
+    ).toHaveLength(0);
+    expect(
+      tree.root.findAllByProps({ accessibilityLabel: 'JUMP IN' }).length,
+    ).toBeGreaterThan(0);
+  });
+
   it('closes itself when the item cannot load', async () => {
     const Place = getScreen('placeDetail')!;
     await mount(<Place params={{ placeId: 'missing' } as never} />);

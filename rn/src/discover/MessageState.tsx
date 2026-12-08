@@ -23,9 +23,7 @@ export function MessageState({
     >
       <Pressable
         accessibilityRole={onRetry ? 'button' : undefined}
-        accessibilityLabel={
-          onRetry ? `${title}. ${body}`.replace(/\s+/g, ' ') : undefined
-        }
+        accessibilityLabel={onRetry ? `${title}. ${body}` : undefined}
         disabled={!onRetry}
         onPress={onRetry}
         style={styles.block}

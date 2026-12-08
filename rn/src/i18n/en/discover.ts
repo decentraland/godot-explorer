@@ -35,10 +35,10 @@ export const discover = {
   DISCOVER_CLEAN_ALL: 'Clean all',
   DISCOVER_NO_RESULT_FOUND: 'No result found',
   DISCOVER_TRY_SEARCHING_WITH_DIFFERENT_KEYWORDS:
-    'Try searching with\ndifferent keywords.',
-  DISCOVER_SOMETHING_WENT_WRONG: 'Something\nwent wrong',
+    'Try searching with different keywords.',
+  DISCOVER_SOMETHING_WENT_WRONG: 'Something went wrong',
   DISCOVER_WE_COULDN_T_LOAD_THE_RESULTS:
-    'We couldn’t load the results.\nPlease try again.',
+    'We couldn’t load the results. Please try again.',
   DISCOVER_NOTHING_HERE: 'It seems there is nothing to show here...',
   DISCOVER_COORDINATES_PLACE: 'Place in {coords}',
   DISCOVER_LOAD_MORE: 'Load more',
@@ -46,7 +46,7 @@ export const discover = {
   DISCOVER_EXPAND: 'Expand',
   DISCOVER_CONNECTION_LOST: 'Connection lost',
   DISCOVER_CONNECTION_LOST_BODY:
-    'Please check your internet\nconnection and try again.',
+    'Please check your internet connection and try again.',
   COMMON_TRY_AGAIN: 'TRY AGAIN',
   COMMON_JUMP_IN: 'JUMP IN',
   COMMON_SHARE: 'Share',

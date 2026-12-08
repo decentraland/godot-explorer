@@ -47,4 +47,4 @@ Rama `feat/discover-parity` (desde `origin/main`). Figma: `DCl-RL-Discover` (`Tz
 
 ## Cómo se midió
 
-`tools/ui-spec/rn_capture.sh --normalize` captura cada id del gallery por deep link (`dclrn://preview/<id>`); se compara lado a lado con `get_screenshot` del frame y se miden bordes, filas de texto (`scripts/text_rows.sh`) y colores en los puntos corregidos. Imágenes de las comparaciones finales: `img/after_NN_*.jpg`.
+`tools/ui-spec/rn_capture.sh --normalize` captura cada id del gallery por deep link (`dclrn://preview/<id>`); se compara lado a lado con `get_screenshot` del frame y se miden bordes, filas de texto (`scripts/text_rows.sh`) y colores en los puntos corregidos. Las comparaciones finales están en el [artifact Discover vs Figma](https://artifacts.dclregenesislabs.xyz/7beb71f3-4949-4d1f-855e-8d41f8dd5e81).

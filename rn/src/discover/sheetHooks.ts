@@ -158,7 +158,8 @@ export function useFriendDetail(address: string) {
   return {
     friend: friend.value,
     downloadMb: place.detail?.downloadMb ?? null,
-    vote: place.detail?.vote ?? null,
+    // Undefined until the place detail lands: a vote before it would be dropped.
+    vote: place.detail ? place.detail.vote : undefined,
     setVote: place.setVote,
     failed: friend.failed,
   };
