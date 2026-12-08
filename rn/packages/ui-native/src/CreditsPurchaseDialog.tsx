@@ -33,6 +33,7 @@ export function CreditsPurchaseDialog({
       transparent
       animationType="fade"
       statusBarTranslucent
+      supportedOrientations={['portrait', 'landscape']}
       onRequestClose={onRequestClose}
     >
       <Pressable
