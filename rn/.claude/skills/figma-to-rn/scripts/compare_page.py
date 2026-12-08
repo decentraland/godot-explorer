@@ -46,7 +46,16 @@ def in_words(x):
     return html.escape(x)
 
 
-def fold(index, sid, res, st, note, name='', group=''):
+def same_drawing(a, b):
+    """Two images that differ in under 1 % of their pixels: a frame the board repeats, or the same capture."""
+    A, B = Image.open(a).convert('L'), Image.open(b).convert('L')
+    if A.size != B.size:
+        return False
+    hist = ImageChops.difference(A, B).point(lambda v: 255 if v > 40 else 0).histogram()
+    return hist[255] / (A.width * A.height) < 0.01
+
+
+def fold(index, sid, res, st, note, name='', group='', also=()):
     """One screen: ordinal, the frame's Figma name, its tags (group and gallery state) and the differences in words."""
     at = lambda b: f"{b[0]:g},{b[1]:g}"
     lines = [f"<li><b>{what(r['what'])}</b> en {at(r['at'])}: " + '; '.join(in_words(x) for x in r['diff']) + '</li>'
@@ -56,6 +65,8 @@ def fold(index, sid, res, st, note, name='', group=''):
     lines += [f"<li>Sobra en la app: <b>{what(m['what'])}</b> en {at(m['at'])} ({m['at'][2]:g}×{m['at'][3]:g})</li>"
               for m in res['extra']]
     note = f'<p class="note">{text(note)}</p>' if st != 'same' and note else ''
+    if also:
+        note += f'<p class="note">El Figma repite este frame en el flujo: también {", ".join(also)}.</p>'
     tag = f'<span class="chip tag">{html.escape(group)}</span> ' if group else ''
     return (f'<details class="scr-fold" data-g="{html.escape(group)}" data-s="{st}"><summary><b>{index}.</b> '
             f'<b>{html.escape(name or sid)}</b> <code>{html.escape(sid)}</code> · {len(lines)} diferencias '
@@ -159,7 +170,7 @@ def main():
     notes = rep.get('screens', {})
     os.makedirs(os.path.join(a.out, 'img'), exist_ok=True)
     diffs = json.load(open(a.diff)) if a.diff else {}
-    cards, groups, missing, folds = [], [], [], []
+    cards, groups, missing, folds, seen = [], [], [], [], []
     for f in sorted(os.listdir(a.rn)):
         if not f.endswith('.png'):
             continue
@@ -171,6 +182,15 @@ def main():
         n = notes.get(sid, {})
         if sid in diffs:
             res = diffs[sid]
+            # A frame the board repeats to show the flow (same name, same drawing, same differences) is one screen.
+            rp = os.path.join(a.rn, f)
+            twin = next((t for t in seen if t['name'] == n.get('name') and same_drawing(t['figma'], fp)
+                         and same_drawing(t['rn'], rp)), None) if n.get('name') else None
+            if twin:
+                twin['also'].append(sid.rsplit('__', 1)[-1].replace('-', ':', 1))
+                continue
+            seen.append({'name': n.get('name'), 'figma': fp, 'rn': rp, 'also': []})
+            also = seen[-1]['also']
             # The gallery state comes from the diff unless report.json says otherwise: a text of the frame absent
             # from the capture (or the reverse) means the entry renders another state.
             absent, unexpected = res.get('absent', []), res.get('unexpected', [])
@@ -180,8 +200,8 @@ def main():
             st = n.get('state') or ('other' if auto else 'same')
             note = n.get('note') or auto
             folds.append((n.get('group', ''), st,
-                          lambda i, sid=sid, n=n, st=st, note=note, res=res: fold(i, sid, res, st, note,
-                                                                         n.get('name', ''), n.get('group', ''))))
+                          lambda i, sid=sid, n=n, st=st, note=note, res=res, also=also: fold(
+                              i, sid, res, st, note, n.get('name', ''), n.get('group', ''), also)))
             continue
         g = n.get('group', 'pantallas')
         groups += [g] if g not in groups else []

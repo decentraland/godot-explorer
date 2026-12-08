@@ -464,6 +464,8 @@ only then publish the page (§8.5). Nothing the user can see by looking may be l
    "Popular"): list them in an aliases file and pass `--aliases`, or every such frame reads as another state.
    The page's "galería en otro estado" tag comes from the diff (`absent` / `unexpected` texts); report.json only
    overrides it for frames that draw an OS layer (`os`) or a surface the gallery cannot render (`na`).
+3c. **One fold per screen.** Boards repeat a frame along the flow; the page keeps one fold per frame name whose Figma
+   image and capture are the same (under 1 % of pixels apart) and lists the other node ids in it.
 4. **Triage every line** into: a bug to fix (shared component first: one fix in `ui-native` corrects every
    screen), sample data (Figma "000", "Casai": the diff skips width/content of unequal strings already), a state
    the gallery renders differently (fix the gallery entry), or a decision for the designer (the frame disagrees
