@@ -198,5 +198,5 @@ const styles = StyleSheet.create({
     height: INDICATOR_RAIL_HEIGHT,
   },
   badge: { position: 'absolute', top: 0, right: 0 },
-  face: { borderRadius: u(100), backgroundColor: colors.lavender },
+  face: { borderRadius: u(100), backgroundColor: colors.lavenderLight },
 });
