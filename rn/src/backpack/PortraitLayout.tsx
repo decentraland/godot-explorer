@@ -62,6 +62,9 @@ export function PortraitLayout({
       : base;
   }, [emotes, area, headerBottom]);
   const heights = snapHeights(area, config);
+  // How collapsed the sheet is, 0 at rest to 1 at peek, driven by the drawer on every frame: the
+  // spotlight and the camera both ride it instead of switching states when the sheet lands.
+  const collapsed = useRef(new Animated.Value(state.sheet === 'peek' ? 1 : 0)).current;
 
   // The window is full screen behind the sheet, which covers it: nothing is ever cut. The drawer's
   // height reaches the engine on every frame it moves, and the engine reframes the camera instead.
@@ -70,6 +73,9 @@ export function PortraitLayout({
       if (!area) {
         return;
       }
+      const span = heights.full - heights.peek;
+      collapsed.setValue(span > 0 ? (heights.full - visible) / span : 0);
+      const framed = visible - (showSlots ? slotRow + SLOTS_GAP : 0);
       try {
         core().control(
           new Control.PreviewClip({
@@ -82,7 +88,7 @@ export function PortraitLayout({
         // The window is not open (yet): there is nothing to frame.
       }
     },
-    [area],
+    [area, heights, collapsed, showSlots, slotRow],
   );
 
   return (
@@ -100,8 +106,10 @@ export function PortraitLayout({
         {tools ? (
           <BackpackStage
             center={width / 2}
-            {...(spotlightFollow ??
-              (rest === 'peek' ? SPOTLIGHT_PEEK : SPOTLIGHT))}
+            top={SPOTLIGHT.top}
+            scale={SPOTLIGHT.scale}
+            peek={SPOTLIGHT_PEEK}
+            progress={collapsed}
           />
         ) : (
           <StageBackground bottom={heights.peek} />
