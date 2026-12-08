@@ -42,6 +42,8 @@ export type { ClaimState } from './ClaimDialog';
 export { CreditsImage, CreditsPack } from './CreditsPack';
 export type { CreditsImageSize } from './CreditsPack';
 export { CreditsPurchaseDialog } from './CreditsPurchaseDialog';
+export { StreakDay, StreakPanel, StreakReward } from './Streak';
+export type { StreakDayProps, StreakDayState } from './Streak';
 export { OtpDialog } from './OtpDialog';
 export type { OtpState } from './OtpDialog';
 export { Dialog, GLOW_BOTTOM, GLOW_TOP } from './Dialog';
