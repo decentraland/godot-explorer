@@ -65,10 +65,7 @@ export function HudCircleButton({
             >
               <RadialFill stops={BACK} />
             </View>
-            <View
-              style={[styles.glow, round, state !== 'default' && styles.stroke]}
-              pointerEvents="none"
-            />
+            <View style={[styles.glow, round]} pointerEvents="none" />
             <View style={styles.shine} pointerEvents="none">
               <LinearFill
                 stops={SHINE}
@@ -78,6 +75,9 @@ export function HudCircleButton({
                 radius={u(size / 2)}
               />
             </View>
+            {state !== 'default' && (
+              <View style={[styles.stroke, round]} pointerEvents="none" />
+            )}
             {pressed && (
               <View style={[styles.outline, round]} pointerEvents="none" />
             )}
@@ -113,7 +113,12 @@ const styles = StyleSheet.create({
     ],
   },
   shine: StyleSheet.absoluteFill,
-  stroke: { borderWidth: u(0.5), borderColor: color.icon.hud },
+  // Its own view: toggling a border on the glow view drops the inset glow on Android.
+  stroke: {
+    ...StyleSheet.absoluteFill,
+    borderWidth: u(0.5),
+    borderColor: color.icon.hud,
+  },
   // Figma: a 2 px icon/hud stroke under a 4 px layer blur.
   outline: {
     ...StyleSheet.absoluteFill,
