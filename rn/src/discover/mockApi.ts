@@ -23,6 +23,8 @@ export type MockOptions = {
   hasMore?: boolean;
   /** The next page of a rail never arrives, so its loading card stays. */
   hangMore?: boolean;
+  /** Place rails besides Popular that report another page. */
+  moreRails?: PlaceRail[];
   noFriends?: boolean;
   favorite?: boolean;
   vote?: VoteState;
@@ -140,7 +142,9 @@ export function createMockApi(opts: MockOptions = {}): DiscoverApi {
             const list = opts.empty?.includes(rail) ? [] : lists[rail];
             const page = pageOf(list, offset);
             remember({ places: page.items });
-            return rail === 'popular' ? page : { ...page, hasMore: false };
+            return rail === 'popular' || opts.moreRails?.includes(rail)
+              ? { ...page, hasMore: page.hasMore || !!opts.moreRails }
+              : { ...page, hasMore: false };
           }),
     categoryPlaces: (_category, offset, search) =>
       run('categoryPlaces', () => {

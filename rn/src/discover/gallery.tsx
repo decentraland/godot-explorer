@@ -102,14 +102,18 @@ reg([77], 'Discover pushed, loading', () =>
 reg([85], 'Discover loading, first entry', () =>
   home({ footer: undefined }, { hang: true }),
 );
-reg([71], 'Discover with broken images', () => home({}, { imageFail: true }));
+// The frames' old order (Friends, then Events): without New in Decentraland between them.
+reg([71], 'Discover with broken images', () =>
+  home({}, { imageFail: true, empty: ['new'] }),
+);
 reg([73], 'Discover rail loading more', () =>
-  home({}, { hasMore: true, hangMore: true }),
+  home({}, { empty: ['new'], moreRails: ['favorites'], hangMore: true }),
 );
 reg(
   [75],
   'Discover scrolled, My Places loading',
-  () => home({ startScrolled: true }, { hang: ['mine'] }),
+  // Without Events, a place rail sits above Favorites as the frame's Most Active does.
+  () => home({}, { hang: ['mine'], fail: ['events'] }),
   2500,
 );
 reg([86], 'Connection lost', () =>
@@ -430,8 +434,7 @@ const SCROLLED: Record<number, { text: string; y: number }> = {
   56: { text: 'Events', y: 200 },
   71: { text: 'Friends online', y: 620 },
   72: { text: 'Favorites', y: 738 },
-  // The frame's "Most Active" (now Popular) rail, scrolled to its loading card.
-  73: { text: 'Popular', y: 1014 },
+  73: { text: 'Friends online', y: 200 },
   75: { text: 'Favorites', y: 739 },
   78: { text: 'Friends online', y: 620 },
   92: { text: 'Friends online', y: 610 },
@@ -453,5 +456,6 @@ Object.entries(SCROLLED).forEach(([seq, scrollTo]) => {
 });
 const loadingRail = getPreview(ID[73]);
 if (loadingRail) {
-  registerPreview(ID[73], { ...loadingRail, scrollEnd: 'Popular' });
+  // The frame's Last Played (a place rail after Events): here Favorites, scrolled to its loading card.
+  registerPreview(ID[73], { ...loadingRail, scrollEnd: 'Favorites' });
 }
