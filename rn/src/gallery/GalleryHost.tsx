@@ -32,6 +32,7 @@ export function GalleryHost({
       settleMs={entry.settleMs}
       scrollTo={entry.scrollTo}
       frameHeight={entry.frameHeight}
+      scrollEnd={entry.scrollEnd}
     >
       {entry.render(state)}
     </PreviewFrame>

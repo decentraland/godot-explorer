@@ -11,6 +11,8 @@ export type PreviewEntry = {
   notes?: string;
   /** The frame is scrolled: the web capture scrolls until this text's top is at `y` (frame px). */
   scrollTo?: { text: string; y: number };
+  /** The frame shows this rail (its title) scrolled horizontally to its end: the web capture scrolls it there. */
+  scrollEnd?: string;
   /** The frame is taller than a screen (a whole scroll drawn at once): the web capture uses this height (frame px). */
   frameHeight?: number;
 };

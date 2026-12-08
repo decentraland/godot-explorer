@@ -26,6 +26,7 @@ export function PreviewFrame({
   settleMs = SETTLE_MS,
   scrollTo,
   frameHeight,
+  scrollEnd,
   children,
 }: {
   id: string;
@@ -33,6 +34,7 @@ export function PreviewFrame({
   settleMs?: number;
   scrollTo?: { text: string; y: number };
   frameHeight?: number;
+  scrollEnd?: string;
   children: ReactNode;
 }) {
   const size = useRef<{ width: number; height: number } | null>(null);
@@ -89,8 +91,12 @@ export function PreviewFrame({
             testID="preview-ready"
             style={styles.flag}
             nativeID={
-              scrollTo || frameHeight
-                ? `capture:${JSON.stringify({ scrollTo, frameHeight })}`
+              scrollTo || frameHeight || scrollEnd
+                ? `capture:${JSON.stringify({
+                    scrollTo,
+                    frameHeight,
+                    scrollEnd,
+                  })}`
                 : undefined
             }
           />

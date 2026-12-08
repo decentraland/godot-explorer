@@ -69,6 +69,22 @@ function scrollToHint({ text, y }) {
   return false;
 }
 
+// Runs in the page: `scrollEnd` scrolls the horizontal list after that rail title to its end.
+function scrollEndHint(title) {
+  const el = [...document.querySelectorAll('body *')].find(
+    e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim() === title),
+  );
+  if (!el) return false;
+  const all = [...document.querySelectorAll('body *')];
+  const rail = all.slice(all.indexOf(el)).find(e => {
+    const cs = getComputedStyle(e);
+    return /(auto|scroll)/.test(cs.overflowX) && e.scrollWidth > e.clientWidth;
+  });
+  if (!rail) return false;
+  rail.scrollLeft = rail.scrollWidth;
+  return true;
+}
+
 // Runs in the page. Boxes are in frame px (2x), clipped to the viewport and to clipping ancestors.
 function domSpec() {
   const S = 2;
@@ -202,6 +218,9 @@ for (const { id, orientation } of rows) {
     }
     if (hint.scrollTo && (await page.evaluate(scrollToHint, hint.scrollTo))) {
       await page.waitForTimeout(600);
+    }
+    if (hint.scrollEnd && (await page.evaluate(scrollEndHint, hint.scrollEnd))) {
+      await page.waitForTimeout(800);
     }
     const file = join(out, `${id}.png`);
     mkdirSync(dirname(file), { recursive: true });

@@ -98,7 +98,9 @@ reg([77, 85], 'Discover pushed, loading', () =>
   home({ footer: undefined, onBack: noop }, { hang: true }),
 );
 reg([71], 'Discover with broken images', () => home({}, { imageFail: true }));
-reg([73], 'Discover rail loading more', () => home({}, { hasMore: true }));
+reg([73], 'Discover rail loading more', () =>
+  home({}, { hasMore: true, hangMore: true }),
+);
 reg(
   [75],
   'Discover scrolled, My Places loading',
@@ -415,7 +417,8 @@ const SCROLLED: Record<number, { text: string; y: number }> = {
   56: { text: 'Events', y: 200 },
   71: { text: 'Friends online', y: 620 },
   72: { text: 'Favorites', y: 738 },
-  73: { text: 'Friends online', y: 200 },
+  // The frame's "Most Active" (now Popular) rail, scrolled to its loading card.
+  73: { text: 'Popular', y: 1014 },
   75: { text: 'Favorites', y: 739 },
   78: { text: 'Friends online', y: 620 },
   92: { text: 'Friends online', y: 610 },
@@ -435,3 +438,7 @@ Object.entries(SCROLLED).forEach(([seq, scrollTo]) => {
     registerPreview(ID[Number(seq)], { ...preview, scrollTo });
   }
 });
+const loadingRail = getPreview(ID[73]);
+if (loadingRail) {
+  registerPreview(ID[73], { ...loadingRail, scrollEnd: 'Popular' });
+}

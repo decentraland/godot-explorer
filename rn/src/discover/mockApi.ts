@@ -21,6 +21,8 @@ export type MockOptions = {
   imageFail?: boolean;
   /** More pages exist after the first. */
   hasMore?: boolean;
+  /** The next page of a rail never arrives, so its loading card stays. */
+  hangMore?: boolean;
   noFriends?: boolean;
   favorite?: boolean;
   vote?: VoteState;
@@ -112,7 +114,8 @@ export function createMockApi(opts: MockOptions = {}): DiscoverApi {
         return events;
       }),
     places: (rail, offset) =>
-      Array.isArray(opts.hang) && opts.hang.includes(rail)
+      (Array.isArray(opts.hang) && opts.hang.includes(rail)) ||
+      (opts.hangMore && offset > 0)
         ? new Promise(() => undefined)
         : run('places', () => {
             const lists: Record<PlaceRail, Place[]> = {
