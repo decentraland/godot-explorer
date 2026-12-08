@@ -179,6 +179,7 @@ export function DiscoverHome({
           {places(t('DISCOVER_POPULAR'), popular, 'most_active')}
           <Rail
             title={t('DISCOVER_FRIENDS_ONLINE')}
+            gap={12}
             state={friends.state}
             keyOf={friend => friend.address}
             renderItem={(friend, i) => (

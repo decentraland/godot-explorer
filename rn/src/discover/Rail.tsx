@@ -36,6 +36,7 @@ export function Rail<T>({
   skeleton = 'place',
   loadingMore = false,
   onEnd,
+  gap,
 }: {
   title: string;
   count?: boolean;
@@ -45,6 +46,8 @@ export function Rail<T>({
   skeleton?: 'place' | 'event' | 'compact';
   loadingMore?: boolean;
   onEnd?: () => void;
+  /** Space between cards in dp when the rail's own differs from the 16 of place rails. */
+  gap?: number;
 }) {
   if (
     state.status === 'error' ||
@@ -66,7 +69,10 @@ export function Rail<T>({
         horizontal
         removeClippedSubviews={false}
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.rail}
+        contentContainerStyle={[
+          styles.rail,
+          gap !== undefined && { gap: u(gap) },
+        ]}
         scrollEventThrottle={64}
         onScroll={e => {
           const { contentOffset, contentSize, layoutMeasurement } =

@@ -102,7 +102,8 @@ export function PlaceSkeleton({ wide = false }: { wide?: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  friend: { width: u(124), alignItems: 'center' },
+  // Fixed height: one or two lines of place keep the rail the frame's 138 dp.
+  friend: { width: u(127.5), height: u(138), alignItems: 'center' },
   avatar: {
     borderWidth: 2,
     borderColor: colors.white,
@@ -110,7 +111,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   initial: { color: colors.purple450 },
-  friendName: { marginTop: u(6) },
+  friendName: { marginTop: u(8), lineHeight: u(16) },
   friendPlace: { marginTop: u(2), textAlign: 'center' },
   pressed: { opacity: 0.85 },
 });

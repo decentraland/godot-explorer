@@ -276,9 +276,11 @@ const styles = StyleSheet.create({
     lineHeight: u(15.5),
     color: colors.snow,
   },
+  // The frame's line: an emoji's fallback font would make the card, and the whole rail, taller.
   eventTitle: {
     fontFamily: fonts.semibold,
     fontSize: u(14),
+    lineHeight: u(17),
     color: colors.snow,
   },
   stats: { flexDirection: 'row', alignItems: 'center', gap: u(8) },
