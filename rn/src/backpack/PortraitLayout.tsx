@@ -1,7 +1,7 @@
 import { ComponentRef, useCallback, useRef, useState } from 'react';
 import { PixelRatio, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BottomSheet, colors, snapHeights, u } from '@dcl/ui-native';
+import { BottomSheet, colors, nearestSnap, snapHeights, u } from '@dcl/ui-native';
 import type { SnapConfig } from '@dcl/ui-native';
 import { AvatarHole, StageBackground } from './AvatarStage';
 import {
@@ -23,6 +23,7 @@ const WEARABLES_SNAPS: SnapConfig = { peek: u(27), half: 0.531, full: 0.863 };
 const EMOTES_SNAPS: SnapConfig = { peek: u(27), half: 0.427, full: 0.863 };
 const SLOTS_GAP = u(12);
 
+
 export function PortraitLayout({
   controller,
   copy,
@@ -36,11 +37,9 @@ export function PortraitLayout({
   const areaRef = useRef<ComponentRef<typeof View>>(null);
   const areaTop = useRef(0);
   const { state, dispatch, catalog } = controller;
-  // The avatar window is sized for the snap the sheet rests at, not for the one it is heading to:
-  // it keeps its size while the sheet slides over it.
+  // The window is sized for the snap the sheet is closest to, so it has already resized by the time
+  // the drawer lands. Measuring it from the release made the avatar start a whole spring late.
   const [rest, setRest] = useState(state.sheet);
-  const heading = useRef(state.sheet);
-  heading.current = state.sheet;
   const emotes = state.mode === 'emotes';
   const config = emotes ? EMOTES_SNAPS : WEARABLES_SNAPS;
   const heights = snapHeights(area, config);
@@ -49,11 +48,15 @@ export function PortraitLayout({
 
   // The avatar window is above every RN view: the engine cuts it at the sheet's top edge, so the
   // sheet covers the avatar while it moves, instead of the avatar showing over the sheet.
-  const clip = useCallback(
+  // One callback per drawer frame: it both cuts the window at the sheet's edge and picks the snap
+  // the window is sized for.
+  const follow = useCallback(
     (visible: number) => {
       if (!area) {
         return;
       }
+      // No fling: the window follows where the sheet is, not where a flick would take it.
+      setRest(nearestSnap(visible, 0, heights));
       try {
         core().control(
           new Control.PreviewClip({
@@ -66,7 +69,7 @@ export function PortraitLayout({
         // The window is not open (yet): there is nothing to cut.
       }
     },
-    [area],
+    [area, heights],
   );
 
   return (
@@ -130,12 +133,7 @@ export function PortraitLayout({
           onSnapChange={sheet => dispatch({ type: 'sheet', sheet })}
           containerHeight={area || undefined}
           config={config}
-          onMovingChange={moving => {
-            if (!moving) {
-              setRest(heading.current);
-            }
-          }}
-          onVisibleChange={clip}
+          onVisibleChange={follow}
         >
           <SheetContent
             controller={controller}
