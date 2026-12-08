@@ -7,14 +7,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  BottomSheet,
-  color,
-  control,
-  snapHeights,
-  space,
-  u,
-} from '@dcl/ui-native';
+import { BottomSheet, colors, nearestSnap, snapHeights, u } from '@dcl/ui-native';
 import type { SnapConfig } from '@dcl/ui-native';
 import { AvatarHole, BackpackStage, StageBackground } from './AvatarStage';
 import { useStillAvatarPreview } from './stillPreview';
@@ -43,6 +36,7 @@ const SPOTLIGHT_PEEK = { top: -u(442.5), scale: 2927 / 1372 };
 /** Figma `Emote Wheel`: 16 px above the sheet, half of it the row's own ring padding. */
 const SLOTS_GAP = space.xs;
 
+
 export function PortraitLayout({
   controller,
   copy,
@@ -60,11 +54,9 @@ export function PortraitLayout({
   const areaRef = useRef<ComponentRef<typeof View>>(null);
   const areaTop = useRef(0);
   const { state, dispatch, catalog } = controller;
-  // The avatar window is sized for the snap the sheet rests at, not for the one it is heading to:
-  // it keeps its size while the sheet slides over it.
+  // The window is sized for the snap the sheet is closest to, so it has already resized by the time
+  // the drawer lands. Measuring it from the release made the avatar start a whole spring late.
   const [rest, setRest] = useState(state.sheet);
-  const heading = useRef(state.sheet);
-  heading.current = state.sheet;
   const emotes = state.mode === 'emotes';
   const covered = rest === 'full';
   const showSlots = emotes && catalog.status === 'ready' && !covered;
@@ -81,44 +73,15 @@ export function PortraitLayout({
 
   // The avatar window is above every RN view: the engine cuts it at the sheet's top edge, so the
   // sheet covers the avatar while it moves, instead of the avatar showing over the sheet.
-  // The still image follows the sheet's top edge frame by frame, without the engine.
-  const sheetTop = useRef(new Animated.Value(Number.MAX_SAFE_INTEGER)).current;
-  const zoom = !emotes && cameraFocusFor(state.tab) === CameraFocus.Head;
-  // The still avatar grows as the sheet goes down, so its spotlight follows the sheet too, from
-  // the half snap to the peek one; the live view resizes only at rest, and so does its spotlight.
-  const slotsSpace = showSlots ? slotRow + SLOTS_GAP : 0;
-  const halfTop = area - heights.half - slotsSpace;
-  const peekTop = area - heights.peek - slotsSpace;
-  const spotlightFollow = useMemo(() => {
-    if (!still || peekTop <= halfTop) {
-      return null;
-    }
-    const share = sheetTop.interpolate({
-      inputRange: [halfTop, peekTop],
-      outputRange: [0, 1],
-      extrapolate: 'clamp',
-    });
-    return {
-      top: share.interpolate({
-        inputRange: [0, 1],
-        outputRange: [SPOTLIGHT.top, SPOTLIGHT_PEEK.top],
-      }),
-      scale: share.interpolate({
-        inputRange: [0, 1],
-        outputRange: [SPOTLIGHT.scale, SPOTLIGHT_PEEK.scale],
-      }),
-    };
-  }, [still, sheetTop, halfTop, peekTop]);
-  const clip = useCallback(
+  // One callback per drawer frame: it both cuts the window at the sheet's edge and picks the snap
+  // the window is sized for.
+  const follow = useCallback(
     (visible: number) => {
       if (!area) {
         return;
       }
-      // The emote slots sit on the sheet's edge: the avatar ends above them.
-      sheetTop.setValue(area - visible - slotsSpace);
-      if (still) {
-        return;
-      }
+      // No fling: the window follows where the sheet is, not where a flick would take it.
+      setRest(nearestSnap(visible, 0, heights));
       try {
         core().control(
           new Control.PreviewClip({
@@ -131,7 +94,7 @@ export function PortraitLayout({
         // The window is not open (yet): there is nothing to cut.
       }
     },
-    [area, sheetTop, still, slotsSpace],
+    [area, heights],
   );
 
   return (
@@ -201,10 +164,12 @@ export function PortraitLayout({
             />
           </View>
         )}
-        {/* Hidden until measured: drawn before, the sheet shows a frame at the wrong height. */}
-        <View
-          style={[StyleSheet.absoluteFill, area === 0 && styles.unmeasured]}
-          pointerEvents="box-none"
+        <BottomSheet
+          snap={state.sheet}
+          onSnapChange={sheet => dispatch({ type: 'sheet', sheet })}
+          containerHeight={area || undefined}
+          config={config}
+          onVisibleChange={follow}
         >
           <BottomSheet
             snap={state.sheet}
