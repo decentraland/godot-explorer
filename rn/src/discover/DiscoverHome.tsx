@@ -7,12 +7,12 @@ import { Place } from './api';
 import { EventCard, PlaceCard } from './Cards';
 import { CategoryChips } from './CategoryChips';
 import { FeatureBanners } from './FeatureBanners';
-import { CompactRow, FriendCard } from './MoreCards';
+import { CompactRow } from './MoreCards';
 import { Rail } from './Rail';
 import { CarouselKey, useDiscoverSnapshot } from './metrics';
 import { isOffline, RailState, useRail } from './rails';
 import { useSeasonalSkin } from './seasonalSkin';
-import { u } from '@dcl/ui-native';
+import { FriendCard, u } from '@dcl/ui-native';
 import { useOpeners } from './useOpeners';
 
 export type HomeLoad = { offline: boolean; reload: () => void };
@@ -142,10 +142,13 @@ export function DiscoverHome({
         title={t('DISCOVER_FRIENDS')}
         count
         state={friends.state}
+        skeleton="friend"
         keyOf={friend => friend.address}
         renderItem={(friend, i) => (
           <FriendCard
-            friend={friend}
+            name={friend.name}
+            place={friend.place?.title}
+            avatarBackdrop={friend.color}
             onPress={() =>
               open.friend(friend, { carousel: 'friends', position: i })
             }
