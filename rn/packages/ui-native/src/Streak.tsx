@@ -155,18 +155,18 @@ const styles = StyleSheet.create({
   label: { textAlign: 'center' },
   panel: {
     width: u(312),
-    height: u(75),
+    height: u(74.5),
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: space.xl,
-    paddingVertical: space['30'],
+    paddingTop: space.xl,
+    paddingHorizontal: space['30'],
+    paddingBottom: space['30'],
   },
   panelArt: {
     position: 'absolute',
     left: u(-9),
     top: u(-5),
     width: u(330),
-    height: u(93),
+    height: u(92.5),
   },
 });
