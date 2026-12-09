@@ -105,6 +105,7 @@ async fn capture_once(inner: &Rc<Inner>, preview: &Gd<AvatarPreview>) {
     if let Some(previous) = inner.last.borrow_mut().replace(path.clone()) {
         let _ = std::fs::remove_file(previous);
     }
+    tracing::debug!("backpack still: {path:?}, head {:?}", capture.head);
     globals::engine()
         .bind()
         .report_avatar_still(path.to_string_lossy().into_owned(), capture.head);
