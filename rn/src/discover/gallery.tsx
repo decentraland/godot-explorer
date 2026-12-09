@@ -120,6 +120,7 @@ reg([86], 'Connection lost', () =>
   home({}, { fail: ['banners', 'events', 'places'] }),
 );
 reg([92], 'Discover, second banner', () => home({ bannerIndex: 1 }));
+reg([363], 'Discover, guest account', () => home({}, { guest: true }));
 
 const sheetOverHome = (sheet: ReactNode) => (
   <>

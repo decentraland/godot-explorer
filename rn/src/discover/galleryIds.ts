@@ -83,4 +83,5 @@ export const ID: Record<number, string> = {
   102: 'discover__banner-feature__1783-41282',
   103: 'discover__x__2130-27268',
   362: 'discover__sheet-event-full__2330-32990',
+  363: 'discover__discover-guestplayer__2471-25319',
 };

@@ -26,6 +26,8 @@ export type MockOptions = {
   /** Place rails besides Popular that report another page. */
   moreRails?: PlaceRail[];
   noFriends?: boolean;
+  /** A guest account, so Home shows the upgrade card. */
+  guest?: boolean;
   favorite?: boolean;
   vote?: VoteState;
   reminder?: boolean;
@@ -229,6 +231,7 @@ export function createMockApi(opts: MockOptions = {}): DiscoverApi {
         }
         return { event: found, reminder, downloadMb: null };
       }),
+    isGuest: () => opts.guest === true,
     friend: address =>
       run('friend', () => FRIENDS.find(f => f.address === address) ?? null),
     setFavorite: (_id, on) =>

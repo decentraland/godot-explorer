@@ -13,7 +13,8 @@ import { CarouselKey, UNTRACKED, useDiscoverSnapshot } from './metrics';
 import { isOffline, RailState, useRail } from './rails';
 import { useSeasonalSkin } from './seasonalSkin';
 import { onFavoritesChanged } from './sheetHooks';
-import { FriendCard, u } from '@dcl/ui-native';
+import { FriendCard, Notification, u } from '@dcl/ui-native';
+import { getSettingsApi } from '../settings/api';
 import { useOpeners } from './useOpeners';
 
 export type HomeLoad = { offline: boolean; reload: () => void };
@@ -134,6 +135,17 @@ export function DiscoverHome({
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.scroll}
     >
+      {api.isGuest() ? (
+        <Notification
+          title={t('SETTINGS_UNLOCK_TITLE')}
+          body={t('SETTINGS_UNLOCK_BODY')}
+          actionLabel={t('SETTINGS_ADD_EMAIL')}
+          onAction={() => {
+            getSettingsApi().startEmailUpgrade();
+          }}
+          style={styles.upgrade}
+        />
+      ) : null}
       <FeatureBanners
         banners={bannerList}
         loading={banners.state.status === 'loading'}
@@ -229,4 +241,7 @@ export function DiscoverHome({
   );
 }
 
-const styles = StyleSheet.create({ scroll: { paddingBottom: u(24) } });
+const styles = StyleSheet.create({
+  scroll: { paddingBottom: u(24) },
+  upgrade: { marginHorizontal: u(24), marginTop: u(6) },
+});

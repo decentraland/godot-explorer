@@ -18,6 +18,7 @@ import { getPreview } from '../src/gallery/registry';
 import '../src/discover/gallery';
 import { setCoreForTests } from '../src/core';
 import { createMockCore } from '../src/core/mock';
+import { setSettingsApi, SettingsApi } from '../src/settings/api';
 
 const metrics = {
   frame: { x: 0, y: 0, width: 360, height: 800 },
@@ -117,6 +118,23 @@ describe('DiscoverScreen', () => {
     expect(text(tree)).toContain('Popular');
     expect(text(tree)).not.toContain('Jump back in');
     expect(text(tree)).not.toContain('Friends');
+  });
+
+  it('offers the email upgrade to a guest only', async () => {
+    const startEmailUpgrade = jest.fn(async () => {});
+    setSettingsApi({ startEmailUpgrade } as unknown as SettingsApi);
+    const guest = await mount(<DiscoverScreen onJumpIn={noop} played={[]} />, {
+      guest: true,
+    });
+    expect(text(guest)).toContain('Unlock the full experience');
+    const add = guest.root.findAll(
+      n => n.props.accessibilityLabel === 'ADD EMAIL' && !!n.props.onPress,
+    )[0];
+    await act(async () => add.props.onPress());
+    expect(startEmailUpgrade).toHaveBeenCalled();
+    const member = await mount(<DiscoverScreen onJumpIn={noop} played={[]} />);
+    expect(text(member)).not.toContain('Unlock the full experience');
+    setSettingsApi(null);
   });
 
   it('shows connection lost and a tap on it reloads', async () => {

@@ -73,6 +73,7 @@ export function createCoreDiscoverApi(base: DiscoverApi): DiscoverApi {
       remember({ friends });
       return friends;
     },
+    isGuest: () => core().isGuest(),
     friend: async address =>
       hasNativeCore()
         ? base.friend(address)

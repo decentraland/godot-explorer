@@ -5784,6 +5784,22 @@
    "id": "backpack__iap-landscape__1915-26867",
    "file": "shots/backpack/backpack__iap-landscape__1915-26867.png",
    "seq": 361
+  },
+  {
+   "source": "discover",
+   "fileKey": "Tz8ekjVNmv2OpkmfZb8KwU",
+   "page": "125:2915",
+   "nodeId": "2471:25319",
+   "name": "Discover-GuestPlayer",
+   "x": 884,
+   "y": 52401,
+   "w": 720,
+   "h": 1600,
+   "kind": "screen",
+   "orient": "portrait",
+   "id": "discover__discover-guestplayer__2471-25319",
+   "file": "shots/discover/discover__discover-guestplayer__2471-25319.png",
+   "seq": 363
   }
  ]
 }

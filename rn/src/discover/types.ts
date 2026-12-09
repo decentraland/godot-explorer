@@ -91,6 +91,8 @@ export interface DiscoverApi {
   placeDetail(id: string): Promise<PlaceDetail>;
   eventDetail(id: string): Promise<EventDetail>;
   friend(address: string): Promise<Friend | null>;
+  /** A guest account: Discover offers the email upgrade. */
+  isGuest(): boolean;
   setFavorite(placeId: string, on: boolean): Promise<void>;
   setVote(placeId: string, vote: VoteState): Promise<void>;
   setReminder(eventId: string, on: boolean): Promise<void>;
