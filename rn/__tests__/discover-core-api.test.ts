@@ -39,6 +39,32 @@ beforeEach(() => {
 afterEach(() => setCoreForTests(undefined));
 
 describe('discover core api', () => {
+  it('loads My Places by the signed-in address, as the 1.x rail did', async () => {
+    const seen: string[] = [];
+    const real = global.fetch;
+    global.fetch = (async (url: string) => {
+      seen.push(url);
+      return {
+        ok: true,
+        json: async () => ({ data: [{ id: 'mine', title: 'My place' }] }),
+      };
+    }) as unknown as typeof fetch;
+    const api = install({
+      address: () => '0xabc',
+      urls: () => ({ ...URLS, places: 'https://places.test/api/places' }),
+    } as Partial<CoreApi>);
+    const page = await api.places('mine', 0);
+    global.fetch = real;
+    expect(page.items.map(p => p.id)).toEqual(['mine']);
+    expect(seen[0]).toContain('owner=0xabc');
+    expect(seen[0]).toContain('sdk=7');
+  });
+
+  it('has no My Places without an address', async () => {
+    const api = install({ address: () => '' } as Partial<CoreApi>);
+    expect((await api.places('mine', 0)).items).toEqual([]);
+  });
+
   it('sends favorite and vote to the core', async () => {
     const api = install();
     await api.setFavorite('genesis', true);

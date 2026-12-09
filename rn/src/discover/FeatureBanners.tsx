@@ -111,6 +111,8 @@ export function FeatureBanners({
         inset={24}
         keyOf={b => b.id}
         onIndexChange={setIndex}
+        loop
+        autoPlayMs={3000}
         renderItem={(banner, i, position) => (
           <BannerCard
             banner={banner}

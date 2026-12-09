@@ -1,9 +1,10 @@
+import { Platform } from 'react-native';
 import { core } from '../core';
 import { hasNativeCore } from '../core/hasNativeCore';
 import { Vote } from '../core/native';
 import { nameColor } from '../hud/chatModel';
 import { friendPlace, socialSession } from '../social';
-import type { Place } from './api';
+import { getJson, ownedPlacesUrl, parsePlaces, Place } from './api';
 import { recallPlace, remember } from './catalog';
 import { FRIENDS } from './mockData';
 import { toPlace } from './corePlace';
@@ -64,6 +65,20 @@ export function createCoreDiscoverApi(base: DiscoverApi): DiscoverApi {
     return found;
   };
   const isWorld = (id: string) => recallPlace(id)?.world === true;
+  const mine = async (offset: number) => {
+    const address = core().address();
+    if (!address) {
+      return { items: [], hasMore: false };
+    }
+    const found = parsePlaces(
+      await getJson(
+        ownedPlacesUrl(address, offset, PAGE, Platform.OS === 'ios'),
+        (...args) => fetch(...args),
+      ),
+    );
+    remember({ places: found });
+    return pageOf(found);
+  };
 
   return {
     ...base,
@@ -81,6 +96,8 @@ export function createCoreDiscoverApi(base: DiscoverApi): DiscoverApi {
     places: async (rail: PlaceRail, offset) =>
       rail === 'favorites'
         ? pageOf(await favorites(offset))
+        : rail === 'mine'
+        ? mine(offset)
         : base.places(rail, offset),
     search: async query => {
       const results = await base.search(query);

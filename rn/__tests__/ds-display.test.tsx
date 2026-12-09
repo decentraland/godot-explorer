@@ -669,6 +669,66 @@ describe('PageDots and SnapCarousel', () => {
     );
     expect(onIndexChange).toHaveBeenCalledWith(1);
   });
+
+  it('SnapCarousel loops over three copies and reports the logical index', () => {
+    const onIndexChange = jest.fn();
+    const tree = render(
+      <SnapCarousel
+        loop
+        data={['a', 'b', 'c']}
+        itemWidth={100}
+        gap={10}
+        keyOf={x => x}
+        renderItem={x => <Text>{`item-${x}`}</Text>}
+        onIndexChange={onIndexChange}
+      />,
+    );
+    expect(text(tree).match(/item-a/g)).toHaveLength(3);
+    const scroller = tree.root.findAll(
+      n => typeof n.props.snapToInterval === 'number',
+    )[0];
+    act(() =>
+      scroller.props.onMomentumScrollEnd({
+        nativeEvent: { contentOffset: { x: 7 * 110 * SCALE } },
+      }),
+    );
+    expect(onIndexChange).toHaveBeenCalledWith(1);
+  });
+
+  it('SnapCarousel advances by itself and holds while dragged', () => {
+    jest.useFakeTimers();
+    const onIndexChange = jest.fn();
+    const tree = render(
+      <SnapCarousel
+        loop
+        autoPlayMs={3000}
+        data={['a', 'b', 'c']}
+        itemWidth={100}
+        gap={10}
+        keyOf={x => x}
+        renderItem={x => <Text>{`item-${x}`}</Text>}
+        onIndexChange={onIndexChange}
+      />,
+    );
+    const scroller = tree.root.findAll(
+      n => typeof n.props.snapToInterval === 'number',
+    )[0];
+    act(() => scroller.props.onScrollBeginDrag());
+    act(() => {
+      jest.advanceTimersByTime(10000);
+    });
+    expect(onIndexChange).not.toHaveBeenCalled();
+    act(() => scroller.props.onScrollEndDrag());
+    act(() => {
+      jest.advanceTimersByTime(3500);
+    });
+    act(() => {
+      jest.advanceTimersByTime(600);
+    });
+    expect(onIndexChange).toHaveBeenCalledWith(1);
+    act(() => tree.unmount());
+    jest.useRealTimers();
+  });
 });
 
 describe('demo props', () => {
