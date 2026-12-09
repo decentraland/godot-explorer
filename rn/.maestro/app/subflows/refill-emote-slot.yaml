@@ -1,0 +1,38 @@
+# From the world Backpack with slot 1 selected and holding ${EMOTE}: empties the slot, fills it again, and
+# checks both after leaving and coming back.
+appId: org.decentraland.godotexplorer
+---
+- assertVisible:
+    containsChild: "UNEQUIP"
+    text: ${EMOTE}
+- tapOn: "UNEQUIP"
+- extendedWaitUntil:
+    notVisible: "UNEQUIP"
+    timeout: 10000
+- runFlow: reopen-world-backpack.yaml
+- tapOn: "Emotes"
+- tapOn: "Emote slot 1"
+# UNEQUIP shows a moment after the grid, so give it time before saying the slot is empty.
+- extendedWaitUntil:
+    visible: "UNEQUIP"
+    timeout: 8000
+    optional: true
+- assertNotVisible: "UNEQUIP"
+- tapOn: ${EMOTE}
+- runFlow:
+    when:
+      visible: "EQUIP"
+    commands:
+      - tapOn: ${EMOTE}
+- extendedWaitUntil:
+    visible: "UNEQUIP"
+    timeout: 10000
+- runFlow: reopen-world-backpack.yaml
+- tapOn: "Emotes"
+- tapOn: "Emote slot 1"
+- extendedWaitUntil:
+    visible: "UNEQUIP"
+    timeout: 15000
+- assertVisible:
+    containsChild: "UNEQUIP"
+    text: ${EMOTE}

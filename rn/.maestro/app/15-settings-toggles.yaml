@@ -1,0 +1,364 @@
+appId: org.decentraland.godotexplorer
+name: Settings changes
+---
+# Needs an English device.
+# Every option and slider of Graphics, Audio, Gameplay and Storage is shown and can be changed; what a setting
+# does in the app is checked by hand. Dev Tools is not for players and is left out.
+# The dropdown options are not in the accessibility tree: each one is picked by point, and the field has to
+# show its name.
+- runFlow: subflows/ensure-home.yaml
+- tapOn: "settings"
+
+# Gameplay: the plain toggles, on and off.
+- tapOn: "Gameplay"
+- tapOn: "Close Chat After Sending"
+- assertVisible:
+    text: "Close Chat After Sending"
+    checked: true
+- tapOn: "Close Chat After Sending"
+- assertVisible:
+    text: "Close Chat After Sending"
+    checked: false
+- tapOn: "Show My Nametag"
+- assertVisible:
+    text: "Show My Nametag"
+    checked: true
+- tapOn: "Show My Nametag"
+- assertVisible:
+    text: "Show My Nametag"
+    checked: false
+- tapOn: "Hide Player Names"
+- assertVisible:
+    text: "Hide Player Names"
+    checked: true
+- tapOn: "Hide Player Names"
+- assertVisible:
+    text: "Hide Player Names"
+    checked: false
+
+# Two options are disabled until the interface is hidden; then they start on and can be turned off.
+- assertVisible:
+    text: "Hide .View Profile."
+    enabled: false
+- assertVisible:
+    text: "Hide Interaction Prompts"
+    enabled: false
+- tapOn: "Hide Interface"
+- assertVisible:
+    text: "Hide Interface"
+    checked: true
+- assertVisible:
+    text: "Hide .View Profile."
+    enabled: true
+- assertVisible:
+    text: "Hide .View Profile."
+    checked: true
+- tapOn: "Hide .View Profile."
+- assertVisible:
+    text: "Hide .View Profile."
+    checked: false
+- tapOn: "Hide .View Profile."
+- assertVisible:
+    text: "Hide .View Profile."
+    checked: true
+- assertVisible:
+    text: "Hide Interaction Prompts"
+    enabled: true
+- assertVisible:
+    text: "Hide Interaction Prompts"
+    checked: true
+- tapOn: "Hide Interaction Prompts"
+- assertVisible:
+    text: "Hide Interaction Prompts"
+    checked: false
+- tapOn: "Hide Interaction Prompts"
+- assertVisible:
+    text: "Hide Interaction Prompts"
+    checked: true
+- tapOn: "Hide Interface"
+- assertVisible:
+    text: "Hide Interface"
+    checked: false
+- assertVisible:
+    text: "Hide .View Profile."
+    enabled: false
+- assertVisible:
+    text: "Hide Interaction Prompts"
+    enabled: false
+
+# Left on for the restart check: the nametag is saved, Hide Player Names lasts only while the app is open.
+- tapOn: "Show My Nametag"
+- assertVisible:
+    text: "Show My Nametag"
+    checked: true
+- tapOn: "Hide Player Names"
+- assertVisible:
+    text: "Hide Player Names"
+    checked: true
+- tapOn:
+    text: "Back"
+    index: 0
+
+# Graphics: turning Dynamic Graphics off opens the profiles.
+- tapOn: "Graphics"
+- tapOn: "Dynamic Graphics"
+- assertVisible:
+    text: "Dynamic Graphics"
+    checked: false
+- assertVisible:
+    text: "Graphic Profiles"
+    enabled: true
+- tapOn:
+    point: "50%,34.2%"
+- tapOn:
+    point: "30%,39.3%"
+- assertVisible: "Low"
+- tapOn:
+    point: "50%,34.2%"
+- tapOn:
+    point: "30%,44.1%"
+- assertVisible: "Medium"
+- tapOn:
+    point: "50%,34.2%"
+- tapOn:
+    point: "30%,48.8%"
+- assertVisible: "High"
+- tapOn:
+    point: "50%,34.2%"
+- tapOn:
+    point: "30%,39.3%"
+- assertVisible: "Low"
+# The skybox follows the same pattern: off, it starts on Morning and the other times can be chosen.
+- tapOn: "Dynamic Skybox"
+- assertVisible:
+    text: "Dynamic Skybox"
+    checked: false
+- assertVisible: "Morning"
+- tapOn:
+    point: "50%,64.8%"
+- tapOn:
+    point: "30%,45.7%"
+- assertVisible: "Midnight"
+- tapOn:
+    point: "50%,64.8%"
+- tapOn:
+    point: "30%,50.5%"
+- assertVisible: "Afternoon"
+- tapOn:
+    point: "50%,64.8%"
+- tapOn:
+    point: "30%,55.2%"
+- assertVisible: "Midday"
+- tapOn:
+    point: "50%,64.8%"
+- tapOn:
+    point: "30%,60%"
+- assertVisible: "Morning"
+- tapOn:
+    point: "50%,64.8%"
+- tapOn:
+    point: "30%,45.7%"
+- assertVisible: "Midnight"
+- tapOn:
+    text: "Back"
+    index: 0
+
+# Audio: the five sliders start at 100%; each drag has to add one changed percentage.
+- tapOn: "Audio"
+- assertVisible: "General"
+- assertVisible: "Scene"
+- assertVisible: "UI SFX"
+- assertVisible: "Music/Ambient"
+- assertVisible: "Avatar & Emote SFX"
+- assertNotVisible: "[0-9]{1,2}%"
+# General
+- swipe:
+    start: "92%,22%"
+    end: "70%,22%"
+    duration: 500
+- assertVisible:
+    text: "[0-9]{1,2}%"
+    index: 0
+# Scene
+- swipe:
+    start: "92%,33%"
+    end: "60%,33%"
+    duration: 500
+- assertVisible:
+    text: "[0-9]{1,2}%"
+    index: 1
+# UI SFX
+- swipe:
+    start: "92%,45%"
+    end: "50%,45%"
+    duration: 500
+- assertVisible:
+    text: "[0-9]{1,2}%"
+    index: 2
+# Music/Ambient
+- swipe:
+    start: "92%,56%"
+    end: "40%,56%"
+    duration: 500
+- assertVisible:
+    text: "[0-9]{1,2}%"
+    index: 3
+# Avatar & Emote SFX
+- swipe:
+    start: "92%,67%"
+    end: "30%,67%"
+    duration: 500
+- assertVisible:
+    text: "[0-9]{1,2}%"
+    index: 4
+- assertNotVisible: "100%"
+- tapOn:
+    text: "Back"
+    index: 0
+
+# Storage: the current size, the three limits, and cleaning. Discover has downloaded content by now, so there
+# is something to clear; it ends at 0 MB and the button is disabled.
+- tapOn: "Storage"
+- assertVisible: "Current Cache Size"
+- assertVisible: "[0-9.]+ [MG]B"
+- assertVisible: "2 GB"
+- tapOn:
+    point: "50%,33.1%"
+- tapOn:
+    point: "30%,38.3%"
+- assertVisible: "1 GB"
+- tapOn:
+    point: "50%,33.1%"
+- tapOn:
+    point: "30%,47.8%"
+- assertVisible: "4 GB"
+- tapOn:
+    point: "50%,33.1%"
+- tapOn:
+    point: "30%,43%"
+- assertVisible: "2 GB"
+- tapOn:
+    point: "50%,33.1%"
+- tapOn:
+    point: "30%,38.3%"
+- assertVisible: "1 GB"
+- assertVisible:
+    text: "CLEAN CACHE"
+    enabled: true
+- tapOn: "CLEAN CACHE"
+- extendedWaitUntil:
+    visible: "0 MB"
+    timeout: 20000
+- assertVisible:
+    text: "CLEAN CACHE"
+    enabled: false
+- tapOn:
+    text: "Back"
+    index: 0
+
+# Closing and reopening the app keeps what was changed; only Hide Player Names is back off.
+- stopApp
+- launchApp
+# Setup only: a guest asked for its look again goes through it. 03-guest-restart is what fails on that.
+- extendedWaitUntil:
+    visible: "Popular|Choose your look"
+    timeout: 60000
+- runFlow: subflows/finish-new-guest.yaml
+- extendedWaitUntil:
+    visible: "Popular"
+    timeout: 60000
+# The settings tab, by point: tapping the element hangs the runner while Discover is still loading.
+- tapOn:
+    point: "59%,95%"
+- tapOn: "Gameplay"
+- assertVisible:
+    text: "Show My Nametag"
+    checked: true
+- assertVisible:
+    text: "Hide Player Names"
+    checked: false
+- tapOn:
+    text: "Back"
+    index: 0
+- tapOn: "Graphics"
+- assertVisible:
+    text: "Dynamic Graphics"
+    checked: false
+- assertVisible: "Low"
+- assertVisible:
+    text: "Dynamic Skybox"
+    checked: false
+- assertVisible: "Midnight"
+- tapOn:
+    text: "Back"
+    index: 0
+- tapOn: "Audio"
+- assertVisible:
+    text: "[0-9]{1,2}%"
+    index: 4
+- assertNotVisible: "100%"
+- tapOn:
+    text: "Back"
+    index: 0
+- tapOn: "Storage"
+- assertVisible: "1 GB"
+- tapOn:
+    text: "Back"
+    index: 0
+
+# Language: English, Español, Português and English again. Each choice redraws the app and returns to the
+# list, where a section name tells the languages apart.
+- tapOn: "Language"
+- tapOn:
+    point: "50%,18%"
+- tapOn:
+    point: "30%,27.9%"
+- extendedWaitUntil:
+    visible: "Cuenta"
+    timeout: 15000
+- assertNotVisible: "Account"
+- tapOn: "Idioma"
+- tapOn:
+    point: "50%,18%"
+- tapOn:
+    point: "30%,32.7%"
+- extendedWaitUntil:
+    visible: "Conta"
+    timeout: 15000
+- assertNotVisible: "Cuenta"
+- tapOn: "Idioma"
+- tapOn:
+    point: "50%,18%"
+- tapOn:
+    point: "30%,23.2%"
+- extendedWaitUntil:
+    visible: "Account"
+    timeout: 15000
+- assertNotVisible: "Conta"
+
+# Last, because they fail today; the first failure stops the flow, so Camera Mode is not reached yet.
+# Very Low is a profile the app can give a phone by itself, so it has to be listed first and shown. The three
+# options above move one row down when it is added: update their points then.
+- tapOn: "Graphics"
+- tapOn:
+    point: "50%,34.2%"
+- tapOn:
+    point: "30%,39.3%"
+- assertVisible: "Very Low"
+- tapOn:
+    text: "Back"
+    index: 0
+
+# Inside a world, Gameplay offers Camera Mode. Choosing its options is added
+# once the dropdown shows.
+- runFlow: subflows/ensure-world.yaml
+- tapOn: "Menu"
+- tapOn: "Settings"
+- extendedWaitUntil:
+    visible: "Graphics"
+    timeout: 60000
+- tapOn: "Gameplay"
+- assertVisible: "Show My Nametag"
+- assertVisible:
+    text: "Camera Mode"
+    enabled: true

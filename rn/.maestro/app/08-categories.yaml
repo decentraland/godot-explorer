@@ -4,7 +4,7 @@ name: Categories
 # Needs an English device.
 # Each chip opens a screen titled with the category and a grid of places (live data, so a place is told by
 # its like rate). The home and its chips are gone while the category shows. The home is told
-# apart by the Friends rail, whose data is mock: a live rail is hidden when its service returns nothing.
+# apart by its Popular and "New in Decentraland" rails.
 - runFlow: subflows/ensure-home.yaml
 
 # Social
@@ -16,7 +16,7 @@ name: Categories
 - extendedWaitUntil:
     visible: "Social"
     timeout: 30000
-- assertNotVisible: "Friends [0-9]+"
+- assertNotVisible: "Popular|New in Decentraland"
 - extendedWaitUntil:
     visible:
       text: "[0-9]+%|—"
@@ -43,7 +43,7 @@ name: Categories
 - extendedWaitUntil:
     visible: "No result found"
     timeout: 20000
-- eraseText: 10
+- tapOn: "Clear search"
 - inputText: "plaza"
 - extendedWaitUntil:
     visible:
@@ -67,7 +67,7 @@ name: Categories
     text: "Back"
     index: 0
 - extendedWaitUntil:
-    visible: "Friends [0-9]+"
+    visible: "Popular|New in Decentraland"
     timeout: 30000
 
 # Music
@@ -79,7 +79,7 @@ name: Categories
 - extendedWaitUntil:
     visible: "Music"
     timeout: 30000
-- assertNotVisible: "Friends [0-9]+"
+- assertNotVisible: "Popular|New in Decentraland"
 - extendedWaitUntil:
     visible:
       text: "[0-9]+%|—"
@@ -89,7 +89,7 @@ name: Categories
     text: "Back"
     index: 0
 - extendedWaitUntil:
-    visible: "Friends [0-9]+"
+    visible: "Popular|New in Decentraland"
     timeout: 30000
 
 # Game
@@ -101,7 +101,7 @@ name: Categories
 - extendedWaitUntil:
     visible: "Game"
     timeout: 30000
-- assertNotVisible: "Friends [0-9]+"
+- assertNotVisible: "Popular|New in Decentraland"
 - extendedWaitUntil:
     visible:
       text: "[0-9]+%|—"
@@ -111,7 +111,7 @@ name: Categories
     text: "Back"
     index: 0
 - extendedWaitUntil:
-    visible: "Friends [0-9]+"
+    visible: "Popular|New in Decentraland"
     timeout: 30000
 
 # Art
@@ -123,7 +123,7 @@ name: Categories
 - extendedWaitUntil:
     visible: "Art"
     timeout: 30000
-- assertNotVisible: "Friends [0-9]+"
+- assertNotVisible: "Popular|New in Decentraland"
 - extendedWaitUntil:
     visible:
       text: "[0-9]+%|—"
@@ -133,7 +133,7 @@ name: Categories
     text: "Back"
     index: 0
 - extendedWaitUntil:
-    visible: "Friends [0-9]+"
+    visible: "Popular|New in Decentraland"
     timeout: 30000
 
 # Fashion
@@ -145,7 +145,7 @@ name: Categories
 - extendedWaitUntil:
     visible: "Fashion"
     timeout: 30000
-- assertNotVisible: "Friends [0-9]+"
+- assertNotVisible: "Popular|New in Decentraland"
 - extendedWaitUntil:
     visible:
       text: "[0-9]+%|—"
@@ -155,7 +155,7 @@ name: Categories
     text: "Back"
     index: 0
 - extendedWaitUntil:
-    visible: "Friends [0-9]+"
+    visible: "Popular|New in Decentraland"
     timeout: 30000
 
 # Business
@@ -165,13 +165,17 @@ name: Categories
     direction: UP
 # The chip row scrolls sideways and this chip starts off screen.
 - swipe:
-    from: "ART"
+    from:
+      text: "ART"
     direction: LEFT
-- tapOn: "BUSINESS"
+# Relative selector: a plain element click can hang on this animated screen.
+- tapOn:
+    text: "BUSINESS"
+    below: "Popular|New in Decentraland"
 - extendedWaitUntil:
     visible: "Business"
     timeout: 30000
-- assertNotVisible: "Friends [0-9]+"
+- assertNotVisible: "Popular|New in Decentraland"
 - extendedWaitUntil:
     visible:
       text: "[0-9]+%|—"
@@ -181,5 +185,5 @@ name: Categories
     text: "Back"
     index: 0
 - extendedWaitUntil:
-    visible: "Friends [0-9]+"
+    visible: "Popular|New in Decentraland"
     timeout: 30000

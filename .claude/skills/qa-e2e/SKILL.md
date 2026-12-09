@@ -16,6 +16,8 @@ posts the result on GitHub. How the suite works, how to write flows and their li
 - **Which flows**: all of `rn/.maestro/app/` unless a prefix is given (`01`, `02-discover`).
 - **The phones get wiped**: every flow starts with `clearState`, so the app's session on the
   phone is lost. Confirm it once per session unless the requester already said so.
+- **A full run deletes the phone's guest account** (`21-delete-account`), for good. Say so
+  explicitly in that confirmation.
 
 ## 1. Preconditions
 

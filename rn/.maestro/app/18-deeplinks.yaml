@@ -1,0 +1,40 @@
+appId: org.decentraland.godotexplorer
+name: Deeplinks
+---
+# A world link and a parcel link, with the app in the background and closed. The destination is read from the
+# place name in the world menu. Android only: it uses the Home key.
+- runFlow: subflows/ensure-home.yaml
+
+- pressKey: home
+- openLink: "decentraland://open?realm=kuruk.dcl.eth"
+- runFlow:
+    file: subflows/arrive-at.yaml
+    env:
+      PLACE: "Mobile Test Scene"
+
+# From that world, so arriving at the plaza is a visible change.
+- pressKey: home
+- openLink: "https://mobile.dclexplorer.com/open?position=-3,-2"
+- runFlow:
+    file: subflows/arrive-at.yaml
+    env:
+      PLACE: "Genesis Plaza"
+
+# Known failure from here on: with the app closed the link has to lead straight to its destination, with the
+# session kept. Fails today because the new guest is not saved and the app starts the onboarding again (#3429).
+- stopApp
+- openLink: "decentraland://open?realm=kuruk.dcl.eth"
+- extendedWaitUntil:
+    visible: "Choose your look|PLAY AS GUEST|.*FPS.*"
+    timeout: 120000
+- assertNotVisible: "Choose your look|PLAY AS GUEST"
+- runFlow:
+    file: subflows/arrive-at.yaml
+    env:
+      PLACE: "Mobile Test Scene"
+- stopApp
+- openLink: "https://mobile.dclexplorer.com/open?position=-3,-2"
+- runFlow:
+    file: subflows/arrive-at.yaml
+    env:
+      PLACE: "Genesis Plaza"
