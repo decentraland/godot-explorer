@@ -11,6 +11,11 @@ import { resetCoreEventsForTests } from '../src/core/events';
 import { createMockCore } from '../src/core/mock';
 import type { AppListener } from '../src/core/native';
 
+jest.mock('../src/core/hasNativeCore', () => ({
+  hasNativeCore: jest.fn(() => true),
+}));
+const { hasNativeCore } = jest.requireMock('../src/core/hasNativeCore');
+
 let listener: Partial<AppListener> = {};
 const core = {
   ...createMockCore(),
@@ -77,5 +82,19 @@ describe('still avatar preview (#3497)', () => {
     act(() => setLiveAvatarPreview(true));
     expect(seen[0]).toBe(true);
     expect(seen[seen.length - 1]).toBe(false);
+  });
+
+  it('keeps the empty window in builds without the engine', () => {
+    hasNativeCore.mockReturnValue(false);
+    let still: boolean | undefined;
+    function Probe() {
+      still = useStillAvatarPreview();
+      return null;
+    }
+    act(() => {
+      create(<Probe />);
+    });
+    expect(still).toBe(false);
+    hasNativeCore.mockReturnValue(true);
   });
 });
