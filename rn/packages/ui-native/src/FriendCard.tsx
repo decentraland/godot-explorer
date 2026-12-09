@@ -4,7 +4,8 @@ import { colors, rarityColors, space } from './tokens';
 import { u } from './scale';
 
 /** Discover friends-rail card: the avatar in a white-ringed circle, the name and where they are.
- * Without `avatarUri` the circle shows the name's initial.
+ * Hugs its text up to 127.5 dp, never narrower than the avatar. Without `avatarUri` the circle shows
+ * the name's initial.
  * Figma Friend/Card: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=1404-81
  */
 export function FriendCard({
@@ -70,7 +71,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   initial: { color: colors.purple450, fontSize: u(28) },
-  text: { gap: space['3xs'], alignItems: 'center' },
+  text: { maxWidth: '100%', alignItems: 'center', gap: space['3xs'] },
   center: { textAlign: 'center' },
   pressed: { opacity: 0.85 },
 });

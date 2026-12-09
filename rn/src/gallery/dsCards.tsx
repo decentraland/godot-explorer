@@ -184,6 +184,7 @@ registerPreview('extra/ds-cards-discover', {
         title="Experience Name two lines example elipsis"
         image=""
       />
+      <DiscoverCard type="backIn" title="Plaza" art={art} />
       <View style={styles.wrap}>
         <DetailRow type="players" value="000" />
         <DetailRow type="likes" value="100%" />
@@ -199,6 +200,7 @@ registerPreview('extra/ds-cards-discover', {
           onPress={noop}
         />
         <FriendCard name="Username" onPress={noop} />
+        <FriendCard name="Ana" place="Plaza" onPress={noop} />
       </View>
       <View style={styles.row}>
         <DiscoverCardSkeleton type="place" />
