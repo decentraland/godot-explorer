@@ -17,6 +17,7 @@ use crate::{
         VIDEO_STATE_PAUSED, VIDEO_STATE_PLAYING, VIDEO_STATE_READY, VIDEO_STATE_SEEKING,
     },
     scene_runner::{
+        components::media_spatial_audio::MediaSpatialAudio,
         godot_dcl_scene::{add_own_visual_child, VideoPlayerData},
         scene::{Scene, SceneType},
     },
@@ -91,6 +92,12 @@ pub fn update_video_player(
                 let looping = next_value.r#loop.unwrap_or(false);
                 let position = next_value.position;
                 let playback_rate = next_value.playback_rate.map(|r| r.clamp(0.1, 10.0));
+                let spatial_audio = MediaSpatialAudio::resolve(
+                    next_value.spatial,
+                    next_value.spatial_min_distance,
+                    next_value.spatial_max_distance,
+                    crdt_state.get_transform().get(entity).is_some(),
+                );
 
                 let (godot_entity_node, mut node_3d) = godot_dcl_scene.ensure_node_3d(entity);
 
@@ -110,6 +117,9 @@ pub fn update_video_player(
                     VideoUpdateMode::OnlyChangeValues => {
                         // Just update playback parameters on existing player
                         if let Some(mut video_player_node) = get_video_player_node(&node_3d) {
+                            video_player_node
+                                .bind_mut()
+                                .set_spatial_audio(spatial_audio);
                             if let Some(video_player_data) =
                                 godot_entity_node.video_player_data.as_mut()
                             {
@@ -153,8 +163,11 @@ pub fn update_video_player(
 
                         // Reinitialize with new source
                         let backend_type = BackendType::from_source(&target_src);
-                        let video_player_node =
+                        let mut video_player_node =
                             get_or_create_video_player_node(&mut node_3d, scene.scene_id.0);
+                        video_player_node
+                            .bind_mut()
+                            .set_spatial_audio(spatial_audio);
 
                         initialize_video_player(
                             video_player_node.clone(),
@@ -198,8 +211,11 @@ pub fn update_video_player(
                         );
 
                         let backend_type = BackendType::from_source(&target_src);
-                        let video_player_node =
+                        let mut video_player_node =
                             get_or_create_video_player_node(&mut node_3d, scene.scene_id.0);
+                        video_player_node
+                            .bind_mut()
+                            .set_spatial_audio(spatial_audio);
 
                         initialize_video_player(
                             video_player_node.clone(),

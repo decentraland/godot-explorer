@@ -16,7 +16,10 @@ use crate::{
         DclAudioStream, STREAM_STATE_ERROR, STREAM_STATE_LOADING, STREAM_STATE_PAUSED,
         STREAM_STATE_PLAYING, STREAM_STATE_READY,
     },
-    scene_runner::scene::{Scene, SceneType},
+    scene_runner::{
+        components::media_spatial_audio::MediaSpatialAudio,
+        scene::{Scene, SceneType},
+    },
 };
 use godot::prelude::*;
 
@@ -54,6 +57,12 @@ pub fn update_audio_stream(
 
                 let dcl_volume = next_value.volume.unwrap_or(1.0).clamp(0.0, 1.0);
                 let playing = next_value.playing.unwrap_or(true);
+                let spatial_audio = MediaSpatialAudio::resolve(
+                    next_value.spatial,
+                    next_value.spatial_min_distance,
+                    next_value.spatial_max_distance,
+                    crdt_state.get_transform().get(entity).is_some(),
+                );
 
                 let (godot_entity_node, mut node_3d) = godot_dcl_scene.ensure_node_3d(entity);
                 let update_mode = if let Some(url) = godot_entity_node.audio_stream.as_ref() {
@@ -90,6 +99,9 @@ pub fn update_audio_stream(
                 audio_stream_node
                     .bind_mut()
                     .set_muted(muted_by_current_scene);
+                audio_stream_node
+                    .bind_mut()
+                    .set_spatial_audio(spatial_audio);
 
                 match update_mode {
                     AudioUpdateMode::OnlyChangeValues => {
