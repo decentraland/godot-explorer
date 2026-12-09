@@ -20,7 +20,7 @@ Rama `feat/discover-parity` (desde `origin/main`). Figma: `DCl-RL-Discover` (`Tz
 - **Búsqueda:** sugerencias, recientes, resultados, sin resultados y error según las notas del Figma; tildes ignoradas en la comparación local.
 - **Errores:** `EmptyState` del DS centrado; sin botón (el Figma no lo tiene), se reintenta tocando el mensaje.
 - **Gallery:** se borraron 8 ids cuyo frame ya no existe.
-- **Card Add email para guests** (`Discover-GuestPlayer`, `2471:25319`): componente `Notification` del DS arriba del Home si `core().isGuest()`. Medida en el emulador: borde superior en el mismo píxel, borde inferior +2 px (alto del componente), texto y botón +1 px, banner −1 px, colores exactos. [Comparación publicada](https://artifacts.dclregenesislabs.xyz/dbb01b0a-b052-4f86-86fe-7a1ef08ab377).
+- **Card Add email para guests** (`Discover-GuestPlayer`, `2471:25319`): componente `Notification` del DS arriba del Home si `core().isGuest()`. Medida en la captura web del CI: encabezado y título al mismo píxel, borde superior en el mismo píxel, borde inferior +2 px (alto del componente), botón y banner +1 px, colores exactos. [Comparación publicada](https://artifacts.dclregenesislabs.xyz/dbb01b0a-b052-4f86-86fe-7a1ef08ab377).
 
 ## Abierto
 
