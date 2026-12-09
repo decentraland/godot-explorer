@@ -366,6 +366,40 @@ describe('screens render', () => {
       expect(signInBrowser).toHaveBeenCalledWith('wallet_connect');
     });
 
+    describe('with MetaMask on Android', () => {
+      let signIn: jest.Mock;
+      beforeEach(() => {
+        signIn = jest.fn();
+        NativeModules.DclWalletConnect = { signIn, cancel: jest.fn() };
+      });
+      afterEach(() => {
+        delete NativeModules.DclWalletConnect;
+      });
+
+      it('signs the core message in MetaMask, with no browser', async () => {
+        signIn.mockResolvedValue({ address: '0xabc', signature: '0x1b' });
+        const signInBrowser = jest.spyOn(core(), 'signInBrowser');
+        const complete = jest.spyOn(core(), 'signInWalletComplete');
+        await press('Wallet Connect');
+        expect(signIn).toHaveBeenCalledWith('Mock message to sign');
+        expect(complete).toHaveBeenCalledWith('0xabc', '0x1b');
+        expect(signInBrowser).not.toHaveBeenCalled();
+      });
+
+      it('says MetaMask is missing when it is not installed', async () => {
+        signIn.mockRejectedValue(
+          Object.assign(new Error('MetaMask is not installed'), {
+            code: 'metamask_missing',
+          }),
+        );
+        await press('Wallet Connect');
+        expect(JSON.stringify(tree.toJSON())).toContain(
+          'MetaMask is not installed. Install it from the Play Store',
+        );
+        expect(core().state().tag).toBe('SignedOut');
+      });
+    });
+
     it('closes the keyboard before Back leaves a screen', async () => {
       const dismiss = jest.spyOn(Keyboard, 'dismiss');
       await press('Continue with email');

@@ -200,12 +200,21 @@ const LOADING_ESCAPE_MS = 8000;
 
 export function AuthBrowserOpen({
   loading = false,
+  metaMask = false,
   onCancel,
 }: {
   loading?: boolean;
+  /** Android's wallet sign-in opens MetaMask itself, not a browser. */
+  metaMask?: boolean;
   onCancel?: () => void;
 }) {
-  const title = t(loading ? 'FLOW_AUTH_LOADING_TITLE' : 'FLOW_AUTH_WAIT_TITLE');
+  const title = t(
+    loading
+      ? 'FLOW_AUTH_LOADING_TITLE'
+      : metaMask
+      ? 'FLOW_AUTH_WAIT_METAMASK_TITLE'
+      : 'FLOW_AUTH_WAIT_TITLE',
+  );
   // Closing the browser without finishing sends no event: after a while Loading offers the way out.
   const [stuck, setStuck] = useState(false);
   useEffect(() => {

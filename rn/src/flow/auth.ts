@@ -1,3 +1,4 @@
+import { NativeModules } from 'react-native';
 import { core } from '../core';
 import { onCoreEvents } from '../core/events';
 import { CoreError } from '../core/native';
@@ -36,7 +37,28 @@ export const startBrowserSignIn = (
   provider: 'google' | 'apple' | 'wallet_connect',
 ) => core().signInBrowser(provider);
 
-export const cancelSignIn = () => core().cancelSignIn();
+type WalletConnect = {
+  signIn(message: string): Promise<{ address: string; signature: string }>;
+  cancel(): void;
+};
+
+/** Android's MetaMask over WalletConnect, as 1.x: absent on iOS and without the engine. */
+const walletConnect = () =>
+  NativeModules.DclWalletConnect as WalletConnect | undefined;
+
+export const hasNativeWallet = () => walletConnect() !== undefined;
+
+/** MetaMask signs the core's message in its app, with no web page; the core keeps the key. */
+export async function signInWithMetaMask(): Promise<void> {
+  const message = core().signInWalletBegin();
+  const { address, signature } = await walletConnect()!.signIn(message);
+  core().signInWalletComplete(address, signature);
+}
+
+export const cancelSignIn = () => {
+  walletConnect()?.cancel();
+  core().cancelSignIn();
+};
 export const signOut = () => core().signOut();
 
 /** Resolves once the app state says the user is signed in, rejects when a step fails. */
