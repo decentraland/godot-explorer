@@ -5,7 +5,7 @@
   "scripts": {},
   "devDependencies": {
     "@dcl/js-runtime": "7.31.0",
-    "@dcl/sdk": "7.31.0"
+    "@dcl/sdk": "7.35.2"
   },
   "files": ["src", "tsconfig.json", "package.json", "package-lock.json", "README.md"]
 }
