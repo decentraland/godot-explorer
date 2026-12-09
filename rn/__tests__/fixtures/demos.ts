@@ -34,6 +34,7 @@ import {
   Switch,
   TextField,
   ToastBubble,
+  space,
 } from '@dcl/ui-native';
 
 const noop = () => {};
@@ -205,7 +206,7 @@ export const demos = {
   SnapCarousel: {
     data: ['a', 'b', 'c'],
     itemWidth: 294,
-    gap: 12,
+    gap: space.lg,
     keyOf: (item: string) => item,
     renderItem: () => null,
   } satisfies ComponentProps<typeof SnapCarousel<string>>,

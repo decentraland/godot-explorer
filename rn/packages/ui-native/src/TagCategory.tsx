@@ -15,13 +15,13 @@ export function TagCategory({
   label,
   icon = true,
 }: {
-  type: CategoryType;
+  type?: CategoryType;
   label: string;
   icon?: boolean;
 }) {
   return (
     <View style={styles.tag}>
-      {icon && (
+      {icon && type && (
         <Icon
           name={
             `category${type[0].toUpperCase()}${type.slice(

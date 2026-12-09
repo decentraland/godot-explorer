@@ -53,7 +53,13 @@ export function FriendCard({
 }
 
 const styles = StyleSheet.create({
-  card: { maxWidth: u(127.5), alignItems: 'center', gap: space.md },
+  // Figma Friend/Card: hugs its content between the avatar's width and 255 px.
+  card: {
+    minWidth: u(80),
+    maxWidth: u(127.5),
+    alignItems: 'center',
+    gap: space.md,
+  },
   avatar: {
     width: u(80),
     height: u(80),

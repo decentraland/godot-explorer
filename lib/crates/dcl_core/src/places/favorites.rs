@@ -127,8 +127,9 @@ pub async fn favorite_places(
         Some(search) => query.push(("search", search.trim().to_owned())),
         None => query.push(("offset", offset.to_string())),
     }
+    // `destinations`, as 1.x: `places` leaves the user's favorite worlds out.
     let body = client
-        .request_json("GET", &places_url(&["places"], &query)?, None)
+        .request_json("GET", &places_url(&["destinations"], &query)?, None)
         .await?;
     Ok(rows(&body).into_iter().filter_map(parse_place).collect())
 }
@@ -137,10 +138,15 @@ pub async fn favorite_places(
 pub async fn place_user_state(
     client: &SignedClient,
     place_id: &str,
+    is_world: bool,
 ) -> Result<Option<PlaceUserState>, SignedError> {
-    let body = client
-        .request_json("GET", &places_url(&["places", place_id], &[])?, None)
-        .await?;
+    // As 1.x: a world's state comes from the list filtered by name, not `/worlds/{id}`.
+    let url = if is_world {
+        places_url(&["worlds"], &[("names", place_id.to_owned())])?
+    } else {
+        places_url(&["places", place_id], &[])?
+    };
+    let body = client.request_json("GET", &url, None).await?;
     Ok(rows(&body).first().map(|raw| {
         let flag = |key: &str| raw.get(key).and_then(Value::as_bool) == Some(true);
         let vote = if flag("user_like") {
@@ -212,7 +218,7 @@ mod tests {
         let sent = mock.only_sent();
         assert_eq!(sent.method, "GET");
         assert!(sent.url.starts_with(&urls::places_api()));
-        assert!(sent.url.contains("/places?"));
+        assert!(sent.url.contains("/destinations?"));
         assert!(sent.url.contains("only_favorites=true"));
         assert!(sent.url.contains("limit=20"));
         assert!(sent.url.contains("offset=40"));
@@ -243,7 +249,9 @@ mod tests {
         let mock = Mock::ok(
             r#"{"ok":true,"data":{"id":"p","title":"t","user_favorite":true,"user_dislike":true}}"#,
         );
-        let state = place_user_state(&client(&mock), "a b").await.unwrap();
+        let state = place_user_state(&client(&mock), "a b", false)
+            .await
+            .unwrap();
         assert!(mock.only_sent().url.ends_with("/places/a%20b"));
         assert_eq!(
             state,
@@ -257,14 +265,27 @@ mod tests {
     #[tokio::test]
     async fn unknown_place_has_no_state() {
         let mock = Mock::ok(r#"{"ok":true,"data":[]}"#);
-        assert_eq!(place_user_state(&client(&mock), "p").await.unwrap(), None);
+        assert_eq!(
+            place_user_state(&client(&mock), "p", false).await.unwrap(),
+            None
+        );
+    }
+
+    #[tokio::test]
+    async fn world_user_state_reads_the_worlds_list_by_name() {
+        let mock = Mock::ok(r#"{"ok":true,"data":[{"id":"w.dcl.eth","user_favorite":true}]}"#);
+        let state = place_user_state(&client(&mock), "w.dcl.eth", true)
+            .await
+            .unwrap();
+        assert!(mock.only_sent().url.ends_with("/worlds?names=w.dcl.eth"));
+        assert_eq!(state.map(|s| s.favorite), Some(true));
     }
 
     #[tokio::test]
     async fn an_unparseable_answer_is_malformed() {
         let mock = Mock::ok("<html>");
         assert!(matches!(
-            place_user_state(&client(&mock), "p").await,
+            place_user_state(&client(&mock), "p", false).await,
             Err(SignedError::Malformed(_))
         ));
     }

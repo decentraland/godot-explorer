@@ -22,7 +22,12 @@ export function Thumb({
   return (
     <View style={[styles.thumb, { width, height, borderRadius: radius }]}>
       {uri ? (
-        <Image source={{ uri }} style={styles.fill} resizeMode="cover" />
+        <Image
+          source={{ uri }}
+          style={styles.fill}
+          resizeMode="cover"
+          resizeMethod="resize"
+        />
       ) : (
         <ArtFill seed={seed} />
       )}

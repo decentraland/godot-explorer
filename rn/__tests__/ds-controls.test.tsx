@@ -342,7 +342,7 @@ describe('SearchField', () => {
       <SearchField framed value="x" onChangeText={() => {}} />,
     );
     const flat = JSON.stringify(tree.toJSON());
-    expect(flat).toContain('"borderWidth":1');
+    expect(flat).toContain('"borderColor":"#E8B9FF"');
   });
 
   it('hides clear when empty', () => {

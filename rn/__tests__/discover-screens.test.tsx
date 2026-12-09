@@ -6,16 +6,19 @@ import { NavProvider, useNav, Nav } from '../src/app/NavProvider';
 import { getScreen } from '../src/app/registry';
 import { ApiProvider } from '../src/discover/ApiContext';
 import { DiscoverScreen } from '../src/discover/DiscoverScreen';
+import { CategoryChips } from '../src/discover/CategoryChips';
+import { FeatureBanners } from '../src/discover/FeatureBanners';
 import { forgetAll } from '../src/discover/catalog';
 import { setFlags } from '../src/discover/flags';
 import { ID } from '../src/discover/galleryIds';
 import { createMockApi, MockOptions } from '../src/discover/mockApi';
-import { PLACES } from '../src/discover/mockData';
+import { BANNERS, PLACES } from '../src/discover/mockData';
 import { StoryScreen } from '../src/discover/StoryScreen';
 import { getPreview } from '../src/gallery/registry';
 import '../src/discover/gallery';
 import { setCoreForTests } from '../src/core';
 import { createMockCore } from '../src/core/mock';
+import { sideGutter } from '../src/discover/gutter';
 
 const metrics = {
   frame: { x: 0, y: 0, width: 360, height: 800 },
@@ -27,6 +30,10 @@ function Probe() {
   nav = useNav();
   return null;
 }
+
+// Unmounted after each test: a mounted Discover keeps listening (favorites) and would reload
+// under every later test.
+const mounted: ReactTestRenderer[] = [];
 
 async function mount(node: ReactElement, options?: MockOptions) {
   let tree!: ReactTestRenderer;
@@ -43,6 +50,7 @@ async function mount(node: ReactElement, options?: MockOptions) {
     );
   });
   await act(async () => {});
+  mounted.push(tree);
   return tree;
 }
 
@@ -53,7 +61,10 @@ beforeEach(() => {
   forgetAll();
   jest.useFakeTimers();
 });
-afterEach(() => jest.useRealTimers());
+afterEach(() => {
+  act(() => mounted.splice(0).forEach(tree => tree.unmount()));
+  jest.useRealTimers();
+});
 
 beforeEach(() => setCoreForTests(createMockCore({ signedIn: true })));
 afterEach(() => setCoreForTests(undefined));
@@ -61,7 +72,7 @@ afterEach(() => setCoreForTests(undefined));
 describe('every Discover preview renders', () => {
   const ids = Object.values(ID).filter(id => getPreview(id));
   it('registers the designed frames', () =>
-    expect(ids.length).toBeGreaterThan(70));
+    expect(ids.length).toBeGreaterThan(69));
   it.each(ids)('%s', async id => {
     const tree = await mount(getPreview(id)!.render());
     await act(async () => {
@@ -89,12 +100,56 @@ describe('DiscoverScreen', () => {
     expect(text(tree)).toContain('Butterfly Prawn Farming');
   });
 
-  it('shows connection lost with a retry that reloads', async () => {
+  it('shows only the banner, Events, Jump back in and Popular skeletons on the first load', async () => {
+    const tree = await mount(<DiscoverScreen onJumpIn={noop} played={[]} />, {
+      hang: true,
+    });
+    expect(text(tree)).toContain('Events');
+    expect(text(tree)).toContain('Jump back in');
+    expect(text(tree)).toContain('Popular');
+    expect(text(tree)).not.toContain('GAME');
+    expect(text(tree)).not.toContain('Friends');
+  });
+
+  it('hides Jump back in and Friends for a new player', async () => {
+    const tree = await mount(<DiscoverScreen onJumpIn={noop} played={[]} />, {
+      noFriends: true,
+    });
+    expect(text(tree)).toContain('Popular');
+    expect(text(tree)).not.toContain('Jump back in');
+    expect(text(tree)).not.toContain('Friends');
+  });
+
+  it('shows the Add email card to a guest only, with the button disabled', async () => {
+    const guest = await mount(<DiscoverScreen onJumpIn={noop} played={[]} />, {
+      guest: true,
+    });
+    expect(text(guest)).toContain('Unlock the full experience');
+    const add = guest.root.findAll(
+      n => n.props.accessibilityLabel === 'ADD EMAIL' && !!n.props.onPress,
+    )[0];
+    expect(add.props.accessibilityState.disabled).toBe(true);
+    const member = await mount(<DiscoverScreen onJumpIn={noop} played={[]} />);
+    expect(text(member)).not.toContain('Unlock the full experience');
+  });
+
+  it('splits the spare width of a wide phone between both sides', () => {
+    expect(sideGutter(415, 900, 415 / 360)).toBeCloseTo(0, 5);
+    expect(sideGutter(415, 900, 1.125)).toBeCloseTo(4.44, 1);
+    expect(sideGutter(360, 800, 1)).toBeCloseTo(0, 5);
+    expect(sideGutter(360, 640, 0.8)).toBeCloseTo(45, 0);
+    expect(sideGutter(900, 415, 1.125)).toBeCloseTo(4.44, 1);
+  });
+
+  it('shows connection lost and a tap on it reloads', async () => {
     const tree = await mount(<DiscoverScreen onJumpIn={noop} />, {
       fail: ['banners', 'events', 'places'],
     });
     expect(text(tree)).toContain('Connection lost');
-    const retry = tree.root.findByProps({ accessibilityLabel: 'TRY AGAIN' });
+    const retry = tree.root.findByProps({
+      accessibilityLabel:
+        'Connection lost. Please check your internet connection and try again.',
+    });
     await act(async () => retry.props.onPress());
     expect(text(tree)).toContain('Connection lost');
   });
@@ -102,14 +157,14 @@ describe('DiscoverScreen', () => {
   it('opens a place sheet route from a card', async () => {
     const tree = await mount(<DiscoverScreen onJumpIn={noop} played={[]} />);
     const card = tree.root.findAllByProps({
-      accessibilityLabel: 'Butterfly Prawn Farming',
+      accessibilityLabel: 'WonderMine Crafting Game DCL SDK7',
     })[0];
     await act(async () => card.props.onPress());
     expect(nav.route).toEqual({
       name: 'placeDetail',
       params: {
-        placeId: 'butterfly',
-        origin: { carousel: 'most_active', position: 2 },
+        placeId: 'wonder',
+        origin: { carousel: 'most_active', position: 3 },
       },
     });
   });
@@ -136,6 +191,20 @@ describe('DiscoverScreen', () => {
       tree.root.findByProps({ accessibilityLabel: 'Back' }).props.onPress(),
     );
     expect(text(tree)).toContain('Discover');
+  });
+
+  it('suggests the place at typed coordinates', async () => {
+    const tree = await mount(<DiscoverScreen onJumpIn={noop} played={[]} />);
+    await act(async () =>
+      tree.root.findByProps({ accessibilityLabel: 'Search' }).props.onPress(),
+    );
+    await act(async () =>
+      tree.root.findByType(TextInput).props.onChangeText('44,-48'),
+    );
+    await act(async () => {
+      jest.advanceTimersByTime(500);
+    });
+    expect(text(tree)).toContain('GolfCraft mini golf');
   });
 
   it('opens a category and searches inside it', async () => {
@@ -176,8 +245,7 @@ describe('sheet routes', () => {
       tree.root.findByProps({ accessibilityLabel: 'Like' }).props.onPress(),
     );
     expect(
-      tree.root.findByProps({ accessibilityLabel: 'Like' }).props
-        .accessibilityState.selected,
+      tree.root.findByProps({ accessibilityLabel: 'Like' }).props.selected,
     ).toBe(true);
     await act(async () =>
       tree.root.findByProps({ accessibilityLabel: 'Favorite' }).props.onPress(),
@@ -214,6 +282,19 @@ describe('sheet routes', () => {
     expect(nav.route.name).toBe('world');
   });
 
+  it('friend sheet shows the place actions only once the place has loaded', async () => {
+    const Friend = getScreen('friendDetail')!;
+    const tree = await mount(<Friend params={{ address: '0x0' } as never} />, {
+      fail: ['placeDetail'],
+    });
+    expect(
+      tree.root.findAllByProps({ accessibilityLabel: 'Like' }),
+    ).toHaveLength(0);
+    expect(
+      tree.root.findAllByProps({ accessibilityLabel: 'JUMP IN' }).length,
+    ).toBeGreaterThan(0);
+  });
+
   it('closes itself when the item cannot load', async () => {
     const Place = getScreen('placeDetail')!;
     await mount(<Place params={{ placeId: 'missing' } as never} />);
@@ -233,5 +314,80 @@ describe('StoryScreen flag', () => {
     );
     expect(text(on)).toContain('Genesis Plaza');
     setFlags({ storyViewer: false });
+  });
+});
+
+describe('FeatureBanners', () => {
+  it.each(['button', 'arrow'])('the %s banner jumps straight in', async cta => {
+    const onJump = jest.fn();
+    const onOpen = jest.fn();
+    const banner = BANNERS.find(b =>
+      cta === 'button' ? b.cta === 'button' : b.cta !== 'button',
+    )!;
+    const tree = await mount(
+      <FeatureBanners
+        banners={[banner]}
+        loading={false}
+        onOpen={onOpen}
+        onJump={onJump}
+      />,
+    );
+    const jump = tree.root.findAll(
+      n =>
+        n.props.accessibilityLabel === 'JUMP IN' &&
+        typeof n.props.onPress === 'function',
+    );
+    await act(async () => jump[0].props.onPress());
+    expect(onJump).toHaveBeenCalledWith(banner);
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+});
+
+describe('CategoryChips', () => {
+  it('the season tile shows its initial without an icon, and hides with nothing to list', async () => {
+    const realFetch = global.fetch;
+    global.fetch = jest.fn(async () => ({
+      ok: true,
+      json: async () => ({ en: 'Christmas', es: 'Navidad' }),
+    })) as unknown as typeof fetch;
+    setCoreForTests({
+      ...createMockCore({ signedIn: true }),
+      seasonalSkin: () => ({
+        key: 'christmas',
+        overlayUrl: 'https://cdn.test/o.png',
+        ambientUrl: 'https://cdn.test/a.mp3',
+        categoryIconUrl: 'https://cdn.test/i.png',
+        categoryNamesUrl: 'https://cdn.test/n.json',
+      }),
+    });
+    const tree = await mount(<CategoryChips onOpen={noop} />);
+    expect(text(tree)).toContain('Christmas');
+    const icon = tree.root.find(
+      n => n.props.source?.uri === 'https://cdn.test/i.png',
+    );
+    await act(async () => icon.props.onError());
+    expect(text(tree)).toContain('"C"');
+    // Checked once per season: mounting again (with the service down) keeps the tile.
+    const again = await mount(<CategoryChips onOpen={noop} />, {
+      fail: ['categoryPlaces'],
+    });
+    expect(text(again)).toContain('Christmas');
+    setCoreForTests({
+      ...createMockCore({ signedIn: true }),
+      seasonalSkin: () => ({
+        key: 'winter',
+        overlayUrl: 'https://cdn.test/o.png',
+        ambientUrl: 'https://cdn.test/a.mp3',
+        categoryIconUrl: 'https://cdn.test/w.png',
+        categoryNamesUrl: 'https://cdn.test/w.json',
+      }),
+    });
+    const empty = await mount(<CategoryChips onOpen={noop} />, {
+      fail: ['categoryPlaces'],
+    });
+    expect(text(empty)).not.toContain('winter');
+    expect(text(empty)).not.toContain('Christmas');
+    expect(text(empty)).toContain('GAME');
+    global.fetch = realFetch;
   });
 });

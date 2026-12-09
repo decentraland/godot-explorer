@@ -1,16 +1,28 @@
+import { Platform } from 'react-native';
 import {
   bffEventsUrl,
   destinationsUrl,
   DiscoverEvent,
+  byActivity,
   eventsApi,
+  GAME_JAM_TAG,
   getJson,
   parseEvents,
   parseListedEvents,
   parsePlaces,
   Place,
   placesApi,
+  taggedPlacesUrl,
 } from './api';
-import { recallEvent, recallFriend, recallPlace, remember } from './catalog';
+import {
+  recallEvent,
+  recallFriend,
+  recallPlace,
+  remember,
+  SEASON_CATEGORY_PREFIX,
+  SEASON_TAG,
+} from './catalog';
+import { downloadEstimateMb, matchesQuery } from './format';
 import { fetchNewInDecentraland } from './newInDecentraland';
 import { normalizeKeyword, parseCoordinates } from './search';
 import type { DiscoverApi, Page, PlaceRail, VoteState } from './types';
@@ -65,13 +77,15 @@ export function createPublicApi(
     popular: 'order_by=most_active',
   };
 
-  const taggedPlaces = async (tag: string) => {
-    const payload = await get(destinationsUrl(`offset=0&tag=${tag}`));
+  const taggedPlaces = async (tag: string, offset = 0, shuffle = true) => {
+    const payload = await get(
+      taggedPlacesUrl(tag, offset, Platform.OS === 'ios'),
+    );
     const found = parsePlaces(
       Array.isArray(payload) ? { data: payload } : payload,
     );
     remember({ places: found });
-    for (let i = found.length - 1; i > 0; i--) {
+    for (let i = shuffle ? found.length - 1 : 0; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [found[i], found[j]] = [found[j], found[i]];
     }
@@ -90,7 +104,7 @@ export function createPublicApi(
     banners: async (season = false) => {
       // Nothing tagged `season` yet, or the request failed: the regular featured places.
       const seasonal = season
-        ? await taggedPlaces('season').catch(() => [])
+        ? await taggedPlaces(SEASON_TAG).catch(() => [])
         : [];
       return toBanners(
         seasonal.length > 0 ? seasonal : await taggedPlaces('featured'),
@@ -105,12 +119,28 @@ export function createPublicApi(
         remember({ places: found });
         return { items: found, hasMore: false };
       }
+      if (rail === 'gameJam') {
+        return {
+          items:
+            offset > 0
+              ? []
+              : (await taggedPlaces(GAME_JAM_TAG, 0, false)).sort(byActivity),
+          hasMore: false,
+        };
+      }
       const query = railUrls[rail];
       return query
         ? pageOf(await places(placesUrl(`${query}&offset=${offset}`)))
         : { items: [], hasMore: false };
     },
     categoryPlaces: async (category, offset, search) => {
+      if (category.startsWith(SEASON_CATEGORY_PREFIX)) {
+        const found = await taggedPlaces(SEASON_TAG, offset);
+        const items = search
+          ? found.filter(p => matchesQuery(p.title, search))
+          : found;
+        return { items, hasMore: false };
+      }
       const text = search
         ? `&search=${encodeURIComponent(normalizeKeyword(search))}`
         : '';
@@ -173,7 +203,7 @@ export function createPublicApi(
         place,
         favorite: favorites.has(id),
         vote: votes.get(id) ?? null,
-        downloadMb: null,
+        downloadMb: downloadEstimateMb(place),
       };
     },
     eventDetail: async id => {
@@ -185,9 +215,14 @@ export function createPublicApi(
       if (!event) {
         throw new Error(`event ${id} not found`);
       }
-      return { event, reminder: reminders.has(id) };
+      return {
+        event,
+        reminder: reminders.has(id),
+        downloadMb: downloadEstimateMb(event.place),
+      };
     },
     friend: async address => recallFriend(address) ?? null,
+    isGuest: () => false,
     setFavorite: async (id, on) => {
       toggle(favorites, id, on);
     },

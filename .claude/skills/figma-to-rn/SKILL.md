@@ -1,6 +1,6 @@
 ---
 name: figma-to-rn
-description: Use when building or fixing a React Native screen or component in `rn/src` from a Figma design, or when a screen "doesn't look like the Figma". Encodes the Figma→RN workflow for this repo - unit conversion (px/2 via `u()`), mapping Figma output onto `rn/packages/ui-native/src` tokens and components instead of inline values, auto-layout→flexbox, hero/background assets, safe areas, and the side-by-side screenshot check that must pass before the work is done. Trigger on a figma.com URL, "implement/port/match this design", "differs from Figma", entry flow, FTUE, modal or screen polish.
+description: Use when building or fixing a React Native screen or component in `rn/src` from a Figma design, or when a screen "doesn't look like the Figma". Encodes the Figma→RN workflow for this repo - unit conversion (px/2 via `u()`), mapping Figma output onto `rn/packages/ui-native/src` tokens and components instead of inline values, auto-layout→flexbox, hero/background assets, safe areas, and the side-by-side screenshot check that must pass before the work is done. Trigger on a figma.com URL, "implement/port/match this design", "differs from Figma", entry flow, FTUE, modal or screen polish. Ends by publishing the Figma-vs-RN comparison page as a DCL artifact.
 ---
 
 # Figma → React Native
@@ -55,6 +55,7 @@ Never put raw Figma px in `u()`, and never use unscaled numbers for layout sizes
 ## Hard rules
 
 - No inline hex colors, no magic font sizes: tokens and `AppText` variants.
+- **Tokens, not numbers.** Every gap, padding, margin, radius and colour is a token from `ui-native/src/tokens.ts` (`space.*`, `radius.*`, `colors.*`, `alpha.*`), never `u(24)`, `gap={8}` or a hex. Figma names them: `get_design_context` writes `var(--space.xl,32px)` and `get_variable_defs` lists every variable the node uses (`space.xl` 32, `space.2xl` 48, `space/44` 44): use that token, even when its value equals the number you measured. A DS prop that takes a size takes the token (`SnapCarousel gap={space.md}`), not a dp number. Only a Figma value with no variable (e.g. 12.5) stays a literal `u()`, and it gets a note.
 - No new component for one screen when a `ds/` one can take a prop (`REVIEW.md` §9: non-abstracted repo).
 - Behavior stays as it is (flow machine, auth calls). A design port changes presentation unless the user asks otherwise; if Figma shows a different flow (e.g. one provider list vs. create/sign-in split), call it out and ask.
 - Any visible string goes through i18n (`i18n` skill).
@@ -65,7 +66,11 @@ Never put raw Figma px in `u()`, and never use unscaled numbers for layout sizes
 - [ ] Figma frame id and version named in the PR (so the next person can re-check).
 - [ ] Every color/text/radius traces to a token or ds component.
 - [ ] Every Figma asset is present, local, and at the right place.
+- [ ] Node-by-node diff run on every frame (`rn/.claude/skills/figma-to-rn/SKILL.md` §8.6: `figma_spec.js`,
+      `ci_capture.sh --dom`, `spec_diff.py`) and every line fixed or triaged; the user never has to find a gap.
 - [ ] Side-by-side screenshot reviewed; differences listed and fixed or explicitly accepted.
+- [ ] The comparison document (Comparisons / How to use / Notes for design, es/en) published as a DCL artifact (`rn/.claude/skills/figma-to-rn/SKILL.md` §8.5,
+      `scripts/compare_page.py` + the `dcl-artifacts` skill), its link in the reply and in the PR body.
 - [ ] Tested on a tall and a short viewport.
 - [ ] Opened once on a phone with the full app (`test-the-app` skill): the emulator and web runs use the mock and
       `GodotPlaceholder`, which hide the engine surface, real data and load times.
