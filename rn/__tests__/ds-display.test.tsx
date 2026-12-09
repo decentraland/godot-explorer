@@ -30,6 +30,7 @@ import {
   Header,
   Chip,
   EmptyState,
+  Feature,
   HudCircleButton,
   Icon,
   IconButton,
@@ -52,6 +53,7 @@ import {
   Tooltip,
   colors,
   SCALE,
+  u,
   indexFromOffset,
   iconNames,
 } from '@dcl/ui-native';
@@ -154,6 +156,40 @@ describe('Cards_Discover and Cards_Backpack', () => {
     expect(text(tree)).toContain('Genesis Plaza');
     expect(tree.root.findAllByType(ImageNotFound).length).toBe(1);
     act(() => tree.unmount());
+  });
+
+  it('Feature: the JumpIn square presses, Default is not pressable inside, no image is ImageNotFound', () => {
+    const onPress = jest.fn();
+    const onJump = jest.fn();
+    const tree = render(
+      <Feature
+        title="Genesis Plaza"
+        image=""
+        jumpLabel="Jump in"
+        onPress={onPress}
+        onJump={onJump}
+      />,
+    );
+    expect(text(tree)).toContain('Genesis Plaza');
+    expect(tree.root.findAllByType(ImageNotFound).length).toBe(1);
+    act(() => pressable(tree, 'Jump in').props.onPress());
+    expect(onJump).toHaveBeenCalledTimes(1);
+    act(() => pressable(tree, 'Genesis Plaza').props.onPress());
+    expect(onPress).toHaveBeenCalledTimes(1);
+    const side = render(
+      <Feature
+        title="Side"
+        state="Default"
+        jumpLabel="Jump in"
+        onPress={onPress}
+      />,
+    );
+    const overlay = side.root.findAll(
+      (n: ReactTestInstance) =>
+        n.props.pointerEvents === 'none' &&
+        n.findAllByProps({ accessibilityLabel: 'Jump in' }).length > 0,
+    );
+    expect(overlay.length).toBeGreaterThan(0);
   });
 
   it('DetailRow, skeleton and AvatarCard render', () => {
@@ -617,7 +653,7 @@ describe('PageDots and SnapCarousel', () => {
       <SnapCarousel
         data={['a', 'b', 'c']}
         itemWidth={100}
-        gap={10}
+        gap={u(10)}
         keyOf={x => x}
         renderItem={x => <Text>{`item-${x}`}</Text>}
         onIndexChange={onIndexChange}
@@ -633,6 +669,66 @@ describe('PageDots and SnapCarousel', () => {
       }),
     );
     expect(onIndexChange).toHaveBeenCalledWith(1);
+  });
+
+  it('SnapCarousel loops over three copies and reports the logical index', () => {
+    const onIndexChange = jest.fn();
+    const tree = render(
+      <SnapCarousel
+        loop
+        data={['a', 'b', 'c']}
+        itemWidth={100}
+        gap={u(10)}
+        keyOf={x => x}
+        renderItem={x => <Text>{`item-${x}`}</Text>}
+        onIndexChange={onIndexChange}
+      />,
+    );
+    expect(text(tree).match(/item-a/g)).toHaveLength(3);
+    const scroller = tree.root.findAll(
+      n => typeof n.props.snapToInterval === 'number',
+    )[0];
+    act(() =>
+      scroller.props.onMomentumScrollEnd({
+        nativeEvent: { contentOffset: { x: 7 * 110 * SCALE } },
+      }),
+    );
+    expect(onIndexChange).toHaveBeenCalledWith(1);
+  });
+
+  it('SnapCarousel advances by itself and holds while dragged', () => {
+    jest.useFakeTimers();
+    const onIndexChange = jest.fn();
+    const tree = render(
+      <SnapCarousel
+        loop
+        autoPlayMs={3000}
+        data={['a', 'b', 'c']}
+        itemWidth={100}
+        gap={u(10)}
+        keyOf={x => x}
+        renderItem={x => <Text>{`item-${x}`}</Text>}
+        onIndexChange={onIndexChange}
+      />,
+    );
+    const scroller = tree.root.findAll(
+      n => typeof n.props.snapToInterval === 'number',
+    )[0];
+    act(() => scroller.props.onScrollBeginDrag());
+    act(() => {
+      jest.advanceTimersByTime(10000);
+    });
+    expect(onIndexChange).not.toHaveBeenCalled();
+    act(() => scroller.props.onScrollEndDrag());
+    act(() => {
+      jest.advanceTimersByTime(3500);
+    });
+    act(() => {
+      jest.advanceTimersByTime(600);
+    });
+    expect(onIndexChange).toHaveBeenCalledWith(1);
+    act(() => tree.unmount());
+    jest.useRealTimers();
   });
 });
 

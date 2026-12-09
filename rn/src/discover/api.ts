@@ -37,6 +37,10 @@ export type Place = {
   world?: boolean;
   description?: string;
   categories?: string[];
+  /** ISO 8601 date of the last deploy. */
+  deployedAt?: string;
+  /** Parcels the scene covers, when the service lists them. */
+  parcels?: number;
 };
 
 export type DiscoverEvent = {
@@ -52,8 +56,10 @@ export type DiscoverEvent = {
   endsAt?: number;
   recurrence?: 'once' | 'daily' | 'weekly' | 'monthly';
   description?: string;
-  /** Upcoming occurrences for the schedule rows of the expanded sheet. */
+  /** Occurrences for the schedule rows of the expanded sheet; the sheet hides past ones. */
   schedule?: { start: number; end: number }[];
+  /** The scene's name, for the location row of the expanded sheet. */
+  venue?: string;
   featured?: boolean;
 };
 
@@ -106,10 +112,39 @@ export function parsePlaces(payload: unknown): Place[] {
         categories: Array.isArray(raw.categories)
           ? raw.categories.filter((c): c is string => typeof c === 'string')
           : undefined,
+        deployedAt: str(raw.deployed_at) || undefined,
+        parcels: Array.isArray(raw.positions)
+          ? raw.positions.length
+          : undefined,
       },
     ];
   });
 }
+
+/** Most people in it first, then best rated, then the latest deploy. */
+export const byActivity = (a: Place, b: Place): number =>
+  b.users - a.users ||
+  (b.likeRate ?? -1) - (a.likeRate ?? -1) ||
+  (b.deployedAt ?? '').localeCompare(a.deployedAt ?? '');
+
+/** The tag content ops put on the Game Jam places; no place carrying it hides the carousel. */
+export const GAME_JAM_TAG = 'game-jam';
+
+/** The places deployed by `address`. Not `sdk=7`: with `owner` that filter leaves the list empty. */
+export const ownedPlacesUrl = (
+  address: string,
+  offset: number,
+  limit: number,
+  ios: boolean,
+) =>
+  `${destinationsApi()}/?offset=${offset}&limit=${limit}&owner=${encodeURIComponent(
+    address,
+  )}${ios ? '&tag=allowed_ios' : ''}`;
+
+export const taggedPlacesUrl = (tag: string, offset: number, ios: boolean) =>
+  `${destinationsApi()}/?offset=${offset}&tag=${tag}&sdk=7${
+    ios ? '&tag=allowed_ios' : ''
+  }`;
 
 const recurrenceOf = (raw: Raw): NonNullable<DiscoverEvent['recurrence']> => {
   const frequency = str(raw.recurrent_frequency).toLowerCase();
@@ -130,6 +165,14 @@ export function parseEvents(payload: unknown): DiscoverEvent[] {
     }
     const attendees = num(raw.total_attendees);
     const world = raw.world === true;
+    const startsAt = Date.parse(str(raw.start_at)) || 0;
+    const endsAt = Date.parse(str(raw.finish_at)) || undefined;
+    const duration = num(raw.duration) || (endsAt ? endsAt - startsAt : 0);
+    const dates = Array.isArray(raw.recurrent_dates) ? raw.recurrent_dates : [];
+    const schedule = dates
+      .map(date => Date.parse(str(date)))
+      .filter(start => start > 0)
+      .map(start => ({ start, end: start + duration }));
     return [
       {
         id,
@@ -139,10 +182,12 @@ export function parseEvents(payload: unknown): DiscoverEvent[] {
         live: raw.live === true,
         trending: raw.trending === true,
         attendees,
-        startsAt: Date.parse(str(raw.start_at)) || 0,
-        endsAt: Date.parse(str(raw.finish_at)) || undefined,
+        startsAt,
+        endsAt,
         recurrence: recurrenceOf(raw),
         description: str(raw.description) || undefined,
+        schedule: schedule.length ? schedule : undefined,
+        venue: str(raw.scene_name) || undefined,
         place: {
           id,
           title,
@@ -193,6 +238,24 @@ export async function getJson(
     throw new Error(`${url} responded ${response.status}`);
   }
   return response.json();
+}
+
+/** The Game Jam places, busiest first; a failed request leaves the carousel hidden. */
+export async function fetchGameJam(
+  fetchImpl: typeof fetch = fetch,
+  ios = false,
+): Promise<Place[]> {
+  try {
+    const payload = await getJson(
+      taggedPlacesUrl(GAME_JAM_TAG, 0, ios),
+      fetchImpl,
+    );
+    return parsePlaces(
+      Array.isArray(payload) ? { data: payload } : payload,
+    ).sort(byActivity);
+  } catch {
+    return [];
+  }
 }
 
 export type DiscoverData = {

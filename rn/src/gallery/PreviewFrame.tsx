@@ -24,11 +24,17 @@ export function PreviewFrame({
   id,
   orientation,
   settleMs = SETTLE_MS,
+  scrollTo,
+  frameHeight,
+  scrollEnd,
   children,
 }: {
   id: string;
   orientation?: Orientation;
   settleMs?: number;
+  scrollTo?: { text: string; y: number };
+  frameHeight?: number;
+  scrollEnd?: string;
   children: ReactNode;
 }) {
   const size = useRef<{ width: number; height: number } | null>(null);
@@ -80,7 +86,20 @@ export function PreviewFrame({
       <View style={styles.root} testID="gallery-host" onLayout={onLayout}>
         {children}
         {ready ? (
-          <View accessible testID="preview-ready" style={styles.flag} />
+          <View
+            accessible
+            testID="preview-ready"
+            style={styles.flag}
+            nativeID={
+              scrollTo || frameHeight || scrollEnd
+                ? `capture:${JSON.stringify({
+                    scrollTo,
+                    frameHeight,
+                    scrollEnd,
+                  })}`
+                : undefined
+            }
+          />
         ) : null}
       </View>
     </SafeAreaInsetsContext.Provider>

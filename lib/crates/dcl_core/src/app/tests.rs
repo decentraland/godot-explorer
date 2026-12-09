@@ -962,6 +962,49 @@ fn links_wait_for_the_engine_without_starting_it_and_arrive_first() {
 }
 
 #[test]
+fn a_page_covering_the_world_pauses_its_rendering_until_it_goes() {
+    let (mut app, _) = signed_in();
+    let engine = with_engine(&mut app);
+    app.enter_world(plaza()).unwrap();
+    app.engine_event(EngineEvent::LoadingFinished {
+        realm: "main".into(),
+        parcel: Parcel::new(0, 0),
+    });
+    engine.take();
+
+    let covered = |covered| EngineCommand::Control(Control::WorldCovered { covered });
+    app.control(Control::WorldCovered { covered: true });
+    assert_eq!(
+        engine.take(),
+        vec![EngineCommand::SetRendering(false), covered(true)]
+    );
+    app.control(Control::WorldCovered { covered: false });
+    assert_eq!(
+        engine.take(),
+        vec![EngineCommand::SetRendering(true), covered(false)]
+    );
+
+    // Covered when the player leaves: the scenes are unmuted and the next world renders anyway.
+    app.control(Control::WorldCovered { covered: true });
+    engine.take();
+    app.exit_world().unwrap();
+    assert!(engine.take().contains(&covered(false)));
+    app.enter_world(plaza()).unwrap();
+    assert_eq!(
+        engine.take().last(),
+        Some(&EngineCommand::SetRendering(true))
+    );
+}
+
+#[test]
+fn covering_the_menu_without_an_engine_does_not_start_it() {
+    let (mut app, events) = signed_in();
+    app.control(Control::WorldCovered { covered: true });
+    app.control(Control::WorldCovered { covered: false });
+    assert_eq!(*events.engine_required.lock().unwrap(), 0);
+}
+
+#[test]
 fn blocked_users_wait_for_the_engine_without_starting_it() {
     let (mut app, events) = signed_in();
     app.set_blocked(vec!["0xB".into(), "0xa".into(), "0xb".into()]);

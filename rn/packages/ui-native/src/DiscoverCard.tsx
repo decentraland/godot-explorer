@@ -14,7 +14,7 @@ import { Skeleton } from './Skeleton';
 import { colors, fonts, radius, space } from './tokens';
 import { u } from './scale';
 
-/** Card widths and image heights in dp (Figma 294×156 / 406×240 / 380×120). */
+/** Card widths and image heights in dp (Figma 294×156 / 406×240 / 380×120); backIn's width is a max. */
 export const DISCOVER_CARD = {
   place: { width: 147, image: 78 },
   event: { width: 203, image: 120 },
@@ -44,16 +44,23 @@ const DETAIL_ICON: Record<DetailType, IconName> = {
 export function DetailRow({
   type,
   value,
+  wide = false,
 }: {
   type: DetailType;
   value: string;
+  /** A world name that may use the whole width its parent gives it, not one column's. */
+  wide?: boolean;
 }) {
   return (
-    <View style={styles.detail}>
+    <View style={[styles.detail, wide && styles.detailWide]}>
       <Icon name={DETAIL_ICON[type]} size={16} color={colors.snow} />
       <AppText
         numberOfLines={1}
-        style={[styles.detailText, type === 'world' && styles.detailWorld]}
+        style={[
+          styles.detailText,
+          type === 'world' && !wide && styles.detailWorld,
+          wide && styles.detailTextWide,
+        ]}
       >
         {value}
       </AppText>
@@ -86,9 +93,20 @@ export function DiscoverCard(
 ) {
   const { title, image, art, onPress, style } = props;
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const event = props.type === 'event';
   const size = DISCOVER_CARD[props.type];
   const missing = !art && (!image || failed);
+  // Skeleton until the picture is there; the outline and the picture then appear together.
+  const pending = !art && !missing && !loaded;
+  const imageProps = {
+    source: { uri: image },
+    style: [styles.fill, pending && styles.invisible],
+    resizeMode: 'cover' as const,
+    resizeMethod: 'resize' as const,
+    onLoad: () => setLoaded(true),
+    onError: () => setFailed(true),
+  };
   if (props.type === 'backIn') {
     return (
       <Pressable
@@ -97,7 +115,7 @@ export function DiscoverCard(
         onPress={onPress}
         style={({ pressed }) => [
           styles.backIn,
-          { width: u(size.width) },
+          { maxWidth: u(size.width) },
           pressed && styles.pressed,
           style,
         ]}
@@ -105,13 +123,20 @@ export function DiscoverCard(
         {missing ? (
           <ImageNotFound iconSize={28} style={styles.backInImage} />
         ) : (
-          <View style={[styles.image, styles.backInImage]}>
-            {art ?? (
-              <Image
-                source={{ uri: image }}
+          <View
+            style={[
+              styles.image,
+              styles.backInImage,
+              pending && styles.noOutline,
+            ]}
+          >
+            {art ?? <Image {...imageProps} />}
+            {pending && (
+              <Skeleton
+                width="100%"
+                height={DISCOVER_CARD.backIn.image}
+                radius={4}
                 style={styles.fill}
-                resizeMode="cover"
-                onError={() => setFailed(true)}
               />
             )}
           </View>
@@ -139,19 +164,20 @@ export function DiscoverCard(
         style={[
           styles.image,
           { height: u(size.image) },
+          pending && styles.noOutline,
           missing &&
             (event ? styles.missingEvent : [styles.missing, styles.lavender50]),
         ]}
       >
-        {art ??
-          (missing ? null : (
-            <Image
-              source={{ uri: image }}
-              style={styles.fill}
-              resizeMode="cover"
-              onError={() => setFailed(true)}
-            />
-          ))}
+        {art ?? (missing ? null : <Image {...imageProps} />)}
+        {pending && (
+          <Skeleton
+            width="100%"
+            height={size.image}
+            radius={4}
+            style={styles.fill}
+          />
+        )}
         {event ? (
           <View style={styles.eventInner} pointerEvents="none">
             <View style={styles.tags}>{props.tags}</View>
@@ -263,6 +289,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   fill: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
+  invisible: { opacity: 0 },
+  noOutline: { borderColor: 'transparent' },
   missing: { backgroundColor: colors.deepPurple50 },
   lavender50: { borderColor: colors.lavender50 },
   missingEvent: { backgroundColor: colors.deepPurple40 },
@@ -273,9 +301,9 @@ const styles = StyleSheet.create({
   },
   eventInner: {
     flex: 1,
-    paddingTop: u(8),
-    paddingBottom: u(6),
-    paddingHorizontal: u(8),
+    paddingTop: space.md,
+    paddingBottom: space.sm,
+    paddingHorizontal: space.md,
   },
   tags: {
     flexDirection: 'row',
@@ -286,54 +314,86 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingBottom: u(8),
+    paddingBottom: space.md,
   },
-  placeContent: { paddingTop: u(7), paddingBottom: u(9), gap: u(6) },
-  backIn: { flexDirection: 'row', gap: space['20'] },
+  placeContent: {
+    paddingTop: space['14'],
+    paddingBottom: space['18'],
+    gap: space.sm,
+  },
+  backIn: { flexDirection: 'row', alignSelf: 'flex-start', gap: space['20'] },
   backInImage: {
+    // ImageNotFound's `flex: 1` would make the native basis 0, ignoring the width.
+    flex: 0,
     flexGrow: 0,
     flexShrink: 0,
     flexBasis: 'auto',
     width: u(DISCOVER_CARD.backIn.image),
     height: u(DISCOVER_CARD.backIn.image),
   },
+  // Figma Cards-Discovery BackIn: the title hugs its text up to 240 px.
   backInContent: {
-    flex: 1,
+    flexShrink: 1,
     justifyContent: 'center',
     paddingTop: space['14'],
     paddingBottom: space['18'],
   },
-  eventContent: { paddingTop: u(10), paddingBottom: u(12), gap: u(6) },
+  eventContent: {
+    paddingTop: space['20'],
+    paddingBottom: space.lg,
+    gap: space.sm,
+  },
   placeTitle: {
     fontFamily: fonts.semibold,
     fontSize: u(13),
+    lineHeight: u(15.5),
     color: colors.snow,
   },
+  // The frame's line: an emoji's fallback font would make the card, and the whole rail, taller.
   eventTitle: {
     fontFamily: fonts.semibold,
     fontSize: u(14),
+    lineHeight: u(17),
     color: colors.snow,
   },
-  stats: { flexDirection: 'row', alignItems: 'center', gap: u(8) },
-  stat: { flexDirection: 'row', alignItems: 'center', gap: u(2) },
-  small: { fontFamily: fonts.regular, fontSize: u(12), color: colors.snow },
-  creator: { flexDirection: 'row', gap: u(2) },
+  stats: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  stat: { flexDirection: 'row', alignItems: 'center', gap: space['3xs'] },
+  small: {
+    fontFamily: fonts.regular,
+    fontSize: u(12),
+    lineHeight: u(14.5),
+    color: colors.snow,
+  },
+  creator: { flexDirection: 'row', gap: space['3xs'] },
   by: { color: colors.lavenderLight },
   shrink: { flexShrink: 1 },
   detail: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: u(2),
-    padding: u(4),
+    gap: space['3xs'],
+    padding: space.xs,
   },
+  // Figma's `normal` leading for Inter 30 px (36.3); without it Android adds font padding to the row.
   detailText: {
     fontFamily: fonts.regular,
     fontSize: u(15),
-    color: colors.snow,
+    lineHeight: u(18.15),
+    includeFontPadding: false,
+    color: colors.pearl,
   },
   detailWorld: { maxWidth: u(74) },
-  placeSkeleton: { paddingTop: u(7), paddingBottom: u(9), gap: u(8) },
-  eventSkeleton: { paddingTop: u(10), paddingBottom: u(12), gap: u(6) },
+  detailWide: { flexShrink: 1, minWidth: 0 },
+  detailTextWide: { flexShrink: 1 },
+  placeSkeleton: {
+    paddingTop: space['14'],
+    paddingBottom: space['20'],
+    gap: space.md,
+  },
+  eventSkeleton: {
+    paddingTop: space['20'],
+    paddingBottom: u(13.25),
+    gap: space.sm,
+  },
   backInSkeleton: {
     width: u(190),
     flexDirection: 'row',

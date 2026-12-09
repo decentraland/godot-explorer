@@ -1,9 +1,16 @@
 import { createElement } from 'react';
 import { Platform } from 'react-native';
 import { act, create } from 'react-test-renderer';
-import { forgetAll, recallPlace } from '../src/discover/catalog';
+import {
+  categoryLabel,
+  categoryTitle,
+  forgetAll,
+  recallPlace,
+  seasonCategory,
+} from '../src/discover/catalog';
 import { createMockApi } from '../src/discover/mockApi';
 import { createPublicApi } from '../src/discover/publicApi';
+import { parseSeasonNames, seasonName } from '../src/discover/seasonalSkin';
 import { fetchNewInDecentraland } from '../src/discover/newInDecentraland';
 import { recordPlayed, usePlayed } from '../src/discover/history';
 import { PLACES } from '../src/discover/mockData';
@@ -138,6 +145,47 @@ describe('public api', () => {
     await ftue.ftuePlaces();
     Platform.OS = 'ios';
     expect(urls[1]).toMatch(/\/destinations\/\?offset=0&tag=ftue&sdk=7$/);
+  });
+
+  it('the season tile is named as the key and lists the season-tagged places', async () => {
+    const tile = seasonCategory({
+      key: 'christmas',
+      overlayUrl: 'https://cdn.test/seasons/christmas/discover-overlay.png',
+      ambientUrl: 'https://cdn.test/seasons/christmas/discover-ambient.mp3',
+      categoryIconUrl:
+        'https://cdn.test/seasons/christmas/discover-category-icon.png',
+      categoryNamesUrl:
+        'https://cdn.test/seasons/christmas/discover-category.json',
+    })!;
+    expect(categoryLabel(tile)).toBe('christmas');
+    expect(categoryTitle(tile)).toBe('christmas');
+    expect(tile.icon).toEqual({
+      uri: 'https://cdn.test/seasons/christmas/discover-category-icon.png',
+    });
+    expect(seasonCategory(undefined)).toBeUndefined();
+    const urls: string[] = [];
+    const seasonal = createPublicApi((async (url: string) => {
+      urls.push(url);
+      return { ok: true, json: async () => ({ data: [place('x')] }) };
+    }) as unknown as typeof fetch);
+    await seasonal.categoryPlaces(tile.id, 0);
+    expect(urls[0]).toMatch(/[?&]tag=season&/);
+  });
+
+  it('names the season tile from its names file in the app language', () => {
+    const found = parseSeasonNames({
+      en: 'Christmas',
+      es: 'Navidad',
+      pt: 'Natal',
+      fr: 3,
+      de: ' ',
+    });
+    expect(found).toEqual({ en: 'Christmas', es: 'Navidad', pt: 'Natal' });
+    expect(seasonName('christmas', found, 'es')).toBe('Navidad');
+    expect(seasonName('christmas', found, 'pt_BR')).toBe('Natal');
+    expect(seasonName('christmas', found, 'fr')).toBe('Christmas');
+    expect(seasonName('christmas', undefined, 'es')).toBe('christmas');
+    expect(() => parseSeasonNames(['Navidad'])).toThrow();
   });
 
   it('swaps the featured banners for the season tag, falling back when it is empty', async () => {

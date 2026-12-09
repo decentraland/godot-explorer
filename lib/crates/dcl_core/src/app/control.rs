@@ -132,6 +132,11 @@ pub enum Control {
         id: u32,
         accepted: bool,
     },
+    /// A full-screen shell page hides the world (the in-world Discover): the engine stops drawing
+    /// it and mutes its scenes until the page goes. Cleared when the player leaves the world.
+    WorldCovered {
+        covered: bool,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

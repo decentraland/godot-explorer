@@ -41,7 +41,11 @@ export function PlaceModalLandscape({
     <View style={styles.root}>
       <View style={styles.image}>
         {imageUri && (
-          <Image source={{ uri: imageUri }} style={StyleSheet.absoluteFill} />
+          <Image
+            source={{ uri: imageUri }}
+            style={StyleSheet.absoluteFill}
+            resizeMethod="resize"
+          />
         )}
         {time && (
           <View style={styles.time}>

@@ -1,59 +1,60 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { ComponentProps } from 'react';
+import { Keyboard, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText, Icon, u } from '@dcl/ui-native';
-import { t } from '../i18n';
+import { Header, u } from '@dcl/ui-native';
+import { SIDE } from './gutter';
 
+// The title header last laid out: opening the search field in its place keeps that height, so the
+// content under it does not jump.
+let titleHeight: number | undefined;
+
+/** The DS `Header` under the status bar, at the Discover frames' top offset. */
 export function DiscoverHeader({
-  title,
-  onBack,
-  onSearch,
-  searchDisabled = false,
-}: {
-  title: string;
-  onBack?: () => void;
-  onSearch: () => void;
-  searchDisabled?: boolean;
+  rails = false,
+  ...props
+}: ComponentProps<typeof Header> & {
+  /** Results rails sit closer to the SearchOpen field than the Header's bottom padding. */
+  rails?: boolean;
 }) {
   const insets = useSafeAreaInsets();
+  // With or without the back chevron the row sits where Discover's does (Figma draws the back
+  // variant 4 dp higher); the search field keeps its own.
+  const top = props.search ? u(45) : u(46);
   return (
-    <View style={[styles.header, { paddingTop: insets.top + u(6) }]}>
-      {onBack ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('DISCOVER_BACK')}
-          hitSlop={12}
-          onPress={onBack}
-          style={styles.back}
-        >
-          <Icon name="chevronLeft" size={22} strokeWidth={2.2} />
-        </Pressable>
-      ) : null}
-      <AppText variant="heading" style={styles.title}>
-        {title}
-      </AppText>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('DISCOVER_SEARCH')}
-        accessibilityState={{ disabled: searchDisabled }}
-        disabled={searchDisabled}
-        hitSlop={12}
-        onPress={onSearch}
-        style={searchDisabled && styles.disabled}
-      >
-        <Icon name="search" size={24} strokeWidth={2.2} />
-      </Pressable>
+    <View
+      onLayout={event => {
+        if (!props.search) {
+          titleHeight = event.nativeEvent.layout.height;
+        }
+      }}
+      style={[
+        // Header pads its own u(20) on top, which the frame offsets already include.
+        {
+          paddingTop: Math.max(insets.top + u(6), top) - u(20),
+          paddingHorizontal: u(SIDE),
+        },
+        props.search &&
+          titleHeight !== undefined && [styles.keep, { height: titleHeight }],
+        rails && styles.rails,
+      ]}
+    >
+      <Header
+        {...props}
+        search={
+          props.search && {
+            ...props.search,
+            onClose: () => {
+              Keyboard.dismiss();
+              props.search?.onClose();
+            },
+          }
+        }
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: u(24),
-    paddingBottom: u(12),
-  },
-  back: { marginRight: u(12) },
-  title: { flex: 1, fontSize: u(24) },
-  disabled: { opacity: 0.4 },
+  rails: { marginBottom: -u(6) },
+  keep: { justifyContent: 'flex-end' },
 });
