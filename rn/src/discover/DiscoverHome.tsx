@@ -193,7 +193,7 @@ export function DiscoverHome({
           <Rail
             reset={visit}
             title={t('DISCOVER_JUMP_BACK_IN')}
-            gap={space['44']}
+            gap={space.xl}
             state={playedState}
             skeleton="compact"
             keyOf={place => place.id}
