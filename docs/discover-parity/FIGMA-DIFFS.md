@@ -20,6 +20,7 @@ Rama `feat/discover-parity` (desde `origin/main`). Figma: `DCl-RL-Discover` (`Tz
 - **Búsqueda:** sugerencias, recientes, resultados, sin resultados y error según las notas del Figma; tildes ignoradas en la comparación local.
 - **Errores:** `EmptyState` del DS centrado; sin botón (el Figma no lo tiene), se reintenta tocando el mensaje.
 - **Gallery:** se borraron 8 ids cuyo frame ya no existe.
+- **Card Add email para guests** (`Discover-GuestPlayer`, `2471:25319`): componente `Notification` del DS arriba del Home si `core().isGuest()`. Medida en el emulador: borde superior en el mismo píxel, borde inferior +2 px (alto del componente), texto y botón +1 px, banner −1 px, colores exactos. [Comparación publicada](https://artifacts.dclregenesislabs.xyz/dbb01b0a-b052-4f86-86fe-7a1ef08ab377).
 
 ## Abierto
 
@@ -33,6 +34,7 @@ Rama `feat/discover-parity` (desde `origin/main`). Figma: `DCl-RL-Discover` (`Tz
 | 6 | **Tile de Christmas** (`2367:18553`) y **música de temporada** (`ambient_url` expuesto, nadie lo reproduce). | Dónde viven los íconos de temporada y quién reproduce la música. |
 | 7 | **Resultados de búsqueda:** el Figma muestra Events, Jump back in, Most Active y Favorites en ese orden; la app, Featured y Events primero. | Es de datos/orden, no de estilo. |
 | 8 | **Avatares de amigos:** falta la imagen real; hoy es una inicial sobre fondo pastel. | Cuando haya amigos reales. |
+| 9 | **Add email no hace nada:** `startEmailUpgrade` del core está vacío, en la card de Discover y en Settings. El motor ya tiene `link_email`; falta la pantalla de email y código. | Flujo a definir (issue). |
 
 ## Diferencias menores (no bloquean)
 
