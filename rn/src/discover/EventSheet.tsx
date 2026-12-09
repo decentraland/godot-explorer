@@ -79,10 +79,11 @@ export function EventSheet({
   onReminder: (on: boolean) => void;
 }) {
   const meta = eventMeta(event);
-  // A two-line title makes the collapsed sheet that much taller, so the info below is not cut.
+  // Only a title of two lines makes the collapsed sheet taller, by that line, so the info is not cut.
   const { height } = useWindowDimensions();
   const [titleHeight, setTitleHeight] = useState(0);
-  const extra = Math.max(0, titleHeight - u(25.5));
+  const lines = Math.round(titleHeight / u(25.5));
+  const extra = lines > 1 ? (lines - 1) * u(25.5) : 0;
   const offset = new Date().getTimezoneOffset();
   // As 1.x, dates already started are not listed.
   const upcoming = (event.schedule ?? []).filter(slot => slot.start >= now);
