@@ -130,16 +130,16 @@ export const byActivity = (a: Place, b: Place): number =>
 /** The tag content ops put on the Game Jam places; no place carrying it hides the carousel. */
 export const GAME_JAM_TAG = 'game-jam';
 
-/** The places deployed by `address`, as the 1.x My Places rail asked for them. */
+/** The places deployed by `address`. Not `sdk=7`: with `owner` that filter leaves the list empty. */
 export const ownedPlacesUrl = (
   address: string,
   offset: number,
   limit: number,
   ios: boolean,
 ) =>
-  `${placesApi()}?offset=${offset}&limit=${limit}&owner=${encodeURIComponent(
+  `${destinationsApi()}/?offset=${offset}&limit=${limit}&owner=${encodeURIComponent(
     address,
-  )}&sdk=7${ios ? '&tag=allowed_ios' : ''}`;
+  )}${ios ? '&tag=allowed_ios' : ''}`;
 
 export const taggedPlacesUrl = (tag: string, offset: number, ios: boolean) =>
   `${destinationsApi()}/?offset=${offset}&tag=${tag}&sdk=7${

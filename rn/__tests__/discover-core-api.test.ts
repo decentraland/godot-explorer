@@ -51,13 +51,17 @@ describe('discover core api', () => {
     }) as unknown as typeof fetch;
     const api = install({
       address: () => '0xabc',
-      urls: () => ({ ...URLS, places: 'https://places.test/api/places' }),
+      urls: () => ({
+        ...URLS,
+        destinationsApi: 'https://bff.test/destinations',
+      }),
     } as Partial<CoreApi>);
     const page = await api.places('mine', 0);
     global.fetch = real;
     expect(page.items.map(p => p.id)).toEqual(['mine']);
+    expect(seen[0]).toContain('bff.test/destinations/?');
     expect(seen[0]).toContain('owner=0xabc');
-    expect(seen[0]).toContain('sdk=7');
+    expect(seen[0]).not.toContain('sdk=');
   });
 
   it('has no My Places without an address', async () => {
