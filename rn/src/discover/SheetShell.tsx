@@ -16,10 +16,34 @@ import {
   Snap,
   u,
   space,
+  useSheetDrag,
 } from '@dcl/ui-native';
 import { t } from '../i18n';
 
 export type SheetSnap = 'collapsed' | 'expanded';
+
+/** The sheet's content: collapsed, a vertical drag anywhere on it moves the sheet (taps still reach
+ * what is inside); expanded, it scrolls and only the X closes. The footer buttons are outside. */
+function Content({
+  expanded,
+  children,
+}: {
+  expanded: boolean;
+  children: ReactNode;
+}) {
+  const drag = useSheetDrag();
+  return (
+    <View style={styles.scroll} {...(expanded ? undefined : drag)}>
+      <ScrollView
+        scrollEnabled={expanded}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.content}
+      >
+        {children}
+      </ScrollView>
+    </View>
+  );
+}
 
 /**
  * Two-snap sheet over a dimmed backdrop: collapsed shows `fraction` of the screen, expanded fills it
@@ -89,14 +113,7 @@ export function SheetShell({
               </Pressable>
             </View>
           ) : null}
-          <ScrollView
-            style={styles.scroll}
-            scrollEnabled={expanded}
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.content}
-          >
-            {children(snap)}
-          </ScrollView>
+          <Content expanded={expanded}>{children(snap)}</Content>
           <SheetFooter bottomInset={insets.bottom}>{footer}</SheetFooter>
         </View>
       </BottomSheet>

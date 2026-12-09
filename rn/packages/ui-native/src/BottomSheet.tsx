@@ -205,7 +205,9 @@ export function BottomSheet({
       <View style={styles.clip}>
         <SheetGlow />
       </View>
-      <View {...(handle ? grab : undefined)}>
+      <View
+        {...(handle && !(hideHandleWhenFull && expanded) ? grab : undefined)}
+      >
         {handle ? (
           <Pressable
             accessibilityRole="button"
@@ -226,7 +228,9 @@ export function BottomSheet({
         )}
         {header}
       </View>
-      <SheetDrag.Provider value={handle ? area : NO_DRAG}>
+      <SheetDrag.Provider
+        value={handle && !(hideHandleWhenFull && expanded) ? area : NO_DRAG}
+      >
         <View style={styles.body}>{children}</View>
       </SheetDrag.Provider>
     </Animated.View>
