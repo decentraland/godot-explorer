@@ -1,43 +1,72 @@
 import { StyleSheet, View } from 'react-native';
-import { AppText, colors, Icon, u } from '@dcl/ui-native';
+import {
+  AppText,
+  color,
+  EmoteName,
+  Icon,
+  radius,
+  Rarity,
+  rarityColors,
+  space,
+  u,
+} from '@dcl/ui-native';
 import { t } from '../i18n';
+import { Emote } from './emotes';
 
-/** Name of the previewed emote above the slot row; "Equipped" replaces it right after an equip. */
+/** Base emotes are not collectible: their name takes the Common colour. */
+const rarityOf = (emote: Emote | null): Exclude<Rarity, 'base'> =>
+  emote?.rarity && emote.rarity !== 'base' ? emote.rarity : 'common';
+
+/** DS `Emote/Name` of the previewed emote under the avatar; "Equipped" replaces it right after an equip. */
 export function EmoteChip({
-  name,
+  emote,
   equipped,
 }: {
-  name: string | null;
+  emote: Emote | null;
   equipped: boolean;
 }) {
-  if (!equipped && !name) {
+  if (!equipped && !emote) {
     return <View style={styles.spacer} />;
   }
+  const rarity = rarityOf(emote);
   return (
-    <View style={styles.wrap} pointerEvents="none">
-      <View style={styles.chip} accessibilityLiveRegion="polite">
-        <AppText variant="body" style={styles.text}>
-          {equipped ? t('BACKPACK_EQUIPPED') : name}
-        </AppText>
-        {equipped && <Icon name="check" size={13} color={colors.snow} />}
-      </View>
+    <View
+      style={styles.wrap}
+      pointerEvents="none"
+      accessibilityLiveRegion="polite"
+    >
+      {equipped ? (
+        <View style={styles.chip}>
+          <AppText
+            variant="Caption1"
+            style={{ color: rarityColors[rarity].light }}
+          >
+            {t('BACKPACK_EQUIPPED')}
+          </AppText>
+          <Icon name="check" size={13} color={rarityColors[rarity].light} />
+        </View>
+      ) : (
+        // EmoteName aligns itself to the start: a hugging box centres it.
+        <View>
+          <EmoteName name={emote?.name ?? ''} rarity={rarity} />
+        </View>
+      )}
     </View>
   );
 }
 
+const HEIGHT = u(28);
+
 const styles = StyleSheet.create({
-  spacer: { height: u(22) },
+  spacer: { height: HEIGHT },
   wrap: { alignItems: 'center' },
   chip: {
-    height: u(22),
-    paddingHorizontal: u(8),
-    borderRadius: u(6),
+    height: HEIGHT,
+    paddingHorizontal: space.md,
+    borderRadius: radius.lg,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: u(4),
-    backgroundColor: 'rgba(36,3,59,0.8)',
-    borderWidth: 1,
-    borderColor: colors.white10,
+    gap: space.xs,
+    backgroundColor: color.surface['overlay-pressed'],
   },
-  text: { fontSize: u(11), color: colors.snow },
 });

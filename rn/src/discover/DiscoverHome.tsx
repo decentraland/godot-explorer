@@ -9,11 +9,14 @@ import { CategoryChips } from './CategoryChips';
 import { FeatureBanners } from './FeatureBanners';
 import { CompactRow } from './MoreCards';
 import { Rail } from './Rail';
-import { CarouselKey, useDiscoverSnapshot } from './metrics';
+import { CarouselKey, UNTRACKED, useDiscoverSnapshot } from './metrics';
 import { isOffline, RailState, useRail } from './rails';
 import { useSeasonalSkin } from './seasonalSkin';
-import { FriendCard, u } from '@dcl/ui-native';
+import { onFavoritesChanged } from './sheetHooks';
+import { FriendCard, Notification, space, u } from '@dcl/ui-native';
+import { getSettingsApi } from '../settings/api';
 import { useOpeners } from './useOpeners';
+import { SIDE } from './gutter';
 
 export type HomeLoad = { offline: boolean; reload: () => void };
 
@@ -32,6 +35,7 @@ export function DiscoverHome({
   onCategory,
   onOffline,
   bannerIndex,
+  visit = 0,
   startScrolled = false,
 }: {
   played: Place[];
@@ -40,6 +44,8 @@ export function DiscoverHome({
   onCategory: (category: Category) => void;
   onOffline: (offline: boolean, reload: () => void) => void;
   bannerIndex?: number;
+  /** Changes when the player comes back from a page above Home: the carousels return to their start. */
+  visit?: number;
   startScrolled?: boolean;
 }) {
   const scroll = useRef<ScrollView>(null);
@@ -58,16 +64,25 @@ export function DiscoverHome({
     single(() => api.events()),
     [api],
   );
+  const gameJam = useRail(offset => api.places('gameJam', offset), [api]);
   const popular = useRail(offset => api.places('popular', offset), [api]);
   const fresh = useRail(offset => api.places('new', offset), [api]);
   const favorites = useRail(offset => api.places('favorites', offset), [api]);
   const mine = useRail(offset => api.places('mine', offset), [api]);
+  useEffect(() => onFavoritesChanged(favorites.reload), [favorites.reload]);
 
   const offline = isOffline([banners.state, events.state, popular.state]);
   const reload = () =>
-    [banners, friends, events, popular, fresh, favorites, mine].forEach(r =>
-      r.reload(),
-    );
+    [
+      banners,
+      friends,
+      events,
+      gameJam,
+      popular,
+      fresh,
+      favorites,
+      mine,
+    ].forEach(r => r.reload());
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => onOffline(offline, reload), [offline]);
   useDiscoverSnapshot({
@@ -88,8 +103,17 @@ export function DiscoverHome({
   };
   const bannerList =
     banners.state.status === 'ready' ? banners.state.items : null;
-  const places = (title: string, rail: typeof popular, key: CarouselKey) => (
+  // Figma loading state: banner, Events, Jump back in and Popular as skeletons, nothing else yet.
+  const firstLoad = [banners, events, popular].every(
+    rail => rail.state.status === 'loading',
+  );
+  const places = (
+    title: string,
+    rail: typeof popular,
+    key: CarouselKey | null,
+  ) => (
     <Rail
+      reset={visit}
       title={title}
       state={rail.state}
       loadingMore={rail.loadingMore}
@@ -98,7 +122,9 @@ export function DiscoverHome({
       renderItem={(place, i) => (
         <PlaceCard
           place={place}
-          onPress={() => open.place(place, { carousel: key, position: i })}
+          onPress={() =>
+            open.place(place, key ? { carousel: key, position: i } : UNTRACKED)
+          }
         />
       )}
     />
@@ -110,11 +136,24 @@ export function DiscoverHome({
       onContentSizeChange={() =>
         startScrolled && scroll.current?.scrollToEnd({ animated: false })
       }
-      removeClippedSubviews={false}
+      removeClippedSubviews
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.scroll}
     >
+      {api.isGuest() ? (
+        <Notification
+          title={t('SETTINGS_UNLOCK_TITLE')}
+          body={t('SETTINGS_UNLOCK_BODY')}
+          actionLabel={t('SETTINGS_ADD_EMAIL')}
+          onAction={() => {
+            getSettingsApi().startEmailUpgrade();
+          }}
+          disabled
+          style={styles.upgrade}
+        />
+      ) : null}
       <FeatureBanners
+        reset={visit}
         banners={bannerList}
         loading={banners.state.status === 'loading'}
         initialIndex={bannerIndex}
@@ -123,57 +162,100 @@ export function DiscoverHome({
         }
         onJump={(banner: Banner) => onJump(banner.place)}
       />
-      <Rail
-        title={t('DISCOVER_JUMP_BACK_IN')}
-        state={playedState}
-        skeleton="compact"
-        keyOf={place => place.id}
-        renderItem={(place, i) => (
-          <CompactRow
-            place={place}
-            onPress={() =>
-              open.place(place, { carousel: 'last_visited', position: i })
-            }
+      {firstLoad ? (
+        <>
+          <Rail
+            reset={visit}
+            title={t('DISCOVER_EVENTS')}
+            state={events.state}
+            skeleton="event"
+            keyOf={event => event.id}
+            renderItem={() => null}
           />
-        )}
-      />
-      {places(t('DISCOVER_POPULAR'), popular, 'most_active')}
-      <Rail
-        title={t('DISCOVER_FRIENDS')}
-        count
-        state={friends.state}
-        skeleton="friend"
-        keyOf={friend => friend.address}
-        renderItem={(friend, i) => (
-          <FriendCard
-            name={friend.name}
-            place={friend.place?.title}
-            avatarBackdrop={friend.color}
-            onPress={() =>
-              open.friend(friend, { carousel: 'friends', position: i })
-            }
+          <Rail
+            reset={visit}
+            title={t('DISCOVER_JUMP_BACK_IN')}
+            state={popular.state}
+            keyOf={place => place.id}
+            renderItem={() => null}
           />
-        )}
-      />
-      {places(t('DISCOVER_NEW_IN_DECENTRALAND'), fresh, 'new_in_decentraland')}
-      <CategoryChips onOpen={onCategory} />
-      <Rail
-        title={t('DISCOVER_EVENTS')}
-        state={events.state}
-        skeleton="event"
-        keyOf={event => event.id}
-        renderItem={event => (
-          <EventCard
-            event={event}
-            now={now}
-            onPress={() => open.event(event)}
+          <Rail
+            reset={visit}
+            title={t('DISCOVER_POPULAR')}
+            state={popular.state}
+            keyOf={place => place.id}
+            renderItem={() => null}
           />
-        )}
-      />
-      {places(t('DISCOVER_FAVORITES'), favorites, 'favorites')}
-      {places(t('DISCOVER_MY_PLACES'), mine, 'my_places')}
+        </>
+      ) : (
+        <>
+          <CategoryChips onOpen={onCategory} reset={visit} />
+          <Rail
+            reset={visit}
+            title={t('DISCOVER_JUMP_BACK_IN')}
+            gap={space.xl}
+            state={playedState}
+            skeleton="compact"
+            keyOf={place => place.id}
+            renderItem={(place, i) => (
+              <CompactRow
+                place={place}
+                onPress={() =>
+                  open.place(place, { carousel: 'last_visited', position: i })
+                }
+              />
+            )}
+          />
+          {gameJam.state.status === 'ready' &&
+            places(t('DISCOVER_GAME_JAM'), gameJam, null)}
+          {places(t('DISCOVER_POPULAR'), popular, 'most_active')}
+          <Rail
+            reset={visit}
+            title={t('DISCOVER_FRIENDS_ONLINE')}
+            count
+            gap={space['44']}
+            state={friends.state}
+            skeleton="friend"
+            keyOf={friend => friend.address}
+            renderItem={(friend, i) => (
+              <FriendCard
+                name={friend.name}
+                place={friend.place?.title}
+                avatarBackdrop={friend.color}
+                onPress={() =>
+                  open.friend(friend, { carousel: 'friends', position: i })
+                }
+              />
+            )}
+          />
+          {places(
+            t('DISCOVER_NEW_IN_DECENTRALAND'),
+            fresh,
+            'new_in_decentraland',
+          )}
+          <Rail
+            reset={visit}
+            title={t('DISCOVER_EVENTS')}
+            state={events.state}
+            skeleton="event"
+            keyOf={event => event.id}
+            renderItem={event => (
+              <EventCard
+                event={event}
+                now={now}
+                onPress={() => open.event(event)}
+              />
+            )}
+          />
+          {places(t('DISCOVER_FAVORITES'), favorites, 'favorites')}
+          {places(t('DISCOVER_MY_PLACES'), mine, 'my_places')}
+        </>
+      )}
     </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({ scroll: { paddingBottom: u(24) } });
+const styles = StyleSheet.create({
+  scroll: { paddingBottom: space['2xl'] },
+  upgrade: { marginHorizontal: space['2xl'] + u(SIDE), marginTop: u(11) },
+});

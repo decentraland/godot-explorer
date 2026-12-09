@@ -1,6 +1,6 @@
 ---
 name: figma-to-rn
-description: Use whenever porting a Figma design (a screen, a component, a single tweak) into `rn/src/`. Runs the full fetch → convert → build → pixel-verify → iterate loop with minimal back-and-forth — don't wait to be told to check fontSize, lineHeight, letterSpacing, colors, radii or spacing; check all of them, verify against real screenshots, and only report once the numbers converge.
+description: Use whenever porting a Figma design (a screen, a component, a single tweak) into `rn/src/`. Runs the full fetch → convert → build → pixel-verify → iterate loop with minimal back-and-forth — don't wait to be told to check fontSize, lineHeight, letterSpacing, colors, radii or spacing; check all of them, verify against real screenshots, and only report once the numbers converge. Ends by publishing the screen-by-screen Figma-vs-RN comparison page as a DCL artifact (§8.5).
 ---
 
 # Figma → React Native (Decentraland entry flow and beyond)
@@ -14,7 +14,8 @@ session porting Account Home / Sign In; apply it to any future Figma → RN work
 target screen/component, run the whole loop below unprompted — fetch, convert, build, screenshot,
 measure, fix, re-measure — and only hand control back once position/size/color/spacing all verify
 within ~1-2px. Report a compact table of what was checked and the before/after numbers, not a
-running narration of each step.
+running narration of each step, and publish the screen-by-screen comparison as a DCL artifact (§8.5), even
+for a single screen or tweak.
 
 **For a whole flow (several screens, states, a drawn order) read §8 first and follow it to the letter:
 the user does not review against Figma, this process does.**
@@ -50,6 +51,10 @@ a technique that only lives in one session's transcript doesn't compound.
   through, treat that as the priority source and re-verify against it with §5 rather than assuming
   whatever was already fetched is close enough — don't guess which page is "more right," ask or let
   a linked node settle it.
+- **Implement only frames marked Ready for dev.** The status is not in `get_metadata`; read it with a
+  read-only `use_figma` (`node.devStatus?.type === 'READY_FOR_DEV'` on the page's top-level frames).
+  On the Backpack file the gallery pointed at an older page with no frame marked, while a newer page held
+  the 14 ready ones. Frames under review change while you work: re-screenshot before measuring.
 - Figma MCP: `create_session` once per file, reuse the `sessionId` for every subsequent call.
 - **Fetch the whole screen frame once (`get_design_context` with `forceCode: true`), not only the
   block you are fixing.** The frame-level export is where the container rules live (the `Content`
@@ -201,6 +206,15 @@ the same debt, to be swapped family by family as screens touch them.
 Confirm every color/radius pairing against the actual token file, not by re-typing the hex — a
 button whose fill, border, and radius all trace back to existing tokens (`colors.ruby`,
 `colors.snow`, `radii.button`) is both correct and consistent with the rest of the app.
+
+## 3b. Tokens, not numbers (spacing, radii, colours)
+
+Found on the Discover review (a designer asked "is that `space.xl` or a number typed by hand?"): the first pass had `gap: u(16)`, `gap={8}`, `u(24 + SIDE)` and 90 more literals whose values matched a token. They look right, and break the day a token changes.
+- Ask Figma for the names: `get_variable_defs` on the node returns every variable it uses (`space.xl: 32`, `space.2xl: 48`, `space/44: 44`, `radius.sm: 8`); `get_design_context` shows `var(--space.xl,32px)`. Write the token.
+- Table (code dp → token): 2 `3xs`, 3 `2xs`, 4 `xs`, 6 `sm`, 8 `md`, 12 `lg`, 16 `xl`, 24 `2xl`, and by Figma px for the odd ones: `'10'` 5, `'14'` 7, `'18'` 9, `'20'` 10, `'26'` 13, `'30'` 15, `'40'` 20, `'44'` 22, `'50'` 25, `'54'` 27, `'56'` 28, `'60'` 30, `'64'` 32 (`space[...]`); radius: 2 `xs`, 4 `sm`, 5 `md`, 6 `lg`, 8 `xl`, 12 `'2xl'`.
+- A DS component prop that sizes something (`gap`, `inset`) receives the token (already scaled), never a dp number.
+- A value with no variable (12.5, 9.5…) stays `u(n)`; do not round it to a token.
+- Sweep before saying done: `grep -nE "(gap|padding|margin)[A-Za-z]*: u\(" <files>` and `grep -nE "#[0-9A-Fa-f]{6}|rgba\(" <files>`; after replacing, recapture and compare pixels (0 differing pixels is the expected result: a token has the same value).
 
 ## 4. Layout — spacing, gaps, padding
 
@@ -423,7 +437,93 @@ keyboard behaviour · copy in en/es/pt_BR · gallery entry per state, with the F
 Per screen: frame id → what was compared (states) → measured deltas → fixes → **Decisions** (ambiguities, slips, behaviours
 chosen). Lead with what does not match. Do not write "coincide" without numbers behind it.
 
-### 8.6 Pitfalls found (each cost time)
+**Every UI task (Figma → RN) ends with this document published as a DCL artifact**, unprompted, from the first round.
+It is the team's working pattern: whoever does UI work produces it the same way. Do not paste it into the chat or a
+local file. The team reviews against it, and later rounds add versions to the same link. `compare_page.py` builds it
+with a language switch (es/en; every report.json text is `{"es", "en"}`) and three tabs:
+- **Comparisons:** one numbered fold per screen (Figma frame name, gallery id, view and gallery-state tags, the image
+  and the differences in words), filters by view and state and a live count.
+- **How to use:** how to read the page, how it is made, what was done this round, what the comparison cannot see.
+- **Notes for design:** what the design team has to decide or fix in the file (say "design", not a person).
+Publish only when asked while the user is still iterating; keep the local page current.
+1. Get each frame with `get_screenshot` (`maxDimension` = the frame height) and save it as `<figma dir>/<node with ->.png`.
+   Capture the gallery entries with `tools/ui-spec/ci_capture.sh <rn dir> --ids ...`.
+2. Write `report.json`: `sections` with `"tab": "how"` (how to read, what was done, what cannot be seen) and
+   `"tab": "design"` (notes for design), `groups` with each view's label, and a note per screen
+   with its measured deltas. Say where it was checked (web, device), what the capture cannot show (keyboard, safe area,
+   OS sheets), and which gallery entries render a different state than their frame. The schema is in the script's docstring.
+3. `python3 scripts/compare_page.py --figma <dir> --rn <dir> --out <page dir> --report report.json --diff diff.json`
+   (needs Pillow; `diff.json` is `spec_diff.py --json`, §8.6). Each screen becomes a fold with its differences in words,
+   its comparison image and, when the gallery shows another state, that note; screens without a diff stay as cards.
+4. Publish it with the `dcl-artifacts` skill: `npx -y @dcl-regenesislabs/artifacts push <page dir> --name "<Area> contra Figma"`.
+   Every later round pushes with `--id <that url>`, so the link keeps its history. Put the link in the reply and the PR body.
+   It opens for any @decentraland.org / @dclregenesislabs.xyz account.
+
+### 8.6 Automatic node-by-node diff — run it on every screen before anyone looks
+A pixel overlay says *that* something differs, not *what*. Each miss the user had to point out on Discover (card
+rows drifting up, a 2 px border drawn 0.6, `012` instead of `12`, a filled icon with a gap, an icon of another
+colour) is a field this diff compares. Run it on every frame of the change, fix what it lists, run it again, and
+only then publish the page (§8.5). Nothing the user can see by looking may be left for them to find.
+
+0. **Same moment for every Figma read.** Fetch the frame PNGs (`get_screenshot`) in the same run as `figma_spec.json`
+   and again before each publish: the designer edits frames mid-review (376:7236 went from a place sample to an
+   event), and a stale PNG makes a page compare an event sheet against an old place frame.
+1. **Figma spec.** `scripts/figma_spec.js` is a read-only `use_figma` script: for each frame it returns every
+   visible leaf in frame px (box clipped to the frame and its clipping parents; text with size, weight, line
+   height, colour, decoration, case; icons with their paint colours; images and painted boxes with fills, stroke
+   width and colour, radius, opacity). The tool returns at most 48 KB: run it once with `SIZES = true` to get each
+   frame's size, pack the frames into batches under 44 KB, and give each batch to a subagent that pastes the
+   script with its `FRAMES` and writes the return verbatim to `<dir>/figmaN.json` (that keeps ~300 KB of JSON out
+   of your context). Merge them into one `figma_spec.json`.
+2. **RN spec.** `tools/ui-spec/ci_capture.sh <dir> --ids ... --dom` writes `<id>.json` next to each PNG: the same
+   leaves read from the react-native-web DOM (computed styles, frame px).
+3. **Diff.** `python3 -I scripts/spec_diff.py --figma figma_spec.json --rn <dir> [--json out.json]` pairs every
+   Figma leaf with the nearest RN element of the same kind (the same string wins for text) and prints, per pair,
+   every field beyond tolerance (more than 2 px, exact colour ±4/255, stroke ±0.5 px, radius ±1 px), then the Figma leaves
+   with no partner (MISSING) and painted RN boxes with no partner (EXTRA).
+3b. **Renamed copy.** Frames keep old strings after a rename ("Last Played" is now "Jump back in", "Most Active" is
+   "Popular"): list them in an aliases file and pass `--aliases`, or every such frame reads as another state.
+   The page's "galería en otro estado" tag comes from the diff (`absent` / `unexpected` texts); report.json only
+   overrides it for frames that draw an OS layer (`os`) or a surface the gallery cannot render (`na`).
+3c. **One fold per screen.** Boards repeat a frame along the flow; the page keeps one fold per frame name whose Figma
+   image and capture are the same (under 1 % of pixels apart) and lists the other node ids in it.
+4. **Triage every line** into: a bug to fix (shared component first: one fix in `ui-native` corrects every
+   screen), sample data (Figma "000", "Casai": the diff skips width/content of unequal strings already), a state
+   the gallery renders differently (fix the gallery entry), or a decision for the designer (the frame disagrees
+   with the DS; the DS wins, §8.5 lists it). Write the counts per screen into `report.json`.
+5. **Repeating offsets are one bug.** The same Δy growing down a list is a height inside the repeated item
+   (padding, line height, gap), not a margin on each row: fix the item and re-run until the rows land exactly.
+6. Things the diff cannot see stay on the checklist (§8.4): icon *shape* (mirrored, a gap where two DS vectors
+   overlap: render the glyph next to the DS symbol), text content and number format (leading zeros), behaviour,
+   keyboard, native-only offsets (§8.3).
+7. **Scroll like the frame.** A frame whose first rail is not the screen's first (Friends at y 619, Favorites at
+   738) is drawn scrolled. Give its gallery entry `scrollTo: { text, y }` (a title and the frame-px y it has in
+   the frame): the web capture scrolls until that text sits there. Without it everything below compares shifted.
+8. **Tall frames are a whole scroll.** A frame taller than 1600 (Discover's 720×3368 "all carousels") draws every
+   rail at once with the NavBar at its bottom: give its entry `frameHeight` (frame px) and the web capture uses a
+   viewport that tall. Never compare it cropped to the top 1600 against a phone-height capture.
+9. **Every text as the frame.** Each gallery entry renders exactly the frame's strings: titles, names, creators, tags,
+   descriptions, dates, durations, places ("Meta Residence Tower - Apartments in Decentraland", "Namemracte #1234",
+   "🛠️ Chiri Builds" starting in 5 min, Weekly · 1 Hr). Copy them from `figma_spec.json` (it cuts at 60 characters:
+   long copy comes from `get_design_context`). When frames show different data for one component, the entry patches
+   the mock (`eventSheet('chiri', { patch })`) instead of picking whichever mock item looks close. Only numbers the
+   app formats differently ("000") stay as data. The live app keeps fetching; this is the capture only.
+10. **Fix the gallery first.** A gallery entry that renders another state than its frame (a live event for an
+   "in 5 mins" frame, no season tile, no download warning) makes every line of that screen noise. Make the entry
+   show the frame's state, then diff.
+11. **Read the auto-layout, don't fit numbers.** When a gap is off, get the frame's rules (`get_design_context`;
+   a large result is saved to a file under `tool-results/`, grep its `className`s for `gap-`, `pt-`, `pb-`) and
+   code those (Discover: sections `gap 40`, title row `h 40` + `gap 20`, cards with their own `pb 18`).
+
+Known false positives (do not "fix" the code for these):
+- Blurred layers: Figma reports the unblurred box (an 82 px disc), RN the gradient's full extent.
+- Chrome draws any border under 1 css px as 1 css px (2 frame px): a Figma 0.6 px stroke reads as 2. The code
+  must still say `u(0.3)` or `StyleSheet.hairlineWidth`; read the style, not the capture.
+- Web `numberOfLines` ends on a word and the range keeps the hidden lines (a 3-line height); Android cuts mid-word.
+- A text after sample text of another width ("000" vs "42") shifts in x: judged by the gap to its neighbour.
+- An icon Figma exports as loose vectors is compared by centre; an icon inside a framed box (Jump in's arrow) too.
+
+### 8.7 Pitfalls found (each cost time)
 - Release APKs have no gallery/deep link; use `npx react-native run-android --main-activity com.godot.game.GodotAppLauncher
   --extra-params -PdclNoGodot=true` + Metro + `adb reverse tcp:8081 tcp:8081` (uninstall a differently signed build first).
 - A `--no-godot` Android build that crashes on `libdclgodot.so`: delete `rn/android/build/generated/autolinking`.

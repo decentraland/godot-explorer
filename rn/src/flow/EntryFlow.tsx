@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { BackHandler, Keyboard, Platform } from 'react-native';
+import { Dialog } from '@dcl/ui-native';
 import {
   acceptTerms,
   alreadySignedIn,
   authCode,
   cancelSignIn,
+  hasNativeWallet,
   nameTag,
   sendEmailCode,
-  setAvatarName,
+  signInWithMetaMask,
   signOut,
   startBrowserSignIn,
   startGuest,
@@ -22,11 +24,14 @@ import { ftuePlaces } from '../discover/ftue';
 import { UpdateDecision } from '../core/native';
 import { UpdateAvailable } from './UpdateAvailable';
 import { AvatarCustomize } from './AvatarCustomize';
+import { preloadCatalog } from '../backpack/useCatalog';
 import { takePreviewLaunch, whenInitialLinkRouted } from './launchLink';
 import { askNotificationPermission } from '../notifications/push';
 import { AuthOtpEntercode } from './AuthOtpEntercode';
 import { FtueStep } from './FtueStep';
 import { initialFlow, reduceFlow } from './flowMachine';
+import { applyLook } from './presetAvatars';
+import type { Look } from './presetAvatars';
 import { AvatarCreate, PreviewArea, Comeback } from './previewScreens';
 import {
   AccountHome,
@@ -66,6 +71,7 @@ export function EntryFlow({
   useEffect(() => {
     if (step === 'avatar_create') {
       ftuePlaces(api);
+      preloadCatalog();
     }
   }, [step, api]);
 
@@ -82,6 +88,11 @@ export function EntryFlow({
 
   const [busy, setBusy] = useState(false);
   const [preset, setPreset] = useState<string | null>(null);
+  // What EDIT started from. Kept when back from the name reopens the editor: DISCARD drops it all.
+  const beforeEdit = useRef<Look | null>(null);
+  const saving = useRef(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [unsavedName, setUnsavedName] = useState<string | null>(null);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [resending, setResending] = useState(false);
   // Every code is sent with a 2 minute wait before the next one can be asked for.
@@ -112,9 +123,27 @@ export function EntryFlow({
         message:
           error instanceof Error && error.message === 'sign_in_other_request'
             ? t('AUTH_SIGN_IN_OTHER_REQUEST')
+            : (error as { code?: string } | undefined)?.code ===
+              'metamask_missing'
+            ? t('FLOW_METAMASK_MISSING')
             : t('FLOW_SIGN_IN_FAILED'),
       });
     if (
+      step === 'auth_browser_open' &&
+      provider === 'wallet' &&
+      hasNativeWallet()
+    ) {
+      signInWithMetaMask().then(succeeded, error => {
+        if (alreadySignedIn()) {
+          succeeded();
+          return;
+        }
+        if (!cancelled) {
+          cancelSignIn();
+        }
+        failed(error);
+      });
+    } else if (
       step === 'auth_browser_open' &&
       (provider === 'google' || provider === 'apple' || provider === 'wallet')
     ) {
@@ -221,6 +250,10 @@ export function EntryFlow({
   );
 
   const back = useCallback(() => {
+    // What is being saved can't be changed.
+    if (saving.current) {
+      return;
+    }
     // Before the screen unmounts: on Android a focused field that goes away hands its focus, and
     // the open keyboard, to the engine's hidden EditText.
     Keyboard.dismiss();
@@ -305,6 +338,32 @@ export function EntryFlow({
     () => dispatch({ type: 'avatarConfirmed' }),
     [],
   );
+  // The presets load again after this, and NEXT works before they do: the discarded look can't stay.
+  const discardEdit = useCallback(() => {
+    if (beforeEdit.current) {
+      applyLook(beforeEdit.current);
+    }
+    back();
+  }, [back]);
+  // As in 1.x, one save has the name and the look, edited or not, and the flow waits for it: the
+  // world starts from the saved profile. Unlike 1.x, a failed save stays here to be tried again.
+  const saveProfile = useCallback(async (name: string) => {
+    if (saving.current) {
+      return;
+    }
+    saving.current = true;
+    setSavingProfile(true);
+    setUnsavedName(null);
+    try {
+      await core().saveNewProfile(name);
+      dispatch({ type: 'named', name });
+    } catch {
+      setUnsavedName(name);
+    } finally {
+      saving.current = false;
+      setSavingProfile(false);
+    }
+  }, []);
   // The Account Home taps are the commit point: the terms are accepted and the OS asks for
   // notifications over the next screen, as the 1.x lobby did (Figma NOTIF_PROMPT).
   const commit = useCallback(() => {
@@ -375,7 +434,13 @@ export function EntryFlow({
       );
     }
     case 'auth_browser_open':
-      return <AuthBrowserOpen loading={returned} onCancel={back} />;
+      return (
+        <AuthBrowserOpen
+          loading={returned}
+          metaMask={provider === 'wallet' && hasNativeWallet()}
+          onCancel={back}
+        />
+      );
     case 'auth_verify':
       return <AuthVerify />;
     case 'account_guest_create':
@@ -393,24 +458,48 @@ export function EntryFlow({
         <AvatarCreate
           selected={preset}
           onSelect={setPreset}
-          onCustomize={() => dispatch({ type: 'customizeAvatar' })}
+          onCustomize={() => {
+            beforeEdit.current = core().avatarState() ?? null;
+            dispatch({ type: 'customizeAvatar' });
+          }}
           onContinue={confirmAvatar}
           onBack={back}
         />
       );
     case 'avatar_customize':
-      return <AvatarCustomize onDone={confirmAvatar} onDiscard={back} />;
+      return <AvatarCustomize onDone={confirmAvatar} onDiscard={discardEdit} />;
     case 'avatar_naming':
       return (
-        <AvatarNaming
-          tag={nameTag()}
-          preview={<PreviewArea stage="naming" />}
-          onBack={back}
-          onSubmit={name => {
-            setAvatarName(name);
-            dispatch({ type: 'named', name });
-          }}
-        />
+        <>
+          <AvatarNaming
+            tag={nameTag()}
+            preview={<PreviewArea stage="naming" />}
+            busy={savingProfile}
+            onBack={back}
+            onSubmit={saveProfile}
+          />
+          <Dialog
+            visible={unsavedName !== null}
+            title={t('FLOW_PROFILE_SAVE_FAILED')}
+            body={t('FLOW_PROFILE_SAVE_FAILED_BODY')}
+            buttons={[
+              {
+                label: t('COMMON_CANCEL'),
+                tone: 'secondary',
+                onPress: () => setUnsavedName(null),
+              },
+              {
+                label: t('BACKPACK_TRY_AGAIN'),
+                onPress: () => {
+                  if (unsavedName !== null) {
+                    saveProfile(unsavedName);
+                  }
+                },
+              },
+            ]}
+            onRequestClose={() => setUnsavedName(null)}
+          />
+        </>
       );
     case 'ftue':
       return (

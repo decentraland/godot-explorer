@@ -323,4 +323,28 @@ describe('BottomSheet', () => {
     act(() => pressable(tree, 'Collapse sheet').props.onPress());
     expect(onSnapChange).toHaveBeenCalledWith('half');
   });
+
+  it('reports the end of a move that a new container size cuts short', () => {
+    jest.useFakeTimers();
+    try {
+      const onMovingChange = jest.fn();
+      const sheet = (snap: 'half' | 'full', height: number) => (
+        <BottomSheet
+          snap={snap}
+          containerHeight={height}
+          onSnapChange={() => {}}
+          onMovingChange={onMovingChange}
+        >
+          <Pressable />
+        </BottomSheet>
+      );
+      const tree = render(sheet('half', 800));
+      act(() => tree.update(sheet('full', 800)));
+      expect(onMovingChange).toHaveBeenLastCalledWith(true);
+      act(() => tree.update(sheet('full', 400)));
+      expect(onMovingChange).toHaveBeenLastCalledWith(false);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });

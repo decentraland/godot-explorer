@@ -7,7 +7,7 @@ import {
 } from 'react-native';
 import { AppText } from './AppText';
 import { Icon, IconName } from './Icon';
-import { colors, elevation } from './tokens';
+import { colors, elevation, space, radius } from './tokens';
 import { u } from './scale';
 
 export type MenuItem<K extends string> = {
@@ -71,12 +71,13 @@ export function Menu<K extends string>({
 }
 
 const styles = StyleSheet.create({
+  // The node's 160 dp is the least: a longer label (a translation) widens the menu instead of being cut.
   menu: {
-    width: u(160),
-    paddingHorizontal: u(12),
-    paddingVertical: u(8),
-    gap: u(13),
-    borderRadius: u(6),
+    minWidth: u(160),
+    alignSelf: 'flex-start',
+    padding: space.md,
+    gap: space['26'],
+    borderRadius: radius.lg,
     borderWidth: u(0.5),
     borderColor: colors.lavender70,
     backgroundColor: colors.menu,
@@ -84,9 +85,9 @@ const styles = StyleSheet.create({
   },
   row: {
     height: u(32),
-    paddingHorizontal: u(8),
-    gap: u(5),
-    borderRadius: u(6),
+    paddingHorizontal: space.xs,
+    gap: space['10'],
+    borderRadius: radius.lg,
     flexDirection: 'row',
     alignItems: 'center',
   },
@@ -98,5 +99,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: { flex: 1 },
+  label: { flexGrow: 1 },
 });

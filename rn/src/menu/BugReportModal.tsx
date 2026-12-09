@@ -143,6 +143,7 @@ export function BugReportModal({
                   label: t(c.label),
                 }))}
                 onChange={category => setForm(f => ({ ...f, category }))}
+                maxVisibleRows={CATEGORIES.length}
               />
             </View>
             <Label text={t('BUG_REPORT_DESCRIPTION')} required />
@@ -272,7 +273,8 @@ const styles = StyleSheet.create({
   title: { fontSize: u(20), textAlign: 'center', marginBottom: u(14) },
   label: { fontSize: u(15), fontFamily: 'Inter-Medium', color: colors.snow },
   star: { color: colors.ruby },
-  dropdown: { marginTop: u(6), marginBottom: u(12) },
+  /** Above the fields that follow, so the open list covers them (Android stacks by elevation). */
+  dropdown: { marginTop: u(6), marginBottom: u(12), zIndex: 1, elevation: 1 },
   textarea: {
     height: u(108),
     marginTop: u(8),

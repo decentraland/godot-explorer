@@ -1,4 +1,5 @@
 import type { DiscoverEvent, Place } from '../discover/api';
+import type { SocialChange } from '../social/session';
 
 export type Person = {
   address: string;
@@ -64,6 +65,7 @@ export type SceneInfo = {
 
 export type DiscoverFeed = {
   featured: Place[];
+  gameJam: Place[];
   events: DiscoverEvent[];
   /** Event ids that carry the Featured tag. */
   featuredEvents: string[];
@@ -81,6 +83,10 @@ export interface MenuApi {
   scene(): Promise<SceneInfo>;
   discover(): Promise<DiscoverFeed>;
   social(): Promise<SocialData>;
+  /** The nearby part of `social()` alone. */
+  socialNearby(): Promise<Person[]>;
+  /** Calls `listener` whenever the friends, requests or nearby players change. */
+  subscribeSocial(listener: (change: SocialChange) => void): () => void;
   notifications(): Promise<NotificationsResult>;
   markRead(id: string): Promise<void>;
   markAllRead(): Promise<void>;

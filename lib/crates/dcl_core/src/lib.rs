@@ -36,6 +36,7 @@ pub mod scene_requests;
 pub mod seasonal_skin;
 pub mod session;
 pub mod settings;
+pub mod social;
 pub mod urls;
 pub mod world_scenes;
 

@@ -48,6 +48,7 @@ export function createMockApi(options: MockOptions = {}): MenuApi {
         }
         return {
           featured: mockFeatured,
+          gameJam: mockFeatured.slice(0, 2),
           events: mockEvents,
           featuredEvents: ['event-2'],
         };
@@ -59,6 +60,8 @@ export function createMockApi(options: MockOptions = {}): MenuApi {
         }
         return social;
       }),
+    socialNearby: () => later(() => social.nearby),
+    subscribeSocial: () => () => undefined,
     notifications: () =>
       later((): NotificationsResult => {
         if (options.notifications) {

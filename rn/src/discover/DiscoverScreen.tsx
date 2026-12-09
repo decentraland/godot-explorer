@@ -48,7 +48,6 @@ export function DiscoverScreen({
   startCategory,
   startCategorySearch = false,
   bannerIndex,
-  seasonal,
   startScrolled,
 }: {
   footer?: ReactNode;
@@ -60,12 +59,14 @@ export function DiscoverScreen({
   startCategory?: Category;
   startCategorySearch?: boolean;
   bannerIndex?: number;
-  seasonal?: boolean;
   startScrolled?: boolean;
 }) {
   const open = useOpeners();
   const history = usePlayed();
   const [searching, setSearching] = useState(startSearch !== undefined);
+  const [searchIdle, setSearchIdle] = useState(true);
+  // Counts the returns to Home from a page above it: its carousels start over each time.
+  const [visit, setVisit] = useState(0);
   const [category, setCategory] = useState<Category | null>(
     startCategory ?? null,
   );
@@ -85,6 +86,7 @@ export function DiscoverScreen({
       played={recent}
       now={clock}
       bannerIndex={bannerIndex}
+      visit={visit}
       startScrolled={startScrolled}
       onJump={onJumpIn}
       onCategory={setCategory}
@@ -94,60 +96,63 @@ export function DiscoverScreen({
     />
   );
 
-  const body = () => {
-    if (category) {
-      return (
+  // Discover stays mounted under the search and category pages, so leaving them does not reload it.
+  const covered =
+    offline.offline || category !== null || (searching && !searchIdle);
+  const body = () => (
+    <>
+      {category ? (
         <CategoryScreen
           category={category}
           startSearching={startCategorySearch}
-          onBack={() => setCategory(null)}
+          onBack={() => {
+            setCategory(null);
+            setVisit(v => v + 1);
+          }}
         />
-      );
-    }
-    if (searching) {
-      return (
+      ) : searching ? (
         <SearchView
           initial={startSearch}
           now={clock}
           lastPlayed={recent}
-          idleContent={home}
-          onBack={() => setSearching(false)}
+          onIdle={setSearchIdle}
+          onBack={() => {
+            setSearching(false);
+            setVisit(v => v + 1);
+            setSearchIdle(true);
+          }}
           onPlace={(place, position) =>
             open.place(place, { carousel: 'search', position })
           }
           onEvent={open.event}
         />
-      );
-    }
-    return (
-      <>
-        <DiscoverHeader
-          title={t('DISCOVER_DISCOVER')}
-          onBack={onBack}
-          searchDisabled={offline.offline}
-          onSearch={() => setSearching(true)}
-        />
-        {offline.offline ? (
-          <MessageState
-            glyph="offline"
-            title={t('DISCOVER_CONNECTION_LOST')}
-            body={t('DISCOVER_CONNECTION_LOST_BODY')}
-            onRetry={offline.reload}
+      ) : (
+        <>
+          <DiscoverHeader
+            title={t('DISCOVER_DISCOVER')}
+            onBack={onBack}
+            onSearch={offline.offline ? undefined : () => setSearching(true)}
           />
-        ) : null}
-        <View style={offline.offline ? styles.hidden : styles.body}>
-          {home}
-        </View>
-      </>
-    );
-  };
+          {offline.offline ? (
+            <MessageState
+              glyph="offline"
+              title={t('DISCOVER_CONNECTION_LOST')}
+              body={t('DISCOVER_CONNECTION_LOST_BODY')}
+              onRetry={offline.reload}
+            />
+          ) : null}
+        </>
+      )}
+      <View style={covered ? styles.hidden : styles.body}>{home}</View>
+    </>
+  );
 
   return (
     <View style={styles.root}>
-      <DiscoverBackground seasonal={seasonal} />
+      <DiscoverBackground />
       <SeasonalOverlay />
       <View style={styles.body}>{body()}</View>
-      {keyboard ? null : footer}
+      {keyboard || offline.offline ? null : footer}
     </View>
   );
 }

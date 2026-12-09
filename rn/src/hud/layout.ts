@@ -26,8 +26,8 @@ export const JOYSTICK_ZONE = { x: 0, y: 380, width: 640, height: 340 } as const;
 
 /** Resting joystick base, which the controls overlay and the tutorial point at. */
 export const JOYSTICK_BASE = {
-  x: 161,
-  y: 442,
+  x: 180,
+  y: 433,
   width: 172,
   height: 170,
 } as const;

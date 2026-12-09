@@ -32,19 +32,20 @@ export function visibleWearables(
   });
 }
 
-/** Items for the grid under a tab; "All" lists everything the avatar wears first. */
+/** Items for the grid under a tab; "All" lists first what `wornFirst` (default: `avatar`) wears. */
 export function gridItems(
   tab: TabKey,
   slot: Slot | null,
   catalog: Wearable[],
   avatar: AvatarState | null,
   filter: ItemFilter,
+  wornFirst: AvatarState | null = avatar,
 ): Wearable[] {
   const visible = visibleWearables(catalog, avatar, filter);
   if (tab === 'all') {
     return [
-      ...visible.filter(item => isEquipped(avatar, item.id)),
-      ...visible.filter(item => !isEquipped(avatar, item.id)),
+      ...visible.filter(item => isEquipped(wornFirst, item.id)),
+      ...visible.filter(item => !isEquipped(wornFirst, item.id)),
     ];
   }
   if (!slot?.category) {
@@ -98,9 +99,9 @@ export function wearableCommand(
   return new Control.Equip({ urn: item.id });
 }
 
-/** The UNEQUIP strip is drawn on the body shape too (Figma), though tapping it does nothing. */
+/** The UNEQUIP strip only where a tap takes the item off: not on the body shape, eyes or mouth. */
 export const showsUnequipStrip = (category: string): boolean =>
-  category === 'body_shape' || isRemovable(category);
+  isRemovable(category);
 
 /** True when the colour is none of the palette's presets, i.e. the rainbow wheel is the selected swatch. */
 export const isCustomColor = (palette: string[], value: string): boolean =>

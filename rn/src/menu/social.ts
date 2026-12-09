@@ -13,6 +13,7 @@ export type SocialAction =
   | { type: 'failed' }
   | { type: 'loading' }
   | { type: 'guest' }
+  | { type: 'nearby'; nearby: Person[] }
   | { type: 'accepted'; address: string }
   | { type: 'removed'; address: string }
   | { type: 'requested'; address: string }
@@ -36,6 +37,9 @@ export function socialReducer(
   }
   if (state.status !== 'ready') {
     return state;
+  }
+  if (action.type === 'nearby') {
+    return { ...state, nearby: action.nearby };
   }
   const { address } = action;
   switch (action.type) {

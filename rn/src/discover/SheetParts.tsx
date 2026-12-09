@@ -1,16 +1,31 @@
 import { Fragment, ReactNode } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
-import { SvgXml } from 'react-native-svg';
-import { AppText, colors, Icon, IconName, u } from '@dcl/ui-native';
+import {
+  Linking,
+  Pressable,
+  StyleProp,
+  StyleSheet,
+  Text,
+  View,
+  ViewStyle,
+} from 'react-native';
+import {
+  AppText,
+  Button,
+  colors,
+  DetailRow,
+  Icon,
+  IconButton,
+  u,
+  space,
+  radius,
+} from '@dcl/ui-native';
 import { t } from '../i18n';
-import { JumpGlyph } from './JumpGlyph';
 import { splitLinks } from './links';
 import type { StatCell } from './stats';
 import { Thumb } from './Thumb';
+import type { VoteState } from './types';
 
 const HERO_RATIO = 368 / 624;
-const HEART = (fill: string, stroke: string) =>
-  `<svg viewBox="0 0 24 24"><path d="M12 20.5 C5 15 3 11.5 3 8.5 A4.5 4.5 0 0 1 12 6.5 A4.5 4.5 0 0 1 21 8.5 C21 11.5 19 15 12 20.5 Z" fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/></svg>`;
 
 export function HeartButton({
   on,
@@ -27,47 +42,50 @@ export function HeartButton({
       hitSlop={10}
       onPress={onPress}
     >
-      <SvgXml
-        xml={on ? HEART(colors.ruby, colors.ruby) : HEART('none', colors.snow)}
-        width={u(28)}
-        height={u(28)}
+      <Icon
+        name={on ? 'favFilled' : 'fav'}
+        size={36}
+        color={on ? colors.lavenderLight : colors.snow}
       />
     </Pressable>
   );
 }
 
-/** 47dp violet square; `on` fills the glyph (liked / disliked). */
-export function SquareButton({
-  icon,
-  label,
-  on = false,
-  onPress,
+/** Share, like and dislike of a place, before its JUMP IN (place and friend sheets). */
+export function PlaceActions({
+  vote,
+  onShare,
+  onVote,
 }: {
-  icon: IconName;
-  label: string;
-  on?: boolean;
-  onPress: () => void;
+  vote: VoteState;
+  onShare: () => void;
+  onVote: (vote: VoteState) => void;
 }) {
+  const toggle = (next: 'like' | 'dislike') =>
+    onVote(vote === next ? null : next);
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected: on }}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.square,
-        on && styles.squareOn,
-        pressed && styles.pressed,
-      ]}
-    >
-      <Icon
-        name={icon}
-        size={icon === 'calendar' ? 28 : 22}
-        strokeWidth={2.2}
-        color={on ? colors.lavenderLight : colors.snow}
-        fill={on ? colors.lavenderLight : undefined}
+    <>
+      <IconButton
+        big
+        icon="share"
+        accessibilityLabel={t('COMMON_SHARE')}
+        onPress={onShare}
       />
-    </Pressable>
+      <IconButton
+        big
+        icon={vote === 'like' ? 'likeFilled' : 'like'}
+        accessibilityLabel={t('PLACE_LIKE')}
+        selected={vote === 'like'}
+        onPress={() => toggle('like')}
+      />
+      <IconButton
+        big
+        icon={vote === 'dislike' ? 'dislikeFilled' : 'dislike'}
+        accessibilityLabel={t('PLACE_DISLIKE')}
+        selected={vote === 'dislike'}
+        onPress={() => toggle('dislike')}
+      />
+    </>
   );
 }
 
@@ -79,17 +97,15 @@ export function JumpButton({
   glyph?: boolean;
 }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t('COMMON_JUMP_IN')}
-      onPress={onPress}
-      style={({ pressed }) => [styles.jump, pressed && styles.pressed]}
-    >
-      <AppText variant="button" style={styles.jumpText}>
-        {t('COMMON_JUMP_IN')}
-      </AppText>
-      {glyph ? <JumpGlyph /> : null}
-    </Pressable>
+    <View style={styles.jump}>
+      <Button
+        big
+        fullWidth
+        label={t('COMMON_JUMP_IN')}
+        trailingIcon={glyph ? 'jumpIn' : undefined}
+        onPress={onPress}
+      />
+    </View>
   );
 }
 
@@ -101,20 +117,28 @@ export function ActionRow({ children }: { children: ReactNode }) {
 export function Hero({
   image,
   downloadMb,
+  style,
   children,
 }: {
   image: string;
   downloadMb?: number | null;
+  style?: StyleProp<ViewStyle>;
   children?: ReactNode;
 }) {
   return (
-    <View style={styles.hero}>
-      <Thumb uri={image} width="100%" height="100%" radius={6} />
+    <View style={[styles.hero, style]}>
+      <Thumb
+        uri={image}
+        width="100%"
+        height="100%"
+        radius={8}
+        bordered={false}
+      />
       {children}
       {downloadMb ? (
         <View style={styles.strip}>
-          <Icon name="warning" size={13} strokeWidth={2} />
-          <AppText variant="caption" style={styles.stripText}>
+          <Icon name="alert" size={16} color={colors.snow} />
+          <AppText variant="Caption1">
             {t('PLACE_DOWNLOAD_WARNING', { megabytes: downloadMb })}
           </AppText>
         </View>
@@ -127,30 +151,33 @@ export function Hero({
 export function StatRow({
   cells,
   layout,
+  style,
 }: {
   cells: StatCell[];
   layout: 'thirds' | 'ends';
+  style?: StyleProp<ViewStyle>;
 }) {
   if (cells.length === 0) {
     return null;
   }
   return (
-    <View style={styles.stats}>
+    <View style={[styles.stats, style]}>
       {cells.map((cell, i) => (
         <Fragment key={cell.kind}>
           {layout === 'thirds' && i > 0 ? (
             <View style={styles.statRule} />
           ) : null}
-          <View style={styles.stat}>
-            <Icon
-              name={cell.icon}
-              size={15}
-              color={colors.gray}
-              strokeWidth={2}
+          <View
+            style={
+              cell.kind === 'location' &&
+              (layout === 'ends' ? styles.statWide : styles.statShrinks)
+            }
+          >
+            <DetailRow
+              type={cell.type}
+              value={cell.text}
+              wide={layout === 'ends' && cell.kind === 'location'}
             />
-            <AppText variant="body" numberOfLines={1} style={styles.statText}>
-              {cell.text}
-            </AppText>
           </View>
         </Fragment>
       ))}
@@ -161,10 +188,10 @@ export function StatRow({
 export function Description({ text }: { text: string }) {
   return (
     <View>
-      <AppText variant="label" style={styles.descLabel}>
+      <AppText variant="H6" style={styles.descLabel}>
         {t('COMMON_DESCRIPTION')}
       </AppText>
-      <Text allowFontScaling={false} style={styles.desc}>
+      <AppText variant="B1" style={styles.desc}>
         {splitLinks(text).map((part, i) =>
           part.url ? (
             <Text
@@ -178,23 +205,7 @@ export function Description({ text }: { text: string }) {
             part.text
           ),
         )}
-      </Text>
-    </View>
-  );
-}
-
-/** Small tinted category tag under the description. */
-export function CategoryPill({
-  label,
-  icon,
-}: {
-  label: string;
-  icon: IconName;
-}) {
-  return (
-    <View style={styles.pill}>
-      <Icon name={icon} size={9} strokeWidth={2} />
-      <Text style={styles.pillText}>{label}</Text>
+      </AppText>
     </View>
   );
 }
@@ -203,9 +214,9 @@ export const Divider = () => <View style={styles.rule} />;
 
 export function Byline({ creator }: { creator: string }) {
   return creator ? (
-    <AppText variant="body" style={styles.by}>
+    <AppText variant="B1" style={styles.by}>
       {t('COMMON_BY')}{' '}
-      <AppText variant="body" style={styles.creator}>
+      <AppText variant="Pill/Large" style={styles.creator}>
         {creator}
       </AppText>
     </AppText>
@@ -215,33 +226,16 @@ export function Byline({ creator }: { creator: string }) {
 export const SKELETON_HERO_RATIO = HERO_RATIO;
 
 const styles = StyleSheet.create({
-  square: {
-    width: u(47),
-    height: u(47),
-    borderRadius: u(6),
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.violetSquare,
-  },
-  squareOn: { backgroundColor: '#5A188F' },
-  jump: {
-    flex: 1,
-    height: u(47),
-    borderRadius: u(6),
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: u(8),
-    backgroundColor: colors.ruby,
-  },
-  jumpText: { fontFamily: 'Inter-Bold', fontSize: u(15) },
-  actions: { flexDirection: 'row', gap: u(6) },
+  jump: { flex: 1 },
+  actions: { flexDirection: 'row', gap: space['18'] },
   hero: {
     width: '100%',
     aspectRatio: 1 / HERO_RATIO,
     overflow: 'hidden',
-    borderRadius: u(6),
-    marginTop: u(16),
+    borderRadius: radius.xl,
+    borderWidth: u(1 / 3),
+    borderColor: colors.lavenderLight,
+    marginTop: u(15.25),
   },
   strip: {
     position: 'absolute',
@@ -252,54 +246,36 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: u(6),
-    backgroundColor: 'rgba(22,21,24,0.85)',
+    gap: space.sm,
+    backgroundColor: colors.shadow90,
   },
-  stripText: { fontSize: u(12), color: colors.snow },
   stats: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: u(13),
-    paddingHorizontal: u(6),
+    marginTop: space['26'],
   },
-  statRule: { width: 1, height: u(20), backgroundColor: colors.white30 },
-  stat: { flexDirection: 'row', alignItems: 'center', gap: u(6) },
-  statText: { fontSize: u(15), color: colors.pearl },
-  descLabel: { fontSize: u(12), color: '#8E60AA', letterSpacing: 0.5 },
-  desc: {
-    marginTop: u(7),
-    fontSize: u(12.8),
-    lineHeight: u(17),
-    color: colors.pearl,
-    fontFamily: 'Inter-Regular',
+  statRule: {
+    width: StyleSheet.hairlineWidth,
+    height: u(24),
+    backgroundColor: colors.pearl,
   },
-  pill: {
-    height: u(22),
-    paddingHorizontal: u(8),
-    borderRadius: u(11),
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: u(4),
-    backgroundColor: '#4A2165',
-  },
-  pillText: {
-    fontSize: u(9.5),
-    fontFamily: 'Inter-Bold',
-    color: colors.snow,
-  },
+  statShrinks: { flexShrink: 1, minWidth: 0 },
+  // Without a middle column the location spans both, clipped only past the other end's cell.
+  statWide: { flex: 1, minWidth: 0, marginRight: space.lg },
+  descLabel: { color: colors.lavender50, textTransform: 'uppercase' },
+  desc: { marginTop: space['14'], color: colors.pearl },
   link: { color: colors.periwinkle },
   rule: {
     height: 1,
-    backgroundColor: '#7C599A',
-    marginTop: u(26),
+    backgroundColor: colors.white30,
+    marginTop: space['44'],
     marginBottom: u(17),
   },
-  by: { marginTop: u(6), fontSize: u(13), color: colors.lavenderLight },
-  creator: {
-    fontSize: u(13),
-    color: '#C4B5CD',
-    fontFamily: 'Inter-SemiBold',
+  by: {
+    marginTop: space['18'],
+    lineHeight: u(15.5),
+    color: colors.lavenderLight,
   },
-  pressed: { opacity: 0.85 },
+  creator: { color: colors.white70 },
 });

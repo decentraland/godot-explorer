@@ -32,7 +32,12 @@ export function Avatar({
       ]}
     >
       {uri ? (
-        <Image source={{ uri }} style={styles.fill} resizeMode="cover" />
+        <Image
+          source={{ uri }}
+          style={styles.fill}
+          resizeMode="cover"
+          resizeMethod="resize"
+        />
       ) : (
         <>
           <View

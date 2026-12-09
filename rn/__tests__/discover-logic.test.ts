@@ -9,7 +9,6 @@ import {
 } from '../src/discover/eventTime';
 import { isOffline, RailState } from '../src/discover/rails';
 import {
-  historyMatches,
   initialSearch,
   normalizeKeyword,
   parseCoordinates,
@@ -36,12 +35,16 @@ describe('placeStats', () => {
   it('shows all three when the data exists', () => {
     const s = placeStats(place());
     expect(s.layout).toBe('thirds');
-    expect(s.cells.map(c => c.kind)).toEqual(['users', 'likes', 'location']);
+    expect(s.cells.map(c => c.kind)).toEqual(['location', 'users', 'likes']);
   });
   it('drops users when nobody is online and puts the location first', () => {
     const s = placeStats(place({ users: 0 }));
     expect(s.layout).toBe('ends');
     expect(s.cells.map(c => c.kind)).toEqual(['location', 'likes']);
+  });
+  it('hides a 0 % rating and keeps the other cells', () => {
+    const s = placeStats(place({ likeRate: 0 }));
+    expect(s.cells.map(c => c.kind)).toEqual(['location', 'users']);
   });
   it('keeps only the location when votes and users are missing', () => {
     const s = placeStats(place({ users: 0, likeRate: null }));
@@ -51,7 +54,7 @@ describe('placeStats', () => {
     const s = placeStats(
       place({ users: 0, world: true, location: 'me.dcl.eth' }),
     );
-    expect(s.cells[0]).toMatchObject({ icon: 'globe', text: 'me.dcl.eth' });
+    expect(s.cells[0]).toMatchObject({ type: 'world', text: 'me.dcl.eth' });
   });
   it('is empty when there is nothing to show', () => {
     expect(
@@ -77,7 +80,7 @@ describe('eventMeta', () => {
   });
   it('lists recurrence, duration and location', () => {
     const cells = eventMeta(event());
-    expect(cells.map(c => c.icon)).toEqual(['calendar', 'clock', 'pin']);
+    expect(cells.map(c => c.type)).toEqual(['date', 'duration', 'coords']);
     expect(cells[0].text).toBe('Weekly');
     expect(cells[1].text).toBe('1 Hr');
   });
@@ -87,8 +90,8 @@ describe('eventMeta', () => {
     );
     expect(
       eventMeta(event({ place: place({ world: true, location: 'w' }) }))[2]
-        .icon,
-    ).toBe('globe');
+        .type,
+    ).toBe('world');
   });
 });
 
@@ -105,8 +108,10 @@ describe('eventTime', () => {
   });
   it('formats the schedule line in the given offset', () => {
     const start = Date.UTC(2026, 0, 19, 19, 10);
-    const line = formatSchedule(start, start + 2 * 3_600_000, 180);
-    expect(line).toBe('Mon, Jan 19. 04:10pm to 06:10pm (UTC-3)');
+    expect(formatSchedule(start, start + 2 * 3_600_000, 180)).toEqual({
+      day: 'Mon, Jan 19.',
+      time: '04:10pm to 06:10pm (UTC-3)',
+    });
   });
   it('builds the calendar link and the jump links', () => {
     const url = calendarUrl({
@@ -135,16 +140,6 @@ describe('search helpers', () => {
   });
   it('normalises keywords', () => {
     expect(normalizeKeyword("  Casa!?* 'Azul' ")).toBe('Casa Azul');
-  });
-  it('matches history by containment, max four', () => {
-    const history = ['Casa', 'Casa Azul', 'Bar', 'Casa Py', 'Casas', 'Casa Z'];
-    expect(historyMatches(history, 'ca')).toEqual([
-      'Casa',
-      'Casa Azul',
-      'Casa Py',
-      'Casas',
-    ]);
-    expect(historyMatches(history, '')).toEqual(history.slice(0, 4));
   });
 });
 

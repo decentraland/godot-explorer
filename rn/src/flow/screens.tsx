@@ -200,12 +200,21 @@ const LOADING_ESCAPE_MS = 8000;
 
 export function AuthBrowserOpen({
   loading = false,
+  metaMask = false,
   onCancel,
 }: {
   loading?: boolean;
+  /** Android's wallet sign-in opens MetaMask itself, not a browser. */
+  metaMask?: boolean;
   onCancel?: () => void;
 }) {
-  const title = t(loading ? 'FLOW_AUTH_LOADING_TITLE' : 'FLOW_AUTH_WAIT_TITLE');
+  const title = t(
+    loading
+      ? 'FLOW_AUTH_LOADING_TITLE'
+      : metaMask
+      ? 'FLOW_AUTH_WAIT_METAMASK_TITLE'
+      : 'FLOW_AUTH_WAIT_TITLE',
+  );
   // Closing the browser without finishing sends no event: after a while Loading offers the way out.
   const [stuck, setStuck] = useState(false);
   useEffect(() => {
@@ -264,6 +273,7 @@ export function AvatarNaming({
   initial,
   tag,
   preview,
+  busy = false,
   onSubmit,
   onBack,
 }: {
@@ -272,6 +282,8 @@ export function AvatarNaming({
   /** The account's `#1234` suffix. */
   tag: string;
   preview: ReactNode;
+  /** The profile is being saved. */
+  busy?: boolean;
   onSubmit: (name: string) => void;
   onBack: () => void;
 }) {
@@ -329,6 +341,7 @@ export function AvatarNaming({
           big
           fullWidth
           label={t('FLOW_LETS_GO')}
+          loading={busy}
           disabled={!isValidName(name)}
           onPress={() => onSubmit(name)}
         />

@@ -1,4 +1,5 @@
 import { ReactElement } from 'react';
+import { Dimensions } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NavProvider, useNav } from '../src/app/NavProvider';
@@ -83,6 +84,34 @@ describe('ProfileTab', () => {
     expect(api.copied[1]).toBe('Namemaxcharacte#1234');
     await press(tree, 'EDIT PROFILE');
     expect(nav.route.name).toBe('profileEdit');
+  });
+
+  it("opened from the world's menu (landscape), back returns to the world", async () => {
+    setProfileApi(createMockApi());
+    let nav!: ReturnType<typeof useNav>;
+    const Probe = () => {
+      nav = useNav();
+      return null;
+    };
+    await act(async () =>
+      Dimensions.set({
+        window: { width: 900, height: 400, scale: 1, fontScale: 1 },
+      }),
+    );
+    const tree = await mount(
+      <>
+        <Probe />
+        <ProfileTab params={undefined as never} />
+      </>,
+    );
+    await flush();
+    act(() => nav.push({ name: 'world', params: { place: {} as never } }));
+    act(() => nav.push({ name: 'profile' }));
+    await press(tree, 'Back');
+    expect(nav.route.name).toBe('world');
+    Dimensions.set({
+      window: { width: 400, height: 900, scale: 1, fontScale: 1 },
+    });
   });
 
   it('offers a retry when the load fails', async () => {

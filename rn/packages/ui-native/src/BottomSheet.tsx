@@ -16,7 +16,7 @@ import {
   View,
 } from 'react-native';
 import { SheetGlow } from './Sheet';
-import { colors, elevation, radius } from './tokens';
+import { colors, elevation, radius, space } from './tokens';
 import {
   DEFAULT_SNAP_CONFIG,
   nearestSnap,
@@ -28,7 +28,8 @@ import { u } from './scale';
 
 const ORDER: Snap[] = ['peek', 'half', 'full'];
 
-const SheetDrag = createContext<GestureResponderHandlers>({});
+const NO_DRAG: GestureResponderHandlers = {};
+const SheetDrag = createContext(NO_DRAG);
 
 /** The handlers that drag the sheet by a vertical move, for a strip inside it (e.g. the tab row)
  * that should drag as well. They never claim a tap, so its buttons keep working. */
@@ -50,20 +51,26 @@ export function BottomSheet({
   onSnapChange,
   containerHeight,
   config = DEFAULT_SNAP_CONFIG,
+  handle = true,
   header,
   onMovingChange,
   onVisibleChange,
+  hideHandleWhenFull = false,
   children,
 }: {
   snap: Snap;
   onSnapChange: (snap: Snap) => void;
   containerHeight?: number;
   config?: SnapConfig;
+  /** `Handle=Off`: no bar, the content starts 20 dp down, and the sheet can't be dragged or toggled. */
+  handle?: boolean;
   header?: ReactNode;
   /** True from the moment a drag starts until the sheet has come to rest. */
   onMovingChange?: (moving: boolean) => void;
   /** dp of the sheet above the container's bottom, on every frame it moves and once at rest. */
   onVisibleChange?: (visible: number) => void;
+  /** Keeps the drag strip but draws no handle at full height (the screen-sized variant has none). */
+  hideHandleWhenFull?: boolean;
   children?: ReactNode;
 }) {
   const window = useWindowDimensions();
@@ -126,7 +133,19 @@ export function BottomSheet({
     [offset],
   );
 
-  useEffect(() => settle(heights[snap]), [snap, heights, settle]);
+  // A new container size (first measure, rotation) places the sheet at once; a snap or a config
+  // change animates it there.
+  const placedFor = useRef(height);
+  useEffect(() => {
+    if (placedFor.current !== height) {
+      placedFor.current = height;
+      offset.setValue(heights.full - heights[snap]);
+      // `setValue` stops a running spring, whose callback then does not report the end.
+      latest.current.onMovingChange?.(false);
+      return;
+    }
+    settle(heights[snap]);
+  }, [snap, heights, height, settle, offset]);
 
   const [grab, area] = useMemo(() => {
     const visibleAfter = (dy: number) => {
@@ -186,19 +205,32 @@ export function BottomSheet({
       <View style={styles.clip}>
         <SheetGlow />
       </View>
-      <View {...grab}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={expanded ? 'Collapse sheet' : 'Expand sheet'}
-          hitSlop={12}
-          onPress={() => onSnapChange(target)}
-          style={styles.handleArea}
-        >
-          <View style={styles.handle} />
-        </Pressable>
+      <View
+        {...(handle && !(hideHandleWhenFull && expanded) ? grab : undefined)}
+      >
+        {handle ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={expanded ? 'Collapse sheet' : 'Expand sheet'}
+            hitSlop={12}
+            onPress={() => onSnapChange(target)}
+            style={styles.handleArea}
+          >
+            <View
+              style={[
+                styles.handle,
+                hideHandleWhenFull && expanded && styles.handleHidden,
+              ]}
+            />
+          </Pressable>
+        ) : (
+          <View style={styles.handleOff} />
+        )}
         {header}
       </View>
-      <SheetDrag.Provider value={area}>
+      <SheetDrag.Provider
+        value={handle && !(hideHandleWhenFull && expanded) ? area : NO_DRAG}
+      >
         <View style={styles.body}>{children}</View>
       </SheetDrag.Provider>
     </Animated.View>
@@ -224,14 +256,16 @@ const styles = StyleSheet.create({
   },
   handleArea: {
     alignItems: 'center',
-    paddingTop: u(8),
-    paddingBottom: u(20),
+    paddingTop: space.md,
+    paddingBottom: space['40'],
   },
+  handleOff: { height: space['40'] },
   handle: {
     width: u(100),
     height: u(4),
     borderRadius: radius.xs,
     backgroundColor: colors.white30,
   },
+  handleHidden: { opacity: 0 },
   body: { flex: 1 },
 });

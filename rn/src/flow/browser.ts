@@ -19,15 +19,7 @@ export function startLinkHandling() {
     return;
   }
   started = true;
-  onCoreEvents({
-    openUrl: ({ url }) => {
-      InAppBrowser.isAvailable()
-        .then(available =>
-          available ? openAndWatch(url) : Linking.openURL(url),
-        )
-        .catch(() => Linking.openURL(url));
-    },
-  });
+  onCoreEvents({ openUrl: ({ url }) => openPage(url) });
   Linking.addEventListener('url', ({ url }) => routeLink(url, StartKind.Warm));
   trackInitialLink(
     Linking.getInitialURL().then(
@@ -38,6 +30,13 @@ export function startLinkHandling() {
         ),
     ),
   );
+}
+
+/** Opens a web page in the in-app browser, or the system one where there is none. */
+export function openPage(url: string) {
+  InAppBrowser.isAvailable()
+    .then(available => (available ? openAndWatch(url) : Linking.openURL(url)))
+    .catch(() => Linking.openURL(url));
 }
 
 /** A tab the player closes ends the sign-in it was opened for; one we close after the link returns does not. */
