@@ -1,4 +1,5 @@
-import { Share, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { AppText, Skeleton, TagCategory, u, space } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { Place } from './api';
@@ -66,10 +67,14 @@ export function PlaceSheet({
 }) {
   const place = detail?.place;
   const stats = place ? placeStats(place) : null;
+  // The Figma sheet fits a two-line title; a one-line title takes that line off, so nothing is left empty.
+  const { height } = useWindowDimensions();
+  const [titleHeight, setTitleHeight] = useState(0);
+  const oneLine = titleHeight > 0 && Math.round(titleHeight / u(25.5)) < 2;
 
   return (
     <SheetShell
-      fraction={COLLAPSED}
+      fraction={COLLAPSED - (oneLine ? u(25.5) / height : 0)}
       initial={initial}
       onClose={onClose}
       footer={
@@ -87,13 +92,14 @@ export function PlaceSheet({
         place && stats && detail ? (
           <View>
             <View style={styles.head}>
-              <AppText
-                variant="title"
-                numberOfLines={2}
+              <View
                 style={styles.headText}
+                onLayout={e => setTitleHeight(e.nativeEvent.layout.height)}
               >
-                {place.title}
-              </AppText>
+                <AppText variant="title" numberOfLines={2} style={styles.title}>
+                  {place.title}
+                </AppText>
+              </View>
               <HeartButton
                 on={detail.favorite}
                 onPress={() => onFavorite(!detail.favorite)}
@@ -144,7 +150,8 @@ export function PlaceSheet({
 const styles = StyleSheet.create({
   // The heart sits 9 dp after the title and is centred on it, not on the byline.
   head: { flexDirection: 'row', alignItems: 'center', gap: space['18'] },
-  headText: { flex: 1, lineHeight: u(25.5) },
+  headText: { flex: 1 },
+  title: { lineHeight: u(25.5) },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space['10'] },
   gap: { marginTop: space['20'] },
   hero: { marginTop: space.xl },
