@@ -99,11 +99,31 @@ fn forward_profile_changes() {
 }
 
 fn adopt_profile(profile: &Gd<DclUserProfile>) {
-    let content = serde_json::to_value(&profile.bind().inner.content);
-    let Ok(serde_json::Value::Object(content)) = content else {
+    let profile = profile.bind();
+    let inner = &profile.inner;
+    let content = serde_json::to_value(&inner.content);
+    let Ok(serde_json::Value::Object(mut content)) = content else {
         godot_warn!("scene_link: the engine profile is not a JSON object");
         return;
     };
+    // The engine keeps snapshot ids in `face256`/`body`; the core shows `face256` as the picture.
+    if let (Some(snapshots), Some(serde_json::Value::Object(avatar))) = (
+        inner.content.avatar.snapshots.as_ref(),
+        content.get_mut("avatar"),
+    ) {
+        let url = |url: &Option<String>, id: &str| match url {
+            Some(url) => url.clone(),
+            None if id.is_empty() => String::new(),
+            None => format!("{}{}", inner.base_url, id),
+        };
+        avatar.insert(
+            "snapshots".into(),
+            serde_json::json!({
+                "face256": url(&snapshots.face_url, &snapshots.face256),
+                "body": url(&snapshots.body_url, &snapshots.body),
+            }),
+        );
+    }
     if let Err(error) = profile::global().adopt(ProfileDocument::from_content(content)) {
         tracing::debug!("scene_link: profile not adopted: {error}");
     }
