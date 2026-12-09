@@ -4,7 +4,9 @@ import { trackClick } from '../analytics';
 import { core } from '../core';
 import { Control } from '../core/native';
 import type { DiscoverEvent, Place } from '../discover/api';
+import { useOptionalNav } from '../app/NavProvider';
 import { DiscoverScreen } from '../discover/DiscoverScreen';
+import { behindSheet, SHEET_ROUTES } from '../discover/SheetShell';
 import { recordPlayed } from '../discover/history';
 import { useToast } from '@dcl/ui-native';
 import { t } from '../i18n';
@@ -311,14 +313,17 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
     }
   };
 
+  const sheetOpen = SHEET_ROUTES.includes(useOptionalNav()?.route.name ?? '');
   const discover = (
-    <DiscoverScreen
-      onBack={leaveDiscover}
-      onJumpIn={place => {
-        setOrientation('landscape');
-        jumpTo(place);
-      }}
-    />
+    <View style={[StyleSheet.absoluteFill, sheetOpen && behindSheet]}>
+      <DiscoverScreen
+        onBack={leaveDiscover}
+        onJumpIn={place => {
+          setOrientation('landscape');
+          jumpTo(place);
+        }}
+      />
+    </View>
   );
 
   const renderOverlay = () => {

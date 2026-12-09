@@ -65,6 +65,8 @@ export function DiscoverScreen({
   const history = usePlayed();
   const [searching, setSearching] = useState(startSearch !== undefined);
   const [searchIdle, setSearchIdle] = useState(true);
+  // Counts the returns to Home from a page above it: its carousels start over each time.
+  const [visit, setVisit] = useState(0);
   const [category, setCategory] = useState<Category | null>(
     startCategory ?? null,
   );
@@ -84,6 +86,7 @@ export function DiscoverScreen({
       played={recent}
       now={clock}
       bannerIndex={bannerIndex}
+      visit={visit}
       startScrolled={startScrolled}
       onJump={onJumpIn}
       onCategory={setCategory}
@@ -102,7 +105,10 @@ export function DiscoverScreen({
         <CategoryScreen
           category={category}
           startSearching={startCategorySearch}
-          onBack={() => setCategory(null)}
+          onBack={() => {
+            setCategory(null);
+            setVisit(v => v + 1);
+          }}
         />
       ) : searching ? (
         <SearchView
@@ -112,6 +118,7 @@ export function DiscoverScreen({
           onIdle={setSearchIdle}
           onBack={() => {
             setSearching(false);
+            setVisit(v => v + 1);
             setSearchIdle(true);
           }}
           onPlace={(place, position) =>

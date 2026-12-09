@@ -66,6 +66,9 @@ export function NavProvider({ children }: { children: ReactNode }) {
   return <NavContext.Provider value={nav}>{children}</NavContext.Provider>;
 }
 
+/** The navigator when there is one; for a screen that can also be mounted on its own. */
+export const useOptionalNav = (): Nav | null => useContext(NavContext);
+
 export function useNav(): Nav {
   const nav = useContext(NavContext);
   if (!nav) {

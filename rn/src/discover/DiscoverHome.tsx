@@ -35,6 +35,7 @@ export function DiscoverHome({
   onCategory,
   onOffline,
   bannerIndex,
+  visit = 0,
   startScrolled = false,
 }: {
   played: Place[];
@@ -43,6 +44,8 @@ export function DiscoverHome({
   onCategory: (category: Category) => void;
   onOffline: (offline: boolean, reload: () => void) => void;
   bannerIndex?: number;
+  /** Changes when the player comes back from a page above Home: the carousels return to their start. */
+  visit?: number;
   startScrolled?: boolean;
 }) {
   const scroll = useRef<ScrollView>(null);
@@ -110,6 +113,7 @@ export function DiscoverHome({
     key: CarouselKey | null,
   ) => (
     <Rail
+      reset={visit}
       title={title}
       state={rail.state}
       loadingMore={rail.loadingMore}
@@ -149,6 +153,7 @@ export function DiscoverHome({
         />
       ) : null}
       <FeatureBanners
+        reset={visit}
         banners={bannerList}
         loading={banners.state.status === 'loading'}
         initialIndex={bannerIndex}
@@ -160,6 +165,7 @@ export function DiscoverHome({
       {firstLoad ? (
         <>
           <Rail
+            reset={visit}
             title={t('DISCOVER_EVENTS')}
             state={events.state}
             skeleton="event"
@@ -167,12 +173,14 @@ export function DiscoverHome({
             renderItem={() => null}
           />
           <Rail
+            reset={visit}
             title={t('DISCOVER_JUMP_BACK_IN')}
             state={popular.state}
             keyOf={place => place.id}
             renderItem={() => null}
           />
           <Rail
+            reset={visit}
             title={t('DISCOVER_POPULAR')}
             state={popular.state}
             keyOf={place => place.id}
@@ -181,8 +189,9 @@ export function DiscoverHome({
         </>
       ) : (
         <>
-          <CategoryChips onOpen={onCategory} />
+          <CategoryChips onOpen={onCategory} reset={visit} />
           <Rail
+            reset={visit}
             title={t('DISCOVER_JUMP_BACK_IN')}
             gap={space['44']}
             state={playedState}
@@ -201,6 +210,7 @@ export function DiscoverHome({
             places(t('DISCOVER_GAME_JAM'), gameJam, null)}
           {places(t('DISCOVER_POPULAR'), popular, 'most_active')}
           <Rail
+            reset={visit}
             title={t('DISCOVER_FRIENDS_ONLINE')}
             count
             gap={space['44']}
@@ -224,6 +234,7 @@ export function DiscoverHome({
             'new_in_decentraland',
           )}
           <Rail
+            reset={visit}
             title={t('DISCOVER_EVENTS')}
             state={events.state}
             skeleton="event"

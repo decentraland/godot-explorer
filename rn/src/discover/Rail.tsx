@@ -1,5 +1,5 @@
 import { SIDE } from './gutter';
-import { ReactNode } from 'react';
+import { ReactNode, useEffect, useRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { AppText, colors, u, space } from '@dcl/ui-native';
 import { DiscoverCardSkeleton } from '@dcl/ui-native';
@@ -39,6 +39,7 @@ export function Rail<T>({
   loadingMore = false,
   onEnd,
   gap,
+  reset,
 }: {
   title: string;
   count?: boolean;
@@ -50,7 +51,13 @@ export function Rail<T>({
   onEnd?: () => void;
   /** Space between cards, a `space` token, when the rail's own differs from the 16 of place rails. */
   gap?: number;
+  /** When it changes the rail goes back to its first card. */
+  reset?: number;
 }) {
+  const scroller = useRef<ScrollView>(null);
+  useEffect(() => {
+    scroller.current?.scrollTo({ x: 0, animated: false });
+  }, [reset]);
   if (
     state.status === 'error' ||
     (state.status === 'ready' && state.items.length === 0)
@@ -68,6 +75,7 @@ export function Rail<T>({
         }
       />
       <ScrollView
+        ref={scroller}
         horizontal
         // Off-screen cards leave the render tree; kept, their images overflow the GPU cache every frame.
         removeClippedSubviews

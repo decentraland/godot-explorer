@@ -81,12 +81,15 @@ export function FeatureBanners({
   onOpen,
   onJump,
   initialIndex = 0,
+  reset,
 }: {
   banners: Banner[] | null;
   loading: boolean;
   onOpen: (banner: Banner, index: number) => void;
   onJump: (banner: Banner) => void;
   initialIndex?: number;
+  /** When it changes the carousel goes back to its first banner. */
+  reset?: number;
 }) {
   const [index, setIndex] = useState(initialIndex);
   if (loading) {
@@ -115,6 +118,7 @@ export function FeatureBanners({
         onIndexChange={setIndex}
         loop
         autoPlayMs={3000}
+        resetKey={reset}
         renderItem={(banner, i, position) => (
           <BannerCard
             banner={banner}

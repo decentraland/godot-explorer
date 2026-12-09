@@ -1,5 +1,5 @@
 import { SIDE } from './gutter';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { AppText, space, u } from '@dcl/ui-native';
@@ -12,9 +12,16 @@ import type { Category } from './types';
 /** Row of category tiles (3D icon on a flat colour with an inset glow) that open the category page. */
 export function CategoryChips({
   onOpen,
+  reset,
 }: {
   onOpen: (category: Category) => void;
+  /** When it changes the row goes back to its first tile. */
+  reset?: number;
 }) {
+  const scroller = useRef<ScrollView>(null);
+  useEffect(() => {
+    scroller.current?.scrollTo({ x: 0, animated: false });
+  }, [reset]);
   const skin = useSeasonalSkin();
   const names = useSeasonNames(skin?.categoryNamesUrl);
   const tile = seasonCategory(
@@ -25,6 +32,7 @@ export function CategoryChips({
   const categories = season ? [season, ...CATEGORIES] : CATEGORIES;
   return (
     <ScrollView
+      ref={scroller}
       horizontal
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={[

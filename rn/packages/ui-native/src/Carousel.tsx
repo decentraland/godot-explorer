@@ -60,6 +60,7 @@ export function SnapCarousel<T>({
   sideScale,
   loop = false,
   autoPlayMs,
+  resetKey,
 }: {
   data: T[];
   itemWidth: number;
@@ -82,6 +83,8 @@ export function SnapCarousel<T>({
   loop?: boolean;
   /** Advances one item every this many ms (needs `loop`); touching or dragging holds it for one period. */
   autoPlayMs?: number;
+  /** When it changes the carousel goes back to `initialIndex`. */
+  resetKey?: number;
 }) {
   const width = u(itemWidth);
   const spacing = gap;
@@ -115,6 +118,19 @@ export function SnapCarousel<T>({
   };
   const settleRef = useRef(settle);
   settleRef.current = settle;
+
+  const mounted = useRef(false);
+  useEffect(() => {
+    if (!mounted.current) {
+      mounted.current = true;
+      return;
+    }
+    scroller.current?.scrollTo({ x: start, animated: false });
+    lastX.current = start;
+    holdUntil.current = Date.now() + (autoPlayMs ?? 0);
+    settleRef.current(start);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resetKey]);
 
   useEffect(() => {
     if (!looped || !autoPlayMs) {

@@ -133,3 +133,6 @@ const styles = StyleSheet.create({
 
 /** What sits under a sheet: Figma blurs it behind the 40% scrim (Android 12+ only; elsewhere it is just dimmed). */
 export const behindSheet = { filter: [{ blur: 3 }] } as const;
+
+/** The routes that open as a sheet over whatever is below. */
+export const SHEET_ROUTES = ['placeDetail', 'eventDetail', 'friendDetail'];
