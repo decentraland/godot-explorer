@@ -196,6 +196,7 @@ pub enum SegmentEvent {
     GuestWalletCreation(SegmentEventGuestWalletCreation),
     ReviewPrompted(SegmentEventReviewPrompted),
     RequestResult(SegmentEventRequestResult),
+    PulseDisconnected(SegmentEventPulseDisconnected),
     SceneLocaleRequested(SegmentEventSceneLocaleRequested),
     PushOpened(SegmentEventPushOpened),
     AppOpened(SegmentEventAppOpened),
@@ -924,6 +925,26 @@ pub struct SegmentEventRequestResult {
     pub extra_properties: Option<String>,
 }
 
+// Pulse gave up on the session ("terminal": the server's reason ends it) or stayed down long
+// enough to show the Disconnected modal ("outage"). Unknowns are explicit nulls, as in
+// SystemInfoReport, so the warehouse columns stay typed.
+#[derive(Serialize, Clone)]
+pub struct SegmentEventPulseDisconnected {
+    // "terminal" | "outage".
+    pub trigger: String,
+    // The server's reason for the last drop ("AuthFailed", "InputRateExceeded", ...).
+    pub reason: Option<String>,
+    // Where the last attempt failed: "handshake_rejected" | "handshake_timeout" | "sign" |
+    // "transport".
+    pub failed_step: Option<String>,
+    // The server's rejection message or the local error, at most 200 characters.
+    pub error: Option<String>,
+    // Attempts that ended before connecting since Pulse was last up.
+    pub failed_attempts: u32,
+    // The connection state when it was reported ("dead", "awaiting_response", "down", ...).
+    pub pulse_state: String,
+}
+
 pub fn build_segment_event_batch_item(
     user_id: String,
     common: &SegmentEventCommonExplorerFields,
@@ -1047,6 +1068,11 @@ pub fn build_segment_event_batch_item(
             serde_json::to_value(event).unwrap(),
             None,
         ),
+        SegmentEvent::PulseDisconnected(event) => (
+            "Pulse Disconnected".to_string(),
+            serde_json::to_value(event).unwrap(),
+            None,
+        ),
         SegmentEvent::PushOpened(event) => (
             "Push Opened".to_string(),
             serde_json::to_value(event).unwrap(),
@@ -1152,5 +1178,33 @@ mod tests {
         ] {
             assert!(props[key].is_null(), "{key} must be an explicit null");
         }
+    }
+
+    #[test]
+    fn pulse_disconnected_sends_unknowns_as_null() {
+        let event = SegmentEvent::PulseDisconnected(SegmentEventPulseDisconnected {
+            trigger: "outage".into(),
+            reason: None,
+            failed_step: Some("handshake_timeout".into()),
+            error: None,
+            failed_attempts: 3,
+            pulse_state: "awaiting_response".into(),
+        });
+
+        let body = build_segment_event_batch_item(
+            "user".into(),
+            &common(),
+            event,
+            Utc::now(),
+            "message".into(),
+        );
+        let props = body.properties.as_object().unwrap();
+
+        assert_eq!(body.event, "Pulse Disconnected");
+        assert_eq!(props["trigger"], "outage");
+        assert_eq!(props["failed_step"], "handshake_timeout");
+        assert_eq!(props["failed_attempts"], 3);
+        assert!(props["reason"].is_null());
+        assert!(props["error"].is_null());
     }
 }

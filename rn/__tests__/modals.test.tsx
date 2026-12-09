@@ -334,6 +334,39 @@ describe('engine notices', () => {
     expect(noticeModal(new EngineNotice.DisconnectRecovered(), a)).toBeNull();
   });
 
+  it('report which disconnect button the player pressed', () => {
+    const trackClick = jest.fn();
+    setCoreForTests({ ...createMockCore(), trackClick });
+    try {
+      const a = actions();
+      noticeModal(
+        new EngineNotice.Disconnected({ reason: DisconnectReason.Other }),
+        a,
+      )?.buttons[1].onPress?.();
+      noticeModal(
+        new EngineNotice.Disconnected({
+          reason: DisconnectReason.DuplicateSession,
+        }),
+        a,
+      )?.buttons[0].onPress?.();
+      expect(a.reconnect).toHaveBeenCalled();
+      expect(a.home).toHaveBeenCalled();
+      expect(
+        trackClick.mock.calls.map(([button, screen, props]) => [
+          button,
+          screen,
+          props[0].key,
+          props[0].value.inner.value,
+        ]),
+      ).toEqual([
+        ['reconnect', 'DISCONNECTED_MODAL', 'reason', 'Other'],
+        ['exit', 'DISCONNECTED_MODAL', 'reason', 'DuplicateSession'],
+      ]);
+    } finally {
+      setCoreForTests(undefined);
+    }
+  });
+
   it('keep a ban modal until the player leaves', () => {
     const a = actions();
     const ban = noticeModal(new EngineNotice.Banned(), a);

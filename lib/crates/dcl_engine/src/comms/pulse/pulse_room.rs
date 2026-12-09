@@ -92,6 +92,19 @@ pub enum PulseRoomEvent {
     Dead { reason: Option<PulseDisconnect> },
 }
 
+/// Why the last connection attempt failed, kept for the disconnect report: nothing else outside
+/// the device log says why a player could not connect. Cleared once a handshake is accepted.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct PulseFailure {
+    /// The server's reason for the last drop.
+    pub reason: Option<PulseDisconnect>,
+    /// Where the last attempt failed: "handshake_rejected", "handshake_timeout", "sign" or
+    /// "transport".
+    pub step: Option<&'static str>,
+    /// The server's rejection message, or the local error.
+    pub error: Option<String>,
+}
+
 pub struct PulseRoom {
     /// Byte boundary to the current driver. `None` between attempts (`Down`/`Dead`).
     link: Option<PulseLink>,
@@ -109,6 +122,7 @@ pub struct PulseRoom {
     /// The last session ended in a client-fault kick, so establishing again keeps the grown
     /// `retry_cooldown` instead of resetting it.
     client_fault_backoff: bool,
+    last_failure: PulseFailure,
 
     /// Signed handshake bytes arriving from the off-thread signing task.
     handshake_rx: mpsc::Receiver<Result<Vec<u8>, String>>,
@@ -154,6 +168,7 @@ impl PulseRoom {
             established_this_attempt: false,
             retry_cooldown: RETRY_COOLDOWN,
             client_fault_backoff: false,
+            last_failure: PulseFailure::default(),
             handshake_rx,
             handshake_tx,
             processor_sender,
@@ -184,6 +199,15 @@ impl PulseRoom {
 
     pub fn endpoint(&self) -> String {
         format!("{}:{}", self.config.host, self.config.port)
+    }
+
+    pub fn last_failure(&self) -> &PulseFailure {
+        &self.last_failure
+    }
+
+    fn record_failure(&mut self, step: &'static str, error: Option<String>) {
+        self.last_failure.step = Some(step);
+        self.last_failure.error = error;
     }
 
     /// Drive the room one frame: drain driver status, advance the connection state machine
@@ -415,6 +439,7 @@ impl PulseRoom {
                 // Never established (DNS/socket/connect timeout) — always transient.
                 Ok(PulseStatus::Failed(error)) => {
                     tracing::warn!("pulse: failed ({error})");
+                    self.record_failure("transport", Some(error));
                     self.lost_connection(None, now, events);
                 }
                 Err(mpsc::error::TryRecvError::Empty) => break,
@@ -441,6 +466,7 @@ impl PulseRoom {
         }
         self.link = None;
         self.driver = None; // dropping joins the already-exited driver thread
+        self.last_failure.reason = reason;
         self.last_state = None;
         self.last_input_at = None;
         self.pending_input = None;
@@ -537,6 +563,7 @@ impl PulseRoom {
                 }
                 Ok(Err(err)) => {
                     tracing::warn!("pulse: failed to build handshake, retrying: {err}");
+                    self.record_failure("sign", Some(err));
                     events.push(PulseRoomEvent::AttemptFailed);
                     self.state = Connection::Idle {
                         retry_after: self.next_retry_at(now),
@@ -544,6 +571,7 @@ impl PulseRoom {
                 }
                 Err(mpsc::error::TryRecvError::Empty) => {}
                 Err(mpsc::error::TryRecvError::Disconnected) => {
+                    self.record_failure("sign", None);
                     events.push(PulseRoomEvent::AttemptFailed);
                     self.state = Connection::Idle {
                         retry_after: self.next_retry_at(now),
@@ -553,6 +581,7 @@ impl PulseRoom {
             Connection::AwaitingResponse { timeout_at } => {
                 if now > *timeout_at {
                     tracing::warn!("pulse: handshake response timed out, retrying");
+                    self.record_failure("handshake_timeout", None);
                     events.push(PulseRoomEvent::AttemptFailed);
                     self.state = Connection::Idle {
                         retry_after: self.next_retry_at(now),
@@ -686,8 +715,9 @@ impl PulseRoom {
         if !success {
             tracing::warn!(
                 "pulse: handshake rejected, retrying: {}",
-                error.unwrap_or_default()
+                error.as_deref().unwrap_or_default()
             );
+            self.record_failure("handshake_rejected", error);
             events.push(PulseRoomEvent::AttemptFailed);
             self.state = Connection::Idle {
                 retry_after: self.next_retry_at(now),
@@ -695,6 +725,7 @@ impl PulseRoom {
             return;
         }
         tracing::info!("pulse: handshake accepted");
+        self.last_failure = PulseFailure::default();
         self.state = Connection::Established;
         self.established_this_attempt = true;
         if !self.client_fault_backoff {
@@ -972,6 +1003,53 @@ mod tests {
         assert!(matches!(room.state, Connection::Dead));
         // Dead is sticky: further polls do nothing.
         assert!(room.poll(now, || None).is_empty());
+    }
+
+    /// What the disconnect report reads: the server's rejection text, then its kick reason, both
+    /// kept until a handshake is accepted.
+    #[tokio::test]
+    async fn last_failure_keeps_the_rejection_and_the_kick_reason() {
+        let (sender, _keep) = processor_channel();
+        let (mut room, driver) = test_room(sender);
+        let now = Instant::now();
+        room.state = Connection::AwaitingResponse {
+            timeout_at: now + HANDSHAKE_RESPONSE_TIMEOUT,
+        };
+
+        driver.inbound.try_send(handshake_response(false)).unwrap();
+        room.poll(now, || None);
+        driver
+            .status
+            .try_send(PulseStatus::Disconnected(PulseDisconnect::AuthFailed))
+            .unwrap();
+        room.poll(now, || None);
+        assert_eq!(
+            room.last_failure(),
+            &PulseFailure {
+                reason: Some(PulseDisconnect::AuthFailed),
+                step: Some("handshake_rejected"),
+                error: Some("rejected".to_owned()),
+            }
+        );
+    }
+
+    #[tokio::test]
+    async fn accepted_handshake_clears_the_last_failure() {
+        let (sender, _keep) = processor_channel();
+        let (mut room, driver) = test_room(sender);
+        let now = Instant::now();
+        room.state = Connection::AwaitingResponse {
+            timeout_at: now - Duration::from_millis(1),
+        };
+        room.poll(now, || None);
+        assert_eq!(room.last_failure().step, Some("handshake_timeout"));
+
+        room.state = Connection::AwaitingResponse {
+            timeout_at: now + HANDSHAKE_RESPONSE_TIMEOUT,
+        };
+        driver.inbound.try_send(handshake_response(true)).unwrap();
+        room.poll(now, || None);
+        assert_eq!(room.last_failure(), &PulseFailure::default());
     }
 
     /// A DuplicateSession eviction is terminal for the room, but the event must carry the
