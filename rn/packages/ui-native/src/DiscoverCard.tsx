@@ -14,7 +14,7 @@ import { Skeleton } from './Skeleton';
 import { colors, fonts, radius, space } from './tokens';
 import { u } from './scale';
 
-/** Card widths and image heights in dp (Figma 294×156 / 406×240 / 380×120). */
+/** Card widths and image heights in dp (Figma 294×156 / 406×240 / 380×120); backIn's width is a max. */
 export const DISCOVER_CARD = {
   place: { width: 147, image: 78 },
   event: { width: 203, image: 120 },
@@ -97,7 +97,7 @@ export function DiscoverCard(
         onPress={onPress}
         style={({ pressed }) => [
           styles.backIn,
-          { width: u(size.width) },
+          { maxWidth: u(size.width) },
           pressed && styles.pressed,
           style,
         ]}
@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
     paddingBottom: u(8),
   },
   placeContent: { paddingTop: u(7), paddingBottom: u(9), gap: u(6) },
-  backIn: { flexDirection: 'row', gap: space['20'] },
+  backIn: { flexDirection: 'row', alignSelf: 'flex-start', gap: space['20'] },
   backInImage: {
     flexGrow: 0,
     flexShrink: 0,
@@ -298,7 +298,7 @@ const styles = StyleSheet.create({
     height: u(DISCOVER_CARD.backIn.image),
   },
   backInContent: {
-    flex: 1,
+    flexShrink: 1,
     justifyContent: 'center',
     paddingTop: space['14'],
     paddingBottom: space['18'],
