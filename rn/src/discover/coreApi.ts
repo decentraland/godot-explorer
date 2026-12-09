@@ -1,10 +1,13 @@
 import { core } from '../core';
+import { hasNativeCore } from '../core/hasNativeCore';
 import { Vote } from '../core/native';
+import { nameColor } from '../hud/chatModel';
+import { friendPlace, socialSession } from '../social';
 import type { Place } from './api';
 import { recallPlace, remember } from './catalog';
 import { FRIENDS } from './mockData';
 import { toPlace } from './corePlace';
-import type { DiscoverApi, Page, PlaceRail, VoteState } from './types';
+import type { DiscoverApi, Friend, Page, PlaceRail, VoteState } from './types';
 
 const PAGE = 12;
 
@@ -15,6 +18,36 @@ const VOTES: Record<VoteState & string, Vote> = {
 
 const voteState = (vote: Vote): VoteState =>
   vote === Vote.Up ? 'like' : vote === Vote.Down ? 'dislike' : null;
+
+/** The friends who are somewhere right now, each with the place they are in. */
+async function friendsSomewhere(): Promise<Friend[]> {
+  const session = socialSession();
+  if (!session) {
+    return [];
+  }
+  const [{ friends }, located] = await Promise.all([
+    session.current(),
+    session.locate(),
+  ]);
+  return Promise.all(
+    friends.flatMap(profile => {
+      const at = located.get(profile.address);
+      if (!at) {
+        return [];
+      }
+      const tag = profile.claimed ? undefined : `#${profile.address.slice(-4)}`;
+      return [
+        friendPlace(at).then(place => ({
+          address: profile.address,
+          name: profile.name,
+          ...(tag ? { tag } : {}),
+          color: nameColor(`${profile.name}${tag ?? ''}`),
+          place,
+        })),
+      ];
+    }),
+  );
+}
 
 const pageOf = (items: Place[]): Page<Place> => ({
   items,
@@ -34,12 +67,16 @@ export function createCoreDiscoverApi(base: DiscoverApi): DiscoverApi {
 
   return {
     ...base,
-    // Mock friends until they are reimplemented in TypeScript (phase 6.9).
+    // Without the engine the core has no identity to sign with: mock friends.
     friends: async () => {
-      remember({ friends: FRIENDS });
-      return FRIENDS;
+      const friends = hasNativeCore() ? await friendsSomewhere() : FRIENDS;
+      remember({ friends });
+      return friends;
     },
-    friend: async address => FRIENDS.find(f => f.address === address) ?? null,
+    friend: async address =>
+      hasNativeCore()
+        ? base.friend(address)
+        : FRIENDS.find(f => f.address === address) ?? null,
     places: async (rail: PlaceRail, offset) =>
       rail === 'favorites'
         ? pageOf(await favorites(offset))

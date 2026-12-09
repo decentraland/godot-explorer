@@ -152,10 +152,18 @@ pub fn comms_gatekeeper_local() -> String {
         suffix(ServiceGroup::Comms)
     )
 }
-pub fn social_service() -> String {
+/// Social service HTTP API (friends, blocks).
+pub fn social_api() -> String {
     format!(
-        "wss://rpc-social-service-ea.decentraland.{}",
-        suffix(ServiceGroup::Comms)
+        "https://social-api.decentraland.{}",
+        suffix(ServiceGroup::Social)
+    )
+}
+/// Social service real-time updates (WebSocket).
+pub fn social_stream() -> String {
+    format!(
+        "wss://rpc-social-service-ea.decentraland.{}/v1/stream",
+        suffix(ServiceGroup::Social)
     )
 }
 pub fn archipelago_stats() -> String {
@@ -567,7 +575,8 @@ mod tests {
             peer_lambdas(),
             comms_gatekeeper(),
             comms_gatekeeper_local(),
-            social_service(),
+            social_api(),
+            social_stream(),
             archipelago_stats(),
             ethereum_rpc(),
             places_api(),

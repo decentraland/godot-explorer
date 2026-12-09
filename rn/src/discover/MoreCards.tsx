@@ -47,12 +47,12 @@ export function PlaceSkeleton({ wide = false }: { wide?: boolean }) {
 
 const styles = StyleSheet.create({
   compact: {
-    width: u(206),
+    maxWidth: u(206),
     flexDirection: 'row',
     alignItems: 'center',
     gap: u(10),
   },
-  compactText: { flex: 1 },
+  compactText: { flexShrink: 1 },
   compactTitle: { fontSize: u(12), lineHeight: u(16) },
   pressed: { opacity: 0.85 },
 });

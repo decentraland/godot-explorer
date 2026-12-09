@@ -461,6 +461,12 @@ impl AppEvents for Facts {
             .unwrap()
             .push(format!("request {id} {request:?}"));
     }
+    fn nearby(&self, players: &[NearbyPlayer]) {
+        self.seen
+            .lock()
+            .unwrap()
+            .push(format!("nearby {}", players.len()));
+    }
 }
 
 fn in_a_world(facts: &Arc<Facts>) -> (App, Arc<FakeEngine>) {
@@ -874,4 +880,78 @@ fn links_wait_for_the_engine_without_starting_it_and_arrive_first() {
             cold: false
         }]
     );
+}
+
+#[test]
+fn blocked_users_wait_for_the_engine_without_starting_it() {
+    let (mut app, events) = signed_in();
+    app.set_blocked(vec!["0xB".into(), "0xa".into(), "0xb".into()]);
+    assert_eq!(*events.engine_required.lock().unwrap(), 0);
+
+    let engine = Arc::new(FakeEngine::default());
+    app.engine_attach(engine.clone());
+    assert_eq!(
+        engine.take()[0],
+        EngineCommand::SetBlocked(vec!["0xa".into(), "0xb".into()])
+    );
+
+    app.set_blocked(vec!["0xa".into(), "0xB".into()]);
+    assert!(engine.take().is_empty(), "an unchanged list is not resent");
+    app.set_blocked(vec![]);
+    assert_eq!(engine.take(), vec![EngineCommand::SetBlocked(vec![])]);
+}
+
+#[test]
+fn signing_out_forgets_the_blocked_users() {
+    let (mut app, _) = signed_in();
+    app.set_blocked(vec!["0xa".into()]);
+    app.sign_out().unwrap();
+    app.begin_sign_in(SignInMethod::Guest).unwrap();
+    app.sign_in_succeeded().unwrap();
+    let engine = Arc::new(FakeEngine::default());
+    app.engine_attach(engine.clone());
+    assert!(!engine
+        .take()
+        .iter()
+        .any(|c| matches!(c, EngineCommand::SetBlocked(_))));
+}
+
+#[test]
+fn signing_out_empties_the_attached_engine_blocked_list() {
+    let (mut app, _) = signed_in();
+    let engine = with_engine(&mut app);
+    app.set_blocked(vec!["0xa".into()]);
+    engine.take();
+    app.sign_out().unwrap();
+    assert!(engine.take().contains(&EngineCommand::SetBlocked(vec![])));
+
+    app.begin_sign_in(SignInMethod::Guest).unwrap();
+    app.sign_in_succeeded().unwrap();
+    app.sign_out().unwrap();
+    assert!(
+        !engine
+            .take()
+            .iter()
+            .any(|c| matches!(c, EngineCommand::SetBlocked(_))),
+        "an empty list is not resent"
+    );
+}
+
+#[test]
+fn nearby_players_last_as_long_as_the_world() {
+    let facts = Arc::new(Facts::default());
+    let (mut app, _engine) = in_a_world(&facts);
+    let player = NearbyPlayer {
+        address: "0xa".into(),
+        name: "Ana".into(),
+        has_claimed_name: true,
+        profile_picture_url: String::new(),
+    };
+    app.engine_event(EngineEvent::Nearby(vec![player.clone()]));
+    assert_eq!(app.nearby(), [player]);
+
+    app.exit_world().unwrap();
+    assert!(app.nearby().is_empty());
+    app.engine_event(EngineEvent::Nearby(vec![]));
+    assert_eq!(*facts.seen.lock().unwrap(), vec!["nearby 1", "nearby 0"]);
 }

@@ -29,15 +29,16 @@ fn scenes(listing: &Value) -> &[Value] {
 }
 
 /// A world's `/about` names only its last deployed scene, so its `/scenes` listing is the only
-/// place the full parcel layout shows up. Maps `"x,y"` to the scene's entity.
-pub fn world_parcel_index(listing: &Value) -> BTreeMap<String, Value> {
+/// place the full parcel layout shows up. Maps `"x,y"` to the scene's entity, borrowed: the
+/// entity lists every parcel, so a copy per parcel grows with the square of the world's size.
+pub fn world_parcel_index(listing: &Value) -> BTreeMap<String, &Value> {
+    static NO_ENTITY: Value = Value::Null;
     let mut index = BTreeMap::new();
     for scene in scenes(listing).iter().filter(|scene| scene.is_object()) {
         let entity = scene
             .get("entity")
             .filter(|entity| entity.is_object())
-            .cloned()
-            .unwrap_or_else(|| json!({}));
+            .unwrap_or(&NO_ENTITY);
         let listed = scene
             .get("parcels")
             .and_then(Value::as_array)
@@ -47,7 +48,7 @@ pub fn world_parcel_index(listing: &Value) -> BTreeMap<String, Value> {
             continue;
         };
         for parcel in parcels {
-            index.insert(gd_str(Some(parcel)), entity.clone());
+            index.insert(gd_str(Some(parcel)), entity);
         }
     }
     index
@@ -190,6 +191,17 @@ mod tests {
         assert!(index.contains_key("-11,3"));
         assert!(!index.contains_key("123,123"));
         assert_eq!(index["0,2"]["id"], "bafk1");
+    }
+
+    #[test]
+    fn parcel_index_shares_one_entity_across_its_parcels() {
+        let parcels: Vec<String> = (0..100)
+            .flat_map(|x| (0..100).map(move |y| format!("{x},{y}")))
+            .collect();
+        let listing = json!({"scenes": [{"entity": {"id": "bafk1", "pointers": parcels}}]});
+        let index = world_parcel_index(&listing);
+        assert_eq!(index.len(), 10_000);
+        assert!(std::ptr::eq(index["0,0"], index["99,99"]));
     }
 
     #[test]
