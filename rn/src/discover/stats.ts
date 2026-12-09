@@ -11,8 +11,8 @@ export type StatCell = {
 };
 
 /**
- * Cells with data only: users when someone is online, votes when rated, the location when known.
- * Three cells split the row in thirds; fewer sit at the two ends (location first when users are missing).
+ * Cells with data only, location first: users when someone is online, likes when above 0 %.
+ * Three cells split the row in thirds; fewer sit at the two ends.
  */
 export function placeStats(place: Place): {
   cells: StatCell[];
@@ -23,7 +23,7 @@ export function placeStats(place: Place): {
       ? [{ kind: 'users', type: 'players', text: formatUsers(place.users) }]
       : [];
   const likes: StatCell[] =
-    place.likeRate !== null
+    place.likeRate !== null && place.likeRate > 0
       ? [{ kind: 'likes', type: 'likes', text: formatRate(place.likeRate) }]
       : [];
   const location: StatCell[] = place.location
@@ -35,10 +35,7 @@ export function placeStats(place: Place): {
         },
       ]
     : [];
-  const cells =
-    users.length > 0
-      ? [...users, ...likes, ...location]
-      : [...location, ...likes];
+  const cells = [...location, ...users, ...likes];
   return { cells, layout: cells.length === 3 ? 'thirds' : 'ends' };
 }
 

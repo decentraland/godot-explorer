@@ -93,9 +93,20 @@ export function DiscoverCard(
 ) {
   const { title, image, art, onPress, style } = props;
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const event = props.type === 'event';
   const size = DISCOVER_CARD[props.type];
   const missing = !art && (!image || failed);
+  // Skeleton until the picture is there; the outline and the picture then appear together.
+  const pending = !art && !missing && !loaded;
+  const imageProps = {
+    source: { uri: image },
+    style: [styles.fill, pending && styles.invisible],
+    resizeMode: 'cover' as const,
+    resizeMethod: 'resize' as const,
+    onLoad: () => setLoaded(true),
+    onError: () => setFailed(true),
+  };
   if (props.type === 'backIn') {
     return (
       <Pressable
@@ -104,7 +115,6 @@ export function DiscoverCard(
         onPress={onPress}
         style={({ pressed }) => [
           styles.backIn,
-          { width: u(size.width) },
           pressed && styles.pressed,
           style,
         ]}
@@ -112,14 +122,20 @@ export function DiscoverCard(
         {missing ? (
           <ImageNotFound iconSize={28} style={styles.backInImage} />
         ) : (
-          <View style={[styles.image, styles.backInImage]}>
-            {art ?? (
-              <Image
-                source={{ uri: image }}
+          <View
+            style={[
+              styles.image,
+              styles.backInImage,
+              pending && styles.noOutline,
+            ]}
+          >
+            {art ?? <Image {...imageProps} />}
+            {pending && (
+              <Skeleton
+                width="100%"
+                height={DISCOVER_CARD.backIn.image}
+                radius={4}
                 style={styles.fill}
-                resizeMode="cover"
-                resizeMethod="resize"
-                onError={() => setFailed(true)}
               />
             )}
           </View>
@@ -147,20 +163,20 @@ export function DiscoverCard(
         style={[
           styles.image,
           { height: u(size.image) },
+          pending && styles.noOutline,
           missing &&
             (event ? styles.missingEvent : [styles.missing, styles.lavender50]),
         ]}
       >
-        {art ??
-          (missing ? null : (
-            <Image
-              source={{ uri: image }}
-              style={styles.fill}
-              resizeMode="cover"
-              resizeMethod="resize"
-              onError={() => setFailed(true)}
-            />
-          ))}
+        {art ?? (missing ? null : <Image {...imageProps} />)}
+        {pending && (
+          <Skeleton
+            width="100%"
+            height={size.image}
+            radius={4}
+            style={styles.fill}
+          />
+        )}
         {event ? (
           <View style={styles.eventInner} pointerEvents="none">
             <View style={styles.tags}>{props.tags}</View>
@@ -272,6 +288,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   fill: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
+  invisible: { opacity: 0 },
+  noOutline: { borderColor: 'transparent' },
   missing: { backgroundColor: colors.deepPurple50 },
   lavender50: { borderColor: colors.lavender50 },
   missingEvent: { backgroundColor: colors.deepPurple40 },
@@ -308,8 +326,9 @@ const styles = StyleSheet.create({
     width: u(DISCOVER_CARD.backIn.image),
     height: u(DISCOVER_CARD.backIn.image),
   },
+  // Figma Cards-Discovery BackIn: the title hugs its text up to 240 px.
   backInContent: {
-    flex: 1,
+    maxWidth: u(120),
     justifyContent: 'center',
     paddingTop: space['14'],
     paddingBottom: space['18'],

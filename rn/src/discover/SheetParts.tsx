@@ -40,7 +40,11 @@ export function HeartButton({
       hitSlop={10}
       onPress={onPress}
     >
-      <Icon name={on ? 'favFilled' : 'fav'} size={36} color={colors.snow} />
+      <Icon
+        name={on ? 'favFilled' : 'fav'}
+        size={36}
+        color={on ? colors.lavenderLight : colors.snow}
+      />
     </Pressable>
   );
 }

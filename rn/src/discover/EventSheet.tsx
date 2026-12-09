@@ -1,4 +1,12 @@
-import { Linking, Share, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import {
+  Linking,
+  Share,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { AppText, Button, colors, fonts, IconButton, u } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { DiscoverEvent } from './api';
@@ -63,12 +71,16 @@ export function EventSheet({
   onReminder: (on: boolean) => void;
 }) {
   const meta = eventMeta(event);
+  // A two-line title makes the collapsed sheet that much taller, so the info below is not cut.
+  const { height } = useWindowDimensions();
+  const [titleHeight, setTitleHeight] = useState(0);
+  const extra = Math.max(0, titleHeight - u(25.5));
   const offset = new Date().getTimezoneOffset();
   // As 1.x, dates already started are not listed.
   const upcoming = (event.schedule ?? []).filter(slot => slot.start >= now);
   return (
     <SheetShell
-      fraction={COLLAPSED}
+      fraction={COLLAPSED + extra / height}
       initial={initial}
       onClose={onClose}
       footer={
@@ -105,13 +117,15 @@ export function EventSheet({
       {snap => (
         <View>
           <View>
-            <AppText
-              variant="title"
-              numberOfLines={snap === 'expanded' ? undefined : 2}
-              style={styles.title}
-            >
-              {event.title}
-            </AppText>
+            <View onLayout={e => setTitleHeight(e.nativeEvent.layout.height)}>
+              <AppText
+                variant="title"
+                numberOfLines={snap === 'expanded' ? undefined : 2}
+                style={styles.title}
+              >
+                {event.title}
+              </AppText>
+            </View>
             <Byline creator={event.creator} />
           </View>
           <Hero

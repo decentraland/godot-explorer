@@ -184,6 +184,7 @@ export function DiscoverHome({
           <CategoryChips onOpen={onCategory} />
           <Rail
             title={t('DISCOVER_JUMP_BACK_IN')}
+            gap={22}
             state={playedState}
             skeleton="compact"
             keyOf={place => place.id}
@@ -202,7 +203,7 @@ export function DiscoverHome({
           <Rail
             title={t('DISCOVER_FRIENDS_ONLINE')}
             count
-            gap={12}
+            gap={22}
             state={friends.state}
             skeleton="friend"
             keyOf={friend => friend.address}

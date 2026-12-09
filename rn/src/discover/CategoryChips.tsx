@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
   scroll: { marginTop: u(30), marginBottom: u(4) },
   row: { paddingHorizontal: u(24 + SIDE) },
   gap: { gap: u(24) },
-  gapSeason: { gap: u(19) },
+  gapSeason: { gap: u(16) },
   chip: { width: u(60), alignItems: 'center', gap: u(4) },
   tile: {
     width: u(60),

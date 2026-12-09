@@ -35,12 +35,16 @@ describe('placeStats', () => {
   it('shows all three when the data exists', () => {
     const s = placeStats(place());
     expect(s.layout).toBe('thirds');
-    expect(s.cells.map(c => c.kind)).toEqual(['users', 'likes', 'location']);
+    expect(s.cells.map(c => c.kind)).toEqual(['location', 'users', 'likes']);
   });
   it('drops users when nobody is online and puts the location first', () => {
     const s = placeStats(place({ users: 0 }));
     expect(s.layout).toBe('ends');
     expect(s.cells.map(c => c.kind)).toEqual(['location', 'likes']);
+  });
+  it('hides a 0 % rating and keeps the other cells', () => {
+    const s = placeStats(place({ likeRate: 0 }));
+    expect(s.cells.map(c => c.kind)).toEqual(['location', 'users']);
   });
   it('keeps only the location when votes and users are missing', () => {
     const s = placeStats(place({ users: 0, likeRate: null }));
