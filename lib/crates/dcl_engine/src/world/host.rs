@@ -186,11 +186,15 @@ impl Host {
                     Vector2::new(int("x") as f32, int("y") as f32),
                     Vector2::new(int("w") as f32, int("h") as f32),
                 );
+                let still = args
+                    .get("still")
+                    .and_then(|v| v.try_to::<bool>().ok())
+                    .unwrap_or(false);
                 let me = self.clone();
-                if self.backpack.is_shown() {
+                if self.backpack.is_shown() && self.backpack.is_still() == still {
                     self.backpack.place(rect);
                 } else {
-                    spawn_local(async move { me.backpack.open(rect).await });
+                    spawn_local(async move { me.backpack.open(rect, still).await });
                 }
             }
             "hide_avatar_preview" => self.backpack.close(),

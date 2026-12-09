@@ -101,7 +101,7 @@ describe('screens render', () => {
       expect(JSON.stringify(tree.toJSON())).toContain('Choose your look');
       // On a device the avatar hole has opened the preview by now: the state is not `SignedIn`.
       act(() =>
-        core().showAvatarPreview({ x: 0, y: 0, width: 10, height: 10 }),
+        core().showAvatarPreview({ x: 0, y: 0, width: 10, height: 10 }, false),
       );
       expect(core().state().tag).toBe('AvatarPreview');
       await act(async () =>

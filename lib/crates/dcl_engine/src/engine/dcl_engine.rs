@@ -240,6 +240,11 @@ impl DclEngine {
         self.report(EngineEvent::Nearby(players));
     }
 
+    /// A new image of the still Backpack preview, as an absolute PNG path.
+    pub fn report_avatar_still(&self, path: String) {
+        self.report(EngineEvent::AvatarStill(path));
+    }
+
     /// The equipped avatar; colors are `#rrggbb`, an empty emote slot is `""`.
     #[func]
     pub fn report_avatar(

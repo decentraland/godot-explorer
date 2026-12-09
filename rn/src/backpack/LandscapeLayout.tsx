@@ -10,6 +10,7 @@ import {
 } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { AvatarHole, BackpackStage, StageBackground } from './AvatarStage';
+import { useStillAvatarPreview } from './stillPreview';
 import {
   BackButton,
   FilterOverlay,
@@ -49,6 +50,7 @@ export function LandscapeLayout({
   onBack,
   tools = true,
 }: LayoutProps) {
+  const still = useStillAvatarPreview();
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   const { state, catalog } = controller;
@@ -71,6 +73,7 @@ export function LandscapeLayout({
       )}
       {/* The engine draws over RN here, so the avatar must end above the emote toast. */}
       <AvatarHole
+        still={still}
         style={[
           styles.hole,
           {

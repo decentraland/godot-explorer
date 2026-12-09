@@ -96,6 +96,9 @@ impl AppEvents for HostEvents {
     fn avatar_changed(&self, avatar: &super::AvatarState) {
         self.each(|l| l.avatar_changed(avatar));
     }
+    fn avatar_still(&self, path: &str) {
+        self.each(|l| l.avatar_still(path));
+    }
     fn nearby(&self, players: &[super::NearbyPlayer]) {
         self.each(|l| l.nearby(players));
     }
@@ -154,12 +157,15 @@ mod tests {
     fn the_queue_drains_in_order_and_empties() {
         let queue = CommandQueue::default();
         queue.send(EngineCommand::ExitWorld);
-        queue.send(EngineCommand::ShowAvatarPreview(Rect {
-            x: 0,
-            y: 0,
-            width: 1,
-            height: 1,
-        }));
+        queue.send(EngineCommand::ShowAvatarPreview {
+            rect: Rect {
+                x: 0,
+                y: 0,
+                width: 1,
+                height: 1,
+            },
+            still: false,
+        });
         queue.send(EngineCommand::SetRendering(false));
         let drained = queue.drain();
         assert_eq!(drained.len(), 3);

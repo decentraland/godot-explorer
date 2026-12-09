@@ -72,6 +72,7 @@ export const settings: Partial<Record<keyof typeof en, string>> = {
     'Borra los archivos descargados de las escenas más visitadas. Se pueden eliminar sin problema.',
   SETTINGS_DEV_TOOLS_CAPS: 'DEV TOOLS',
   SETTINGS_RAYCAST_DEBUGGER: 'Debug de raycast',
+  SETTINGS_LIVE_AVATAR_PREVIEW: 'Avatar 3D en vivo en el Backpack',
   SETTINGS_REALM: 'Realm',
   SETTINGS_WEBSOCKET_URL: 'URL del WebSocket',
   SETTINGS_PROCESS_TICK_QUOTA: 'Cuota de ticks de proceso',

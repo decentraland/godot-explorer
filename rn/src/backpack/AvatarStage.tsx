@@ -1,4 +1,11 @@
-import { ComponentRef, ReactNode, useCallback, useEffect, useRef } from 'react';
+import {
+  ComponentRef,
+  ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   Image,
   PixelRatio,
@@ -7,11 +14,20 @@ import {
   ViewStyle,
   StyleProp,
 } from 'react-native';
-import { BrandBackground, colors, RadialFill, u } from '@dcl/ui-native';
+import {
+  BrandBackground,
+  colors,
+  RadialFill,
+  Spinner,
+  u,
+} from '@dcl/ui-native';
 import { core } from '../core';
+import { onCoreEvents } from '../core/events';
 import { CameraFocus, Control } from '../core/native';
 
 const REPORT_INTERVAL_MS = 50;
+/** A still that never comes (a failed capture) stops the spinner after this long. */
+const STILL_WAIT_MS = 8000;
 /** Avatar windows on screen: a screen that replaces another one with its own window takes the
  * preview over instead of closing and reopening it (the engine takes ~0.5 s to show it again). */
 let mountedHoles = 0;
@@ -92,15 +108,18 @@ export function StageBackground({ bottom = 0 }: { bottom?: number }) {
 
 /**
  * Transparent window the engine draws the 3D avatar into. The rectangle is reported to the core in device
- * pixels whenever it changes (sheet drag, rotation); closes the preview when it unmounts.
+ * pixels whenever it changes (sheet drag, rotation); closes the preview when it unmounts. With
+ * `still`, the engine renders off-screen and the window shows the images it sends instead.
  */
 export function AvatarHole({
   style,
   focus,
   ready = true,
+  still = false,
   children,
 }: {
   style?: StyleProp<ViewStyle>;
+  still?: boolean;
   /** False while the layout around the window is still settling: nothing is reported yet. */
   ready?: boolean;
   /** Camera framing applied once the preview exists. */
@@ -123,17 +142,20 @@ export function AvatarHole({
       const scale = PixelRatio.get();
       const first = !opened.current;
       opened.current = true;
-      core().showAvatarPreview({
-        x: x * scale,
-        y: y * scale,
-        width: w * scale,
-        height: h * scale,
-      });
+      core().showAvatarPreview(
+        {
+          x: x * scale,
+          y: y * scale,
+          width: w * scale,
+          height: h * scale,
+        },
+        still,
+      );
       if (first && focus !== undefined) {
         core().control(new Control.FocusCamera({ focus }));
       }
     });
-  }, [focus, ready]);
+  }, [focus, ready, still]);
 
   const schedule = useCallback(() => {
     // The first rectangle goes out at once: the preview shows as soon as the window has a size.
@@ -186,8 +208,68 @@ export function AvatarHole({
   }, []);
 
   return (
-    <View ref={ref} style={style} pointerEvents="none" onLayout={schedule}>
+    // A still keeps touches in RN: under it is the world, not an avatar to drag.
+    <View
+      ref={ref}
+      style={style}
+      pointerEvents={still ? 'auto' : 'none'}
+      onLayout={schedule}
+    >
+      {still ? <AvatarStill /> : null}
       {children}
+    </View>
+  );
+}
+
+/** The latest image of the avatar, with a spinner from an edit until the image that shows it. */
+function AvatarStill() {
+  const [path, setPath] = useState<string | null>(null);
+  const [waiting, setWaiting] = useState(true);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const wait = () => {
+      setWaiting(true);
+      if (timer) {
+        clearTimeout(timer);
+      }
+      timer = setTimeout(() => setWaiting(false), STILL_WAIT_MS);
+    };
+    wait();
+    const off = onCoreEvents({
+      avatarStill: next => {
+        if (timer) {
+          clearTimeout(timer);
+        }
+        setPath(next);
+        setWaiting(false);
+      },
+      avatarChanged: wait,
+    });
+    return () => {
+      off();
+      if (timer) {
+        clearTimeout(timer);
+      }
+    };
+  }, []);
+
+  return (
+    <View style={StyleSheet.absoluteFill}>
+      {path ? (
+        <Image
+          testID="avatar-still"
+          source={{ uri: `file://${path}` }}
+          style={StyleSheet.absoluteFill}
+          resizeMode="contain"
+          fadeDuration={0}
+        />
+      ) : null}
+      {waiting ? (
+        <View style={styles.waiting}>
+          <Spinner size={path ? 40 : 75} />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -195,4 +277,9 @@ export function AvatarHole({
 const styles = StyleSheet.create({
   stage: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
   spotlight: { position: 'absolute' },
+  waiting: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

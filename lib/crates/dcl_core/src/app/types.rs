@@ -149,7 +149,12 @@ pub enum DisconnectReason {
 pub enum EngineCommand {
     EnterWorld(Destination),
     ExitWorld,
-    ShowAvatarPreview(Rect),
+    /// `still`: the engine renders the avatar off-screen and reports images of it
+    /// (`EngineEvent::AvatarStill`) instead of drawing over the shell.
+    ShowAvatarPreview {
+        rect: Rect,
+        still: bool,
+    },
     HideAvatarPreview,
     SetRendering(bool),
     /// The avatar the core computed from an edit; the engine renders it.
@@ -187,6 +192,8 @@ pub enum EngineEvent {
     },
     LoadingDetail(super::LoadingDetail),
     Avatar(super::AvatarState),
+    /// A new image of the still preview: the absolute path of a PNG.
+    AvatarStill(String),
     /// The remote players in the world changed (someone came, left or their profile loaded).
     Nearby(Vec<super::NearbyPlayer>),
     /// The player has to hear about this; see `EngineNotice`.
@@ -223,6 +230,8 @@ pub trait AppEvents: Send + Sync {
     fn open_backpack(&self, _emotes: bool) {}
     fn loading_detail(&self, _detail: &super::LoadingDetail) {}
     fn avatar_changed(&self, _avatar: &super::AvatarState) {}
+    /// A new image of the still avatar preview, as the absolute path of a PNG.
+    fn avatar_still(&self, _path: &str) {}
     fn nearby(&self, _players: &[super::NearbyPlayer]) {}
     fn scene_request(
         &self,

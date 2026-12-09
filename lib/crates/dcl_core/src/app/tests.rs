@@ -7,6 +7,7 @@ struct Recorder {
     states: Mutex<Vec<State>>,
     engine_required: Mutex<u32>,
     preview_modes: Mutex<Vec<bool>>,
+    stills: Mutex<Vec<String>>,
     crashes: Mutex<u32>,
 }
 
@@ -22,6 +23,9 @@ impl AppEvents for Recorder {
     }
     fn scene_crashed(&self) {
         *self.crashes.lock().unwrap() += 1;
+    }
+    fn avatar_still(&self, path: &str) {
+        self.stills.lock().unwrap().push(path.to_string());
     }
 }
 
@@ -92,7 +96,7 @@ fn calls_before_boot_are_rejected() {
     assert!(app.begin_sign_in(SignInMethod::Guest).is_err());
     assert!(app.enter_world(plaza()).is_err());
     assert!(app.sign_out().is_err());
-    assert!(app.show_avatar_preview(RECT).is_err());
+    assert!(app.show_avatar_preview(RECT, false).is_err());
 }
 
 #[test]
@@ -270,19 +274,22 @@ fn avatar_preview_flips_the_surface_order_and_rendering() {
     let (mut app, events) = signed_in();
     let engine = with_engine(&mut app);
 
-    app.show_avatar_preview(RECT).unwrap();
+    app.show_avatar_preview(RECT, false).unwrap();
     assert_eq!(app.state(), &State::AvatarPreview { rect: RECT });
     assert_eq!(
         engine.take(),
         vec![
-            EngineCommand::ShowAvatarPreview(RECT),
+            EngineCommand::ShowAvatarPreview {
+                rect: RECT,
+                still: false
+            },
             EngineCommand::SetRendering(true)
         ]
     );
     assert_eq!(*events.preview_modes.lock().unwrap(), vec![true]);
 
     let moved = Rect { x: 0, ..RECT };
-    app.show_avatar_preview(moved).unwrap();
+    app.show_avatar_preview(moved, false).unwrap();
     assert_eq!(*events.preview_modes.lock().unwrap(), vec![true]);
 
     app.hide_avatar_preview().unwrap();
@@ -296,10 +303,49 @@ fn avatar_preview_flips_the_surface_order_and_rendering() {
 }
 
 #[test]
+fn a_still_preview_renders_but_keeps_the_surface_behind_the_shell() {
+    let (mut app, events) = signed_in();
+    let engine = with_engine(&mut app);
+
+    app.show_avatar_preview(RECT, true).unwrap();
+    assert_eq!(app.state(), &State::AvatarPreview { rect: RECT });
+    assert_eq!(
+        engine.take(),
+        vec![
+            EngineCommand::ShowAvatarPreview {
+                rect: RECT,
+                still: true
+            },
+            EngineCommand::SetRendering(true)
+        ]
+    );
+    assert!(events.preview_modes.lock().unwrap().is_empty());
+
+    app.engine_event(EngineEvent::AvatarStill("/data/still/1.png".into()));
+    assert_eq!(
+        *events.stills.lock().unwrap(),
+        vec!["/data/still/1.png".to_string()]
+    );
+
+    app.hide_avatar_preview().unwrap();
+    assert_eq!(app.state(), &State::SignedIn);
+    assert!(events.preview_modes.lock().unwrap().is_empty());
+
+    app.show_avatar_preview(RECT, false).unwrap();
+    assert_eq!(*events.preview_modes.lock().unwrap(), vec![true]);
+    app.engine_event(EngineEvent::AvatarStill("/data/still/2.png".into()));
+    assert_eq!(
+        events.stills.lock().unwrap().len(),
+        1,
+        "no stills for a live preview"
+    );
+}
+
+#[test]
 fn entering_a_world_from_the_preview_hides_it_first() {
     let (mut app, events) = signed_in();
     let engine = with_engine(&mut app);
-    app.show_avatar_preview(RECT).unwrap();
+    app.show_avatar_preview(RECT, false).unwrap();
     engine.take();
 
     app.enter_world(plaza()).unwrap();
@@ -325,7 +371,7 @@ fn sign_out_leaves_the_world_and_the_preview() {
 
     let (mut app, _) = signed_in();
     let engine = with_engine(&mut app);
-    app.show_avatar_preview(RECT).unwrap();
+    app.show_avatar_preview(RECT, false).unwrap();
     engine.take();
     app.sign_out().unwrap();
     assert_eq!(engine.take()[0], EngineCommand::HideAvatarPreview);
@@ -352,7 +398,7 @@ fn detaching_the_engine_requests_it_again_on_the_next_need() {
     with_engine(&mut app);
     app.engine_detach();
     assert!(!app.engine_attached());
-    app.show_avatar_preview(RECT).unwrap();
+    app.show_avatar_preview(RECT, false).unwrap();
     assert_eq!(*events.engine_required.lock().unwrap(), 1);
 }
 
@@ -377,7 +423,7 @@ fn on_demand_policy_waits_for_the_first_call_that_needs_the_engine() {
     app.finish_boot(true).unwrap();
     app.first_screen_drawn();
     assert_eq!(*events.engine_required.lock().unwrap(), 0);
-    app.show_avatar_preview(RECT).unwrap();
+    app.show_avatar_preview(RECT, false).unwrap();
     assert_eq!(*events.engine_required.lock().unwrap(), 1);
 }
 
@@ -386,7 +432,7 @@ fn attaching_clears_the_pending_request() {
     let (mut app, events) = signed_in();
     app.first_screen_drawn();
     with_engine(&mut app);
-    app.show_avatar_preview(RECT).unwrap();
+    app.show_avatar_preview(RECT, false).unwrap();
     assert_eq!(*events.engine_required.lock().unwrap(), 1);
 }
 
@@ -592,14 +638,37 @@ fn hud_and_loading_detail_are_ignored_outside_their_states() {
 fn the_preview_over_a_running_world_is_an_overlay_that_keeps_the_state() {
     let facts = Arc::new(Facts::default());
     let (mut app, engine) = in_a_world(&facts);
-    app.show_avatar_preview(RECT).unwrap();
+    app.show_avatar_preview(RECT, false).unwrap();
     assert!(matches!(app.state(), State::InWorld { .. }));
-    assert_eq!(engine.take(), vec![EngineCommand::ShowAvatarPreview(RECT)]);
+    assert_eq!(
+        engine.take(),
+        vec![EngineCommand::ShowAvatarPreview {
+            rect: RECT,
+            still: false
+        }]
+    );
 
     app.hide_avatar_preview().unwrap();
     assert!(matches!(app.state(), State::InWorld { .. }));
     assert_eq!(engine.take(), vec![EngineCommand::HideAvatarPreview]);
     assert!(app.hide_avatar_preview().is_err(), "nothing left to hide");
+}
+
+#[test]
+fn a_still_overlay_over_a_world_never_raises_the_surface() {
+    let recorder = Arc::new(Recorder::default());
+    let mut app = App::new(recorder.clone());
+    app.finish_boot(true).unwrap();
+    with_engine(&mut app);
+    app.enter_world(plaza()).unwrap();
+    app.engine_event(EngineEvent::LoadingFinished {
+        realm: "main".into(),
+        parcel: Parcel::new(0, 0),
+    });
+    app.show_avatar_preview(RECT, true).unwrap();
+    app.hide_avatar_preview().unwrap();
+    assert!(recorder.preview_modes.lock().unwrap().is_empty());
+    assert!(matches!(app.state(), State::InWorld { .. }));
 }
 
 #[test]
@@ -613,7 +682,7 @@ fn leaving_the_world_closes_the_overlay() {
         realm: "main".into(),
         parcel: Parcel::new(0, 0),
     });
-    app.show_avatar_preview(RECT).unwrap();
+    app.show_avatar_preview(RECT, false).unwrap();
     app.exit_world().unwrap();
     assert_eq!(*recorder.preview_modes.lock().unwrap(), vec![true, false]);
 }

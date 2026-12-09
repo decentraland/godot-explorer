@@ -1125,6 +1125,29 @@ impl AvatarPreview {
 }
 
 impl AvatarPreview {
+    /// Moves the camera and the avatar to where the smoothing is heading, so a capture shows the
+    /// settled frame.
+    pub fn snap_to_targets(&mut self) {
+        let (center_y, size, rotation_y) = (
+            self.target_camera_center_y,
+            self.target_camera_size,
+            self.target_avatar_rotation_y,
+        );
+        if let Some(center) = self.camera_center.as_mut() {
+            let mut position = center.get_position();
+            position.y = center_y;
+            center.set_position(position);
+        }
+        if let Some(camera) = self.camera_3d.as_mut() {
+            camera.set_size(size);
+        }
+        if let Some(avatar) = self.avatar.as_mut() {
+            let mut rotation = avatar.get_rotation();
+            rotation.y = rotation_y;
+            avatar.set_rotation(rotation);
+        }
+    }
+
     fn refit_after_margin_change(&mut self) {
         // A re-fit with the new reference: reset the dedupe so it applies.
         self.pending_camera_fit = true;

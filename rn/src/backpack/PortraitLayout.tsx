@@ -16,6 +16,7 @@ import {
 } from '@dcl/ui-native';
 import type { SnapConfig } from '@dcl/ui-native';
 import { AvatarHole, BackpackStage, StageBackground } from './AvatarStage';
+import { useStillAvatarPreview } from './stillPreview';
 import {
   BackButton,
   FilterOverlay,
@@ -51,6 +52,7 @@ export function PortraitLayout({
   onBack,
   tools = true,
 }: LayoutProps) {
+  const still = useStillAvatarPreview();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [area, setArea] = useState(0);
@@ -143,6 +145,7 @@ export function PortraitLayout({
         ) : (
           // The engine draws over RN here, so the avatar must end above the emote chip and slots.
           <AvatarHole
+            still={still}
             ready={area > 0}
             style={[
               styles.hole,
