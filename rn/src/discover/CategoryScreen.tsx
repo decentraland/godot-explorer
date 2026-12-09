@@ -1,3 +1,4 @@
+import { SIDE } from './gutter';
 import { useEffect, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { u } from '@dcl/ui-native';
@@ -115,7 +116,7 @@ export function CategoryScreen({
 const styles = StyleSheet.create({
   root: { flex: 1 },
   grid: {
-    paddingHorizontal: u(24),
+    paddingHorizontal: u(24 + SIDE),
     paddingTop: u(12.5),
     paddingBottom: u(24),
     gap: u(16),

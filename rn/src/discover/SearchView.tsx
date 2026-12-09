@@ -1,3 +1,4 @@
+import { SIDE } from './gutter';
 import { useEffect, useMemo } from 'react';
 import {
   Keyboard,
@@ -232,7 +233,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: u(24),
+    paddingHorizontal: u(24 + SIDE),
     marginTop: u(6),
     marginBottom: u(10),
   },
@@ -242,7 +243,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: u(4),
-    marginHorizontal: u(24),
+    marginHorizontal: u(24 + SIDE),
     height: u(60),
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.lavenderLight,

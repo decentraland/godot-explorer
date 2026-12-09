@@ -1,3 +1,4 @@
+import { SIDE } from './gutter';
 import { useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import {
@@ -108,7 +109,7 @@ export function FeatureBanners({
         data={banners}
         itemWidth={WIDTH}
         gap={8}
-        inset={24}
+        inset={24 + SIDE}
         keyOf={b => b.id}
         onIndexChange={setIndex}
         loop
@@ -133,7 +134,7 @@ export function FeatureBanners({
 const styles = StyleSheet.create({
   wrap: { marginTop: u(18.5) },
   wrapLoading: { marginTop: u(13.5) },
-  skeleton: { marginLeft: u(24) },
+  skeleton: { marginLeft: u(24 + SIDE) },
   jump: { position: 'absolute', right: u(16), bottom: u(16) },
   dots: { marginTop: u(8) },
 });

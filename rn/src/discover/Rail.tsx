@@ -1,3 +1,4 @@
+import { SIDE } from './gutter';
 import { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { AppText, colors, u } from '@dcl/ui-native';
@@ -110,9 +111,9 @@ const styles = StyleSheet.create({
   title: {
     color: colors.pearl,
     lineHeight: u(20),
-    paddingHorizontal: u(24),
+    paddingHorizontal: u(24 + SIDE),
     marginBottom: u(10),
   },
   count: { color: colors.lavenderLight },
-  rail: { paddingHorizontal: u(24), gap: u(16) },
+  rail: { paddingHorizontal: u(24 + SIDE), gap: u(16) },
 });

@@ -18,7 +18,7 @@ import { getPreview } from '../src/gallery/registry';
 import '../src/discover/gallery';
 import { setCoreForTests } from '../src/core';
 import { createMockCore } from '../src/core/mock';
-import { u } from '@dcl/ui-native';
+import { sideGutter } from '../src/discover/gutter';
 
 const metrics = {
   frame: { x: 0, y: 0, width: 360, height: 800 },
@@ -133,12 +133,12 @@ describe('DiscoverScreen', () => {
     expect(text(member)).not.toContain('Unlock the full experience');
   });
 
-  it('centres the content in a column as wide as the Figma frame', async () => {
-    const tree = await mount(<DiscoverScreen onJumpIn={noop} played={[]} />);
-    const column = tree.root.findAll(
-      n => n.props.style && n.props.style.alignSelf === 'center',
-    )[0];
-    expect(column.props.style.maxWidth).toBe(u(360));
+  it('splits the spare width of a wide phone between both sides', () => {
+    expect(sideGutter(415, 900, 415 / 360)).toBeCloseTo(0, 5);
+    expect(sideGutter(415, 900, 1.125)).toBeCloseTo(4.44, 1);
+    expect(sideGutter(360, 800, 1)).toBeCloseTo(0, 5);
+    expect(sideGutter(360, 640, 0.8)).toBeCloseTo(45, 0);
+    expect(sideGutter(900, 415, 1.125)).toBeCloseTo(4.44, 1);
   });
 
   it('shows connection lost and a tap on it reloads', async () => {

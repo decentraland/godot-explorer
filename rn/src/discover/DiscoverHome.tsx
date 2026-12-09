@@ -16,6 +16,7 @@ import { onFavoritesChanged } from './sheetHooks';
 import { FriendCard, Notification, u } from '@dcl/ui-native';
 import { getSettingsApi } from '../settings/api';
 import { useOpeners } from './useOpeners';
+import { SIDE } from './gutter';
 
 export type HomeLoad = { offline: boolean; reload: () => void };
 
@@ -244,5 +245,5 @@ export function DiscoverHome({
 
 const styles = StyleSheet.create({
   scroll: { paddingBottom: u(24) },
-  upgrade: { marginHorizontal: u(24), marginTop: u(11) },
+  upgrade: { marginHorizontal: u(24 + SIDE), marginTop: u(11) },
 });

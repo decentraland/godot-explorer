@@ -1,3 +1,4 @@
+import { SIDE } from './gutter';
 import { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
@@ -175,7 +176,7 @@ function Shadow({ color, opacity }: { color: string; opacity: number }) {
 
 const styles = StyleSheet.create({
   scroll: { marginTop: u(30), marginBottom: u(4) },
-  row: { paddingHorizontal: u(24) },
+  row: { paddingHorizontal: u(24 + SIDE) },
   gap: { gap: u(24) },
   gapSeason: { gap: u(19) },
   chip: { width: u(60), alignItems: 'center', gap: u(4) },

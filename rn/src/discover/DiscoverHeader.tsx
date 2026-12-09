@@ -2,6 +2,7 @@ import { ComponentProps } from 'react';
 import { Keyboard, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Header, u } from '@dcl/ui-native';
+import { SIDE } from './gutter';
 
 // The title header last laid out: opening the search field in its place keeps that height, so the
 // content under it does not jump.
@@ -28,7 +29,10 @@ export function DiscoverHeader({
       }}
       style={[
         // Header pads its own u(20) on top, which the frame offsets already include.
-        { paddingTop: Math.max(insets.top + u(6), top) - u(20) },
+        {
+          paddingTop: Math.max(insets.top + u(6), top) - u(20),
+          paddingHorizontal: u(SIDE),
+        },
         props.search &&
           titleHeight !== undefined && [styles.keep, { height: titleHeight }],
         rails && styles.rails,
