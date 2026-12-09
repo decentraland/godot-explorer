@@ -27,7 +27,9 @@ import type { Place } from './api';
 
 const noop = () => {};
 const place = (id: string): Place => placeById(id)!;
-const PLAYED = [place('sample'), place('wonder'), place('dejay')];
+// The frames draw one Jump back in card, or two with the same text in the all-rails and season frames.
+const PLAYED = [place('sample')];
+const PLAYED_TWO = [place('sample'), place('sample2')];
 // The frames' NavBar is 180 px: 154 of bar plus the home-indicator area a phone adds as its inset.
 const nav = <BottomNav active="explore" bottomInset={u(13)} onChange={noop} />;
 const styles = StyleSheet.create({
@@ -82,13 +84,14 @@ const home = (
   </Frame>
 );
 
-reg([16, 44, 50, 61, 65, 72, 74, 83, 87, 95, 99], 'Discover home', () =>
-  home(),
+reg([16, 44, 50, 61, 65, 72, 74, 83, 87, 95], 'Discover home', () => home());
+reg([99], 'Discover home, two Jump back in cards', () =>
+  home({ played: PLAYED_TWO }),
 );
 // The whole scroll at once: without the nav, so the last rail (under the frame's translucent nav) shows.
 reg([98], 'Discover home, every rail', () =>
   home(
-    { footer: undefined },
+    { footer: undefined, played: PLAYED_TWO },
     { gameJam: true, friendNames: ['Username', 'Username', 'Username'] },
   ),
 );

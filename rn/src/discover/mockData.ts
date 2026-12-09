@@ -83,6 +83,9 @@ export const PLACES: Place[] = [
   place('sample', 'Experience Name two lines example elipsis', 16, {
     users: 3,
   }),
+  place('sample2', 'Experience Name two lines example elipsis', 19, {
+    users: 3,
+  }),
   place('max', 'Experience Name max character', 17, { users: 2 }),
   place('antrom', 'Antrom RPG (Dice Masters) SDK7', 18, { creator: 'Lazaro' }),
   place('mine', 'My place name', 14, {
