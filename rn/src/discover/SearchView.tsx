@@ -7,7 +7,7 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
-import { AppText, colors, Icon, u } from '@dcl/ui-native';
+import { AppText, colors, Icon, u, space } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { DiscoverEvent, Place } from './api';
 import { EventCard, PlaceCard } from './Cards';
@@ -228,22 +228,22 @@ export function SearchView({
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  scroll: { paddingBottom: u(24), flexGrow: 1 },
+  scroll: { paddingBottom: space['2xl'], flexGrow: 1 },
   recentHead: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: u(24 + SIDE),
-    marginTop: u(6),
-    marginBottom: u(10),
+    paddingHorizontal: space['2xl'] + u(SIDE),
+    marginTop: space.sm,
+    marginBottom: space['20'],
   },
   recentTitle: { color: colors.white70 },
   clean: { color: colors.periwinkle, textDecorationLine: 'underline' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: u(4),
-    marginHorizontal: u(24 + SIDE),
+    gap: space.xs,
+    marginHorizontal: space['2xl'] + u(SIDE),
     height: u(60),
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.lavenderLight,

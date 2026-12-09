@@ -252,8 +252,8 @@ const styles = StyleSheet.create({
   },
   handleArea: {
     alignItems: 'center',
-    paddingTop: u(8),
-    paddingBottom: u(20),
+    paddingTop: space.md,
+    paddingBottom: space['40'],
   },
   handleOff: { height: space['40'] },
   handle: {

@@ -53,6 +53,7 @@ import {
   Tooltip,
   colors,
   SCALE,
+  u,
   indexFromOffset,
   iconNames,
 } from '@dcl/ui-native';
@@ -652,7 +653,7 @@ describe('PageDots and SnapCarousel', () => {
       <SnapCarousel
         data={['a', 'b', 'c']}
         itemWidth={100}
-        gap={10}
+        gap={u(10)}
         keyOf={x => x}
         renderItem={x => <Text>{`item-${x}`}</Text>}
         onIndexChange={onIndexChange}
@@ -677,7 +678,7 @@ describe('PageDots and SnapCarousel', () => {
         loop
         data={['a', 'b', 'c']}
         itemWidth={100}
-        gap={10}
+        gap={u(10)}
         keyOf={x => x}
         renderItem={x => <Text>{`item-${x}`}</Text>}
         onIndexChange={onIndexChange}
@@ -704,7 +705,7 @@ describe('PageDots and SnapCarousel', () => {
         autoPlayMs={3000}
         data={['a', 'b', 'c']}
         itemWidth={100}
-        gap={10}
+        gap={u(10)}
         keyOf={x => x}
         renderItem={x => <Text>{`item-${x}`}</Text>}
         onIndexChange={onIndexChange}

@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { AppText, colors, u } from '@dcl/ui-native';
+import { AppText, colors, u, space } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { SheetShell } from './SheetShell';
 import { FriendAvatar } from './MoreCards';
@@ -86,11 +86,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: u(12),
-    marginTop: u(2),
+    gap: space.lg,
+    marginTop: space['3xs'],
   },
   name: { fontSize: u(17) },
   tag: { color: colors.white70 },
-  title: { marginTop: u(20), lineHeight: u(25.5) },
-  offline: { marginTop: u(20), color: colors.white70 },
+  title: { marginTop: space['40'], lineHeight: u(25.5) },
+  offline: { marginTop: space['40'], color: colors.white70 },
 });

@@ -7,7 +7,7 @@ import {
   View,
 } from 'react-native';
 import { Icon } from './Icon';
-import { colors, fonts } from './tokens';
+import { colors, fonts, space, radius } from './tokens';
 import { u } from './scale';
 import { t } from './i18n';
 
@@ -75,13 +75,13 @@ export function SearchField({
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
-  back: { marginRight: u(8) },
+  back: { marginRight: space.md },
   backFramed: { marginRight: u(12.5) },
   field: {
     flex: 1,
     height: u(34),
-    borderRadius: u(6),
-    paddingHorizontal: u(5),
+    borderRadius: radius.lg,
+    paddingHorizontal: space['10'],
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.black40,
@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
   focused: { borderColor: colors.lavenderLight },
   input: {
     flex: 1,
-    marginHorizontal: u(4),
+    marginHorizontal: space.xs,
     padding: 0,
     fontFamily: fonts.medium,
     fontSize: u(15),

@@ -15,6 +15,7 @@ import {
   SheetFooter,
   Snap,
   u,
+  space,
 } from '@dcl/ui-native';
 import { t } from '../i18n';
 
@@ -110,7 +111,7 @@ const styles = StyleSheet.create({
   header: { height: u(76) },
   close: { position: 'absolute', top: u(15), left: u(24) },
   scroll: { flex: 1 },
-  content: { paddingHorizontal: u(24), paddingBottom: u(15) },
+  content: { paddingHorizontal: space['2xl'], paddingBottom: space['30'] },
 });
 
 /** What sits under a sheet: Figma blurs it behind the 40% scrim (Android 12+ only; elsewhere it is just dimmed). */

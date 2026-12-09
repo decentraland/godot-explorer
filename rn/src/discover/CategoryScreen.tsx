@@ -1,7 +1,7 @@
 import { SIDE } from './gutter';
 import { useEffect, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
-import { u } from '@dcl/ui-native';
+import { u, space } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { categoryTitle } from './catalog';
 import { Place } from './api';
@@ -116,10 +116,10 @@ export function CategoryScreen({
 const styles = StyleSheet.create({
   root: { flex: 1 },
   grid: {
-    paddingHorizontal: u(24 + SIDE),
+    paddingHorizontal: space['2xl'] + u(SIDE),
     paddingTop: u(12.5),
-    paddingBottom: u(24),
-    gap: u(16),
+    paddingBottom: space['2xl'],
+    gap: space.xl,
   },
   columns: { gap: u(18) },
 });

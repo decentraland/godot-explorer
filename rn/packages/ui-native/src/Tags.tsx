@@ -2,7 +2,15 @@ import { StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
 import { LinearFill } from './Gradient';
 import { Icon } from './Icon';
-import { colors, fonts, lightRainbow, Rarity, rarityColors } from './tokens';
+import {
+  colors,
+  fonts,
+  lightRainbow,
+  Rarity,
+  rarityColors,
+  space,
+  radius,
+} from './tokens';
 import { u } from './scale';
 
 export type EventTimeKind =
@@ -109,11 +117,11 @@ export function RarityLabel({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: u(3) },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space['2xs'] },
   tag: {
     height: u(16),
-    paddingHorizontal: u(4),
-    borderRadius: u(2),
+    paddingHorizontal: space.xs,
+    borderRadius: radius.xs,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -141,9 +149,9 @@ const styles = StyleSheet.create({
   textShadow: { color: colors.shadow },
   players: {
     height: u(15),
-    paddingHorizontal: u(4),
-    gap: u(2),
-    borderRadius: u(2),
+    paddingHorizontal: space.xs,
+    gap: space['3xs'],
+    borderRadius: radius.xs,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.shadow,
@@ -169,8 +177,8 @@ const styles = StyleSheet.create({
   },
   rarity: {
     alignSelf: 'flex-start',
-    paddingHorizontal: u(4),
-    paddingVertical: u(2),
+    paddingHorizontal: space.xs,
+    paddingVertical: space['3xs'],
     borderRadius: u(3),
   },
   rarityText: {

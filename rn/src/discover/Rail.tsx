@@ -1,7 +1,7 @@
 import { SIDE } from './gutter';
 import { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { AppText, colors, u } from '@dcl/ui-native';
+import { AppText, colors, u, space } from '@dcl/ui-native';
 import { DiscoverCardSkeleton } from '@dcl/ui-native';
 import { LoadMoreCard } from './MoreCards';
 import type { RailState } from './rails';
@@ -104,13 +104,13 @@ export function Rail<T>({
 }
 
 const styles = StyleSheet.create({
-  section: { marginTop: u(20) },
+  section: { marginTop: space['40'] },
   title: {
     color: colors.pearl,
     lineHeight: u(20),
-    paddingHorizontal: u(24 + SIDE),
-    marginBottom: u(10),
+    paddingHorizontal: space['2xl'] + u(SIDE),
+    marginBottom: space['20'],
   },
   count: { color: colors.lavenderLight },
-  rail: { paddingHorizontal: u(24 + SIDE), gap: u(16) },
+  rail: { paddingHorizontal: space['2xl'] + u(SIDE), gap: space.xl },
 });

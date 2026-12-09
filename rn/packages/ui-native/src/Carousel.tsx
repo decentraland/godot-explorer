@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useRef } from 'react';
 import { Animated, ScrollView, StyleSheet, View } from 'react-native';
-import { colors } from './tokens';
+import { colors, space } from './tokens';
 import { u } from './scale';
 
 export function indexFromOffset(
@@ -51,7 +51,7 @@ export function PageDots({
 export function SnapCarousel<T>({
   data,
   itemWidth,
-  gap = 12,
+  gap = space.lg,
   keyOf,
   renderItem,
   onIndexChange,
@@ -63,6 +63,7 @@ export function SnapCarousel<T>({
 }: {
   data: T[];
   itemWidth: number;
+  /** Space between items, a `space` token. */
   gap?: number;
   keyOf: (item: T) => string;
   renderItem: (
@@ -71,7 +72,7 @@ export function SnapCarousel<T>({
     position: Animated.AnimatedInterpolation<number>,
   ) => ReactNode;
   onIndexChange?: (index: number) => void;
-  /** Leading/trailing padding in dp so the first item can align with the page gutter. */
+  /** Leading/trailing padding (a `space` token) so the first item can align with the page gutter. */
   inset?: number;
   initialIndex?: number;
   /** Scale of the items beside the settled one, eased as the carousel scrolls; they shrink
@@ -83,7 +84,7 @@ export function SnapCarousel<T>({
   autoPlayMs?: number;
 }) {
   const width = u(itemWidth);
-  const spacing = u(gap);
+  const spacing = gap;
   const step = width + spacing;
   const count = data.length;
   const looped = loop && count > 1;
@@ -169,7 +170,7 @@ export function SnapCarousel<T>({
       snapToInterval={step}
       decelerationRate="fast"
       contentOffset={{ x: start, y: 0 }}
-      contentContainerStyle={{ paddingHorizontal: u(inset), gap: spacing }}
+      contentContainerStyle={{ paddingHorizontal: inset, gap: spacing }}
       onMomentumScrollEnd={e => {
         holdUntil.current = Date.now() + (autoPlayMs ?? 0);
         settle(e.nativeEvent.contentOffset.x);
@@ -216,7 +217,7 @@ export function SnapCarousel<T>({
 }
 
 const styles = StyleSheet.create({
-  dots: { flexDirection: 'row', justifyContent: 'center', gap: u(6) },
+  dots: { flexDirection: 'row', justifyContent: 'center', gap: space.sm },
   dot: {
     width: u(6),
     height: u(6),

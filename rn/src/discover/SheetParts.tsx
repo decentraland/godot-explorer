@@ -16,6 +16,8 @@ import {
   Icon,
   IconButton,
   u,
+  space,
+  radius,
 } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { splitLinks } from './links';
@@ -225,12 +227,12 @@ export const SKELETON_HERO_RATIO = HERO_RATIO;
 
 const styles = StyleSheet.create({
   jump: { flex: 1 },
-  actions: { flexDirection: 'row', gap: u(9) },
+  actions: { flexDirection: 'row', gap: space['18'] },
   hero: {
     width: '100%',
     aspectRatio: 1 / HERO_RATIO,
     overflow: 'hidden',
-    borderRadius: u(8),
+    borderRadius: radius.xl,
     borderWidth: u(1 / 3),
     borderColor: colors.lavenderLight,
     marginTop: u(15.25),
@@ -244,14 +246,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: u(6),
+    gap: space.sm,
     backgroundColor: colors.shadow90,
   },
   stats: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: u(13),
+    marginTop: space['26'],
   },
   statRule: {
     width: StyleSheet.hairlineWidth,
@@ -260,16 +262,20 @@ const styles = StyleSheet.create({
   },
   statShrinks: { flexShrink: 1, minWidth: 0 },
   // Without a middle column the location spans both, clipped only past the other end's cell.
-  statWide: { flex: 1, minWidth: 0, marginRight: u(12) },
+  statWide: { flex: 1, minWidth: 0, marginRight: space.lg },
   descLabel: { color: colors.lavender50, textTransform: 'uppercase' },
-  desc: { marginTop: u(7), color: colors.pearl },
+  desc: { marginTop: space['14'], color: colors.pearl },
   link: { color: colors.periwinkle },
   rule: {
     height: 1,
     backgroundColor: colors.white30,
-    marginTop: u(22),
+    marginTop: space['44'],
     marginBottom: u(17),
   },
-  by: { marginTop: u(9), lineHeight: u(15.5), color: colors.lavenderLight },
+  by: {
+    marginTop: space['18'],
+    lineHeight: u(15.5),
+    color: colors.lavenderLight,
+  },
   creator: { color: colors.white70 },
 });

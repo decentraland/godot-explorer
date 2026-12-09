@@ -10,6 +10,7 @@ import {
   PageDots,
   SnapCarousel,
   u,
+  space,
 } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { Place } from './api';
@@ -107,8 +108,8 @@ export function FtueScreen({
                 <SnapCarousel
                   data={list}
                   itemWidth={CARD_W}
-                  gap={8}
-                  inset={24}
+                  gap={space.md}
+                  inset={space['2xl']}
                   initialIndex={initialIndex}
                   sideScale={SIDE_SCALE}
                   keyOf={place => place.id}

@@ -300,9 +300,9 @@ const styles = StyleSheet.create({
   },
   eventInner: {
     flex: 1,
-    paddingTop: u(8),
-    paddingBottom: u(6),
-    paddingHorizontal: u(8),
+    paddingTop: space.md,
+    paddingBottom: space.sm,
+    paddingHorizontal: space.md,
   },
   tags: {
     flexDirection: 'row',
@@ -313,9 +313,13 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingBottom: u(8),
+    paddingBottom: space.md,
   },
-  placeContent: { paddingTop: u(7), paddingBottom: u(9), gap: u(6) },
+  placeContent: {
+    paddingTop: space['14'],
+    paddingBottom: space['18'],
+    gap: space.sm,
+  },
   backIn: { flexDirection: 'row', gap: space['20'] },
   backInImage: {
     // ImageNotFound's `flex: 1` would make the native basis 0, ignoring the width.
@@ -333,7 +337,11 @@ const styles = StyleSheet.create({
     paddingTop: space['14'],
     paddingBottom: space['18'],
   },
-  eventContent: { paddingTop: u(10), paddingBottom: u(12), gap: u(6) },
+  eventContent: {
+    paddingTop: space['20'],
+    paddingBottom: space.lg,
+    gap: space.sm,
+  },
   placeTitle: {
     fontFamily: fonts.semibold,
     fontSize: u(13),
@@ -347,22 +355,22 @@ const styles = StyleSheet.create({
     lineHeight: u(17),
     color: colors.snow,
   },
-  stats: { flexDirection: 'row', alignItems: 'center', gap: u(8) },
-  stat: { flexDirection: 'row', alignItems: 'center', gap: u(2) },
+  stats: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  stat: { flexDirection: 'row', alignItems: 'center', gap: space['3xs'] },
   small: {
     fontFamily: fonts.regular,
     fontSize: u(12),
     lineHeight: u(14.5),
     color: colors.snow,
   },
-  creator: { flexDirection: 'row', gap: u(2) },
+  creator: { flexDirection: 'row', gap: space['3xs'] },
   by: { color: colors.lavenderLight },
   shrink: { flexShrink: 1 },
   detail: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: u(2),
-    padding: u(4),
+    gap: space['3xs'],
+    padding: space.xs,
   },
   // Figma's `normal` leading for Inter 30 px (36.3); without it Android adds font padding to the row.
   detailText: {
@@ -375,8 +383,16 @@ const styles = StyleSheet.create({
   detailWorld: { maxWidth: u(74) },
   detailWide: { flexShrink: 1, minWidth: 0 },
   detailTextWide: { flexShrink: 1 },
-  placeSkeleton: { paddingTop: u(7), paddingBottom: u(10), gap: u(8) },
-  eventSkeleton: { paddingTop: u(10), paddingBottom: u(13.25), gap: u(6) },
+  placeSkeleton: {
+    paddingTop: space['14'],
+    paddingBottom: space['20'],
+    gap: space.md,
+  },
+  eventSkeleton: {
+    paddingTop: space['20'],
+    paddingBottom: u(13.25),
+    gap: space.sm,
+  },
   backInSkeleton: {
     width: u(190),
     flexDirection: 'row',

@@ -207,6 +207,15 @@ Confirm every color/radius pairing against the actual token file, not by re-typi
 button whose fill, border, and radius all trace back to existing tokens (`colors.ruby`,
 `colors.snow`, `radii.button`) is both correct and consistent with the rest of the app.
 
+## 3b. Tokens, not numbers (spacing, radii, colours)
+
+Found on the Discover review (a designer asked "is that `space.xl` or a number typed by hand?"): the first pass had `gap: u(16)`, `gap={8}`, `u(24 + SIDE)` and 90 more literals whose values matched a token. They look right, and break the day a token changes.
+- Ask Figma for the names: `get_variable_defs` on the node returns every variable it uses (`space.xl: 32`, `space.2xl: 48`, `space/44: 44`, `radius.sm: 8`); `get_design_context` shows `var(--space.xl,32px)`. Write the token.
+- Table (code dp → token): 2 `3xs`, 3 `2xs`, 4 `xs`, 6 `sm`, 8 `md`, 12 `lg`, 16 `xl`, 24 `2xl`, and by Figma px for the odd ones: `'10'` 5, `'14'` 7, `'18'` 9, `'20'` 10, `'26'` 13, `'30'` 15, `'40'` 20, `'44'` 22, `'50'` 25, `'54'` 27, `'56'` 28, `'60'` 30, `'64'` 32 (`space[...]`); radius: 2 `xs`, 4 `sm`, 5 `md`, 6 `lg`, 8 `xl`, 12 `'2xl'`.
+- A DS component prop that sizes something (`gap`, `inset`) receives the token (already scaled), never a dp number.
+- A value with no variable (12.5, 9.5…) stays `u(n)`; do not round it to a token.
+- Sweep before saying done: `grep -nE "(gap|padding|margin)[A-Za-z]*: u\(" <files>` and `grep -nE "#[0-9A-Fa-f]{6}|rgba\(" <files>`; after replacing, recapture and compare pixels (0 differing pixels is the expected result: a token has the same value).
+
 ## 4. Layout — spacing, gaps, padding
 
 **Prefer `get_metadata`'s resolved positions over a Tailwind `gap-[Npx]`/`pb-[Npx]` class when they

@@ -1,5 +1,5 @@
 import { Share, StyleSheet, View } from 'react-native';
-import { AppText, Skeleton, TagCategory, u } from '@dcl/ui-native';
+import { AppText, Skeleton, TagCategory, u, space } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { Place } from './api';
 import { placeJumpLink } from './eventTime';
@@ -143,16 +143,16 @@ export function PlaceSheet({
 
 const styles = StyleSheet.create({
   // The heart sits 9 dp after the title and is centred on it, not on the byline.
-  head: { flexDirection: 'row', alignItems: 'center', gap: u(9) },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space['18'] },
   headText: { flex: 1, lineHeight: u(25.5) },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: u(5) },
-  gap: { marginTop: u(10) },
-  hero: { marginTop: u(16) },
-  heroExpanded: { marginTop: u(15) },
-  statsExpanded: { marginTop: u(16) },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space['10'] },
+  gap: { marginTop: space['20'] },
+  hero: { marginTop: space.xl },
+  heroExpanded: { marginTop: space['30'] },
+  statsExpanded: { marginTop: space.xl },
   statSkeleton: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: u(16),
+    marginTop: space.xl,
   },
 });

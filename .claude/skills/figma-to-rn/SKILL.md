@@ -55,6 +55,7 @@ Never put raw Figma px in `u()`, and never use unscaled numbers for layout sizes
 ## Hard rules
 
 - No inline hex colors, no magic font sizes: tokens and `AppText` variants.
+- **Tokens, not numbers.** Every gap, padding, margin, radius and colour is a token from `ui-native/src/tokens.ts` (`space.*`, `radius.*`, `colors.*`, `alpha.*`), never `u(24)`, `gap={8}` or a hex. Figma names them: `get_design_context` writes `var(--space.xl,32px)` and `get_variable_defs` lists every variable the node uses (`space.xl` 32, `space.2xl` 48, `space/44` 44): use that token, even when its value equals the number you measured. A DS prop that takes a size takes the token (`SnapCarousel gap={space.md}`), not a dp number. Only a Figma value with no variable (e.g. 12.5) stays a literal `u()`, and it gets a note.
 - No new component for one screen when a `ds/` one can take a prop (`REVIEW.md` §9: non-abstracted repo).
 - Behavior stays as it is (flow machine, auth calls). A design port changes presentation unless the user asks otherwise; if Figma shows a different flow (e.g. one provider list vs. create/sign-in split), call it out and ask.
 - Any visible string goes through i18n (`i18n` skill).

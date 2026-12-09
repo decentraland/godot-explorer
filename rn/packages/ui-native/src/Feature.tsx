@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.xl,
     paddingHorizontal: space.xl,
-    paddingVertical: u(15),
+    paddingVertical: space['30'],
   },
   title: { flex: 1, color: colors.snow },
 });

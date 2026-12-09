@@ -175,13 +175,13 @@ function Shadow({ color, opacity }: { color: string; opacity: number }) {
 }
 
 const styles = StyleSheet.create({
-  scroll: { marginTop: u(30), marginBottom: u(4) },
-  row: { paddingHorizontal: u(24 + SIDE), flexGrow: 1 },
+  scroll: { marginTop: space['60'], marginBottom: space.xs },
+  row: { paddingHorizontal: space['2xl'] + u(SIDE), flexGrow: 1 },
   // Four tiles share the width between the margins; with the season tile the row scrolls and
   // keeps Figma's `space/xl` between tiles.
   gap: { justifyContent: 'space-between', gap: space['2xl'] },
   gapSeason: { gap: space.xl },
-  chip: { width: u(60), alignItems: 'center', gap: u(4) },
+  chip: { width: u(60), alignItems: 'center', gap: space.xs },
   tile: {
     width: u(60),
     height: u(60),

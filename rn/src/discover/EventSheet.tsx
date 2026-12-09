@@ -7,7 +7,15 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { AppText, Button, colors, fonts, IconButton, u } from '@dcl/ui-native';
+import {
+  AppText,
+  Button,
+  colors,
+  fonts,
+  IconButton,
+  u,
+  space,
+} from '@dcl/ui-native';
 import { t } from '../i18n';
 import { DiscoverEvent } from './api';
 import { EventBadges } from './Cards';
@@ -209,22 +217,22 @@ const styles = StyleSheet.create({
   // The frame's line, so an emoji in the title does not make it taller.
   title: { lineHeight: u(25.5) },
   heroCollapsed: { marginTop: u(14) },
-  heroExpanded: { marginTop: u(15) },
-  statsCollapsed: { marginTop: u(16) },
+  heroExpanded: { marginTop: space['30'] },
+  statsCollapsed: { marginTop: space.xl },
   statsExpanded: { marginTop: u(14) },
   remind: { flex: 1 },
   // Figma Dates / location blocks: a top rule, 40 px padding, rows 32 px apart.
   section: {
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.lavender50,
-    paddingVertical: u(20),
-    gap: u(16),
+    paddingVertical: space['40'],
+    gap: space.xl,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: u(8),
+    gap: space.md,
   },
   line: {
     flexShrink: 1,
@@ -234,7 +242,7 @@ const styles = StyleSheet.create({
   },
   accent: { color: colors.lavenderLight },
   // Figma More Info: 40 px under the stats, then ruled blocks (description, dates, venue).
-  more: { marginTop: u(20) },
+  more: { marginTop: space['40'] },
   about: { gap: 0 },
   where: { flex: 1 },
   venue: { fontFamily: fonts.semibold },

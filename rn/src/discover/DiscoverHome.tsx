@@ -245,6 +245,6 @@ export function DiscoverHome({
 }
 
 const styles = StyleSheet.create({
-  scroll: { paddingBottom: u(24) },
-  upgrade: { marginHorizontal: u(24 + SIDE), marginTop: u(11) },
+  scroll: { paddingBottom: space['2xl'] },
+  upgrade: { marginHorizontal: space['2xl'] + u(SIDE), marginTop: u(11) },
 });

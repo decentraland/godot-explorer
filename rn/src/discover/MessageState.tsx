@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { EmptyState, u } from '@dcl/ui-native';
+import { EmptyState, space } from '@dcl/ui-native';
 
 const ICONS = { search: 'search', offline: 'noConnection' } as const;
 
@@ -42,8 +42,8 @@ const styles = StyleSheet.create({
     right: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingBottom: u(28),
-    paddingHorizontal: u(24),
+    paddingBottom: space['56'],
+    paddingHorizontal: space['2xl'],
   },
   block: { alignSelf: 'stretch', opacity: 0.7 },
 });

@@ -9,6 +9,7 @@ import {
   Skeleton,
   SnapCarousel,
   u,
+  space,
 } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { mockArt } from './Thumb';
@@ -108,8 +109,8 @@ export function FeatureBanners({
       <SnapCarousel
         data={banners}
         itemWidth={WIDTH}
-        gap={8}
-        inset={24 + SIDE}
+        gap={space.md}
+        inset={space['2xl'] + u(SIDE)}
         keyOf={b => b.id}
         onIndexChange={setIndex}
         loop
@@ -134,7 +135,7 @@ export function FeatureBanners({
 const styles = StyleSheet.create({
   wrap: { marginTop: u(18.5) },
   wrapLoading: { marginTop: u(13.5) },
-  skeleton: { marginLeft: u(24 + SIDE) },
+  skeleton: { marginLeft: space['2xl'] + u(SIDE) },
   jump: { position: 'absolute', right: u(16), bottom: u(16) },
-  dots: { marginTop: u(8) },
+  dots: { marginTop: space.md },
 });

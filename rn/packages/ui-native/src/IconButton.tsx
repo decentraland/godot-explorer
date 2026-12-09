@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 import { Icon, IconName } from './Icon';
 import { PressableBase } from './internal/PressableBase';
 import { NotificationBadge } from './NotificationBadge';
-import { alpha, border, colors, iconSize } from './tokens';
+import { alpha, border, colors, iconSize, radius } from './tokens';
 import { u } from './scale';
 
 /** Figma's icon-only button family — `variant="filled"` covers both `Button/Discover` (`big`,
@@ -192,14 +192,14 @@ const styles = StyleSheet.create({
   big: {
     width: u(47),
     height: u(48),
-    borderRadius: u(8),
+    borderRadius: radius.xl,
     alignItems: 'center',
     justifyContent: 'center',
   },
   medium: {
     width: u(27),
     height: u(27),
-    borderRadius: u(4),
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
   outline: {
     width: u(27),
     height: u(27),
-    borderRadius: u(4),
+    borderRadius: radius.sm,
     borderWidth: border.thin,
     alignItems: 'center',
     justifyContent: 'center',
@@ -215,14 +215,14 @@ const styles = StyleSheet.create({
   primary: {
     width: u(27),
     height: u(27),
-    borderRadius: u(4),
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
   primaryBig: {
     width: u(30),
     height: u(30),
-    borderRadius: u(4),
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
