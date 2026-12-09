@@ -24,9 +24,11 @@ import {
 import { core } from '../core';
 import { onCoreEvents } from '../core/events';
 import { CameraFocus, Control } from '../core/native';
+import { setLiveAvatarPreview } from './stillPreview';
 
 const REPORT_INTERVAL_MS = 50;
-/** A still that never comes (a failed capture) stops the spinner after this long. */
+/** A still that never comes (a failed capture) stops the spinner after this long; when not even
+ * the first one came, the Backpack falls back to the live view. */
 const STILL_WAIT_MS = 8000;
 /** Avatar windows on screen: a screen that replaces another one with its own window takes the
  * preview over instead of closing and reopening it (the engine takes ~0.5 s to show it again). */
@@ -228,12 +230,18 @@ function AvatarStill() {
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let shown = false;
     const wait = () => {
       setWaiting(true);
       if (timer) {
         clearTimeout(timer);
       }
-      timer = setTimeout(() => setWaiting(false), STILL_WAIT_MS);
+      timer = setTimeout(() => {
+        setWaiting(false);
+        if (!shown) {
+          setLiveAvatarPreview(true);
+        }
+      }, STILL_WAIT_MS);
     };
     wait();
     const off = onCoreEvents({
@@ -241,6 +249,7 @@ function AvatarStill() {
         if (timer) {
           clearTimeout(timer);
         }
+        shown = true;
         setPath(next);
         setWaiting(false);
       },

@@ -2,6 +2,7 @@ import { Image } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { AvatarHole } from '../src/backpack/AvatarStage';
 import {
+  liveAvatarPreview,
   setLiveAvatarPreview,
   useStillAvatarPreview,
 } from '../src/backpack/stillPreview';
@@ -57,6 +58,29 @@ describe('still avatar preview (#3497)', () => {
     expect(images(tree)[0].props.source.uri).toBe(
       'file:///data/avatar_still/1-2.png',
     );
+    act(() => tree.unmount());
+  });
+
+  it('falls back to the live view when the first image never comes', () => {
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(<AvatarHole still />);
+    });
+    act(() => jest.advanceTimersByTime(10_000));
+    expect(liveAvatarPreview()).toBe(true);
+    act(() => tree.unmount());
+  });
+
+  it('keeps the last image when a later one never comes', () => {
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(<AvatarHole still />);
+    });
+    act(() => listener.avatarStill?.('/data/avatar_still/1-1.png'));
+    act(() => listener.avatarChanged?.({} as never));
+    act(() => jest.advanceTimersByTime(10_000));
+    expect(liveAvatarPreview()).toBe(false);
+    expect(images(tree)).toHaveLength(1);
     act(() => tree.unmount());
   });
 

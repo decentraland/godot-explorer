@@ -41,7 +41,7 @@ pub struct Backpack {
     preloaded_for: RefCell<String>,
     applying: Cell<bool>,
     pending_apply: RefCell<Option<VarDictionary>>,
-    still: RefCell<Option<Gd<TextureRect>>>,
+    frozen: RefCell<Option<Gd<TextureRect>>>,
     spinner: RefCell<Option<Gd<PreviewSpinner>>>,
     shown: Cell<bool>,
     /// `open` is still bringing the player's look in: a still now would show the one before.
@@ -64,7 +64,7 @@ impl Backpack {
             preloaded_for: RefCell::new(String::new()),
             applying: Cell::new(false),
             pending_apply: RefCell::new(None),
-            still: RefCell::new(None),
+            frozen: RefCell::new(None),
             spinner: RefCell::new(None),
             shown: Cell::new(false),
             opening: Cell::new(false),
@@ -468,16 +468,13 @@ impl Backpack {
     fn show_preview(&self, preview: &Gd<AvatarPreview>, on: bool) {
         self.shown.set(on);
         let mut preview = preview.clone();
-        // A still preview stays off the screen and leaves the world as it is.
-        if on && self.stills.is_active() {
-            preview.set_visible(false);
-            set_update_mode(&preview, UpdateMode::DISABLED);
-            return;
-        }
-        preview.set_visible(on);
+        // A still preview stays off the screen; the world below stops rendering in both modes, since
+        // nothing of it shows under the Backpack.
+        let drawn = on && !self.stills.is_active();
+        preview.set_visible(drawn);
         set_update_mode(
             &preview,
-            if on {
+            if drawn {
                 UpdateMode::WHEN_VISIBLE
             } else {
                 UpdateMode::DISABLED
@@ -523,7 +520,7 @@ impl Backpack {
 
     /// The avatar is hidden while a new look assembles: a still of the old one stays up meanwhile.
     fn freeze(&self) {
-        if let Some(mut old) = self.still.borrow_mut().take() {
+        if let Some(mut old) = self.frozen.borrow_mut().take() {
             old.queue_free();
         }
         if !self.is_drawn() {
@@ -549,7 +546,7 @@ impl Backpack {
         still.set_mouse_filter(MouseFilter::IGNORE);
         still.set_visibility_layer(OVERLAY_CANVAS_LAYER);
         preview.clone().add_child(&still);
-        *self.still.borrow_mut() = Some(still);
+        *self.frozen.borrow_mut() = Some(still);
     }
 
     /// A ring over the avatar from the edit until the new look is drawn.
@@ -582,7 +579,7 @@ impl Backpack {
     }
 
     fn thaw(&self) {
-        if let Some(mut still) = self.still.borrow_mut().take() {
+        if let Some(mut still) = self.frozen.borrow_mut().take() {
             if still.is_instance_valid() {
                 still.queue_free();
             }

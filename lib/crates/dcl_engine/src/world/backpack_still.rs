@@ -5,12 +5,13 @@ use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
 
+use godot::classes::image::Format;
 use godot::classes::sub_viewport::UpdateMode;
 use godot::classes::{Image, ProjectSettings};
 use godot::prelude::*;
 
 use crate::avatars::preview::AvatarPreview;
-use crate::engine::local_task::{await_promise, next_frame, spawn_local};
+use crate::engine::local_task::{await_promise, next_frame, on_core, spawn_local};
 use crate::fetcher::globals;
 
 const STILL_DIR: &str = "user://avatar_still";
@@ -119,9 +120,13 @@ async fn capture_once(inner: &Rc<Inner>, preview: &Gd<AvatarPreview>) {
         tracing::warn!("backpack still: the capture failed");
         return;
     };
-    let Some(path) = save(inner, &image) else {
+    let Some(path) = save(inner, image).await else {
         return;
     };
+    if generation != inner.generation.get() {
+        let _ = std::fs::remove_file(path);
+        return;
+    }
     if let Some(previous) = inner.last.borrow_mut().replace(path.clone()) {
         let _ = std::fs::remove_file(previous);
     }
@@ -151,24 +156,47 @@ fn still_dir() -> PathBuf {
     )
 }
 
-/// A new file name per image: the shell's image cache would show a reused one stale.
-fn save(inner: &Inner, image: &Gd<Image>) -> Option<PathBuf> {
-    let dir = still_dir();
-    if let Err(error) = std::fs::create_dir_all(&dir) {
-        tracing::warn!("backpack still: cannot create {dir:?}: {error}");
-        return None;
-    }
+/// A new file name per image: the shell's image cache would show a reused one stale. Encoded and
+/// written on the core runtime: a window-sized PNG takes long enough to hitch a frame.
+async fn save(inner: &Inner, mut image: Gd<Image>) -> Option<PathBuf> {
     let n = inner.counter.get() + 1;
     inner.counter.set(n);
-    let path = dir.join(format!("{}-{n}.png", std::process::id()));
-    let bytes = image.save_png_to_buffer();
-    match std::fs::write(&path, bytes.as_slice()) {
-        Ok(()) => Some(path),
-        Err(error) => {
+    let path = still_dir().join(format!("{}-{n}.png", std::process::id()));
+    image.convert(Format::RGBA8);
+    let (width, height) = (image.get_width() as u32, image.get_height() as u32);
+    let rgba = image.get_data().to_vec();
+    let target = path.clone();
+    let written = on_core(async move {
+        tokio::task::spawn_blocking(move || write_png(&target, width, height, &rgba)).await
+    })
+    .await;
+    match written {
+        Some(Ok(Ok(()))) => Some(path),
+        Some(Ok(Err(error))) => {
             tracing::warn!("backpack still: cannot write {path:?}: {error}");
             None
         }
+        _ => {
+            tracing::warn!("backpack still: the PNG task did not finish");
+            None
+        }
     }
+}
+
+fn write_png(path: &std::path::Path, width: u32, height: u32, rgba: &[u8]) -> std::io::Result<()> {
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    let file = std::io::BufWriter::new(std::fs::File::create(path)?);
+    let mut encoder = png::Encoder::new(file, width, height);
+    encoder.set_color(png::ColorType::Rgba);
+    encoder.set_depth(png::BitDepth::Eight);
+    encoder.set_compression(png::Compression::Fast);
+    let mut writer = encoder.write_header().map_err(std::io::Error::other)?;
+    writer
+        .write_image_data(rgba)
+        .map_err(std::io::Error::other)?;
+    writer.finish().map_err(std::io::Error::other)
 }
 
 #[cfg(test)]
