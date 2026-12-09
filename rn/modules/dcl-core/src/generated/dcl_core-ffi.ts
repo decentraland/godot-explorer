@@ -587,7 +587,7 @@ interface NativeModuleInterface {
   ): void;
   ubrn_uniffi_dcl_core_fn_method_applistener_avatar_still(
     uniffiSelf: bigint,
-    path: Uint8Array,
+    still: Uint8Array,
     uniffi_out_err: UniffiRustCallStatus,
   ): void;
   ubrn_uniffi_dcl_core_fn_method_applistener_nearby(
@@ -828,7 +828,7 @@ type UniffiCallbackInterfaceDclCoreAppListenerMethod11 = (
 ) => UniffiResult<void>;
 type UniffiCallbackInterfaceDclCoreAppListenerMethod12 = (
   uniffiHandle: bigint,
-  path: Uint8Array,
+  still: Uint8Array,
 ) => UniffiResult<void>;
 type UniffiCallbackInterfaceDclCoreAppListenerMethod13 = (
   uniffiHandle: bigint,

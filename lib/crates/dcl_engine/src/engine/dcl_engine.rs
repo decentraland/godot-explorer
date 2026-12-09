@@ -240,9 +240,16 @@ impl DclEngine {
         self.report(EngineEvent::Nearby(players));
     }
 
-    /// A new image of the still Backpack preview, as an absolute PNG path.
-    pub fn report_avatar_still(&self, path: String) {
-        self.report(EngineEvent::AvatarStill(path));
+    /// A new full-body image of the still Backpack preview: an absolute PNG path, and the head in
+    /// it as fractions of the image.
+    pub fn report_avatar_still(&self, path: String, head: Rect2) {
+        self.report(EngineEvent::AvatarStill(dcl_core::app::AvatarStill {
+            path,
+            head_x: head.position.x,
+            head_y: head.position.y,
+            head_width: head.size.x,
+            head_height: head.size.y,
+        }));
     }
 
     /// The equipped avatar; colors are `#rrggbb`, an empty emote slot is `""`.

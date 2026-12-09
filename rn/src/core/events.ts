@@ -2,6 +2,7 @@ import { core } from './index';
 import type {
   AppListener,
   AvatarState,
+  AvatarStill,
   ChatLine,
   EngineNotice,
   HudSnapshot,
@@ -44,7 +45,8 @@ function ensureRegistered() {
       handlers.forEach(h => h.loadingDetail?.(detail)),
     avatarChanged: (avatar: AvatarState) =>
       handlers.forEach(h => h.avatarChanged?.(avatar)),
-    avatarStill: (path: string) => handlers.forEach(h => h.avatarStill?.(path)),
+    avatarStill: (still: AvatarStill) =>
+      handlers.forEach(h => h.avatarStill?.(still)),
     nearby: (players: NearbyPlayer[]) =>
       handlers.forEach(h => h.nearby?.(players)),
     sceneRequest: (id: number, request: SceneRequest) =>

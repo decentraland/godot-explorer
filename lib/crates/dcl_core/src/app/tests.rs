@@ -24,8 +24,8 @@ impl AppEvents for Recorder {
     fn scene_crashed(&self) {
         *self.crashes.lock().unwrap() += 1;
     }
-    fn avatar_still(&self, path: &str) {
-        self.stills.lock().unwrap().push(path.to_string());
+    fn avatar_still(&self, still: &AvatarStill) {
+        self.stills.lock().unwrap().push(still.path.clone());
     }
 }
 
@@ -63,6 +63,16 @@ fn plaza() -> Destination {
 fn app() -> (App, Arc<Recorder>) {
     let events = Arc::new(Recorder::default());
     (App::new(events.clone()), events)
+}
+
+fn still(path: &str) -> AvatarStill {
+    AvatarStill {
+        path: path.into(),
+        head_x: 0.4,
+        head_y: 0.05,
+        head_width: 0.2,
+        head_height: 0.15,
+    }
 }
 
 fn signed_in() -> (App, Arc<Recorder>) {
@@ -321,7 +331,7 @@ fn a_still_preview_renders_but_keeps_the_surface_behind_the_shell() {
     );
     assert!(events.preview_modes.lock().unwrap().is_empty());
 
-    app.engine_event(EngineEvent::AvatarStill("/data/still/1.png".into()));
+    app.engine_event(EngineEvent::AvatarStill(still("/data/still/1.png")));
     assert_eq!(
         *events.stills.lock().unwrap(),
         vec!["/data/still/1.png".to_string()]
@@ -333,7 +343,7 @@ fn a_still_preview_renders_but_keeps_the_surface_behind_the_shell() {
 
     app.show_avatar_preview(RECT, false).unwrap();
     assert_eq!(*events.preview_modes.lock().unwrap(), vec![true]);
-    app.engine_event(EngineEvent::AvatarStill("/data/still/2.png".into()));
+    app.engine_event(EngineEvent::AvatarStill(still("/data/still/2.png")));
     assert_eq!(
         events.stills.lock().unwrap().len(),
         1,

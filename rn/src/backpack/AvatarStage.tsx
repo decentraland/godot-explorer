@@ -7,29 +7,21 @@ import {
   useState,
 } from 'react';
 import {
+  Animated,
   Image,
+  LayoutChangeEvent,
   PixelRatio,
   StyleSheet,
   View,
   ViewStyle,
   StyleProp,
 } from 'react-native';
-import {
-  BrandBackground,
-  colors,
-  RadialFill,
-  Spinner,
-  u,
-} from '@dcl/ui-native';
+import { BrandBackground, colors, RadialFill, u } from '@dcl/ui-native';
 import { core } from '../core';
-import { onCoreEvents } from '../core/events';
 import { CameraFocus, Control } from '../core/native';
-import { setLiveAvatarPreview } from './stillPreview';
+import { AvatarStill } from './AvatarStill';
 
 const REPORT_INTERVAL_MS = 50;
-/** A still that never comes (a failed capture) stops the spinner after this long; when not even
- * the first one came, the Backpack falls back to the live view. */
-const STILL_WAIT_MS = 8000;
 /** Avatar windows on screen: a screen that replaces another one with its own window takes the
  * preview over instead of closing and reopening it (the engine takes ~0.5 s to show it again). */
 let mountedHoles = 0;
@@ -118,10 +110,17 @@ export function AvatarHole({
   focus,
   ready = true,
   still = false,
+  zoom = false,
+  coverTop,
   children,
 }: {
   style?: StyleProp<ViewStyle>;
+  /** Shows images of the avatar (`AvatarStill`) instead of the engine's live view. */
   still?: boolean;
+  /** Still: frames the head (FACE) instead of the whole body. */
+  zoom?: boolean;
+  /** Still: the top of whatever covers the window from below (the sheet), in the window's parent. */
+  coverTop?: Animated.Value;
   /** False while the layout around the window is still settling: nothing is reported yet. */
   ready?: boolean;
   /** Camera framing applied once the preview exists. */
@@ -129,6 +128,7 @@ export function AvatarHole({
   children?: ReactNode;
 }) {
   const ref = useRef<ComponentRef<typeof View>>(null);
+  const [top, setTop] = useState(0);
   const opened = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const alive = useRef(true);
@@ -215,70 +215,13 @@ export function AvatarHole({
       ref={ref}
       style={style}
       pointerEvents={still ? 'auto' : 'none'}
-      onLayout={schedule}
+      onLayout={(event: LayoutChangeEvent) => {
+        setTop(event.nativeEvent.layout.y);
+        schedule();
+      }}
     >
-      {still ? <AvatarStill /> : null}
+      {still ? <AvatarStill zoom={zoom} coverTop={coverTop} top={top} /> : null}
       {children}
-    </View>
-  );
-}
-
-/** The latest image of the avatar, with a spinner from an edit until the image that shows it. */
-function AvatarStill() {
-  const [path, setPath] = useState<string | null>(null);
-  const [waiting, setWaiting] = useState(true);
-
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    let shown = false;
-    const wait = () => {
-      setWaiting(true);
-      if (timer) {
-        clearTimeout(timer);
-      }
-      timer = setTimeout(() => {
-        setWaiting(false);
-        if (!shown) {
-          setLiveAvatarPreview(true);
-        }
-      }, STILL_WAIT_MS);
-    };
-    wait();
-    const off = onCoreEvents({
-      avatarStill: next => {
-        if (timer) {
-          clearTimeout(timer);
-        }
-        shown = true;
-        setPath(next);
-        setWaiting(false);
-      },
-      avatarChanged: wait,
-    });
-    return () => {
-      off();
-      if (timer) {
-        clearTimeout(timer);
-      }
-    };
-  }, []);
-
-  return (
-    <View style={StyleSheet.absoluteFill}>
-      {path ? (
-        <Image
-          testID="avatar-still"
-          source={{ uri: `file://${path}` }}
-          style={StyleSheet.absoluteFill}
-          resizeMode="contain"
-          fadeDuration={0}
-        />
-      ) : null}
-      {waiting ? (
-        <View style={styles.waiting}>
-          <Spinner size={path ? 40 : 75} />
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -286,9 +229,4 @@ function AvatarStill() {
 const styles = StyleSheet.create({
   stage: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
   spotlight: { position: 'absolute' },
-  waiting: {
-    ...StyleSheet.absoluteFill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 });

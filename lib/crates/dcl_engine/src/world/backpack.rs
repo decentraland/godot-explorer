@@ -206,10 +206,6 @@ impl Backpack {
         };
         preview.set_position(rect.position * scale);
         preview.set_size(rect.size * scale);
-        let size = Vector2i::new(rect.size.x.round() as i32, rect.size.y.round() as i32);
-        if self.stills.set_size(size) && self.stills.is_active() {
-            self.request_still();
-        }
     }
 
     /// Draws the preview only above this screen row, in device pixels; negative lifts the limit.
@@ -347,7 +343,11 @@ impl Backpack {
             .set_profile(DclUserProfile::from_gd(profile));
     }
 
+    /// The shell frames the still image itself, so only the live preview moves its camera.
     pub fn focus_camera(&self, target: &str) {
+        if self.stills.is_active() {
+            return;
+        }
         let Some(mut preview) = self.preview() else {
             return;
         };
@@ -359,11 +359,7 @@ impl Backpack {
             "hands" => "hands",
             _ => "",
         };
-        let still = self.stills.is_active();
-        preview.bind_mut().focus_camera_on(category.into(), still);
-        if still {
-            self.request_still();
-        }
+        preview.bind_mut().focus_camera_on(category.into(), false);
     }
 
     pub fn play_emote(&self, urn: &str) {
@@ -484,7 +480,7 @@ impl Backpack {
         // While the preview shows, the avatar draws over the shell's content: the host puts the
         // Godot surface above the shell's view, and in explorer mode the root is transparent too.
         if let (Some(world), Some(mut viewport)) = (&world, self.host.get_viewport()) {
-            viewport.set_transparent_background(on);
+            viewport.set_transparent_background(drawn);
             viewport.set_disable_3d(on);
             let culling = viewport.get_canvas_cull_mask() == OVERLAY_CANVAS_LAYER;
             if on && !culling {

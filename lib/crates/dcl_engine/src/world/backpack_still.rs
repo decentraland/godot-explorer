@@ -1,25 +1,22 @@
-//! The still Backpack preview: the avatar preview renders off-screen and each settled frame is
-//! saved as a PNG the shell draws in place of the live view.
+//! The still Backpack preview: the avatar preview renders off-screen and each look is saved as one
+//! full-body PNG, which the shell frames itself (window size, sheet, the FACE zoom).
 
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
 
 use godot::classes::image::Format;
-use godot::classes::sub_viewport::UpdateMode;
 use godot::classes::{Image, ProjectSettings};
 use godot::prelude::*;
 
+use crate::avatars::preview::full_body;
 use crate::avatars::preview::AvatarPreview;
-use crate::engine::local_task::{await_promise, next_frame, on_core, spawn_local};
+use crate::engine::local_task::{next_frame, on_core, spawn_local};
 use crate::fetcher::globals;
 
 const STILL_DIR: &str = "user://avatar_still";
-/// Frames between a request and the capture: the preview refits one or two frames after the
-/// avatar loads (`on_avatar_loaded`, then the deferred first-load fit).
-const SETTLE_FRAMES: usize = 3;
-/// The longest side of a still, in pixels: enough for a phone screen's avatar window.
-const MAX_SIDE: i32 = 1280;
+/// Frames between a request and the capture, for the avatar to finish its build.
+const SETTLE_FRAMES: usize = 2;
 
 #[derive(Default)]
 struct Inner {
@@ -29,8 +26,6 @@ struct Inner {
     /// Bumped by `stop`: a capture that started before it is dropped.
     generation: Cell<u64>,
     counter: Cell<u64>,
-    /// The window's size in device pixels.
-    size: Cell<Vector2i>,
     last: RefCell<Option<PathBuf>>,
 }
 
@@ -62,12 +57,7 @@ impl Stills {
         }
     }
 
-    /// True when the size changed.
-    pub fn set_size(&self, size: Vector2i) -> bool {
-        self.inner.size.replace(size) != size
-    }
-
-    /// Captures the preview once it settles; requests during a capture run it once more after.
+    /// Captures the look once it settles; requests during a capture run it once more after.
     pub fn request(&self, preview: Gd<AvatarPreview>) {
         let inner = self.inner.clone();
         if !inner.active.get() {
@@ -95,32 +85,17 @@ async fn capture_once(inner: &Rc<Inner>, preview: &Gd<AvatarPreview>) {
     for _ in 0..SETTLE_FRAMES {
         next_frame().await;
     }
-    let size = output_size(inner.size.get());
-    if !preview.is_instance_valid() || generation != inner.generation.get() || size.x <= 0 {
+    if !preview.is_instance_valid() || generation != inner.generation.get() {
         return;
     }
-    let viewport = preview.bind().subviewport.clone();
-    let mut preview = preview.clone();
-    preview.bind_mut().snap_to_targets();
-    // The preview is hidden, so its viewport only renders while a capture asks for it.
-    if let Some(mut viewport) = viewport.clone() {
-        viewport.set_update_mode(UpdateMode::ALWAYS);
-    }
-    let promise = preview.bind_mut().async_capture_current_view(size, 1);
-    let result = await_promise(promise).await;
-    if let Some(mut viewport) = viewport {
-        if viewport.is_instance_valid() {
-            viewport.set_update_mode(UpdateMode::DISABLED);
-        }
-    }
-    if generation != inner.generation.get() {
-        return;
-    }
-    let Ok(image) = result.try_to::<Gd<Image>>() else {
+    let Some(capture) = full_body::capture(preview.clone()).await else {
         tracing::warn!("backpack still: the capture failed");
         return;
     };
-    let Some(path) = save(inner, image).await else {
+    if generation != inner.generation.get() {
+        return;
+    }
+    let Some(path) = save(inner, capture.image).await else {
         return;
     };
     if generation != inner.generation.get() {
@@ -132,20 +107,7 @@ async fn capture_once(inner: &Rc<Inner>, preview: &Gd<AvatarPreview>) {
     }
     globals::engine()
         .bind()
-        .report_avatar_still(path.to_string_lossy().into_owned());
-}
-
-/// The window's size, scaled down to `MAX_SIDE`: the aspect is what keeps the live framing.
-fn output_size(window: Vector2i) -> Vector2i {
-    let longest = window.x.max(window.y);
-    if longest <= MAX_SIDE {
-        return window;
-    }
-    let scale = MAX_SIDE as f32 / longest as f32;
-    Vector2i::new(
-        (window.x as f32 * scale).round() as i32,
-        (window.y as f32 * scale).round() as i32,
-    )
+        .report_avatar_still(path.to_string_lossy().into_owned(), capture.head);
 }
 
 fn still_dir() -> PathBuf {
@@ -157,7 +119,7 @@ fn still_dir() -> PathBuf {
 }
 
 /// A new file name per image: the shell's image cache would show a reused one stale. Encoded and
-/// written on the core runtime: a window-sized PNG takes long enough to hitch a frame.
+/// written on the core runtime: a full-body PNG takes long enough to hitch a frame.
 async fn save(inner: &Inner, mut image: Gd<Image>) -> Option<PathBuf> {
     let n = inner.counter.get() + 1;
     inner.counter.set(n);
@@ -197,21 +159,4 @@ fn write_png(path: &std::path::Path, width: u32, height: u32, rgba: &[u8]) -> st
         .write_image_data(rgba)
         .map_err(std::io::Error::other)?;
     writer.finish().map_err(std::io::Error::other)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_large_window_is_scaled_down_keeping_its_aspect() {
-        assert_eq!(
-            output_size(Vector2i::new(1080, 2160)),
-            Vector2i::new(640, 1280)
-        );
-        assert_eq!(
-            output_size(Vector2i::new(400, 600)),
-            Vector2i::new(400, 600)
-        );
-    }
 }

@@ -96,8 +96,8 @@ impl AppEvents for HostEvents {
     fn avatar_changed(&self, avatar: &super::AvatarState) {
         self.each(|l| l.avatar_changed(avatar));
     }
-    fn avatar_still(&self, path: &str) {
-        self.each(|l| l.avatar_still(path));
+    fn avatar_still(&self, still: &super::AvatarStill) {
+        self.each(|l| l.avatar_still(still));
     }
     fn nearby(&self, players: &[super::NearbyPlayer]) {
         self.each(|l| l.nearby(players));

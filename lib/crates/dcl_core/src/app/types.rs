@@ -53,6 +53,19 @@ pub struct Rect {
     pub height: i32,
 }
 
+/// A full-body image of the avatar for the shell to frame, and where its head is in it.
+#[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ffi", derive(uniffi::Record))]
+pub struct AvatarStill {
+    /// Absolute path of a PNG.
+    pub path: String,
+    /// The head (hair and hats included), as fractions of the image's width and height.
+    pub head_x: f32,
+    pub head_y: f32,
+    pub head_width: f32,
+    pub head_height: f32,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ffi", derive(uniffi::Record))]
 pub struct Destination {
@@ -192,8 +205,8 @@ pub enum EngineEvent {
     },
     LoadingDetail(super::LoadingDetail),
     Avatar(super::AvatarState),
-    /// A new image of the still preview: the absolute path of a PNG.
-    AvatarStill(String),
+    /// A new image of the still preview.
+    AvatarStill(AvatarStill),
     /// The remote players in the world changed (someone came, left or their profile loaded).
     Nearby(Vec<super::NearbyPlayer>),
     /// The player has to hear about this; see `EngineNotice`.
@@ -230,8 +243,8 @@ pub trait AppEvents: Send + Sync {
     fn open_backpack(&self, _emotes: bool) {}
     fn loading_detail(&self, _detail: &super::LoadingDetail) {}
     fn avatar_changed(&self, _avatar: &super::AvatarState) {}
-    /// A new image of the still avatar preview, as the absolute path of a PNG.
-    fn avatar_still(&self, _path: &str) {}
+    /// A new image of the still avatar preview.
+    fn avatar_still(&self, _still: &AvatarStill) {}
     fn nearby(&self, _players: &[super::NearbyPlayer]) {}
     fn scene_request(
         &self,

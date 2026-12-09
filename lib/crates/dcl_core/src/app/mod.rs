@@ -23,8 +23,8 @@ pub use control::{
 pub use policy::EngineStartPolicy;
 pub use shared::{CommandQueue, HostEvents};
 pub use types::{
-    AppError, AppEvents, Destination, DisconnectReason, EngineCommand, EngineEvent, EngineNotice,
-    EngineSink, EntryRefusal, Parcel, Rect, SignInMethod, SignInStep, State,
+    AppError, AppEvents, AvatarStill, Destination, DisconnectReason, EngineCommand, EngineEvent,
+    EngineNotice, EngineSink, EntryRefusal, Parcel, Rect, SignInMethod, SignInStep, State,
 };
 
 pub struct App {
@@ -444,8 +444,8 @@ impl App {
                 self.events.avatar_changed(&avatar);
                 self.avatar = Some(avatar);
             }
-            (EngineEvent::AvatarStill(path), _) if self.preview_still => {
-                self.events.avatar_still(&path)
+            (EngineEvent::AvatarStill(still), _) if self.preview_still => {
+                self.events.avatar_still(&still)
             }
             (EngineEvent::Nearby(players), state) if state.in_world_flow() => {
                 self.events.nearby(&players);

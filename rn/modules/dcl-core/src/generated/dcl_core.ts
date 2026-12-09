@@ -3383,6 +3383,72 @@ const FfiConverterTypeAvatarState = (() => {
   return new FFIConverter();
 })();
 
+/**
+ * A full-body image of the avatar for the shell to frame, and where its head is in it.
+ */
+export type AvatarStill = {
+  /**
+   * Absolute path of a PNG.
+   */
+  path: string;
+  /**
+   * The head (hair and hats included), as fractions of the image's width and height.
+   */
+  headX: number;
+  headY: number;
+  headWidth: number;
+  headHeight: number;
+};
+
+/**
+ * Generated factory for {@link AvatarStill} record objects.
+ */
+export const AvatarStill = (() => {
+  const defaults = () => ({});
+  const create = (() => {
+    return uniffiCreateRecord<AvatarStill, ReturnType<typeof defaults>>(
+      defaults,
+    );
+  })();
+  return Object.freeze({
+    create,
+    new: create,
+    defaults: () => Object.freeze(defaults()) as Partial<AvatarStill>,
+  });
+})();
+
+const FfiConverterTypeAvatarStill = (() => {
+  type TypeName = AvatarStill;
+  class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+    readFromCursor(c: Cursor): TypeName {
+      return {
+        path: FfiConverterString.readFromCursor(c),
+        headX: FfiConverterFloat32.readFromCursor(c),
+        headY: FfiConverterFloat32.readFromCursor(c),
+        headWidth: FfiConverterFloat32.readFromCursor(c),
+        headHeight: FfiConverterFloat32.readFromCursor(c),
+      };
+    }
+    writeIntoCursor(value: TypeName, c: Cursor): void {
+      FfiConverterString.writeIntoCursor(value.path, c);
+      FfiConverterFloat32.writeIntoCursor(value.headX, c);
+      FfiConverterFloat32.writeIntoCursor(value.headY, c);
+      FfiConverterFloat32.writeIntoCursor(value.headWidth, c);
+      FfiConverterFloat32.writeIntoCursor(value.headHeight, c);
+    }
+    allocationSize(value: TypeName): number {
+      return (
+        FfiConverterString.allocationSize(value.path) +
+        FfiConverterFloat32.allocationSize(value.headX) +
+        FfiConverterFloat32.allocationSize(value.headY) +
+        FfiConverterFloat32.allocationSize(value.headWidth) +
+        FfiConverterFloat32.allocationSize(value.headHeight)
+      );
+    }
+  }
+  return new FFIConverter();
+})();
+
 export type BaseEmote = {
   id: string;
   urn: string;
@@ -13548,9 +13614,9 @@ export interface AppListener {
   loadingDetail(detail: LoadingDetail): void;
   avatarChanged(avatar: AvatarState): void;
   /**
-   * A new image of the still avatar preview: the absolute path of a PNG.
+   * A new full-body image of the still avatar preview, for the shell to frame.
    */
-  avatarStill(path: string): void;
+  avatarStill(still: AvatarStill): void;
   /**
    * The remote players of the current world changed; empty once the user leaves it.
    */
@@ -13774,14 +13840,17 @@ export class AppListenerImpl
   }
 
   /**
-   * A new image of the still avatar preview: the absolute path of a PNG.
+   * A new full-body image of the still avatar preview, for the shell to frame.
    */
-  avatarStill(path: string): void {
+  avatarStill(still: AvatarStill): void {
     uniffiCaller.rustCall(
       /*caller:*/ callStatus => {
         nativeModule().ubrn_uniffi_dcl_core_fn_method_applistener_avatar_still(
           uniffiTypeAppListenerImplObjectFactory.clonePointer(this),
-          FfiConverterString.lower(path, nativeModule().rustbuffer_alloc),
+          FfiConverterTypeAvatarStill.lower(
+            still,
+            nativeModule().rustbuffer_alloc,
+          ),
           callStatus,
         );
       },
@@ -14228,10 +14297,10 @@ const uniffiCallbackInterfaceAppListener: {
       );
       return uniffiResult;
     },
-    avatar_still: (uniffiHandle: bigint, path: Uint8Array) => {
+    avatar_still: (uniffiHandle: bigint, still: Uint8Array) => {
       const uniffiMakeCall = (): void => {
         const jsCallback = FfiConverterTypeAppListener.lift(uniffiHandle);
-        return jsCallback.avatarStill(FfiConverterString.lift(path));
+        return jsCallback.avatarStill(FfiConverterTypeAvatarStill.lift(still));
       };
       const uniffiResult = UniffiResult.ready<void>();
       const uniffiHandleSuccess = (obj: any) => {};
@@ -15503,7 +15572,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_avatar_still() !==
-    4937
+    38161
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_avatar_still',
@@ -15569,6 +15638,7 @@ export default Object.freeze({
     FfiConverterTypeAnalyticsEvent,
     FfiConverterTypeAppListener,
     FfiConverterTypeAvatarState,
+    FfiConverterTypeAvatarStill,
     FfiConverterTypeBaseEmote,
     FfiConverterTypeBugReportInput,
     FfiConverterTypeBuildEnvironment,
