@@ -87,10 +87,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The builder image is tagged by a hash of docker/android-builder: a change to the Dockerfile
-  # builds and pushes a new tag once, every other run only checks that the tag exists. The registry
-  # build cache is only written from main, so a PR's Dockerfile can add a tag of its own but never
-  # feeds layers into the cache main/release builds import.
+  # The builder image is tagged by a hash of docker/android-builder. Any branch run can push to
+  # the package (packages: write), so a tag proves nothing: main and release* builds use the image
+  # pinned by digest in .github/android-builder-image.txt, and when the Dockerfile no longer
+  # matches the pin they build it themselves without importing any cache. Other runs reuse the tag.
   builder-image:
     name: Android builder image
     if: inputs.build_android && github.event_name != 'pull_request_target' && inputs.handoff_run_id == ''
@@ -100,19 +100,40 @@ jobs:
       packages: write
     timeout-minutes: 45
     outputs:
-      image: ${{ steps.tag.outputs.image }}
+      image: ${{ steps.pick.outputs.image }}
+    env:
+      REPO_IMAGE: ghcr.io/decentraland/godot-explorer/android-builder
+      TRUSTED: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release')) }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.sha || github.event.pull_request.head.sha || github.sha }}
-          sparse-checkout: docker/android-builder
+          sparse-checkout: |
+            docker/android-builder
+            .github/android-builder-image.txt
+          sparse-checkout-cone-mode: false
           persist-credentials: false
 
-      - name: Compute image tag
+      - name: Compute image tag and read the pin
         id: tag
         run: |
+          set -eu
           HASH=$(find docker/android-builder -type f | sort | xargs sha256sum | sha256sum | cut -c1-16)
-          echo "image=ghcr.io/decentraland/godot-explorer/android-builder:${HASH}" >> "$GITHUB_OUTPUT"
+          echo "hash=$HASH" >> "$GITHUB_OUTPUT"
+          echo "image=${REPO_IMAGE}:${HASH}" >> "$GITHUB_OUTPUT"
+          PINNED=""
+          if [ "$TRUSTED" = "true" ] && [ -f .github/android-builder-image.txt ]; then
+            read -r PIN_HASH PIN_IMAGE < .github/android-builder-image.txt || true
+            PIN_DIGEST="${PIN_IMAGE:-}"; PIN_DIGEST="${PIN_DIGEST#"${REPO_IMAGE}@sha256:"}"
+            if [ "${PIN_IMAGE:-}" = "${REPO_IMAGE}@sha256:${PIN_DIGEST}" ] && [[ "$PIN_DIGEST" =~ ^[0-9a-f]{64}$ ]] \
+              && [ "${PIN_HASH:-}" = "$HASH" ]; then
+              PINNED="$PIN_IMAGE"
+            else
+              echo "::warning::.github/android-builder-image.txt does not pin docker/android-builder@$HASH: building the image from scratch"
+            fi
+          fi
+          echo "pinned=$PINNED" >> "$GITHUB_OUTPUT"
+          echo "hash=$HASH trusted=$TRUSTED pinned=${PINNED:-none}"
 
       - uses: docker/login-action@v3
         with:
@@ -123,10 +144,16 @@ jobs:
       - name: Check whether the image exists
         id: exists
         env:
-          IMAGE: ${{ steps.tag.outputs.image }}
+          IMAGE: ${{ steps.tag.outputs.pinned || steps.tag.outputs.image }}
+          PINNED: ${{ steps.tag.outputs.pinned }}
         run: |
-          if docker manifest inspect "$IMAGE" >/dev/null 2>&1; then
+          if [ "$TRUSTED" = "true" ] && [ -z "$PINNED" ]; then
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          elif docker manifest inspect "$IMAGE" >/dev/null 2>&1; then
             echo "found=true" >> "$GITHUB_OUTPUT"
+          elif [ -n "$PINNED" ]; then
+            echo "::error::the pinned builder image $PINNED is gone from the registry"
+            exit 1
           else
             echo "found=false" >> "$GITHUB_OUTPUT"
           fi
@@ -134,7 +161,9 @@ jobs:
       - uses: docker/setup-buildx-action@v3
         if: steps.exists.outputs.found != 'true'
 
+      # main/release* build without cache-from: the registry cache is as writable as the tags.
       - name: Build and push the image
+        id: build
         if: steps.exists.outputs.found != 'true'
         uses: docker/build-push-action@v6
         with:
@@ -142,8 +171,30 @@ jobs:
           push: true
           provenance: false
           tags: ${{ steps.tag.outputs.image }}
-          cache-from: type=registry,ref=ghcr.io/decentraland/godot-explorer/android-builder:buildcache
-          cache-to: ${{ github.ref == 'refs/heads/main' && 'type=registry,ref=ghcr.io/decentraland/godot-explorer/android-builder:buildcache,mode=max' || '' }}
+          no-cache: ${{ env.TRUSTED == 'true' }}
+          cache-from: ${{ env.TRUSTED != 'true' && format('type=registry,ref={0}:buildcache', env.REPO_IMAGE) || '' }}
+          cache-to: ${{ github.ref == 'refs/heads/main' && format('type=registry,ref={0}:buildcache,mode=max', env.REPO_IMAGE) || '' }}
+
+      - name: Pick the image
+        id: pick
+        env:
+          TAGGED: ${{ steps.tag.outputs.image }}
+          PINNED: ${{ steps.tag.outputs.pinned }}
+          HASH: ${{ steps.tag.outputs.hash }}
+          BUILT_DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          set -eu
+          if [ "$TRUSTED" != "true" ]; then
+            IMAGE="$TAGGED"
+          elif [ -n "$PINNED" ]; then
+            IMAGE="$PINNED"
+          else
+            [[ "$BUILT_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::no digest for the built image"; exit 1; }
+            IMAGE="${REPO_IMAGE}@${BUILT_DIGEST}"
+            echo "::notice title=Pin the Android builder image::echo '$HASH $IMAGE' > .github/android-builder-image.txt"
+          fi
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+          echo "builder image: $IMAGE"
 
   # The scene tests exercise the Godot side only: a PR that changes nothing there (the React Native
   # app, docs, unrelated CI) skips them and the Linux library they need. Pushes always run them.
