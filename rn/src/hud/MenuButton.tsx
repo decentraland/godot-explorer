@@ -1,5 +1,5 @@
 import { Image, Pressable, StyleSheet, View } from 'react-native';
-import { alpha, Badge, colors, Icon, LinearFill, u } from '@dcl/ui-native';
+import { alpha, colors, Icon, LinearFill, u } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { HUD_SIZES } from './layout';
 
@@ -12,11 +12,9 @@ const BACK = [
  * Figma Button/HUDProfile (HUD-Revamp 1655:30713). */
 export function MenuButton({
   face,
-  badge,
   onPress,
 }: {
   face?: string;
-  badge?: boolean;
   onPress: () => void;
 }) {
   const size = u(HUD_SIZES.menu / 2);
@@ -46,11 +44,6 @@ export function MenuButton({
           {pressed && (
             <View style={[styles.outline, round]} pointerEvents="none" />
           )}
-          {badge ? (
-            <View style={styles.badge} pointerEvents="none">
-              <Badge />
-            </View>
-          ) : null}
         </>
       )}
     </Pressable>
@@ -90,5 +83,4 @@ const styles = StyleSheet.create({
       },
     ],
   },
-  badge: { position: 'absolute', top: -u(2), right: -u(2) },
 });
