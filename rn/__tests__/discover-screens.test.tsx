@@ -18,7 +18,7 @@ import { getPreview } from '../src/gallery/registry';
 import '../src/discover/gallery';
 import { setCoreForTests } from '../src/core';
 import { createMockCore } from '../src/core/mock';
-import { setSettingsApi, SettingsApi } from '../src/settings/api';
+import { u } from '@dcl/ui-native';
 
 const metrics = {
   frame: { x: 0, y: 0, width: 360, height: 800 },
@@ -120,9 +120,7 @@ describe('DiscoverScreen', () => {
     expect(text(tree)).not.toContain('Friends');
   });
 
-  it('offers the email upgrade to a guest only', async () => {
-    const startEmailUpgrade = jest.fn(async () => {});
-    setSettingsApi({ startEmailUpgrade } as unknown as SettingsApi);
+  it('shows the Add email card to a guest only, with the button disabled', async () => {
     const guest = await mount(<DiscoverScreen onJumpIn={noop} played={[]} />, {
       guest: true,
     });
@@ -130,11 +128,17 @@ describe('DiscoverScreen', () => {
     const add = guest.root.findAll(
       n => n.props.accessibilityLabel === 'ADD EMAIL' && !!n.props.onPress,
     )[0];
-    await act(async () => add.props.onPress());
-    expect(startEmailUpgrade).toHaveBeenCalled();
+    expect(add.props.accessibilityState.disabled).toBe(true);
     const member = await mount(<DiscoverScreen onJumpIn={noop} played={[]} />);
     expect(text(member)).not.toContain('Unlock the full experience');
-    setSettingsApi(null);
+  });
+
+  it('centres the content in a column as wide as the Figma frame', async () => {
+    const tree = await mount(<DiscoverScreen onJumpIn={noop} played={[]} />);
+    const column = tree.root.findAll(
+      n => n.props.style && n.props.style.alignSelf === 'center',
+    )[0];
+    expect(column.props.style.maxWidth).toBe(u(360));
   });
 
   it('shows connection lost and a tap on it reloads', async () => {

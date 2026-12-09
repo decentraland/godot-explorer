@@ -10,12 +10,14 @@ export function Notification({
   body,
   actionLabel,
   onAction,
+  disabled = false,
   style,
 }: {
   title: string;
   body: string;
   actionLabel: string;
   onAction: () => void;
+  disabled?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   return (
@@ -24,7 +26,13 @@ export function Notification({
         <AppText variant="H3">{title}</AppText>
         <AppText variant="Card/Body">{body}</AppText>
       </View>
-      <Button label={actionLabel} onPress={onAction} small fullWidth />
+      <Button
+        label={actionLabel}
+        onPress={onAction}
+        disabled={disabled}
+        small
+        fullWidth
+      />
     </View>
   );
 }

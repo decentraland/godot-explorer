@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { Keyboard, StyleSheet, View } from 'react-native';
-import { colors } from '@dcl/ui-native';
+import { colors, u } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { Place } from './api';
 import { CategoryScreen } from './CategoryScreen';
@@ -152,6 +152,13 @@ export function DiscoverScreen({
 
 const styles = StyleSheet.create({
   root: { ...StyleSheet.absoluteFill, backgroundColor: colors.purple500 },
-  body: { flex: 1 },
+  // The Figma column is 360 dp wide and centred: a wider phone gets side bands, not a right gap.
+  body: {
+    flex: 1,
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: u(360),
+    overflow: 'hidden',
+  },
   hidden: { height: 0, overflow: 'hidden' },
 });

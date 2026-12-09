@@ -143,6 +143,7 @@ export function DiscoverHome({
           onAction={() => {
             getSettingsApi().startEmailUpgrade();
           }}
+          disabled
           style={styles.upgrade}
         />
       ) : null}
