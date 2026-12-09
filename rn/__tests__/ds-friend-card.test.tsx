@@ -1,7 +1,12 @@
 import { ReactElement } from 'react';
 import { act, create } from 'react-test-renderer';
-import { Image } from 'react-native';
-import { DiscoverCardSkeleton, FriendCard } from '@dcl/ui-native';
+import { Image, StyleSheet } from 'react-native';
+import {
+  DiscoverCard,
+  DiscoverCardSkeleton,
+  FriendCard,
+  u,
+} from '@dcl/ui-native';
 
 function render(element: ReactElement) {
   let tree!: ReturnType<typeof create>;
@@ -38,6 +43,33 @@ describe('FriendCard', () => {
     expect(withAvatar.root.findAllByType(Image)).toHaveLength(1);
     const initial = render(<FriendCard name="kuruk" onPress={jest.fn()} />);
     expect(JSON.stringify(initial.toJSON())).toContain('"K"');
+  });
+});
+
+const cardStyle = (tree: ReturnType<typeof create>, label: string) => {
+  const style = tree.root
+    .findAllByProps({ accessibilityLabel: label })
+    .find(n => typeof n.props.style === 'function')?.props.style;
+  return StyleSheet.flatten(style({ pressed: false }));
+};
+
+describe('hugging cards', () => {
+  it('caps the friend card at 127.5 dp instead of fixing it', () => {
+    const style = cardStyle(
+      render(<FriendCard name="Ana" onPress={jest.fn()} />),
+      'Ana',
+    );
+    expect(style.maxWidth).toBe(u(127.5));
+    expect(style.width).toBeUndefined();
+  });
+
+  it('caps the Jump back in card at 190 dp instead of fixing it', () => {
+    const style = cardStyle(
+      render(<DiscoverCard type="backIn" title="Plaza" />),
+      'Plaza',
+    );
+    expect(style.maxWidth).toBe(u(190));
+    expect(style.width).toBeUndefined();
   });
 });
 
