@@ -225,6 +225,8 @@ bypasses that check for local debugging only. The baked files live in
    and the build-number allocator run in jobs bound to the `mobile-release` environment.
    APKs are served at `https://mobile-artifacts.dclregenesislabs.xyz/android/<segment>/<sha>/decentraland.godot.client.apk`,
    where the segment is `main`, `release`, `release-x`, or `pr-<N>` for a `build`-label build.
+   A `pr-<N>` APK is its own app, `org.decentraland.godotexplorer.pr` ("Decentraland PR", installs
+   next to the store app), signed with the PR key (`PR_APK_KEYSTORE_*`); PRs never get an AAB.
 
    `mobile_distribute.yml` builds & ships iOS → TestFlight and, once the commit's APK is
    in R2, surfaces the APK (and, for **`main`/`release`** builds, the **AAB** — only uploaded

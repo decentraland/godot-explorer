@@ -28,9 +28,6 @@ inputs:
   build-number:
     required: false
     default: ''
-  publish-aab:
-    required: false
-    default: 'false'
   timeout-minutes:
     required: false
     default: '90'
@@ -53,15 +50,13 @@ runs:
         BUILD_REF: ${{ inputs.ref }}
         SEGMENT: ${{ inputs.segment }}
         BUILD_NUMBER: ${{ inputs.build-number }}
-        PUBLISH_AAB: ${{ inputs.publish-aab }}
         TIMEOUT_MIN: ${{ inputs.timeout-minutes }}
       run: |
         set -euo pipefail
         BODY=$(jq -n --arg ref "$HEAD_REF" --arg platform "$PLATFORM" --arg sha "$SHA" \
           --arg build_ref "$BUILD_REF" --arg segment "$SEGMENT" --arg build_number "$BUILD_NUMBER" \
-          --arg publish_aab "$PUBLISH_AAB" \
           '{ref: $ref, inputs: {platform: $platform, sha: $sha, ref: $build_ref, segment: $segment,
-            build_number: $build_number, publish_aab: $publish_aab}}')
+            build_number: $build_number}}')
         SINCE=$(date -u -d '-1 minute' +%Y-%m-%dT%H:%M:%SZ)
         if ! RESP=$(gh api -X POST "repos/$REPO/actions/workflows/mobile_build.yml/dispatches" --input - <<<"$BODY"); then
           echo "::error::Could not start mobile_build.yml on '$HEAD_REF'. A branch older than that workflow needs its base merged in first."
