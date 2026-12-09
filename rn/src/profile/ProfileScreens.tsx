@@ -57,7 +57,7 @@ export function ProfileTab({ footer }: ScreenProps<'profile'>) {
       <ProfileLandscape
         {...common}
         fullscreen
-        onClose={() => nav.setTab('explore')}
+        onClose={nav.back}
         onCopyAddress={address}
       />
     );

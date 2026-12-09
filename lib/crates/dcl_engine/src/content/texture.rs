@@ -238,6 +238,12 @@ fn decode_animated_webp_to_texture(
     Ok((animated_texture.upcast(), original_size, first_frame))
 }
 
+/// Drops a cached image that cannot be decoded. Not `DirAccess`: on Android it opens absolute
+/// paths through JNI, which crashes on the content threads (GODOT-EXPLORER-3AD).
+fn discard_cached_file(path: &str) {
+    let _ = std::fs::remove_file(path);
+}
+
 /// Loads an image into a TextureEntry (image + texture).
 ///
 /// `compress`: on mobile, ETC2-compress the image for VRAM savings. Pass false
@@ -270,14 +276,14 @@ pub async fn load_image_texture(
     // AVIF: Not supported - use fallback texture (no pure Rust decoder available yet)
     if infer_mime::is_avif(&bytes_vec) {
         tracing::warn!("Unsupported image format: AVIF ({}), using fallback", url);
-        DirAccess::remove_absolute(&GString::from(&absolute_file_path));
+        discard_cached_file(&absolute_file_path);
         return Ok(Some(create_fallback_texture_entry().to_variant()));
     }
 
     // HEIC: Not supported - use fallback texture
     if infer_mime::is_heic(&bytes_vec) {
         tracing::warn!("Unsupported image format: HEIC ({}), using fallback", url);
-        DirAccess::remove_absolute(&GString::from(&absolute_file_path));
+        discard_cached_file(&absolute_file_path);
         return Ok(Some(create_fallback_texture_entry().to_variant()));
     }
     // GIF: Decode and create AnimatedTexture with compressed frames
@@ -290,7 +296,7 @@ pub async fn load_image_texture(
                 Ok(result) => result,
                 Err(e) => {
                     tracing::warn!("Failed to decode GIF ({}): {}, using fallback", url, e);
-                    DirAccess::remove_absolute(&GString::from(&absolute_file_path));
+                    discard_cached_file(&absolute_file_path);
                     return Ok(Some(create_fallback_texture_entry().to_variant()));
                 }
             };
@@ -321,7 +327,7 @@ pub async fn load_image_texture(
                         url,
                         e
                     );
-                    DirAccess::remove_absolute(&GString::from(&absolute_file_path));
+                    discard_cached_file(&absolute_file_path);
                     return Ok(Some(create_fallback_texture_entry().to_variant()));
                 }
             };
@@ -371,7 +377,7 @@ pub async fn load_image_texture(
             format_hint,
             url
         );
-        DirAccess::remove_absolute(&GString::from(&absolute_file_path));
+        discard_cached_file(&absolute_file_path);
         return Ok(Some(create_fallback_texture_entry().to_variant()));
     };
 
@@ -382,7 +388,7 @@ pub async fn load_image_texture(
             absolute_file_path,
             err_code
         );
-        DirAccess::remove_absolute(&GString::from(&absolute_file_path));
+        discard_cached_file(&absolute_file_path);
         return Ok(Some(create_fallback_texture_entry().to_variant()));
     }
 
