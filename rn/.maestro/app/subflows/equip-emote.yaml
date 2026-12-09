@@ -1,0 +1,40 @@
+# Puts ${ITEM} in the selected emote slot, wherever it was before.
+appId: org.decentraland.godotexplorer
+---
+- tapOn:
+    text: ${ITEM}
+    below: "Emote slot 1"
+- runFlow:
+    when:
+      visible: "EQUIP"
+    commands:
+      - tapOn:
+          text: ${ITEM}
+          below: "Emote slot 1"
+# Wait for the screen to update before reading it, or the next check taps again.
+- extendedWaitUntil:
+    visible:
+      text: ${ITEM}
+      below: "Emote slot 1"
+      selected: true
+    timeout: 5000
+    optional: true
+# It was already in this slot, so the tap took it off: preview and equip again.
+- runFlow:
+    when:
+      visible:
+        text: ${ITEM}
+        below: "Emote slot 1"
+        selected: false
+    commands:
+      - tapOn:
+          text: ${ITEM}
+          below: "Emote slot 1"
+      - tapOn:
+          text: ${ITEM}
+          below: "Emote slot 1"
+- assertVisible:
+    text: ${ITEM}
+    below: "Emote slot 1"
+    selected: true
+- assertVisible: "UNEQUIP"

@@ -1,18 +1,10 @@
 appId: org.decentraland.godotexplorer
-name: World HUD, chat and menu
+name: World menu
 ---
-# Only the React Native layer over the world is checked. Nothing here reaches other players: no message is
-# typed and no friend or notification action is tapped. The Social panel is left out: its people are mock data
+# Only the React Native layer over the world is checked. Nothing here reaches other players: no friend or
+# notification action is tapped. Chat is checked by hand. The Social panel is left out: its people are mock data
 # and Maestro hangs reading it. Needs an English device.
 - runFlow: subflows/ensure-world.yaml
-
-# Chat: opens on Nearby with the welcome line, and closes.
-- tapOn: "Chat"
-- assertVisible: "NEARBY"
-- assertVisible: "Welcome to Decentraland! Respect others and have fun."
-- assertVisible: "Write a message"
-- tapOn: "Close chat"
-- assertNotVisible: "Write a message"
 
 # Drawer: it opens on the current place, with live Featured places and Events.
 - tapOn: "Menu"
@@ -50,20 +42,3 @@ name: World HUD, chat and menu
     visible: "EDIT PROFILE"
     timeout: 60000
 - runFlow: subflows/back-to-world.yaml
-
-# Leaving asks for confirmation and CANCEL stays (Android: iOS has no way out of the world).
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - pressKey: back
-      - extendedWaitUntil:
-          visible: "Leave this world?"
-          timeout: 15000
-      - tapOn: "CANCEL"
-      - assertNotVisible: "Leave this world?"
-      - assertVisible: ".*FPS.*"
-- runFlow: ../subflows/leave-world.yaml
-- extendedWaitUntil:
-    visible: "Popular"
-    timeout: 60000

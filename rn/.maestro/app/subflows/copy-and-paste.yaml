@@ -1,0 +1,27 @@
+# From the profile: taps ${BUTTON}, pastes into the Description field and expects ${EXPECTED}.
+appId: org.decentraland.godotexplorer
+---
+- tapOn: ${BUTTON}
+- extendedWaitUntil:
+    visible: ${TOAST}
+    timeout: 10000
+- tapOn: "EDIT PROFILE"
+- tapOn:
+    text: "Description"
+    index: 1
+- longPressOn:
+    text: "Description"
+    index: 1
+- runFlow:
+    when:
+      notVisible: "(?i)paste"
+    commands:
+      - assertVisible: "Nothing to paste: the button did not copy"
+- tapOn: "(?i)paste"
+- assertVisible: ${EXPECTED}
+- hideKeyboard
+- tapOn: "CANCEL"
+- tapOn: "LEAVE"
+- extendedWaitUntil:
+    visible: "EDIT PROFILE"
+    timeout: 10000

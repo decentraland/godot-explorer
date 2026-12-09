@@ -46,41 +46,55 @@ the iPhone, and someone at the iPhone to accept the Face ID / passcode prompt wh
 ## Full-app flows (`app/`)
 
 `01-smoke` runs in the three app languages; the others need an English device. They send nothing that reaches other
-players: no chat message, friend action, vote, favorite or event reminder, and no email is submitted. `15-account`
+players: no chat message or friend action, and no email is submitted. Votes, favorites and event reminders
+are turned on and off again by `09-place-sheet` and `10-event-sheet`. `16-account`
 never confirms the delete dialog.
+
+**A full run deletes the phone's guest.** `21-delete-account` removes it for good, with its name, look and
+favorites, and cannot be undone; the flows after it start as a new account. It refuses an account with a login.
 
 | Flow | Covers |
 | --- | --- |
 | `01-smoke` | Guest entry, Genesis Plaza, leaving the world |
-| `02-sign-in` | Sign-in methods, browser tabs and Cancel, bad return link, email format error |
-| `03-tutorial` | Tutorial offered by link (non-production builds), move and camera steps, `SKIP TUTORIAL` |
-| `04-discover` | Home rails, category chips, Events, bottom tabs |
-| `05-search` | Suggestions, results, recent searches, empty state, coordinates |
-| `06-categories` | The six category screens |
-| `07-place-sheet` | Place sheet, expand, Share, drag to dismiss |
-| `08-event-sheet` | Event sheet, expand, calendar, Share, reminder button presence |
-| `10-backpack` | Selection in every slot, Filter, Emotes |
-| `11-profile` | Own profile, edit form and its dialogs, Add Link; never saves |
-| `12-world-menu` | Chat, drawer, Backpack / Settings / Profile from the world, leaving |
-| `13-settings` | The eight sections, legal links |
-| `14-settings-toggles` | Settings changes, cache, persistence after restart, language |
-| `15-account` | Delete and sign-out dialogs, sign out, sign back in |
-| `17-entry-returning` | Account home, greeting of a named guest, session after a restart |
+| `03-guest-restart` | Account home; the guest is kept, same account, after a restart and after a sign out |
+| `04-sign-in` | Sign-in methods, browser tabs and Cancel, bad return link, email format error |
+| `06-discover` | Rails in screen order (Jump back in to Favorites), category chips, bottom tabs |
+| `07-search` | Suggestions, results, recent searches, empty state, coordinates, a world: its sheet, Favorite, `JUMP IN` |
+| `08-categories` | The six category screens |
+| `09-place-sheet` | Place sheet, Favorite / Like / Dislike saved and undone, swipe up to the details, Share, drag to dismiss |
+| `10-event-sheet` | Event sheet, its description, calendar, Share, reminder saved and undone (needs an upcoming event) |
+| `11-backpack` | Wearable and emote slots, filters, a change kept after restarting the app |
+| `12-profile` | Edit form, links, dropdowns and text saved, Copy name and address, leaving with changes |
+| `13-world-menu` | Drawer, Backpack / Settings / Profile from the world. Chat is checked by hand |
+| `14-settings` | Every section's controls, the Help & Support links, Report Bug and Report Content, Copy version |
+| `15-settings-toggles` | Every Gameplay, Graphics, Audio and Storage option and slider, persistence after restart, English/Español/Português, Very Low, Camera Mode in a world (WIP) |
+| `16-account` | WIP, pending design: delete and sign-out dialogs, sign out, sign back in |
+| `17-discover-landscape` | World menu Discover panel (cards, three dots, rail, JUMP IN), Explore More with the home layout, reminder |
+| `18-deeplinks` | World and parcel links with the app in the background and closed |
+| `19-world-backpack` | Backpack from a world: landscape, skin colour (ends on a preset), glasses, an emote slot, the filter, kept after leaving. The world coming back is checked by hand (#3452) |
+| `20-world-profile` | Edit Profile from a world: name typed and discarded, description and profession saved and cleared |
+| `21-delete-account` | **Destructive.** Deletes the phone's guest and returns to the account home |
+| `22-entry-resume` | Closing the app halfway through the entry comes back to the avatars |
+| `23-entry-guest` | Legal links, avatar editor and its dialogs, name rules, first world (carousel `JUMP IN` or straight in), name and look applied; needs a guest without a published name |
 
-`new-guest/16-entry-guest` (avatar editor and name rules) needs a guest without a published name, so the command does
-not run it. `app/subflows/` holds the steps these flows share.
+`22-entry-resume` and `23-entry-guest` need a new account: they run last, after `21-delete-account`, and fail on a
+phone whose guest already has a published name. `app/subflows/` holds the steps these flows share.
 
 ### Known limits
 
-- Written and run on Android. The iOS branches have never run.
+Red on purpose until the app is fixed: `18-deeplinks` with the app closed (#3429), `17-discover-landscape` at the X of a place card, which does not close it ([#3499](https://github.com/decentraland/godot-explorer/issues/3499)), and wherever the native crash with the world menu open hits it (and at Explore More, which does not match the home layout), `19-world-backpack` at the emote slot, where an unequipped emote comes back after reopening the Backpack ([#3491](https://github.com/decentraland/godot-explorer/issues/3491)), the last checks of `14-settings` (Report Bug, Report Content and Copy version do nothing), `03-guest-restart` at the restart (new guest not saved, #3429), which hides its sign-out checks, the Friends check of
+`06-discover` (placeholder friends), the restart check of `11-backpack` (new guest not kept, #3429), the last check of `07-search` (a world is not found by its full name, `kuruk.dcl.eth`, [#3488](https://github.com/decentraland/godot-explorer/issues/3488)), `15-settings-toggles` at Very Low (WIP: the profile is not offered), which hides its last check (Camera Mode does not show in a world), `12-profile` at Copy (nothing reaches the clipboard), which hides its last check (Android Back drops changes). `06-discover` stops at Friends; its last check, the Favorites rail, fails too (it only
+updates after a reload).
+
+- Written for Android. A first run on iOS (2026-12-03) failed most flows; they are not adapted yet.
+- maestro-runner can hang on an element tap on animated screens. Run with `MAESTRO_WAIT_FOR_IDLE_TIMEOUT=0`.
 - The app can crash (native) around avatar and wearable loading and in the world; a flow that ends on the launcher
   is that, not the flow.
 - A new guest's name and look are not published
   ([#3429](https://github.com/decentraland/godot-explorer/issues/3429)).
-- On Edit Profile, Android Back leaves with unsaved changes without asking; `11-profile` does not press it.
+- On Edit Profile, Android Back leaves with unsaved changes without asking.
 - The Social panel lists mock friends and Maestro hung reading it; no flow opens it.
-- Dismissing the controls overlay settles the tutorial offer, hence the link in `03-tutorial`.
-- Maestro cannot pinch, so the tutorial steps after the second are not covered.
+- The in-world tutorial is checked by hand, along with its reward.
 
 ## Mock flows (`flows/`)
 

@@ -1,6 +1,7 @@
 appId: org.decentraland.godotexplorer
 name: Account
 ---
+# WIP, pending design: the Account screen is not final. Guest persistence is checked by 03-guest-restart.
 # NEVER tap the confirm button of the delete dialog: it deletes the device's guest for good. Only the sign
 # out is confirmed, and signing in as guest again undoes it. Needs an English device.
 - runFlow: subflows/ensure-home.yaml
@@ -17,6 +18,7 @@ name: Account
 - tapOn: "Delete your account?"
 - assertVisible: "Delete account"
 - assertVisible: "This will permanently delete your account and cannot be undone."
+- assertVisible: "DELETE"
 - tapOn: "CANCEL"
 - assertNotVisible: "This will permanently delete your account and cannot be undone."
 - tapOn: "Delete your account?"
@@ -36,6 +38,11 @@ name: Account
 
 # Sign out also asks: CANCEL and Back keep the session.
 - tapOn: "SIGN OUT"
+# The apostrophe in the text is typographic. The title is told apart from the buttons by its place.
+- assertVisible: "You.ll be signed out of your account on this device."
+- assertVisible:
+    text: "Sign out"
+    above: "You.ll be signed out.*"
 - assertVisible: "CANCEL"
 - tapOn: "CANCEL"
 - assertNotVisible: "CANCEL"

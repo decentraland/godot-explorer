@@ -115,11 +115,68 @@ name: Search
     visible: "Recent searches"
     timeout: 20000
 - tapOn: "Clean all"
-- assertNotVisible: "Recent searches"
-- assertVisible: "Popular"
+# The home renders under the field only with an empty history. Not a "not visible" check: maestro-runner
+# keeps reporting the removed title.
+- extendedWaitUntil:
+    visible: "Popular"
+    timeout: 10000
 - tapOn:
     text: "Back"
     index: 0
 - extendedWaitUntil:
     visible: "Popular"
     timeout: 20000
+
+# Worlds are found too: "kuruk" lists "Mobile Test Scene". The sheet is the one 09 checks; a world saves its
+# Favorite apart, so only that is turned on and off (it has to start off).
+# The card is picked under "Most Active": typing "kuruk" also suggests the same name.
+- tapOn: "Search"
+- inputText: "kuruk"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      text: "Mobile Test Scene"
+      below: "Most Active"
+    timeout: 30000
+- tapOn:
+    text: "Mobile Test Scene"
+    below: "Most Active"
+- extendedWaitUntil:
+    visible: "Expand sheet"
+    timeout: 30000
+- assertVisible: "by .+"
+- assertVisible: "kuruk[.]dcl[.]eth"
+- assertVisible: "JUMP IN"
+- extendedWaitUntil:
+    visible:
+      text: "Favorite"
+      selected: false
+    timeout: 15000
+- tapOn: "Favorite"
+- extendedWaitUntil:
+    visible:
+      text: "Favorite"
+      selected: true
+    timeout: 15000
+- tapOn: "Favorite"
+- extendedWaitUntil:
+    visible:
+      text: "Favorite"
+      selected: false
+    timeout: 15000
+- tapOn: "JUMP IN"
+- extendedWaitUntil:
+    visible: ".*FPS.*|Tap the screen to start exploring"
+    timeout: 120000
+- runFlow: ../subflows/leave-world.yaml
+
+# Last: the full name finds the world too, as in 1.x. Fails while the app turns the dots into spaces.
+- runFlow: subflows/ensure-home.yaml
+- tapOn: "Search"
+- inputText: "kuruk.dcl.eth"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      text: "Mobile Test Scene"
+      below: "Most Active"
+    timeout: 30000

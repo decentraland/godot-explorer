@@ -1,0 +1,17 @@
+appId: org.decentraland.godotexplorer
+name: Delete account
+---
+# DESTRUCTIVE: deletes the phone's guest for good, with its name, look and favorites. The only flow that confirms
+# the delete dialog. 22-entry-resume, next, checks that a new account is made. Needs an English device.
+- runFlow: subflows/ensure-home.yaml
+- tapOn: "settings"
+- tapOn: "Account"
+# Only a guest with no login goes on: any other account files a deletion request with the server.
+- assertVisible: "Unlock the full experience"
+- assertVisible: "ADD EMAIL"
+- tapOn: "Delete your account?"
+- assertVisible: "This will permanently delete your account and cannot be undone."
+- tapOn: "DELETE"
+- extendedWaitUntil:
+    visible: "PLAY AS GUEST"
+    timeout: 60000

@@ -4,6 +4,8 @@ appId: org.decentraland.godotexplorer
 ---
 - clearState
 - launchApp
+# A flow that was in a world leaves the phone in landscape, and points are then computed for that screen.
+- setOrientation: PORTRAIT
 - extendedWaitUntil:
     visible: "PLAY AS GUEST"
     timeout: 60000

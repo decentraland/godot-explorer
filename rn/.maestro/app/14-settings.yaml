@@ -3,7 +3,7 @@ name: Settings
 ---
 # Needs an English device.
 # Settings opens each section as its own page with a Back arrow. Each page is checked for its own controls
-# and nothing is changed here (14-settings-toggles changes them).
+# and nothing is changed here (15-settings-toggles changes them).
 - runFlow: subflows/ensure-home.yaml
 - tapOn: "settings"
 - assertVisible: "Settings"
@@ -70,7 +70,7 @@ name: Settings
     text: "Back"
     index: 0
 
-# Help & Support: the legal links open their pages in the browser and Back returns to the app.
+# Help & Support: each link opens its page in the browser and Back returns to the app.
 - tapOn: "Help & Support"
 - assertVisible: "SUPPORT"
 - assertVisible: "Report Bug"
@@ -82,9 +82,33 @@ name: Settings
 - assertVisible: "Privacy Policy"
 - assertVisible: "Content Policy"
 - assertVisible: "Term Of Service"
+- tapOn: "Help"
+- extendedWaitUntil:
+    visible: ".*decentraland[.]org/help.*"
+    timeout: 30000
+- runFlow: subflows/close-external.yaml
+- extendedWaitUntil:
+    visible: "LEGAL & POLICIES"
+    timeout: 20000
+- tapOn: "Discord"
+- extendedWaitUntil:
+    visible: ".*discord.*"
+    timeout: 30000
+- runFlow: subflows/close-external.yaml
+- extendedWaitUntil:
+    visible: "LEGAL & POLICIES"
+    timeout: 20000
 - tapOn: "Privacy Policy"
 - extendedWaitUntil:
-    visible: ".*decentraland.*"
+    visible: ".*decentraland[.]org/privacy.*"
+    timeout: 30000
+- runFlow: subflows/close-external.yaml
+- extendedWaitUntil:
+    visible: "LEGAL & POLICIES"
+    timeout: 20000
+- tapOn: "Content Policy"
+- extendedWaitUntil:
+    visible: ".*decentraland[.]org/content.*"
     timeout: 30000
 - runFlow: subflows/close-external.yaml
 - extendedWaitUntil:
@@ -92,7 +116,7 @@ name: Settings
     timeout: 20000
 - tapOn: "Term Of Service"
 - extendedWaitUntil:
-    visible: ".*decentraland.*"
+    visible: ".*decentraland[.]org/terms.*"
     timeout: 30000
 - runFlow: subflows/close-external.yaml
 - extendedWaitUntil:
@@ -130,3 +154,39 @@ name: Settings
 # Back on the list: every section is listed again.
 - assertVisible: "Graphics"
 - assertVisible: "Dev Tools"
+
+# The checks below fail while these three do nothing; each one hides the ones after it.
+# Report Bug opens its form, which is closed without sending.
+- tapOn: "Help & Support"
+- tapOn: "Report Bug"
+- extendedWaitUntil:
+    visible: "Bug Report"
+    timeout: 15000
+- pressKey: back
+# Report Content leaves the Help page; nothing is sent.
+- tapOn: "Report Content"
+- extendedWaitUntil:
+    notVisible: "LEGAL & POLICIES"
+    timeout: 15000
+- runFlow: subflows/close-external.yaml
+- tapOn:
+    text: "Back"
+    index: 0
+
+# Copy version: pasted into the empty WebSocket field of Dev Tools, without connecting.
+- tapOn: "Copy version"
+- tapOn: "Dev Tools"
+- tapOn:
+    text: "WebSocket URL"
+    index: 1
+- eraseText: 60
+- longPressOn:
+    text: "WebSocket URL"
+    index: 1
+- runFlow:
+    when:
+      notVisible: "(?i)paste"
+    commands:
+      - assertVisible: "Nothing to paste: Copy version did not copy"
+- tapOn: "(?i)paste"
+- assertVisible: "[0-9]+[.][0-9]+[.][0-9]+( .*)?"

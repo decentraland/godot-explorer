@@ -1,0 +1,96 @@
+appId: org.decentraland.godotexplorer
+name: World profile
+---
+# Needs an English device.
+# Edits the profile from inside a world. SAVE publishes the profile of the run's guest: the description and
+# profession are cleared again. The username is typed and discarded, never saved.
+# In landscape the keyboard covers the screen, so it is closed with its Done button.
+- runFlow: subflows/ensure-world.yaml
+- runFlow: subflows/open-world-edit-profile.yaml
+- assertVisible: "Username"
+- assertVisible: "CANCEL"
+- assertVisible: "SAVE"
+
+# The name field takes text; leaving asks first and discards it.
+- tapOn: "username"
+- eraseText: 20
+- inputText: "Tester"
+- runFlow: subflows/close-landscape-keyboard.yaml
+- assertVisible: "6/15"
+- tapOn: "CANCEL"
+- assertVisible: "Leave without saving?"
+- tapOn: "LEAVE"
+- extendedWaitUntil:
+    visible: "EDIT PROFILE"
+    timeout: 20000
+- tapOn: "EDIT PROFILE"
+- assertNotVisible: "Tester"
+
+# Description and profession are saved and are there after leaving to the world and coming back.
+- scrollUntilVisible:
+    element:
+      text: "Description"
+    centerElement: true
+- tapOn:
+    text: "Description"
+    index: 1
+- eraseText: 100
+- inputText: "World description"
+- runFlow: subflows/close-landscape-keyboard.yaml
+- assertVisible: "(?s).*World description.*"
+- scrollUntilVisible:
+    element:
+      text: "Profession"
+    centerElement: true
+- tapOn:
+    text: "Profession"
+    index: 1
+- eraseText: 60
+- inputText: "World job"
+- runFlow: subflows/close-landscape-keyboard.yaml
+- assertVisible: "(?s).*World job.*"
+- tapOn: "SAVE"
+- extendedWaitUntil:
+    visible: "Profile updated"
+    timeout: 60000
+- runFlow: subflows/leave-world-profile.yaml
+- runFlow: subflows/open-world-edit-profile.yaml
+- scrollUntilVisible:
+    element:
+      text: "(?s).*World description.*"
+- scrollUntilVisible:
+    element:
+      text: "(?s).*World job.*"
+
+# Cleared again and saved.
+- tapOn:
+    text: "Profession"
+    index: 1
+- eraseText: 60
+- runFlow: subflows/close-landscape-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      text: "Description"
+    direction: UP
+    centerElement: true
+- tapOn:
+    text: "Description"
+    index: 1
+- eraseText: 100
+- runFlow: subflows/close-landscape-keyboard.yaml
+- tapOn: "SAVE"
+- extendedWaitUntil:
+    visible: "Profile updated"
+    timeout: 60000
+- runFlow: subflows/leave-world-profile.yaml
+- runFlow: subflows/open-world-edit-profile.yaml
+- scrollUntilVisible:
+    element:
+      text: "Description"
+    centerElement: true
+- assertNotVisible: "(?s).*World description.*"
+- scrollUntilVisible:
+    element:
+      text: "Profession"
+    centerElement: true
+- assertNotVisible: "(?s).*World job.*"

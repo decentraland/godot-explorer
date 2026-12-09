@@ -3,9 +3,8 @@ name: Backpack
 ---
 # Needs an English device.
 # The wearables and emotes are the account's real ones: a guest owns only the base items, whose names come
-# from the Catalyst. Equipping in the Backpack changes the avatar on the device without publishing the
-# profile (the published one comes back after a restart), so nothing here outlives the app's data. The 3D
-# avatar is not asserted: only the React Native side (tabs, slots, selection) is covered.
+# from the Catalyst. Nothing is assumed about the emote loadout. The last part restarts the app to check that a
+# change is kept: the glove has to start off, and is taken off again. The 3D avatar is not asserted.
 - runFlow: subflows/ensure-home.yaml
 - tapOn: "backpack"
 - extendedWaitUntil:
@@ -29,8 +28,11 @@ name: Backpack
     from:
       text: "Expand sheet"
     direction: DOWN
-- assertNotVisible: "CLOTHING"
+# The hidden tabs still count as visible, so collapsed is told apart by one tap reaching half, not full.
+- waitForAnimationToEnd
 - tapOn: "Expand sheet"
+- waitForAnimationToEnd
+- assertNotVisible: "Collapse sheet"
 - assertVisible: "CLOTHING"
 - tapOn: "Expand sheet"
 - assertVisible: "Collapse sheet"
@@ -56,8 +58,8 @@ name: Backpack
     text: "Man"
     selected: true
 
-# Skin has its own palette and a custom colour editor, which its header closes.
-- tapOn: "Skin"
+# The skin colour sits under Shape (the "Skin" slot lists wearables): its own palette and a custom colour
+# editor, which its header closes.
 - assertVisible: "Custom color"
 - tapOn: "Custom color"
 - assertVisible: "Skin color"
@@ -243,7 +245,7 @@ name: Backpack
     text: "Basketball Shorts"
     selected: true
 
-# Emotes: the slots show above the half sheet and the emotes in the grid; the account wears the first ten.
+# Emotes: the slots show above the half sheet and the emotes in the grid.
 - tapOn: "Emotes"
 - runFlow:
     when:
@@ -252,71 +254,42 @@ name: Backpack
       - tapOn: "Collapse sheet"
 - assertVisible: "Emote slot 1"
 - assertVisible: "Emote slot 2"
-- assertVisible:
-    text: "Hands Air"
-    selected: true
-- assertVisible:
-    text: "Wave"
-    selected: true
 
-# Assign: pick a slot, the first tap on an emote previews it and arms Equip, the second puts it in the slot
-# and takes it out of the one it was in.
-- tapOn: "Emote slot 2"
+# Equip into the selected slot: the first tap on an emote previews it and arms Equip, the second puts it in.
+- tapOn: "Emote slot 1"
 - assertVisible:
-    text: "Emote slot 2"
+    text: "Emote slot 1"
     selected: true
-- tapOn:
-    text: "Clap"
-    below: "Emote slot 1"
-- assertVisible: "EQUIP"
-- tapOn:
-    text: "Clap"
-    below: "Emote slot 1"
-- assertNotVisible: "EQUIP"
+- runFlow:
+    file: subflows/equip-emote.yaml
+    env:
+      ITEM: "Clap"
+
+# Another emote replaces it.
+- runFlow:
+    file: subflows/equip-emote.yaml
+    env:
+      ITEM: "Wave"
 - assertNotVisible:
-    text: "Wave"
-    selected: true
-- assertVisible:
     text: "Clap"
     selected: true
 
-# Put them back: Wave in slot 2 and Clap in slot 6.
-- tapOn:
-    text: "Wave"
-    below: "Emote slot 1"
-- tapOn:
-    text: "Wave"
-    below: "Emote slot 1"
-- assertVisible:
-    text: "Wave"
-    selected: true
-- tapOn: "Emote slot 6"
-- tapOn:
-    text: "Clap"
-    below: "Emote slot 1"
-- tapOn:
-    text: "Clap"
-    below: "Emote slot 1"
-- assertVisible:
-    text: "Clap"
-    selected: true
+# Equipping it in another slot moves it: the first one is left empty.
+- tapOn: "Emote slot 2"
+- runFlow:
+    file: subflows/equip-emote.yaml
+    env:
+      ITEM: "Wave"
+- tapOn: "Emote slot 1"
+- assertNotVisible: "UNEQUIP"
 
 # Unequip: the emote in the selected slot comes off when tapped.
-- tapOn: "Emote slot 1"
+- tapOn: "Emote slot 2"
 - tapOn:
-    text: "Hands Air"
+    text: "Wave"
     below: "Emote slot 1"
 - assertNotVisible:
-    text: "Hands Air"
-    selected: true
-- tapOn:
-    text: "Hands Air"
-    below: "Emote slot 1"
-- tapOn:
-    text: "Hands Air"
-    below: "Emote slot 1"
-- assertVisible:
-    text: "Hands Air"
+    text: "Wave"
     selected: true
 
 # Filter on emotes: a guest owns no collectible emotes, so that filter shows the empty state.
@@ -328,8 +301,57 @@ name: Backpack
 - tapOn:
     text: "All"
     above: "Emote slot 1"
-- assertVisible: "Hands Air"
+- assertVisible: "Clap"
+
+# Leaving the Backpack and coming back keeps the slot.
+- tapOn: "Emote slot 1"
+- runFlow:
+    file: subflows/equip-emote.yaml
+    env:
+      ITEM: "Clap"
+- tapOn: "explore"
+- assertVisible: "Popular"
+- tapOn: "backpack"
+- tapOn: "Emotes"
+- runFlow:
+    when:
+      visible: "Collapse sheet"
+    commands:
+      - tapOn: "Collapse sheet"
+- assertVisible: "Emote slot 1"
+- tapOn: "Emote slot 1"
+- assertVisible:
+    text: "Clap"
+    selected: true
+- assertVisible: "UNEQUIP"
 
 # Back to the wearables.
 - tapOn: "Wearables"
 - assertVisible: "BODY"
+
+# A change is still there after restarting the app. From clean data, so the glove is the only change.
+- runFlow: subflows/ensure-home.yaml
+- runFlow: subflows/open-hand-slot.yaml
+- assertVisible:
+    text: "Black Street Glove"
+    selected: false
+- tapOn: "Black Street Glove"
+- assertVisible:
+    text: "Black Street Glove"
+    selected: true
+- runFlow: subflows/restart-from-backpack.yaml
+- runFlow: subflows/open-hand-slot.yaml
+- runFlow:
+    when:
+      notVisible:
+        text: "Black Street Glove"
+        selected: true
+    commands:
+      - assertVisible: "The Backpack change was lost after restarting the app"
+# Taken off again, and kept off.
+- tapOn: "Black Street Glove"
+- runFlow: subflows/restart-from-backpack.yaml
+- runFlow: subflows/open-hand-slot.yaml
+- assertVisible:
+    text: "Black Street Glove"
+    selected: false

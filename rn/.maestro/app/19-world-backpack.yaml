@@ -1,0 +1,98 @@
+appId: org.decentraland.godotexplorer
+name: World backpack
+---
+# Needs an English device.
+# The Backpack opened from inside a world. Changes are checked after leaving and coming back, and undone,
+# except the skin colour: a custom one cannot be picked again, so the run ends on a preset.
+# The world not coming back after leaving the Backpack (#3452) is not detected: it is the engine's picture, so
+# it is checked by hand. The 3D avatar is not asserted.
+- runFlow: subflows/ensure-world.yaml
+- tapOn: "Menu"
+- tapOn: "Backpack"
+- extendedWaitUntil:
+    visible: "Wearables"
+    timeout: 60000
+# Landscape: the category tabs share the header row instead of sitting under it.
+- assertVisible: "CLOTHING"
+- assertNotVisible:
+    text: "ALL"
+    below: "Wearables"
+
+# Appearance: the skin colour, under Shape. #d9a982 first, so #c49168 is a change even after an interrupted run.
+- tapOn: "BODY"
+- tapOn: "Shape"
+- tapOn: "#d9a982"
+- tapOn: "#c49168"
+- assertVisible:
+    text: "#c49168"
+    selected: true
+- runFlow: subflows/reopen-world-backpack.yaml
+- tapOn: "BODY"
+- tapOn: "Shape"
+- assertVisible:
+    text: "#c49168"
+    selected: true
+- tapOn: "#d9a982"
+- assertVisible:
+    text: "#d9a982"
+    selected: true
+
+# Wearables: the glasses have to start off.
+- tapOn: "EXTRAS"
+- tapOn: "Glasses"
+- assertVisible:
+    text: "Aviator Sunglasses"
+    selected: false
+- tapOn: "Aviator Sunglasses"
+- assertVisible:
+    text: "Aviator Sunglasses"
+    selected: true
+- runFlow: subflows/reopen-world-backpack.yaml
+- tapOn: "EXTRAS"
+- tapOn: "Glasses"
+- assertVisible:
+    text: "Aviator Sunglasses"
+    selected: true
+- tapOn: "Aviator Sunglasses"
+- assertVisible:
+    text: "Aviator Sunglasses"
+    selected: false
+
+# Filter: a guest owns no collectibles.
+- tapOn: "Filter"
+- tapOn: "Collectibles"
+- assertVisible: "Nothing here yet"
+- tapOn: "Filter"
+- tapOn:
+    text: "All"
+    index: 1
+- assertVisible: "Aviator Sunglasses"
+
+# Emotes: slot 1 is emptied and filled again with what it had. It has to start with "Hands Air" or "Clap"
+# (flow 11 leaves "Clap" there).
+- tapOn: "Emotes"
+- tapOn: "Emote slot 1"
+- extendedWaitUntil:
+    visible: "UNEQUIP"
+    timeout: 15000
+- runFlow:
+    when:
+      visible:
+        containsChild: "UNEQUIP"
+        text: "Hands Air"
+    file: subflows/refill-emote-slot.yaml
+    env:
+      EMOTE: "Hands Air"
+# If the slot has neither, this fails on its first step.
+- runFlow:
+    when:
+      notVisible:
+        containsChild: "UNEQUIP"
+        text: "Hands Air"
+    file: subflows/refill-emote-slot.yaml
+    env:
+      EMOTE: "Clap"
+# The emote filter: a guest owns no collectible emotes.
+- tapOn: "Filter"
+- tapOn: "Collectibles"
+- assertVisible: "Nothing here yet"

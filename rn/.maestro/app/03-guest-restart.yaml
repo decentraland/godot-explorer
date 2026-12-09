@@ -1,0 +1,85 @@
+appId: org.decentraland.godotexplorer
+name: Guest survives a restart and a sign out
+---
+# The guest is kept: still signed in, as the same account, after the app is closed, and greeted as the same
+# one after a sign out. Needs an English device.
+# Fails while a new guest's profile is not published (godot-explorer#3429).
+- clearState
+- launchApp
+- extendedWaitUntil:
+    visible: "PLAY AS GUEST"
+    timeout: 60000
+- assertVisible: "Welcome to Decentraland"
+- assertVisible: "Discover a world shaped[\\s\\S]*by its community"
+- assertVisible: "SIGN IN"
+- assertVisible: "By continuing, you agree to.*"
+
+# Create or recover the guest, up to Discover, and note which account it is.
+- runFlow: subflows/guest-sign-in.yaml
+- assertVisible: "explore"
+- assertVisible: "backpack"
+- assertVisible: "settings"
+- assertVisible: "profile"
+- tapOn: "settings"
+- tapOn: "Account"
+- copyTextFrom:
+    text: "0x.{3}….{5}"
+
+# Closed and reopened: not signed out, not asked for look or name again, same account.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Popular|Choose your look|PLAY AS GUEST"
+    timeout: 60000
+- assertNotVisible: "PLAY AS GUEST"
+- assertNotVisible: "Choose your look"
+- assertVisible: "Popular"
+- tapOn: "settings"
+- tapOn: "Account"
+- assertVisible: "${maestro.copiedText}"
+
+# Sign out, still signed out after closing the app.
+- tapOn: "SIGN OUT"
+- tapOn:
+    text: "SIGN OUT"
+    index: 1
+- extendedWaitUntil:
+    visible: "PLAY AS GUEST"
+    timeout: 20000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "PLAY AS GUEST"
+    timeout: 60000
+
+# The same guest is greeted by name; it is not asked to create one.
+- tapOn: "PLAY AS GUEST"
+- extendedWaitUntil:
+    visible: "Welcome back|Choose your look"
+    timeout: 60000
+- assertVisible: "Welcome back"
+- assertVisible: "You.re signed in as[\\s\\S]+[.]"
+
+# "Use another account" leads to the sign-in methods and back.
+- tapOn: "Use another account"
+- extendedWaitUntil:
+    visible: "Sign in to Decentraland"
+    timeout: 30000
+- tapOn: "Back"
+- assertVisible: "PLAY AS GUEST"
+- tapOn: "PLAY AS GUEST"
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 60000
+- runFlow:
+    file: subflows/wait-enabled.yaml
+    env:
+      BUTTON: "Let.s Go"
+- tapOn: "Let.s Go"
+- extendedWaitUntil:
+    visible: "Popular"
+    timeout: 60000
+# Same account as before signing out.
+- tapOn: "settings"
+- tapOn: "Account"
+- assertVisible: "${maestro.copiedText}"
