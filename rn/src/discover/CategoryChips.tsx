@@ -2,7 +2,7 @@ import { SIDE } from './gutter';
 import { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
-import { AppText, u } from '@dcl/ui-native';
+import { AppText, space, u } from '@dcl/ui-native';
 import { CATEGORIES, categoryLabel, seasonCategory } from './catalog';
 import { getLocale } from '../i18n';
 import { seasonName, useSeasonalSkin, useSeasonNames } from './seasonalSkin';
@@ -176,9 +176,11 @@ function Shadow({ color, opacity }: { color: string; opacity: number }) {
 
 const styles = StyleSheet.create({
   scroll: { marginTop: u(30), marginBottom: u(4) },
-  row: { paddingHorizontal: u(24 + SIDE) },
-  gap: { gap: u(24) },
-  gapSeason: { gap: u(16) },
+  row: { paddingHorizontal: u(24 + SIDE), flexGrow: 1 },
+  // Four tiles share the width between the margins; with the season tile the row scrolls and
+  // keeps Figma's `space/xl` between tiles.
+  gap: { justifyContent: 'space-between', gap: space['2xl'] },
+  gapSeason: { gap: space.xl },
   chip: { width: u(60), alignItems: 'center', gap: u(4) },
   tile: {
     width: u(60),

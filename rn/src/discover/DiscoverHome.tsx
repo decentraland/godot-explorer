@@ -13,7 +13,7 @@ import { CarouselKey, UNTRACKED, useDiscoverSnapshot } from './metrics';
 import { isOffline, RailState, useRail } from './rails';
 import { useSeasonalSkin } from './seasonalSkin';
 import { onFavoritesChanged } from './sheetHooks';
-import { FriendCard, Notification, u } from '@dcl/ui-native';
+import { FriendCard, Notification, space, u } from '@dcl/ui-native';
 import { getSettingsApi } from '../settings/api';
 import { useOpeners } from './useOpeners';
 import { SIDE } from './gutter';
@@ -184,7 +184,7 @@ export function DiscoverHome({
           <CategoryChips onOpen={onCategory} />
           <Rail
             title={t('DISCOVER_JUMP_BACK_IN')}
-            gap={22}
+            gap={space['44']}
             state={playedState}
             skeleton="compact"
             keyOf={place => place.id}
@@ -203,7 +203,7 @@ export function DiscoverHome({
           <Rail
             title={t('DISCOVER_FRIENDS_ONLINE')}
             count
-            gap={22}
+            gap={space['44']}
             state={friends.state}
             skeleton="friend"
             keyOf={friend => friend.address}

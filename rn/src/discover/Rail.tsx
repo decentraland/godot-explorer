@@ -48,7 +48,7 @@ export function Rail<T>({
   skeleton?: 'place' | 'event' | 'compact' | 'friend';
   loadingMore?: boolean;
   onEnd?: () => void;
-  /** Space between cards in dp when the rail's own differs from the 16 of place rails. */
+  /** Space between cards, a `space` token, when the rail's own differs from the 16 of place rails. */
   gap?: number;
 }) {
   if (
@@ -72,10 +72,7 @@ export function Rail<T>({
         // Off-screen cards leave the render tree; kept, their images overflow the GPU cache every frame.
         removeClippedSubviews
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={[
-          styles.rail,
-          gap !== undefined && { gap: u(gap) },
-        ]}
+        contentContainerStyle={[styles.rail, gap !== undefined && { gap }]}
         scrollEventThrottle={64}
         onScroll={e => {
           const { contentOffset, contentSize, layoutMeasurement } =
