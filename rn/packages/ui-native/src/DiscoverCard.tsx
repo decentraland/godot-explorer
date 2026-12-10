@@ -104,6 +104,8 @@ export function DiscoverCard(
     style: [styles.fill, pending && styles.invisible],
     resizeMode: 'cover' as const,
     resizeMethod: 'resize' as const,
+    // The skeleton covers the wait; Android's default 300 ms fade would delay the picture again.
+    fadeDuration: 0,
     onLoad: () => setLoaded(true),
     onError: () => setFailed(true),
   };
