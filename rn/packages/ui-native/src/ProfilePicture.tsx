@@ -68,8 +68,7 @@ export function ProfilePicture({
   );
 }
 
-// `overflow: hidden` on the View is what clips the picture: on Android an Image's own borderRadius
-// lets its corners through.
+// The View clips the picture (`overflow: hidden`); the Image just fills it.
 const styles = StyleSheet.create({
   box: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   hidden: { opacity: 0 },
