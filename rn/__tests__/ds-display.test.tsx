@@ -1,6 +1,6 @@
 import { ReactElement } from 'react';
 import { act, create, ReactTestInstance } from 'react-test-renderer';
-import { StyleSheet, Text, TextInput } from 'react-native';
+import { Image, StyleSheet, Text, TextInput } from 'react-native';
 import { Path } from 'react-native-svg';
 import {
   ActionSquareButton,
@@ -149,6 +149,25 @@ describe('Cards_Discover and Cards_Backpack', () => {
     expect(event.root.findAllByProps({ name: 'imageOff' }).length).toBe(0);
   });
 
+  it('DiscoverCard tries fallbackImage once before ImageNotFound', () => {
+    const tree = render(
+      <DiscoverCard
+        type="place"
+        title="Genesis Plaza"
+        image="https://thumbs.example/a.webp"
+        fallbackImage="https://example.com/a.png"
+        users="12"
+        likeRate="90%"
+      />,
+    );
+    const image = () => tree.root.findByType(Image);
+    act(() => image().props.onError());
+    expect(image().props.source).toEqual({ uri: 'https://example.com/a.png' });
+    act(() => image().props.onError());
+    expect(tree.root.findAllByType(Image).length).toBe(0);
+    expect(tree.root.findAllByProps({ name: 'imageOff' }).length).toBe(1);
+  });
+
   it('DiscoverCard BackIn shows the title beside the image, or ImageNotFound', () => {
     const tree = render(
       <DiscoverCard type="backIn" title="Genesis Plaza" image="" />,
@@ -156,6 +175,23 @@ describe('Cards_Discover and Cards_Backpack', () => {
     expect(text(tree)).toContain('Genesis Plaza');
     expect(tree.root.findAllByType(ImageNotFound).length).toBe(1);
     act(() => tree.unmount());
+  });
+
+  it('Feature tries fallbackImage once before ImageNotFound', () => {
+    const tree = render(
+      <Feature
+        title="Genesis Plaza"
+        image="https://thumbs.example/a.webp"
+        fallbackImage="https://example.com/a.png"
+        jumpLabel="Jump in"
+        onPress={() => {}}
+      />,
+    );
+    const image = () => tree.root.findByType(Image);
+    act(() => image().props.onError());
+    expect(image().props.source).toEqual({ uri: 'https://example.com/a.png' });
+    act(() => image().props.onError());
+    expect(tree.root.findAllByType(ImageNotFound).length).toBe(1);
   });
 
   it('Feature: the JumpIn square presses, Default is not pressable inside, no image is ImageNotFound', () => {

@@ -13,6 +13,7 @@ import {
 } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { mockArt } from './Thumb';
+import { thumbnail } from './thumbs';
 import type { Banner } from './types';
 
 const { width: WIDTH, height: HEIGHT } = FEATURE;
@@ -47,7 +48,8 @@ function BannerCard({
     >
       <Feature
         title={banner.title || banner.place.title}
-        image={banner.image}
+        image={thumbnail(banner.image, WIDTH, HEIGHT)}
+        fallbackImage={banner.image}
         art={mockArt(banner.image)}
         state={active ? 'Selected' : 'Default'}
         progress={position.interpolate({
