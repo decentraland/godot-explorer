@@ -1,7 +1,11 @@
 import { Image } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { AvatarHole } from '../src/backpack/AvatarStage';
-import { stillFraming } from '../src/backpack/AvatarStill';
+import {
+  stillFraming,
+  stillOpacity,
+  stillTransform,
+} from '../src/backpack/AvatarStill';
 import {
   liveAvatarPreview,
   setLiveAvatarPreview,
@@ -120,6 +124,27 @@ describe('still avatar preview (#3497)', () => {
     expect(face.left + (head.x + head.width / 2) * face.width).toBeCloseTo(200);
     // Less visible (the sheet up): the body still fits whole.
     expect(stillFraming(400, 300, head, 0).height).toBe(300);
+  });
+
+  it('hides the image as the sheet covers the window', () => {
+    expect(stillOpacity(600, 600)).toBe(1);
+    expect(stillOpacity(240, 600)).toBe(1);
+    expect(stillOpacity(120, 600)).toBe(0);
+    expect(stillOpacity(195, 600)).toBeCloseTo(0.5);
+  });
+
+  it('moves and scales the image without changing its layout size', () => {
+    const base = { width: 600, height: 1200 };
+    const place = { width: 150, height: 300, left: 125, top: 0 };
+    const [x, y, s] = stillTransform(place, base) as [
+      { translateX: number },
+      { translateY: number },
+      { scale: number },
+    ];
+    expect(s.scale).toBe(0.25);
+    // Scaled about its centre, the image's top-left lands on the framing's.
+    expect(x.translateX + (base.width * (1 - s.scale)) / 2).toBe(125);
+    expect(y.translateY + (base.height * (1 - s.scale)) / 2).toBe(0);
   });
 
   it('draws no image for the live preview', () => {

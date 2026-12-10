@@ -21,6 +21,10 @@ const ASPECT = 0.5;
 const FACE_HEAD_HEIGHT = 0.4;
 const FACE_HEAD_CENTRE = 0.42;
 const ZOOM_MS = 250;
+/** The image fades out as the sheet covers the window: gone below this share of it visible, whole
+ * above the second. */
+const HIDE_BELOW = 0.25;
+const SHOW_ABOVE = 0.4;
 
 type Head = { x: number; y: number; width: number; height: number };
 
@@ -43,6 +47,35 @@ export function stillFraming(
     left: width / 2 - centreX * imageHeight * ASPECT,
     top: faceTop * zoom,
   };
+}
+
+/** The image's opacity with `visible` of a `full`-tall window left above the sheet. */
+export function stillOpacity(visible: number, full: number) {
+  if (full <= 0) {
+    return 1;
+  }
+  const share = visible / full;
+  return Math.min(
+    1,
+    Math.max(0, (share - HIDE_BELOW) / (SHOW_ABOVE - HIDE_BELOW)),
+  );
+}
+
+/**
+ * `place` as a transform of an image laid out at `base` (its largest framing) at the window's
+ * origin. The layout never changes, so iOS decodes the image once at that size: an image loaded
+ * while the window is small would otherwise stay blurry when it grows.
+ */
+export function stillTransform(
+  place: ReturnType<typeof stillFraming>,
+  base: { width: number; height: number },
+) {
+  const scale = place.height / base.height;
+  return [
+    { translateX: place.left - (base.width * (1 - scale)) / 2 },
+    { translateY: place.top - (base.height * (1 - scale)) / 2 },
+    { scale },
+  ];
 }
 
 /**
@@ -138,20 +171,36 @@ export function AvatarStill({
     head && frame.width > 0
       ? stillFraming(frame.width, height, head, zoomNow)
       : null;
+  // The largest the image is ever drawn: FACE with the whole window visible.
+  const largest =
+    head && frame.width > 0
+      ? stillFraming(frame.width, frame.height, head, 1)
+      : null;
+  const base = largest
+    ? {
+        width: Math.max(largest.width, frame.height * ASPECT),
+        height: Math.max(largest.height, frame.height),
+      }
+    : null;
+  const opacity = stillOpacity(height, frame.height);
 
   return (
     <View style={StyleSheet.absoluteFill} onLayout={onLayout}>
-      <View style={[styles.visible, { height }]}>
-        {still && place ? (
+      <View style={[styles.visible, { height, opacity }]}>
+        {still && place && base ? (
           <Image
             testID="avatar-still"
             source={{ uri: `file://${still.path}` }}
-            style={[styles.image, place]}
+            style={[
+              styles.image,
+              base,
+              { transform: stillTransform(place, base) },
+            ]}
             fadeDuration={0}
           />
         ) : null}
       </View>
-      {waiting ? (
+      {waiting && opacity > 0 ? (
         <View style={[styles.waiting, { height: height || undefined }]}>
           <Spinner size={still ? 40 : 75} />
         </View>
@@ -168,7 +217,7 @@ const styles = StyleSheet.create({
     right: 0,
     overflow: 'hidden',
   },
-  image: { position: 'absolute' },
+  image: { position: 'absolute', top: 0, left: 0 },
   waiting: {
     position: 'absolute',
     top: 0,
