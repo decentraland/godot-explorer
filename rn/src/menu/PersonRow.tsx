@@ -1,59 +1,77 @@
 import { ReactNode } from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
-import { AppText, colors, Icon, IconName, u } from '@dcl/ui-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import {
+  AppText,
+  colors,
+  Icon,
+  IconName,
+  ProfilePicture,
+  u,
+} from '@dcl/ui-native';
 import { t } from '../i18n';
 import type { Person } from './types';
 
 const VERIFIED = '#E8408F';
 const GREEN = '#34CE76';
-const AVATAR = u(30);
+const AVATAR = 30;
+
+/** Figma `List/Friend` ProfilePic, in its 60 px box: the avatar colour, a 2.143 px ring in White 50 %
+ * (a lighter tone of the colour) and a 54 px picture inside. */
+const RING = 2.143 / 60;
+const PICTURE = 54 / 60;
 
 export function Avatar({
   uri,
   size = AVATAR,
   backdrop = '#D4E85A',
-  square = false,
 }: {
   uri: string;
+  /** Design units. */
   size?: number;
   backdrop?: string;
-  square?: boolean;
 }) {
+  const picture = size * PICTURE;
   return (
     <View
       style={[
-        styles.clip,
+        styles.ring,
         {
-          width: size,
-          height: size,
-          borderRadius: square ? u(4) : size / 2,
+          width: u(size),
+          height: u(size),
+          borderRadius: u(size / 2),
+          borderWidth: u(size * RING),
           backgroundColor: backdrop,
         },
       ]}
     >
-      {uri ? (
-        <Image
-          source={{ uri }}
-          style={styles.fill}
-          resizeMode="cover"
-          resizeMethod="resize"
-        />
-      ) : (
-        <>
-          <View
-            style={[
-              styles.head,
-              { width: size * 0.42, top: size * 0.16, left: size * 0.29 },
-            ]}
-          />
-          <View
-            style={[
-              styles.body,
-              { width: size * 0.8, top: size * 0.6, left: size * 0.1 },
-            ]}
-          />
-        </>
-      )}
+      <ProfilePicture
+        uri={uri}
+        size={picture}
+        fallback={
+          <>
+            <View
+              style={[
+                styles.head,
+                {
+                  width: u(picture * 0.42),
+                  top: u(picture * 0.16),
+                  left: u(picture * 0.29),
+                },
+              ]}
+            />
+            <View
+              style={[
+                styles.body,
+                {
+                  width: u(picture * 0.8),
+                  top: u(picture * 0.6),
+                  left: u(picture * 0.1),
+                },
+              ]}
+            />
+          </>
+        }
+      />
     </View>
   );
 }
@@ -177,6 +195,11 @@ export function AddFriendButton({ onPress }: { onPress: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  ring: {
+    borderColor: colors.white50,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   head: {
     position: 'absolute',
     aspectRatio: 1,
@@ -189,8 +212,6 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: '#3C2A5A',
   },
-  clip: { overflow: 'hidden' },
-  fill: { width: '100%', height: '100%' },
   row: {
     height: u(54),
     flexDirection: 'row',

@@ -88,6 +88,8 @@ export { LoaderBar } from './LoaderBar';
 export { SearchField } from './SearchField';
 export { nearestSnap, snapHeights } from './sheetMath';
 export type { Snap, SnapConfig, SnapHeights } from './sheetMath';
+export { NavProfile } from './NavProfile';
+export { ProfilePicture } from './ProfilePicture';
 export { Skeleton } from './Skeleton';
 export { SlotTile } from './SlotTile';
 export { Slider, sliderValueFromX } from './Slider';

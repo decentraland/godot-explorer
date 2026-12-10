@@ -11,6 +11,7 @@ import { recordPlayed } from '../discover/history';
 import { useToast } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { setOrientation } from '../platform/orientation';
+import { useOwnPicture } from '../profile/useOwnPicture';
 import { modalApi } from '../modals/bridge';
 import { enterPlaceChecked } from '../modals/destination';
 import { getMenuApi } from './api';
@@ -104,6 +105,7 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
   const scene = useLoad<SceneInfo>(api.scene);
   const feed = useLoad(api.discover);
   const notes = useLoad(api.notifications);
+  const ownPicture = useOwnPicture();
   const [social, dispatch] = useReducer(socialReducer, { status: 'loading' });
 
   const loadSocial = useCallback(
@@ -385,6 +387,7 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
   }
   return (
     <MenuDrawerView
+      avatarUri={ownPicture}
       section={section}
       unreadNotifications={unreadCount(items) > 0}
       onSelect={select}

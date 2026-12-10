@@ -41,6 +41,7 @@ async function friendsSomewhere(): Promise<Friend[]> {
         friendPlace(at).then(place => ({
           address: profile.address,
           name: profile.name,
+          picture: profile.picture,
           ...(tag ? { tag } : {}),
           color: nameColor(`${profile.name}${tag ?? ''}`),
           place,
