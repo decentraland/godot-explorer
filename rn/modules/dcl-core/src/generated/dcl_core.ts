@@ -2515,9 +2515,10 @@ export function settings(): Array<SettingEntry> /*throws*/ {
 }
 
 /**
- * Shows (or moves) the avatar preview over `rect`, in physical pixels.
+ * Shows (or moves) the avatar preview over `rect`, in physical pixels. `still`: the engine
+ * renders it off-screen and reports images of it (`AppListener::avatar_still`) for the shell to draw.
  */
-export function showAvatarPreview(rect: Rect): void /*throws*/ {
+export function showAvatarPreview(rect: Rect, still: boolean): void /*throws*/ {
   uniffiCaller.rustCallWithError(
     /*liftError:*/ FfiConverterTypeCoreError.lift.bind(
       FfiConverterTypeCoreError,
@@ -2525,6 +2526,7 @@ export function showAvatarPreview(rect: Rect): void /*throws*/ {
     /*caller:*/ callStatus => {
       nativeModule().ubrn_uniffi_dcl_core_fn_func_show_avatar_preview(
         FfiConverterTypeRect.lower(rect, nativeModule().rustbuffer_alloc),
+        FfiConverterBool.lower(still, nativeModule().rustbuffer_alloc),
         callStatus,
       );
     },
@@ -3377,6 +3379,72 @@ const FfiConverterTypeAvatarState = (() => {
         FfiConverterString.allocationSize(value.skin) +
         FfiConverterString.allocationSize(value.hair) +
         FfiConverterString.allocationSize(value.eyes)
+      );
+    }
+  }
+  return new FFIConverter();
+})();
+
+/**
+ * A full-body image of the avatar for the shell to frame, and where its head is in it.
+ */
+export type AvatarStill = {
+  /**
+   * Absolute path of a PNG.
+   */
+  path: string;
+  /**
+   * The head (hair and hats included), as fractions of the image's width and height.
+   */
+  headX: number;
+  headY: number;
+  headWidth: number;
+  headHeight: number;
+};
+
+/**
+ * Generated factory for {@link AvatarStill} record objects.
+ */
+export const AvatarStill = (() => {
+  const defaults = () => ({});
+  const create = (() => {
+    return uniffiCreateRecord<AvatarStill, ReturnType<typeof defaults>>(
+      defaults,
+    );
+  })();
+  return Object.freeze({
+    create,
+    new: create,
+    defaults: () => Object.freeze(defaults()) as Partial<AvatarStill>,
+  });
+})();
+
+const FfiConverterTypeAvatarStill = (() => {
+  type TypeName = AvatarStill;
+  class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+    readFromCursor(c: Cursor): TypeName {
+      return {
+        path: FfiConverterString.readFromCursor(c),
+        headX: FfiConverterFloat32.readFromCursor(c),
+        headY: FfiConverterFloat32.readFromCursor(c),
+        headWidth: FfiConverterFloat32.readFromCursor(c),
+        headHeight: FfiConverterFloat32.readFromCursor(c),
+      };
+    }
+    writeIntoCursor(value: TypeName, c: Cursor): void {
+      FfiConverterString.writeIntoCursor(value.path, c);
+      FfiConverterFloat32.writeIntoCursor(value.headX, c);
+      FfiConverterFloat32.writeIntoCursor(value.headY, c);
+      FfiConverterFloat32.writeIntoCursor(value.headWidth, c);
+      FfiConverterFloat32.writeIntoCursor(value.headHeight, c);
+    }
+    allocationSize(value: TypeName): number {
+      return (
+        FfiConverterString.allocationSize(value.path) +
+        FfiConverterFloat32.allocationSize(value.headX) +
+        FfiConverterFloat32.allocationSize(value.headY) +
+        FfiConverterFloat32.allocationSize(value.headWidth) +
+        FfiConverterFloat32.allocationSize(value.headHeight)
       );
     }
   }
@@ -13608,6 +13676,10 @@ export interface AppListener {
   loadingDetail(detail: LoadingDetail): void;
   avatarChanged(avatar: AvatarState): void;
   /**
+   * A new full-body image of the still avatar preview, for the shell to frame.
+   */
+  avatarStill(still: AvatarStill): void;
+  /**
    * The remote players of the current world changed; empty once the user leaves it.
    */
   nearby(players: Array<NearbyPlayer>): void;
@@ -13820,6 +13892,25 @@ export class AppListenerImpl
           uniffiTypeAppListenerImplObjectFactory.clonePointer(this),
           FfiConverterTypeAvatarState.lower(
             avatar,
+            nativeModule().rustbuffer_alloc,
+          ),
+          callStatus,
+        );
+      },
+      /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+    );
+  }
+
+  /**
+   * A new full-body image of the still avatar preview, for the shell to frame.
+   */
+  avatarStill(still: AvatarStill): void {
+    uniffiCaller.rustCall(
+      /*caller:*/ callStatus => {
+        nativeModule().ubrn_uniffi_dcl_core_fn_method_applistener_avatar_still(
+          uniffiTypeAppListenerImplObjectFactory.clonePointer(this),
+          FfiConverterTypeAvatarStill.lower(
+            still,
             nativeModule().rustbuffer_alloc,
           ),
           callStatus,
@@ -14253,6 +14344,25 @@ const uniffiCallbackInterfaceAppListener: {
         return jsCallback.avatarChanged(
           FfiConverterTypeAvatarState.lift(avatar),
         );
+      };
+      const uniffiResult = UniffiResult.ready<void>();
+      const uniffiHandleSuccess = (obj: any) => {};
+      const uniffiHandleError = (code: number, errBuf: UniffiByteArray) => {
+        UniffiResult.writeError(uniffiResult, code, errBuf);
+      };
+      uniffiTraitInterfaceCall(
+        /*makeCall:*/ uniffiMakeCall,
+        /*handleSuccess:*/ uniffiHandleSuccess,
+        /*handleError:*/ uniffiHandleError,
+        /*lowerString:*/ FfiConverterString.lower.bind(FfiConverterString),
+        /*alloc:*/ nativeModule().rustbuffer_alloc,
+      );
+      return uniffiResult;
+    },
+    avatar_still: (uniffiHandle: bigint, still: Uint8Array) => {
+      const uniffiMakeCall = (): void => {
+        const jsCallback = FfiConverterTypeAppListener.lift(uniffiHandle);
+        return jsCallback.avatarStill(FfiConverterTypeAvatarStill.lift(still));
       };
       const uniffiResult = UniffiResult.ready<void>();
       const uniffiHandleSuccess = (obj: any) => {};
@@ -15228,7 +15338,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_func_show_avatar_preview() !==
-    37826
+    6090
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_func_show_avatar_preview',
@@ -15523,8 +15633,16 @@ function uniffiEnsureInitialized() {
     );
   }
   if (
+    nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_avatar_still() !==
+    38161
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      'uniffi_dcl_core_checksum_method_applistener_avatar_still',
+    );
+  }
+  if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_nearby() !==
-    57960
+    42017
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_nearby',
@@ -15532,7 +15650,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_scene_request() !==
-    13060
+    50221
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_scene_request',
@@ -15540,7 +15658,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_engine_notice() !==
-    1564
+    43027
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_engine_notice',
@@ -15548,7 +15666,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_report() !==
-    51311
+    42721
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_report',
@@ -15556,7 +15674,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_report_tag() !==
-    44098
+    60986
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_report_tag',
@@ -15564,7 +15682,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_flags_loaded() !==
-    51176
+    52581
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_flags_loaded',
@@ -15582,6 +15700,7 @@ export default Object.freeze({
     FfiConverterTypeAnalyticsEvent,
     FfiConverterTypeAppListener,
     FfiConverterTypeAvatarState,
+    FfiConverterTypeAvatarStill,
     FfiConverterTypeBaseEmote,
     FfiConverterTypeBugReportInput,
     FfiConverterTypeBuildEnvironment,

@@ -119,6 +119,7 @@ export const settings = {
   SETTINGS_SCENE_LOGS: 'Scene Logs',
   SETTINGS_RAYCAST_DEBUGGER: 'Raycast Debugger',
   SETTINGS_SCENE_PROCESSING: 'Scene Processing',
+  SETTINGS_LIVE_AVATAR_PREVIEW: 'Live 3D Avatar in Backpack',
   SETTINGS_REALM: 'Realm',
   SETTINGS_WEBSOCKET_URL: 'WebSocket URL',
   SETTINGS_CONNECT: 'CONNECT',

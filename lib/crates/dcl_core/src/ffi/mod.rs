@@ -95,6 +95,8 @@ pub trait AppListener: Send + Sync {
     fn open_backpack(&self, emotes: bool);
     fn loading_detail(&self, detail: crate::app::LoadingDetail);
     fn avatar_changed(&self, avatar: crate::app::AvatarState);
+    /// A new full-body image of the still avatar preview, for the shell to frame.
+    fn avatar_still(&self, still: crate::app::AvatarStill);
     /// The remote players of the current world changed; empty once the user leaves it.
     fn nearby(&self, players: Vec<crate::app::NearbyPlayer>);
     /// A scene asked for the user's say (open a link, teleport, change realm, show an NFT).
@@ -212,6 +214,10 @@ impl AppEvents for ListenerAdapter {
     fn avatar_changed(&self, avatar: &crate::app::AvatarState) {
         let avatar = avatar.clone();
         self.deliver(move |l| l.avatar_changed(avatar));
+    }
+    fn avatar_still(&self, still: &crate::app::AvatarStill) {
+        let still = still.clone();
+        self.deliver(move |l| l.avatar_still(still));
     }
     fn nearby(&self, players: &[crate::app::NearbyPlayer]) {
         let players = players.to_vec();
@@ -346,6 +352,7 @@ mod adapter_tests {
         fn open_backpack(&self, _: bool) {}
         fn loading_detail(&self, _: crate::app::LoadingDetail) {}
         fn avatar_changed(&self, _: crate::app::AvatarState) {}
+        fn avatar_still(&self, _: crate::app::AvatarStill) {}
         fn nearby(&self, _: Vec<crate::app::NearbyPlayer>) {}
         fn scene_request(&self, _: u32, _: crate::scene_requests::SceneRequest) {}
         fn engine_notice(&self, _: crate::app::EngineNotice) {}

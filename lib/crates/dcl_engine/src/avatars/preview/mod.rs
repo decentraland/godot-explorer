@@ -2,6 +2,7 @@
 //! an orthographic camera, rotated and zoomed by touch or mouse, and captured to images.
 
 pub mod fit;
+pub mod full_body;
 mod spinner;
 
 pub use spinner::PreviewSpinner;

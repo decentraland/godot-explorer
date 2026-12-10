@@ -23,8 +23,8 @@ pub use control::{
 pub use policy::EngineStartPolicy;
 pub use shared::{CommandQueue, HostEvents};
 pub use types::{
-    AppError, AppEvents, Destination, DisconnectReason, EngineCommand, EngineEvent, EngineNotice,
-    EngineSink, EntryRefusal, Parcel, Rect, SignInMethod, SignInStep, State,
+    AppError, AppEvents, AvatarStill, Destination, DisconnectReason, EngineCommand, EngineEvent,
+    EngineNotice, EngineSink, EntryRefusal, Parcel, Rect, SignInMethod, SignInStep, State,
 };
 
 pub struct App {
@@ -46,6 +46,10 @@ pub struct App {
     blocked: Vec<String>,
     /// The preview is shown over a running world (the in-world backpack), not as a state of its own.
     overlay: bool,
+    /// The shown preview is still images the shell draws, so the engine surface stays behind it.
+    preview_still: bool,
+    /// What `avatar_preview_mode` last told the host.
+    surface_on_top: bool,
     /// A shell page covers the whole world (`Control::WorldCovered`).
     world_covered: bool,
     catalog: Catalog,
@@ -70,6 +74,8 @@ impl App {
             nearby: Vec::new(),
             blocked: Vec::new(),
             overlay: false,
+            preview_still: false,
+            surface_on_top: false,
             world_covered: false,
             catalog: Catalog::default(),
             worn_tokens: TokenUrns::new(),
@@ -340,18 +346,23 @@ impl App {
     }
 
     /// In a world the preview is an overlay and the state stays `InWorld`.
-    pub fn show_avatar_preview(&mut self, rect: Rect) -> Result<(), AppError> {
+    /// `still`: the shell shows images of the avatar (`avatar_still`), so the surface stays behind.
+    pub fn show_avatar_preview(&mut self, rect: Rect, still: bool) -> Result<(), AppError> {
         if matches!(self.state, State::InWorld { .. }) {
-            self.send(EngineCommand::ShowAvatarPreview(rect));
-            self.set_overlay(true);
+            self.send(EngineCommand::ShowAvatarPreview { rect, still });
+            self.preview_still = still;
+            self.overlay = true;
+            self.sync_surface();
             return Ok(());
         }
         self.expect(
             matches!(self.state, State::SignedIn | State::AvatarPreview { .. }),
             "show_avatar_preview",
         )?;
-        self.send(EngineCommand::ShowAvatarPreview(rect));
+        self.send(EngineCommand::ShowAvatarPreview { rect, still });
+        self.preview_still = still;
         self.set_state(State::AvatarPreview { rect });
+        self.sync_surface();
         Ok(())
     }
 
@@ -368,8 +379,15 @@ impl App {
     }
 
     fn set_overlay(&mut self, on: bool) {
-        if self.overlay != on {
-            self.overlay = on;
+        self.overlay = on;
+        self.sync_surface();
+    }
+
+    /// The host raises the engine surface over the shell while a live preview shows.
+    fn sync_surface(&mut self) {
+        let on = (self.overlay || self.state.is_preview()) && !self.preview_still;
+        if self.surface_on_top != on {
+            self.surface_on_top = on;
             self.events.avatar_preview_mode(on);
         }
     }
@@ -438,6 +456,9 @@ impl App {
                 self.events.avatar_changed(&avatar);
                 self.avatar = Some(avatar);
             }
+            (EngineEvent::AvatarStill(still), _) if self.preview_still => {
+                self.events.avatar_still(&still)
+            }
             (EngineEvent::Nearby(players), state) if state.in_world_flow() => {
                 self.events.nearby(&players);
                 self.nearby = players;
@@ -471,16 +492,13 @@ impl App {
         if next == self.state {
             return;
         }
-        let was_preview = self.state.is_preview();
         self.state = next;
+        self.sync_surface();
         if !self.state.in_world_flow() && self.world_covered {
             self.world_covered = false;
             self.send(EngineCommand::Control(Control::WorldCovered {
                 covered: false,
             }));
-        }
-        if was_preview != self.state.is_preview() {
-            self.events.avatar_preview_mode(self.state.is_preview());
         }
         self.events.state_changed(&self.state);
         self.sync_rendering();

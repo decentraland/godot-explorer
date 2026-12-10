@@ -31,13 +31,14 @@ fn signal_payload(command: &EngineCommand) -> Option<(&'static str, VarDictionar
             Some(("enter_world", destination_args(destination)))
         }
         EngineCommand::ExitWorld => Some(("exit_world", VarDictionary::new())),
-        EngineCommand::ShowAvatarPreview(rect) => Some((
+        EngineCommand::ShowAvatarPreview { rect, still } => Some((
             "show_avatar_preview",
             vdict! {
                 "x" => rect.x,
                 "y" => rect.y,
                 "w" => rect.width,
                 "h" => rect.height,
+                "still" => *still,
             },
         )),
         EngineCommand::HideAvatarPreview => Some(("hide_avatar_preview", VarDictionary::new())),

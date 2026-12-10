@@ -31,11 +31,12 @@ pub fn exit_world() -> Result<(), CoreError> {
     core()?.with_app(|app| app.exit_world()).map_err(invalid)
 }
 
-/// Shows (or moves) the avatar preview over `rect`, in physical pixels.
+/// Shows (or moves) the avatar preview over `rect`, in physical pixels. `still`: the engine
+/// renders it off-screen and reports images of it (`AppListener::avatar_still`) for the shell to draw.
 #[uniffi::export]
-pub fn show_avatar_preview(rect: Rect) -> Result<(), CoreError> {
+pub fn show_avatar_preview(rect: Rect, still: bool) -> Result<(), CoreError> {
     core()?
-        .with_app(|app| app.show_avatar_preview(rect))
+        .with_app(|app| app.show_avatar_preview(rect, still))
         .map_err(invalid)
 }
 

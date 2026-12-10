@@ -72,6 +72,7 @@ export const settings: Partial<Record<keyof typeof en, string>> = {
     'Limpa arquivos baixados das cenas mais visitadas. É seguro apagá-los.',
   SETTINGS_DEV_TOOLS_CAPS: 'DEV TOOLS',
   SETTINGS_RAYCAST_DEBUGGER: 'Debug de raycast',
+  SETTINGS_LIVE_AVATAR_PREVIEW: 'Avatar 3D ao vivo na Mochila',
   SETTINGS_REALM: 'Realm',
   SETTINGS_WEBSOCKET_URL: 'URL WebSocket',
   SETTINGS_PROCESS_TICK_QUOTA: 'Cota de ticks de processo',

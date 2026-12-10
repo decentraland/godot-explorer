@@ -10,6 +10,7 @@ use godot::classes::{
 };
 use godot::prelude::*;
 
+use super::backpack_still::Stills;
 use super::state;
 use crate::avatars::avatar::build::update_from_profile;
 use crate::avatars::avatar::emote_load::async_play_emote_or_stash;
@@ -40,8 +41,15 @@ pub struct Backpack {
     preloaded_for: RefCell<String>,
     applying: Cell<bool>,
     pending_apply: RefCell<Option<VarDictionary>>,
-    still: RefCell<Option<Gd<TextureRect>>>,
+    frozen: RefCell<Option<Gd<TextureRect>>>,
     spinner: RefCell<Option<Gd<PreviewSpinner>>>,
+    shown: Cell<bool>,
+    /// `open` is still bringing the player's look in: a still now would show the one before.
+    opening: Cell<bool>,
+    /// Bumped by `close`: an `open` still waiting must not show the preview after it.
+    closes: Cell<u64>,
+    /// The shell draws images of the preview (`Stills`) instead of the preview itself.
+    stills: Stills,
 }
 
 impl Backpack {
@@ -56,8 +64,12 @@ impl Backpack {
             preloaded_for: RefCell::new(String::new()),
             applying: Cell::new(false),
             pending_apply: RefCell::new(None),
-            still: RefCell::new(None),
+            frozen: RefCell::new(None),
             spinner: RefCell::new(None),
+            shown: Cell::new(false),
+            opening: Cell::new(false),
+            closes: Cell::new(0),
+            stills: Stills::default(),
         }
     }
 
@@ -90,24 +102,42 @@ impl Backpack {
         self.preload_pending.set(false);
     }
 
-    pub async fn open(&self, rect: Rect2) {
+    pub async fn open(&self, rect: Rect2, still: bool) {
         let preview = self.ensure_preview();
+        if self.shown.get() {
+            self.close();
+        }
+        if still {
+            self.stills.start();
+        }
+        self.opening.set(true);
+        let closes = self.closes.get();
         // A look being dressed is what the screen shows, not the one it replaces.
         while self.applying.get() {
             next_frame().await;
+        }
+        if self.closes.get() != closes {
+            return;
         }
         self.show_preview(&preview, true);
         self.place(rect);
         while self.preload_pending.get() {
             next_frame().await;
         }
-        if *self.preloaded_for.borrow() == Self::address() {
-            self.preloaded_for.borrow_mut().clear();
-        } else {
+        let preloaded = *self.preloaded_for.borrow() == Self::address();
+        self.preloaded_for.borrow_mut().clear();
+        // A still shows nothing before its capture, so it gains nothing from the preloaded look,
+        // which after a restart can be older than the player's.
+        if still || !preloaded {
             self.refresh_avatar().await;
+        }
+        if self.closes.get() != closes {
+            return;
         }
         self.place(rect);
         self.emit_avatar();
+        self.opening.set(false);
+        self.request_still();
     }
 
     fn ensure_preview(&self) -> Gd<AvatarPreview> {
@@ -141,7 +171,26 @@ impl Backpack {
     }
 
     pub fn is_shown(&self) -> bool {
+        self.shown.get()
+    }
+
+    pub fn is_still(&self) -> bool {
+        self.stills.is_active()
+    }
+
+    /// Drawn over the shell: the live preview, not the still one.
+    fn is_drawn(&self) -> bool {
         self.preview().is_some_and(|p| p.is_visible())
+    }
+
+    /// A new still once the preview settles; an edit in flight asks again when it is done.
+    fn request_still(&self) {
+        if self.applying.get() || self.opening.get() || !self.shown.get() {
+            return;
+        }
+        if let Some(preview) = self.preview() {
+            self.stills.request(preview);
+        }
     }
 
     /// RN reports device pixels; Godot positions UI in its scaled viewport units.
@@ -184,10 +233,13 @@ impl Backpack {
     }
 
     pub fn close(&self) {
+        self.closes.set(self.closes.get() + 1);
+        self.opening.set(false);
         self.clip_bottom(-1);
         if let Some(preview) = self.preview() {
             self.show_preview(&preview, false);
         }
+        self.stills.stop();
     }
 
     /// Renders the avatar the core computed. The core already holds it, so the engine reports back
@@ -205,6 +257,7 @@ impl Backpack {
             next = self.pending_apply.borrow_mut().take();
         }
         self.applying.set(false);
+        self.request_still();
     }
 
     async fn apply_avatar_now(&self, args: &VarDictionary) {
@@ -290,7 +343,11 @@ impl Backpack {
             .set_profile(DclUserProfile::from_gd(profile));
     }
 
+    /// The shell frames the still image itself, so only the live preview moves its camera.
     pub fn focus_camera(&self, target: &str) {
+        if self.stills.is_active() {
+            return;
+        }
         let Some(mut preview) = self.preview() else {
             return;
         };
@@ -306,6 +363,9 @@ impl Backpack {
     }
 
     pub fn play_emote(&self, urn: &str) {
+        if self.stills.is_active() {
+            return;
+        }
         let Some(preview) = self.preview() else {
             return;
         };
@@ -341,6 +401,7 @@ impl Backpack {
         };
         if urn.is_empty() {
             self.refresh_avatar().await;
+            self.request_still();
             return;
         }
         let (profile, look) = {
@@ -389,6 +450,7 @@ impl Backpack {
         update_from_profile(preview_avatar, profile, None).await;
         next_frame().await;
         self.thaw();
+        self.request_still();
     }
 
     pub async fn set_profile_name(&self, name: &str) {
@@ -400,11 +462,15 @@ impl Backpack {
     }
 
     fn show_preview(&self, preview: &Gd<AvatarPreview>, on: bool) {
+        self.shown.set(on);
         let mut preview = preview.clone();
-        preview.set_visible(on);
+        // A still preview stays off the screen; the world below stops rendering in both modes, since
+        // nothing of it shows under the Backpack.
+        let drawn = on && !self.stills.is_active();
+        preview.set_visible(drawn);
         set_update_mode(
             &preview,
-            if on {
+            if drawn {
                 UpdateMode::WHEN_VISIBLE
             } else {
                 UpdateMode::DISABLED
@@ -414,7 +480,7 @@ impl Backpack {
         // While the preview shows, the avatar draws over the shell's content: the host puts the
         // Godot surface above the shell's view, and in explorer mode the root is transparent too.
         if let (Some(world), Some(mut viewport)) = (&world, self.host.get_viewport()) {
-            viewport.set_transparent_background(on);
+            viewport.set_transparent_background(drawn);
             viewport.set_disable_3d(on);
             let culling = viewport.get_canvas_cull_mask() == OVERLAY_CANVAS_LAYER;
             if on && !culling {
@@ -450,10 +516,10 @@ impl Backpack {
 
     /// The avatar is hidden while a new look assembles: a still of the old one stays up meanwhile.
     fn freeze(&self) {
-        if let Some(mut old) = self.still.borrow_mut().take() {
+        if let Some(mut old) = self.frozen.borrow_mut().take() {
             old.queue_free();
         }
-        if !self.is_shown() {
+        if !self.is_drawn() {
             return;
         }
         let Some(preview) = self.preview() else {
@@ -476,12 +542,12 @@ impl Backpack {
         still.set_mouse_filter(MouseFilter::IGNORE);
         still.set_visibility_layer(OVERLAY_CANVAS_LAYER);
         preview.clone().add_child(&still);
-        *self.still.borrow_mut() = Some(still);
+        *self.frozen.borrow_mut() = Some(still);
     }
 
     /// A ring over the avatar from the edit until the new look is drawn.
     fn show_spinner(&self, loading_look: bool) {
-        if !self.is_shown() || self.spinner.borrow().is_some() {
+        if !self.is_drawn() || self.spinner.borrow().is_some() {
             return;
         }
         let Some(mut preview) = self.preview() else {
@@ -509,7 +575,7 @@ impl Backpack {
     }
 
     fn thaw(&self) {
-        if let Some(mut still) = self.still.borrow_mut().take() {
+        if let Some(mut still) = self.frozen.borrow_mut().take() {
             if still.is_instance_valid() {
                 still.queue_free();
             }
