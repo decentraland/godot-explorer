@@ -119,17 +119,18 @@ export function SnapCarousel<T>({
   };
 
   const settle = (x: number) => {
+    const index = logicalIndex(x);
     if (looped) {
       const raw = Math.round(x / step);
       if (raw < count || raw >= 2 * count) {
         scroller.current?.scrollTo({
-          x: (count + logicalIndex(x)) * step,
+          x: (count + index) * step,
           animated: false,
         });
       }
     }
-    follow(logicalIndex(x));
-    onIndexChange?.(logicalIndex(x));
+    follow(index);
+    onIndexChange?.(index);
   };
   const settleRef = useRef(settle);
   settleRef.current = settle;

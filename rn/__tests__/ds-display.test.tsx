@@ -713,6 +713,7 @@ describe('PageDots and SnapCarousel', () => {
 
   it('a looped SnapCarousel follows the scroll with the logical index', () => {
     const onIndexChange = jest.fn();
+    const onScrollIndex = jest.fn();
     const tree = render(
       <SnapCarousel
         loop
@@ -721,7 +722,8 @@ describe('PageDots and SnapCarousel', () => {
         gap={u(10)}
         keyOf={x => x}
         renderItem={x => <Text>{`item-${x}`}</Text>}
-        onScrollIndex={onIndexChange}
+        onIndexChange={onIndexChange}
+        onScrollIndex={onScrollIndex}
       />,
     );
     const scroller = tree.root.findAll(
@@ -733,7 +735,8 @@ describe('PageDots and SnapCarousel', () => {
         nativeEvent: { contentOffset: { x: (3 * 110 + 60) * SCALE } },
       }),
     );
-    expect(onIndexChange).toHaveBeenLastCalledWith(1);
+    expect(onScrollIndex).toHaveBeenLastCalledWith(1);
+    expect(onIndexChange).not.toHaveBeenCalled();
   });
 
   it('SnapCarousel loops over three copies and reports the logical index', () => {
