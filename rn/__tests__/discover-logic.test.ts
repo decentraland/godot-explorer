@@ -1,3 +1,5 @@
+import { PixelRatio } from 'react-native';
+import { u } from '@dcl/ui-native';
 import type { DiscoverEvent, Place } from '../src/discover/api';
 import {
   calendarUrl,
@@ -16,6 +18,7 @@ import {
   SEARCH_DEBOUNCE_MS,
 } from '../src/discover/search';
 import { eventMeta, placeStats } from '../src/discover/stats';
+import { thumbnail } from '../src/discover/thumbs';
 
 const place = (over: Partial<Place> = {}): Place => ({
   id: 'p',
@@ -197,5 +200,34 @@ describe('isOffline', () => {
     expect(isOffline([err, err, err])).toBe(true);
     expect(isOffline([err, ready, err])).toBe(false);
     expect(isOffline([])).toBe(false);
+  });
+});
+
+describe('thumbnail', () => {
+  const plaza = 'https://peer.decentraland.org/content/contents/bafkrei';
+  const width = (url: string) => Number(new URL(url).searchParams.get('w'));
+  it('asks the service for a Decentraland picture at the box width in pixels', () => {
+    const url = thumbnail(plaza, 147, 78);
+    expect(url.startsWith('https://thumbs.dclregenesislabs.xyz/?url=')).toBe(
+      true,
+    );
+    expect(new URL(url).searchParams.get('url')).toBe(plaza);
+    expect(width(url)).toBe(PixelRatio.getPixelSizeForLayoutSize(u(147)));
+  });
+  it('widens a 16:9 picture enough to cover a taller box', () => {
+    expect(width(thumbnail(plaza, 60, 60))).toBe(
+      PixelRatio.getPixelSizeForLayoutSize(u((60 * 16) / 9)),
+    );
+  });
+  it('leaves other URLs as they are', () => {
+    for (const url of [
+      '',
+      'mock:3',
+      'http://peer.decentraland.org/a.png',
+      'https://example.com/a.png',
+      'https://evil.com/?x=.decentraland.org/',
+    ]) {
+      expect(thumbnail(url, 147, 78)).toBe(url);
+    }
   });
 });

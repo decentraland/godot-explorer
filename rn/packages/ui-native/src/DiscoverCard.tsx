@@ -72,6 +72,8 @@ type Common = {
   title: string;
   /** Thumbnail URL; empty or failing shows `ImageNotFound`. */
   image?: string;
+  /** Tried once when `image` fails, before `ImageNotFound`. */
+  fallbackImage?: string;
   /** Drawn in place of `image` (mock art). */
   art?: ReactNode;
   onPress?: () => void;
@@ -91,8 +93,9 @@ export function DiscoverCard(
       | { type: 'backIn' }
     ),
 ) {
-  const { title, image, art, onPress, style } = props;
+  const { title, image, fallbackImage, art, onPress, style } = props;
   const [failed, setFailed] = useState(false);
+  const [retried, setRetried] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const event = props.type === 'event';
   const size = DISCOVER_CARD[props.type];
@@ -100,14 +103,15 @@ export function DiscoverCard(
   // Skeleton until the picture is there; the outline and the picture then appear together.
   const pending = !art && !missing && !loaded;
   const imageProps = {
-    source: { uri: image },
+    source: { uri: retried ? fallbackImage : image },
     style: [styles.fill, pending && styles.invisible],
     resizeMode: 'cover' as const,
     resizeMethod: 'resize' as const,
     // The skeleton covers the wait; Android's default 300 ms fade would delay the picture again.
     fadeDuration: 0,
     onLoad: () => setLoaded(true),
-    onError: () => setFailed(true),
+    onError: () =>
+      fallbackImage && !retried ? setRetried(true) : setFailed(true),
   };
   if (props.type === 'backIn') {
     return (

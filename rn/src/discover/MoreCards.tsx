@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import {
   AppText,
   colors,
+  DISCOVER_CARD,
   DiscoverCard,
   DiscoverCardSkeleton,
   ProfilePicture,
@@ -11,6 +12,7 @@ import {
 import { t } from '../i18n';
 import { Place } from './api';
 import { mockArt } from './Thumb';
+import { thumbnail } from './thumbs';
 import type { Friend } from './types';
 
 export type SkeletonType = ComponentProps<typeof DiscoverCardSkeleton>['type'];
@@ -27,7 +29,12 @@ export function CompactRow({
     <DiscoverCard
       type="backIn"
       title={place.title}
-      image={place.image}
+      image={thumbnail(
+        place.image,
+        DISCOVER_CARD.backIn.image,
+        DISCOVER_CARD.backIn.image,
+      )}
+      fallbackImage={place.image}
       art={mockArt(place.image)}
       onPress={onPress}
     />
