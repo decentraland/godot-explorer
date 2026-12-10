@@ -44,4 +44,9 @@ dependencies {
     implementation platform("com.google.firebase:firebase-bom:33.10.0")
     implementation "com.google.firebase:firebase-messaging:24.0.1"
     implementation "com.google.firebase:firebase-analytics"
+
+    // MetaMask sign-in over WalletConnect (DclWalletConnectModule), the version 1.x ships.
+    implementation platform("com.reown:android-bom:1.5.2")
+    implementation("com.reown:android-core") { exclude group: "org.jspecify", module: "jspecify" }
+    implementation("com.reown:sign") { exclude group: "org.jspecify", module: "jspecify" }
 }

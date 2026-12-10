@@ -6,8 +6,10 @@ import {
   alreadySignedIn,
   authCode,
   cancelSignIn,
+  hasNativeWallet,
   nameTag,
   sendEmailCode,
+  signInWithMetaMask,
   signOut,
   startBrowserSignIn,
   startGuest,
@@ -121,9 +123,27 @@ export function EntryFlow({
         message:
           error instanceof Error && error.message === 'sign_in_other_request'
             ? t('AUTH_SIGN_IN_OTHER_REQUEST')
+            : (error as { code?: string } | undefined)?.code ===
+              'metamask_missing'
+            ? t('FLOW_METAMASK_MISSING')
             : t('FLOW_SIGN_IN_FAILED'),
       });
     if (
+      step === 'auth_browser_open' &&
+      provider === 'wallet' &&
+      hasNativeWallet()
+    ) {
+      signInWithMetaMask().then(succeeded, error => {
+        if (alreadySignedIn()) {
+          succeeded();
+          return;
+        }
+        if (!cancelled) {
+          cancelSignIn();
+        }
+        failed(error);
+      });
+    } else if (
       step === 'auth_browser_open' &&
       (provider === 'google' || provider === 'apple' || provider === 'wallet')
     ) {
@@ -414,7 +434,13 @@ export function EntryFlow({
       );
     }
     case 'auth_browser_open':
-      return <AuthBrowserOpen loading={returned} onCancel={back} />;
+      return (
+        <AuthBrowserOpen
+          loading={returned}
+          metaMask={provider === 'wallet' && hasNativeWallet()}
+          onCancel={back}
+        />
+      );
     case 'auth_verify':
       return <AuthVerify />;
     case 'account_guest_create':
@@ -441,9 +467,7 @@ export function EntryFlow({
         />
       );
     case 'avatar_customize':
-      return (
-        <AvatarCustomize onDone={confirmAvatar} onDiscard={discardEdit} />
-      );
+      return <AvatarCustomize onDone={confirmAvatar} onDiscard={discardEdit} />;
     case 'avatar_naming':
       return (
         <>

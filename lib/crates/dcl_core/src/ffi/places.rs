@@ -50,8 +50,14 @@ pub async fn favorite_places(
 
 /// The user's favorite flag and vote on a place; `None` when the service does not know it.
 #[uniffi::export]
-pub async fn place_user_state(place_id: String) -> Result<Option<PlaceUserState>, CoreError> {
-    on_core(move |client| async move { places::place_user_state(&client, &place_id).await }).await
+pub async fn place_user_state(
+    place_id: String,
+    is_world: bool,
+) -> Result<Option<PlaceUserState>, CoreError> {
+    on_core(
+        move |client| async move { places::place_user_state(&client, &place_id, is_world).await },
+    )
+    .await
 }
 
 #[uniffi::export]

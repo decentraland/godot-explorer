@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 import { Icon, IconName } from './Icon';
 import { PressableBase } from './internal/PressableBase';
 import { NotificationBadge } from './NotificationBadge';
-import { alpha, border, colors, iconSize } from './tokens';
+import { alpha, border, colors, iconSize, radius } from './tokens';
 import { u } from './scale';
 
 /** Figma's icon-only button family — `variant="filled"` covers both `Button/Discover` (`big`,
@@ -33,6 +33,7 @@ export function IconButton({
    * accept/cancel flash (e.g. `colors.ruby` for cancel, a green rarity colour for accept).
    * Defaults to no change — only the background darkens on press. */
   accentColor,
+  size,
   accessibilityLabel,
 }: {
   icon: IconName;
@@ -46,8 +47,25 @@ export function IconButton({
   background?: boolean;
   badge?: boolean;
   accentColor?: string;
+  /** The square's side in dp, for frames that draw a scaled Discover button or Primary square
+   * (the event sheet's 32 dp rows); corner and glyph keep the variant's proportions. */
+  size?: number;
   accessibilityLabel: string;
 }) {
+  const scaled = (box: {
+    width: number;
+    height: number;
+    borderRadius: number;
+  }) =>
+    size
+      ? {
+          width: u(size),
+          height: (box.height * u(size)) / box.width,
+          borderRadius: (box.borderRadius * u(size)) / box.width,
+        }
+      : null;
+  const glyph = (base: number, box: { width: number }) =>
+    size ? (base * u(size)) / box.width : base;
   if (variant === 'outline') {
     return (
       <PressableBase
@@ -90,6 +108,7 @@ export function IconButton({
         accessibilityState={{ disabled }}
         style={pressed => [
           big ? styles.primaryBig : styles.primary,
+          scaled(big ? styles.primaryBig : styles.primary),
           {
             backgroundColor: disabled
               ? colors.rubyDisabled
@@ -101,7 +120,11 @@ export function IconButton({
       >
         <Icon
           name={icon}
-          size={big ? 27 : iconSize.buttonSm}
+          size={
+            big
+              ? glyph(27, styles.primaryBig)
+              : glyph(iconSize.buttonSm, styles.primary)
+          }
           color={
             disabled ? (big ? colors.snow10 : colors.textDisabled) : colors.snow
           }
@@ -128,6 +151,7 @@ export function IconButton({
         big
           ? [
               styles.big,
+              size ? scaled(styles.big) : null,
               {
                 backgroundColor: disabled
                   ? colors.glass20
@@ -154,7 +178,7 @@ export function IconButton({
         <>
           <Icon
             name={icon}
-            size={big ? 26 : iconSize.iconButton}
+            size={big ? glyph(26, styles.big) : iconSize.iconButton}
             color={iconColor(pressed)}
           />
           {badge && !big && <NotificationBadge style={styles.badge} />}
@@ -168,14 +192,14 @@ const styles = StyleSheet.create({
   big: {
     width: u(47),
     height: u(48),
-    borderRadius: u(8),
+    borderRadius: radius.xl,
     alignItems: 'center',
     justifyContent: 'center',
   },
   medium: {
     width: u(27),
     height: u(27),
-    borderRadius: u(4),
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -183,7 +207,7 @@ const styles = StyleSheet.create({
   outline: {
     width: u(27),
     height: u(27),
-    borderRadius: u(4),
+    borderRadius: radius.sm,
     borderWidth: border.thin,
     alignItems: 'center',
     justifyContent: 'center',
@@ -191,14 +215,14 @@ const styles = StyleSheet.create({
   primary: {
     width: u(27),
     height: u(27),
-    borderRadius: u(4),
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
   primaryBig: {
     width: u(30),
     height: u(30),
-    borderRadius: u(4),
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },

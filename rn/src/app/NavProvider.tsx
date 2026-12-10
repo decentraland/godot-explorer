@@ -24,6 +24,8 @@ export interface Nav {
   replace: (route: Route) => void;
   reset: (route: Route) => void;
   setTab: (tab: Tab) => void;
+  /** What the hardware back button does: a screen's back arrow, whether it was pushed or is a tab. */
+  back: () => void;
 }
 
 const NavContext = createContext<Nav | null>(null);
@@ -52,11 +54,20 @@ export function NavProvider({ children }: { children: ReactNode }) {
       replace: route => dispatch({ type: 'replace', route }),
       reset: route => dispatch({ type: 'reset', route }),
       setTab: tab => dispatch({ type: 'setTab', tab }),
+      back: () => {
+        const action = backAction(state);
+        if (action) {
+          dispatch(action);
+        }
+      },
     }),
     [state],
   );
   return <NavContext.Provider value={nav}>{children}</NavContext.Provider>;
 }
+
+/** The navigator when there is one; for a screen that can also be mounted on its own. */
+export const useOptionalNav = (): Nav | null => useContext(NavContext);
 
 export function useNav(): Nav {
   const nav = useContext(NavContext);

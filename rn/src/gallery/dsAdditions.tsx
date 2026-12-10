@@ -373,6 +373,7 @@ registerPreview('extra/ds-chat', {
           />
           <HudCircleButton
             icon="chat"
+            activeIcon="chatFilled"
             label="Chat"
             size={33}
             onPress={noop}

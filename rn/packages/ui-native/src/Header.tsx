@@ -4,7 +4,7 @@ import { Button } from './Button';
 import { CreditsBadge } from './CreditsBadge';
 import { Icon } from './Icon';
 import { SearchField } from './SearchField';
-import { colors, fonts } from './tokens';
+import { colors, fonts, space } from './tokens';
 import { u } from './scale';
 import { t } from './i18n';
 
@@ -36,6 +36,8 @@ export function Header({
     onSubmit?: (text: string) => void;
     onClose: () => void;
     placeholder?: string;
+    /** Defaults to true: the field opens with the keyboard up. */
+    autoFocus?: boolean;
   };
   credits?: { amount: number; onPress?: () => void };
   onTicket?: () => void;
@@ -97,7 +99,7 @@ export function Header({
         </Pressable>
         <View style={styles.grow}>
           <SearchField
-            autoFocus
+            autoFocus={search.autoFocus ?? true}
             value={search.value}
             placeholder={search.placeholder}
             onChangeText={search.onChangeText}
@@ -158,18 +160,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
-    paddingTop: u(20),
-    paddingBottom: u(12),
-    paddingHorizontal: u(24),
+    paddingTop: space['40'],
+    paddingBottom: space.lg,
+    paddingHorizontal: space['2xl'],
   },
-  portraitBack: { paddingBottom: u(15) },
-  searchOpen: { gap: u(12), paddingBottom: u(10) },
-  closeOnly: { justifyContent: 'flex-start', paddingBottom: u(10) },
+  portraitBack: { paddingBottom: space['30'] },
+  searchOpen: { gap: space.lg, paddingBottom: space['20'] },
+  closeOnly: { justifyContent: 'flex-start', paddingBottom: space['20'] },
   grow: { flex: 1 },
   titleGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: u(4),
+    gap: space.xs,
     flexShrink: 1,
   },
   title: {
@@ -178,13 +180,13 @@ const styles = StyleSheet.create({
     color: colors.snow,
     flexShrink: 1,
   },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: u(16) },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: space.xl },
   landscape: {
     minHeight: u(37),
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
-    gap: u(8),
+    gap: space.md,
   },
   landscapeBack: { flexDirection: 'row', alignItems: 'flex-end' },
   titleLandscape: {

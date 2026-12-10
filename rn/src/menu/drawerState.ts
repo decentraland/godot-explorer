@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { setMenuOpen } from '../hud/hudSignals';
 import type { SocialTab } from './social';
 
 /** Rail items; the last three leave the drawer for fullscreen pages. */
@@ -26,8 +27,12 @@ let state: DrawerState = INITIAL;
 const listeners = new Set<() => void>();
 
 function set(next: DrawerState) {
+  const toggled = next.open !== state.open;
   state = next;
   listeners.forEach(listener => listener());
+  if (toggled) {
+    setMenuOpen(next.open);
+  }
 }
 
 /** The HUD avatar button calls this. */
@@ -62,6 +67,7 @@ export function useDrawerState(): DrawerState {
 export function resetDrawerForTests(): void {
   state = INITIAL;
   listeners.clear();
+  setMenuOpen(false);
 }
 
 type Rect = { left: number; top: number; right: number; bottom: number };

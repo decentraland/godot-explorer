@@ -86,7 +86,8 @@ fn focus_name(focus: CameraFocus) -> &'static str {
 }
 
 /// `(kind, args)` of the `core_command` signal for a shell control; `None` for the ones the core
-/// runs itself (avatar edits become `apply_avatar`, scene answers are Rust).
+/// runs itself (avatar edits become `apply_avatar`, scene answers are Rust, a covered world is
+/// `set_rendering`).
 pub(super) fn control_payload(control: &Control) -> Option<(&'static str, VarDictionary)> {
     Some(match control {
         Control::Teleport { parcel } => ("teleport", vdict! { "x" => parcel.x, "y" => parcel.y }),
@@ -128,7 +129,8 @@ pub(super) fn control_payload(control: &Control) -> Option<(&'static str, VarDic
         | Control::SetColor { .. }
         | Control::SetEmoteSlot { .. }
         | Control::RandomizeAvatar
-        | Control::AnswerSceneRequest { .. } => return None,
+        | Control::AnswerSceneRequest { .. }
+        | Control::WorldCovered { .. } => return None,
     })
 }
 
@@ -210,6 +212,9 @@ impl DclEngine {
             match &command {
                 EngineCommand::SetRendering(on) => {
                     RenderingServer::singleton().set_render_loop_enabled(*on);
+                }
+                EngineCommand::Control(Control::WorldCovered { covered }) => {
+                    crate::app::audio_settings::mute_scene(*covered);
                 }
                 EngineCommand::Control(Control::AnswerSceneRequest { id, accepted }) => {
                     self.answer_scene_request(*id, *accepted);

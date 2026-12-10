@@ -35,6 +35,8 @@ export const flow: Partial<Record<keyof typeof en, string>> = {
   FLOW_SIGNED_IN_AS: 'Iniciaste sesión como\n{name}.',
   FLOW_USE_ANOTHER_ACCOUNT: 'Usar otra cuenta',
   FLOW_SIGN_IN_FAILED: 'No se pudo iniciar sesión. Inténtalo de nuevo.',
+  FLOW_METAMASK_MISSING:
+    'MetaMask no está instalada. Instálala desde Play Store e inténtalo de nuevo.',
   FLOW_PROVIDER_GOOGLE: 'Google',
   FLOW_PROVIDER_APPLE: 'Apple',
   FLOW_PROVIDER_EMAIL: 'Continuar con email',
@@ -59,6 +61,7 @@ export const flow: Partial<Record<keyof typeof en, string>> = {
   FLOW_UPDATE_LATER: 'Más tarde',
   FLOW_AUTH_WAIT_TITLE: 'Abriendo\nel navegador...',
   FLOW_AUTH_LOADING_TITLE: 'Cargando...',
+  FLOW_AUTH_WAIT_METAMASK_TITLE: 'Abriendo MetaMask...',
   FLOW_AUTH_VERIFY_TITLE: 'Confirmando\ninicio de sesión...',
   FLOW_EMAIL_INVALID: 'Formato no válido.',
   FLOW_GUEST_WAIT_TITLE: 'Preparando todo…',
