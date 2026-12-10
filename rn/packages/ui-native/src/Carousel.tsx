@@ -55,6 +55,7 @@ export function SnapCarousel<T>({
   keyOf,
   renderItem,
   onIndexChange,
+  onScrollIndex,
   inset = 0,
   initialIndex = 0,
   sideScale,
@@ -72,7 +73,11 @@ export function SnapCarousel<T>({
     index: number,
     position: Animated.AnimatedInterpolation<number>,
   ) => ReactNode;
+  /** The settled item, once the scroll comes to rest. */
   onIndexChange?: (index: number) => void;
+  /** The item nearest the scroll, as it moves: for a light indicator (the dots) that must not wait
+   * for the rest. Keep its handler cheap, it runs during the gesture. */
+  onScrollIndex?: (index: number) => void;
   /** Leading/trailing padding (a `space` token) so the first item can align with the page gutter. */
   inset?: number;
   initialIndex?: number;
@@ -97,24 +102,35 @@ export function SnapCarousel<T>({
   const scrollX = useRef(new Animated.Value(start)).current;
   const scroller = useRef<ScrollView>(null);
   const lastX = useRef(start);
+  const liveIndex = useRef(initialIndex);
   const holdUntil = useRef(0);
   const placed = useRef(false);
   const shrink = ((1 - (sideScale ?? 1)) * width) / 2;
 
+  const logicalIndex = (x: number) =>
+    looped
+      ? ((Math.round(x / step) % count) + count) % count
+      : indexFromOffset(x, width, spacing, count);
+  const follow = (index: number) => {
+    if (index !== liveIndex.current) {
+      liveIndex.current = index;
+      onScrollIndex?.(index);
+    }
+  };
+
   const settle = (x: number) => {
-    if (!looped) {
-      onIndexChange?.(indexFromOffset(x, width, spacing, count));
-      return;
+    const index = logicalIndex(x);
+    if (looped) {
+      const raw = Math.round(x / step);
+      if (raw < count || raw >= 2 * count) {
+        scroller.current?.scrollTo({
+          x: (count + index) * step,
+          animated: false,
+        });
+      }
     }
-    const raw = Math.round(x / step);
-    const logical = ((raw % count) + count) % count;
-    if (raw < count || raw >= 2 * count) {
-      scroller.current?.scrollTo({
-        x: (count + logical) * step,
-        animated: false,
-      });
-    }
-    onIndexChange?.(logical);
+    follow(index);
+    onIndexChange?.(index);
   };
   const settleRef = useRef(settle);
   settleRef.current = settle;
@@ -165,7 +181,9 @@ export function SnapCarousel<T>({
         {
           useNativeDriver: true,
           listener: (e: { nativeEvent: { contentOffset: { x: number } } }) => {
-            lastX.current = e.nativeEvent.contentOffset.x;
+            const x = e.nativeEvent.contentOffset.x;
+            lastX.current = x;
+            follow(logicalIndex(x));
           },
         },
       )}

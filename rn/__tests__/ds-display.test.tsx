@@ -617,6 +617,12 @@ describe('LinkRow, Alert and Notification', () => {
   });
 });
 
+// `onScroll` is an Animated.event: its handler runs the listener with the scroll offset.
+const liveScroll = (scroller: ReactTestInstance) => {
+  const { onScroll } = scroller.props;
+  return typeof onScroll === 'function' ? onScroll : onScroll.__getHandler();
+};
+
 describe('PageDots and SnapCarousel', () => {
   it('PageDots marks the active dot', () => {
     const tree = render(<PageDots count={3} index={1} />);
@@ -669,6 +675,68 @@ describe('PageDots and SnapCarousel', () => {
       }),
     );
     expect(onIndexChange).toHaveBeenCalledWith(1);
+  });
+
+  it('SnapCarousel reports the scroll index while scrolling, before it settles', () => {
+    const onIndexChange = jest.fn();
+    const onScrollIndex = jest.fn();
+    const tree = render(
+      <SnapCarousel
+        data={['a', 'b', 'c']}
+        itemWidth={100}
+        gap={u(10)}
+        keyOf={x => x}
+        renderItem={x => <Text>{`item-${x}`}</Text>}
+        onIndexChange={onIndexChange}
+        onScrollIndex={onScrollIndex}
+      />,
+    );
+    const scroller = tree.root.findAll(
+      n => typeof n.props.snapToInterval === 'number',
+    )[0];
+    const scrollTo = (x: number) =>
+      act(() =>
+        liveScroll(scroller)({
+          nativeEvent: { contentOffset: { x: x * SCALE } },
+        }),
+      );
+    scrollTo(40);
+    expect(onScrollIndex).not.toHaveBeenCalled();
+    scrollTo(60);
+    expect(onScrollIndex).toHaveBeenLastCalledWith(1);
+    scrollTo(70);
+    expect(onScrollIndex).toHaveBeenCalledTimes(1);
+    scrollTo(10);
+    expect(onScrollIndex).toHaveBeenLastCalledWith(0);
+    expect(onIndexChange).not.toHaveBeenCalled();
+  });
+
+  it('a looped SnapCarousel follows the scroll with the logical index', () => {
+    const onIndexChange = jest.fn();
+    const onScrollIndex = jest.fn();
+    const tree = render(
+      <SnapCarousel
+        loop
+        data={['a', 'b', 'c']}
+        itemWidth={100}
+        gap={u(10)}
+        keyOf={x => x}
+        renderItem={x => <Text>{`item-${x}`}</Text>}
+        onIndexChange={onIndexChange}
+        onScrollIndex={onScrollIndex}
+      />,
+    );
+    const scroller = tree.root.findAll(
+      n => typeof n.props.snapToInterval === 'number',
+    )[0];
+    // On the middle copy the first item rests at 3 steps; a bit past half a step goes to the next.
+    act(() =>
+      liveScroll(scroller)({
+        nativeEvent: { contentOffset: { x: (3 * 110 + 60) * SCALE } },
+      }),
+    );
+    expect(onScrollIndex).toHaveBeenLastCalledWith(1);
+    expect(onIndexChange).not.toHaveBeenCalled();
   });
 
   it('SnapCarousel loops over three copies and reports the logical index', () => {
