@@ -11,6 +11,8 @@ export type Friend = {
   name: string;
   /** `#1234` of an unclaimed name. */
   tag?: string;
+  /** Face snapshot URL; empty when unknown. */
+  picture?: string;
   /** Pastel avatar background. */
   color: string;
   /** Where they are right now. */

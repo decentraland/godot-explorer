@@ -221,6 +221,7 @@ export function DiscoverHome({
               <FriendCard
                 name={friend.name}
                 place={friend.place?.title}
+                avatarUri={friend.picture}
                 avatarBackdrop={friend.color}
                 onPress={() =>
                   open.friend(friend, { carousel: 'friends', position: i })

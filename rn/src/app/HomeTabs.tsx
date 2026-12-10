@@ -6,6 +6,7 @@ import { preloadCatalog } from '../backpack/useCatalog';
 import { DiscoverScreen } from '../discover/DiscoverScreen';
 import { AppText, BottomNav, colors, u } from '@dcl/ui-native';
 import { I18nKey, t } from '../i18n';
+import { useOwnPicture } from '../profile/useOwnPicture';
 import { useNav } from './NavProvider';
 import { getScreen } from './registry';
 import type { Place } from '../discover/api';
@@ -19,11 +20,17 @@ const TITLES: Record<'settings' | 'profile', I18nKey> = {
 export function HomeTabs({ onJumpIn }: { onJumpIn: (place: Place) => void }) {
   const { state, setTab } = useNav();
   const insets = useSafeAreaInsets();
+  const profilePicture = useOwnPicture();
   const tab = state.tab;
   // The Backpack is one tap away: load its catalog now so it opens ready.
   useEffect(() => preloadCatalog(), []);
   const footer = (
-    <BottomNav active={tab} bottomInset={insets.bottom} onChange={setTab} />
+    <BottomNav
+      active={tab}
+      bottomInset={insets.bottom}
+      profilePicture={profilePicture}
+      onChange={setTab}
+    />
   );
 
   if (tab === 'backpack') {
