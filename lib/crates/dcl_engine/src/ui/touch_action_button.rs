@@ -16,6 +16,7 @@ pub struct TouchActionButton {
     #[export]
     #[init(val = "ia_primary".into())]
     pub trigger_action: GString,
+    #[init(val = NO_TOUCH)]
     touch_index: i32,
     action_active: bool,
     /// The scene-provided icon overlay (PBTouchScreenControls), hidden by default so it never
