@@ -1,4 +1,4 @@
-import type { IconName } from '@dcl/ui-native';
+import type { DetailType } from '@dcl/ui-native';
 import { t } from '../i18n';
 import type { DiscoverEvent, Place } from './api';
 import { formatDuration, recurrenceKey } from './eventTime';
@@ -6,13 +6,13 @@ import { formatRate, formatUsers } from './format';
 
 export type StatCell = {
   kind: 'users' | 'likes' | 'location' | 'recurrence' | 'duration';
-  icon: IconName;
+  type: DetailType;
   text: string;
 };
 
 /**
- * Cells with data only: users when someone is online, votes when rated, the location when known.
- * Three cells split the row in thirds; fewer sit at the two ends (location first when users are missing).
+ * Cells with data only, location first: users when someone is online, likes when above 0 %.
+ * Three cells split the row in thirds; fewer sit at the two ends.
  */
 export function placeStats(place: Place): {
   cells: StatCell[];
@@ -20,25 +20,22 @@ export function placeStats(place: Place): {
 } {
   const users: StatCell[] =
     place.users > 0
-      ? [{ kind: 'users', icon: 'user', text: formatUsers(place.users) }]
+      ? [{ kind: 'users', type: 'players', text: formatUsers(place.users) }]
       : [];
   const likes: StatCell[] =
-    place.likeRate !== null
-      ? [{ kind: 'likes', icon: 'like', text: formatRate(place.likeRate) }]
+    place.likeRate !== null && place.likeRate > 0
+      ? [{ kind: 'likes', type: 'likes', text: formatRate(place.likeRate) }]
       : [];
   const location: StatCell[] = place.location
     ? [
         {
           kind: 'location',
-          icon: place.world ? 'globe' : 'pin',
+          type: place.world ? 'world' : 'coords',
           text: place.location,
         },
       ]
     : [];
-  const cells =
-    users.length > 0
-      ? [...users, ...likes, ...location]
-      : [...location, ...likes];
+  const cells = [...location, ...users, ...likes];
   return { cells, layout: cells.length === 3 ? 'thirds' : 'ends' };
 }
 
@@ -51,18 +48,18 @@ export function eventMeta(event: DiscoverEvent): StatCell[] {
   const cells: StatCell[] = [
     {
       kind: 'recurrence',
-      icon: 'calendar',
+      type: 'date',
       text: t(recurrenceKey(event.recurrence)),
     },
   ];
   if (duration) {
-    cells.push({ kind: 'duration', icon: 'clock', text: duration });
+    cells.push({ kind: 'duration', type: 'duration', text: duration });
   }
   const { location, world } = event.place;
   if (location) {
     cells.push({
       kind: 'location',
-      icon: world ? 'globe' : 'pin',
+      type: world ? 'world' : 'coords',
       text: location,
     });
   }

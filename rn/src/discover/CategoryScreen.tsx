@@ -1,7 +1,9 @@
+import { SIDE } from './gutter';
 import { useEffect, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
-import { SearchField, u } from '@dcl/ui-native';
+import { u, space } from '@dcl/ui-native';
 import { t } from '../i18n';
+import { categoryTitle } from './catalog';
 import { Place } from './api';
 import { useApi } from './ApiContext';
 import { PlaceCard } from './Cards';
@@ -13,7 +15,6 @@ import { SEARCH_DEBOUNCE_MS } from './search';
 import type { Category } from './types';
 import { UNTRACKED } from './metrics';
 import { useOpeners } from './useOpeners';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /** Two-column grid of a category's places with infinite scroll and an inline search. */
 export function CategoryScreen({
@@ -27,7 +28,6 @@ export function CategoryScreen({
 }) {
   const api = useApi();
   const open = useOpeners();
-  const insets = useSafeAreaInsets();
   const [searching, setSearching] = useState(startSearching);
   const [text, setText] = useState('');
   const [query, setQuery] = useState('');
@@ -50,24 +50,22 @@ export function CategoryScreen({
 
   return (
     <View style={styles.root}>
-      {searching ? (
-        <View style={[styles.search, { paddingTop: insets.top + u(6) }]}>
-          <SearchField
-            framed
-            autoFocus={!startSearching}
-            value={text}
-            onChangeText={setText}
-            onBack={closeSearch}
-            placeholder={t('DISCOVER_SEARCH')}
-          />
-        </View>
-      ) : (
-        <DiscoverHeader
-          title={t(category.title)}
-          onBack={onBack}
-          onSearch={() => setSearching(true)}
-        />
-      )}
+      <DiscoverHeader
+        title={categoryTitle(category)}
+        onBack={onBack}
+        onSearch={() => setSearching(true)}
+        search={
+          searching
+            ? {
+                value: text,
+                onChangeText: setText,
+                onClose: closeSearch,
+                placeholder: t('DISCOVER_SEARCH'),
+                autoFocus: !startSearching,
+              }
+            : undefined
+        }
+      />
       {state.status === 'error' ? (
         <MessageState
           glyph="search"
@@ -117,12 +115,11 @@ export function CategoryScreen({
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  search: { paddingHorizontal: u(24), paddingBottom: u(10) },
   grid: {
-    paddingHorizontal: u(24),
-    paddingTop: u(14),
-    paddingBottom: u(24),
-    gap: u(18),
+    paddingHorizontal: space['2xl'] + u(SIDE),
+    paddingTop: u(12.5),
+    paddingBottom: space['2xl'],
+    gap: space.xl,
   },
   columns: { gap: u(18) },
 });

@@ -102,12 +102,23 @@ export function DiscoverPanel({
         </View>
       );
     }
-    const { featured, events, featuredEvents } = feed.data;
+    const { featured, gameJam, events, featuredEvents } = feed.data;
     return (
       <>
         {featured.length > 0 && (
           <Section title={t('MENU_FEATURED')}>
             {featured.map(place => (
+              <PlaceCard
+                key={place.id}
+                place={place}
+                onPress={() => onPlace(place)}
+              />
+            ))}
+          </Section>
+        )}
+        {gameJam.length > 0 && (
+          <Section title={t('DISCOVER_GAME_JAM')}>
+            {gameJam.map(place => (
               <PlaceCard
                 key={place.id}
                 place={place}

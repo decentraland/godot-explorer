@@ -2,7 +2,15 @@ import { StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
 import { LinearFill } from './Gradient';
 import { Icon } from './Icon';
-import { colors, fonts, lightRainbow, Rarity, rarityColors } from './tokens';
+import {
+  colors,
+  fonts,
+  lightRainbow,
+  Rarity,
+  rarityColors,
+  space,
+  radius,
+} from './tokens';
 import { u } from './scale';
 
 export type EventTimeKind =
@@ -72,7 +80,7 @@ export function EventBadge({
   label: string;
 }) {
   return (
-    <View style={[styles.tag, styles.badge]}>
+    <View style={styles.tag}>
       {/* Figma CSS angles −73.2° / 147.6°; `LinearFill` is 0 = top→bottom, so angle = 180 − θ. */}
       <LinearFill
         stops={type === 'trending' ? TRENDING : lightRainbow}
@@ -109,11 +117,11 @@ export function RarityLabel({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: u(3) },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space['2xs'] },
   tag: {
-    paddingHorizontal: u(4),
-    paddingVertical: u(2),
-    borderRadius: u(2),
+    height: u(16),
+    paddingHorizontal: space.xs,
+    borderRadius: radius.xs,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -132,6 +140,8 @@ const styles = StyleSheet.create({
   label: {
     fontFamily: fonts.semibold,
     fontSize: u(10),
+    lineHeight: u(12),
+    includeFontPadding: false,
     textTransform: 'uppercase',
   },
   textSnow: { color: colors.snow },
@@ -139,9 +149,9 @@ const styles = StyleSheet.create({
   textShadow: { color: colors.shadow },
   players: {
     height: u(15),
-    paddingHorizontal: u(4),
-    gap: u(2),
-    borderRadius: u(2),
+    paddingHorizontal: space.xs,
+    gap: space['3xs'],
+    borderRadius: radius.xs,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.shadow,
@@ -152,13 +162,23 @@ const styles = StyleSheet.create({
     borderRadius: u(2.5),
     backgroundColor: colors.green,
   },
-  count: { fontFamily: fonts.medium, fontSize: u(10), color: colors.snow },
-  badge: { height: u(16) },
-  badgeLabel: { fontFamily: fonts.semibold, fontSize: u(10) },
+  count: {
+    fontFamily: fonts.medium,
+    fontSize: u(10),
+    lineHeight: u(12),
+    includeFontPadding: false,
+    color: colors.snow,
+  },
+  badgeLabel: {
+    fontFamily: fonts.semibold,
+    fontSize: u(10),
+    lineHeight: u(12),
+    includeFontPadding: false,
+  },
   rarity: {
     alignSelf: 'flex-start',
-    paddingHorizontal: u(4),
-    paddingVertical: u(2),
+    paddingHorizontal: space.xs,
+    paddingVertical: space['3xs'],
     borderRadius: u(3),
   },
   rarityText: {

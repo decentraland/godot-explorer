@@ -46,6 +46,8 @@ pub struct App {
     blocked: Vec<String>,
     /// The preview is shown over a running world (the in-world backpack), not as a state of its own.
     overlay: bool,
+    /// A shell page covers the whole world (`Control::WorldCovered`).
+    world_covered: bool,
     catalog: Catalog,
     /// Token URNs of the collectibles the engine reported worn; the avatar keeps item URNs.
     worn_tokens: TokenUrns,
@@ -68,6 +70,7 @@ impl App {
             nearby: Vec::new(),
             blocked: Vec::new(),
             overlay: false,
+            world_covered: false,
             catalog: Catalog::default(),
             worn_tokens: TokenUrns::new(),
             rng: StdRng::from_entropy(),
@@ -160,6 +163,15 @@ impl App {
     /// Runs a shell command: avatar edits are computed here and the result goes to the engine to
     /// render; the rest is forwarded, starting the engine if it is not up yet.
     pub fn control(&mut self, control: Control) {
+        if let Control::WorldCovered { covered } = control {
+            self.world_covered = covered;
+            self.sync_rendering();
+            // The engine mutes the scenes meanwhile; a covered menu never starts it.
+            if let Some(engine) = &self.engine {
+                engine.send(EngineCommand::Control(control));
+            }
+            return;
+        }
         let whole_look = matches!(control, Control::SetLook { .. });
         if let Some(edit) = self.edit_avatar(&control) {
             match edit {
@@ -461,6 +473,12 @@ impl App {
         }
         let was_preview = self.state.is_preview();
         self.state = next;
+        if !self.state.in_world_flow() && self.world_covered {
+            self.world_covered = false;
+            self.send(EngineCommand::Control(Control::WorldCovered {
+                covered: false,
+            }));
+        }
         if was_preview != self.state.is_preview() {
             self.events.avatar_preview_mode(self.state.is_preview());
         }
@@ -468,9 +486,9 @@ impl App {
         self.sync_rendering();
     }
 
-    /// Rendering is on only while a state shows the engine (D-42).
+    /// Rendering is on only while a state shows the engine and no shell page covers it (D-42).
     fn sync_rendering(&mut self) {
-        let wanted = self.state.shows_engine();
+        let wanted = self.state.shows_engine() && !self.world_covered;
         if self.engine.is_some() && self.rendering_sent != Some(wanted) {
             self.rendering_sent = Some(wanted);
             self.send(EngineCommand::SetRendering(wanted));

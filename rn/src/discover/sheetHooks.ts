@@ -5,6 +5,8 @@ import { t } from '../i18n';
 import { syncEventReminder } from '../notifications/push';
 import { maybeAskForReview } from '../notifications/review';
 import { enterPlaceChecked } from '../modals/destination';
+import { closeMenu } from '../menu/drawerState';
+import { setOrientation } from '../platform/orientation';
 import { Place } from './api';
 import { useApi } from './ApiContext';
 import { eventJumpLink } from './eventTime';
@@ -14,15 +16,23 @@ import type { EventDetail, Friend, PlaceDetail, VoteState } from './types';
 /** Enters the world at `place` from a sheet route (the Discover tab gets the same via its onJumpIn
  * prop). Resolves whether the player went. */
 export function useJumpIn(): (place: Place) => Promise<boolean> {
-  const { push } = useNav();
+  const { push, pop, state } = useNav();
   const toast = useToast();
+  // Opened from Discover inside the world: teleport there instead of stacking a second world.
+  const inWorld = state.stack.some(route => route.name === 'world');
   return useCallback(
     place =>
       enterPlaceChecked(place)
         .then(entered => {
           if (entered) {
             recordPlayed(place);
-            push({ name: 'world', params: { place } });
+            if (inWorld) {
+              pop();
+              closeMenu();
+              setOrientation('landscape');
+            } else {
+              push({ name: 'world', params: { place } });
+            }
           }
           return entered;
         })
@@ -30,8 +40,16 @@ export function useJumpIn(): (place: Place) => Promise<boolean> {
           toast(t('DISCOVER_ACTION_FAILED'));
           return false;
         }),
-    [push, toast],
+    [push, pop, inWorld, toast],
   );
+}
+
+const favoriteListeners = new Set<() => void>();
+
+/** Called after a sheet saved a favorite, so the Favorites rail can reload. */
+export function onFavoritesChanged(listener: () => void): () => void {
+  favoriteListeners.add(listener);
+  return () => favoriteListeners.delete(listener);
 }
 
 /** Loads one item; `failed` once the api rejects so the sheet can close instead of spinning. */
@@ -51,10 +69,11 @@ function useLoaded<T>(load: () => Promise<T>, deps: unknown[]) {
   return { value, setValue, failed };
 }
 
-export function usePlaceDetail(placeId: string) {
+/** `placeId` undefined (a friend's place not known yet) loads nothing until it is. */
+export function usePlaceDetail(placeId: string | undefined) {
   const api = useApi();
   const { value, setValue, failed } = useLoaded<PlaceDetail>(
-    () => api.placeDetail(placeId),
+    () => (placeId ? api.placeDetail(placeId) : new Promise(() => {})),
     [api, placeId],
   );
 
@@ -76,7 +95,8 @@ export function usePlaceDetail(placeId: string) {
   const setFavorite = useCallback(
     (on: boolean) =>
       update({ favorite: on }, () =>
-        api.setFavorite(placeId, on).then(() => {
+        api.setFavorite(placeId!, on).then(() => {
+          favoriteListeners.forEach(listener => listener());
           if (on) {
             maybeAskForReview('place_favorited').catch(() => {});
           }
@@ -87,7 +107,7 @@ export function usePlaceDetail(placeId: string) {
   const setVote = useCallback(
     (vote: VoteState) =>
       update({ vote }, () =>
-        api.setVote(placeId, vote).then(() => {
+        api.setVote(placeId!, vote).then(() => {
           if (vote === 'like') {
             maybeAskForReview('place_upvoted').catch(() => {});
           }
@@ -134,14 +154,13 @@ export function useFriendDetail(address: string) {
     () => api.friend(address),
     [api, address],
   );
-  const placeId = friend.value?.place?.id;
-  const place = useLoaded<PlaceDetail | null>(
-    () => (placeId ? api.placeDetail(placeId) : Promise.resolve(null)),
-    [api, placeId],
-  );
+  const place = usePlaceDetail(friend.value?.place?.id);
   return {
     friend: friend.value,
-    downloadMb: place.value?.downloadMb ?? null,
+    downloadMb: place.detail?.downloadMb ?? null,
+    // Undefined until the place detail lands: a vote before it would be dropped.
+    vote: place.detail ? place.detail.vote : undefined,
+    setVote: place.setVote,
     failed: friend.failed,
   };
 }

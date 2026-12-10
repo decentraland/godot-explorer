@@ -30,7 +30,11 @@ export function EmoteChip({
   }
   const rarity = rarityOf(emote);
   return (
-    <View style={styles.wrap} pointerEvents="none" accessibilityLiveRegion="polite">
+    <View
+      style={styles.wrap}
+      pointerEvents="none"
+      accessibilityLiveRegion="polite"
+    >
       {equipped ? (
         <View style={styles.chip}>
           <AppText

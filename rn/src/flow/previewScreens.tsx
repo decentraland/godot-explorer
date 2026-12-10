@@ -24,11 +24,7 @@ import {
 import { core } from '../core';
 import { CameraFocus } from '../core/native';
 import { useAvatar } from '../backpack/useAvatar';
-import {
-  applyLook,
-  fetchPresetAvatars,
-  PresetAvatar,
-} from './presetAvatars';
+import { applyLook, fetchPresetAvatars, PresetAvatar } from './presetAvatars';
 import { t } from '../i18n';
 
 /** The window opens anyway after this long: a failed preset list must not leave the stage empty. */

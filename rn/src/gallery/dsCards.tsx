@@ -14,6 +14,7 @@ import {
   DetailRow,
   DiscoverCard,
   DiscoverCardSkeleton,
+  Feature,
   FriendCard,
   EmptyState,
   EventBadge,
@@ -127,6 +128,19 @@ registerPreview('extra/ds-cards-discover', {
   orientation: 'portrait',
   render: () => (
     <ScrollView style={styles.page} contentContainerStyle={styles.content}>
+      <Feature
+        title="Experience Name 2 lines example elipsis name"
+        art={art}
+        jumpLabel="Jump in"
+        onPress={noop}
+      />
+      <Feature
+        title="Experience Name 2 lines example elipsis name"
+        image=""
+        state="Default"
+        jumpLabel="Jump in"
+        onPress={noop}
+      />
       <View style={styles.row}>
         <DiscoverCard
           type="place"
@@ -170,6 +184,7 @@ registerPreview('extra/ds-cards-discover', {
         title="Experience Name two lines example elipsis"
         image=""
       />
+      <DiscoverCard type="backIn" title="Plaza" art={art} />
       <View style={styles.wrap}>
         <DetailRow type="players" value="000" />
         <DetailRow type="likes" value="100%" />
@@ -185,6 +200,7 @@ registerPreview('extra/ds-cards-discover', {
           onPress={noop}
         />
         <FriendCard name="Username" onPress={noop} />
+        <FriendCard name="Ana" place="Plaza" onPress={noop} />
       </View>
       <View style={styles.row}>
         <DiscoverCardSkeleton type="place" />

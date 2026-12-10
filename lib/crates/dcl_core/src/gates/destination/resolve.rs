@@ -414,7 +414,7 @@ impl Resolver<'_> {
         if let Some(parcel) = target.parcel {
             let index = rules::world_parcel_index(&listing);
             match index.get(&format!("{},{}", parcel.x, parcel.y)) {
-                Some(at_parcel) => entity = at_parcel.clone(),
+                Some(at_parcel) => entity = (*at_parcel).clone(),
                 // Or the player walks into empty space inside a world that loaded fine. An
                 // unreadable listing lets them through rather than blocking entry.
                 None if !index.is_empty() => {

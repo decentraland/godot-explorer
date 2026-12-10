@@ -148,7 +148,7 @@ describe('PLACE_DETAILS and PLACE_DETAIL_CLICK', () => {
     const route = nav.route as Extract<Route, { name: 'placeDetail' }>;
     expect(route.params).toEqual({
       placeId: PLACES[4].id,
-      origin: { carousel: 'most_active', position: 1 },
+      origin: { carousel: 'most_active', position: 4 },
     });
 
     const Sheet = getScreen('placeDetail')!;
@@ -160,7 +160,7 @@ describe('PLACE_DETAILS and PLACE_DETAIL_CLICK', () => {
       place_title: PLACES[4].title,
       orientation: 'portrait',
       carousel: 'most_active',
-      position: 1,
+      position: 4,
     });
 
     await press(sheet, 'Share');
@@ -172,7 +172,7 @@ describe('PLACE_DETAILS and PLACE_DETAIL_CLICK', () => {
         {
           place_id: PLACES[4].id,
           carousel: 'most_active',
-          position: 1,
+          position: 4,
         },
       ]),
     );

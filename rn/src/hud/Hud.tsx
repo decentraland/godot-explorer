@@ -12,7 +12,6 @@ import { HudCircleButton, u } from '@dcl/ui-native';
 import { Control } from '../core/native';
 import { worldRealm } from '../discover/api';
 import { t } from '../i18n';
-import { useMenuUnread } from '../menu/useMenuUnread';
 import { getHudApi } from './activeApi';
 import { ChatPanel } from './ChatPanel';
 import { Segment } from './chatModel';
@@ -54,7 +53,6 @@ export function Hud({
   const ins = hudInsets(useSafeAreaInsets());
   const [ui, dispatch] = useReducer(hudReducer, initialUi);
   const menuOpen = useMenuOpen();
-  const menuUnread = useMenuUnread();
   const hiddenByApp = useUiHidden();
   const ftue = useFtue();
   // The welcome line would land under the controls overlay's labels.
@@ -204,11 +202,11 @@ export function Hud({
         >
           <MenuButton
             face={own?.face}
-            badge={menuUnread}
             onPress={() => emitIntent({ type: 'open_menu' })}
           />
           <HudCircleButton
             icon="chat"
+            activeIcon="chatFilled"
             label={t('HUD_CHAT')}
             size={HUD_SIZES.chat / 2}
             active={chatOpen}

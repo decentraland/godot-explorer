@@ -1,9 +1,10 @@
+import type { ImageSourcePropType } from 'react-native';
 import type { I18nKey } from '../i18n';
 import type { DiscoverEvent, Place } from './api';
 
 export type Page<T> = { items: T[]; hasMore: boolean };
 
-export type PlaceRail = 'popular' | 'new' | 'favorites' | 'mine';
+export type PlaceRail = 'popular' | 'new' | 'favorites' | 'mine' | 'gameJam';
 
 export type Friend = {
   address: string;
@@ -27,10 +28,19 @@ export type Banner = {
 
 export type Category = {
   id: string;
-  label: I18nKey;
-  title: I18nKey;
-  emoji: string;
-};
+  icon: ImageSourcePropType;
+  color: string;
+  /** Inset glow of the tile's rim. */
+  glow: string;
+  /** Blurred disc of this colour multiplied under the icon. */
+  shadow: { color: string; opacity: number };
+  /** The icon's side in dp when the frame draws it bigger than the usual 42. */
+  iconSize?: number;
+} & (
+  | { label: I18nKey; title: I18nKey; name?: undefined }
+  /** The season's tile: named as its key, not translated. */
+  | { name: string; label?: undefined; title?: undefined }
+);
 
 export type VoteState = 'like' | 'dislike' | null;
 
@@ -43,7 +53,12 @@ export type PlaceDetail = {
   downloadMb: number | null;
 };
 
-export type EventDetail = { event: DiscoverEvent; reminder: boolean };
+export type EventDetail = {
+  event: DiscoverEvent;
+  reminder: boolean;
+  /** MB the scene may download, null when unknown (no warning strip). */
+  downloadMb: number | null;
+};
 
 export type SearchResults = {
   featured: Place[];
@@ -76,6 +91,8 @@ export interface DiscoverApi {
   placeDetail(id: string): Promise<PlaceDetail>;
   eventDetail(id: string): Promise<EventDetail>;
   friend(address: string): Promise<Friend | null>;
+  /** A guest account: Discover offers the email upgrade. */
+  isGuest(): boolean;
   setFavorite(placeId: string, on: boolean): Promise<void>;
   setVote(placeId: string, vote: VoteState): Promise<void>;
   setReminder(eventId: string, on: boolean): Promise<void>;

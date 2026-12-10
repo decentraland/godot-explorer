@@ -1,13 +1,20 @@
 import { ComponentProps } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { AppText, DiscoverCardSkeleton, u } from '@dcl/ui-native';
+import { StyleSheet, View } from 'react-native';
+import {
+  AppText,
+  colors,
+  DiscoverCard,
+  DiscoverCardSkeleton,
+  u,
+} from '@dcl/ui-native';
 import { t } from '../i18n';
 import { Place } from './api';
-import { Thumb } from './Thumb';
+import { mockArt } from './Thumb';
+import type { Friend } from './types';
 
 export type SkeletonType = ComponentProps<typeof DiscoverCardSkeleton>['type'];
 
-/** "Jump back in" compact row: square thumbnail and a two-line title. */
+/** "Jump back in": the `Cards-Discovery` BackIn card. */
 export function CompactRow({
   place,
   onPress,
@@ -16,19 +23,40 @@ export function CompactRow({
   onPress: () => void;
 }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={place.title}
+    <DiscoverCard
+      type="backIn"
+      title={place.title}
+      image={place.image}
+      art={mockArt(place.image)}
       onPress={onPress}
-      style={({ pressed }) => [styles.compact, pressed && styles.pressed]}
+    />
+  );
+}
+
+/** Round avatar in the Mythic Light ring; the engine thumbnail replaces the initial in wave 3. */
+export function FriendAvatar({
+  friend,
+  size,
+}: {
+  friend: Friend;
+  size: number;
+}) {
+  return (
+    <View
+      style={[
+        styles.avatar,
+        {
+          width: u(size),
+          height: u(size),
+          borderRadius: u(size / 2),
+          backgroundColor: friend.color,
+        },
+      ]}
     >
-      <Thumb uri={place.image} width={u(60)} height={u(60)} radius={4} />
-      <View style={styles.compactText}>
-        <AppText variant="button" numberOfLines={2} style={styles.compactTitle}>
-          {place.title}
-        </AppText>
-      </View>
-    </Pressable>
+      <AppText variant={size >= 60 ? 'H1' : 'H4'} style={styles.initial}>
+        {friend.name.charAt(0).toUpperCase()}
+      </AppText>
+    </View>
   );
 }
 
@@ -46,13 +74,11 @@ export function PlaceSkeleton({ wide = false }: { wide?: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  compact: {
-    width: u(206),
-    flexDirection: 'row',
+  avatar: {
+    borderWidth: 2,
+    borderColor: colors.white,
     alignItems: 'center',
-    gap: u(10),
+    justifyContent: 'center',
   },
-  compactText: { flex: 1 },
-  compactTitle: { fontSize: u(12), lineHeight: u(16) },
-  pressed: { opacity: 0.85 },
+  initial: { color: colors.purple450 },
 });

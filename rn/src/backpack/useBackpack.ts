@@ -183,7 +183,10 @@ export function useBackpack(options: BackpackOptions = {}) {
     [api, emoteSlots],
   );
 
-  const shopping = useMemo(() => !!options.shop && api.canShop(), [api, options.shop]);
+  const shopping = useMemo(
+    () => !!options.shop && api.canShop(),
+    [api, options.shop],
+  );
   const balance = options.balance ?? 0;
   const gender = avatar ? genderOf(avatar.bodyShape) : null;
   const suggestions = useRef(new Map<string, Promise<RecommendedItem[]>>());

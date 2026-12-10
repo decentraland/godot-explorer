@@ -11,6 +11,8 @@ export const flow = {
   FLOW_ACCOUNT_GUEST: 'PLAY AS GUEST',
   FLOW_SIGN_IN_TITLE: 'Sign in to Decentraland',
   FLOW_SIGN_IN_FAILED: 'Could not sign in. Try again.',
+  FLOW_METAMASK_MISSING:
+    'MetaMask is not installed. Install it from the Play Store and try again.',
   AUTH_SIGN_IN_OTHER_REQUEST:
     'This sign-in was started from another session. Please try again.',
   FLOW_OR: 'or',
@@ -38,6 +40,7 @@ export const flow = {
   FLOW_UPDATE_LATER: 'Later',
   FLOW_AUTH_WAIT_TITLE: 'Opening\u00A0\nbrowser...',
   FLOW_AUTH_LOADING_TITLE: 'Loading...',
+  FLOW_AUTH_WAIT_METAMASK_TITLE: 'Opening MetaMask...',
   FLOW_AUTH_VERIFY_TITLE: 'Confirming\nlogin...',
   FLOW_EMAIL_INVALID: 'Invalid format.',
   FLOW_GUEST_WAIT_TITLE: 'Getting you ready…',

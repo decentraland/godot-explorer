@@ -384,7 +384,9 @@ px 48 → `Header onClose` (label `APP_CLOSE`). Every Portrait variant is a fixe
 (`items-end`); code hugs its content (≈62dp) because the screens add the status-bar inset on top —
 left as is, re-check against a full screen frame before forcing `u(88)`.
 **`Type=Back, Layout=Landscape`** 851:11541 (added 11-10): only `Icon/Base` Back 50, 528×50, `items-end`
-→ landscape `Header onBack` renders the Back icon alone (`size={25}`). No screen uses `Header` yet.
+→ landscape `Header onBack` renders the Back icon alone (`size={25}`). Discover is the first screen on it (`src/discover/DiscoverHeader.tsx`
+adds the status-bar offset; TitleSearch, BackSearch, SearchOpen with `search.autoFocus`; offline drops `onSearch`, i.e.
+`Type=Back`).
 Landscape 528×74: title Bold 44 → `u(22)`; TitleButton = `Button/Secondary` Outline → `tone="outline"`
 (border `border/thin` 2px = 1dp). Orientation from `useWindowDimensions`. The description lists a
 Portrait "Title" type the set does not have (code renders it anyway). `Badge/Credits` 681:148
@@ -476,14 +478,15 @@ Purple 40% + Lavender border; `Icon/Base` imageOff 70 / 80 in Lavender Light 70%
 the in-game Discover panel's loading rail.
 `Detail` 790:3188 → `DetailRow type value`: `Icon/Base` 32 + `Input/Value` Regular 30 Snow, gap 4,
 p 8; Players / Likes / Coords / World (truncates at 148) / Date / Duration. No screen uses it yet.
-`Feature` 819:3463 (missed on 11-09) = the Discover hero carousel (`src/discover/FeatureBanners.tsx`):
+`Feature` 819:3463 (missed on 11-09) → `Feature` in `ui-native` (`state`, `progress`, `action`), used by the Discover hero carousel (`src/discover/FeatureBanners.tsx`):
 Selected 624×350 → 312×175dp, radius 8 (`u(4)`), 1px Lavender Light border, a Shadow 0 → 90% gradient over
 the bottom 169 px, Name-Button row px 32 py 30 gap 32 with `Pill/Large` SemiBold 26 Snow (2 lines) and a
 `Button/Primary` JumpIn 54 (radius 8, icon 24). Code follows those since 11-10. `State=Default` (the
 neighbours) is 530×300 with no text; Discover-FeatureBanners (`Tz8ekjVNmv2OpkmfZb8KwU` 1767:39473) lays
 them out 8dp from the settled card, vertically centred, the settled one on the 24dp gutter. Code: the
-slots stay 312 + gap 8 and `SnapCarousel` hands each card its scroll `position`; `FeatureBanners` scales
-side cards to 0.85, pulls them in by the lost width and fades the gradient and text out. `Image Not Found` 821:3478 = the Places ImageNotFound image
+slots stay 312 + gap 8 and `SnapCarousel` hands each card its scroll `position`; `Feature` turns it
+into `progress` (scale 0.85 and the fade of the gradient and text), `FeatureBanners` only pulls the side
+cards in by the lost width. The JumpIn square is `IconButton variant="primary"`. `Image Not Found` 821:3478 = the Places ImageNotFound image
 alone: Deep Purple 50% on a 0.6px Lavender 50% border, radius 8, `imageOff` 72 px (24.5% of the width) Lavender
 70% — `DiscoverCard` (36dp) and the Discover `Thumb` fallback (24.5% of its width) since 11-10.
 
