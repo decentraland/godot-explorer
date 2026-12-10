@@ -12,7 +12,13 @@ import { forgetAll } from '../src/discover/catalog';
 import { DiscoverScreen } from '../src/discover/DiscoverScreen';
 import { discoverCarousels, HomeRails } from '../src/discover/metrics';
 import { createMockApi } from '../src/discover/mockApi';
-import { BANNERS, EVENTS, FRIENDS, PLACES } from '../src/discover/mockData';
+import {
+  BANNERS,
+  EVENTS,
+  FRIENDS,
+  placeById,
+  PLACES,
+} from '../src/discover/mockData';
 import '../src/discover/routes';
 
 const metrics = {
@@ -144,11 +150,13 @@ describe('PLACE_DETAILS and PLACE_DETAIL_CLICK', () => {
     const home = await mount(
       <DiscoverScreen onJumpIn={() => {}} played={[]} />,
     );
-    await press(home, PLACES[4].title);
+    // Popular's third card: the rail mounts only its first cards until it is laid out.
+    const tree = placeById('tree')!;
+    await press(home, tree.title);
     const route = nav.route as Extract<Route, { name: 'placeDetail' }>;
     expect(route.params).toEqual({
-      placeId: PLACES[4].id,
-      origin: { carousel: 'most_active', position: 4 },
+      placeId: tree.id,
+      origin: { carousel: 'most_active', position: 2 },
     });
 
     const Sheet = getScreen('placeDetail')!;
@@ -156,11 +164,11 @@ describe('PLACE_DETAILS and PLACE_DETAIL_CLICK', () => {
     const views = trackScreen.mock.calls.filter(c => c[0] === 'PLACE_DETAILS');
     expect(views).toHaveLength(1);
     expect(json(views[0][1])).toEqual({
-      place_id: PLACES[4].id,
-      place_title: PLACES[4].title,
+      place_id: tree.id,
+      place_title: tree.title,
       orientation: 'portrait',
       carousel: 'most_active',
-      position: 4,
+      position: 2,
     });
 
     await press(sheet, 'Share');
@@ -170,9 +178,9 @@ describe('PLACE_DETAILS and PLACE_DETAIL_CLICK', () => {
         button,
         'PLACE_DETAIL_CLICK',
         {
-          place_id: PLACES[4].id,
+          place_id: tree.id,
           carousel: 'most_active',
-          position: 4,
+          position: 2,
         },
       ]),
     );
