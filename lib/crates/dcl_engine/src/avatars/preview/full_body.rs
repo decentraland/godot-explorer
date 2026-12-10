@@ -12,8 +12,9 @@ use crate::engine::local_task::next_frame;
 
 /// Pixels the image has, portrait 1:2: the FACE zoom upscales its head about 2x on a phone.
 pub const FULL_BODY_SIZE: Vector2i = Vector2i::new(1536, 3072);
-/// Room around the avatar, as a fraction of its height.
-const MARGIN: f32 = 0.06;
+/// Room below the feet and above the head (for hair and hats), as fractions of the body's height.
+const MARGIN_BELOW: f32 = 0.05;
+const ROOM_ABOVE: f32 = 0.2;
 /// Frames between enabling the viewport and reading it; a blank read waits this long again.
 const RENDER_FRAMES: usize = 5;
 const BLANK_RETRIES: usize = 4;
@@ -64,10 +65,15 @@ struct Saved {
     camera_size: f32,
 }
 
-/// Sizes the viewport to `FULL_BODY_SIZE` and points the camera at the whole avatar, facing it.
+/// Sizes the viewport to `FULL_BODY_SIZE` and points the camera at the avatar, facing it. Framed
+/// by the base body, not the wearables: every look of one avatar is drawn at the same scale.
 fn frame_avatar(mut preview: Gd<AvatarPreview>) -> Option<Saved> {
     let mut this = preview.bind_mut();
-    let overall = this.compute_avatar_aabbs().get("overall").copied()?;
+    let aabbs = this.compute_avatar_aabbs();
+    let body = aabbs
+        .get("body_base")
+        .or_else(|| aabbs.get("overall"))
+        .copied()?;
     let transform = this.avatar_transform();
     let mut center = this.camera_center.clone()?;
     let mut camera = this.camera_3d.clone()?;
@@ -84,11 +90,13 @@ fn frame_avatar(mut preview: Gd<AvatarPreview>) -> Option<Saved> {
         rotation.y = 0.0;
         avatar.set_rotation(rotation);
     }
-    let world = transform * overall;
+    let world = transform * body;
     let aspect = FULL_BODY_SIZE.x as f32 / FULL_BODY_SIZE.y as f32;
-    let height = world.size.y.max(world.size.x / aspect) * (1.0 + 2.0 * MARGIN);
+    let bottom = world.position.y - MARGIN_BELOW * world.size.y;
+    let top = world.position.y + world.size.y * (1.0 + ROOM_ABOVE);
+    let height = (top - bottom).max(world.size.x / aspect);
     let mut position = center.get_position();
-    position.y = world.center().y;
+    position.y = (top + bottom) / 2.0;
     center.set_position(position);
     camera.set_size(height);
     let size = Vector2::new(FULL_BODY_SIZE.x as f32, FULL_BODY_SIZE.y as f32);
