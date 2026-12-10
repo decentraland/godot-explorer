@@ -86,13 +86,38 @@ export function PortraitLayout({
   // The still image follows the sheet's top edge frame by frame, without the engine.
   const sheetTop = useRef(new Animated.Value(Number.MAX_SAFE_INTEGER)).current;
   const zoom = !emotes && cameraFocusFor(state.tab) === CameraFocus.Head;
+  // The still avatar grows as the sheet goes down, so its spotlight follows the sheet too, from
+  // the half snap to the peek one; the live view resizes only at rest, and so does its spotlight.
+  const slotsSpace = showSlots ? slotRow + SLOTS_GAP : 0;
+  const halfTop = area - heights.half - slotsSpace;
+  const peekTop = area - heights.peek - slotsSpace;
+  const spotlightFollow = useMemo(() => {
+    if (!still || peekTop <= halfTop) {
+      return null;
+    }
+    const share = sheetTop.interpolate({
+      inputRange: [halfTop, peekTop],
+      outputRange: [0, 1],
+      extrapolate: 'clamp',
+    });
+    return {
+      top: share.interpolate({
+        inputRange: [0, 1],
+        outputRange: [SPOTLIGHT.top, SPOTLIGHT_PEEK.top],
+      }),
+      scale: share.interpolate({
+        inputRange: [0, 1],
+        outputRange: [SPOTLIGHT.scale, SPOTLIGHT_PEEK.scale],
+      }),
+    };
+  }, [still, sheetTop, halfTop, peekTop]);
   const clip = useCallback(
     (visible: number) => {
       if (!area) {
         return;
       }
       // The emote slots sit on the sheet's edge: the avatar ends above them.
-      sheetTop.setValue(area - visible - (showSlots ? slotRow + SLOTS_GAP : 0));
+      sheetTop.setValue(area - visible - slotsSpace);
       if (still) {
         return;
       }
@@ -108,7 +133,7 @@ export function PortraitLayout({
         // The window is not open (yet): there is nothing to cut.
       }
     },
-    [area, sheetTop, still, showSlots, slotRow],
+    [area, sheetTop, still, slotsSpace],
   );
 
   return (
@@ -126,7 +151,8 @@ export function PortraitLayout({
         {tools ? (
           <BackpackStage
             center={width / 2}
-            {...(rest === 'peek' ? SPOTLIGHT_PEEK : SPOTLIGHT)}
+            {...(spotlightFollow ??
+              (rest === 'peek' ? SPOTLIGHT_PEEK : SPOTLIGHT))}
           />
         ) : (
           <StageBackground bottom={heights.peek} />

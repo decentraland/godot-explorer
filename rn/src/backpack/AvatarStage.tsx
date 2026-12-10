@@ -8,7 +8,6 @@ import {
 } from 'react';
 import {
   Animated,
-  Image,
   LayoutChangeEvent,
   PixelRatio,
   StyleSheet,
@@ -39,23 +38,26 @@ export function BackpackStage({
   scale = 1,
 }: {
   center: number;
-  top: number;
-  scale?: number;
+  /** Plain numbers, or values that follow the sheet as it moves. */
+  top: number | Animated.AnimatedInterpolation<number>;
+  scale?: number | Animated.AnimatedInterpolation<number>;
 }) {
   // Both sizes are set: an image with only a width keeps its file's height, and stretches.
-  const width = SPOTLIGHT.width * scale;
   return (
     <View style={styles.stage} pointerEvents="none">
       <BrandBackground glow />
-      <Image
+      <Animated.Image
         source={spotlight}
         style={[
           styles.spotlight,
           {
-            left: center - width / 2,
+            left: Animated.subtract(
+              center,
+              Animated.multiply(scale, SPOTLIGHT.width / 2),
+            ),
             top,
-            width,
-            height: SPOTLIGHT.height * scale,
+            width: Animated.multiply(scale, SPOTLIGHT.width),
+            height: Animated.multiply(scale, SPOTLIGHT.height),
           },
         ]}
         resizeMode="stretch"
