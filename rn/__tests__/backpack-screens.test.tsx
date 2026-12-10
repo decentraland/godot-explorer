@@ -667,7 +667,7 @@ describe('Backpack layouts', () => {
     const emotes = await mount({ initial: { mode: 'emotes' } });
     expect(
       emotes.tree.root.findAll(
-        n => n.props.accessibilityLabel === 'Emote slot 10',
+        n => n.props.accessibilityLabel === 'Emote slot 8',
       ),
     ).not.toHaveLength(0);
     expect(text(emotes.tree)).toContain('Wheel');

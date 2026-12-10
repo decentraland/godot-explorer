@@ -581,6 +581,16 @@ const STREAK_DEFAULT: StreakDayState[] = [
   { reward: true, state: 'empty' },
 ];
 
+const STREAK_COMPLETED: StreakDayState[] = [
+  { state: 'completed' },
+  { state: 'completed' },
+  { reward: true, state: 'completed-claimed' },
+  { state: 'completed' },
+  { state: 'completed' },
+  { state: 'completed' },
+  { reward: true, state: 'completed-claimed' },
+];
+
 const STREAK_DAYS: StreakDayState[] = [
   { state: 'empty' },
   { state: 'current' },
@@ -599,6 +609,7 @@ registerPreview('extra/ds-streak', {
     <ScrollView style={styles.page} contentContainerStyle={styles.streak}>
       <BrandBackground />
       <StreakPanel days={STREAK_DEFAULT} />
+      <StreakPanel state="completed" days={STREAK_COMPLETED} />
       <View style={styles.streakDays}>
         {STREAK_DAYS.map((d, i) => (
           <StreakDay key={i} {...d} day={i + 1} />
