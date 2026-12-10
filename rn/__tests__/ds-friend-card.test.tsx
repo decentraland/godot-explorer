@@ -5,6 +5,7 @@ import {
   DiscoverCard,
   DiscoverCardSkeleton,
   FriendCard,
+  Skeleton,
   u,
 } from '@dcl/ui-native';
 
@@ -43,6 +44,38 @@ describe('FriendCard', () => {
     expect(withAvatar.root.findAllByType(Image)).toHaveLength(1);
     const initial = render(<FriendCard name="kuruk" onPress={jest.fn()} />);
     expect(JSON.stringify(initial.toJSON())).toContain('"K"');
+  });
+
+  it('shows a skeleton in the circle until the picture loads', () => {
+    const tree = render(
+      <FriendCard
+        name="kuruk"
+        avatarUri="https://a/b.png"
+        onPress={jest.fn()}
+      />,
+    );
+    expect(tree.root.findAllByType(Skeleton)).toHaveLength(1);
+    act(() => tree.root.findByType(Image).props.onLoad());
+    expect(tree.root.findAllByType(Skeleton)).toHaveLength(0);
+  });
+
+  it('falls back to the initial when the picture fails', () => {
+    const tree = render(
+      <FriendCard
+        name="kuruk"
+        avatarUri="https://a/b.png"
+        onPress={jest.fn()}
+      />,
+    );
+    act(() => tree.root.findByType(Image).props.onError());
+    expect(tree.root.findAllByType(Skeleton)).toHaveLength(0);
+    expect(tree.root.findAllByType(Image)).toHaveLength(0);
+    expect(JSON.stringify(tree.toJSON())).toContain('"K"');
+  });
+
+  it('has no skeleton without a picture', () => {
+    const tree = render(<FriendCard name="kuruk" onPress={jest.fn()} />);
+    expect(tree.root.findAllByType(Skeleton)).toHaveLength(0);
   });
 });
 

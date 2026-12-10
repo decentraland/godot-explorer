@@ -8,6 +8,7 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 import { Icon, IconName } from './Icon';
+import { NavProfile } from './NavProfile';
 import { NotificationBadge } from './NotificationBadge';
 import { alpha, colors } from './tokens';
 import { u } from './scale';
@@ -102,6 +103,7 @@ export function BottomNav({
   bottomInset = 0,
   badges,
   landscape = false,
+  profilePicture,
   onChange,
 }: {
   active: NavKey;
@@ -109,6 +111,8 @@ export function BottomNav({
   /** Destinations carrying a `Badge/Notification` dot. */
   badges?: Partial<Record<NavKey, boolean>>;
   landscape?: boolean;
+  /** The user's face snapshot, shown in the Profile item's disc. */
+  profilePicture?: string;
   onChange: (key: NavKey) => void;
 }) {
   const size = landscape ? 32 : 41;
@@ -142,10 +146,18 @@ export function BottomNav({
                 <SelectedIndicator landscape={landscape} />
               </View>
             )}
-            <Icon
-              name={selected ? ICONS[key].active : ICONS[key].idle}
-              size={size}
-            />
+            {key === 'profile' ? (
+              <NavProfile
+                size={size}
+                selected={selected}
+                picture={profilePicture}
+              />
+            ) : (
+              <Icon
+                name={selected ? ICONS[key].active : ICONS[key].idle}
+                size={size}
+              />
+            )}
             {badges?.[key] && <NotificationBadge style={styles.badge} />}
           </Pressable>
         );

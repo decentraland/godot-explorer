@@ -1,8 +1,15 @@
 import { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Badge, colors, Icon, IconName, LinearFill, u } from '@dcl/ui-native';
+import {
+  Badge,
+  colors,
+  Icon,
+  IconName,
+  LinearFill,
+  NavProfile,
+  u,
+} from '@dcl/ui-native';
 import { t } from '../i18n';
-import { Avatar } from './PersonRow';
 import type { MenuSection } from './drawerState';
 
 export const RAIL_W = u(50);
@@ -128,13 +135,7 @@ export function DrawerShell({
           onPress={() => onSelect('profile')}
           style={styles.item}
         >
-          <View style={styles.profile}>
-            <Avatar
-              uri={avatarUri}
-              size={u(21)}
-              backdrop={colors.lavenderLight}
-            />
-          </View>
+          <NavProfile size={24} picture={avatarUri} />
         </Pressable>
       </View>
       <View style={styles.panel}>
@@ -175,12 +176,6 @@ const styles = StyleSheet.create({
     width: u(2),
     height: u(28),
     backgroundColor: 'rgba(232,185,255,0.45)',
-  },
-  profile: {
-    padding: u(1),
-    borderRadius: u(12),
-    borderWidth: 1,
-    borderColor: colors.snow,
   },
   panel: {
     width: PANEL_W,

@@ -4204,29 +4204,8 @@ impl INode for SceneManager {
             }
         }
 
-        // Add avatar profile tooltip if there's an avatar under crosshair with a valid ID
-        // Skip AvatarShapes (NPCs from scenes) which don't have valid profile IDs
-        // Skip avatars inside an AvatarModifierArea with DisablePassports
-        if let Some(RaycastResult::Avatar(avatar)) = &current_raycast {
-            // Check if avatar has a valid avatar_id (non-empty and not just "npc-*")
-            let (avatar_id, is_avatar_shape, passport_disabled) = {
-                let avatar = avatar.bind();
-                (
-                    avatar.avatar_id.clone(),
-                    avatar.is_avatar_shape,
-                    avatar.passport_disabled,
-                )
-            };
-            if !is_avatar_shape && !avatar_id.is_empty() && !passport_disabled {
-                let mut profile_dict = VarDictionary::new();
-                // A translation key, resolved in tooltip_label.gd. The tooltip label cannot
-                // auto-translate (it normally carries creator-authored PointerEvents text), and
-                // explorer.gd matches this same value to honour the "Hide View Profile" setting.
-                profile_dict.set("text_pet_down", "TOOLTIP_VIEW_PROFILE");
-                profile_dict.set("action", "ia_pointer");
-                tooltips.push(&profile_dict.to_variant());
-            }
-        }
+        // No "View profile" prompt on avatars: 2.x has no screen for another player's profile yet,
+        // so the `open_profile_by_avatar` signal has nobody to open it.
 
         let tooltips_changed = self.pointer_tooltips != tooltips;
         let highlight_changed = self.highlighted_entity != new_highlighted;

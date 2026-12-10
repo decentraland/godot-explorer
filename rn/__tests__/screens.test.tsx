@@ -366,6 +366,17 @@ describe('screens render', () => {
       expect(signInBrowser).toHaveBeenCalledWith('wallet_connect');
     });
 
+    it('opens the browser when the native wallet module is null, as on iOS', async () => {
+      (NativeModules as Record<string, unknown>).DclWalletConnect = null;
+      const signInBrowser = jest.spyOn(core(), 'signInBrowser');
+      try {
+        await press('Wallet Connect');
+      } finally {
+        delete NativeModules.DclWalletConnect;
+      }
+      expect(signInBrowser).toHaveBeenCalledWith('wallet_connect');
+    });
+
     describe('with MetaMask on Android', () => {
       let signIn: jest.Mock;
       beforeEach(() => {
