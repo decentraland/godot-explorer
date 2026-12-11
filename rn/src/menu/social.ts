@@ -8,23 +8,28 @@ export type SocialState =
   | { status: 'guest' }
   | ({ status: 'ready' } & SocialData);
 
-export type SocialAction =
-  | { type: 'loaded'; data: SocialData }
-  | { type: 'failed' }
-  | { type: 'loading' }
-  | { type: 'guest' }
-  | { type: 'nearby'; nearby: Person[] }
+/** A change shown before the service confirms it. */
+export type SocialEdit =
   | { type: 'accepted'; address: string }
   | { type: 'removed'; address: string }
   | { type: 'requested'; address: string }
   | { type: 'unblocked'; address: string };
+
+/** `pending` edits are applied again over lists read before the service had them. */
+export type SocialAction =
+  | { type: 'loaded'; data: SocialData; pending?: SocialEdit[] }
+  | { type: 'failed' }
+  | { type: 'loading' }
+  | { type: 'guest' }
+  | { type: 'nearby'; nearby: Person[]; pending?: SocialEdit[] }
+  | SocialEdit;
 
 export function socialReducer(
   state: SocialState,
   action: SocialAction,
 ): SocialState {
   if (action.type === 'loaded') {
-    return { status: 'ready', ...action.data };
+    return replay({ status: 'ready', ...action.data }, action.pending);
   }
   if (action.type === 'failed') {
     return { status: 'error' };
@@ -39,7 +44,7 @@ export function socialReducer(
     return state;
   }
   if (action.type === 'nearby') {
-    return { ...state, nearby: action.nearby };
+    return replay({ ...state, nearby: action.nearby }, action.pending);
   }
   const { address } = action;
   switch (action.type) {
@@ -75,6 +80,25 @@ export function socialReducer(
             : f,
         ),
       };
+  }
+}
+
+const replay = (state: SocialState, pending: SocialEdit[] = []) =>
+  pending.reduce(socialReducer, state);
+
+/** Whether lists from the service already show `edit`, so it need not be applied again. */
+export function showsEdit(data: SocialData, edit: SocialEdit): boolean {
+  const { address } = edit;
+  switch (edit.type) {
+    case 'accepted':
+    case 'removed':
+      return !data.requests.some(r => r.address === address);
+    case 'requested':
+      return !data.nearby.some(p => p.address === address);
+    case 'unblocked':
+      return !data.friends.some(
+        f => f.address === address && f.status === 'blocked',
+      );
   }
 }
 

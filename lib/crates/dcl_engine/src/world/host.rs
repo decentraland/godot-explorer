@@ -96,10 +96,13 @@ impl INode for EngineHost {
             state_elapsed: Cell::new(0.0),
         });
         HOST.with(|slot| *slot.borrow_mut() = Some(host.clone()));
+        // Not `connect_other`: it keeps this node bound for the whole command, and a command that
+        // emits a signal this node listens to (a chat line echoed to the HUD) panics re-binding it.
         globals::engine()
             .signals()
             .core_command()
-            .connect_other(&me, |_, kind, args| {
+            .builder()
+            .connect_other_gd(&me, |_, kind, args| {
                 if let Some(host) = host_rc() {
                     host.on_core_command(&kind.to_string(), &args);
                 }

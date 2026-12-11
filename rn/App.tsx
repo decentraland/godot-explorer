@@ -101,12 +101,13 @@ function AppBody() {
   // The world draws Godot underneath, so its background must stay transparent.
   const inWorld = route.name === 'world';
   return (
-    <View key={locale} style={inWorld ? styles.transparent : styles.root}>
-      <CoreModals ready={entered} />
+    <View style={inWorld ? styles.transparent : styles.root}>
+      <CoreModals key={locale} ready={entered} />
       {entered ? (
-        <Shell onJumpIn={jumpIn} onLeave={leave} />
+        <Shell locale={locale} onJumpIn={jumpIn} onLeave={leave} />
       ) : (
         <EntryFlow
+          key={locale}
           onDone={onDone}
           onJumpIn={place => {
             onDone();
