@@ -76,6 +76,24 @@ impl SceneEntityDefinition {
         &self.scene_meta_scene.scene.parcels
     }
 
+    /// Whether the explorer plays this scene's `TweenSequence` instead of the SDK. SDK 7.13.0
+    /// added `ENABLE_SDK_TWEEN_SEQUENCE`; older scenes ignore it and always run sequences in JS.
+    pub fn native_tween_sequence(&self) -> bool {
+        let Some(version) = self
+            .scene_meta_scene
+            .extra
+            .get("sdkVersion")
+            .and_then(|version| version.as_str())
+        else {
+            return false;
+        };
+        // "7.13.0", or a dev build such as "7.13.0-19306181054.commit-7df9c30".
+        let release = version.split(['-', '+']).next().unwrap_or_default();
+        let mut numbers = release.split('.').map(|n| n.parse::<u32>().unwrap_or(0));
+        let mut next = || numbers.next().unwrap_or(0);
+        (next(), next(), next()) >= (7, 13, 0)
+    }
+
     pub fn get_godot_3d_position(&self) -> Vector3 {
         Vector3::new(
             16.0 * self.scene_meta_scene.scene.base.x as f32,
@@ -182,5 +200,37 @@ impl EntityBase {
                 format!("{default_base_url}contents/")
             },
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn native_tween_sequence(sdk_version: Option<&str>) -> bool {
+        let mut definition = SceneEntityDefinition::default();
+        if let Some(version) = sdk_version {
+            definition
+                .scene_meta_scene
+                .extra
+                .insert("sdkVersion".to_owned(), version.into());
+        }
+        definition.native_tween_sequence()
+    }
+
+    #[test]
+    fn only_sdk_7_13_and_later_hand_tween_sequences_to_the_explorer() {
+        assert!(!native_tween_sequence(None));
+        assert!(!native_tween_sequence(Some("7.12.4")));
+        assert!(!native_tween_sequence(Some(
+            "7.12.4-19306181054.commit-7df9c30"
+        )));
+        assert!(!native_tween_sequence(Some("not a version")));
+        assert!(native_tween_sequence(Some("7.13.0")));
+        assert!(native_tween_sequence(Some(
+            "7.13.0-19306181054.commit-7df9c30"
+        )));
+        assert!(native_tween_sequence(Some("7.31.0")));
+        assert!(native_tween_sequence(Some("8.0.0")));
     }
 }

@@ -375,8 +375,14 @@ pub(crate) fn scene_thread(
         return;
     }
 
+    // Read by the SDK when its ECS loads; `update_tween` plays the sequences instead.
+    let sdk_globals = if scene_entity_definition.native_tween_sequence() {
+        "globalThis.ENABLE_SDK_TWEEN_SEQUENCE = false;"
+    } else {
+        ""
+    };
     let scene_code = format!(
-        "var module = {{ exports: {{}} }};(function(){{{}}})();module.exports.__after__ = async function() {{}};module.exports",
+        "{sdk_globals}var module = {{ exports: {{}} }};(function(){{{}}})();module.exports.__after__ = async function() {{}};module.exports",
         file.unwrap().get_as_text()
     );
 

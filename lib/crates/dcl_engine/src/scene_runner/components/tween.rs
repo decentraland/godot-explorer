@@ -10,8 +10,8 @@ use crate::{
     dcl::{
         components::{
             proto_components::sdk::components::{
-                pb_tween::Mode, EasingFunction, PbTween, PbTweenState, TextureMovementType,
-                TweenStateStatus,
+                pb_tween::Mode, EasingFunction, PbTween, PbTweenSequence, PbTweenState,
+                TextureMovementType, TweenLoop, TweenStateStatus,
             },
             transform_and_parent::DclTransformAndParent,
             SceneComponentId,
@@ -29,8 +29,9 @@ use crate::{
 };
 
 pub struct Tween {
+    /// The scene's `Tween`; with a sequence, the step being played can be another one.
     pub data: PbTween,
-    pub ease_fn: fn(f32) -> f32,
+    /// When the step being played started.
     pub start_time: std::time::Instant,
     pub paused_time: Option<std::time::Instant>,
     pub playing: Option<bool>,
@@ -46,6 +47,8 @@ pub struct Tween {
     /// `MoveRotateScale` endpoints with omitted fields filled from the entity's
     /// transform when the tween (re)starts; cleared on reset so they are re-resolved.
     resolved_move_rotate_scale: Option<ResolvedMoveRotateScale>,
+    /// The entity's `TweenSequence`, when the explorer plays it (`native_tween_sequence`).
+    sequence: Option<TweenSequenceRun>,
 }
 
 #[derive(Clone, Copy)]
@@ -56,8 +59,64 @@ struct ResolvedMoveRotateScale {
 }
 
 impl Tween {
-    fn get_progress(&self, elapsed_time: Duration) -> f32 {
-        elapsed_time.as_millis() as f32 / self.data.duration // 0 to 1...
+    fn current_step(&self) -> &PbTween {
+        match &self.sequence {
+            Some(run) if run.index > 0 => &run.def.sequence[run.index - 1],
+            _ => &self.data,
+        }
+    }
+}
+
+/// Step 0 is the scene's `Tween`, step `i` is `def.sequence[i - 1]`.
+struct TweenSequenceRun {
+    def: PbTweenSequence,
+    index: usize,
+    /// `TL_YOYO` on its way back: each step plays from its end to its start.
+    reversed: bool,
+    /// Per step, so a step played backwards reuses the endpoints it resolved going forward.
+    resolved: Vec<Option<ResolvedMoveRotateScale>>,
+}
+
+impl TweenSequenceRun {
+    fn new(def: PbTweenSequence) -> Self {
+        let resolved = vec![None; def.sequence.len() + 1];
+        Self {
+            def,
+            index: 0,
+            reversed: false,
+            resolved,
+        }
+    }
+
+    fn rewind(&mut self) {
+        self.index = 0;
+        self.reversed = false;
+        self.resolved.fill(None);
+    }
+
+    /// Moves to the next step; false once a sequence without a loop has played its last one.
+    fn advance(&mut self) -> bool {
+        if self.reversed {
+            if self.index > 0 {
+                self.index -= 1;
+                return true;
+            }
+            self.reversed = false;
+        } else if self.index < self.def.sequence.len() {
+            self.index += 1;
+        } else {
+            match self.def.r#loop.and_then(TweenLoop::from_i32) {
+                Some(TweenLoop::TlRestart) => self.index = 0,
+                Some(TweenLoop::TlYoyo) => {
+                    self.reversed = true;
+                    return true;
+                }
+                None => return false,
+            }
+        }
+        // A step played forward resolves omitted `MoveRotateScale` endpoints again.
+        self.resolved[self.index] = None;
+        true
     }
 }
 
@@ -176,13 +235,24 @@ fn apply_texture_animation_to_entity(
 pub fn update_tween(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
     let dirty_lww_components = &scene.current_dirty.lww_components;
     let tween_component = SceneCrdtStateProtoComponents::get_tween(crdt_state);
+    let tween_sequence_component = SceneCrdtStateProtoComponents::get_tween_sequence(crdt_state);
+    let tween_dirty = dirty_lww_components.get(&SceneComponentId::TWEEN);
+    let tween_sequence_dirty = dirty_lww_components.get(&SceneComponentId::TWEEN_SEQUENCE);
+    let native_sequence = (tween_dirty.is_some() || tween_sequence_dirty.is_some())
+        && scene.scene_entity_definition.native_tween_sequence();
+    let sequence_of = |entity| -> Option<PbTweenSequence> {
+        if !native_sequence {
+            return None;
+        }
+        tween_sequence_component.get(entity)?.value.clone()
+    };
 
     let now = std::time::Instant::now();
 
     let mut tweens_to_delete = Vec::new();
     let mut texture_animations_to_apply = Vec::new();
 
-    if let Some(tween_dirty) = dirty_lww_components.get(&SceneComponentId::TWEEN) {
+    if let Some(tween_dirty) = tween_dirty {
         for entity in tween_dirty {
             let new_value = tween_component.get(entity);
 
@@ -233,6 +303,9 @@ pub fn update_tween(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
                         // re-arm the same entity.
                         existing_tween.last_emitted_state = None;
                         existing_tween.resolved_move_rotate_scale = None;
+                        if let Some(run) = &mut existing_tween.sequence {
+                            run.rewind();
+                        }
                     }
 
                     // copy new tween values
@@ -252,9 +325,6 @@ pub fn update_tween(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
                     scene.tweens.insert(
                         *entity,
                         Tween {
-                            ease_fn: get_ease_fn(
-                                EasingFunction::from_i32(new_value.easing_function).unwrap(),
-                            ),
                             data: new_value,
                             start_time: now - offset_time,
                             paused_time,
@@ -262,10 +332,28 @@ pub fn update_tween(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
                             last_update: now,
                             last_emitted_state: None,
                             resolved_move_rotate_scale: None,
+                            sequence: sequence_of(entity).map(TweenSequenceRun::new),
                         },
                     );
                 };
             }
+        }
+    }
+
+    if let Some(tween_sequence_dirty) = tween_sequence_dirty.filter(|_| native_sequence) {
+        for entity in tween_sequence_dirty {
+            let Some(tween) = scene.tweens.get_mut(entity) else {
+                continue;
+            };
+            let new_sequence = sequence_of(entity);
+            if tween.sequence.as_ref().map(|run| &run.def) == new_sequence.as_ref() {
+                continue;
+            }
+            // Like Unity, a new, changed or removed sequence plays the scene's `Tween` from its start.
+            tween.sequence = new_sequence.map(TweenSequenceRun::new);
+            tween.start_time = now;
+            tween.last_emitted_state = None;
+            tween.resolved_move_rotate_scale = None;
         }
     }
 
@@ -283,33 +371,48 @@ pub fn update_tween(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
             continue;
         }
 
-        // Check if this is a continuous mode
-        let is_continuous = matches!(
-            &tween.data.mode,
-            Some(Mode::RotateContinuous(_))
-                | Some(Mode::MoveContinuous(_))
-                | Some(Mode::TextureMoveContinuous(_))
-        );
-
         let mut current_tween_state: TweenStateStatus = TweenStateStatus::TsActive;
         let delta_time = now.duration_since(tween.last_update).as_secs_f32();
 
-        // For standard tweens, calculate progress based on duration
-        let progress = if is_continuous {
-            // Continuous tweens don't use progress in the traditional sense
-            // We use delta_time instead for incremental updates
-            0.0 // Progress not meaningful for continuous modes
-        } else {
+        // A frame can cross several steps of a sequence; the bound (a full yoyo cycle) keeps
+        // a looping sequence of zero-length steps from spinning here forever.
+        let mut advances_left = tween
+            .sequence
+            .as_ref()
+            .map_or(1, |run| 2 * run.def.sequence.len() + 3);
+        let progress = loop {
+            let step = tween.current_step();
+            // Continuous modes move by delta_time and never complete.
+            if matches!(
+                step.mode,
+                Some(
+                    Mode::RotateContinuous(_)
+                        | Mode::MoveContinuous(_)
+                        | Mode::TextureMoveContinuous(_)
+                )
+            ) {
+                break 0.0;
+            }
+            let duration = Duration::from_millis(step.duration as u64);
             let elapsed_time = now - tween.start_time;
-            let duration = std::time::Duration::from_millis(tween.data.duration as u64);
-
-            if elapsed_time >= duration {
+            if elapsed_time < duration {
+                break elapsed_time.as_millis() as f32 / step.duration;
+            }
+            if advances_left == 0 {
+                break 1.0;
+            }
+            advances_left -= 1;
+            if !tween
+                .sequence
+                .as_mut()
+                .is_some_and(TweenSequenceRun::advance)
+            {
                 tween.playing = Some(false);
                 current_tween_state = TweenStateStatus::TsCompleted;
-                1.0 // finished
-            } else {
-                tween.get_progress(elapsed_time)
+                break 1.0;
             }
+            // The next step starts where this one ended, not at this frame.
+            tween.start_time += duration;
         };
 
         tween.playing = tween.data.playing;
@@ -351,15 +454,31 @@ pub fn update_tween(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
             .and_then(|transform| transform.value.clone())
             .unwrap_or_default();
 
+        let reversed = tween.sequence.as_ref().is_some_and(|run| run.reversed);
+        let (step, resolved_move_rotate_scale) = match tween.sequence.as_mut() {
+            Some(run) if run.index > 0 => (
+                &run.def.sequence[run.index - 1],
+                &mut run.resolved[run.index],
+            ),
+            Some(run) => (&tween.data, &mut run.resolved[0]),
+            None => (&tween.data, &mut tween.resolved_move_rotate_scale),
+        };
+
         // calculate new transform with the tween
-        let ease_value = (tween.ease_fn)(progress);
-        let new_transform = match &tween.data.mode {
+        let ease_value = get_ease_fn(step.easing_function())(progress);
+        // A yoyo step on its way back runs from end to start with the same easing.
+        let ease_value = if reversed {
+            1.0 - ease_value
+        } else {
+            ease_value
+        };
+        let new_transform = match &step.mode {
             Some(Mode::Move(data)) => {
                 let start = data.start.clone().unwrap().to_godot();
                 let end = data.end.clone().unwrap().to_godot();
 
                 if data.face_direction == Some(true) {
-                    let direction = (end - start).normalized();
+                    let direction = if reversed { start - end } else { end - start }.normalized();
                     let basis = if direction.is_zero_approx() {
                         Basis::IDENTITY
                     } else {
@@ -407,8 +526,8 @@ pub fn update_tween(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
             Some(Mode::MoveRotateScale(data)) => {
                 // Omitted endpoints fall back to the transform at tween start, like Unity.
                 let current = (transform.translation, transform.rotation, transform.scale);
-                let r = *tween.resolved_move_rotate_scale.get_or_insert_with(|| {
-                    ResolvedMoveRotateScale {
+                let r =
+                    *resolved_move_rotate_scale.get_or_insert_with(|| ResolvedMoveRotateScale {
                         position: (
                             data.position_start
                                 .clone()
@@ -429,8 +548,7 @@ pub fn update_tween(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
                             data.scale_start.clone().map_or(current.2, |v| v.to_godot()),
                             data.scale_end.clone().map_or(current.2, |v| v.to_godot()),
                         ),
-                    }
-                });
+                    });
                 let (position_start, position_end) = r.position;
                 let (rotation_start, rotation_end) = r.rotation;
                 let (scale_start, scale_end) = r.scale;
@@ -593,5 +711,61 @@ pub fn update_tween(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
     // Apply texture animations to meshes (after the main loop to avoid borrow issues)
     for (entity, tex_anim) in texture_animations_to_apply {
         apply_texture_animation_to_entity(scene, &entity, &tex_anim);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The (step, reversed) pairs a sequence plays, up to `count`.
+    fn played(sequence_len: usize, r#loop: Option<TweenLoop>, count: usize) -> Vec<(usize, bool)> {
+        let mut run = TweenSequenceRun::new(PbTweenSequence {
+            sequence: vec![PbTween::default(); sequence_len],
+            r#loop: r#loop.map(|l| l as i32),
+        });
+        let mut played = vec![(run.index, run.reversed)];
+        while played.len() < count && run.advance() {
+            played.push((run.index, run.reversed));
+        }
+        played
+    }
+
+    #[test]
+    fn without_a_loop_each_step_plays_once() {
+        assert_eq!(played(2, None, 10), [(0, false), (1, false), (2, false)]);
+    }
+
+    #[test]
+    fn restart_plays_the_scene_tween_again_after_the_last_step() {
+        assert_eq!(
+            played(2, Some(TweenLoop::TlRestart), 5),
+            [(0, false), (1, false), (2, false), (0, false), (1, false)]
+        );
+    }
+
+    #[test]
+    fn yoyo_plays_every_step_backwards_to_the_start() {
+        assert_eq!(
+            played(2, Some(TweenLoop::TlYoyo), 8),
+            [
+                (0, false),
+                (1, false),
+                (2, false),
+                (2, true),
+                (1, true),
+                (0, true),
+                (0, false),
+                (1, false)
+            ]
+        );
+    }
+
+    #[test]
+    fn yoyo_with_an_empty_sequence_bounces_the_scene_tween() {
+        assert_eq!(
+            played(0, Some(TweenLoop::TlYoyo), 4),
+            [(0, false), (0, true), (0, false), (0, true)]
+        );
     }
 }

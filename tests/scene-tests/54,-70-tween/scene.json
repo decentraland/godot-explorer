@@ -1,6 +1,7 @@
 {
   "ecs7": true,
   "runtimeVersion": "7",
+  "sdkVersion": "7.31.0",
   "display": {
     "title": "Tween Unit Test",
     "description": "Tween Unit Test",
