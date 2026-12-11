@@ -159,10 +159,11 @@ pub fn ops() -> Vec<OpDecl> {
 #[op2(fast)]
 fn op_native_tween_sequence(op_state: &mut OpState) {
     let scene_crdt_state = op_state.borrow::<SharedSceneCrdtState>();
-    scene_crdt_state
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .native_tween_sequence = true;
+    let mut scene_crdt_state = scene_crdt_state.lock().unwrap_or_else(|e| e.into_inner());
+    if !scene_crdt_state.native_tween_sequence {
+        scene_crdt_state.native_tween_sequence = true;
+        scene_crdt_state.native_tween_sequence_pending = true;
+    }
 }
 
 /// Framed recv buffer produced by `op_crdt_recv_wait`, drained into a
