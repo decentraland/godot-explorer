@@ -422,6 +422,13 @@ pub fn update_tween(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
             .get(&entity)
             .and_then(|sequence| sequence.value.as_ref());
         if let Some(sequence) = sequence {
+            if tween
+                .sequence
+                .as_ref()
+                .is_some_and(|built| built.is_built_from(&tween.data, sequence))
+            {
+                continue;
+            }
             tween.sequence = Some(TweenSequence::new(&tween.data, sequence, now));
             tween.last_emitted_state = None;
         } else if tween.sequence.take().is_some() {
@@ -435,6 +442,20 @@ pub fn update_tween(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
 
     for (entity, tween) in &mut scene.tweens {
         if let Some(sequence) = tween.sequence.as_mut() {
+            if sequence.set_playing(tween.data.playing, now) {
+                let state = TweenStateStatus::TsPaused as i32;
+                if tween.last_emitted_state != Some(state) {
+                    SceneCrdtStateProtoComponents::get_tween_state_mut(crdt_state).put(
+                        *entity,
+                        Some(PbTweenState {
+                            current_time: 0.0,
+                            state,
+                        }),
+                    );
+                    tween.last_emitted_state = Some(state);
+                }
+                continue;
+            }
             let transform = crdt_state
                 .get_transform_mut()
                 .get(entity)
