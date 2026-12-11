@@ -10,11 +10,11 @@ use crate::{
     dcl::{
         components::{
             proto_components::sdk::components::{
-                pb_tween::Mode, EasingFunction, PbTween, PbTweenState, TextureMovementType,
-                TweenStateStatus,
+                pb_tween::Mode, EasingFunction, PbTween, PbTweenState, TextureMove,
+                TextureMovementType, TweenStateStatus,
             },
             transform_and_parent::DclTransformAndParent,
-            SceneComponentId,
+            SceneComponentId, SceneEntityId,
         },
         crdt::{
             last_write_wins::LastWriteWinsComponentOperation, InsertIfNotExists, SceneCrdtState,
@@ -23,8 +23,8 @@ use crate::{
     },
     godot_classes::dcl_gltf_container::DclGltfContainer,
     scene_runner::{
-        components::material::dcl_uv_offset_y,
-        scene::{Scene, TextureAnimation},
+        components::{material::dcl_uv_offset_y, tween_sequence::TweenSequence},
+        scene::{Dirty, Scene, TextureAnimation},
     },
 };
 
@@ -46,10 +46,12 @@ pub struct Tween {
     /// `MoveRotateScale` endpoints with omitted fields filled from the entity's
     /// transform when the tween (re)starts; cleared on reset so they are re-resolved.
     resolved_move_rotate_scale: Option<ResolvedMoveRotateScale>,
+    /// Set while the entity also has a `TweenSequence`, which then drives it instead of `data`.
+    sequence: Option<TweenSequence>,
 }
 
 #[derive(Clone, Copy)]
-struct ResolvedMoveRotateScale {
+pub(super) struct ResolvedMoveRotateScale {
     position: (Vector3, Vector3),
     rotation: (Quaternion, Quaternion),
     scale: (Vector3, Vector3),
@@ -61,7 +63,7 @@ impl Tween {
     }
 }
 
-fn get_ease_fn(ease_type: EasingFunction) -> fn(f32) -> f32 {
+pub(super) fn get_ease_fn(ease_type: EasingFunction) -> fn(f32) -> f32 {
     match ease_type {
         EasingFunction::EfLinear => simple_easing::linear,
         EasingFunction::EfEaseinquad => simple_easing::quad_in,
@@ -104,6 +106,130 @@ fn normalize_or_identity(q: godot::builtin::Quaternion) -> godot::builtin::Quate
         q.normalized()
     } else {
         godot::builtin::Quaternion::new(0.0, 0.0, 0.0, 1.0)
+    }
+}
+
+/// The transform of a `Move`, `Rotate`, `Scale` or `MoveRotateScale` tween at `ease_value`;
+/// `None` for the other modes.
+pub(super) fn interpolate(
+    mode: &Mode,
+    ease_value: f32,
+    mut transform: DclTransformAndParent,
+    resolved_move_rotate_scale: &mut Option<ResolvedMoveRotateScale>,
+) -> Option<DclTransformAndParent> {
+    match mode {
+        Mode::Move(data) => {
+            let start = data.start.clone().unwrap().to_godot();
+            let end = data.end.clone().unwrap().to_godot();
+
+            if data.face_direction == Some(true) {
+                let direction = (end - start).normalized();
+                let basis = if direction.is_zero_approx() {
+                    Basis::IDENTITY
+                } else {
+                    let v_x = godot::builtin::Vector3::UP.cross(direction);
+                    let v_x = if v_x.is_zero_approx() {
+                        // same workaround as bevy-explorer
+                        // when the direction is colinear to the up vector, we use the forward vector as up+
+                        godot::builtin::Vector3::FORWARD.cross(direction)
+                    } else {
+                        v_x
+                    }
+                    .normalized();
+                    let v_y = direction.cross(v_x);
+
+                    let mut basis = Basis::IDENTITY;
+                    basis.set_col_a(v_x);
+                    basis.set_col_b(v_y);
+                    basis.set_col_c(direction);
+                    basis
+                };
+
+                transform.rotation = basis.get_quaternion();
+            }
+
+            transform.translation = start + ((end - start) * ease_value);
+            Some(transform)
+        }
+        Mode::Rotate(data) => {
+            let start = normalize_or_identity(data.start.clone().unwrap().to_godot());
+            let end = normalize_or_identity(data.end.clone().unwrap().to_godot());
+            // Use slerp instead of component-wise lerp so the rotation follows the
+            // shortest arc at constant angular velocity. Godot's slerp internally
+            // negates `end` when dot(start, end) < 0, handling the quaternion double
+            // cover (q and -q are the same rotation) — that's what stops the segment
+            // from spinning the long way around and snapping back (issue #2320).
+            transform.rotation = start.slerp(end, ease_value);
+            Some(transform)
+        }
+        Mode::Scale(data) => {
+            let start = data.start.clone().unwrap().to_godot();
+            let end = data.end.clone().unwrap().to_godot();
+            transform.scale = start + ((end - start) * ease_value);
+            Some(transform)
+        }
+        Mode::MoveRotateScale(data) => {
+            // Omitted endpoints fall back to the transform at tween start, like Unity.
+            let current = (transform.translation, transform.rotation, transform.scale);
+            let r = *resolved_move_rotate_scale.get_or_insert_with(|| ResolvedMoveRotateScale {
+                position: (
+                    data.position_start
+                        .clone()
+                        .map_or(current.0, |v| v.to_godot()),
+                    data.position_end
+                        .clone()
+                        .map_or(current.0, |v| v.to_godot()),
+                ),
+                rotation: (
+                    data.rotation_start
+                        .clone()
+                        .map_or(current.1, |q| q.to_godot()),
+                    data.rotation_end
+                        .clone()
+                        .map_or(current.1, |q| q.to_godot()),
+                ),
+                scale: (
+                    data.scale_start.clone().map_or(current.2, |v| v.to_godot()),
+                    data.scale_end.clone().map_or(current.2, |v| v.to_godot()),
+                ),
+            });
+            let (position_start, position_end) = r.position;
+            let (rotation_start, rotation_end) = r.rotation;
+            let (scale_start, scale_end) = r.scale;
+
+            transform.translation = position_start + ((position_end - position_start) * ease_value);
+            transform.rotation = normalize_or_identity(rotation_start)
+                .slerp(normalize_or_identity(rotation_end), ease_value);
+            transform.scale = scale_start + ((scale_end - scale_start) * ease_value);
+            Some(transform)
+        }
+        _ => None,
+    }
+}
+
+/// Sets the UV offset or tiling of a `TextureMove` tween at `ease_value`.
+pub(super) fn apply_texture_move(
+    tex_anim: &mut TextureAnimation,
+    data: &TextureMove,
+    ease_value: f32,
+) {
+    let start = data
+        .start
+        .clone()
+        .map(|v| v.to_godot())
+        .unwrap_or(godot::builtin::Vector2::ZERO);
+    let end = data
+        .end
+        .clone()
+        .map(|v| v.to_godot())
+        .unwrap_or(godot::builtin::Vector2::ZERO);
+    let movement_type = TextureMovementType::from_i32(data.movement_type.unwrap_or(0))
+        .unwrap_or(TextureMovementType::TmtOffset);
+
+    let value = start + ((end - start) * ease_value);
+    match movement_type {
+        TextureMovementType::TmtOffset => tex_anim.uv_offset = value,
+        TextureMovementType::TmtTiling => tex_anim.uv_scale = value,
     }
 }
 
@@ -181,6 +307,13 @@ pub fn update_tween(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
 
     let mut tweens_to_delete = Vec::new();
     let mut texture_animations_to_apply = Vec::new();
+    let sequence_changes: Vec<SceneEntityId> =
+        [SceneComponentId::TWEEN, SceneComponentId::TWEEN_SEQUENCE]
+            .iter()
+            .filter_map(|id| dirty_lww_components.get(id))
+            .flatten()
+            .copied()
+            .collect();
 
     if let Some(tween_dirty) = dirty_lww_components.get(&SceneComponentId::TWEEN) {
         for entity in tween_dirty {
@@ -262,6 +395,7 @@ pub fn update_tween(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
                             last_update: now,
                             last_emitted_state: None,
                             resolved_move_rotate_scale: None,
+                            sequence: None,
                         },
                     );
                 };
@@ -278,7 +412,69 @@ pub fn update_tween(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
         SceneCrdtStateProtoComponents::get_tween_state_mut(crdt_state).put(*entity, None);
     }
 
+    // A change to the `Tween` or the `TweenSequence` plays the sequence again from its first step.
+    let tween_sequence_component = SceneCrdtStateProtoComponents::get_tween_sequence(crdt_state);
+    for entity in sequence_changes {
+        let Some(tween) = scene.tweens.get_mut(&entity) else {
+            continue;
+        };
+        let sequence = tween_sequence_component
+            .get(&entity)
+            .and_then(|sequence| sequence.value.as_ref());
+        if let Some(sequence) = sequence {
+            tween.sequence = Some(TweenSequence::new(&tween.data, sequence, now));
+            tween.last_emitted_state = None;
+        } else if tween.sequence.take().is_some() {
+            // Back to the plain tween, from its start.
+            tween.start_time = now;
+            tween.last_update = now;
+            tween.last_emitted_state = None;
+            tween.resolved_move_rotate_scale = None;
+        }
+    }
+
     for (entity, tween) in &mut scene.tweens {
+        if let Some(sequence) = tween.sequence.as_mut() {
+            let transform = crdt_state
+                .get_transform_mut()
+                .get(entity)
+                .and_then(|transform| transform.value.clone())
+                .unwrap_or_default();
+            let texture = scene
+                .texture_animations
+                .get(entity)
+                .cloned()
+                .unwrap_or_default();
+            let Some(frame) = sequence.update(now, transform, texture) else {
+                continue;
+            };
+
+            let state = if frame.completed {
+                TweenStateStatus::TsCompleted
+            } else {
+                TweenStateStatus::TsActive
+            } as i32;
+            if tween.last_emitted_state != Some(state) {
+                SceneCrdtStateProtoComponents::get_tween_state_mut(crdt_state).put(
+                    *entity,
+                    Some(PbTweenState {
+                        current_time: if frame.completed { 1.0 } else { 0.0 },
+                        state,
+                    }),
+                );
+                tween.last_emitted_state = Some(state);
+            }
+            if let Some(texture) = frame.texture {
+                scene.texture_animations.insert(*entity, texture.clone());
+                texture_animations_to_apply.push((*entity, texture));
+            }
+            if let Some(transform) = frame.transform {
+                scene.kinematic_entities.insert(*entity);
+                put_tweened_transform(crdt_state, &mut scene.current_dirty, *entity, transform);
+            }
+            continue;
+        }
+
         if tween.playing == Some(false) {
             continue;
         }
@@ -354,94 +550,16 @@ pub fn update_tween(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
         // calculate new transform with the tween
         let ease_value = (tween.ease_fn)(progress);
         let new_transform = match &tween.data.mode {
-            Some(Mode::Move(data)) => {
-                let start = data.start.clone().unwrap().to_godot();
-                let end = data.end.clone().unwrap().to_godot();
-
-                if data.face_direction == Some(true) {
-                    let direction = (end - start).normalized();
-                    let basis = if direction.is_zero_approx() {
-                        Basis::IDENTITY
-                    } else {
-                        let v_x = godot::builtin::Vector3::UP.cross(direction);
-                        let v_x = if v_x.is_zero_approx() {
-                            // same workaround as bevy-explorer
-                            // when the direction is colinear to the up vector, we use the forward vector as up+
-                            godot::builtin::Vector3::FORWARD.cross(direction)
-                        } else {
-                            v_x
-                        }
-                        .normalized();
-                        let v_y = direction.cross(v_x);
-
-                        let mut basis = Basis::IDENTITY;
-                        basis.set_col_a(v_x);
-                        basis.set_col_b(v_y);
-                        basis.set_col_c(direction);
-                        basis
-                    };
-
-                    transform.rotation = basis.get_quaternion();
-                }
-
-                transform.translation = start + ((end - start) * ease_value);
-                transform
-            }
-            Some(Mode::Rotate(data)) => {
-                let start = normalize_or_identity(data.start.clone().unwrap().to_godot());
-                let end = normalize_or_identity(data.end.clone().unwrap().to_godot());
-                // Use slerp instead of component-wise lerp so the rotation follows the
-                // shortest arc at constant angular velocity. Godot's slerp internally
-                // negates `end` when dot(start, end) < 0, handling the quaternion double
-                // cover (q and -q are the same rotation) — that's what stops the segment
-                // from spinning the long way around and snapping back (issue #2320).
-                transform.rotation = start.slerp(end, ease_value);
-                transform
-            }
-            Some(Mode::Scale(data)) => {
-                let start = data.start.clone().unwrap().to_godot();
-                let end = data.end.clone().unwrap().to_godot();
-                transform.scale = start + ((end - start) * ease_value);
-                transform
-            }
-            Some(Mode::MoveRotateScale(data)) => {
-                // Omitted endpoints fall back to the transform at tween start, like Unity.
-                let current = (transform.translation, transform.rotation, transform.scale);
-                let r = *tween.resolved_move_rotate_scale.get_or_insert_with(|| {
-                    ResolvedMoveRotateScale {
-                        position: (
-                            data.position_start
-                                .clone()
-                                .map_or(current.0, |v| v.to_godot()),
-                            data.position_end
-                                .clone()
-                                .map_or(current.0, |v| v.to_godot()),
-                        ),
-                        rotation: (
-                            data.rotation_start
-                                .clone()
-                                .map_or(current.1, |q| q.to_godot()),
-                            data.rotation_end
-                                .clone()
-                                .map_or(current.1, |q| q.to_godot()),
-                        ),
-                        scale: (
-                            data.scale_start.clone().map_or(current.2, |v| v.to_godot()),
-                            data.scale_end.clone().map_or(current.2, |v| v.to_godot()),
-                        ),
-                    }
-                });
-                let (position_start, position_end) = r.position;
-                let (rotation_start, rotation_end) = r.rotation;
-                let (scale_start, scale_end) = r.scale;
-
-                transform.translation =
-                    position_start + ((position_end - position_start) * ease_value);
-                transform.rotation = normalize_or_identity(rotation_start)
-                    .slerp(normalize_or_identity(rotation_end), ease_value);
-                transform.scale = scale_start + ((scale_end - scale_start) * ease_value);
-                transform
-            }
+            Some(
+                mode
+                @ (Mode::Move(_) | Mode::Rotate(_) | Mode::Scale(_) | Mode::MoveRotateScale(_)),
+            ) => interpolate(
+                mode,
+                ease_value,
+                transform,
+                &mut tween.resolved_move_rotate_scale,
+            )
+            .expect("an interpolating mode"),
             Some(Mode::MoveContinuous(data)) => {
                 // MoveContinuous: Apply incremental position change based on direction and speed
                 let direction = data
@@ -509,29 +627,8 @@ pub fn update_tween(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
                 transform
             }
             Some(Mode::TextureMove(data)) => {
-                // TextureMove: Interpolate UV offset/tiling between start and end
-                let start = data
-                    .start
-                    .clone()
-                    .map(|v| v.to_godot())
-                    .unwrap_or(godot::builtin::Vector2::ZERO);
-                let end = data
-                    .end
-                    .clone()
-                    .map(|v| v.to_godot())
-                    .unwrap_or(godot::builtin::Vector2::ZERO);
-                let movement_type = TextureMovementType::from_i32(data.movement_type.unwrap_or(0))
-                    .unwrap_or(TextureMovementType::TmtOffset);
-
-                let value = start + ((end - start) * ease_value);
-
-                // Get or create texture animation state
                 let tex_anim = scene.texture_animations.entry(*entity).or_default();
-
-                match movement_type {
-                    TextureMovementType::TmtOffset => tex_anim.uv_offset = value,
-                    TextureMovementType::TmtTiling => tex_anim.uv_scale = value,
-                }
+                apply_texture_move(tex_anim, data, ease_value);
 
                 // Queue UV animation to apply after the loop (to avoid borrow issues)
                 texture_animations_to_apply.push((*entity, tex_anim.clone()));
@@ -570,28 +667,31 @@ pub fn update_tween(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
         // Mark entity as kinematic (has active tween moving it)
         scene.kinematic_entities.insert(*entity);
 
-        // set new transform to the entity
-        crdt_state
-            .get_transform_mut()
-            .put(*entity, Some(new_transform));
-
-        // set the component as dirty for further processing
-        if let Some(dirty) = scene
-            .current_dirty
-            .lww_components
-            .get_mut(&SceneComponentId::TRANSFORM)
-        {
-            dirty.insert_if_not_exists(*entity);
-        } else {
-            scene
-                .current_dirty
-                .lww_components
-                .insert(SceneComponentId::TRANSFORM, vec![*entity]);
-        }
+        put_tweened_transform(crdt_state, &mut scene.current_dirty, *entity, new_transform);
     }
 
     // Apply texture animations to meshes (after the main loop to avoid borrow issues)
     for (entity, tex_anim) in texture_animations_to_apply {
         apply_texture_animation_to_entity(scene, &entity, &tex_anim);
+    }
+}
+
+/// Writes a tweened transform to the CRDT state and marks it dirty for the transform system.
+fn put_tweened_transform(
+    crdt_state: &mut SceneCrdtState,
+    current_dirty: &mut Dirty,
+    entity: SceneEntityId,
+    transform: DclTransformAndParent,
+) {
+    crdt_state.get_transform_mut().put(entity, Some(transform));
+    if let Some(dirty) = current_dirty
+        .lww_components
+        .get_mut(&SceneComponentId::TRANSFORM)
+    {
+        dirty.insert_if_not_exists(entity);
+    } else {
+        current_dirty
+            .lww_components
+            .insert(SceneComponentId::TRANSFORM, vec![entity]);
     }
 }
