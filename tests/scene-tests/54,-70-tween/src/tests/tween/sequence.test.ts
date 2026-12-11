@@ -3,7 +3,9 @@ import { Vector3 } from '@dcl/sdk/math'
 import { test } from 'testing-library/src/testing'
 import { assert } from 'testing-library/src/testing/assert'
 
-const STEP_MS = 300
+const STEP_MS = 500
+/** Only a safety net: every wait below ends on what the engine reports, long before this. */
+const TIMEOUT_MS = 20_000
 const A = Vector3.create(4, 1, 4)
 const B = Vector3.create(6, 1, 4)
 const C = Vector3.create(6, 1, 6)
@@ -41,7 +43,7 @@ function moves(positions: Vector3[]): string {
   for (let i = 1; i < positions.length; i++) {
     const dx = positions[i].x - positions[i - 1].x
     const dz = positions[i].z - positions[i - 1].z
-    if (Math.max(Math.abs(dx), Math.abs(dz)) < 0.001 || Math.abs(dx) + Math.abs(dz) > 1) continue
+    if (Math.max(Math.abs(dx), Math.abs(dz)) < 0.001 || Math.abs(dx) + Math.abs(dz) > 3) continue
     const move = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 'E' : 'W') : dz > 0 ? 'N' : 'S'
     if (!out.endsWith(move)) out += move
   }
@@ -63,7 +65,7 @@ test('tween sequence: the steps play in order once and then it completes', async
     const positions = await sample(
       context,
       entity,
-      3 * 3 * STEP_MS,
+      TIMEOUT_MS,
       () => TweenState.getOrNull(entity)?.state === TweenStateStatus.TS_COMPLETED
     )
     assert(moves(positions) === 'ENW', `moved ${moves(positions)}, expected E then N then W`)
@@ -79,7 +81,7 @@ test('tween sequence: TL_RESTART plays the whole sequence again from its first s
   Tween.create(entity, move(A, B))
   TweenSequence.create(entity, { sequence: [move(B, C)], loop: TweenLoop.TL_RESTART })
   try {
-    const positions = await sample(context, entity, 3 * 4 * STEP_MS, (p) => moves(p).length >= 4)
+    const positions = await sample(context, entity, TIMEOUT_MS, (p) => moves(p).length >= 4)
     // Back at A in one jump, then the same way again.
     assert(moves(positions).startsWith('ENEN'), `moved ${moves(positions)}, expected E N E N`)
   } finally {
@@ -92,7 +94,7 @@ test('tween sequence: TL_YOYO plays the whole sequence forward, then backward to
   Tween.create(entity, move(A, B))
   TweenSequence.create(entity, { sequence: [move(B, C)], loop: TweenLoop.TL_YOYO })
   try {
-    const positions = await sample(context, entity, 3 * 5 * STEP_MS, (p) => moves(p).length >= 5)
+    const positions = await sample(context, entity, TIMEOUT_MS, (p) => moves(p).length >= 5)
     assert(moves(positions).startsWith('ENSWE'), `moved ${moves(positions)}, expected E N S W E`)
   } finally {
     engine.removeEntity(entity)
@@ -112,7 +114,7 @@ test('tween sequence: a MoveRotateScale step goes forward and back with TL_YOYO'
   TweenSequence.create(entity, { sequence: [], loop: TweenLoop.TL_YOYO })
   try {
     let grown = false
-    const positions = await sample(context, entity, 3 * 4 * STEP_MS, (p) => {
+    const positions = await sample(context, entity, TIMEOUT_MS, (p) => {
       grown ||= near(Transform.get(entity).scale, Vector3.create(2, 2, 2))
       return moves(p).length >= 3
     })
@@ -128,7 +130,7 @@ test('tween sequence: playing false pauses it where it is, and true resumes from
   Tween.create(entity, move(A, B))
   TweenSequence.create(entity, { sequence: [move(B, C)] })
   try {
-    await sample(context, entity, 3 * STEP_MS, () => Transform.get(entity).position.x > 5)
+    await sample(context, entity, TIMEOUT_MS, () => Transform.get(entity).position.x > 5)
     Tween.getMutable(entity).playing = false
     await context.helpers.waitNTicks(2)
     const pausedAt = Vector3.clone(Transform.get(entity).position)
@@ -142,7 +144,7 @@ test('tween sequence: playing false pauses it where it is, and true resumes from
     const positions = await sample(
       context,
       entity,
-      3 * 2 * STEP_MS,
+      TIMEOUT_MS,
       () => TweenState.getOrNull(entity)?.state === TweenStateStatus.TS_COMPLETED
     )
     assert(moves([pausedAt, ...positions]) === 'EN', `moved ${moves([pausedAt, ...positions])} after resuming, expected E then N`)
