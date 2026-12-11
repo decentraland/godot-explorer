@@ -22,8 +22,9 @@ import {
   LinkButton,
   PillButton,
   ScrollFade,
+  space,
 } from '@dcl/ui-native';
-import { BackpackHeader } from '../src/backpack/BackpackHeader';
+import { BackpackHeader, PILL_WIDTH } from '../src/backpack/BackpackHeader';
 import type { RecommendedItem } from '../src/backpack/recommended';
 import { AvatarHole } from '../src/backpack/AvatarStage';
 import { setCoreForTests } from '../src/core';
@@ -496,8 +497,7 @@ describe('Backpack QA feedback on build 2954', () => {
       .findAllByType(ItemCard)
       .filter(
         card =>
-          !offScreen(card as unknown as Node) &&
-          card.props.state === 'unequip',
+          !offScreen(card as unknown as Node) && card.props.state === 'unequip',
       );
     expect(shapes.length).toBeGreaterThan(0);
     shapes.forEach(card => expect(card.props.actionLabel).toBeUndefined());
@@ -542,14 +542,21 @@ const ON_SALE: RecommendedItem[] = [1, 2, 3].map(n => ({
 }));
 
 describe('Backpack recommended for you (iOS)', () => {
-  const shop = (api: MockApiOptions = {}, initial: Partial<BackpackState> = {}) =>
+  const shop = (
+    api: MockApiOptions = {},
+    initial: Partial<BackpackState> = {},
+  ) =>
     mount({
       credits: true,
       api: { recommended: ON_SALE, credits: 30, ...api },
-      initial: { tab: 'clothing', slotByTab: { clothing: 'upper_body' }, ...initial },
+      initial: {
+        tab: 'clothing',
+        slotByTab: { clothing: 'upper_body' },
+        ...initial,
+      },
     });
 
-  it('lists three items on sale after the player\'s own, then GO TO SHOP', async () => {
+  it("lists three items on sale after the player's own, then GO TO SHOP", async () => {
     const { tree } = await shop();
     await nextFrames();
     expect(text(tree)).toContain('Recommended for you');
@@ -558,7 +565,9 @@ describe('Backpack recommended for you (iOS)', () => {
     const cards = tree.root
       .findAllByType(ItemCard)
       .filter(card => !offScreen(card as unknown as Node));
-    const firstPremium = cards.findIndex(card => card.props.label === 'Premium 1');
+    const firstPremium = cards.findIndex(
+      card => card.props.label === 'Premium 1',
+    );
     expect(firstPremium).toBeGreaterThan(0);
     expect(cards[firstPremium].props.price).toBe('20');
   });
@@ -622,7 +631,10 @@ describe('Backpack recommended for you (iOS)', () => {
   });
 
   it('shows only the suggestions in an empty slot', async () => {
-    const { tree } = await shop({}, { slotByTab: { clothing: 'feet' }, filter: 'collectibles' });
+    const { tree } = await shop(
+      {},
+      { slotByTab: { clothing: 'feet' }, filter: 'collectibles' },
+    );
     await nextFrames();
     expect(text(tree)).toContain('Recommended for you');
     expect(text(tree)).not.toContain('Nothing here yet');
@@ -766,6 +778,39 @@ describe('Backpack layouts', () => {
     header
       .findAllByType(PillButton)
       .forEach(pill => expect(pill.props.icon).toBeUndefined());
+  });
+
+  it('gives both pills the Figma width and centres them unless the badge needs more room', async () => {
+    const { tree } = await mount({ credits: true });
+    const header = tree.root.findByType(BackpackHeader);
+    header
+      .findAllByType(PillButton)
+      .forEach(pill => expect(pill.props.width).toBe(PILL_WIDTH));
+    const row = header.findAll(
+      node => typeof node.type === 'string' && !!node.props.onLayout,
+    )[0];
+    const measure = (node: ReactTestInstance, width: number) =>
+      act(() => node.props.onLayout({ nativeEvent: { layout: { width } } }));
+    const sides = () => {
+      const [start, , end] = row.children as ReactTestInstance[];
+      return [start, end].map(
+        side => StyleSheet.flatten(side.props.style).width,
+      );
+    };
+    const [startSide, , endSide] = row.children as ReactTestInstance[];
+    expect(startSide.findAllByType(IconButton)).toHaveLength(1);
+    expect(endSide.findAllByType(CreditsBadge)).toHaveLength(1);
+    const content = endSide.findAll(
+      node => typeof node.type === 'string' && !!node.props.onLayout,
+    )[0];
+    const pills = 2 * PILL_WIDTH + space.lg;
+    // A badge that fits its half leaves the sides equal: the pills on the centre line.
+    measure(row, pills + 300);
+    measure(content, 120);
+    expect(sides()).toEqual([150, 150]);
+    // A wider one keeps its width and pushes the pills over.
+    measure(content, 200);
+    expect(sides()).toEqual([100, 200]);
   });
 });
 
