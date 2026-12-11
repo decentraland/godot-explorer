@@ -12,7 +12,6 @@ rustflags = ["-C", "link-args=-ObjC"]
 
 [target.aarch64-apple-ios]
 rustflags = [
-    "-C", "link-arg=-miphoneos-version-min=12.0",
     "-C", "link-arg=-ObjC",
     "-C", "link-arg=-framework",
     "-C", "link-arg=Foundation"
@@ -20,7 +19,6 @@ rustflags = [
 
 [target.aarch64-apple-ios-sim]
 rustflags = [
-    "-C", "link-arg=-miphoneos-version-min=12.0",
     "-C", "link-arg=-ObjC",
     "-C", "link-arg=-framework",
     "-C", "link-arg=Foundation"
@@ -30,5 +28,8 @@ rustflags = [
 # cargo-ndk handles the linker configuration
 
 [env]
+# The app's minimum iOS (rn/ios, Godot's export preset). Below 12.2 the iOS 27 SDK links CoreMedia
+# as @rpath/libswiftCoreMedia.dylib, and the app then fails to load on iOS 26 and older.
+IPHONEOS_DEPLOYMENT_TARGET = "18.0"
 CARGO_FEATURE_CRT_STATIC = "ohyes"
 GDRUST_GODOT_API_JSON = { value = "../.bin/godot/extension_api.json", relative = true }
