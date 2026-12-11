@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
-import { colors, PillButton } from '@dcl/ui-native';
+import { AppText, colors, PillButton } from '@dcl/ui-native';
 
 function render(element: React.ReactElement) {
   let tree!: ReactTestRenderer;
@@ -30,6 +30,32 @@ describe('PillButton', () => {
       />,
     );
     expect(JSON.stringify(tree.toJSON())).toContain('Wearables');
+    act(() => tree.unmount());
+  });
+
+  it('hugs its label by default and takes a fixed width when given one', () => {
+    const width = (element: React.ReactElement) => {
+      const tree = render(element);
+      const pill = tree.root.findAll(
+        n =>
+          typeof n.type === 'string' &&
+          n.props.accessibilityState?.selected !== undefined,
+      )[0];
+      const value = StyleSheet.flatten(pill.props.style).width;
+      act(() => tree.unmount());
+      return value;
+    };
+    expect(width(<PillButton big label="Emotes" onPress={() => {}} />)).toBe(
+      undefined,
+    );
+    expect(
+      width(<PillButton big label="Emotes" width={76.5} onPress={() => {}} />),
+    ).toBe(76.5);
+  });
+
+  it('writes the Large label in B4, as Figma Button/Pill', () => {
+    const tree = render(<PillButton big label="Emotes" onPress={() => {}} />);
+    expect(tree.root.findByType(AppText).props.variant).toBe('B4');
     act(() => tree.unmount());
   });
 
