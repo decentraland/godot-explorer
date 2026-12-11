@@ -156,7 +156,7 @@ they use) skips both the tests and the Linux library.
 | Job | Runner | Does |
 |---|---|---|
 | `changes` | `ubuntu-latest` | on PRs, whether any changed file is on the Godot side |
-| `builder-image` | `ubuntu-latest` | pushes the ghcr builder image (`docker/android-builder`) when its Dockerfile changed |
+| `builder-image` | `ubuntu-latest` | pushes the ghcr builder image (`docker/android-builder`) when its Dockerfile changed; main/release* use the digest pinned in `.github/android-builder-image.txt` |
 | `linux-lib` | `ubuntu-24.04` | needs `changes`; builds the Linux `libdclgodot.so`, uploads `libdclgodot-linux-release` |
 | `android-lib` | `ubuntu-latest`, builder image | builds the Android `libdclgodot.so` (unstripped), uploads `libdclgodot-android-release` |
 | `scene-tests` | `ubuntu-latest` | needs `linux-lib`; runs `scripts/ci/scene-tests.sh` headless and with `--render` (`scene_tests.yml`) |
