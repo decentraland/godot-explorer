@@ -1,0 +1,52 @@
+// Godot engine wiring, applied by build.gradle only when scripts/sync-godot-android.sh has filled app/godot.
+apply plugin: "com.google.gms.google-services"
+
+android {
+    // Native symbols of the (unstripped) synced libs go into the AAB, as in the engine's template.
+    defaultConfig {
+        ndk { debugSymbolLevel "FULL" }
+    }
+    // Godot project data lives in assets/ and includes dot-directories (.godot/).
+    aaptOptions {
+        ignoreAssetsPattern "!.svn:!.git:!.gitignore:!.ds_store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~"
+    }
+    sourceSets {
+        main.jniLibs.srcDirs += "godot/jniLibs"
+        main.assets.srcDirs += "godot/assets"
+    }
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+            pickFirsts += ["**/libc++_shared.so"]
+        }
+    }
+}
+
+dependencies {
+    // Engine AAR and webrtc jar copied by the sync script.
+    implementation fileTree(dir: "godot/libs", include: ["*.aar", "*.jar"])
+    // JNA loads libdclgodot.so for the uniffi Kotlin bindings (the host's view of the core).
+    implementation "net.java.dev.jna:jna:5.17.0@aar"
+    implementation "androidx.fragment:fragment:1.8.6"
+    implementation "androidx.core:core-splashscreen:1.0.1"
+    implementation "androidx.documentfile:documentfile:1.0.1"
+
+    // Scene video (ExoVideoBackend).
+    implementation "androidx.media3:media3-exoplayer:1.4.1"
+    implementation "androidx.media3:media3-exoplayer-dash:1.4.1"
+    implementation "androidx.media3:media3-exoplayer-hls:1.4.1"
+    // Install attribution (AndroidMarketing), attestation, the review card.
+    implementation "com.android.installreferrer:installreferrer:2.2"
+    implementation "com.google.android.play:integrity:1.4.0"
+    implementation "com.google.android.play:review:2.0.2"
+
+    // Push (DclFirebaseMessagingService) and Firebase Analytics (AndroidMarketing).
+    implementation platform("com.google.firebase:firebase-bom:33.10.0")
+    implementation "com.google.firebase:firebase-messaging:24.0.1"
+    implementation "com.google.firebase:firebase-analytics"
+
+    // MetaMask sign-in over WalletConnect (DclWalletConnectModule), the version 1.x ships.
+    implementation platform("com.reown:android-bom:1.5.2")
+    implementation("com.reown:android-core") { exclude group: "org.jspecify", module: "jspecify" }
+    implementation("com.reown:sign") { exclude group: "org.jspecify", module: "jspecify" }
+}

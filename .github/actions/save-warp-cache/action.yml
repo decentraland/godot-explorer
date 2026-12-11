@@ -1,8 +1,7 @@
 name: Save WarpBuild cache (main only)
 description: >
   Persist the Rust build + cargo registry caches, but ONLY from a trusted main build (push, cron
-  or dispatch): a labelled PR run under pull_request_target also has github.ref == main, and
-  must not write it. PR builds restore the cache (via set-up-warp-cache) without paying the
+  or dispatch). PR builds restore the cache (via set-up-warp-cache) without paying the
   multi-minute save on every push; only the less-frequent main build refreshes it, which PRs
   then restore from. Keys come from set-up-warp-cache's outputs (captured before the build, so
   generated .rs files under target/ can't shift the key between restore and save).

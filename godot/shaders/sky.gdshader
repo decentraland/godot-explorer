@@ -259,7 +259,7 @@ void sky() {
   vec3 outer_screen = vec3(1.0) - (vec3(1.0) - cloud_linear) * (vec3(1.0) - sky_base);
   COLOR = mix(sky_base, outer_screen, clouds_mask);
 
-  COLOR += mix(stars * pow(star_visibility, 4.0) * .5, 0.0, max(clouds_mask, celestial));
+  COLOR += mix(stars * pow(max(star_visibility, 0.0), 4.0) * .5, 0.0, max(clouds_mask, celestial));
 
   // Sun disc: render as bright white. sun_color_cycle drives the rim/glow halo, not the disc.
   vec3 sun_col = vec3(2.0);

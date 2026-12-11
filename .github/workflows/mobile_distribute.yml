@@ -15,18 +15,17 @@ name: 📱 Mobile Build & Distribute (iOS TestFlight + Android APK)
 #   - A weekday (Mon–Fri) 09:00 UTC cron on `main` — only when main changed since the
 #     last successful main distribution (no point re-shipping an identical commit)
 #   - The `build` label on a PR (alias: `build-ios` for backward compatibility)
-#   - Manual workflow dispatch on the main / 1.x / release branch
+#   - Manual workflow dispatch on the main / release branch
 #
-# Why pull_request_target. GitHub reads a pull_request_target workflow from the default branch
-# whatever the PR's base, so the label on a PR into 1.x runs main's mobile_build_label_1x.yml,
-# which calls this file at 1.x through workflow_call (the event context stays
-# pull_request_target). github.ref is main there, so the `mobile-release` environment (deployment
-# branches main / 1.x / release / release-*) admits the orchestration jobs, and their checkouts
-# take TRUSTED_REF so this line's scripts and actions run, not main's. The only jobs that run the
-# PR's code are the build jobs inside the called workflows, which hold no secrets. Every R2 key is
-# written under a segment computed here from event data (`pr-<N>` for PRs), never from a branch
-# name, so PR runs and main/release distributions never share an R2 key. Branch names and other
-# PR-controlled strings reach shell steps only through `env:`.
+# The label runs from pull_request_target: mobile_build_label_1x.yml calls this file through
+# workflow_call, and github.ref is main there, so the `mobile-release` environment (deployment
+# branches main / 1.x / release / release-*) admits the orchestration jobs and every checkout is
+# main's. No job of that run executes the PR's code: ios-isolated and android-isolated dispatch
+# mobile_build.yml on the PR's head branch, which builds it in a run of its own, and the publish
+# jobs sign and ship that run's artifacts. Every R2 key is written under a segment computed here
+# from event data (`pr-<N>` for PRs), never from a branch name, so PR runs and main/release
+# distributions never share an R2 key. Branch names and other PR-controlled strings reach shell
+# steps only through `env:`.
 #
 # The Android leg rebuilds only when the R2 APK is missing or its baked number was superseded on a
 # store; otherwise it reuses that APK and just surfaces the R2 download link. It does NOT push to
@@ -38,15 +37,10 @@ on:
       - release          # every release push → full distribution
   schedule:
     - cron: '0 9 * * 1-5'  # weekdays 09:00 UTC → main, only if changed since last build
-  # The `build` label, via main's mobile_build_label_1x.yml (see above).
+  # The `build` label, via mobile_build_label_1x.yml (see above).
   workflow_call:
   workflow_dispatch:
     inputs:
-      ref:
-        description: 'Branch to build & distribute (main, 1.x or any release* branch)'
-        required: true
-        type: string
-        default: 'main'
       whats_new:
         description: 'TestFlight "What to Test" notes (optional; auto-generated from the commit when empty)'
         required: false
@@ -56,16 +50,11 @@ on:
 permissions:
   contents: read
 
-env:
-  # The PR's base under the label flow (prepare's `if` allows only main / 1.x / release*); empty
-  # otherwise, so the checkouts keep the triggering ref.
-  TRUSTED_REF: ${{ github.event_name == 'pull_request_target' && github.base_ref || '' }}
-
 jobs:
   prepare:
     name: Prepare distribution
     # Run for: push to release, the weekday main cron, a manual dispatch, or the build / build-ios
-    # label on a same-repo PR into main / 1.x / release*.
+    # label on a same-repo PR into main / release*.
     if: >-
       github.event_name == 'workflow_dispatch' ||
       github.event_name == 'schedule' ||
@@ -73,7 +62,7 @@ jobs:
       (github.event_name == 'pull_request_target' &&
        (github.event.label.name == 'build' || github.event.label.name == 'build-ios') &&
        github.event.pull_request.head.repo.full_name == github.repository &&
-       (github.base_ref == 'main' || github.base_ref == '1.x' || github.base_ref == 'release' || startsWith(github.base_ref, 'release-')))
+       (github.base_ref == 'main' || github.base_ref == 'release' || startsWith(github.base_ref, 'release-')))
     runs-on: ubuntu-latest
     environment:
       name: mobile-release
@@ -86,7 +75,7 @@ jobs:
       ref: ${{ steps.ctx.outputs.ref }}
       sha: ${{ steps.ctx.outputs.sha }}
       pr_number: ${{ steps.ctx.outputs.pr_number }}
-      # Trusted R2 key segment: main | 1.x | release | release-x (push/cron/dispatch) or pr-<N> (label).
+      # Trusted R2 key segment: main | release | release-x (push/cron/dispatch) or pr-<N> (label).
       r2_segment: ${{ steps.ctx.outputs.r2_segment }}
       # Whether this distribution ships the Play AAB (main / release* refs).
       publish_aab: ${{ steps.ctx.outputs.publish_aab }}
@@ -107,36 +96,36 @@ jobs:
       # after it, so a run dispatched by a superseded distribution of the same commit is ignored.
       started_at: ${{ steps.ctx.outputs.started_at }}
     steps:
-      # Base branch under pull_request_target: trusted scripts and actions.
+      # main under pull_request_target: trusted scripts and actions.
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
-          ref: ${{ env.TRUSTED_REF }}
           persist-credentials: false
 
       - name: Resolve build context
         id: ctx
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           EVENT_NAME: ${{ github.event_name }}
           REPO: ${{ github.repository }}
           SERVER_URL: ${{ github.server_url }}
           ACTOR: ${{ github.actor }}
           REF_NAME: ${{ github.ref_name }}
           GH_SHA: ${{ github.sha }}
-          INPUT_REF: ${{ github.event.inputs.ref }}
+          REF_TYPE: ${{ github.ref_type }}
           PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_NUM: ${{ github.event.pull_request.number }}
+          BASE_REF: ${{ github.base_ref }}
         run: |
           set -eu
           case "$EVENT_NAME" in
             workflow_dispatch)
-              if ! [[ "$INPUT_REF" =~ ^(main|1\.x|release([-/][A-Za-z0-9._-]+)?)$ ]]; then
-                echo "::error::ref must be main, 1.x, release or release-*; got '$INPUT_REF'"
+              # The branch picked in "Use workflow from", at the commit the run started on: the
+              # mobile-release environment and the cache scope both follow that branch.
+              REF="$REF_NAME"; SHA="$GH_SHA"
+              if [ "$REF_TYPE" != branch ] || ! [[ "$REF" =~ ^(main|release(-[A-Za-z0-9._-]+)?)$ ]]; then
+                echo "::error::run this on main, release or release-*; got '$REF'"
                 exit 1
               fi
-              REF="$INPUT_REF"
-              SHA=$(gh api "repos/$REPO/commits/$REF" --jq '.sha')
               PR_NUMBER=""
               TRIGGERED_BY="manual by $ACTOR"
               SEGMENT=$(echo "$REF" | tr '/' '-')
@@ -162,8 +151,14 @@ jobs:
               echo "::error::unsupported event $EVENT_NAME"; exit 1 ;;
           esac
           [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::could not resolve a commit sha"; exit 1; }
-          # The AAB (Play Store artifact) is only produced for main / release* refs.
-          case "$REF" in main|release*) PUBLISH_AAB=true;; *) PUBLISH_AAB=false;; esac
+          # The AAB (Play Store artifact) is only produced for main / release* refs. A PR counts by
+          # the branch it targets, since its own name is whatever its author picked, and only a
+          # release candidate (a PR into release*) gets one.
+          if [ "$EVENT_NAME" = "pull_request_target" ]; then
+            case "$BASE_REF" in release*) PUBLISH_AAB=true;; *) PUBLISH_AAB=false;; esac
+          else
+            case "$REF" in main|release*) PUBLISH_AAB=true;; *) PUBLISH_AAB=false;; esac
+          fi
           PR_URL=""
           [ -n "$PR_NUMBER" ] && PR_URL="${SERVER_URL}/${REPO}/pull/${PR_NUMBER}"
           {
@@ -317,15 +312,14 @@ jobs:
 
   # iOS leg, step 1: build the unsigned Godot export and publish it to R2 (no Apple creds).
   # Before paying for a WarpBuild rebuild, check whether an unsigned export for THIS exact commit
-  # already exists in R2 under the trusted segment (a previous distribution of the same commit, or
-  # the self-hosted iOS runner when enabled). If so, skip the rebuild and sign that artifact
-  # directly (ios-dispatch). Mirrors android-resolve's R2 poll + fail-fast.
+  # already exists in R2 under the trusted segment (a previous distribution of the same commit). If
+  # so, skip the rebuild and sign that artifact directly (ios-dispatch).
   ios-resolve:
     name: 🍏 iOS — resolve (reuse existing export?)
     needs: prepare
     if: needs.prepare.outputs.should_build == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 10
     environment:
       name: mobile-release
       deployment: false
@@ -347,16 +341,9 @@ jobs:
       SHA:         ${{ needs.prepare.outputs.sha }}
       R2_SEGMENT:  ${{ needs.prepare.outputs.r2_segment }}
       PR_NUMBER:   ${{ needs.prepare.outputs.pr_number }}
-      REPO:        ${{ github.repository }}
-      GH_TOKEN:    ${{ secrets.GITHUB_TOKEN }}
-      # ios_self_hosted.yml is DISABLED (the `dcl-ios` Mac was shut down), so no self-hosted export
-      # will ever appear for a commit — don't burn 20 minutes polling for one. Flip back to 'true'
-      # together with that workflow's triggers if the runner comes back.
-      IOS_SELF_HOSTED_ENABLED: 'false'
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
-          ref: ${{ env.TRUSTED_REF }}
           persist-credentials: false
 
       - name: Validate required secrets
@@ -368,40 +355,17 @@ jobs:
           if [ -n "$MISSING" ]; then echo "❌ Missing required secrets:$MISSING"; exit 1; fi
           echo "✅ Required secrets present"
 
-      - name: Poll for an existing export
+      - name: Look for an existing export
         id: poll
         run: |
           KEY="ios/${R2_SEGMENT}/${SHA}/export.tar.gz"
           echo "Looking for an existing unsigned export at s3://${AWS_S3_BUCKET}/${KEY}"
-          have_export() { aws s3api head-object --bucket "$AWS_S3_BUCKET" --key "$KEY" --endpoint-url "$AWS_ENDPOINT_URL" >/dev/null 2>&1; }
-
-          have=false
-          if have_export; then
+          if aws s3api head-object --bucket "$AWS_S3_BUCKET" --key "$KEY" --endpoint-url "$AWS_ENDPOINT_URL" >/dev/null 2>&1; then
             echo "✅ Export already present."
             have=true
-          elif [ "$IOS_SELF_HOSTED_ENABLED" != "true" ]; then
-            echo "ℹ️  self-hosted iOS runner is disabled → building on CI."
           else
-            # The self-hosted build for this commit may still be in flight (~12 min). Poll for it,
-            # but stop the moment that run concludes without a usable export (→ build on CI).
-            DEADLINE=$(( $(date +%s) + 20 * 60 ))
-            while true; do
-              if have_export; then echo "✅ Export appeared."; have=true; break; fi
-              # SHA is read by jq from the environment — no shell interpolation in the filter.
-              CONCLUSION=$(gh run list --repo "$REPO" --workflow ios_self_hosted.yml \
-                --limit 100 --json headSha,conclusion \
-                --jq 'first(.[] | select(.headSha==env.SHA)) | .conclusion // empty' 2>/dev/null || true)
-              case "$CONCLUSION" in
-                failure|cancelled|skipped|timed_out|success)
-                  echo "ℹ️  self-hosted run for $SHA concluded '$CONCLUSION' with no usable export → building on CI."
-                  break ;;
-              esac
-              if [ "$(date +%s)" -ge "$DEADLINE" ]; then
-                echo "ℹ️  timed out waiting for the self-hosted export → building on CI."
-                break
-              fi
-              sleep 30
-            done
+            echo "ℹ️  no export for this commit → building on CI."
+            have=false
           fi
           echo "have_export=$have" >> "$GITHUB_OUTPUT"
 
@@ -442,19 +406,53 @@ jobs:
           fi
           python3 .github/scripts/report-build-event.py
 
-  # The called workflow's `build` job holds no secrets; its `publish` job binds the environment.
-  # `secrets: inherit` is what lets that job read the environment's secrets; nothing sensitive
-  # lives at repository level.
+  # The label's build of the PR's code runs in an isolated mobile_build.yml run on the PR's head
+  # branch (see the header); ios-build then publishes that run's artifact.
+  ios-isolated:
+    name: 🍏 iOS — build the PR (isolated run)
+    needs: [prepare, ios-resolve]
+    if: >-
+      github.event_name == 'pull_request_target' &&
+      needs.prepare.outputs.should_build == 'true' && needs.ios-resolve.outputs.reuse == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    permissions:
+      contents: read
+      actions: write   # dispatch mobile_build.yml
+    outputs:
+      run_id: ${{ steps.build.outputs.run-id }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+      - id: build
+        uses: ./.github/actions/run-isolated-build
+        with:
+          gh-token: ${{ github.token }}
+          head-ref: ${{ github.event.pull_request.head.ref }}
+          platform: ios
+          sha: ${{ needs.prepare.outputs.sha }}
+          ref: ${{ needs.prepare.outputs.ref }}
+          segment: ${{ needs.prepare.outputs.r2_segment }}
+          build-number: ${{ needs.prepare.outputs.build_number }}
+
+  # The called workflow's `build` job holds no secrets (and is skipped under the label, where
+  # ios-isolated built the PR); its `publish` job binds the environment. `secrets: inherit` is what
+  # lets that job read the secrets while they still live at repository level.
   ios-build:
     name: 🍏 iOS → R2 (unsigned export)
-    needs: [prepare, ios-resolve]
-    if: needs.prepare.outputs.should_build == 'true' && needs.ios-resolve.outputs.reuse == 'false'
+    needs: [prepare, ios-resolve, ios-isolated]
+    if: >-
+      !cancelled() && needs.prepare.outputs.should_build == 'true' && needs.ios-resolve.outputs.reuse == 'false' &&
+      (needs.ios-isolated.result == 'success' || needs.ios-isolated.result == 'skipped')
     uses: ./.github/workflows/ios_r2_artifact.yml
     permissions:
       contents: read
+      actions: read
     with:
       ref: ${{ needs.prepare.outputs.ref }}
       sha: ${{ needs.prepare.outputs.sha }}
+      handoff_run_id: ${{ needs.ios-isolated.outputs.run_id }}
       r2_segment: ${{ needs.prepare.outputs.r2_segment }}
       build_number: ${{ needs.prepare.outputs.build_number }}
       pr_number: ${{ needs.prepare.outputs.pr_number }}
@@ -491,7 +489,6 @@ jobs:
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
-          ref: ${{ env.TRUSTED_REF }}
           persist-credentials: false
 
       # The build number + version string come from prepare's single authoritative allocation — the
@@ -562,7 +559,6 @@ jobs:
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
-          ref: ${{ env.TRUSTED_REF }}
           persist-credentials: false
 
       - name: Watch the godot-asc-deploy run
@@ -662,10 +658,11 @@ jobs:
   # It can't clobber the deploy repo's own root update (the deploy didn't run).
   root-failed:
     name: 🛑 Finalize root (failed/cancelled)
-    needs: [prepare, ios-resolve, ios-build, ios-dispatch]
+    needs: [prepare, ios-resolve, ios-isolated, ios-build, ios-dispatch]
     if: >-
       always() && needs.prepare.outputs.should_build == 'true' && (
         needs.ios-resolve.result == 'failure' || needs.ios-resolve.result == 'cancelled' ||
+        needs.ios-isolated.result == 'failure' || needs.ios-isolated.result == 'cancelled' ||
         needs.ios-build.result == 'failure' || needs.ios-build.result == 'cancelled' ||
         needs.ios-dispatch.result == 'failure' || needs.ios-dispatch.result == 'cancelled' )
     runs-on: ubuntu-latest
@@ -677,7 +674,6 @@ jobs:
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
-          ref: ${{ env.TRUSTED_REF }}
           persist-credentials: false
       - name: Report → failed/cancelled
         env:
@@ -688,13 +684,14 @@ jobs:
           SHA: ${{ needs.prepare.outputs.sha }}
           REF: ${{ needs.prepare.outputs.ref }}
           IOS_RESOLVE_RESULT: ${{ needs.ios-resolve.result }}
+          IOS_ISOLATED_RESULT: ${{ needs.ios-isolated.result }}
           IOS_BUILD_RESULT: ${{ needs.ios-build.result }}
           IOS_DISPATCH_RESULT: ${{ needs.ios-dispatch.result }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           # Don't set ANDROID_LINE — the board merges per field and keeps whatever the Android leg wrote.
           # Pick whichever leg actually failed; the path not taken is 'skipped' and ignored.
-          if [ "$IOS_RESOLVE_RESULT" = "cancelled" ] || [ "$IOS_BUILD_RESULT" = "cancelled" ] || [ "$IOS_DISPATCH_RESULT" = "cancelled" ]; then
+          if [ "$IOS_RESOLVE_RESULT" = "cancelled" ] || [ "$IOS_ISOLATED_RESULT" = "cancelled" ] || [ "$IOS_BUILD_RESULT" = "cancelled" ] || [ "$IOS_DISPATCH_RESULT" = "cancelled" ]; then
             export STATUS="cancelled" IOS_LINE="⚠️ cancelled" LOG="⚠️ iOS — distribution cancelled"
           else
             export STATUS="failed" IOS_LINE="❌ build/handoff failed" LOG="❌ iOS — build/handoff failed — ${RUN_URL}"
@@ -753,7 +750,6 @@ jobs:
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
-          ref: ${{ env.TRUSTED_REF }}
           persist-credentials: false
 
       - name: Report — Android resolve started
@@ -861,17 +857,53 @@ jobs:
   # each other. The called `build` job holds no secrets; `secrets: inherit` is what lets the
   # environment-bound sign-publish job read the environment's secrets. `packages: write` is for the
   # builder image, pushed only when its Dockerfile changed.
+  # Under the label, the PR's code builds in an isolated mobile_build.yml run (see ios-isolated)
+  # and android-build only signs and publishes its artifact.
+  android-isolated:
+    name: 🤖 Android — build the PR (isolated run)
+    needs: [prepare, android-resolve]
+    if: >-
+      github.event_name == 'pull_request_target' &&
+      needs.prepare.outputs.should_build == 'true' && needs.android-resolve.outputs.reuse == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    permissions:
+      contents: read
+      actions: write   # dispatch mobile_build.yml
+    outputs:
+      run_id: ${{ steps.build.outputs.run-id }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+      - id: build
+        uses: ./.github/actions/run-isolated-build
+        with:
+          gh-token: ${{ github.token }}
+          head-ref: ${{ github.event.pull_request.head.ref }}
+          platform: android
+          sha: ${{ needs.prepare.outputs.sha }}
+          ref: ${{ needs.prepare.outputs.ref }}
+          segment: ${{ needs.prepare.outputs.r2_segment }}
+          build-number: ${{ needs.prepare.outputs.build_number }}
+          publish-aab: ${{ needs.prepare.outputs.publish_aab }}
+
   android-build:
     name: 🤖 Android → R2 (rebuild signed APK)
-    needs: [prepare, android-resolve]
-    if: needs.prepare.outputs.should_build == 'true' && needs.android-resolve.outputs.reuse == 'false'
+    needs: [prepare, android-resolve, android-isolated]
+    if: >-
+      !cancelled() && needs.prepare.outputs.should_build == 'true' && needs.android-resolve.outputs.reuse == 'false' &&
+      (needs.android-isolated.result == 'success' || needs.android-isolated.result == 'skipped')
     uses: ./.github/workflows/android_builds.yml
     permissions:
       contents: read
+      pull-requests: read   # the `changes` job lists the PR's files
       packages: write
+      actions: read
     with:
       ref: ${{ needs.prepare.outputs.ref }}
       sha: ${{ needs.prepare.outputs.sha }}
+      handoff_run_id: ${{ needs.android-isolated.outputs.run_id }}
       concurrency_key: distribute-${{ needs.prepare.outputs.sha }}
       r2_segment: ${{ needs.prepare.outputs.r2_segment }}
       build_number: ${{ needs.prepare.outputs.build_number }}
@@ -884,7 +916,7 @@ jobs:
   # on the reuse path (android-build skipped) and the rebuild path alike.
   android-notify:
     name: 🤖 Android → APK ready
-    needs: [prepare, android-resolve, android-build]
+    needs: [prepare, android-resolve, android-isolated, android-build]
     if: always() && needs.prepare.outputs.should_build == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -914,7 +946,6 @@ jobs:
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
-          ref: ${{ env.TRUSTED_REF }}
           persist-credentials: false
 
       - name: Validate required secrets

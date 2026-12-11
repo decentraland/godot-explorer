@@ -6,9 +6,6 @@ on:
       - release
   pull_request:
 
-permissions:
-  contents: read
-
 concurrency:
   group: ci-${{ github.actor }}-${{ github.head_ref || github.run_number }}-${{ github.ref }}-runner
   cancel-in-progress: true
@@ -19,13 +16,9 @@ jobs:
     name: 📊 Static checks
     uses: ./.github/workflows/static_checks.yml
 
-  # Second stage: Clippy and build checks that require compilation
   clippy:
     name: 🔧 Clippy & Build Checks
-    needs: static-checks
     uses: ./.github/workflows/clippy.yml
-
-  # Third stage: Run all the builds and tests (all depend on static-checks)
 
   # Temporarily disabled: GPU self-hosted runner is down
   # test-coverage:
@@ -33,32 +26,36 @@ jobs:
   #   needs: static-checks
   #   uses: ./.github/workflows/coverage.yml
 
-  # PRs build Android only through the `build` label (mobile_distribute.yml). The build job
-  # inside holds no secrets; signing, R2 and Sentry run in its environment-bound sign-publish
-  # job (`mobile-release` admits main / 1.x / release* only). `secrets: inherit` is what lets
-  # that job read the environment's secrets; nothing sensitive lives at repository level.
+  # PRs build Android only through the `build` label (mobile_distribute.yml); here they run the
+  # Linux library and the scene tests. On pushes the build jobs hold no secrets: the
+  # environment-bound allocate and sign-publish jobs read them, which is what `inherit` is for.
   android-build:
-    name: 🤖 Android
-    needs: static-checks
-    if: github.event_name != 'pull_request'
+    name: 🛠️ Build & scene tests
     permissions:
       contents: read
+      pull-requests: read   # the `changes` job lists the PR's files
       packages: write
+      actions: read
     uses: ./.github/workflows/android_builds.yml
     with:
-      r2_segment: ${{ github.event_name == 'push' && github.ref_name || '' }}
+      run_scene_tests: true
+      build_android: ${{ github.event_name != 'pull_request' }}
       publish_aab: ${{ github.event_name == 'push' }}
     secrets: inherit
 
   # Mobile distribution (iOS TestFlight + Android APK on the board's build card) is
   # triggered separately via mobile_distribute.yml:
-  # - Label 'build' (alias 'build-ios') on PRs
-  # - Manual workflow dispatch (ref: main/1.x/release)
-  # Pushes to main/release publish the signed APK (+ AAB) to R2 from android_builds.yml.
+  # - Label 'build' (alias 'build-ios') on PRs, through mobile_build_label_1x.yml
+  # - Manual workflow dispatch (ref: main/release)
+  # The signed Android APK is uploaded to R2 by android_builds.yml on every push build.
 
+  # Desktop Linux does not ship; it only feeds the Docker image (avatar/asset renderer), so it runs on
+  # main/release pushes, or on a PR with the publish-docker label. clippy checks the asset_server feature.
   linux-build:
     name: 🐧 Linux
-    needs: static-checks
+    if: >-
+      (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/release'))
+      || contains(github.event.pull_request.labels.*.name, 'publish-docker')
     uses: ./.github/workflows/linux_builds.yml
   # Disable Windows and MacOS builds for now
   # macos-build:
@@ -76,8 +73,6 @@ jobs:
     name: 🐳 Docker builds and test
     needs: linux-build
     uses: ./.github/workflows/docker_build_test.yml
-    permissions:
-      contents: read
     with:
       publish_docker: ${{ contains(github.event.pull_request.labels.*.name, 'publish-docker') }}
     secrets:

@@ -21,21 +21,19 @@ use crate::{
     helpers::get_exe_extension,
     install_dependency::{
         download_and_extract_zip, godot_export_templates_path, set_executable_permission,
-        tenjin_ios_installed,
     },
     path::{adjust_canonicalization, get_godot_path},
     platform::validate_platform_for_target,
     ui::{create_spinner, print_message, print_section, MessageType},
 };
 
-use walkdir::WalkDir;
-
 /// Strips debug symbols from iOS static libraries (.a files) inside ios.zip to reduce size.
 /// This extracts the zip, strips the libraries, and re-compresses it.
 /// This is only run on macOS since iOS templates are only used there.
 #[cfg(target_os = "macos")]
 fn strip_ios_template_symbols(templates_path: &str) -> Result<(), anyhow::Error> {
-    use zip::write::FileOptions;
+    use walkdir::WalkDir;
+    use zip::write::SimpleFileOptions;
 
     let ios_zip_path = Path::new(templates_path).join("ios.zip");
 
@@ -82,7 +80,7 @@ fn strip_ios_template_symbols(templates_path: &str) -> Result<(), anyhow::Error>
 
     for i in 0..archive.len() {
         let mut file = archive.by_index(i)?;
-        let outpath = temp_dir.join(file.mangled_name());
+        let outpath = temp_dir.join(file.mangled_name()?);
 
         if file.is_dir() {
             fs::create_dir_all(&outpath)?;
@@ -147,7 +145,7 @@ fn strip_ios_template_symbols(templates_path: &str) -> Result<(), anyhow::Error>
     let new_zip_file = fs::File::create(&new_zip_path)?;
     let mut zip_writer = zip::ZipWriter::new(new_zip_file);
 
-    let options = FileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+    let options = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
 
     for entry in WalkDir::new(&temp_dir).into_iter().filter_map(|e| e.ok()) {
         let path = entry.path();
@@ -231,14 +229,10 @@ pub fn get_target_os(target: Option<&str>) -> anyhow::Result<String> {
                 // Android can usually be built from multiple platforms assuming you have the correct export templates
                 "android".to_string()
             }
-            "quest" => {
-                // Quest is essentially Android with specific settings
-                "quest".to_string()
-            }
             "linux" | "win64" | "macos" => t.to_string(),
             _ => {
                 return Err(anyhow::anyhow!(
-                    "Unsupported provided target: {}. Supported targets: ios, android, quest, linux, win64, macos.",
+                    "Unsupported provided target: {}. Supported targets: ios, android, linux, win64, macos.",
                     t
                 ));
             }
@@ -443,11 +437,14 @@ fn verify_shader_bake_output(output: &GodotExportOutput) -> Result<(), anyhow::E
     Ok(())
 }
 
+/// Exports the Godot project. For `android` and `ios` the export then feeds the React Native app
+/// (`rn/`), which is what ships; `godot_only` stops after the Godot export, at its usual paths.
 pub fn export(
     target: Option<&str>,
     format: &str,
     release: bool,
     build_number: Option<u64>,
+    godot_only: bool,
 ) -> Result<(), anyhow::Error> {
     print_section("Exporting Project");
 
@@ -471,7 +468,7 @@ pub fn export(
     print_message(MessageType::Info, &format!("Target platform: {}", target));
 
     // Extract Android template if needed
-    if target == "android" || target == "quest" {
+    if target == "android" {
         extract_android_template()?;
     }
 
@@ -489,38 +486,35 @@ pub fn export(
                 "decentraland.godot.client.apk".to_string()
             }
         }
-        "quest" => {
-            if format == "aab" {
-                "meta-quest.aab".to_string()
-            } else {
-                "meta-quest.apk".to_string()
-            }
-        }
         _ => return Err(anyhow::anyhow!("Unexpected final target: {}", target)),
     };
 
-    // The plugin's .gdip embeds the Tenjin xcframework; without it the generated Xcode project
-    // references files that are not there and fails much later, inside xcodebuild.
-    if target == "ios" && !tenjin_ios_installed() {
-        return Err(anyhow::anyhow!(
-            "Tenjin iOS SDK is not installed (run: cargo run -- install --targets ios)"
-        ));
-    }
-
-    let output_rel_path = format!("{EXPORTS_FOLDER}{output_file_name}");
+    // The RN Android app is built from Godot's APK (project data and native libs), whatever the
+    // final format; Godot's export goes to its own folder so the RN output can take its paths.
+    let rn_android = target == "android" && !godot_only;
+    let (output_file_name, export_dir) = if rn_android {
+        (
+            crate::rn_app::ANDROID_APK_NAME.to_string(),
+            crate::rn_app::GODOT_ANDROID_EXPORT_DIR,
+        )
+    } else {
+        (output_file_name, EXPORTS_FOLDER)
+    };
+    fs::create_dir_all(export_dir)?;
+    let output_rel_path = format!("{export_dir}{output_file_name}");
     if std::path::Path::new(output_rel_path.as_str()).exists() {
         fs::remove_file(output_rel_path.as_str())?;
     }
 
     // Adjust the output path parameter for Godot command line
     // This should reflect the correct relative path from the Godot project directory
-    let output_path_godot_param = format!("./../exports/{output_file_name}");
+    let output_path_godot_param = format!("./../{}", output_rel_path.trim_start_matches("./"));
 
     // Store targets get the build number (Android versionCode / iOS CFBundleVersion) stamped
     // into export_presets.cfg at export time, then restored afterward so the working tree keeps
     // its committed placeholder values. AAB additionally needs format/architecture/signing tweaks.
-    let is_store_target = matches!(target.as_str(), "android" | "quest" | "ios");
-    let aab_tweaks = (target == "android" || target == "quest") && format == "aab";
+    let is_store_target = matches!(target.as_str(), "android" | "ios");
+    let aab_tweaks = target == "android" && format == "aab" && !rn_android;
     // Resolve the build number: `--build-number` wins, otherwise the `DCL_BUILD_NUMBER` env var
     // (set in CI by the Cloudflare allocator, idempotent per commit SHA). When neither is present
     // (local / fork builds) the committed placeholder in export_presets.cfg is kept as-is — those
@@ -598,8 +592,8 @@ pub fn export(
         std::fs::canonicalize(GODOT_PROJECT_FOLDER).unwrap(),
     ));
 
-    // Set Android keystore environment variables if exporting for Android/Quest
-    if target == "android" || target == "quest" {
+    // Set Android keystore environment variables if exporting for Android
+    if target == "android" {
         let keystore_type = if release { "release" } else { "debug" };
 
         // Generate keystore if it doesn't exist
@@ -634,11 +628,6 @@ pub fn export(
         verify_shader_bake_output(&godot_output)?;
     }
 
-    if target == "ios" {
-        // export_project_only: the Xcode project folder sits next to the would-be .ipa.
-        localize_tracking_usage_description(&Path::new(&output_rel_path).with_extension(""))?;
-    }
-
     if !std::path::Path::new(output_rel_path.as_str()).exists() && target != "ios" {
         print_message(MessageType::Error, "Export failed. Common issues:");
         print_message(
@@ -670,7 +659,23 @@ pub fn export(
         &format!("Export completed: {}", output_rel_path),
     );
 
+    if rn_android {
+        crate::rn_app::build_android(format, release, true)?;
+    } else if target == "ios" && !godot_only {
+        crate::rn_app::prepare_ios()?;
+    }
+
     Ok(())
+}
+
+/// Inside the export templates folder: the engine build its templates were downloaded from.
+pub const TEMPLATES_BUILD_MARKER: &str = ".dcl_build_sha";
+
+/// The engine build the installed export templates come from (`None`: not installed, or installed
+/// before the folder had a marker).
+pub fn installed_templates_build() -> Option<String> {
+    let path = Path::new(&godot_export_templates_path()?).join(TEMPLATES_BUILD_MARKER);
+    fs::read_to_string(path).ok().map(|s| s.trim().to_string())
 }
 
 pub fn prepare_templates(
@@ -699,75 +704,88 @@ pub fn prepare_templates(
         platforms.to_vec()
     };
 
-    // Process each template and download the associated files
     let dest_path = godot_export_templates_path().expect("Failed to get template path");
-
-    // Helper: only pass cache key when --cache is enabled
-    let cache_key = |key: String| -> Option<String> {
-        if use_cache {
-            Some(key)
-        } else {
-            None
-        }
-    };
+    let dest = Path::new(&dest_path);
 
     // Effective branch = explicit `--branch` (takes precedence) or the `GODOT_USE_BRANCH` override.
-    // Drives the marker-skip guard, cache key and marker stamp so a branch build is never skipped as
-    // if it were the pinned stable release. The download URL itself resolves the same override inside
-    // godot_templates_base_url() below.
+    // The download URL itself resolves the same override inside godot_templates_base_url() below.
     let effective_branch = branch.or(GODOT_USE_BRANCH);
+    let build = match effective_branch {
+        Some(b) => format!(
+            "{GODOT_CURRENT_VERSION}.branch-{}",
+            sanitize_branch_for_url(b)
+        ),
+        None => godot_release_tag(),
+    };
+
+    // The folder holds the templates of one engine build, named in its marker. Another build (a
+    // GODOT_BUILD_SHA bump, or a branch, whose builds move without a SHA) is a reinstall: the
+    // previous build's files are deleted and every template is downloaded, never from --cache.
+    let installed = installed_templates_build();
+    let reinstall = effective_branch.is_some() || installed.as_deref() != Some(build.as_str());
+    if reinstall && dest.exists() {
+        print_message(
+            MessageType::Info,
+            &format!(
+                "Export templates are from {}, expected {build}: deleting them and downloading again",
+                installed.as_deref().unwrap_or("an unknown engine build")
+            ),
+        );
+        fs::remove_dir_all(dest)?;
+    }
+    fs::create_dir_all(dest)?;
+    // Written back once every download succeeded, so an interrupted install is redone in full.
+    let marker = dest.join(TEMPLATES_BUILD_MARKER);
+    if marker.exists() {
+        fs::remove_file(&marker)?;
+    }
 
     let templates_base_url = match branch {
         Some(b) => godot_templates_base_url_for_branch(b),
         None => godot_templates_base_url(),
     };
+    let cache_key = |file: &str| -> Option<String> {
+        (use_cache && !reinstall).then(|| {
+            format!("{GODOT_CURRENT_VERSION}-{GODOT_BUILD_SHA}.{file}.export-templates.zip")
+        })
+    };
 
-    let expected_tag = godot_release_tag();
     for template in &templates {
         if let Some(files) = file_map.get(template.as_str()) {
-            // Skip-guard: on a non-branch install, if our per-platform SHA marker matches the
-            // expected release tag AND every template file is present, the (potentially multi-GB —
-            // iOS `ios.zip` ≈ 2 GB) download + re-extract is redundant, so skip it entirely. Godot's
-            // own `version.txt` only carries the version (no SHA), hence our own marker. Branch
-            // builds are never marked/skipped (their fork SHA isn't tracked at const time).
-            let marker = Path::new(&dest_path).join(format!(".dcl_build_sha_{template}"));
-            let marker_ok = effective_branch.is_none()
-                && fs::read_to_string(&marker)
-                    .map(|s| s.trim() == expected_tag)
-                    .unwrap_or(false);
-            let all_present = files.iter().all(|f| Path::new(&dest_path).join(f).exists());
-            if marker_ok && all_present {
-                print_message(
-                    MessageType::Info,
-                    &format!("{template} templates already at {expected_tag} — skipping download"),
-                );
-                continue;
-            }
-
             for file in files {
+                if dest.join(file).exists() {
+                    print_message(
+                        MessageType::Info,
+                        &format!("{file} already at {build} — skipping download"),
+                    );
+                    continue;
+                }
                 println!("Downloading file for {}: {}", template, file);
-
                 let url = format!("{}{}.zip", templates_base_url, file);
-                let cache_id = match effective_branch {
-                    Some(b) => format!(
-                        "{GODOT_CURRENT_VERSION}.branch-{}.{file}.export-templates.zip",
-                        sanitize_branch_for_url(b)
-                    ),
-                    None => format!(
-                        "{GODOT_CURRENT_VERSION}-{GODOT_BUILD_SHA}.{file}.export-templates.zip"
-                    ),
-                };
-                download_and_extract_zip(url.as_str(), dest_path.as_str(), cache_key(cache_id))?;
-            }
-            // Stamp the SHA marker after a successful extract so the next run can skip.
-            // Skipped for branch builds (their fork SHA isn't tracked at const time).
-            if effective_branch.is_none() {
-                let _ = fs::write(&marker, &expected_tag);
+                download_and_extract_zip(url.as_str(), dest_path.as_str(), cache_key(file))?;
             }
         } else {
             println!("No files mapped for template: {}", template);
         }
     }
+
+    // The React Native iOS app links an engine built with embedded_host=yes, published next to
+    // ios.zip. Optional while engine releases without it exist (rn_app::resolve_godot_host_lib
+    // explains the alternatives).
+    let host_template = dest.join(crate::rn_app::IOS_HOST_TEMPLATE);
+    if templates.iter().any(|t| t == "ios") && !host_template.exists() {
+        let file = crate::rn_app::IOS_HOST_TEMPLATE;
+        let url = format!("{templates_base_url}{file}.zip");
+        if let Err(err) =
+            download_and_extract_zip(url.as_str(), dest_path.as_str(), cache_key(file))
+        {
+            print_message(
+                MessageType::Warning,
+                &format!("No {file} template for this engine build ({err}); the React Native iOS app needs GODOT_HOST_LIB"),
+            );
+        }
+    }
+    fs::write(&marker, &build)?;
 
     // Strip iOS templates only if --strip-ios is specified
     if templates.iter().any(|t| t == "ios") && strip_ios {
@@ -886,83 +904,6 @@ mod build_number_patch_tests {
     }
 }
 
-/// ATT prompt body per language (#3183). English ships in the plugin's .gdip as
-/// `NSUserTrackingUsageDescription`; Godot only localizes its own usage descriptions, so these
-/// are appended to the `<lang>.lproj/InfoPlist.strings` it exports for each project locale.
-const TRACKING_USAGE_DESCRIPTIONS: &[(&str, &str)] = &[
-    (
-        "es",
-        "Nos permite saber qué anuncios te trajeron a Decentraland y mostrarte anuncios más relevantes.",
-    ),
-    (
-        "pt_BR",
-        "Permite saber quais anúncios trouxeram você ao Decentraland e mostrar anúncios mais relevantes.",
-    ),
-];
-
-fn localize_tracking_usage_description(project_dir: &Path) -> Result<(), anyhow::Error> {
-    for (lang, text) in TRACKING_USAGE_DESCRIPTIONS {
-        let path = project_dir
-            .join(format!("{lang}.lproj"))
-            .join("InfoPlist.strings");
-        let Ok(content) = fs::read_to_string(&path) else {
-            print_message(
-                MessageType::Warning,
-                &format!(
-                    "{} not found: the ATT prompt shows in English for '{lang}'",
-                    path.display()
-                ),
-            );
-            continue;
-        };
-        if let Some(localized) = with_tracking_usage_description(&content, text) {
-            fs::write(&path, localized)?;
-        }
-    }
-    Ok(())
-}
-
-/// `content` with the ATT purpose string appended, or `None` when it already has one.
-fn with_tracking_usage_description(content: &str, text: &str) -> Option<String> {
-    if content.contains("NSUserTrackingUsageDescription") {
-        return None;
-    }
-    let escaped = text.replace('\\', "\\\\").replace('"', "\\\"");
-    let mut out = content.to_string();
-    if !out.is_empty() && !out.ends_with('\n') {
-        out.push('\n');
-    }
-    out.push_str(&format!(
-        "NSUserTrackingUsageDescription = \"{escaped}\";\n"
-    ));
-    Some(out)
-}
-
-#[cfg(test)]
-mod tracking_usage_description_tests {
-    use super::with_tracking_usage_description;
-
-    #[test]
-    fn appends_the_key_to_godot_strings() {
-        let godot = "/* Localized versions of Info.plist keys */\n\nCFBundleDisplayName = \"Decentraland\";\n";
-        let out = with_tracking_usage_description(godot, "Nos permite saber").unwrap();
-        assert_eq!(
-            out,
-            format!("{godot}NSUserTrackingUsageDescription = \"Nos permite saber\";\n")
-        );
-    }
-
-    #[test]
-    fn escapes_quotes_and_keeps_an_existing_key() {
-        let out = with_tracking_usage_description("", "say \"hi\"").unwrap();
-        assert_eq!(
-            out,
-            "NSUserTrackingUsageDescription = \"say \\\"hi\\\"\";\n"
-        );
-        assert_eq!(with_tracking_usage_description(&out, "other"), None);
-    }
-}
-
 fn restore_export_presets(original_content: String) -> Result<(), anyhow::Error> {
     let export_presets_path = format!("{}/export_presets.cfg", GODOT_PROJECT_FOLDER);
     fs::write(export_presets_path, original_content)?;
@@ -973,10 +914,23 @@ fn extract_android_template() -> Result<(), anyhow::Error> {
     let android_build_dir = format!("{}/android/", GODOT_PROJECT_FOLDER);
     let android_build_path = Path::new(&android_build_dir);
 
-    // Check if already extracted
+    // The extracted Gradle project carries the engine of the templates it came from: extract it
+    // again whenever the installed templates are from another build.
+    let templates_build = installed_templates_build();
+    let marker = android_build_path.join(TEMPLATES_BUILD_MARKER);
     if android_build_path.exists() {
-        print_message(MessageType::Info, "Android template already extracted");
-        return Ok(());
+        let extracted_build = fs::read_to_string(&marker)
+            .ok()
+            .map(|s| s.trim().to_string());
+        if templates_build.is_some() && extracted_build == templates_build {
+            print_message(MessageType::Info, "Android template already extracted");
+            return Ok(());
+        }
+        print_message(
+            MessageType::Info,
+            "Android template is from another engine build: extracting it again",
+        );
+        fs::remove_dir_all(android_build_path)?;
     }
 
     print_message(MessageType::Step, "Extracting Android template...");
@@ -1006,7 +960,7 @@ fn extract_android_template() -> Result<(), anyhow::Error> {
 
     for i in 0..archive.len() {
         let mut file = archive.by_index(i)?;
-        let outpath = Path::new(&build_dir).join(file.mangled_name());
+        let outpath = Path::new(&build_dir).join(file.mangled_name()?);
 
         if file.is_dir() {
             fs::create_dir_all(&outpath)?;
@@ -1032,6 +986,9 @@ fn extract_android_template() -> Result<(), anyhow::Error> {
     if Path::new(&gradlew_path).exists() {
         set_executable_permission(Path::new(&gradlew_path))?;
         print_message(MessageType::Info, "Set executable permission on gradlew");
+    }
+    if let Some(build) = &templates_build {
+        fs::write(&marker, build)?;
     }
 
     print_message(

@@ -1,8 +1,9 @@
 name: 🤖 Android
-# Build and sign are separate jobs. `build` checks out and compiles the commit under test (PR head
-# or pushed sha) and holds NO secrets. `sign-publish` runs only outside pull_request events, under
-# the `mobile-release` environment (deployment branches main / 1.x / release / release-*),
-# executes no project code, and only ever touches the bytes `build` handed over as an artifact.
+# Build and sign are separate jobs. The build jobs (android-lib, build) check out and compile the
+# commit under test and hold NO secrets; they never run under pull_request_target, where the `build`
+# label's distribution passes `handoff_run_id` instead (an isolated mobile_build.yml run built the
+# PR's code). `sign-publish` runs under the `mobile-release` environment, executes no project code,
+# and only ever touches the bytes a build job handed over as an artifact.
 on:
   workflow_call:
     inputs:
@@ -17,8 +18,8 @@ on:
         default: ''
       sha:
         description: >
-          Commit SHA to check out, allocate the build number for, and key the R2 upload by.
-          Empty → defaults to the triggering event's head SHA.
+          Commit SHA to check out and key the R2 upload by. Empty → defaults to the triggering
+          event's head SHA.
         required: false
         type: string
         default: ''
@@ -30,10 +31,24 @@ on:
         required: false
         type: string
         default: ''
+      run_scene_tests:
+        description: >
+          Also run the scene tests (tests/scene-tests) on this commit's Linux library. runner.yml
+          sets it; mobile_distribute's on-demand rebuild does not.
+        required: false
+        type: boolean
+        default: false
+      build_android:
+        description: >
+          Build the Android library and the APK. runner.yml turns it off on PRs, which then run only
+          the Linux library and the scene tests (Android builds through the `build` label).
+        required: false
+        type: boolean
+        default: true
       r2_segment:
         description: >
-          Trusted R2 key segment (main | 1.x | release | release-x | pr-N), computed by the caller
-          from event data, never from a branch name. Empty on push → github.ref_name.
+          Trusted R2 key segment (main | release | release-x | pr-N), computed by the caller from
+          event data, never from a branch name. Empty on push → github.ref_name.
         required: false
         type: string
         default: ''
@@ -45,10 +60,22 @@ on:
         type: string
         default: ''
       publish_aab:
-        description: Export, sign and publish the Play Store AAB (main / release* only).
+        description: Export, sign and publish the Play Store AAB.
         required: false
         type: boolean
         default: false
+      build_only:
+        description: Build and upload the handoff artifact only (mobile_build.yml's isolated run).
+        required: false
+        type: boolean
+        default: false
+      handoff_run_id:
+        description: >
+          Sign and publish the `android-unsigned` artifact of this run (an isolated
+          mobile_build.yml run) instead of building here.
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -61,11 +88,12 @@ concurrency:
 
 jobs:
   # The builder image is tagged by a hash of docker/android-builder: a change to the Dockerfile
-  # builds and pushes a new tag once, every other run only checks that the tag exists. The
-  # registry build cache is only written from trusted refs, so a PR's Dockerfile can add a tag
-  # of its own but never feeds layers into the cache main/release builds import.
+  # builds and pushes a new tag once, every other run only checks that the tag exists. The registry
+  # build cache is only written from main, so a PR's Dockerfile can add a tag of its own but never
+  # feeds layers into the cache main/release builds import.
   builder-image:
     name: Android builder image
+    if: inputs.build_android && github.event_name != 'pull_request_target' && inputs.handoff_run_id == ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -115,14 +143,83 @@ jobs:
           provenance: false
           tags: ${{ steps.tag.outputs.image }}
           cache-from: type=registry,ref=ghcr.io/decentraland/godot-explorer/android-builder:buildcache
-          cache-to: ${{ (github.event_name != 'pull_request' && github.event_name != 'pull_request_target') && 'type=registry,ref=ghcr.io/decentraland/godot-explorer/android-builder:buildcache,mode=max' || '' }}
+          cache-to: ${{ github.ref == 'refs/heads/main' && 'type=registry,ref=ghcr.io/decentraland/godot-explorer/android-builder:buildcache,mode=max' || '' }}
+
+  # The scene tests exercise the Godot side only: a PR that changes nothing there (the React Native
+  # app, docs, unrelated CI) skips them and the Linux library they need. Pushes always run them.
+  changes:
+    name: Godot-side changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      godot: ${{ steps.files.outputs.godot }}
+    steps:
+      - id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ -z "$PR_NUMBER" ]; then
+            echo "godot=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(gh api "repos/$REPO/pulls/$PR_NUMBER/files" --paginate --jq '.[].filename')
+          godot_side='^(lib/|godot/|src/|tests/scene-tests/|scripts/ci/scene-tests\.sh|scripts/serve-scene-tests\.sh|Cargo\.(toml|lock)$|rust-toolchain\.toml$|\.github/workflows/(scene_tests|android_builds|runner)\.yml$|\.github/actions/(install-deps|import-assets|set-up-cache|set-prod-flag)/)'
+          if printf '%s\n' "$files" | grep -qE "$godot_side"; then
+            echo "godot=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "godot=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Scene tests skipped::This PR changes nothing on the Godot side."
+          fi
+
+  # The Linux library is the Godot editor's GDExtension for the import and export below, and the
+  # client the scene tests run. Pinned to the builder image's Ubuntu 24.04: built on a newer glibc
+  # (ubuntu-latest is 26.04), the .so does not load in that container.
+  linux-lib:
+    name: Linux library
+    needs: changes
+    if: >-
+      github.event_name != 'pull_request_target' && inputs.handoff_run_id == '' &&
+      (inputs.build_android || needs.changes.outputs.godot == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha || github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # @stable
+        with:
+          toolchain: "1.94"
+      - name: Set up cache
+        uses: ./.github/actions/set-up-cache
+      - name: Install dependencies
+        uses: ./.github/actions/install-deps
+      - name: Cargo install
+        run: cargo run -- install
+      - name: Set prod flag
+        uses: ./.github/actions/set-prod-flag
+        with:
+          ref: ${{ inputs.ref || github.head_ref }}
+      - name: Build
+        run: cargo run -- build --release --features disable_telemetry ${{ env.PROD_FLAG }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libdclgodot-linux-release
+          path: lib/target/libdclgodot_linux/libdclgodot.so
+          retention-days: 1
+          compression-level: 1
+          if-no-files-found: error
 
   # The store build number is allocated under the environment so the allocator key never reaches
-  # the build job. Skipped on PRs (placeholder versionCode, never shipped) and when the caller
-  # already allocated one.
+  # a build job. Skipped on PRs (placeholder versionCode, never shipped) and when the caller already
+  # allocated one.
   allocate:
     name: Allocate build number
-    if: github.event_name != 'pull_request' && inputs.build_number == ''
+    if: >-
+      inputs.build_android && !inputs.build_only && inputs.build_number == '' && inputs.handoff_run_id == '' &&
+      github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
     runs-on: ubuntu-latest
     environment:
       name: mobile-release
@@ -132,12 +229,11 @@ jobs:
     outputs:
       build_number: ${{ steps.n.outputs.build-number }}
     steps:
-      # Trusted ref (the pushed commit, or the base branch under pull_request_target): only the
-      # local composite actions are run from it.
+      # The pushed commit: only the local composite actions are run from it.
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      # Same flavor resolution as the build job, so the number is allocated under the key it bakes.
+      # Same flavor resolution as the build jobs, so the number is allocated under the key they bake.
       - name: Set prod flag
         uses: ./.github/actions/set-prod-flag
         with:
@@ -150,17 +246,21 @@ jobs:
           secret: ${{ secrets.BUILD_NUMBER_SECRET }}
           allocated-by: android
 
-  build:
-    name: Build Android
+  android-lib:
+    name: Android library
     needs: [builder-image, allocate]
     if: >-
-      always() && needs.builder-image.result == 'success' &&
+      !cancelled() && needs.builder-image.result == 'success' &&
       (needs.allocate.result == 'success' || needs.allocate.result == 'skipped')
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: read
-    timeout-minutes: 50
+    timeout-minutes: 40
+    env:
+      # build.rs bakes this into the version string, so it must be in the environment before the
+      # lib build.
+      DCL_BUILD_NUMBER: ${{ inputs.build_number || needs.allocate.outputs.build_number }}
     container:
       image: ${{ needs.builder-image.outputs.image }}
       credentials:
@@ -168,48 +268,26 @@ jobs:
         password: ${{ secrets.GITHUB_TOKEN }}
       volumes:
         - /home/user/.cache/devgodot:/github/home/.cache/devgodot
-    env:
-      # build.rs bakes this into the version string and `cargo run -- export` stamps it as the
-      # versionCode, so it must be in the environment before the lib build.
-      DCL_BUILD_NUMBER: ${{ inputs.build_number || needs.allocate.outputs.build_number }}
-      PUBLISH_AAB: ${{ inputs.publish_aab }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.sha || github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-
-      # This job runs the commit under test; none of the release material may be reachable from
-      # it. Fails loudly if the workflow is ever edited to pass one of these in again.
       - name: Assert build isolation (no release secrets in this job)
-        shell: bash
-        run: |
-          for v in APK_ANDROID_KEYSTORE_BASE64 APK_ANDROID_KEYSTORE_PASSWORD \
-                   ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD \
-                   ASC_DEPLOY_DISPATCH_TOKEN SENTRY_AUTH_TOKEN BUILD_REPORTER_TOKEN \
-                   AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY \
-                   MOBILE_ARTIFACTS_R2_ACCESS_KEY_ID MOBILE_ARTIFACTS_R2_SECRET_ACCESS_KEY \
-                   BUILD_NUMBER_SECRET; do
-            if [ -n "${!v:-}" ]; then
-              echo "::error::$v must never be present in the build job"
-              exit 1
-            fi
-          done
-          echo "✅ build job holds no release secrets"
-
+        uses: ./.github/actions/assert-no-release-secrets
       - name: Add safe directory
         run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory $GITHUB_WORKSPACE
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # @stable
         with:
-          toolchain: "1.90"
+          toolchain: "1.94"
           components: clippy, rustfmt
 
       # Raw target/ (NO cleaning, unlike rust-cache): the v8 crate's prebuilt static lib lives under
       # target/.../build/v8-*/out, and cleaning it strips the lib while keeping v8's fingerprint, so
-      # warm builds then fail to link. Restore runs on every branch; the save only on main, so PRs
-      # restore main's cache without paying the multi-minute save on each push.
+      # warm builds then fail to link. The save runs only on main, so PRs restore main's cache
+      # without paying the multi-minute save.
       - name: Restore build cache
         id: cache
         uses: actions/cache/restore@v4
@@ -227,8 +305,9 @@ jobs:
       - name: Install Android targets
         run: |
           rustup target add aarch64-linux-android
+      # The Android dependencies (.bin/android_deps) the Android build checks for.
       - name: Cargo install
-        run: cargo run -- install --targets android linux
+        run: cargo run -- install --targets android
 
       # Pass the real branch so release* PRs / on-demand rebuilds bake --prod: `inputs.ref` when
       # mobile_distribute rebuilds a specific commit, `head_ref` on PR events (where github.ref is
@@ -241,19 +320,13 @@ jobs:
 
       # $PROD_FLAG is read from the process environment: this job can write $GITHUB_ENV, so its
       # values are never templated back into script text.
-      - name: Build Rust libraries
-        run: |
-          cargo run -- build --release ${PROD_FLAG:+"$PROD_FLAG"}
-          cargo run -- build --release --target android ${PROD_FLAG:+"$PROD_FLAG"}
-          cargo run -- import-assets
+      - name: Build Rust library
+        run: cargo run -- build --release --target android ${PROD_FLAG:+"$PROD_FLAG"}
 
-      # Persist the freshly built target/ from a trusted main build only: a labelled PR run under
-      # pull_request_target also has github.ref == main and must not write it. Placed right after
-      # the build so a later export failure can't lose a valid cache.
+      # Placed right after the build so a later failure can't lose a valid cache. Under
+      # pull_request_target this job never runs, and an isolated PR build runs on its own branch.
       - name: Save build cache (main only)
-        if: >-
-          github.event_name != 'pull_request' && github.event_name != 'pull_request_target' &&
-          github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
+        if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: |
@@ -265,15 +338,178 @@ jobs:
             lib/target/
           key: ${{ steps.cache.outputs.cache-primary-key }}
 
-      # The export signs the APK with the throwaway keystore xtask generates; the distribution
-      # key is applied in sign-publish.
+      # Unstripped: the AAB embeds its symbols and sign-publish uploads it to Sentry. The
+      # checkpoints are the version strings build.rs wrote, which the build job hands over too.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libdclgodot-android-release
+          path: |
+            lib/target/libdclgodot_android/libdclgodot.so
+            .build.version
+            .build.sentry_release
+          include-hidden-files: true
+          retention-days: 1
+          compression-level: 1
+          if-no-files-found: error
+
+  scene-tests:
+    name: 🧪 Scene tests
+    needs: [changes, linux-lib]
+    if: inputs.run_scene_tests && needs.changes.outputs.godot == 'true'
+    uses: ./.github/workflows/scene_tests.yml
+    with:
+      sha: ${{ inputs.sha || github.event.pull_request.head.sha || github.sha }}
+
+  # The check to require in branch protection: it reports on every PR, while skipped scene tests
+  # report under another name. Fails when any job it needs failed or was cancelled.
+  scene-tests-result:
+    name: Scene tests result
+    needs: [changes, linux-lib, scene-tests]
+    if: always() && inputs.run_scene_tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the scene tests and what they need
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "changes, Linux library, scene tests: $RESULTS"
+          for result in $RESULTS; do
+            case "$result" in
+              success|skipped) ;;
+              *) echo "::error::a scene-test job ended with '$result'"; exit 1 ;;
+            esac
+          done
+
+  build:
+    name: Build Android
+    needs: [builder-image, linux-lib, android-lib, allocate]
+    if: >-
+      !cancelled() && needs.android-lib.result == 'success' && needs.linux-lib.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    timeout-minutes: 50
+    container:
+      image: ${{ needs.builder-image.outputs.image }}
+      credentials:
+        username: ${{ github.repository_owner }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+      volumes:
+        - /home/user/.cache/devgodot:/github/home/.cache/devgodot
+    env:
+      # `cargo run -- export` stamps this as the versionCode: the number android-lib baked.
+      DCL_BUILD_NUMBER: ${{ inputs.build_number || needs.allocate.outputs.build_number }}
+      PUBLISH_AAB: ${{ inputs.publish_aab }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha || github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Assert build isolation (no release secrets in this job)
+        uses: ./.github/actions/assert-no-release-secrets
+      - name: Add safe directory
+        run: |
+          git config --global --add safe.directory $GITHUB_WORKSPACE
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # @stable
+        with:
+          toolchain: "1.94"
+          components: clippy, rustfmt
+
+      # Both libraries come from the jobs above; this job only compiles the xtask, whose
+      # target/ and cargo registry are cached on their own (a few hundred MB, not the 2.8 GB build).
+      - name: Restore xtask cache
+        id: xtask-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: xtask-${{ hashFiles('Cargo.lock') }}
+          restore-keys: xtask-
+
+      - name: Cargo install
+        run: cargo run -- install --targets android linux
+
+      # Pass the real branch so release* PRs / on-demand rebuilds bake --prod: `inputs.ref` when
+      # mobile_distribute rebuilds a specific commit, `head_ref` on PR events (where github.ref is
+      # refs/pull/N/merge and would always map to --staging). Both empty on plain pushes → the
+      # action falls back to github.ref, unchanged behavior.
+      - name: Set prod flag
+        uses: ./.github/actions/set-prod-flag
+        with:
+          ref: ${{ inputs.ref || github.head_ref }}
+
+      - name: Download Linux library
+        uses: actions/download-artifact@v4
+        with:
+          name: libdclgodot-linux-release
+          path: lib/target/libdclgodot_linux
+      - name: Download Android library
+        uses: actions/download-artifact@v4
+        with:
+          name: libdclgodot-android-release
+          path: .
+
+      - name: Import assets
+        run: cargo run -- import-assets
+
+      - name: Save xtask cache (main only)
+        if: github.ref == 'refs/heads/main' && steps.xtask-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: ${{ steps.xtask-cache.outputs.cache-primary-key }}
+
+      # The shipping app is the React Native app in rn/: `cargo run -- export` builds it from the
+      # Godot export, and its Gradle build bundles the JS with Node.
+      - name: Set up Node + npm ci (React Native app)
+        uses: ./.github/actions/rn-npm-ci
+
+      # Godot's gradle template and the RN app share ~/.gradle; cold, Gradle spends minutes resolving.
+      - name: Restore Gradle cache
+        id: gradle-cache
+        uses: WarpBuilds/cache/restore@v1.4.6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('rn/android/**/*.gradle', 'rn/android/gradle/wrapper/gradle-wrapper.properties', 'rn/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      # AGP 8.12 (React Native 0.86) needs build-tools 35; the builder image ships 33/34. compileSdk 35
+      # and NDK 28.1 are already in the image.
+      - name: Install Android build-tools 35
+        run: echo y | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;35.0.0"
+
+      # The export signs the APK with the throwaway keystore xtask generates; the distribution key
+      # is applied in sign-publish.
       - name: Export Android APK
         run: |
           cargo run -- export --target android --format apk --release
           mkdir -p android-debug-symbols
           cp godot/android/build/build/outputs/native-debug-symbols/standardRelease/native-debug-symbols.zip android-debug-symbols/ || true
 
-      # The AAB is the Play Store artifact — only built for main/release* (trusted caller input).
+      - name: Native libraries are 16 KB aligned
+        run: python3 .github/scripts/check-16kb-alignment.py exports/decentraland.godot.client.apk
+
+      - name: Save Gradle cache (main only)
+        if: github.ref == 'refs/heads/main' && steps.gradle-cache.outputs.cache-hit != 'true'
+        uses: WarpBuilds/cache/save@v1.4.6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
+
       - name: Export Android AAB
         if: env.PUBLISH_AAB == 'true'
         run: |
@@ -295,11 +531,13 @@ jobs:
 
       # Everything sign-publish needs, so it never has to check out or run this commit: the
       # throwaway-signed APK/AAB, the shipped native libs for Sentry (with a sources bundle, built
-      # here where the sources are), and the version strings build.rs wrote.
+      # here where the sources are), the Hermes bundle and its source map, and the version strings
+      # build.rs wrote.
       - name: Collect handoff artifact
+        shell: bash
         run: |
           set -eu
-          mkdir -p handoff/symbols handoff/meta
+          mkdir -p handoff/symbols handoff/js handoff/meta
           mv exports/decentraland.godot.client.apk handoff/
           if [ "$PUBLISH_AAB" = "true" ]; then
             mv exports/decentraland.godot.client.aab handoff/
@@ -315,6 +553,9 @@ jobs:
             echo "⚠️  Godot AAR not found at $GODOT_AAR"
           fi
           cp android-debug-symbols/native-debug-symbols.zip handoff/symbols/ 2>/dev/null || true
+          cp rn/android/app/build/generated/assets/react/release/index.android.bundle \
+             rn/android/app/build/generated/sourcemaps/react/release/index.android.bundle.map handoff/js/ \
+            || echo "⚠️  Hermes bundle or source map not found"
           cp .build.version handoff/meta/explorer_version.txt
           cp .build.sentry_release handoff/meta/sentry_release.txt
           # Pinned through SENTRY_CLI_VERSION (the install script honors it). Best-effort: the
@@ -322,7 +563,7 @@ jobs:
           if curl -sL https://sentry.io/get-cli/ | SENTRY_CLI_VERSION=3.7.0 bash; then
             sentry-cli debug-files bundle-sources handoff/symbols/libdclgodot.so || true
           fi
-          ls -la handoff handoff/symbols handoff/meta
+          ls -la handoff handoff/symbols handoff/js handoff/meta
 
       - name: Upload handoff artifact
         uses: actions/upload-artifact@v4
@@ -334,11 +575,14 @@ jobs:
 
   # Re-sign with the distribution key, sign the AAB with the Play upload key, publish to R2 and
   # Sentry. Runs no project code: only apksigner/jarsigner/aws/sentry-cli on the artifact bytes,
-  # after validating every value that crossed over from the build job.
+  # after validating every value that crossed over from the build. The artifact comes from this
+  # run's build job, or from the isolated run named by `handoff_run_id`.
   sign-publish:
     name: Sign & publish Android
     needs: [allocate, build]
-    if: always() && needs.build.result == 'success' && github.event_name != 'pull_request'
+    if: >-
+      !cancelled() && !inputs.build_only && github.event_name != 'pull_request' &&
+      (needs.build.result == 'success' || inputs.handoff_run_id != '')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     environment:
@@ -346,8 +590,9 @@ jobs:
       deployment: false
     permissions:
       contents: read
+      actions: read   # the isolated run's artifact
     env:
-      # Trusted values only: event data and caller inputs, never anything the build job produced.
+      # Trusted values only: event data and caller inputs, never anything a build produced.
       EVENT_NAME: ${{ github.event_name }}
       SHA: ${{ inputs.sha || github.sha }}
       R2_SEGMENT: ${{ inputs.r2_segment || github.ref_name }}
@@ -360,16 +605,27 @@ jobs:
       # set, a signature by any other key fails the job.
       EXPECTED_CERT_SHA256: ${{ vars.APK_SIGNING_CERT_SHA256 }}
     steps:
-      - uses: actions/download-artifact@v4
+      - name: Download the handoff (this run)
+        if: inputs.handoff_run_id == ''
+        uses: actions/download-artifact@v4
         with:
           name: android-unsigned
           path: handoff
+
+      - name: Download the handoff (isolated build run)
+        if: inputs.handoff_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: android-unsigned
+          path: handoff
+          run-id: ${{ inputs.handoff_run_id }}
+          github-token: ${{ github.token }}
 
       - name: Validate segment and handoff metadata
         run: |
           set -eu
           case "$R2_SEGMENT" in
-            main|1.x|release|release-[A-Za-z0-9._-]*|pr-[0-9]*) ;;
+            main|release|release-[A-Za-z0-9._-]*|pr-[0-9]*) ;;
             *) echo "::error::refusing to publish under R2 segment '$R2_SEGMENT'"; exit 1 ;;
           esac
           if [ "$EVENT_NAME" = "pull_request_target" ]; then
@@ -547,11 +803,10 @@ jobs:
           path: handoff/symbols/native-debug-symbols.zip
           if-no-files-found: warn
 
-      # `sentry-cli releases set-commits` and the sentry-godot symbols URL (src/consts.rs) need
-      # the built commit's git tree. It is only read, never executed, and only for main/release*
-      # (trusted pushes).
+      # `sentry-cli releases set-commits` needs the built commit's git tree. It is only read, never
+      # executed, and never for a PR's code.
       - name: Check out the built commit (read-only, for Sentry)
-        if: env.PUBLISH_AAB == 'true'
+        if: env.PUBLISH_AAB == 'true' && env.EVENT_NAME != 'pull_request_target'
         uses: actions/checkout@v4
         with:
           ref: ${{ env.SHA }}
@@ -573,6 +828,7 @@ jobs:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+          SENTRY_URL: https://sentry.io/
           SENTRY_CLI_VERSION: "3.7.0"
         run: |
           set -euo pipefail
@@ -608,17 +864,16 @@ jobs:
           # 2. The engine library from the AAR.
           upload_dif "libgodot_android.so" "handoff/symbols/libgodot_android.so"
 
-          # 3. sentry-godot's own native lib, so a crash inside the SDK is readable too. Its
-          #    debug files are a separate asset of the pinned release (src/consts.rs); the
-          #    server already has them after the first build of a given SDK version.
-          SENTRY_ADDON_URL=$(grep -o 'https://github.com/getsentry/sentry-godot/releases/download/[^"]*' built-commit/src/consts.rs | head -1)
-          SENTRY_ADDON_SYMBOLS_URL="${SENTRY_ADDON_URL/sentry-godot-/sentry-godot-debug-symbols-}"
-          if curl -sfL -o /tmp/sentry-godot-symbols.zip "$SENTRY_ADDON_SYMBOLS_URL"; then
-            rm -rf /tmp/sentry-godot-symbols && mkdir -p /tmp/sentry-godot-symbols
-            unzip -o -q /tmp/sentry-godot-symbols.zip "addons/sentry/bin/android/*" -d /tmp/sentry-godot-symbols
-            upload_dif "sentry-godot android symbols" "/tmp/sentry-godot-symbols/addons/sentry/bin/android"
-          else
-            echo "⚠️  could not download $SENTRY_ADDON_SYMBOLS_URL"
+          # 3. The Hermes source map, matched to the bundle by the debug ID Metro stamped on it
+          #    (rn/metro.config.js), so a JS crash shows its TypeScript frames.
+          sentry-cli sourcemaps upload --org "$SENTRY_ORG" --project "$SENTRY_PROJECT" \
+            --release "$SENTRY_RELEASE" handoff/js \
+            || echo "⚠️  JS source maps not uploaded"
+
+          # Everything below reads the built commit's tree: trusted refs only, never a PR's code.
+          if [ "$EVENT_NAME" = "pull_request_target" ]; then
+            echo "PR build: debug files uploaded, release registration skipped"
+            exit 0
           fi
 
           # 4. Register the release under the runtime's name, attach commits and mark it

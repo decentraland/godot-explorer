@@ -17,6 +17,18 @@ use crate::{
 const ADB_MAX_RETRIES: u32 = 3;
 const ADB_RETRY_DELAY_SECS: u64 = 2;
 
+/// Logcat tags of the RN host's Kotlin: the core's host side, push, video, device readings.
+const ANDROID_HOST_LOG_TAGS: &[&str] = &[
+    "CoreHost:V",
+    "DclPush:V",
+    "DclFcmService:V",
+    "NotificationReceiver:V",
+    "ExoVideoBackend:V",
+    "ExoPlayerWrapper:V",
+    "AndroidDevice:V",
+    "AndroidMarketing:V",
+];
+
 pub fn run(
     editor: bool,
     itest: bool,
@@ -207,11 +219,11 @@ fn get_v8_version_using_metadata() -> anyhow::Result<String> {
     cmd.manifest_path("lib/Cargo.toml");
     let metadata = cmd.exec()?;
 
-    // Find the package corresponding to "lib/Cargo.toml"
+    // Find the package corresponding to "dclgodot"
     let lib_package = metadata
         .packages
         .iter()
-        .find(|pkg| pkg.manifest_path.ends_with("lib/Cargo.toml"))
+        .find(|pkg| pkg.name == "dclgodot")
         .ok_or_else(|| anyhow::anyhow!("lib package not found in cargo metadata"))?;
 
     // Iterate through its dependencies to locate "v8"
@@ -900,10 +912,10 @@ fn deploy_and_run_android(
     print_message(MessageType::Success, "Application launched on device");
 
     // Show logs. Tags: Godot engine (godot), the launcher (GodotApp), the Rust lib
-    // + GDScript routed through it (dclgodot), the Kotlin plugin (dcl-godot-android
-    // — its [INIT]/Log.* lines), Kotlin println/stderr (System.out/err), and native
-    // crashes (AndroidRuntime:E). Kotlin `Log.*` only reach logcat (not the
-    // scene-inspector/hub channel), so logcat is the complete log view on Android.
+    // (dclgodot), the RN host's Kotlin (ANDROID_HOST_LOG_TAGS), Kotlin println/stderr
+    // (System.out/err), and native crashes (AndroidRuntime:E). Kotlin `Log.*` only
+    // reach logcat (not the scene-inspector/hub channel), so logcat is the complete
+    // log view on Android.
     //
     // Skipped under `--hub-viewer`: the caller streams logs through the hub instead
     // and blocks on that, so this would only duplicate (and Kotlin `Log.*` won't
@@ -919,11 +931,11 @@ fn deploy_and_run_android(
                 "godot:V",
                 "GodotApp:V",
                 "dclgodot:V",
-                "dcl-godot-android:V",
                 "System.out:V",
                 "System.err:V",
                 "AndroidRuntime:E",
             ])
+            .args(ANDROID_HOST_LOG_TAGS)
             .status()?;
     }
 
@@ -1024,11 +1036,11 @@ fn encode_query_value(v: &str) -> String {
 }
 
 /// iOS bundle identifier
-const IOS_BUNDLE_ID: &str = "org.decentraland.godotexplorer";
+pub const IOS_BUNDLE_ID: &str = "org.decentraland.godotexplorer";
 
 /// Deploy and run on iOS device using xcodebuild and xcrun devicectl
 fn deploy_and_run_ios(
-    release: bool,
+    _release: bool,
     extras: Vec<String>,
     stream_device_logs: bool,
     install_app: bool,
@@ -1043,52 +1055,11 @@ fn deploy_and_run_ios(
 
     // Build + install (skipped under --launch-only — relaunch what's installed).
     if install_app {
-        let xcodeproj = format!("{}decentraland-godot-client.xcodeproj", EXPORTS_FOLDER);
-        if !std::path::Path::new(&xcodeproj).exists() {
-            return Err(anyhow::anyhow!(
-                "Xcode project not found at: {}. Run export first.",
-                xcodeproj
-            ));
-        }
-
-        // Build the Xcode project
-        let configuration = if release { "Release" } else { "Debug" };
-        let derived_data = format!("{}build", EXPORTS_FOLDER);
-
-        let spinner = create_spinner("Building Xcode project...");
-        let build_output = std::process::Command::new("xcodebuild")
-            .args([
-                "-project",
-                &xcodeproj,
-                "-scheme",
-                "decentraland-godot-client",
-                "-configuration",
-                configuration,
-                "-destination",
-                "generic/platform=iOS",
-                "-derivedDataPath",
-                &derived_data,
-                "-allowProvisioningUpdates",
-                "build",
-            ])
-            .output()?;
-        spinner.finish();
-
-        if !build_output.status.success() {
-            let stderr = String::from_utf8_lossy(&build_output.stderr);
-            return Err(anyhow::anyhow!("xcodebuild failed:\n{}", stderr));
-        }
-
-        print_message(MessageType::Success, "Xcode build succeeded");
-
-        // Find the .app bundle
-        let app_path = format!(
-            "{}/Build/Products/{}-iphoneos/decentraland-godot-client.app",
-            derived_data, configuration
-        );
-        if !std::path::Path::new(&app_path).exists() {
-            return Err(anyhow::anyhow!(".app not found at: {}", app_path));
-        }
+        // The React Native app (rn/ios) hosts the engine; the Godot template (debug/release) was
+        // picked at export time, and the app always builds Release so the JS is bundled.
+        let app_path = crate::rn_app::build_ios(false)?
+            .to_string_lossy()
+            .into_owned();
 
         // Install on device
         let spinner = create_spinner("Installing on iOS device...");
@@ -1200,10 +1171,17 @@ fn get_connected_ios_device() -> anyhow::Result<String> {
     // Lines contain: Name  Hostname  Identifier  State  ...
     // State can be "connected", "available", "available (paired)", etc.
     for line in stdout.lines() {
-        if line.contains("connected") || line.contains("available") {
-            // Extract the UUID (format: XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX)
+        // "unavailable" (e.g. a paired Apple Watch) also contains "available". Xcode 27 also lists
+        // booted simulators as "connected" (Reality "simulated").
+        if !line.contains("unavailable")
+            && !line.contains("simulated")
+            && (line.contains("connected") || line.contains("available"))
+        {
+            // A CoreDevice UUID (XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX) or, from Xcode 27, the
+            // device UDID (XXXXXXXX-XXXXXXXXXXXXXXXX).
             for word in line.split_whitespace() {
-                if word.len() == 36 && word.chars().filter(|c| *c == '-').count() == 4 {
+                let dashes = word.chars().filter(|c| *c == '-').count();
+                if (word.len() == 36 && dashes == 4) || (word.len() == 25 && dashes == 1) {
                     return Ok(word.to_string());
                 }
             }
@@ -1383,8 +1361,8 @@ pub fn hotreload_android(extras: Vec<String>) -> anyhow::Result<()> {
         "Application restarted with new library!",
     );
 
-    // Show logs (same tag set as the full deploy — incl. the Kotlin plugin
-    // `dcl-godot-android`, System.out/err, and native crashes).
+    // Show logs (same tag set as the full deploy — incl. the RN host's Kotlin,
+    // System.out/err, and native crashes).
     print_message(MessageType::Info, "Showing device logs (Ctrl+C to stop):");
     std::process::Command::new("adb")
         .args([
@@ -1393,11 +1371,11 @@ pub fn hotreload_android(extras: Vec<String>) -> anyhow::Result<()> {
             "godot:V",
             "GodotApp:V",
             "dclgodot:V",
-            "dcl-godot-android:V",
             "System.out:V",
             "System.err:V",
             "AndroidRuntime:E",
         ])
+        .args(ANDROID_HOST_LOG_TAGS)
         .status()?;
 
     Ok(())

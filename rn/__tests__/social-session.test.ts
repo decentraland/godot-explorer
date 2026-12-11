@@ -1,0 +1,277 @@
+import { createSocialSession, type NearbyPlayer } from '../src/social/session';
+import type { SocketLike } from '../src/social/stream';
+
+const addr = (n: number) => `0x${n.toString(16).padStart(40, '0')}`;
+const [ANA, BEN, CAT, DAN, EVE, FOX, GUS, HAL] = [1, 2, 3, 4, 5, 6, 7, 8].map(
+  addr,
+);
+
+const URLS = {
+  socialApi: 'https://social.test',
+  socialStream: 'wss://social.test/v1/stream',
+  assetBundleRegistryProfiles: 'https://abr.test/profiles',
+  archipelagoStats: 'https://stats.test',
+  worldsContentServer: 'https://worlds.test/world/',
+};
+
+function service() {
+  const state = {
+    friends: [ANA, BEN, FOX],
+    received: [CAT],
+    sent: [DAN],
+    blocks: [EVE],
+    blockedBy: [FOX],
+    peers: [] as { address: string; parcel: [number, number] }[],
+  };
+  const writes: string[] = [];
+  let reads = 0;
+  const page = (results: unknown[]) => ({
+    data: { results, total: results.length },
+  });
+  const fetchImpl = (async (url: string, init?: RequestInit) => {
+    const method = init?.method ?? 'GET';
+    const path = url.replace(/^https:\/\/[^/]+/, '').split('?')[0];
+    let body: unknown = {};
+    if (url.startsWith(URLS.assetBundleRegistryProfiles)) {
+      const { ids } = JSON.parse(String(init?.body)) as { ids: string[] };
+      body = ids.map(id => ({
+        avatars: [
+          {
+            ethAddress: id,
+            name: `name-${id.slice(-1)}`,
+            hasClaimedName: true,
+          },
+        ],
+      }));
+    } else if (path === '/comms/peers') {
+      body = { peers: state.peers };
+    } else if (method !== 'GET') {
+      writes.push(`${method} ${path}`);
+      return { ok: true, status: 204, text: async () => '' } as Response;
+    } else {
+      reads += path === '/v2/friends' ? 1 : 0;
+      const entries = (list: string[]) =>
+        list.map((address, i) => ({ id: `r${i}`, address, createdAt: i }));
+      body =
+        path === '/v2/friends'
+          ? page(state.friends.map(address => ({ address })))
+          : path === '/v2/blocks'
+          ? page(state.blocks.map(address => ({ address })))
+          : path === '/v1/blocking-status'
+          ? {
+              data: {
+                blockedUsers: state.blocks,
+                blockedByUsers: state.blockedBy,
+              },
+            }
+          : url.includes('direction=received')
+          ? page(entries(state.received))
+          : page(entries(state.sent));
+    }
+    const text = JSON.stringify(body);
+    return {
+      ok: true,
+      status: 200,
+      text: async () => text,
+      json: async () => body,
+    } as Response;
+  }) as typeof fetch;
+  return { state, writes, fetchImpl, reads: () => reads };
+}
+
+function setup(nearby: NearbyPlayer[] = []) {
+  const server = service();
+  const sockets: SocketLike[] = [];
+  const blocked: string[][] = [];
+  let nearbyListener = () => {};
+  const session = createSocialSession({
+    urls: () => URLS,
+    sign: async () => ({}),
+    setBlocked: list => blocked.push(list),
+    nearby: () => nearby,
+    onNearby: listener => {
+      nearbyListener = listener;
+      return () => {
+        nearbyListener = () => {};
+      };
+    },
+    fetch: server.fetchImpl,
+    socket: () => {
+      const socket: SocketLike = {
+        onmessage: null,
+        onclose: null,
+        onerror: null,
+        send: () => {},
+        close: () => {},
+      };
+      sockets.push(socket);
+      return socket;
+    },
+  });
+  const changes = { count: 0, last: '' };
+  session.subscribe(change => {
+    changes.count += 1;
+    changes.last = change;
+  });
+  const receive = (message: object) =>
+    sockets[sockets.length - 1].onmessage?.({ data: JSON.stringify(message) });
+  const event = (stream: string, data: object) => {
+    const ids: Record<string, number> = {
+      friendship_updates: 1,
+      friend_connectivity_updates: 2,
+      block_updates: 3,
+    };
+    const offset = (sockets.length - 1) * 3;
+    receive({
+      type: 'event',
+      id: `${stream}-${ids[stream] + offset}`,
+      stream,
+      data,
+    });
+  };
+  return {
+    server,
+    session,
+    blocked,
+    changes,
+    receive,
+    event,
+    sockets,
+    emitNearby: () => nearbyListener(),
+  };
+}
+
+const flush = async () => {
+  for (let i = 0; i < 10; i += 1) {
+    await Promise.resolve();
+  }
+};
+
+describe('social session', () => {
+  it('loads the lists with profiles and hides both directions of a block', async () => {
+    const { session, blocked } = setup();
+    session.start();
+    const lists = await session.current();
+
+    expect(lists.friends.map(f => f.address)).toEqual([ANA, BEN]);
+    expect(lists.friends[0]).toEqual({
+      address: ANA,
+      name: 'name-1',
+      claimed: true,
+      picture: '',
+    });
+    expect(lists.received.map(r => [r.id, r.profile.address])).toEqual([
+      ['r0', CAT],
+    ]);
+    expect(lists.sent.map(r => r.profile.address)).toEqual([DAN]);
+    expect(lists.blocked.map(p => p.address)).toEqual([EVE]);
+    expect(blocked).toEqual([[EVE, FOX]]);
+    session.stop();
+  });
+
+  it('follows connectivity without refetching, and refetches on friendship and block events', async () => {
+    const { session, server, blocked, changes, receive, event } = setup();
+    session.start();
+    await session.current();
+    await flush();
+    receive({ type: 'ready' });
+    const before = changes.count;
+
+    event('friend_connectivity_updates', {
+      address: ANA.toUpperCase().replace('0X', '0x'),
+      status: 'online',
+    });
+    expect(session.isOnline(ANA)).toBe(true);
+    event('friend_connectivity_updates', { address: ANA, status: 'away' });
+    expect(session.isOnline(ANA)).toBe(false);
+    expect([changes.count, changes.last]).toEqual([before + 2, 'friends']);
+    expect(server.reads()).toBe(1);
+
+    server.state.received = [];
+    event('friendship_updates', { action: 'cancel', address: CAT });
+    await flush();
+    expect(server.reads()).toBe(2);
+    expect((await session.current()).received).toEqual([]);
+
+    event('block_updates', { address: GUS, isBlocked: true });
+    expect(blocked[blocked.length - 1]).toEqual([EVE, FOX, GUS]);
+    event('block_updates', { address: GUS, isBlocked: false });
+    expect(blocked[blocked.length - 1]).toEqual([EVE, FOX]);
+    session.stop();
+  });
+
+  it('starts over the online set and refetches after a reconnect', async () => {
+    jest.useFakeTimers();
+    const { session, server, receive, event, sockets } = setup();
+    session.start();
+    await jest.advanceTimersByTimeAsync(0);
+    receive({ type: 'ready' });
+    event('friend_connectivity_updates', { address: ANA, status: 'online' });
+    const reads = server.reads();
+
+    sockets[0].onclose?.();
+    await jest.advanceTimersByTimeAsync(1_000);
+    receive({ type: 'ready' });
+    await jest.advanceTimersByTimeAsync(0);
+
+    expect(session.isOnline(ANA)).toBe(false);
+    expect(server.reads()).toBe(reads + 1);
+    session.stop();
+    jest.useRealTimers();
+  });
+
+  it('lists the nearby players with no tie yet and tells listeners when they change', async () => {
+    const player = (address: string, picture = ''): NearbyPlayer => ({
+      address,
+      name: `p-${address.slice(-1)}`,
+      hasClaimedName: false,
+      profilePictureUrl: picture,
+    });
+    const { session, changes, emitNearby } = setup([
+      player(ANA),
+      player(CAT),
+      player(EVE),
+      player(FOX),
+      player(GUS, 'https://img.test/gus'),
+      player(HAL),
+    ]);
+    session.start();
+
+    expect(await session.nearby()).toEqual([
+      {
+        address: GUS,
+        name: 'p-7',
+        claimed: false,
+        picture: 'https://img.test/gus',
+      },
+      { address: HAL, name: 'p-8', claimed: false, picture: '' },
+    ]);
+    const before = changes.count;
+    emitNearby();
+    expect([changes.count, changes.last]).toEqual([before + 1, 'nearby']);
+    session.stop();
+  });
+
+  it('writes, then refetches; a stopped session tells nobody', async () => {
+    const { session, server, blocked, changes } = setup();
+    session.start();
+    await session.current();
+
+    await session.accept(CAT);
+    await session.sendRequest(GUS);
+    await session.unblock(EVE);
+    expect(server.writes).toEqual([
+      `PATCH /v1/friendship-requests/${CAT}`,
+      'POST /v1/friendship-requests',
+      `DELETE /v1/blocks/${EVE}`,
+    ]);
+    await flush();
+
+    session.stop();
+    const [seen, pushed] = [changes.count, blocked.length];
+    server.state.blocks = [];
+    await session.accept(CAT);
+    await flush();
+    expect([changes.count, blocked.length]).toEqual([seen, pushed]);
+  });
+});

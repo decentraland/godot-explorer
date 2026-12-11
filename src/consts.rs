@@ -1,18 +1,7 @@
 pub const GODOT_PROJECT_FOLDER: &str = "./godot/";
-pub const GODOT_SENTRY_ADDON_FOLDER: &str = "./godot/addons/sentry";
 pub const BIN_FOLDER: &str = "./.bin/";
 pub const RUST_LIB_PROJECT_FOLDER: &str = "./lib/";
 pub const EXPORTS_FOLDER: &str = "./exports/";
-
-/// Tenjin iOS SDK release whose xcframework `dcl_godot_ios.gdip` embeds. Downloaded, not
-/// committed.
-pub const TENJIN_IOS_VERSION: &str = "1.20.1";
-pub const TENJIN_IOS_FOLDER: &str = "./godot/ios/plugins/dcl_godot_ios/tenjin";
-
-/// sentry-godot addon release. Bump both together: the installer replaces
-/// `godot/addons/sentry` whenever its `.version` marker differs from this.
-pub const SENTRY_ADDON_VERSION: &str = "2.1.1";
-pub const SENTRY_ADDON_URL: &str = "https://github.com/getsentry/sentry-godot/releases/download/2.1.1/sentry-godot-2.1.1+d288ad9.zip";
 
 pub const PROTOC_BASE_URL: &str =
     "https://github.com/protocolbuffers/protobuf/releases/download/v23.2/protoc-23.2-";
@@ -26,16 +15,13 @@ pub const GODOT_CURRENT_VERSION: &str = "4.6.2";
 /// (e.g. `4.6.2.stable.gh.6ddcadb64 - Protocol Squad`) and the SHA-tagged release path published
 /// by the godot-engine-releases pipeline. Bump it in lockstep with a new fork publish: it busts the
 /// local download cache (keys embed it) and pins the immutable per-SHA release URLs below.
-pub const GODOT_BUILD_SHA: &str = "80061eff1";
+pub const GODOT_BUILD_SHA: &str = "3aa4a2e56";
 
-/// TEMPORARY per-checkout override to pull the Godot editor + export templates from a specific
-/// fork *branch* build (published by CI under `/branches/<slug>/`) instead of the pinned stable
-/// release — without having to pass `--branch` on every `install` / `run` / `export`.
+/// Per-checkout override to pull the Godot editor, export templates and `extension_api.json` from a
+/// fork *branch* build (published by CI under `/branches/<slug>/`) instead of the pinned release.
+/// An explicit `--branch` on the CLI still takes precedence over this.
 ///
-/// `None` = use the pinned stable build (`GODOT_BUILD_SHA`). `Some("<branch>")` = use that
-/// branch's CI build. An explicit `--branch` on the CLI still takes precedence over this.
-///
-/// Keep `None` on release branches: a branch pinned here makes every dev/CI pull an unmerged
+/// Keep `None` on `main`: a branch pinned here makes every dev and CI build pull an unmerged, moving
 /// engine build. Merge the engine PR into `4.6.2` and bump `GODOT_BUILD_SHA` instead.
 pub const GODOT_USE_BRANCH: Option<&str> = None;
 

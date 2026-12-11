@@ -7,13 +7,16 @@ name: 🍏 iOS → R2 (unsigned export)
 #
 # Build and publish are separate jobs: `build` compiles the commit under test and holds no
 # secrets; `publish` runs under the `mobile-release` environment, executes no project code and
-# only handles the bytes `build` handed over as an artifact.
+# only handles the bytes a build handed over as an artifact. `build` never runs under
+# pull_request_target: there the `build` label's distribution passes `handoff_run_id`, the
+# isolated mobile_build.yml run that built the PR's code.
 on:
-  # Called by mobile_distribute.yml (the `build` label / release / cron orchestrator).
+  # Called by mobile_distribute.yml (the `build` label / release / cron orchestrator) and by
+  # mobile_build.yml (build_only).
   workflow_call:
     inputs:
       ref:
-        description: 'Branch name (drives the prod flag)'
+        description: 'Branch name (drives the prod flag, and the R2 key segment when r2_segment is empty)'
         required: true
         type: string
       sha:
@@ -23,14 +26,13 @@ on:
         default: ''
       r2_segment:
         description: >
-          Trusted R2 key segment (main | 1.x | release | release-x | pr-N), computed by the caller
-          from event data. Empty (manual dispatch) → derived from `ref`, which must then be main,
-          1.x or release*.
+          Trusted R2 key segment (main | release | release-x | pr-N), computed by the caller from
+          event data. Empty → ref with slashes turned into dashes.
         required: false
         type: string
         default: ''
       build_number:
-        description: 'Store build number allocated by the caller (baked into the export and the R2 sidecar)'
+        description: 'Store build number allocated by the caller (baked into the export)'
         required: false
         type: string
         default: ''
@@ -66,6 +68,16 @@ on:
         required: false
         type: boolean
         default: false
+      build_only:
+        description: "Build and upload the handoff artifact only (mobile_build.yml's isolated run)"
+        required: false
+        type: boolean
+        default: false
+      handoff_run_id:
+        description: 'Publish the `ios-unsigned` artifact of this run (an isolated mobile_build.yml run) instead of building here'
+        required: false
+        type: string
+        default: ''
     outputs:
       build_version:
         description: 'Rust .build.version captured during the iOS lib build'
@@ -74,7 +86,7 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: 'Branch to build & publish (main, 1.x or release*)'
+        description: 'Branch to build & publish (main or release*)'
         required: true
         type: string
         default: 'main'
@@ -87,10 +99,6 @@ on:
 permissions:
   contents: read
 
-env:
-  # Same as mobile_distribute's: under the label flow the run's own ref is main, not this line.
-  TRUSTED_REF: ${{ github.event_name == 'pull_request_target' && github.base_ref || '' }}
-
 concurrency:
   group: ios-r2-${{ github.actor }}-${{ inputs.ref }}
   cancel-in-progress: true
@@ -98,15 +106,17 @@ concurrency:
 jobs:
   build:
     name: Build iOS export
-    # iOS can only be compiled on macOS. Matches ios_builds.yml's runner; if WarpBuild is
-    # dropped for this repo too, swap to the GitHub-hosted `macos-26` image.
+    if: github.event_name != 'pull_request_target' && inputs.handoff_run_id == ''
+    # iOS can only be compiled on macOS. WarpBuild's macOS 26 image also carries Xcode 27; if
+    # WarpBuild is dropped, the GitHub-hosted image with Xcode 27 is `xcode-27`.
     runs-on: warp-macos-26-arm64-6x
     timeout-minutes: 45
     permissions:
       contents: read
     env:
       # build.rs bakes this into the version string and `cargo run -- export` stamps it as
-      # CFBundleVersion, so it must be in the environment before the lib build.
+      # CFBundleVersion (application/version), so the signed TestFlight build keeps this number
+      # (not ASC "latest + 1"). It must be in the environment before the lib build.
       DCL_BUILD_NUMBER: ${{ inputs.build_number }}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -114,30 +124,18 @@ jobs:
           ref: ${{ inputs.sha || inputs.ref }}
           persist-credentials: false
 
-      # This job runs the commit under test; none of the release material may be reachable from
-      # it. Fails loudly if the workflow is ever edited to pass one of these in again.
       - name: Assert build isolation (no release secrets in this job)
-        run: |
-          for v in ASC_DEPLOY_DISPATCH_TOKEN SENTRY_AUTH_TOKEN BUILD_REPORTER_TOKEN \
-                   AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY \
-                   MOBILE_ARTIFACTS_R2_ACCESS_KEY_ID MOBILE_ARTIFACTS_R2_SECRET_ACCESS_KEY \
-                   BUILD_NUMBER_SECRET GH_TOKEN GITHUB_TOKEN; do
-            if [ -n "${!v:-}" ]; then
-              echo "::error::$v must never be present in the build job"
-              exit 1
-            fi
-          done
-          echo "✅ build job holds no release secrets"
+        uses: ./.github/actions/assert-no-release-secrets
 
       - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # @stable
         with:
-          toolchain: "1.90"
+          toolchain: "1.94"
           targets: aarch64-apple-ios
 
       # Cache the Rust dep compilation (host + iOS) so we don't rebuild the whole tree every
       # run. WarpBuild-native cache (handles the large iOS target; runner is WarpBuild).
-      # Restore runs on every branch; the save (below) only writes on main, so PRs restore from
-      # main's cache without paying the multi-minute save on each push.
+      # The save (below) only writes on main, so PRs restore from main's cache without paying the
+      # multi-minute save.
       - name: Set up build cache
         id: cache
         uses: ./.github/actions/set-up-warp-cache
@@ -146,6 +144,10 @@ jobs:
 
       - name: Install dependencies
         uses: ./.github/actions/install-deps
+
+      # `export --target ios` stages the React Native app (rn/) into exports/rn and needs Node 22 + CocoaPods.
+      - name: Set up Node + npm ci (React Native app)
+        uses: ./.github/actions/rn-npm-ci
 
       - name: Cargo install
         timeout-minutes: 15
@@ -156,16 +158,14 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
 
-      # The Godot export is consumed (re-archived) by the deploy repo; build the dylib
-      # against the iOS 26 SDK so the final archive there satisfies Apple's SDK floor.
-      - name: Select Xcode 26 (iOS 26 SDK)
+      # The Godot export is consumed (re-archived) by the deploy repo; build the dylib against the
+      # iOS 27 SDK, which App Store Connect requires from April 2027. Newest stable Xcode 27 only:
+      # App Store Connect rejects binaries built with a beta Xcode.
+      - name: Select Xcode 27 (iOS 27 SDK)
         run: |
-          XCODE_APP="/Applications/Xcode_26.4.1.app"
-          if [ ! -d "$XCODE_APP" ]; then
-            XCODE_APP="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)"
-          fi
+          XCODE_APP="$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)"
           if [ -z "$XCODE_APP" ] || [ ! -d "$XCODE_APP" ]; then
-            echo "❌ No Xcode 26 found on the runner. Installed Xcodes:"
+            echo "❌ No Xcode 27 found on the runner. Installed Xcodes:"
             ls -d /Applications/Xcode*.app 2>/dev/null
             exit 1
           fi
@@ -173,8 +173,6 @@ jobs:
           echo "DEVELOPER_DIR=$XCODE_APP/Contents/Developer" >> "$GITHUB_ENV"
           "$XCODE_APP/Contents/Developer/usr/bin/xcodebuild" -version
 
-      # $PROD_FLAG is read from the process environment: this job can write $GITHUB_ENV, so its
-      # values are never templated back into script text.
       - name: Build MacOS
         timeout-minutes: 20
         run: cargo run -- build --release ${PROD_FLAG:+"$PROD_FLAG"}
@@ -183,7 +181,7 @@ jobs:
         timeout-minutes: 20
         run: cargo run -- build --release --target ios ${PROD_FLAG:+"$PROD_FLAG"}
 
-      # Persist the freshly built target/ — no-op off a trusted main build (see save-warp-cache).
+      # Persist the freshly built target/ — no-op off main (see save-warp-cache).
       - name: Save build cache (main only)
         uses: ./.github/actions/save-warp-cache
         with:
@@ -195,13 +193,13 @@ jobs:
         uses: ./.github/actions/import-assets
 
       # The iOS export bakes shaders (export_presets.cfg `shader_baker/enabled=true`): Godot compiles them
-      # to .metallib through `xcrun metal`, which Xcode 26 ships as a separately downloaded component.
+      # to .metallib through `xcrun metal`, which Xcode ships as a separately downloaded component.
       # Without it the baker silently falls back to SPIR-V only and the device compiles every shader on
       # its main thread at first draw. `cargo run -- export` fails the build if that happens.
       - name: Ensure Metal toolchain (shader baker)
         run: |
           if ! xcrun -sdk iphoneos metal --version >/dev/null 2>&1; then
-            echo "Metal toolchain missing — downloading the Xcode 26 component…"
+            echo "Metal toolchain missing — downloading the Xcode component…"
             xcodebuild -downloadComponent MetalToolchain
           fi
           xcrun -sdk iphoneos metal --version
@@ -249,12 +247,14 @@ jobs:
           if-no-files-found: error
 
   # Publish the unsigned export to R2, hand it to godot-asc-deploy, report to the board and
-  # register the Sentry release. Runs only trusted code (the base branch's scripts and actions) on
-  # the artifact bytes, after validating every value that crossed over from the build job.
+  # register the Sentry release. Runs only trusted code (main's scripts and actions) on the
+  # artifact bytes, after validating every value that crossed over from the build.
   publish:
     name: Publish iOS export → R2
     needs: build
-    if: ${{ !inputs.dry_run }}
+    if: >-
+      !cancelled() && !inputs.dry_run && !inputs.build_only &&
+      (needs.build.result == 'success' || inputs.handoff_run_id != '')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:
@@ -262,10 +262,11 @@ jobs:
       deployment: false
     permissions:
       contents: read
+      actions: read   # the isolated run's artifact
     outputs:
       build_version: ${{ steps.validate.outputs.build_version }}
     env:
-      # Trusted values only: event data and caller inputs, never anything the build job produced.
+      # Trusted values only: event data and caller inputs, never anything a build produced.
       EVENT_NAME: ${{ github.event_name }}
       REF: ${{ inputs.ref }}
       SHA: ${{ inputs.sha || github.sha }}
@@ -280,17 +281,27 @@ jobs:
       BOARD_EVENTS_URL: ${{ vars.BOARD_EVENTS_URL }}
       JOB: ios-build
     steps:
-      # Trusted ref (the pushed commit, or the base branch under pull_request_target): only the
-      # scripts and local actions are used from it.
+      # The workflow's own ref (main under pull_request_target): only its scripts and local
+      # actions are used.
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
-          ref: ${{ env.TRUSTED_REF }}
           persist-credentials: false
 
-      - uses: actions/download-artifact@v4
+      - name: Download the handoff (this run)
+        if: inputs.handoff_run_id == ''
+        uses: actions/download-artifact@v4
         with:
           name: ios-unsigned
           path: handoff
+
+      - name: Download the handoff (isolated build run)
+        if: inputs.handoff_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: ios-unsigned
+          path: handoff
+          run-id: ${{ inputs.handoff_run_id }}
+          github-token: ${{ github.token }}
 
       - name: Validate segment and handoff metadata
         id: validate
@@ -298,7 +309,7 @@ jobs:
           set -eu
           R2_SEGMENT="${R2_SEGMENT_INPUT:-$(echo "$REF" | tr '/' '-')}"
           case "$R2_SEGMENT" in
-            main|1.x|release|release-[A-Za-z0-9._-]*|pr-[0-9]*) ;;
+            main|release|release-[A-Za-z0-9._-]*|pr-[0-9]*) ;;
             *) echo "::error::refusing to publish under R2 segment '$R2_SEGMENT'"; exit 1 ;;
           esac
           if [ "$EVENT_NAME" = "pull_request_target" ]; then
@@ -396,7 +407,7 @@ jobs:
           # Not done yet → no green tick. The ✅ only appears when it's on TestFlight.
           IOS_LINE: "📦 exported to R2 · signing…"
           BUILD_VERSION: ${{ steps.validate.outputs.build_version }}
-          MESSAGE: "📦 iOS — unsigned export uploaded to R2 ✓ (${{ inputs.ref }})"
+          MESSAGE: "📦 iOS — unsigned export uploaded to R2 ✓ (${{ env.R2_SEGMENT }})"
           LOG: "📦 iOS — unsigned export uploaded to R2 ✓"
         run: |
           python3 .github/scripts/report-build-event.py
@@ -437,8 +448,9 @@ jobs:
           python3 .github/scripts/report-build-event.py
 
       # `sentry-cli releases set-commits` needs the built commit's git tree. It is only read,
-      # never executed.
+      # never executed, and never for a PR's code.
       - name: Check out the built commit (read-only, for Sentry)
+        if: env.EVENT_NAME != 'pull_request_target'
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           ref: ${{ env.SHA }}
@@ -457,6 +469,7 @@ jobs:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+          SENTRY_URL: https://sentry.io/
         run: |
           if [ -z "${SENTRY_AUTH_TOKEN:-}" ] || [ -z "${SENTRY_ORG:-}" ] || [ -z "${SENTRY_PROJECT:-}" ]; then
             echo "⚠️  Sentry secrets not configured, skipping libdclgodot dSYM upload"; exit 0
@@ -471,6 +484,11 @@ jobs:
             echo "✅ libdclgodot uploaded to Sentry"
           else
             echo "⚠️  libdclgodot not found at $LIBDCLGODOT_PATH"
+          fi
+          # Everything below reads the built commit's tree: trusted refs only, never a PR's code.
+          if [ "$EVENT_NAME" = "pull_request_target" ]; then
+            echo "PR build: debug files uploaded, release registration skipped"
+            exit 0
           fi
           # Register the release under the exact string the runtime reports (lib/build.rs), so
           # iOS issues get "first seen in" / suspect commits like Android. The iOS build number
@@ -496,7 +514,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           REPORT_TO_BOARD: ${{ inputs.report_to_board }}
         run: |
-          echo "::warning title=Sentry libdclgodot upload failed::iOS native symbols for ${REF} were not uploaded — crashes may be unsymbolicated. The build itself is unaffected."
+          echo "::warning title=Sentry libdclgodot upload failed::iOS native symbols for ${R2_SEGMENT} were not uploaded — crashes may be unsymbolicated. The build itself is unaffected."
           if [ "$REPORT_TO_BOARD" = "true" ]; then
             MESSAGE="⚠️ iOS — Sentry libdclgodot symbol upload failed (non-blocking), build unaffected — ${RUN_URL}" python3 .github/scripts/report-build-event.py
           fi

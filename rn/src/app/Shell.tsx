@@ -1,0 +1,67 @@
+import { StyleSheet, View } from 'react-native';
+import { TutorialLayer } from '../ftue/TutorialLayer';
+import { WorldScreen } from '../world/WorldScreen';
+import { HomeTabs } from './HomeTabs';
+import { useNav } from './NavProvider';
+import { visibleRoutes } from './navReducer';
+import { getScreen } from './registry';
+import type { Place } from '../discover/api';
+import { behindSheet, SHEET_ROUTES } from '../discover/SheetShell';
+
+/** Renders the route stack: tab shell at the root, sheets above it, the world replacing both. */
+export function Shell({
+  locale,
+  onJumpIn,
+  onLeave,
+}: {
+  locale: string;
+  onJumpIn: (place: Place) => void;
+  onLeave: () => void;
+}) {
+  const { state } = useNav();
+  const routes = visibleRoutes(state);
+  const inWorld = routes[0].name === 'world';
+  const Drawer = getScreen('worldDrawer');
+
+  return (
+    <View style={styles.fill} pointerEvents={inWorld ? 'box-none' : 'auto'}>
+      {routes.map((route, i) => {
+        // A new locale remounts every screen but the world: restarting it would unlock landscape
+        // and drop the chat; it re-renders in the new language instead.
+        const key =
+          route.name === 'world'
+            ? `${i}:${route.name}`
+            : `${i}:${route.name}:${locale}`;
+        if (route.name === 'home') {
+          const covered = SHEET_ROUTES.includes(routes[i + 1]?.name ?? '');
+          return (
+            <View
+              key={key}
+              style={[styles.fill, covered && behindSheet]}
+              pointerEvents="box-none"
+            >
+              <HomeTabs onJumpIn={onJumpIn} />
+            </View>
+          );
+        }
+        if (route.name === 'world') {
+          return (
+            <View key={key} style={styles.fill} pointerEvents="box-none">
+              <WorldScreen place={route.params.place} onLeave={onLeave} />
+              {Drawer ? <Drawer params={undefined as never} /> : null}
+              <TutorialLayer />
+            </View>
+          );
+        }
+        const Screen = getScreen(route.name);
+        return Screen ? (
+          <Screen key={key} params={route.params as never} />
+        ) : null;
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: StyleSheet.absoluteFill,
+});

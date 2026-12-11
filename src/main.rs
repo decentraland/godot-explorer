@@ -10,16 +10,13 @@ use xtaskops::ops::{clean_files, cmd, confirm, remove_dir};
 use crate::{consts::RUST_LIB_PROJECT_FOLDER, install_dependency::clear_cache_dir};
 
 mod android_godot_lib;
-mod avatar_impostor_benchmark;
 mod build_config;
-mod check_gdscript;
 mod consts;
 mod copy_files;
 mod dependencies;
 mod doctor;
 mod download_file;
 mod export;
-mod fi_benchmark;
 mod full_tests;
 mod helpers;
 mod image_comparison;
@@ -27,9 +24,12 @@ mod install_dependency;
 mod ios_xcode;
 mod keystore;
 mod log_server;
+mod maestro;
 mod path;
 mod platform;
+mod rn_app;
 mod run;
+mod scene_tests;
 mod tests;
 mod ui;
 mod update_snapshots;
@@ -115,39 +115,7 @@ fn main() -> Result<(), anyhow::Error> {
         )
         .subcommand(Command::new("docs"))
         .subcommand(Command::new("doctor").about("Check system health and dependencies"))
-        .subcommand(Command::new("check-gdscript").about("Validate all GDScript files for syntax errors"))
-        .subcommand(
-            Command::new("test-gdscript").about("Run every headless GDScript test"),
-        )
         .subcommand(Command::new("version-check").about("Check version consistency across files"))
-        .subcommand(
-            Command::new("fi-benchmark")
-                .about("Run floating islands memory benchmark with multiple client sessions")
-                .arg(
-                    Arg::new("headless")
-                        .long("headless")
-                        .help("Run in headless mode (faster, no screenshots)")
-                        .action(clap::ArgAction::SetTrue),
-                ),
-        )
-        .subcommand(
-            Command::new("avatar-impostor-benchmark")
-                .about(
-                    "Run avatar impostor benchmark (100 avatars, OFF then ON phases) and write results to benchmark-results/. Use --target ios to launch on a connected iPhone (assumes the app has been deployed via `cargo run -- run --target ios`).",
-                )
-                .arg(
-                    Arg::new("headless")
-                        .long("headless")
-                        .help("Run headless (host only). Skinning still uses GPU; FPS may differ from windowed mode.")
-                        .action(clap::ArgAction::SetTrue),
-                )
-                .arg(
-                    Arg::new("target")
-                        .long("target")
-                        .help("Target platform: host (default) or ios.")
-                        .takes_value(true),
-                ),
-        )
         .subcommand(
             Command::new("full-tests")
                 .about("Run ALL test workflows locally in sequence with timing information")
@@ -280,6 +248,12 @@ fn main() -> Result<(), anyhow::Error> {
                         .help("Override the store build number (versionCode / CFBundleVersion). Defaults to the DCL_BUILD_NUMBER env var; if unset, the committed placeholder is kept.")
                         .takes_value(true)
                         .required(false),
+                )
+                .arg(
+                    Arg::new("godot-only")
+                        .long("godot-only")
+                        .help("android/ios: stop after the Godot export instead of building the React Native app (rn/) from it")
+                        .takes_value(false),
                 ),
         )
         .subcommand(Command::new("import-assets"))
@@ -357,6 +331,12 @@ fn main() -> Result<(), anyhow::Error> {
                         .help("Skip build and export steps, deploy existing APK/IPA directly to device")
                         .takes_value(false),
                 ).arg(
+                    Arg::new("no-godot")
+                        .long("no-godot")
+                        .help("android/ios: run the React Native app without the Godot engine (mock bridge, placeholders) on an emulator / the iOS simulator; skips the Rust and Godot builds")
+                        .takes_value(false),
+                )
+                .arg(
                     Arg::new("launch-only")
                         .long("launch-only")
                         .help("Just relaunch the app already installed on the device — no build, export, or install (android/ios). Still starts the hub + wires the scene-inspector")
@@ -430,18 +410,46 @@ fn main() -> Result<(), anyhow::Error> {
                         .default_value("0.0.0.0"),
                 ),
         ).subcommand(
+            Command::new("maestro")
+                .about("Build the full app (Godot + React Native, release engine), install it on the connected phone and run the Maestro flows (rn/.maestro/app) with maestro-runner")
+                .arg(
+                    Arg::new("flows")
+                        .help("Flows to run, by file-name prefix (04, 04-discover). Default: all, in file-name order")
+                        .multiple_values(true),
+                )
+                .arg(
+                    Arg::new("target")
+                        .long("target")
+                        .help("Phone platform: android, or ios for an iPhone connected by USB")
+                        .takes_value(true)
+                        .possible_values(["android", "ios"])
+                        .default_value("android"),
+                )
+                .arg(
+                    Arg::new("device")
+                        .long("device")
+                        .help("adb device id or iPhone UDID (required when several are connected)")
+                        .takes_value(true),
+                )
+                .arg(
+                    Arg::new("skip-build")
+                        .long("skip-build")
+                        .help("Run on the build already installed instead of building and installing it")
+                        .takes_value(false),
+                )
+                .arg(
+                    Arg::new("no-godot")
+                        .long("no-godot")
+                        .help("Build the app without the engine (mock bridge, placeholders) and run the mock-bound flows (rn/.maestro/flows)")
+                        .takes_value(false),
+                ),
+        ).subcommand(
             Command::new("update-ios-xcode")
                 .about("Update iOS Xcode project with latest builds (macOS only)")
                 .arg(
                     Arg::new("godot")
                         .long("godot")
                         .help("Update Godot engine library")
-                        .takes_value(false),
-                )
-                .arg(
-                    Arg::new("plugin")
-                        .long("plugin")
-                        .help("Update dcl-godot-ios plugin")
                         .takes_value(false),
                 )
                 .arg(
@@ -668,6 +676,16 @@ fn main() -> Result<(), anyhow::Error> {
                 && (target == Some("android") || target == Some("ios"))
                 && !sm.is_present("editor");
 
+            if should_deploy && sm.is_present("no-godot") {
+                return match target {
+                    Some("android") => {
+                        rn_app::build_android("apk", true, false)?;
+                        run::deploy_and_run_on_device("android", true, vec![], true, true)
+                    }
+                    _ => rn_app::run_ios_simulator(),
+                };
+            }
+
             // Both --prod and --staging require release profile
             let production_or_staging = sm.is_present("prod") || sm.is_present("staging");
 
@@ -713,7 +731,7 @@ fn main() -> Result<(), anyhow::Error> {
                     if hub_viewer && platform == "android" {
                         print_message(
                             MessageType::Warning,
-                            "--hub-viewer: Android Kotlin logs (dcl-godot-android) won't show — they reach only logcat, which is now off.",
+                            "--hub-viewer: Android Kotlin logs (the RN host) won't show — they reach only logcat, which is now off.",
                         );
                     }
                 } else if platform == "ios" {
@@ -823,8 +841,13 @@ fn main() -> Result<(), anyhow::Error> {
 
                     // 3. Export APK/IPA
                     let format = if platform == "android" { "apk" } else { "ipa" };
-                    let result =
-                        export::export(Some(platform), format, sm.is_present("release"), None);
+                    let result = export::export(
+                        Some(platform),
+                        format,
+                        sm.is_present("release"),
+                        None,
+                        false,
+                    );
 
                     if result.is_ok() {
                         // 4. Install and run on device
@@ -886,6 +909,10 @@ fn main() -> Result<(), anyhow::Error> {
                 && !sm.is_present("asset-server");
             if is_client_run && !emulates_a_phone {
                 extras.push("--emulate-ios".to_string());
+            }
+
+            if sm.is_present("stest") && !extras.iter().any(|arg| arg == "--scene-test") {
+                extras.extend(scene_tests::scene_test_args()?);
             }
 
             run::run(
@@ -975,8 +1002,17 @@ fn main() -> Result<(), anyhow::Error> {
 
             // Check dependencies first
             dependencies::check_command_dependencies("export", target)?;
+            if !sm.is_present("godot-only") {
+                rn_app::check_tools(target)?;
+            }
 
-            let result = export::export(target, format, release, build_number);
+            let result = export::export(
+                target,
+                format,
+                release,
+                build_number,
+                sm.is_present("godot-only"),
+            );
 
             if result.is_ok() {
                 dependencies::suggest_next_steps("export", target);
@@ -1018,11 +1054,21 @@ fn main() -> Result<(), anyhow::Error> {
                 .context("please provide a package with -p")?,
         ),
         ("doctor", _) => doctor::run_doctor(),
-        ("check-gdscript", _) => check_gdscript::check_gdscript(),
-        ("test-gdscript", _) => check_gdscript::test_gdscript(),
+        ("maestro", sm) => {
+            let flows: Vec<String> = sm
+                .values_of("flows")
+                .map(|values| values.map(String::from).collect())
+                .unwrap_or_default();
+            maestro::run(
+                &flows,
+                sm.value_of("target").unwrap_or("android"),
+                sm.value_of("device"),
+                sm.is_present("skip-build"),
+                sm.is_present("no-godot"),
+            )
+        }
         ("update-ios-xcode", sm) => ios_xcode::update_ios_xcode(
             sm.is_present("godot"),
-            sm.is_present("plugin"),
             sm.is_present("lib"),
             sm.is_present("pck"),
         ),
@@ -1041,17 +1087,6 @@ fn main() -> Result<(), anyhow::Error> {
             sm.is_present("verbose"),
             sm.is_present("sentry-release"),
         ),
-        ("fi-benchmark", sm) => fi_benchmark::run_fi_benchmark(sm.get_flag("headless")),
-        ("avatar-impostor-benchmark", sm) => {
-            let target: &str = sm
-                .get_one::<String>("target")
-                .map(|s| s.as_str())
-                .unwrap_or("");
-            avatar_impostor_benchmark::run_avatar_impostor_benchmark(
-                sm.get_flag("headless"),
-                target,
-            )
-        }
         ("full-tests", sm) => full_tests::run_full_tests(
             sm.is_present("continue-on-failure"),
             sm.is_present("skip-visual"),
@@ -1069,8 +1104,6 @@ fn main() -> Result<(), anyhow::Error> {
 }
 
 pub fn coverage_with_itest(devmode: bool) -> Result<(), anyhow::Error> {
-    let scene_snapshot_folder = Path::new("./tests/snapshots/scenes");
-    let scene_snapshot_folder = scene_snapshot_folder.canonicalize()?;
     let client_snapshot_folder = Path::new("./tests/snapshots/client");
     let client_snapshot_folder = client_snapshot_folder.canonicalize()?;
 
@@ -1078,7 +1111,7 @@ pub fn coverage_with_itest(devmode: bool) -> Result<(), anyhow::Error> {
     create_dir_all("./coverage")?;
 
     ui::print_section("Running Coverage");
-    let mut test_cmd = cmd!("cargo", "test", "--", "--skip", "auth")
+    let mut test_cmd = cmd!("cargo", "test", "--workspace", "--", "--skip", "auth")
         .env("CARGO_INCREMENTAL", "0")
         .env("RUSTFLAGS", "-Cinstrument-coverage")
         .env("LLVM_PROFILE_FILE", "cargo-test-%p-%m.profraw")
@@ -1107,38 +1140,7 @@ pub fn coverage_with_itest(devmode: bool) -> Result<(), anyhow::Error> {
 
     run::run(false, true, vec![], false, false, false)?;
 
-    let scene_test_realm: &str = "http://localhost:7666/scene-explorer-tests";
-    let scene_test_coords: Vec<[i32; 2]> = vec![
-        [52, -52], // raycast
-        [52, -54], // transform
-        [52, -56], // billboard
-        [52, -58], // camera-mode
-        [52, -60], // engine-info
-        [52, -62], // gltf-container
-        [52, -64], // visibility
-        [52, -66], // mesh-renderer
-        [52, -68], // avatar-attach
-        [54, -52], // material
-        [54, -54], // text-shape
-        // TODO: video events not working well
-        // [54, -56], // video-player
-        [54, -58], // ui-background
-        [54, -60], // ui-text
-    ];
-    let scene_test_coords_str = serde_json::ser::to_string(&scene_test_coords)
-        .expect("failed to serialize scene_test_coords");
-
-    let extra_args = [
-        "--scene-test",
-        scene_test_coords_str.as_str(),
-        "--realm",
-        scene_test_realm,
-        "--snapshot-folder",
-        scene_snapshot_folder.to_str().unwrap(),
-    ]
-    .iter()
-    .map(|it| it.to_string())
-    .collect();
+    let extra_args = scene_tests::scene_test_args()?;
 
     run::build(false, false, vec![], Some(build_envs.clone()), None)?;
 
