@@ -122,3 +122,32 @@ test('tween sequence: a MoveRotateScale step goes forward and back with TL_YOYO'
     engine.removeEntity(entity)
   }
 })
+
+test('tween sequence: playing false pauses it where it is, and true resumes from there', async function (context) {
+  const entity = cube()
+  Tween.create(entity, move(A, B))
+  TweenSequence.create(entity, { sequence: [move(B, C)] })
+  try {
+    await sample(context, entity, 3 * STEP_MS, () => Transform.get(entity).position.x > 5)
+    Tween.getMutable(entity).playing = false
+    await context.helpers.waitNTicks(2)
+    const pausedAt = Vector3.clone(Transform.get(entity).position)
+    const whilePaused = await sample(context, entity, STEP_MS)
+    assert(
+      whilePaused.every((p) => near(p, pausedAt)),
+      `moved while paused: ${moves([pausedAt, ...whilePaused])}`
+    )
+    assert(TweenState.getOrNull(entity)?.state === TweenStateStatus.TS_PAUSED, 'TweenState is not paused')
+    Tween.getMutable(entity).playing = true
+    const positions = await sample(
+      context,
+      entity,
+      3 * 2 * STEP_MS,
+      () => TweenState.getOrNull(entity)?.state === TweenStateStatus.TS_COMPLETED
+    )
+    assert(moves([pausedAt, ...positions]) === 'EN', `moved ${moves([pausedAt, ...positions])} after resuming, expected E then N`)
+    assert(near(Transform.get(entity).position, C), `ended at ${JSON.stringify(Transform.get(entity).position)}`)
+  } finally {
+    engine.removeEntity(entity)
+  }
+})

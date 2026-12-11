@@ -20,6 +20,9 @@ pub struct TweenSequence {
     /// The slot drawn last frame; `None` before the first frame.
     last_slot: Option<u64>,
     finished: bool,
+    paused_at: Option<Instant>,
+    /// What the sequence was built from, `playing` left out: pausing or resuming does not rebuild it.
+    source: (PbTween, PbTweenSequence),
 }
 
 struct Step {
@@ -89,7 +92,7 @@ fn locate(durations: &[f32], loop_type: Option<TweenLoop>, elapsed_ms: f32) -> P
     };
     let slot_in_pass = if forward { step } else { n - 1 - step };
     Position {
-        slot: pass * n as u64 + slot_in_pass as u64,
+        slot: pass.saturating_mul(n as u64) + slot_in_pass as u64,
         step,
         progress,
         forward,
@@ -129,7 +132,33 @@ impl TweenSequence {
             start_time: now,
             last_slot: None,
             finished: false,
+            paused_at: (first.playing == Some(false)).then_some(now),
+            source: Self::source(first, sequence),
         }
+    }
+
+    fn source(first: &PbTween, sequence: &PbTweenSequence) -> (PbTween, PbTweenSequence) {
+        let mut first = first.clone();
+        first.playing = None;
+        (first, sequence.clone())
+    }
+
+    /// Whether `first` and `sequence` are what this sequence was built from, `playing` aside.
+    pub fn is_built_from(&self, first: &PbTween, sequence: &PbTweenSequence) -> bool {
+        self.source == Self::source(first, sequence)
+    }
+
+    /// Pauses (`playing: false`) or resumes the sequence where it stopped. True while paused.
+    pub fn set_playing(&mut self, playing: Option<bool>, now: Instant) -> bool {
+        match (playing == Some(false), self.paused_at) {
+            (true, None) => self.paused_at = Some(now),
+            (false, Some(paused_at)) => {
+                self.start_time += now - paused_at;
+                self.paused_at = None;
+            }
+            _ => {}
+        }
+        self.paused_at.is_some()
     }
 
     /// Advances the sequence to `now` from the entity's current transform and UV animation.
@@ -244,6 +273,7 @@ impl TweenSequence {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::time::Duration;
 
     fn at(
         durations: &[f32],
@@ -293,6 +323,30 @@ mod tests {
             at(&d, Some(TweenLoop::TlYoyo), 650.0),
             (4, 0, 0.5, true, false)
         );
+    }
+
+    #[test]
+    fn pausing_keeps_the_place_and_does_not_rebuild() {
+        let first = PbTween {
+            duration: 100.0,
+            ..Default::default()
+        };
+        let sequence = PbTweenSequence::default();
+        let start = Instant::now();
+        let mut built = TweenSequence::new(&first, &sequence, start);
+        let paused = PbTween {
+            playing: Some(false),
+            ..first.clone()
+        };
+        assert!(built.is_built_from(&paused, &sequence));
+        assert!(built.set_playing(Some(false), start + Duration::from_millis(30)));
+        assert!(!built.set_playing(Some(true), start + Duration::from_millis(530)));
+        assert_eq!(built.start_time, start + Duration::from_millis(500));
+        let longer = PbTween {
+            duration: 200.0,
+            ..first
+        };
+        assert!(!built.is_built_from(&longer, &sequence));
     }
 
     #[test]
