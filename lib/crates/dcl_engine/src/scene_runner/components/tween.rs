@@ -354,7 +354,7 @@ pub fn update_tween(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
                     let reset_tween = existing_tween.data.mode != new_value.mode
                         || new_value.current_time.is_some();
                     if reset_tween {
-                        existing_tween.start_time = now - offset_time;
+                        existing_tween.start_time = now.checked_sub(offset_time).unwrap_or(now);
                         // Force re-emission of TweenState on the next tick.
                         // The "emit only on state transition" optimization
                         // below keys off `last_emitted_state` — without
@@ -390,7 +390,7 @@ pub fn update_tween(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
                                     .unwrap_or(EasingFunction::EfLinear),
                             ),
                             data: new_value,
-                            start_time: now - offset_time,
+                            start_time: now.checked_sub(offset_time).unwrap_or(now),
                             paused_time,
                             playing: None,
                             last_update: now,
@@ -426,27 +426,30 @@ pub fn update_tween(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
             .get(&entity)
             .and_then(|sequence| sequence.value.as_ref())
             .filter(|_| native_tween_sequence);
-        if let Some(sequence) = sequence {
-            if tween.data.current_time.is_none()
-                && tween
-                    .sequence
-                    .as_ref()
-                    .is_some_and(|built| built.is_built_from(&tween.data, sequence))
-            {
-                continue;
-            }
-            let built = TweenSequence::new(&tween.data, sequence, now);
-            if built.is_empty() {
+        let built = match sequence {
+            Some(sequence) => {
+                if tween.data.current_time.is_none()
+                    && tween
+                        .sequence
+                        .as_ref()
+                        .is_some_and(|built| built.is_built_from(&tween.data, sequence))
+                {
+                    continue;
+                }
                 // Nothing a sequence can play (continuous modes): the plain tween drives it.
-                tween.sequence = None;
-                continue;
+                Some(TweenSequence::new(&tween.data, sequence, now)).filter(|b| !b.is_empty())
             }
+            None => None,
+        };
+        if let Some(built) = built {
             tween.sequence = Some(built);
             tween.last_emitted_state = None;
         } else if tween.sequence.take().is_some() {
             // Back to the plain tween, from its start or its `currentTime`.
             let offset_ms = tween.data.duration * tween.data.current_time();
-            tween.start_time = now - std::time::Duration::from_millis(offset_ms as u64);
+            tween.start_time = now
+                .checked_sub(std::time::Duration::from_millis(offset_ms as u64))
+                .unwrap_or(now);
             tween.last_update = now;
             tween.paused_time = (tween.data.playing == Some(false)).then_some(now);
             tween.playing = None;
