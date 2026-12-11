@@ -3,20 +3,27 @@
 [ext_resource type="Texture2D" uid="uid://byn2ta5gkfyg" path="res://src/ui/components/organisms/emotes/emote_slot_background.svg" id="2_l3874"]
 [ext_resource type="Texture2D" uid="uid://dd5nwhl0n5lo5" path="res://assets/ui/add-icon.svg" id="3_p4x31"]
 [ext_resource type="Texture2D" uid="uid://u1udg2i45c0r" path="res://src/ui/components/organisms/emotes/emote_slot_outline.svg" id="4_kedbx"]
+[ext_resource type="Texture2D" uid="uid://bq7xg4n2e8wsl" path="res://src/ui/components/organisms/emotes/emote_slot_glow.svg" id="5_glow"]
 
 [sub_resource type="Gradient" id="Gradient_mvm8j"]
-colors = PackedColorArray(1, 1, 1, 0.607843, 1, 1, 1, 0)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
 
 [sub_resource type="GradientTexture2D" id="GradientTexture2D_oacma"]
 gradient = SubResource("Gradient_mvm8j")
 fill = 1
-fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(0.75, 0.25)
+fill_from = Vector2(0.7, 0.68)
+fill_to = Vector2(1.7, 0.68)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_shine"]
+gradient = SubResource("Gradient_mvm8j")
+fill = 1
+fill_from = Vector2(0.08, 0.04)
+fill_to = Vector2(0.86, 0.04)
 
 [node name="EmoteWheelItem" type="EmoteItemUi" unique_id=304691548]
-offset_right = 140.0
-offset_bottom = 140.0
-pivot_offset = Vector2(-38, 215)
+offset_right = 168.616
+offset_bottom = 130.078
+pivot_offset = Vector2(84.308, 245)
 
 [node name="Control_Inner" type="Control" parent="." unique_id=588235276]
 unique_name_in_owner = true
@@ -26,103 +33,110 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-pivot_offset = Vector2(0, 140)
+pivot_offset = Vector2(84.308, 65.039)
 mouse_filter = 2
+
+[node name="PressedGlow" type="TextureRect" parent="Control_Inner" unique_id=1730558112]
+unique_name_in_owner = true
+visible = false
+modulate = Color(0.8745098, 0.8156863, 1, 1)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -24.0
+offset_top = -24.0
+offset_right = 24.0
+offset_bottom = 24.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("5_glow")
+expand_mode = 1
 
 [node name="Inner" type="TextureRect" parent="Control_Inner" unique_id=1042860826]
 unique_name_in_owner = true
-self_modulate = Color(0.14117648, 0.011764706, 0.23137255, 0.5019608)
+clip_children = 2
+self_modulate = Color(0.4117647, 0.12156863, 0.6627451, 1)
 texture_filter = 4
 layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -64.5
-offset_top = -59.0
-offset_right = 64.5
-offset_bottom = 59.0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 texture = ExtResource("2_l3874")
-stretch_mode = 4
+expand_mode = 1
 
 [node name="Glow" type="TextureRect" parent="Control_Inner/Inner" unique_id=1546861576]
 unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(120, 120)
 layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -32.0
-offset_top = -32.0
-offset_right = 32.0
-offset_bottom = 32.0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 texture = SubResource("GradientTexture2D_oacma")
-
-[node name="TextureRect_Picture" type="TextureRect" parent="Control_Inner/Inner" unique_id=176726945]
-unique_name_in_owner = true
-texture_filter = 2
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -40.0
-offset_top = -40.0
-offset_right = 40.0
-offset_bottom = 40.0
-grow_horizontal = 2
-grow_vertical = 2
-pivot_offset = Vector2(40, 40)
 expand_mode = 1
 
-[node name="TextureRect_Add" type="TextureRect" parent="Control_Inner/Inner" unique_id=706320442]
+[node name="Shine" type="TextureRect" parent="Control_Inner/Inner" unique_id=1962731404]
 unique_name_in_owner = true
-modulate = Color(0.8627451, 0.79607844, 0.9254902, 1)
-texture_filter = 2
 layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -28.5
-offset_top = -28.5
-offset_right = 28.5
-offset_bottom = 28.5
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-pivot_offset = Vector2(27.8, 27.4)
-texture = ExtResource("3_p4x31")
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_shine")
 expand_mode = 1
 
 [node name="Outline" type="TextureRect" parent="Control_Inner" unique_id=1152376084]
 unique_name_in_owner = true
-modulate = Color(0.68235296, 0.5411765, 0.8235294, 1)
 texture_filter = 4
 layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -64.5
-offset_top = -59.0
-offset_right = 64.5
-offset_bottom = 59.0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 texture = ExtResource("4_kedbx")
 expand_mode = 1
-stretch_mode = 4
 
+[node name="TextureRect_Picture" type="TextureRect" parent="Control_Inner" unique_id=176726945]
+unique_name_in_owner = true
+texture_filter = 2
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -56.0
+offset_top = 5.0
+offset_right = 56.0
+offset_bottom = 117.0
+grow_horizontal = 2
+pivot_offset = Vector2(56, 56)
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TextureRect_Add" type="TextureRect" parent="Control_Inner" unique_id=706320442]
+unique_name_in_owner = true
+modulate = Color(0.9882353, 0.9882353, 0.9882353, 1)
+texture_filter = 2
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -20.0
+offset_top = 41.0
+offset_right = 20.0
+offset_bottom = 81.0
+grow_horizontal = 2
+pivot_offset = Vector2(20, 20)
+mouse_filter = 2
+texture = ExtResource("3_p4x31")
+expand_mode = 1
