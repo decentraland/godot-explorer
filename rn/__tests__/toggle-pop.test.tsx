@@ -75,4 +75,27 @@ describe('useTogglePop', () => {
     );
     expect(sequence).not.toHaveBeenCalled();
   });
+
+  it('forgets a press that did not turn it on before a later turn-on from outside', () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1000);
+    const button = (selected: boolean) => (
+      <IconButton
+        big
+        icon={selected ? 'likeFilled' : 'like'}
+        accessibilityLabel="Like"
+        selected={selected}
+        popOnSelect
+        onPress={() => {}}
+      />
+    );
+    let tree!: ReturnType<typeof create>;
+    act(() => {
+      tree = create(button(false));
+    });
+    press(tree);
+    now.mockReturnValue(3000);
+    act(() => tree.update(button(true)));
+    expect(sequence).not.toHaveBeenCalled();
+    now.mockRestore();
+  });
 });
