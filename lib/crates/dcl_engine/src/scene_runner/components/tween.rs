@@ -307,7 +307,7 @@ pub fn update_tween(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
 
     let mut tweens_to_delete = Vec::new();
     let mut texture_animations_to_apply = Vec::new();
-    let sequence_changes: Vec<SceneEntityId> =
+    let mut sequence_changes: Vec<SceneEntityId> =
         [SceneComponentId::TWEEN, SceneComponentId::TWEEN_SEQUENCE]
             .iter()
             .filter_map(|id| dirty_lww_components.get(id))
@@ -354,7 +354,7 @@ pub fn update_tween(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
                     let reset_tween = existing_tween.data.mode != new_value.mode
                         || new_value.current_time.is_some();
                     if reset_tween {
-                        existing_tween.start_time = now.checked_sub(offset_time).unwrap_or(now);
+                        existing_tween.start_time = started_ago(now, offset_time);
                         // Force re-emission of TweenState on the next tick.
                         // The "emit only on state transition" optimization
                         // below keys off `last_emitted_state` — without
@@ -373,6 +373,10 @@ pub fn update_tween(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
                     existing_tween.data.mode = new_value.mode;
                     existing_tween.data.duration = new_value.duration;
                     existing_tween.data.easing_function = new_value.easing_function;
+                    existing_tween.ease_fn = get_ease_fn(
+                        EasingFunction::from_i32(new_value.easing_function)
+                            .unwrap_or(EasingFunction::EfLinear),
+                    );
                     existing_tween.data.playing = new_value.playing;
                 } else {
                     // new tween
@@ -390,7 +394,7 @@ pub fn update_tween(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
                                     .unwrap_or(EasingFunction::EfLinear),
                             ),
                             data: new_value,
-                            start_time: now.checked_sub(offset_time).unwrap_or(now),
+                            start_time: started_ago(now, offset_time),
                             paused_time,
                             playing: None,
                             last_update: now,
@@ -417,6 +421,9 @@ pub fn update_tween(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
     // `TweenSequence` plays the sequence again from its first step. An SDK that never read
     // `ENABLE_SDK_TWEEN_SEQUENCE` plays sequences itself by rewriting the `Tween`.
     let native_tween_sequence = crdt_state.native_tween_sequence;
+    if std::mem::take(&mut crdt_state.native_tween_sequence_pending) {
+        sequence_changes.extend(scene.tweens.keys().copied());
+    }
     let tween_sequence_component = SceneCrdtStateProtoComponents::get_tween_sequence(crdt_state);
     for entity in sequence_changes {
         let Some(tween) = scene.tweens.get_mut(&entity) else {
@@ -447,9 +454,7 @@ pub fn update_tween(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
         } else if tween.sequence.take().is_some() {
             // Back to the plain tween, from its start or its `currentTime`.
             let offset_ms = tween.data.duration * tween.data.current_time();
-            tween.start_time = now
-                .checked_sub(std::time::Duration::from_millis(offset_ms as u64))
-                .unwrap_or(now);
+            tween.start_time = started_ago(now, std::time::Duration::from_millis(offset_ms as u64));
             tween.last_update = now;
             tween.paused_time = (tween.data.playing == Some(false)).then_some(now);
             tween.playing = None;
@@ -731,5 +736,17 @@ fn put_tweened_transform(
         current_dirty
             .lww_components
             .insert(SceneComponentId::TRANSFORM, vec![entity]);
+    }
+}
+
+/// `now - offset`, going back as far toward `offset` as the clock allows: a scene can send a
+/// `currentTime` offset longer than the clock's history, which plain subtraction would panic on.
+fn started_ago(now: std::time::Instant, offset: Duration) -> std::time::Instant {
+    let mut offset = offset;
+    loop {
+        if let Some(start) = now.checked_sub(offset) {
+            return start;
+        }
+        offset /= 2;
     }
 }
