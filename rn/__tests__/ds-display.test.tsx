@@ -334,6 +334,13 @@ describe('Chat', () => {
     expect(text(tree)).toMatch(/@Bob .*hi/);
   });
 
+  it('ChatMessage system types show the message without a sender', () => {
+    const tree = render(
+      <ChatMessage message="Unknown command. Type /help" type="systemAlert" />,
+    );
+    expect(text(tree)).toContain('Unknown command. Type /help');
+  });
+
   it('InputChat shows SEND only while focused', () => {
     const tree = render(
       <InputChat

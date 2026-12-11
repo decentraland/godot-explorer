@@ -56,7 +56,7 @@ import {
   Tooltip,
   u,
 } from '@dcl/ui-native';
-import type { Rarity, StreakDayState } from '@dcl/ui-native';
+import type { ChatMessageType, Rarity, StreakDayState } from '@dcl/ui-native';
 import { registerPreview } from './registry';
 
 const media = require('./assets/modal-special-media.jpg');
@@ -323,6 +323,11 @@ registerPreview('extra/ds-badges', {
 
 const chatText =
   'Hey! Is anyone heading to the Genesis Plaza event tonight? Meet me by the fountain.';
+const systemMessages: [ChatMessageType, string][] = [
+  ['systemInfo', 'Type /help for available commands.'],
+  ['systemAlert', 'Unknown command. Type /help'],
+  ['systemSuccess', 'You have been teleported.'],
+];
 const other = { name: 'NamePlayer', type: 'claimed' } as const;
 const mentions = [
   { name: 'PlayerName', tag: '#edea' },
@@ -460,6 +465,14 @@ registerPreview('extra/ds-chat', {
               type="mention"
               context={context}
             />
+            {systemMessages.map(([type, message]) => (
+              <ChatMessage
+                key={type}
+                message={message}
+                type={type}
+                context={context}
+              />
+            ))}
           </View>
         ))}
         <View style={styles.vertical}>
@@ -477,6 +490,15 @@ registerPreview('extra/ds-chat', {
             context="vertical"
             size="big"
           />
+          {systemMessages.map(([type, message]) => (
+            <ChatMessage
+              key={type}
+              message={message}
+              type={type}
+              context="vertical"
+              size="big"
+            />
+          ))}
         </View>
       </ScrollView>
     </View>
