@@ -10,9 +10,11 @@ import { behindSheet, SHEET_ROUTES } from '../discover/SheetShell';
 
 /** Renders the route stack: tab shell at the root, sheets above it, the world replacing both. */
 export function Shell({
+  locale,
   onJumpIn,
   onLeave,
 }: {
+  locale: string;
   onJumpIn: (place: Place) => void;
   onLeave: () => void;
 }) {
@@ -24,7 +26,12 @@ export function Shell({
   return (
     <View style={styles.fill} pointerEvents={inWorld ? 'box-none' : 'auto'}>
       {routes.map((route, i) => {
-        const key = `${i}:${route.name}`;
+        // A new locale remounts every screen but the world: restarting it would unlock landscape
+        // and drop the chat; it re-renders in the new language instead.
+        const key =
+          route.name === 'world'
+            ? `${i}:${route.name}`
+            : `${i}:${route.name}:${locale}`;
         if (route.name === 'home') {
           const covered = SHEET_ROUTES.includes(routes[i + 1]?.name ?? '');
           return (
