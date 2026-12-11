@@ -101,6 +101,8 @@ export const colors = {
   aqua: '#34FEE6',
   /** Figma `color/success/300`. */
   success300: '#34CE77',
+  /** Figma `color/warning/300`. */
+  warning300: '#FE9C2A',
   /** Figma `color/mint` (end of the Trending tag gradient). */
   mint: '#34C070',
   /** Figma `color/orchid`: the NavBar selected-item glow. */
@@ -211,6 +213,7 @@ export const color = {
   },
   status: {
     success: colors.success300,
+    warning: colors.warning300,
     online: colors.green,
     danger: colors.danger,
     live: colors.ruby,
@@ -386,6 +389,8 @@ export const fonts = {
   bold: 'Inter-Bold',
   extrabold: 'Inter-ExtraBold',
   black: 'Inter-Black',
+  /** Inter Italic 400; the bundled face is the 28pt optical size, hence the name. */
+  italic: 'Inter28pt-Italic',
 } as const;
 
 /** Item grids are always three columns, 12dp apart, 24dp from the screen edge. */

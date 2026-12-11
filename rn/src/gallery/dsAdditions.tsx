@@ -30,6 +30,7 @@ import {
   HudCircleButton,
   InputChat,
   MentionList,
+  CommandList,
   NameChat,
   IconProfile,
   ImageNotFound,
@@ -56,7 +57,7 @@ import {
   Tooltip,
   u,
 } from '@dcl/ui-native';
-import type { Rarity, StreakDayState } from '@dcl/ui-native';
+import type { ChatMessageType, Rarity, StreakDayState } from '@dcl/ui-native';
 import { registerPreview } from './registry';
 
 const media = require('./assets/modal-special-media.jpg');
@@ -323,6 +324,12 @@ registerPreview('extra/ds-badges', {
 
 const chatText =
   'Hey! Is anyone heading to the Genesis Plaza event tonight? Meet me by the fountain.';
+const commands = ['/goto', '/help', '/emote'];
+const systemMessages: [ChatMessageType, string][] = [
+  ['systemInfo', 'Type /help for available commands.'],
+  ['systemAlert', 'Unknown command. Type /help'],
+  ['systemSuccess', 'You have been teleported.'],
+];
 const other = { name: 'NamePlayer', type: 'claimed' } as const;
 const mentions = [
   { name: 'PlayerName', tag: '#edea' },
@@ -444,6 +451,19 @@ registerPreview('extra/ds-chat', {
             />
           </View>
         </View>
+        <View style={styles.chatRow}>
+          <View style={styles.mentionSmall}>
+            <CommandList items={commands} selected={1} onSelect={noop} />
+          </View>
+          <View style={styles.headerBig}>
+            <CommandList
+              items={commands}
+              selected={1}
+              onSelect={noop}
+              size="big"
+            />
+          </View>
+        </View>
         {(['inGame', 'chatOpen', 'typing'] as const).map(context => (
           <View key={context} style={styles.chatRow}>
             <ChatMessage sender={other} message={chatText} context={context} />
@@ -460,6 +480,14 @@ registerPreview('extra/ds-chat', {
               type="mention"
               context={context}
             />
+            {systemMessages.map(([type, message]) => (
+              <ChatMessage
+                key={type}
+                message={message}
+                type={type}
+                context={context}
+              />
+            ))}
           </View>
         ))}
         <View style={styles.vertical}>
@@ -477,6 +505,15 @@ registerPreview('extra/ds-chat', {
             context="vertical"
             size="big"
           />
+          {systemMessages.map(([type, message]) => (
+            <ChatMessage
+              key={type}
+              message={message}
+              type={type}
+              context="vertical"
+              size="big"
+            />
+          ))}
         </View>
       </ScrollView>
     </View>

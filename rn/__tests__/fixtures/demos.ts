@@ -22,6 +22,7 @@ import {
   InputChat,
   LinkRow,
   MentionList,
+  CommandList,
   Notification,
   PageDots,
   SnapCarousel,
@@ -175,6 +176,10 @@ export const demos = {
     items: [{ name: 'PlayerName', tag: '#edea' }],
     onSelect: noop,
   } satisfies ComponentProps<typeof MentionList>,
+  CommandList: {
+    items: ['/goto'],
+    onSelect: noop,
+  } satisfies ComponentProps<typeof CommandList>,
   SendButton: { label: 'Send', onPress: noop } satisfies ComponentProps<
     typeof SendButton
   >,
