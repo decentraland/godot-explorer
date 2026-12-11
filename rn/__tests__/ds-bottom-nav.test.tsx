@@ -1,6 +1,6 @@
 import { act, create } from 'react-test-renderer';
-import { Image, StyleSheet } from 'react-native';
-import { BottomNav, ProfilePicture } from '@dcl/ui-native';
+import { Image, StyleSheet, View } from 'react-native';
+import { BottomNav, ProfilePicture, u } from '@dcl/ui-native';
 
 function render(
   profilePicture?: string,
@@ -47,5 +47,35 @@ describe('BottomNav profile item', () => {
 
   it('draws the disc without a picture', () => {
     expect(render().root.findAllByType(ProfilePicture)).toHaveLength(0);
+  });
+});
+
+describe('BottomNav portrait height', () => {
+  const height = (bottomInset?: number) => {
+    let tree!: ReturnType<typeof create>;
+    act(() => {
+      tree = create(
+        <BottomNav
+          active="explore"
+          bottomInset={bottomInset}
+          onChange={jest.fn()}
+        />,
+      );
+    });
+    const bar = StyleSheet.flatten(tree.root.findAllByType(View)[0].props.style);
+    return bar.paddingTop + u(41) + bar.paddingBottom;
+  };
+
+  it('is the Figma 90 without an inset', () => {
+    expect(height()).toBeCloseTo(u(16) + u(41) + u(33));
+  });
+
+  it('keeps 90 when the inset fits in the design gap', () => {
+    expect(height(u(33))).toBeCloseTo(height());
+    expect(height(u(13))).toBeCloseTo(height());
+  });
+
+  it('grows by the inset only past the design gap', () => {
+    expect(height(u(48))).toBeCloseTo(u(16) + u(41) + u(48));
   });
 });
