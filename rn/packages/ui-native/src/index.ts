@@ -69,6 +69,7 @@ export type { NameChatSize, NameChatType } from './NameChat';
 export { Icon } from './Icon';
 export type { IconName } from './Icon';
 export { IconButton } from './IconButton';
+export { useTogglePop } from './useTogglePop';
 export { ItemCard, RarityBackground, SkeletonCard } from './ItemCard';
 export type { ItemCardProps, ItemCardState } from './ItemCard';
 export { LinkButton } from './LinkButton';
