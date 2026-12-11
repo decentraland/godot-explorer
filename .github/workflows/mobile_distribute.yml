@@ -114,7 +114,6 @@ jobs:
           PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_NUM: ${{ github.event.pull_request.number }}
-          BASE_REF: ${{ github.base_ref }}
         run: |
           set -eu
           case "$EVENT_NAME" in
@@ -151,11 +150,11 @@ jobs:
               echo "::error::unsupported event $EVENT_NAME"; exit 1 ;;
           esac
           [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::could not resolve a commit sha"; exit 1; }
-          # The AAB (Play Store artifact) is only produced for main / release* refs. A PR counts by
-          # the branch it targets, since its own name is whatever its author picked, and only a
-          # release candidate (a PR into release*) gets one.
+          # The AAB (Play Store artifact) is only produced for pushes to main / release*. A PR never
+          # gets one: its code is not reviewed until it merges, so it is never signed with the Play
+          # upload key (a release candidate gets its AAB from the push to release).
           if [ "$EVENT_NAME" = "pull_request_target" ]; then
-            case "$BASE_REF" in release*) PUBLISH_AAB=true;; *) PUBLISH_AAB=false;; esac
+            PUBLISH_AAB=false
           else
             case "$REF" in main|release*) PUBLISH_AAB=true;; *) PUBLISH_AAB=false;; esac
           fi
@@ -886,7 +885,6 @@ jobs:
           ref: ${{ needs.prepare.outputs.ref }}
           segment: ${{ needs.prepare.outputs.r2_segment }}
           build-number: ${{ needs.prepare.outputs.build_number }}
-          publish-aab: ${{ needs.prepare.outputs.publish_aab }}
 
   android-build:
     name: 🤖 Android → R2 (rebuild signed APK)
@@ -1022,13 +1020,20 @@ jobs:
         env:
           ACCESS_TOKEN: ${{ steps.gcp-auth.outputs.access_token }}
           FIREBASE_ANDROID_APP_ID: ${{ secrets.FIREBASE_ANDROID_APP_ID }}
+          # PR builds are their own app in App Distribution (package org.decentraland.godotexplorer.pr).
+          FIREBASE_ANDROID_PR_APP_ID: ${{ secrets.FIREBASE_ANDROID_PR_APP_ID }}
           # Comma-separated Firebase tester group aliases (created in the Firebase console).
           FIREBASE_TESTER_GROUPS: ${{ vars.FIREBASE_TESTER_GROUPS || 'qa' }}
           PROJECT_NUMBER: '300605090472'
         run: |
           set -euo pipefail
+          APP_ID_NAME=FIREBASE_ANDROID_APP_ID
+          if [ -n "$PR_NUMBER" ]; then
+            FIREBASE_ANDROID_APP_ID="$FIREBASE_ANDROID_PR_APP_ID"
+            APP_ID_NAME=FIREBASE_ANDROID_PR_APP_ID
+          fi
           if [ -z "$FIREBASE_ANDROID_APP_ID" ]; then
-            echo "⚠️  FIREBASE_ANDROID_APP_ID not set — skipping App Distribution."
+            echo "⚠️  $APP_ID_NAME not set — skipping App Distribution."
             exit 0
           fi
           BASE=https://firebaseappdistribution.googleapis.com

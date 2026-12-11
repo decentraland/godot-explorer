@@ -64,6 +64,13 @@ on:
         required: false
         type: boolean
         default: false
+      pr_build:
+        description: >
+          Build the `build` label's PR variant (package org.decentraland.godotexplorer.pr, which
+          sign-publish signs with the PR key).
+        required: false
+        type: boolean
+        default: false
       build_only:
         description: Build and upload the handoff artifact only (mobile_build.yml's isolated run).
         required: false
@@ -451,6 +458,7 @@ jobs:
     env:
       # `cargo run -- export` stamps this as the versionCode: the number android-lib baked.
       DCL_BUILD_NUMBER: ${{ inputs.build_number || needs.allocate.outputs.build_number }}
+      DCL_ANDROID_PR_BUILD: ${{ inputs.pr_build && '1' || '' }}
       PUBLISH_AAB: ${{ inputs.publish_aab }}
     steps:
       - uses: actions/checkout@v4
@@ -655,6 +663,7 @@ jobs:
       # SHA-256 digest of the distribution certificate (`apksigner verify --print-certs`). When
       # set, a signature by any other key fails the job.
       EXPECTED_CERT_SHA256: ${{ vars.APK_SIGNING_CERT_SHA256 }}
+      PR_EXPECTED_CERT_SHA256: ${{ vars.PR_APK_SIGNING_CERT_SHA256 }}
     steps:
       - name: Download the handoff (this run)
         if: inputs.handoff_run_id == ''
@@ -685,6 +694,19 @@ jobs:
               *) echo "::error::PR distributions may only publish under pr-<N>"; exit 1 ;;
             esac
           fi
+          case "$R2_SEGMENT" in
+            pr-*)
+              if [ "$PUBLISH_AAB" = "true" ]; then
+                echo "::error::PR builds do not get a Play Store AAB"; exit 1
+              fi
+              echo "IS_PR_BUILD=true" >> "$GITHUB_ENV"
+              echo "EXPECTED_PACKAGE=org.decentraland.godotexplorer.pr" >> "$GITHUB_ENV"
+              ;;
+            *)
+              echo "IS_PR_BUILD=false" >> "$GITHUB_ENV"
+              echo "EXPECTED_PACKAGE=org.decentraland.godotexplorer" >> "$GITHUB_ENV"
+              ;;
+          esac
           [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::bad sha '$SHA'"; exit 1; }
           [[ -z "$BUILD_NUMBER" || "$BUILD_NUMBER" =~ ^[0-9]+$ ]] || { echo "::error::bad build number '$BUILD_NUMBER'"; exit 1; }
           EXPLORER_VERSION=$(tr -d '[:space:]' < handoff/meta/explorer_version.txt)
@@ -701,31 +723,58 @@ jobs:
           } >> "$GITHUB_ENV"
           echo "segment=$R2_SEGMENT sha=$SHA build=$BUILD_NUMBER version=$EXPLORER_VERSION"
 
-      # Re-sign the exported APK with the production distribution key so every published build
-      # shares one stable signing identity (Android requires the same key across upgrades). The
-      # export already signed it with a throwaway keystore, so this is a re-sign.
-      - name: Re-sign APK with the distribution key
+      # Re-sign the exported APK so every published build of a line shares one stable signing
+      # identity (Android requires the same key across upgrades). main/release* get the
+      # distribution key; PR builds get the PR key and must carry the .pr package, so a PR's code
+      # never ships under the store app's identity. The export already signed it with a throwaway
+      # keystore, so this is a re-sign.
+      - name: Re-sign APK with the distribution key (PR key for pr-<N>)
         env:
           APK_ANDROID_KEYSTORE_BASE64: ${{ secrets.APK_ANDROID_KEYSTORE_BASE64 }}
           APK_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.APK_ANDROID_KEYSTORE_PASSWORD }}
+          PR_APK_KEYSTORE_BASE64: ${{ secrets.PR_APK_KEYSTORE_BASE64 }}
+          PR_APK_KEYSTORE_PASSWORD: ${{ secrets.PR_APK_KEYSTORE_PASSWORD }}
         run: |
           set -eu
-          if [ -z "$APK_ANDROID_KEYSTORE_BASE64" ]; then
-            echo "::error::APK_ANDROID_KEYSTORE_BASE64 is not set in the mobile-release environment"
-            exit 1
-          fi
-          echo "$APK_ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/apk.keystore"
           BT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
           echo "Using build-tools: $BT"
+          PACKAGE=$("${BT}aapt2" dump badging handoff/decentraland.godot.client.apk \
+            | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
+          echo "package: $PACKAGE"
+          if [ "$PACKAGE" != "$EXPECTED_PACKAGE" ]; then
+            echo "::error::the APK's package is '$PACKAGE', expected '$EXPECTED_PACKAGE'. A PR branch older than the PR package needs main merged in."
+            exit 1
+          fi
+          if [ "$IS_PR_BUILD" = "true" ]; then
+            KEYSTORE_BASE64="$PR_APK_KEYSTORE_BASE64"
+            export KEYSTORE_PASSWORD="$PR_APK_KEYSTORE_PASSWORD"
+            EXPECTED="$PR_EXPECTED_CERT_SHA256"
+            KEY_NAME=PR_APK_KEYSTORE_BASE64
+          else
+            KEYSTORE_BASE64="$APK_ANDROID_KEYSTORE_BASE64"
+            export KEYSTORE_PASSWORD="$APK_ANDROID_KEYSTORE_PASSWORD"
+            EXPECTED="$EXPECTED_CERT_SHA256"
+            KEY_NAME=APK_ANDROID_KEYSTORE_BASE64
+          fi
+          unset APK_ANDROID_KEYSTORE_BASE64 APK_ANDROID_KEYSTORE_PASSWORD PR_APK_KEYSTORE_BASE64 PR_APK_KEYSTORE_PASSWORD
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::$KEY_NAME is not set in the mobile-release environment"
+            exit 1
+          fi
+          if [ "$IS_PR_BUILD" = "true" ] && [ -z "$EXPECTED" ]; then
+            echo "::error::PR_APK_SIGNING_CERT_SHA256 is not set: PR builds must check their signer"
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/apk.keystore"
           "${BT}zipalign" -p 4 handoff/decentraland.godot.client.apk "$RUNNER_TEMP/aligned.apk"
           "${BT}apksigner" sign --ks "$RUNNER_TEMP/apk.keystore" \
-            --ks-pass env:APK_ANDROID_KEYSTORE_PASSWORD \
+            --ks-pass env:KEYSTORE_PASSWORD \
             --out handoff/decentraland.godot.client.apk "$RUNNER_TEMP/aligned.apk"
           "${BT}apksigner" verify --verbose handoff/decentraland.godot.client.apk
           GOT=$("${BT}apksigner" verify --print-certs handoff/decentraland.godot.client.apk \
             | sed -n 's/.*SHA-256 digest: //p' | head -1)
           echo "signer cert SHA-256: $GOT"
-          if [ -n "$EXPECTED_CERT_SHA256" ] && [ "$GOT" != "$EXPECTED_CERT_SHA256" ]; then
+          if [ -n "$EXPECTED" ] && [ "$GOT" != "$EXPECTED" ]; then
             echo "::error::APK signed with an unexpected certificate ($GOT)"
             exit 1
           fi

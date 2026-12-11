@@ -87,6 +87,8 @@ def buildNumber = (System.getenv("DCL_BUILD_NUMBER") ?: "1").toInteger()
 // APK and signs the AAB, which xtask builds unsigned (DCL_ANDROID_UNSIGNED).
 def releaseKeystore = System.getenv("DCL_ANDROID_KEYSTORE")
 def releaseUnsigned = System.getenv("DCL_ANDROID_UNSIGNED") != null
+// The `build` label's PR builds install next to the store app, under their own package and name.
+def prBuild = System.getenv("DCL_ANDROID_PR_BUILD") == "1"
 
 android {
     ndkVersion rootProject.ext.ndkVersion
@@ -95,7 +97,7 @@ android {
 
     namespace "com.dclrn"
     defaultConfig {
-        applicationId "org.decentraland.godotexplorer"
+        applicationId prBuild ? "org.decentraland.godotexplorer.pr" : "org.decentraland.godotexplorer"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode buildNumber
@@ -105,6 +107,7 @@ android {
         // Godot build: the engine rotates the activity itself. No-godot: follow the device rotation
         // so the gallery capture script can set it with adb.
         manifestPlaceholders += [screenOrientation: withGodot ? "portrait" : "unspecified"]
+        manifestPlaceholders += [appLabel: prBuild ? "Decentraland PR" : "@string/app_name"]
     }
     sourceSets {
         main.java.srcDirs += withGodot ? "src/godot/java" : "src/nogodot/java"
