@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from 'react';
 import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { trackClick } from '../analytics';
 import { core } from '../core';
@@ -34,7 +41,7 @@ import {
 } from './notifications';
 import { ModalTarget, PlaceModal } from './PlaceModal';
 import { REPORT_CONTENT_URL, shareScene } from './share';
-import { socialReducer } from './social';
+import { showsEdit, socialReducer, type SocialEdit } from './social';
 import { SocialPanel } from './SocialPanel';
 import type { SceneInfo } from './types';
 import { useLoad } from './useLoad';
@@ -107,6 +114,9 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
   const notes = useLoad(api.notifications);
   const ownPicture = useOwnPicture();
   const [social, dispatch] = useReducer(socialReducer, { status: 'loading' });
+  // Edits not yet in the lists the service returns: a reload after one write, read before the next
+  // write landed, would otherwise bring that row back for a moment.
+  const pending = useRef<SocialEdit[]>([]);
 
   const loadSocial = useCallback(
     (silent = false) => {
@@ -115,7 +125,12 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
       }
       api
         .social()
-        .then(data => dispatch({ type: 'loaded', data }))
+        .then(data => {
+          pending.current = pending.current.filter(
+            edit => !showsEdit(data, edit),
+          );
+          dispatch({ type: 'loaded', data, pending: pending.current });
+        })
         .catch(error => {
           if (silent) {
             return;
@@ -135,7 +150,9 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
         }
         api
           .socialNearby()
-          .then(nearby => dispatch({ type: 'nearby', nearby }))
+          .then(nearby =>
+            dispatch({ type: 'nearby', nearby, pending: pending.current }),
+          )
           .catch(() => undefined);
       }),
     [api, loadSocial],
@@ -238,8 +255,11 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
       action: 'accepted' | 'removed' | 'requested' | 'unblocked',
     ) =>
     (address: string) => {
-      dispatch({ type: action, address });
+      const edit: SocialEdit = { type: action, address };
+      pending.current = [...pending.current, edit];
+      dispatch(edit);
       run(address).catch(() => {
+        pending.current = pending.current.filter(e => e !== edit);
         loadSocial();
         toast(t('MENU_ACTION_FAILED'));
       });
