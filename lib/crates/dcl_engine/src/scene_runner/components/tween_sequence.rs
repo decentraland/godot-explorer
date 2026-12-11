@@ -15,13 +15,18 @@ use super::tween::{apply_texture_move, get_ease_fn, interpolate, ResolvedMoveRot
 /// `TL_YOYO` (the whole chain forward, then backward).
 pub struct TweenSequence {
     steps: Vec<Step>,
+    durations: Vec<f32>,
+    has_texture_steps: bool,
     loop_type: Option<TweenLoop>,
     start_time: Instant,
     /// The slot drawn last frame; `None` before the first frame.
     last_slot: Option<u64>,
     finished: bool,
+    /// How far into the whole chain the last frame was, 0 to 1, for `TweenState.currentTime`.
+    progress: f32,
     paused_at: Option<Instant>,
-    /// What the sequence was built from, `playing` left out: pausing or resuming does not rebuild it.
+    /// What the sequence was built from; its `playing` is not compared, so pausing or resuming does
+    /// not rebuild it.
     source: (PbTween, PbTweenSequence),
 }
 
@@ -36,7 +41,6 @@ struct Step {
 pub struct SequenceFrame {
     pub transform: Option<DclTransformAndParent>,
     pub texture: Option<TextureAnimation>,
-    pub completed: bool,
 }
 
 /// Where the timeline stands: `slot` counts the steps played since the start, so a later slot is
@@ -46,6 +50,8 @@ struct Position {
     slot: u64,
     step: usize,
     progress: f32,
+    /// How far into the whole chain, 0 to 1, in the direction it is played.
+    chain_progress: f32,
     forward: bool,
     finished: bool,
 }
@@ -54,16 +60,17 @@ struct Position {
 /// step to leave its end value, the rest would only repeat it.
 const MAX_REPLAYED_PASSES: u64 = 1;
 
-fn locate(durations: &[f32], loop_type: Option<TweenLoop>, elapsed_ms: f32) -> Position {
+fn locate(durations: &[f32], loop_type: Option<TweenLoop>, elapsed_ms: f64) -> Position {
     let n = durations.len();
     let total: f32 = durations.iter().sum();
     let (pass, mut t, finished) = match loop_type {
         _ if total <= 0.0 => (0, total, loop_type.is_none()),
-        None if elapsed_ms >= total => (0, total, true),
-        None => (0, elapsed_ms, false),
+        None if elapsed_ms >= total as f64 => (0, total, true),
+        None => (0, elapsed_ms as f32, false),
         Some(_) => {
-            let pass = (elapsed_ms / total).floor();
-            (pass as u64, elapsed_ms - pass * total, false)
+            let pass = (elapsed_ms / total as f64).floor();
+            let t = (elapsed_ms - pass * total as f64) as f32;
+            (pass as u64, t.min(total), false)
         }
     };
     let forward = !(loop_type == Some(TweenLoop::TlYoyo) && pass % 2 == 1);
@@ -91,10 +98,12 @@ fn locate(durations: &[f32], loop_type: Option<TweenLoop>, elapsed_ms: f32) -> P
         0.0
     };
     let slot_in_pass = if forward { step } else { n - 1 - step };
+    let chain_progress = if total > 0.0 { t / total } else { 1.0 };
     Position {
         slot: pass.saturating_mul(n as u64) + slot_in_pass as u64,
         step,
         progress,
+        chain_progress,
         forward,
         finished,
     }
@@ -125,27 +134,50 @@ impl TweenSequence {
                     resolved_move_rotate_scale: None,
                 })
             })
-            .collect();
+            .collect::<Vec<_>>();
         Self {
+            durations: steps.iter().map(|s| s.duration_ms).collect(),
+            has_texture_steps: steps.iter().any(|s| matches!(s.mode, Mode::TextureMove(_))),
             steps,
             loop_type: sequence.r#loop.and_then(TweenLoop::from_i32),
             start_time: now,
             last_slot: None,
             finished: false,
+            progress: 0.0,
             paused_at: (first.playing == Some(false)).then_some(now),
-            source: Self::source(first, sequence),
+            source: (first.clone(), sequence.clone()),
         }
-    }
-
-    fn source(first: &PbTween, sequence: &PbTweenSequence) -> (PbTween, PbTweenSequence) {
-        let mut first = first.clone();
-        first.playing = None;
-        (first, sequence.clone())
     }
 
     /// Whether `first` and `sequence` are what this sequence was built from, `playing` aside.
     pub fn is_built_from(&self, first: &PbTween, sequence: &PbTweenSequence) -> bool {
-        self.source == Self::source(first, sequence)
+        let (built_first, built_sequence) = &self.source;
+        built_first.mode == first.mode
+            && built_first.duration == first.duration
+            && built_first.easing_function == first.easing_function
+            && built_first.current_time == first.current_time
+            && built_sequence == sequence
+    }
+
+    /// No step can be played: the `Tween` and every step are continuous or have no mode.
+    pub fn is_empty(&self) -> bool {
+        self.steps.is_empty()
+    }
+
+    pub fn has_texture_steps(&self) -> bool {
+        self.has_texture_steps
+    }
+
+    pub fn is_paused(&self) -> bool {
+        self.paused_at.is_some()
+    }
+
+    pub fn is_finished(&self) -> bool {
+        self.finished
+    }
+
+    pub fn progress(&self) -> f32 {
+        self.progress
     }
 
     /// Pauses (`playing: false`) or resumes the sequence where it stopped. True while paused.
@@ -161,20 +193,16 @@ impl TweenSequence {
         self.paused_at.is_some()
     }
 
-    /// Advances the sequence to `now` from the entity's current transform and UV animation.
-    /// `None` once a sequence without a loop has completed, or when it has no step to play.
+    /// Advances the sequence to `now` from the entity's current transform and, when a step is a
+    /// `TextureMove`, its UV animation. Call it only while not paused, finished or empty.
     pub fn update(
         &mut self,
         now: Instant,
         mut transform: DclTransformAndParent,
-        mut texture: TextureAnimation,
-    ) -> Option<SequenceFrame> {
-        if self.finished || self.steps.is_empty() {
-            return None;
-        }
-        let durations: Vec<f32> = self.steps.iter().map(|s| s.duration_ms).collect();
-        let elapsed_ms = now.duration_since(self.start_time).as_secs_f32() * 1000.0;
-        let position = locate(&durations, self.loop_type, elapsed_ms);
+        mut texture: Option<TextureAnimation>,
+    ) -> SequenceFrame {
+        let elapsed_ms = now.duration_since(self.start_time).as_secs_f64() * 1000.0;
+        let position = locate(&self.durations, self.loop_type, elapsed_ms);
 
         let n = self.steps.len() as u64;
         let mut from = self.last_slot.unwrap_or(0);
@@ -215,11 +243,11 @@ impl TweenSequence {
 
         self.last_slot = Some(position.slot);
         self.finished = position.finished;
-        Some(SequenceFrame {
+        self.progress = position.chain_progress;
+        SequenceFrame {
             transform: moved.then_some(transform),
-            texture: textured.then_some(texture),
-            completed: position.finished,
-        })
+            texture: texture.filter(|_| textured),
+        }
     }
 
     fn slot_step(&self, slot: u64) -> (usize, bool) {
@@ -242,7 +270,7 @@ impl TweenSequence {
         entering: bool,
         progress: f32,
         transform: &mut DclTransformAndParent,
-        texture: &mut TextureAnimation,
+        texture: &mut Option<TextureAnimation>,
     ) -> (bool, bool) {
         let step = &mut self.steps[index];
         // A `MoveRotateScale` takes omitted endpoints from the transform when its step starts going
@@ -252,6 +280,9 @@ impl TweenSequence {
         }
         let ease_value = (step.ease_fn)(progress);
         if let Mode::TextureMove(data) = &step.mode {
+            let Some(texture) = texture else {
+                return (false, false);
+            };
             apply_texture_move(texture, data, ease_value);
             return (false, true);
         }
@@ -280,7 +311,7 @@ mod tests {
         loop_type: Option<TweenLoop>,
         ms: f32,
     ) -> (u64, usize, f32, bool, bool) {
-        let p = locate(durations, loop_type, ms);
+        let p = locate(durations, loop_type, ms as f64);
         (p.slot, p.step, p.progress, p.forward, p.finished)
     }
 
@@ -353,5 +384,16 @@ mod tests {
     fn a_zero_duration_sequence_completes_at_once() {
         assert_eq!(at(&[0.0], None, 0.0), (0, 0, 1.0, true, true));
         assert!(!locate(&[0.0], Some(TweenLoop::TlRestart), 10.0).finished);
+    }
+
+    #[test]
+    fn a_loop_keeps_its_place_after_hours() {
+        let p = locate(
+            &[100.0, 200.0],
+            Some(TweenLoop::TlRestart),
+            36_000_000.0 + 350.0,
+        );
+        assert_eq!((p.step, p.progress), (0, 0.5));
+        assert!((p.chain_progress - 50.0 / 300.0).abs() < 1e-6);
     }
 }

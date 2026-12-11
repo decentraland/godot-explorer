@@ -110,7 +110,7 @@ fn normalize_or_identity(q: godot::builtin::Quaternion) -> godot::builtin::Quate
 }
 
 /// The transform of a `Move`, `Rotate`, `Scale` or `MoveRotateScale` tween at `ease_value`;
-/// `None` for the other modes.
+/// `None` for the other modes, or when a start or an end is missing.
 pub(super) fn interpolate(
     mode: &Mode,
     ease_value: f32,
@@ -119,8 +119,8 @@ pub(super) fn interpolate(
 ) -> Option<DclTransformAndParent> {
     match mode {
         Mode::Move(data) => {
-            let start = data.start.clone().unwrap().to_godot();
-            let end = data.end.clone().unwrap().to_godot();
+            let start = data.start.clone()?.to_godot();
+            let end = data.end.clone()?.to_godot();
 
             if data.face_direction == Some(true) {
                 let direction = (end - start).normalized();
@@ -152,8 +152,8 @@ pub(super) fn interpolate(
             Some(transform)
         }
         Mode::Rotate(data) => {
-            let start = normalize_or_identity(data.start.clone().unwrap().to_godot());
-            let end = normalize_or_identity(data.end.clone().unwrap().to_godot());
+            let start = normalize_or_identity(data.start.clone()?.to_godot());
+            let end = normalize_or_identity(data.end.clone()?.to_godot());
             // Use slerp instead of component-wise lerp so the rotation follows the
             // shortest arc at constant angular velocity. Godot's slerp internally
             // negates `end` when dot(start, end) < 0, handling the quaternion double
@@ -163,8 +163,8 @@ pub(super) fn interpolate(
             Some(transform)
         }
         Mode::Scale(data) => {
-            let start = data.start.clone().unwrap().to_godot();
-            let end = data.end.clone().unwrap().to_godot();
+            let start = data.start.clone()?.to_godot();
+            let end = data.end.clone()?.to_godot();
             transform.scale = start + ((end - start) * ease_value);
             Some(transform)
         }
@@ -386,7 +386,8 @@ pub fn update_tween(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
                         *entity,
                         Tween {
                             ease_fn: get_ease_fn(
-                                EasingFunction::from_i32(new_value.easing_function).unwrap(),
+                                EasingFunction::from_i32(new_value.easing_function)
+                                    .unwrap_or(EasingFunction::EfLinear),
                             ),
                             data: new_value,
                             start_time: now - offset_time,
@@ -412,7 +413,10 @@ pub fn update_tween(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
         SceneCrdtStateProtoComponents::get_tween_state_mut(crdt_state).put(*entity, None);
     }
 
-    // A change to the `Tween` or the `TweenSequence` plays the sequence again from its first step.
+    // A change to the `Tween` (other than `playing`), a `currentTime` or a change to the
+    // `TweenSequence` plays the sequence again from its first step. An SDK that never read
+    // `ENABLE_SDK_TWEEN_SEQUENCE` plays sequences itself by rewriting the `Tween`.
+    let native_tween_sequence = crdt_state.native_tween_sequence;
     let tween_sequence_component = SceneCrdtStateProtoComponents::get_tween_sequence(crdt_state);
     for entity in sequence_changes {
         let Some(tween) = scene.tweens.get_mut(&entity) else {
@@ -420,21 +424,32 @@ pub fn update_tween(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
         };
         let sequence = tween_sequence_component
             .get(&entity)
-            .and_then(|sequence| sequence.value.as_ref());
+            .and_then(|sequence| sequence.value.as_ref())
+            .filter(|_| native_tween_sequence);
         if let Some(sequence) = sequence {
-            if tween
-                .sequence
-                .as_ref()
-                .is_some_and(|built| built.is_built_from(&tween.data, sequence))
+            if tween.data.current_time.is_none()
+                && tween
+                    .sequence
+                    .as_ref()
+                    .is_some_and(|built| built.is_built_from(&tween.data, sequence))
             {
                 continue;
             }
-            tween.sequence = Some(TweenSequence::new(&tween.data, sequence, now));
+            let built = TweenSequence::new(&tween.data, sequence, now);
+            if built.is_empty() {
+                // Nothing a sequence can play (continuous modes): the plain tween drives it.
+                tween.sequence = None;
+                continue;
+            }
+            tween.sequence = Some(built);
             tween.last_emitted_state = None;
         } else if tween.sequence.take().is_some() {
-            // Back to the plain tween, from its start.
-            tween.start_time = now;
+            // Back to the plain tween, from its start or its `currentTime`.
+            let offset_ms = tween.data.duration * tween.data.current_time();
+            tween.start_time = now - std::time::Duration::from_millis(offset_ms as u64);
             tween.last_update = now;
+            tween.paused_time = (tween.data.playing == Some(false)).then_some(now);
+            tween.playing = None;
             tween.last_emitted_state = None;
             tween.resolved_move_rotate_scale = None;
         }
@@ -442,35 +457,26 @@ pub fn update_tween(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
 
     for (entity, tween) in &mut scene.tweens {
         if let Some(sequence) = tween.sequence.as_mut() {
-            if sequence.set_playing(tween.data.playing, now) {
-                let state = TweenStateStatus::TsPaused as i32;
-                if tween.last_emitted_state != Some(state) {
-                    SceneCrdtStateProtoComponents::get_tween_state_mut(crdt_state).put(
-                        *entity,
-                        Some(PbTweenState {
-                            current_time: 0.0,
-                            state,
-                        }),
-                    );
-                    tween.last_emitted_state = Some(state);
-                }
-                continue;
-            }
-            let transform = crdt_state
-                .get_transform_mut()
-                .get(entity)
-                .and_then(|transform| transform.value.clone())
-                .unwrap_or_default();
-            let texture = scene
-                .texture_animations
-                .get(entity)
-                .cloned()
-                .unwrap_or_default();
-            let Some(frame) = sequence.update(now, transform, texture) else {
-                continue;
-            };
+            let paused = sequence.set_playing(tween.data.playing, now);
+            let frame = (!paused && !sequence.is_finished()).then(|| {
+                let transform = crdt_state
+                    .get_transform_mut()
+                    .get(entity)
+                    .and_then(|transform| transform.value.clone())
+                    .unwrap_or_default();
+                let texture = sequence.has_texture_steps().then(|| {
+                    scene
+                        .texture_animations
+                        .get(entity)
+                        .cloned()
+                        .unwrap_or_default()
+                });
+                sequence.update(now, transform, texture)
+            });
 
-            let state = if frame.completed {
+            let state = if paused {
+                TweenStateStatus::TsPaused
+            } else if sequence.is_finished() {
                 TweenStateStatus::TsCompleted
             } else {
                 TweenStateStatus::TsActive
@@ -479,12 +485,15 @@ pub fn update_tween(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
                 SceneCrdtStateProtoComponents::get_tween_state_mut(crdt_state).put(
                     *entity,
                     Some(PbTweenState {
-                        current_time: if frame.completed { 1.0 } else { 0.0 },
+                        current_time: sequence.progress(),
                         state,
                     }),
                 );
                 tween.last_emitted_state = Some(state);
             }
+            let Some(frame) = frame else {
+                continue;
+            };
             if let Some(texture) = frame.texture {
                 scene.texture_animations.insert(*entity, texture.clone());
                 texture_animations_to_apply.push((*entity, texture));
@@ -574,13 +583,18 @@ pub fn update_tween(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
             Some(
                 mode
                 @ (Mode::Move(_) | Mode::Rotate(_) | Mode::Scale(_) | Mode::MoveRotateScale(_)),
-            ) => interpolate(
-                mode,
-                ease_value,
-                transform,
-                &mut tween.resolved_move_rotate_scale,
-            )
-            .expect("an interpolating mode"),
+            ) => {
+                // `None` when the scene left out a start or an end: nothing to move.
+                let Some(new_transform) = interpolate(
+                    mode,
+                    ease_value,
+                    transform,
+                    &mut tween.resolved_move_rotate_scale,
+                ) else {
+                    continue;
+                };
+                new_transform
+            }
             Some(Mode::MoveContinuous(data)) => {
                 // MoveContinuous: Apply incremental position change based on direction and speed
                 let direction = data
