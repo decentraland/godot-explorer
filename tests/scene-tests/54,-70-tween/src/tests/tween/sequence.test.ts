@@ -81,9 +81,15 @@ test('tween sequence: TL_RESTART plays the whole sequence again from its first s
   Tween.create(entity, move(A, B))
   TweenSequence.create(entity, { sequence: [move(B, C)], loop: TweenLoop.TL_RESTART })
   try {
-    const positions = await sample(context, entity, TIMEOUT_MS, (p) => moves(p).length >= 4)
+    let completed = false
+    const positions = await sample(context, entity, TIMEOUT_MS, (p) => {
+      completed ||= TweenState.getOrNull(entity)?.state === TweenStateStatus.TS_COMPLETED
+      return moves(p).length >= 4
+    })
     // Back at A in one jump, then the same way again.
     assert(moves(positions).startsWith('ENEN'), `moved ${moves(positions)}, expected E N E N`)
+    // One looping sequence, not a Tween rewritten at every step: it never reports a step completed.
+    assert(!completed, 'TweenState reported TS_COMPLETED while the sequence loops')
   } finally {
     engine.removeEntity(entity)
   }
@@ -152,4 +158,14 @@ test('tween sequence: playing false pauses it where it is, and true resumes from
   } finally {
     engine.removeEntity(entity)
   }
+})
+
+// The scene's main.composite (so main.crdt) holds entity 600: a Tween from (2,1,2) to (4,1,2) and a
+// TweenSequence on to (4,1,4), as the scene editor writes them. The engine receives them before
+// the scene's code runs.
+test('tween sequence: a sequence written in main.crdt plays to its last step', async function (context) {
+  const entity = 600 as Entity
+  const end = Vector3.create(4, 1, 4)
+  await sample(context, entity, TIMEOUT_MS, () => near(Transform.get(entity).position, end))
+  assert(near(Transform.get(entity).position, end), `stopped at ${JSON.stringify(Transform.get(entity).position)}`)
 })
