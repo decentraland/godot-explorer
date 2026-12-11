@@ -17,6 +17,7 @@ import {
   CreditsPack,
   EMOTE_NAME_MAX,
   MentionList,
+  CommandList,
   SendButton,
   InputChat,
   NameChat,
@@ -410,6 +411,21 @@ describe('Chat', () => {
     const bob = tree.root.findByProps({ accessibilityLabel: 'Bob' });
     expect(bob.props.accessibilityState).toEqual({ selected: true });
     act(() => bob.props.onPress());
+    expect(onSelect).toHaveBeenCalledWith(1);
+  });
+
+  it('CommandList marks the selected row and reports the picked index', () => {
+    const onSelect = jest.fn();
+    const tree = render(
+      <CommandList
+        items={['/goto', '/help']}
+        selected={1}
+        onSelect={onSelect}
+      />,
+    );
+    const help = tree.root.findByProps({ accessibilityLabel: '/help' });
+    expect(help.props.accessibilityState).toEqual({ selected: true });
+    act(() => help.props.onPress());
     expect(onSelect).toHaveBeenCalledWith(1);
   });
 
@@ -870,6 +886,7 @@ describe('demo props', () => {
       'ChatMessage',
       'ChatHeader',
       'MentionList',
+      'CommandList',
       'SendButton',
       'EmoteName',
       'LoaderBar',

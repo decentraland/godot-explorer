@@ -30,6 +30,7 @@ import {
   HudCircleButton,
   InputChat,
   MentionList,
+  CommandList,
   NameChat,
   IconProfile,
   ImageNotFound,
@@ -323,6 +324,7 @@ registerPreview('extra/ds-badges', {
 
 const chatText =
   'Hey! Is anyone heading to the Genesis Plaza event tonight? Meet me by the fountain.';
+const commands = ['/goto', '/help', '/emote'];
 const systemMessages: [ChatMessageType, string][] = [
   ['systemInfo', 'Type /help for available commands.'],
   ['systemAlert', 'Unknown command. Type /help'],
@@ -443,6 +445,19 @@ registerPreview('extra/ds-chat', {
           <View style={styles.headerBig}>
             <MentionList
               items={mentions}
+              selected={1}
+              onSelect={noop}
+              size="big"
+            />
+          </View>
+        </View>
+        <View style={styles.chatRow}>
+          <View style={styles.mentionSmall}>
+            <CommandList items={commands} selected={1} onSelect={noop} />
+          </View>
+          <View style={styles.headerBig}>
+            <CommandList
+              items={commands}
               selected={1}
               onSelect={noop}
               size="big"
