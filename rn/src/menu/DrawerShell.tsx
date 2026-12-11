@@ -1,12 +1,11 @@
 import { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import {
-  Badge,
+  BottomNav,
   colors,
-  Icon,
-  IconName,
   LinearFill,
-  NavProfile,
+  radius,
+  RailKey,
   u,
 } from '@dcl/ui-native';
 import { t } from '../i18n';
@@ -18,50 +17,18 @@ export const DRAWER_H = u(320);
 export const DRAWER_LEFT = u(54);
 export const DRAWER_TOP = u(16);
 
-const RAIL: {
-  key: MenuSection;
-  label: string;
-  off: IconName;
-  on: IconName;
-  filled?: boolean;
-}[] = [
-  {
-    key: 'discover',
-    label: 'MENU_DISCOVER',
-    off: 'compass',
-    on: 'compassFilled',
-    filled: true,
-  },
-  {
-    key: 'social',
-    label: 'MENU_SOCIAL',
-    off: 'peopleHeart',
-    on: 'peopleHeart',
-    filled: true,
-  },
-  {
-    key: 'notifications',
-    label: 'MENU_NOTIFICATIONS',
-    off: 'bell',
-    on: 'bell',
-    filled: true,
-  },
-  {
-    key: 'backpack',
-    label: 'MENU_BACKPACK',
-    off: 'backpackOutline',
-    on: 'backpack',
-  },
-  {
-    key: 'settings',
-    label: 'MENU_SETTINGS',
-    off: 'settings',
-    on: 'settings',
-  },
+/** The rail's entries as the design system's `NavBar` names them; the profile is last. */
+const RAIL: { key: MenuSection; rail: RailKey; label: string }[] = [
+  { key: 'discover', rail: 'explore', label: 'MENU_DISCOVER' },
+  { key: 'social', rail: 'social', label: 'MENU_SOCIAL' },
+  { key: 'notifications', rail: 'alerts', label: 'MENU_NOTIFICATIONS' },
+  { key: 'backpack', rail: 'backpack', label: 'MENU_BACKPACK' },
+  { key: 'settings', rail: 'settings', label: 'MENU_SETTINGS' },
+  { key: 'profile', rail: 'profile', label: 'MENU_PROFILE' },
 ];
 
 const RAIL_PAD = u(20);
-const ITEM_H = u(40);
+const ITEM_H = u(32);
 
 /** The rail, and one of its entries, on screen: entries are spread evenly with the profile last. */
 export function railRect(section?: MenuSection) {
@@ -74,10 +41,10 @@ export function railRect(section?: MenuSection) {
   if (!section) {
     return rail;
   }
-  const count = RAIL.length + 1;
+  const count = RAIL.length;
   const gap = (DRAWER_H - 2 * RAIL_PAD - count * ITEM_H) / (count - 1);
   const found = RAIL.findIndex(item => item.key === section);
-  const index = found < 0 ? RAIL.length : found;
+  const index = found < 0 ? RAIL.length - 1 : found;
   return {
     ...rail,
     top: DRAWER_TOP + RAIL_PAD + index * (ITEM_H + gap),
@@ -85,7 +52,8 @@ export function railRect(section?: MenuSection) {
   };
 }
 
-/** The 50dp icon rail plus the gradient panel; `children` is the active section's content. */
+/** The design system's landscape `NavBar` plus the gradient panel; `children` is the active
+ * section's content. */
 export function DrawerShell({
   active,
   unreadNotifications,
@@ -99,45 +67,22 @@ export function DrawerShell({
   onSelect: (section: MenuSection) => void;
   children: ReactNode;
 }) {
+  const section = (key: RailKey) =>
+    RAIL.find(item => item.rail === key)?.key ?? 'discover';
   return (
     <View style={styles.root}>
-      <View style={styles.rail}>
-        {RAIL.map(item => {
-          const on = item.key === active;
-          return (
-            <Pressable
-              key={item.key}
-              accessibilityRole="button"
-              accessibilityLabel={t(item.label as 'MENU_DISCOVER')}
-              accessibilityState={{ selected: on }}
-              onPress={() => onSelect(item.key)}
-              style={styles.item}
-            >
-              <Icon
-                name={on ? item.on : item.off}
-                size={24}
-                color={on ? colors.lavenderLight : colors.snow}
-                strokeWidth={2}
-                fill={on && item.filled ? colors.lavenderLight : undefined}
-              />
-              {item.key === 'notifications' && unreadNotifications && (
-                <View style={styles.dot}>
-                  <Badge />
-                </View>
-              )}
-              {on && <View style={styles.glow} />}
-            </Pressable>
-          );
-        })}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('MENU_PROFILE')}
-          onPress={() => onSelect('profile')}
-          style={styles.item}
-        >
-          <NavProfile size={24} picture={avatarUri} />
-        </Pressable>
-      </View>
+      <BottomNav<RailKey>
+        landscape
+        active={RAIL.find(item => item.key === active)?.rail ?? 'explore'}
+        items={RAIL.map(item => item.rail)}
+        badges={{ alerts: unreadNotifications }}
+        labels={Object.fromEntries(
+          RAIL.map(item => [item.rail, t(item.label as 'MENU_DISCOVER')]),
+        )}
+        profilePicture={avatarUri}
+        onChange={key => onSelect(section(key))}
+        style={styles.rail}
+      />
       <View style={styles.panel}>
         <LinearFill
           angle={135}
@@ -161,26 +106,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   rail: {
-    width: RAIL_W,
-    justifyContent: 'space-between',
+    height: DRAWER_H,
+    gap: 0,
     paddingVertical: RAIL_PAD,
-    borderTopLeftRadius: u(12),
-    borderBottomLeftRadius: u(12),
-    backgroundColor: 'rgba(36,3,59,0.92)',
-  },
-  item: { height: ITEM_H, alignItems: 'center', justifyContent: 'center' },
-  dot: { position: 'absolute', top: u(6), right: u(10) },
-  glow: {
-    position: 'absolute',
-    right: 0,
-    width: u(2),
-    height: u(28),
-    backgroundColor: 'rgba(232,185,255,0.45)',
+    borderTopLeftRadius: radius.sm,
+    borderBottomLeftRadius: radius.sm,
   },
   panel: {
     width: PANEL_W,
-    borderTopRightRadius: u(12),
-    borderBottomRightRadius: u(12),
+    borderTopRightRadius: radius.sm,
+    borderBottomRightRadius: radius.sm,
     overflow: 'hidden',
   },
 });

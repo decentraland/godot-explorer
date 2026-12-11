@@ -12,8 +12,6 @@ export const menu = {
   MENU_FEATURED: 'Featured',
   MENU_EVENTS: 'Events',
   MENU_EXPLORE_MORE: 'Explore more',
-  MENU_TRENDING: 'Trending',
-  MENU_LIVE: 'LIVE',
   MENU_FRIENDS_COUNT: 'Friends {count}',
   MENU_KEBAB_RELOAD: 'Reload',
   MENU_KEBAB_SHARE: 'Share',

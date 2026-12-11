@@ -1,6 +1,6 @@
 import { act, create } from 'react-test-renderer';
 import { Image, StyleSheet } from 'react-native';
-import { BottomNav, ProfilePicture } from '@dcl/ui-native';
+import { BottomNav, ProfilePicture, RailKey } from '@dcl/ui-native';
 
 function render(
   profilePicture?: string,
@@ -47,5 +47,47 @@ describe('BottomNav profile item', () => {
 
   it('draws the disc without a picture', () => {
     expect(render().root.findAllByType(ProfilePicture)).toHaveLength(0);
+  });
+});
+
+describe('BottomNav landscape rail', () => {
+  it('lists the given destinations, labelled, and reports the pressed key', () => {
+    const onChange = jest.fn();
+    let tree!: ReturnType<typeof create>;
+    act(() => {
+      tree = create(
+        <BottomNav<RailKey>
+          landscape
+          active="alerts"
+          items={[
+            'explore',
+            'social',
+            'alerts',
+            'backpack',
+            'settings',
+            'profile',
+          ]}
+          labels={{ social: 'Friends', alerts: 'Notifications' }}
+          badges={{ alerts: true }}
+          onChange={onChange}
+        />,
+      );
+    });
+    const tabs = tree.root.findAll(
+      n =>
+        n.props.accessibilityRole === 'tab' &&
+        typeof n.props.onPress === 'function',
+    );
+    expect(tabs.map(n => n.props.accessibilityLabel)).toEqual([
+      'explore',
+      'Friends',
+      'Notifications',
+      'backpack',
+      'settings',
+      'profile',
+    ]);
+    expect(tabs[2].props.accessibilityState).toEqual({ selected: true });
+    act(() => tabs[1].props.onPress());
+    expect(onChange).toHaveBeenCalledWith('social');
   });
 });

@@ -54,7 +54,7 @@ const place = (n: number, title: string): Place => ({
   id: `place-${n}`,
   title,
   creator: 'Lazaro',
-  image: '',
+  image: 'mock:0',
   users: 0,
   likeRate: 1,
   location: '0,0',
@@ -74,7 +74,7 @@ const event = (n: number, title: string, live: boolean, mins: number) => ({
   id: `event-${n}`,
   title,
   creator: n === 1 ? 'Lazaro' : 'Crypt0M1',
-  image: '',
+  image: 'mock:1',
   live,
   trending: live,
   attendees: live ? 12 : 0,
@@ -103,7 +103,7 @@ const note = (
   read,
   subject,
   timestamp: NOW - ageMs,
-  image: '',
+  image: 'mock:2',
   ...extra,
 });
 
