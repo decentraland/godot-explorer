@@ -7,12 +7,12 @@ use crate::fetcher::globals;
 
 /// Moves the player. `skip_loading` is for teleports inside a scene, which must not load again an
 /// area that already is.
-pub fn move_to(position: Vector3, skip_loading: bool, check_stuck: bool) {
+pub fn move_to(position: Vector3, skip_loading: bool, check_stuck: bool) -> bool {
     let Some(world) = state::current() else {
-        return;
+        return false;
     };
     if world.disable_move_to.get() {
-        return;
+        return false;
     }
     // Keeps an emote from being cancelled by the teleport.
     if let Some(mut avatar) = world.player.bind().avatar.clone() {
@@ -28,7 +28,7 @@ pub fn move_to(position: Vector3, skip_loading: bool, check_stuck: bool) {
         .bind_mut()
         .notify_player_teleported(position);
     if skip_loading {
-        return;
+        return true;
     }
     let now = world.player.get_position();
     let parcel_x = (now.x * 0.0625).floor() as i32;
@@ -42,6 +42,7 @@ pub fn move_to(position: Vector3, skip_loading: bool, check_stuck: bool) {
             .bind()
             .begin("".into(), "on_moveto".into(), true);
     }
+    true
 }
 
 /// Places the player on a parcel of the realm that is already loaded and records it as where

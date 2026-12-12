@@ -25,6 +25,7 @@ use godot::prelude::*;
 
 use crate::avatars::modifier_detector::AvatarModifierAreaDetector;
 use crate::avatars::nameplate::NicknameUi;
+use crate::dcl::scene_apis::RpcResultSender;
 
 /// The emote sound player: 3D, or plain when the avatar plays non-spatial audio.
 pub enum EmoteAudio {
@@ -73,11 +74,11 @@ pub struct AvatarNodes {
     pub modifier_detector: Gd<AvatarModifierAreaDetector>,
 }
 
-/// A network emote that arrived while the avatar was still loading (Pulse replays the peer's
-/// last emote at join): playing it earlier would resolve against the default body shape and be
-/// wiped by the rebuild, so it is replayed when the avatar is ready.
+/// A request awaiting avatar readiness, asset loading or a playback retry.
 pub struct PendingEmote {
     pub urn: String,
     pub mask: i64,
     pub scene_id: i32,
+    /// Dropping an SDK request before playback starts resolves it to false.
+    pub response: Option<RpcResultSender<bool>>,
 }

@@ -12,7 +12,8 @@ use godot::prelude::*;
 use super::scene_requests::{EmulatorSink, PendingResponses, SharedSink};
 
 use super::local_task::spawn_local;
-use crate::avatars::avatar::emote_load::async_play_emote_or_stash;
+use crate::avatars::avatar::emote_load::play_or_stash;
+use crate::dcl::scene_apis::RpcResultSender;
 use crate::godot_classes::dcl_avatar::DclAvatar;
 use crate::godot_classes::dcl_global::DclGlobal;
 
@@ -420,9 +421,7 @@ impl DclEngine {
     /// Plays an emote on the local avatar.
     #[func]
     pub fn play_local_emote(&self, urn: GString) {
-        if let Some(avatar) = self.avatar() {
-            spawn_local(async_play_emote_or_stash(avatar, urn.to_string(), -1, -1));
-        }
+        self.play_emote(urn.to_string(), -1, -1, None);
     }
 
     /// Where the shell's native controls sit, in device pixels: the HUD and scene UI keep clear
@@ -434,8 +433,8 @@ impl DclEngine {
 
     // ---- local player
 
-    pub fn move_player_to(&self, position: Vector3, skip_loading: bool) {
-        crate::world::api::move_to(position, skip_loading, true);
+    pub fn move_player_to(&self, position: Vector3, skip_loading: bool) -> bool {
+        crate::world::api::move_to(position, skip_loading, true)
     }
 
     pub fn player_look_at(&self, target: Vector3) {
@@ -452,14 +451,15 @@ impl DclEngine {
 
     // ---- local avatar emotes
 
-    pub fn play_emote(&self, emote_id: &str, mask: i64, scene_id: i32) {
+    pub fn play_emote(
+        &self,
+        emote_id: String,
+        mask: i64,
+        scene_id: i32,
+        response: Option<RpcResultSender<bool>>,
+    ) {
         if let Some(avatar) = self.avatar() {
-            spawn_local(async_play_emote_or_stash(
-                avatar,
-                emote_id.to_string(),
-                mask,
-                scene_id,
-            ));
+            spawn_local(play_or_stash(avatar, emote_id, mask, scene_id, response));
         }
     }
 
