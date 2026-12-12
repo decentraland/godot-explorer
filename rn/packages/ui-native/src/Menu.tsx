@@ -15,6 +15,8 @@ export type MenuItem<K extends string> = {
   label: string;
   /** Leading `Icon/Menu` glyph. */
   icon?: IconName;
+  /** The glyph's size in dp; 18.2 (a 36.4 px `Icon/Base`) by default, 16 for the 32 px `Icon/Menu`. */
+  iconSize?: number;
   selected?: boolean;
   /** Trailing check. */
   check?: boolean;
@@ -52,7 +54,11 @@ export function Menu<K extends string>({
           >
             {item.icon && (
               <View style={styles.iconSlot}>
-                <Icon name={item.icon} size={18.2} color={tint} />
+                <Icon
+                  name={item.icon}
+                  size={item.iconSize ?? 18.2}
+                  color={tint}
+                />
               </View>
             )}
             <AppText

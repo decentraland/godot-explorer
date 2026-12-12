@@ -217,6 +217,26 @@ describe('Design system components from Figma', () => {
     expect(set.root.findByType(Button).props).toMatchObject({
       tone: 'reminder',
       selected: true,
+      medium: true,
     });
+  });
+
+  it('PlaceModalLandscape shows Trending in the badge slot and can disable the action', () => {
+    const tree = render(
+      <PlaceModalLandscape
+        title="Name event"
+        creator="By Creator"
+        trending="Trending"
+        action={{
+          kind: 'remindMe',
+          label: 'Sign in',
+          onPress: jest.fn(),
+          disabled: true,
+        }}
+        onClose={jest.fn()}
+      />,
+    );
+    expect(JSON.stringify(tree.toJSON())).toContain('Trending');
+    expect(tree.root.findByType(Button).props.disabled).toBe(true);
   });
 });

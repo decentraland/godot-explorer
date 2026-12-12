@@ -265,7 +265,7 @@ describe('MenuDrawer', () => {
     );
     act(() => openMenu('discover'));
     await settle();
-    press(tree, 'Explore more'.toUpperCase());
+    press(tree, t('MENU_EXPLORE_MORE'));
     await settle();
     expect(json(tree)).toContain(t('DISCOVER_POPULAR'));
   });
@@ -280,7 +280,7 @@ describe('MenuDrawer', () => {
     );
     act(() => openMenu('discover'));
     await settle();
-    press(tree, 'Explore more'.toUpperCase());
+    press(tree, t('MENU_EXPLORE_MORE'));
     await settle();
     press(tree, 'Back');
     await settle();

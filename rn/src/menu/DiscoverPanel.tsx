@@ -2,15 +2,18 @@ import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import {
   AppText,
+  Button,
   colors,
   DiscoverCardSkeleton,
+  fonts,
   Icon,
   Skeleton,
+  space,
   u,
 } from '@dcl/ui-native';
 import type { DiscoverEvent, Place } from '../discover/api';
+import { EventCard, PlaceCard } from '../discover/Cards';
 import { t } from '../i18n';
-import { EventCard, PlaceCard } from './Cards';
 import { KebabAction, KebabMenu } from './KebabMenu';
 import type { Loaded } from './useLoad';
 import type { DiscoverFeed, SceneInfo } from './types';
@@ -32,9 +35,11 @@ export type DiscoverPanelProps = {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View style={styles.section}>
-      <AppText variant="title" style={styles.sectionTitle}>
-        {title}
-      </AppText>
+      <View style={styles.sectionTitle}>
+        <AppText variant="H4" style={styles.sectionLabel}>
+          {title}
+        </AppText>
+      </View>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -102,7 +107,7 @@ export function DiscoverPanel({
         </View>
       );
     }
-    const { featured, gameJam, events, featuredEvents } = feed.data;
+    const { featured, gameJam, events } = feed.data;
     return (
       <>
         {featured.length > 0 && (
@@ -134,55 +139,64 @@ export function DiscoverPanel({
                 key={event.id}
                 event={event}
                 now={now}
-                featured={featuredEvents.includes(event.id)}
                 onPress={() => onEvent(event)}
               />
             ))}
           </Section>
         )}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('MENU_EXPLORE_MORE').toUpperCase()}
-          onPress={onExploreMore}
-          style={({ pressed }) => [styles.explore, pressed && styles.pressed]}
-        >
-          <AppText variant="button" style={styles.exploreText}>
-            {t('MENU_EXPLORE_MORE').toUpperCase()}
-          </AppText>
-        </Pressable>
+        <View style={styles.explore}>
+          <Button
+            tone="outline"
+            fullWidth
+            label={t('MENU_EXPLORE_MORE')}
+            onPress={onExploreMore}
+          />
+        </View>
       </>
     );
   };
 
   return (
     <View style={styles.root}>
+      <View style={styles.header}>
+        <View style={styles.titles}>
+          <AppText variant="Modal/Title" numberOfLines={1} style={styles.title}>
+            {scene?.title ?? t('MENU_UNKNOWN_SCENE')}
+          </AppText>
+          {!!scene?.creator && (
+            <View style={styles.creator}>
+              <AppText variant="Caption1" style={styles.by}>
+                {t('COMMON_BY')}
+              </AppText>
+              <AppText
+                variant="Caption1"
+                numberOfLines={1}
+                style={styles.creatorName}
+              >
+                {scene.creator}
+              </AppText>
+            </View>
+          )}
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('MENU_MORE_OPTIONS')}
+          hitSlop={u(8)}
+          onPress={() => setKebabOpen(open => !open)}
+          style={styles.kebab}
+        >
+          <View style={styles.kebabIcon}>
+            <Icon name="kebab" size={KEBAB_ICON} color={colors.snow} />
+          </View>
+        </Pressable>
+      </View>
       <ScrollView
         ref={list}
+        style={styles.list}
         showsVerticalScrollIndicator={false}
         removeClippedSubviews={false}
         contentContainerStyle={styles.content}
       >
-        <View style={styles.header}>
-          <View style={styles.titles}>
-            <AppText variant="heading" numberOfLines={1} style={styles.title}>
-              {scene?.title ?? t('MENU_UNKNOWN_SCENE')}
-            </AppText>
-            {!!scene?.creator && (
-              <AppText variant="body" style={styles.creator}>
-                {t('MENU_BY_CREATOR', { creator: scene.creator })}
-              </AppText>
-            )}
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('MENU_MORE_OPTIONS')}
-            hitSlop={u(8)}
-            onPress={() => setKebabOpen(open => !open)}
-            style={styles.kebab}
-          >
-            <Icon name="kebab" size={24} color={colors.lavenderLight} />
-          </Pressable>
-        </View>
         {body()}
       </ScrollView>
       {kebabOpen && (
@@ -206,47 +220,43 @@ export function DiscoverPanel({
   );
 }
 
+/** Figma `Button/Filter` is 46 x 78 px and its 57.8 px `Icon/Base` Menu-Dot overflows it. */
+const KEBAB_ICON = 28.9;
+
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { paddingLeft: u(24.5), paddingTop: u(12), paddingBottom: u(24) },
+  // The scene header stays put; the lists scroll under it.
   header: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    paddingRight: u(24),
+    gap: space.lg,
+    paddingTop: space.xl,
+    paddingHorizontal: space['2xl'],
   },
-  titles: { flex: 1, paddingRight: u(12) },
-  title: { fontSize: u(20), lineHeight: u(26) },
-  creator: { fontSize: u(13), color: colors.white70, marginTop: u(2) },
-  kebab: {
-    width: u(32),
-    height: u(32),
-    alignItems: 'center',
-    justifyContent: 'center',
+  list: { marginTop: space.lg },
+  explore: { paddingRight: space['2xl'] },
+  content: {
+    gap: space.lg,
+    paddingLeft: space['2xl'],
+    paddingBottom: space['2xl'],
   },
-  section: { marginTop: u(14) },
-  sectionTitle: { fontSize: u(16), color: colors.snow },
-  rail: { gap: u(16), marginTop: u(10), paddingRight: u(24) },
-  explore: {
-    width: u(262),
-    height: u(37),
-    marginTop: u(26),
-    alignSelf: 'flex-start',
-    borderRadius: u(7),
-    borderWidth: 1,
-    borderColor: colors.snow,
-    backgroundColor: colors.purple550,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pressed: { opacity: 0.8 },
-  exploreText: { fontFamily: 'Inter-Bold', fontSize: u(14) },
+  titles: { flex: 1, gap: space['3xs'] },
+  title: { fontFamily: fonts.semibold, color: colors.snow },
+  creator: { flexDirection: 'row', gap: space['3xs'] },
+  by: { color: colors.lavenderLight },
+  creatorName: { flexShrink: 1, color: colors.snow },
+  kebab: { width: u(23), height: u(39) },
+  kebabIcon: { position: 'absolute', left: u(5), top: u(5) },
+  section: { gap: space['20'] },
+  sectionTitle: { minHeight: u(20), justifyContent: 'center' },
+  sectionLabel: { color: colors.pearl },
+  rail: { gap: space.xl, paddingRight: space['2xl'] },
   error: {
-    marginTop: u(40),
     alignItems: 'center',
-    gap: u(10),
-    paddingRight: u(24),
+    gap: space['10'],
+    paddingRight: space['2xl'],
   },
   errorText: { fontSize: u(13), color: colors.white70 },
   retry: { color: colors.ruby, fontSize: u(14) },
-  popover: { position: 'absolute', top: u(54), right: u(24) },
+  // Figma: the menu hangs 113 px below the panel top, 50 px in from its right edge.
+  popover: { position: 'absolute', top: u(56.5), right: u(25) },
 });
