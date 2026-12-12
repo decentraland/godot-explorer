@@ -172,7 +172,8 @@ use crate::{
         },
         crdt::{
             grow_only_set::GenericGrowOnlySetComponentOperation,
-            last_write_wins::LastWriteWinsComponentOperation, SceneCrdtStateProtoComponents,
+            last_write_wins::{LastWriteWins, LastWriteWinsComponentOperation},
+            SceneCrdtStateProtoComponents,
         },
         RendererResponse, SceneId,
     },
@@ -182,6 +183,19 @@ use crate::{
         virtual_cameras::update_main_and_virtual_cameras,
     },
 };
+
+fn sync_transform(
+    transforms: &mut LastWriteWins<DclTransformAndParent>,
+    entity: SceneEntityId,
+    transform: DclTransformAndParent,
+) {
+    let previous = transforms
+        .get(&entity)
+        .and_then(|entry| entry.value.as_ref());
+    if previous != Some(&transform) {
+        transforms.put(entity, Some(transform));
+    }
+}
 
 // @returns true if the scene was full processed, or false if it remains something to process
 //
@@ -626,21 +640,8 @@ pub fn _process_scene(
 
                         let transform_mut = crdt_state.get_transform_mut();
 
-                        let stored_player_transform = transform_mut
-                            .get(&SceneEntityId::PLAYER)
-                            .and_then(|value| value.value.as_ref());
-                        if stored_player_transform.map(|value| &value.translation)
-                            != Some(&player_transform.translation)
-                        {
-                            transform_mut.put(SceneEntityId::PLAYER, Some(player_transform));
-                        }
-
-                        let stored_camera_transform = transform_mut
-                            .get(&SceneEntityId::CAMERA)
-                            .and_then(|value| value.value.as_ref());
-                        if stored_camera_transform != Some(&camera_transform) {
-                            transform_mut.put(SceneEntityId::CAMERA, Some(camera_transform));
-                        }
+                        sync_transform(transform_mut, SceneEntityId::PLAYER, player_transform);
+                        sync_transform(transform_mut, SceneEntityId::CAMERA, camera_transform);
                     }
 
                     // Set camera mode
@@ -779,5 +780,42 @@ pub fn _process_scene(
             }
         }
         // CRDT lock (crdt_state) dropped here, outer loop continues to Phase 1
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use godot::prelude::{Quaternion, Vector3};
+
+    #[test]
+    fn publishes_player_rotation_without_translation() {
+        let mut transforms = LastWriteWins::new();
+        let player = SceneEntityId::PLAYER;
+        let initial = DclTransformAndParent {
+            translation: Vector3::new(8.0, 0.3, 8.0),
+            rotation: Quaternion::IDENTITY,
+            ..Default::default()
+        };
+        let turned = DclTransformAndParent {
+            rotation: Quaternion {
+                x: 0.0,
+                y: std::f32::consts::FRAC_1_SQRT_2,
+                z: 0.0,
+                w: std::f32::consts::FRAC_1_SQRT_2,
+            },
+            ..initial.clone()
+        };
+
+        sync_transform(&mut transforms, player, initial);
+        transforms.dirty.clear();
+
+        sync_transform(&mut transforms, player, turned.clone());
+        let published = transforms.get(&player).unwrap();
+        assert_eq!(published.value.as_ref(), Some(&turned));
+        assert!(transforms.dirty.remove(&player));
+
+        sync_transform(&mut transforms, player, turned);
+        assert!(!transforms.dirty.contains(&player));
     }
 }
