@@ -65,9 +65,7 @@ on:
         type: boolean
         default: false
       pr_build:
-        description: >
-          Build the `build` label's PR variant (package org.decentraland.godotexplorer.pr, which
-          sign-publish signs with the PR key).
+        description: Build the `build` label's PR variant (launcher name "Decentraland PR").
         required: false
         type: boolean
         default: false
@@ -700,11 +698,9 @@ jobs:
                 echo "::error::PR builds do not get a Play Store AAB"; exit 1
               fi
               echo "IS_PR_BUILD=true" >> "$GITHUB_ENV"
-              echo "EXPECTED_PACKAGE=org.decentraland.godotexplorer.pr" >> "$GITHUB_ENV"
               ;;
             *)
               echo "IS_PR_BUILD=false" >> "$GITHUB_ENV"
-              echo "EXPECTED_PACKAGE=org.decentraland.godotexplorer" >> "$GITHUB_ENV"
               ;;
           esac
           [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::bad sha '$SHA'"; exit 1; }
@@ -725,9 +721,9 @@ jobs:
 
       # Re-sign the exported APK so every published build of a line shares one stable signing
       # identity (Android requires the same key across upgrades). main/release* get the
-      # distribution key; PR builds get the PR key and must carry the .pr package, so a PR's code
-      # never ships under the store app's identity. The export already signed it with a throwaway
-      # keystore, so this is a re-sign.
+      # distribution key; PR builds get the PR key, so a PR's code can never install as an update
+      # of a released app. The export already signed it with a throwaway keystore, so this is a
+      # re-sign.
       - name: Re-sign APK with the distribution key (PR key for pr-<N>)
         env:
           APK_ANDROID_KEYSTORE_BASE64: ${{ secrets.APK_ANDROID_KEYSTORE_BASE64 }}
@@ -738,13 +734,6 @@ jobs:
           set -eu
           BT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
           echo "Using build-tools: $BT"
-          PACKAGE=$("${BT}aapt2" dump badging handoff/decentraland.godot.client.apk \
-            | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
-          echo "package: $PACKAGE"
-          if [ "$PACKAGE" != "$EXPECTED_PACKAGE" ]; then
-            echo "::error::the APK's package is '$PACKAGE', expected '$EXPECTED_PACKAGE'. A PR branch older than the PR package needs main merged in."
-            exit 1
-          fi
           if [ "$IS_PR_BUILD" = "true" ]; then
             KEYSTORE_BASE64="$PR_APK_KEYSTORE_BASE64"
             export KEYSTORE_PASSWORD="$PR_APK_KEYSTORE_PASSWORD"
