@@ -1,8 +1,7 @@
 import Foundation
 import UIKit
 
-/// Device readings for the engine (`dcl_core::platform`). Called from the engine's thread, which
-/// is the main thread on iOS.
+/// Device readings for the engine (`dcl_core::platform`). Called from the engine's thread.
 final class IosDevice: DeviceService {
   func info() -> DeviceInfo {
     let os = ProcessInfo.processInfo.operatingSystemVersion
@@ -54,9 +53,10 @@ final class IosDevice: DeviceService {
     )
   }
 
-  /// The engine's main loop is the UI thread on iOS: blocking it is the engine's own fallback.
+  /// The engine has a thread of its own, so the `/anr` debug command blocks the UI thread here.
   func blockUiThread(ms: UInt32) -> Bool {
-    false
+    DispatchQueue.main.async { Thread.sleep(forTimeInterval: Double(ms) / 1000) }
+    return true
   }
 
   /// `phys_footprint`, the figure Xcode shows.

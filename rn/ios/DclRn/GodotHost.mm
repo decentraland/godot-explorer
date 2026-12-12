@@ -3,7 +3,8 @@
 #if DCL_WITH_GODOT
 // C API from the engine's drivers/apple_embedded/godot_host.h (built with embedded_host=yes).
 extern "C" {
-int godot_host_init(int argc, const char *const *argv);
+typedef void (*godot_host_ready_callback)(int err);
+void godot_host_init_async(int argc, const char *const *argv, godot_host_ready_callback on_ready);
 void godot_host_focus_in(void);
 void godot_host_focus_out(void);
 void godot_host_enter_background(void);
@@ -78,7 +79,7 @@ static BOOL isReactBackground(UIView *view, UIView *reactRoot) {
 }
 
 #if DCL_WITH_GODOT
-/// Adds Godot's view controller under the React Native view. Only after `godot_host_init`.
+/// Adds Godot's view controller under the React Native view, once the engine is set up.
 - (void)attachGodotView {
 	DclHostView *host = (DclHostView *)self.view;
 	Class godotViewControllerClass = NSClassFromString(@"GDTViewController");
@@ -132,6 +133,24 @@ static NSArray<NSString *> *engineArguments(void) {
 
 static BOOL sEngineStarted = NO;
 
+// On the main thread, once the engine is set up on its own thread.
+static void engineReady(int err) {
+	if (err != 0) {
+		NSLog(@"[DclGodotHost] godot_host_init_async failed: %d", err);
+		return;
+	}
+	[sController attachGodotView];
+
+	NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+	[center addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:nil usingBlock:^(NSNotification *) { godot_host_focus_in(); }];
+	[center addObserverForName:UIApplicationWillResignActiveNotification object:nil queue:nil usingBlock:^(NSNotification *) { godot_host_focus_out(); }];
+	[center addObserverForName:UIApplicationDidEnterBackgroundNotification object:nil queue:nil usingBlock:^(NSNotification *) { godot_host_enter_background(); }];
+	[center addObserverForName:UIApplicationWillEnterForegroundNotification object:nil queue:nil usingBlock:^(NSNotification *) { godot_host_exit_background(); }];
+	[center addObserverForName:UIApplicationDidReceiveMemoryWarningNotification object:nil queue:nil usingBlock:^(NSNotification *) { godot_host_memory_warning(); }];
+}
+
+// The engine boots and renders on a thread of its own, so its setup and shader compiles never
+// freeze the React Native UI, which keeps the main thread.
 static void startEngineNow(void) {
 	if (sEngineStarted) {
 		return;
@@ -143,20 +162,8 @@ static void startEngineNow(void) {
 		argv[i] = args[i].UTF8String;
 	}
 	// The engine finds <executable>.pck in the app bundle root (--main-pack is compiled out).
-	int err = godot_host_init((int)args.count, argv);
+	godot_host_init_async((int)args.count, argv, engineReady);
 	free(argv);
-	if (err != 0) {
-		NSLog(@"[DclGodotHost] godot_host_init failed: %d", err);
-		return;
-	}
-	[sController attachGodotView];
-
-	NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
-	[center addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:nil usingBlock:^(NSNotification *) { godot_host_focus_in(); }];
-	[center addObserverForName:UIApplicationWillResignActiveNotification object:nil queue:nil usingBlock:^(NSNotification *) { godot_host_focus_out(); }];
-	[center addObserverForName:UIApplicationDidEnterBackgroundNotification object:nil queue:nil usingBlock:^(NSNotification *) { godot_host_enter_background(); }];
-	[center addObserverForName:UIApplicationWillEnterForegroundNotification object:nil queue:nil usingBlock:^(NSNotification *) { godot_host_exit_background(); }];
-	[center addObserverForName:UIApplicationDidReceiveMemoryWarningNotification object:nil queue:nil usingBlock:^(NSNotification *) { godot_host_memory_warning(); }];
 }
 #endif
 
