@@ -2,22 +2,30 @@ appId: org.decentraland.godotexplorer
 name: Entry
 ---
 # Clean start. In the mock build the avatar preview and the world are placeholders and the data is the
-# fixed mock, so every screen below appears at once and in the same way on every run.
+# fixed mock; the preset avatars come from the public services.
 - clearState
 - launchApp
 - extendedWaitUntil:
-    visible: "Before you start"
+    visible: "PLAY AS GUEST"
     timeout: 30000
-- tapOn: "Accept and continue"
+- assertVisible: "Welcome to Decentraland"
+- assertVisible: "SIGN IN"
+- assertVisible: "By continuing, you agree to.*"
+- tapOn: "PLAY AS GUEST"
 - extendedWaitUntil:
-    visible: "Get started!"
+    visible: "Choose your look"
     timeout: 15000
-- tapOn: "Play as guest"
+- assertVisible: "EDIT"
+- tapOn:
+    text: "NEXT"
+    enabled: true
 - extendedWaitUntil:
-    visible: "Randomize"
+    visible: "Pick your Name"
     timeout: 15000
-- tapOn: "Randomize"
-- tapOn: "Continue"
+- tapOn: "Random name"
+- tapOn:
+    text: "Let.s Go"
+    enabled: true
 # The first-run carousel comes from the live list of first-run places and is skipped when that list has
 # exactly one place, so it is crossed only when it shows.
 - extendedWaitUntil:

@@ -1,0 +1,10 @@
+# From the home, opens the Backpack on the Hand slot.
+appId: org.decentraland.godotexplorer
+---
+- tapOn: "backpack"
+- extendedWaitUntil:
+    visible: "Wearables"
+    timeout: 30000
+- tapOn: "Expand sheet"
+- tapOn: "CLOTHING"
+- tapOn: "Hand"

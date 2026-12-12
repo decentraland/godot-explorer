@@ -1,0 +1,44 @@
+appId: org.decentraland.godotexplorer
+name: World menu
+---
+# Only the React Native layer over the world is checked. Nothing here reaches other players: no friend or
+# notification action is tapped. Chat is checked by hand. The Social panel is left out: its people are mock data
+# and Maestro hangs reading it. Needs an English device.
+- runFlow: subflows/ensure-world.yaml
+
+# Drawer: it opens on the current place, with live Featured places and Events.
+- tapOn: "Menu"
+- assertVisible: "Genesis Plaza"
+- assertVisible: "by Decentraland.*"
+- assertVisible: "Featured"
+- assertVisible:
+    text: ".+"
+    below: "Featured"
+- assertVisible: "Events"
+
+- tapOn: "Notifications"
+- assertVisible:
+    text: "Notifications"
+- assertNotVisible: "Featured"
+
+# Backpack, Settings and Profile open their pages; Back returns to the world.
+- tapOn: "Backpack"
+- extendedWaitUntil:
+    visible: "BODY"
+    timeout: 60000
+- assertVisible: "CLOTHING"
+- runFlow: subflows/back-to-world.yaml
+
+- tapOn: "Menu"
+- tapOn: "Settings"
+- extendedWaitUntil:
+    visible: "Graphics"
+    timeout: 60000
+- runFlow: subflows/back-to-world.yaml
+
+- tapOn: "Menu"
+- tapOn: "Profile"
+- extendedWaitUntil:
+    visible: "EDIT PROFILE"
+    timeout: 60000
+- runFlow: subflows/back-to-world.yaml

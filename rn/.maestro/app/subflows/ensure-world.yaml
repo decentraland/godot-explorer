@@ -1,0 +1,7 @@
+# Starting point for the flows that work in the world: opens the link to Genesis Plaza from the Discover home. A
+# link, so the entry does not depend on which cards Discover shows; the card and JUMP IN are covered by 01-smoke.
+appId: org.decentraland.godotexplorer
+---
+- runFlow: ensure-home.yaml
+- openLink: "https://mobile.dclexplorer.com/open?position=-3,-2"
+- runFlow: wait-in-world.yaml

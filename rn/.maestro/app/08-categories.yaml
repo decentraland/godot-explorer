@@ -1,0 +1,189 @@
+appId: org.decentraland.godotexplorer
+name: Categories
+---
+# Needs an English device.
+# Each chip opens a screen titled with the category and a grid of places (live data, so a place is told by
+# its like rate). The home and its chips are gone while the category shows. The home is told
+# apart by its Popular and "New in Decentraland" rails.
+- runFlow: subflows/ensure-home.yaml
+
+# Social
+- swipe:
+    direction: UP
+- swipe:
+    direction: UP
+- tapOn: "SOCIAL"
+- extendedWaitUntil:
+    visible: "Social"
+    timeout: 30000
+- assertNotVisible: "Popular|New in Decentraland"
+- extendedWaitUntil:
+    visible:
+      text: "[0-9]+%|—"
+      below: "Search"
+    timeout: 30000
+# What every category screen offers, checked once. A card opens its sheet.
+- tapOn:
+    text: "[0-9]+%|—"
+    below: "Search"
+    index: 0
+- extendedWaitUntil:
+    visible: "JUMP IN"
+    timeout: 20000
+# The sheet closes from the dimmed area above it.
+- tapOn:
+    point: "50%,8%"
+- extendedWaitUntil:
+    notVisible: "JUMP IN"
+    timeout: 20000
+
+# Its search narrows the grid, shows the empty state, and Back restores the category.
+- tapOn: "Search"
+- inputText: "zzqxjvk"
+- extendedWaitUntil:
+    visible: "No result found"
+    timeout: 20000
+- tapOn: "Clear search"
+- inputText: "plaza"
+- extendedWaitUntil:
+    visible:
+      text: "(?i).*plaza.*"
+      below: "Clear search"
+    timeout: 20000
+- assertNotVisible: "No result found"
+- hideKeyboard
+- tapOn:
+    text: "Back"
+    index: 0
+- extendedWaitUntil:
+    visible: "Social"
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: "[0-9]+%|—"
+      below: "Search"
+    timeout: 20000
+- tapOn:
+    text: "Back"
+    index: 0
+- extendedWaitUntil:
+    visible: "Popular|New in Decentraland"
+    timeout: 30000
+
+# Music
+- swipe:
+    direction: UP
+- swipe:
+    direction: UP
+- tapOn: "MUSIC"
+- extendedWaitUntil:
+    visible: "Music"
+    timeout: 30000
+- assertNotVisible: "Popular|New in Decentraland"
+- extendedWaitUntil:
+    visible:
+      text: "[0-9]+%|—"
+      below: "Search"
+    timeout: 30000
+- tapOn:
+    text: "Back"
+    index: 0
+- extendedWaitUntil:
+    visible: "Popular|New in Decentraland"
+    timeout: 30000
+
+# Game
+- swipe:
+    direction: UP
+- swipe:
+    direction: UP
+- tapOn: "GAME"
+- extendedWaitUntil:
+    visible: "Game"
+    timeout: 30000
+- assertNotVisible: "Popular|New in Decentraland"
+- extendedWaitUntil:
+    visible:
+      text: "[0-9]+%|—"
+      below: "Search"
+    timeout: 30000
+- tapOn:
+    text: "Back"
+    index: 0
+- extendedWaitUntil:
+    visible: "Popular|New in Decentraland"
+    timeout: 30000
+
+# Art
+- swipe:
+    direction: UP
+- swipe:
+    direction: UP
+- tapOn: "ART"
+- extendedWaitUntil:
+    visible: "Art"
+    timeout: 30000
+- assertNotVisible: "Popular|New in Decentraland"
+- extendedWaitUntil:
+    visible:
+      text: "[0-9]+%|—"
+      below: "Search"
+    timeout: 30000
+- tapOn:
+    text: "Back"
+    index: 0
+- extendedWaitUntil:
+    visible: "Popular|New in Decentraland"
+    timeout: 30000
+
+# Fashion
+- swipe:
+    direction: UP
+- swipe:
+    direction: UP
+- tapOn: "FASHION"
+- extendedWaitUntil:
+    visible: "Fashion"
+    timeout: 30000
+- assertNotVisible: "Popular|New in Decentraland"
+- extendedWaitUntil:
+    visible:
+      text: "[0-9]+%|—"
+      below: "Search"
+    timeout: 30000
+- tapOn:
+    text: "Back"
+    index: 0
+- extendedWaitUntil:
+    visible: "Popular|New in Decentraland"
+    timeout: 30000
+
+# Business
+- swipe:
+    direction: UP
+- swipe:
+    direction: UP
+# The chip row scrolls sideways and this chip starts off screen.
+- swipe:
+    from:
+      text: "ART"
+    direction: LEFT
+# Relative selector: a plain element click can hang on this animated screen.
+- tapOn:
+    text: "BUSINESS"
+    below: "Popular|New in Decentraland"
+- extendedWaitUntil:
+    visible: "Business"
+    timeout: 30000
+- assertNotVisible: "Popular|New in Decentraland"
+- extendedWaitUntil:
+    visible:
+      text: "[0-9]+%|—"
+      below: "Search"
+    timeout: 30000
+- tapOn:
+    text: "Back"
+    index: 0
+- extendedWaitUntil:
+    visible: "Popular|New in Decentraland"
+    timeout: 30000

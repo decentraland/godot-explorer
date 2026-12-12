@@ -1,0 +1,15 @@
+# Closes the event sheet and opens the same upcoming event again, so the sheet reads its state anew.
+appId: org.decentraland.godotexplorer
+---
+# The dimmed area above the sheet closes it.
+- tapOn:
+    point: "50%,8%"
+- extendedWaitUntil:
+    notVisible: "Expand sheet"
+    timeout: 20000
+- tapOn:
+    text: "STARTING|IN [0-9]+ .*"
+    index: 0
+- extendedWaitUntil:
+    visible: "Expand sheet"
+    timeout: 30000

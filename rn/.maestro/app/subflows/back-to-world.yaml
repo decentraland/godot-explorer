@@ -1,0 +1,16 @@
+# From a page opened over the world, returns to it. Android only: iOS has no system Back.
+appId: org.decentraland.godotexplorer
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - pressKey: back
+- extendedWaitUntil:
+    visible: ".*FPS.*"
+    timeout: 30000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setOrientation: LANDSCAPE_LEFT

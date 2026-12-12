@@ -1,0 +1,189 @@
+appId: org.decentraland.godotexplorer
+name: Discover home
+---
+# Needs an English device.
+# The rails are checked in the order they have on screen, and Favorites, the last one, closes the flow.
+# The banners, Popular, New in Decentraland and Events come from the public services, so they change every
+# day: each section is checked by the content between its title and the next. The categories come from the app
+# itself and are checked by name.
+- runFlow: subflows/ensure-home.yaml
+
+# Banners have no title: they sit between the page title and the first rail.
+- assertVisible:
+    text: ".+"
+    below: "Search"
+    above: "Popular"
+
+# Last visited: after a world, "Jump back in" lists it. The history lives only while the app is open.
+- runFlow: subflows/ensure-world.yaml
+- runFlow: ../subflows/leave-world.yaml
+- extendedWaitUntil:
+    visible: "Jump back in"
+    timeout: 60000
+- assertVisible:
+    text: "Genesis Plaza"
+    below: "Jump back in"
+    above: "Popular"
+
+# Popular: a card carries its like rate, so the rail loaded places and not only placeholders.
+- assertVisible:
+    text: "[0-9]+%"
+    below: "Popular"
+    above: "Friends.*|New in Decentraland"
+
+# Friends sits under Popular. A guest has no friends, so no one is listed. Fails while the rail shows placeholder
+# people hardcoded in the app, and nothing below is checked until then.
+- assertNotVisible: "User p name|Username"
+
+# New in Decentraland, the categories and Events sit below; fixed swipes bring them on screen.
+- swipe:
+    from:
+      text: "Popular"
+    direction: UP
+- swipe:
+    direction: UP
+- assertVisible:
+    text: ".+"
+    below: "New in Decentraland"
+    above: "SOCIAL"
+- assertVisible: "SOCIAL"
+- assertVisible: "MUSIC"
+- assertVisible: "GAME"
+- assertVisible: "ART"
+- assertVisible: "FASHION"
+- assertVisible:
+    text: ".+"
+    below: "Events"
+    above: "explore"
+
+# No section fell back to an error or empty state.
+- assertNotVisible: "Connection lost|Something went wrong|It seems there is nothing.*"
+
+# The bottom bar reaches each tab and comes back.
+# By position: an element click can hang on this animated screen.
+- tapOn:
+    point: "40%,95%"
+- assertVisible: "Wearables"
+- tapOn: "settings"
+- assertVisible: "Graphics"
+- tapOn: "profile"
+- extendedWaitUntil:
+    visible: "EDIT PROFILE"
+    timeout: 20000
+- tapOn: "explore"
+- assertVisible: "Discover"
+- assertVisible: "Search"
+
+# Favorites: the rail appears under Events once a place is a favorite, and goes when it is removed. It has to be
+# absent at the start, so the card opened from it is the one marked here and nothing already saved is touched.
+- runFlow: subflows/ensure-home.yaml
+- swipe:
+    from:
+      text: "Popular"
+    direction: UP
+- swipe:
+    direction: UP
+- swipe:
+    direction: UP
+- assertNotVisible: "Favorites"
+- runFlow: subflows/ensure-home.yaml
+- tapOn:
+    text: "[0-9]+%"
+    below: "Popular"
+    above: "Friends.*|New in Decentraland"
+    index: 0
+- extendedWaitUntil:
+    visible: "Expand sheet"
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      text: "Favorite"
+      selected: false
+    timeout: 15000
+- tapOn: "Favorite"
+- extendedWaitUntil:
+    visible:
+      text: "Favorite"
+      selected: true
+    timeout: 15000
+- swipe:
+    from:
+      text: "Expand sheet"
+    direction: DOWN
+- extendedWaitUntil:
+    notVisible: "Expand sheet"
+    timeout: 20000
+- swipe:
+    from:
+      text: "Popular"
+    direction: UP
+- swipe:
+    direction: UP
+- swipe:
+    direction: UP
+# The rail has to show without reloading. When it does not, the favorite is removed after a reload and the flow
+# fails on purpose, with the reason as the missing text.
+- extendedWaitUntil:
+    visible: "Favorites"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      notVisible: "Favorites"
+    commands:
+      - runFlow: subflows/ensure-home.yaml
+      - swipe:
+          from:
+            text: "Popular"
+          direction: UP
+      - swipe:
+          direction: UP
+      - swipe:
+          direction: UP
+      - extendedWaitUntil:
+          visible: "Favorites"
+          timeout: 20000
+      - tapOn:
+          text: "[0-9]+%"
+          below: "Favorites"
+          index: 0
+      - extendedWaitUntil:
+          visible:
+            text: "Favorite"
+            selected: true
+          timeout: 30000
+      - tapOn: "Favorite"
+      - extendedWaitUntil:
+          visible:
+            text: "Favorite"
+            selected: false
+          timeout: 15000
+      - assertVisible: "Favorites rail updated without reloading the app"
+- tapOn:
+    text: "[0-9]+%"
+    below: "Favorites"
+    index: 0
+- extendedWaitUntil:
+    visible: "Expand sheet"
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      text: "Favorite"
+      selected: true
+    timeout: 15000
+- tapOn: "Favorite"
+- extendedWaitUntil:
+    visible:
+      text: "Favorite"
+      selected: false
+    timeout: 15000
+- swipe:
+    from:
+      text: "Expand sheet"
+    direction: DOWN
+- extendedWaitUntil:
+    notVisible: "Expand sheet"
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible: "Favorites"
+    timeout: 20000

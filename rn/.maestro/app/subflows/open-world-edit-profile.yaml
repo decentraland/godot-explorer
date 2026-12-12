@@ -1,0 +1,12 @@
+# From the world, opens Edit Profile through the menu.
+appId: org.decentraland.godotexplorer
+---
+- tapOn: "Menu"
+- tapOn: "Profile"
+- extendedWaitUntil:
+    visible: "EDIT PROFILE"
+    timeout: 60000
+- tapOn: "EDIT PROFILE"
+- extendedWaitUntil:
+    visible: "Edit Profile"
+    timeout: 20000

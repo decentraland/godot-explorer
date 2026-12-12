@@ -1,0 +1,14 @@
+# Returns to the app from a browser tab or the system share sheet. The iOS branch has never run.
+appId: org.decentraland.godotexplorer
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - pressKey: back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - launchApp:
+          stopApp: false

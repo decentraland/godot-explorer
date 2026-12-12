@@ -1,0 +1,154 @@
+appId: org.decentraland.godotexplorer
+name: Place sheet
+---
+# The first Popular card is live data, so the sheet is checked by its structure. Favorite, Like and Dislike write
+# to the real service: each is turned on and off again, and has to start off so nothing already there is changed. Needs an English device.
+- runFlow: subflows/ensure-home.yaml
+- tapOn:
+    text: "[0-9]+%"
+    below: "Popular"
+    above: "Friends.*|New in Decentraland"
+    index: 0
+
+# Half sheet: who made it, its stats (users, like rate, parcel) and the four actions.
+- extendedWaitUntil:
+    visible: "Expand sheet"
+    timeout: 30000
+- assertVisible: "by .+"
+- assertVisible: "[0-9]+%|—"
+- assertVisible: "-?[0-9]+,-?[0-9]+"
+- assertVisible: "Favorite"
+- assertVisible: "Share"
+- assertVisible: "Like"
+- assertVisible: "Dislike"
+- assertVisible: "JUMP IN"
+
+# Favorite and Like on, and still on after reopening.
+- extendedWaitUntil:
+    visible:
+      text: "Favorite"
+      selected: false
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      text: "Like"
+      selected: false
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      text: "Dislike"
+      selected: false
+    timeout: 15000
+- tapOn: "Favorite"
+- extendedWaitUntil:
+    visible:
+      text: "Favorite"
+      selected: true
+    timeout: 15000
+- tapOn: "Like"
+- extendedWaitUntil:
+    visible:
+      text: "Like"
+      selected: true
+    timeout: 15000
+- runFlow: subflows/reopen-first-popular.yaml
+- extendedWaitUntil:
+    visible:
+      text: "Favorite"
+      selected: true
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      text: "Like"
+      selected: true
+    timeout: 15000
+
+# Favorite off, and Dislike replaces Like.
+- tapOn: "Favorite"
+- extendedWaitUntil:
+    visible:
+      text: "Favorite"
+      selected: false
+    timeout: 15000
+- tapOn: "Dislike"
+- extendedWaitUntil:
+    visible:
+      text: "Dislike"
+      selected: true
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      text: "Like"
+      selected: false
+    timeout: 15000
+- runFlow: subflows/reopen-first-popular.yaml
+- extendedWaitUntil:
+    visible:
+      text: "Favorite"
+      selected: false
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      text: "Dislike"
+      selected: true
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      text: "Like"
+      selected: false
+    timeout: 15000
+
+# Dislike off: everything is as it was.
+- tapOn: "Dislike"
+- extendedWaitUntil:
+    visible:
+      text: "Dislike"
+      selected: false
+    timeout: 15000
+- runFlow: subflows/reopen-first-popular.yaml
+- extendedWaitUntil:
+    visible:
+      text: "Favorite"
+      selected: false
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      text: "Like"
+      selected: false
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      text: "Dislike"
+      selected: false
+    timeout: 15000
+
+# Swiping up expands the sheet to the full screen and shows the details; Collapse brings it back.
+- swipe:
+    from:
+      text: "Expand sheet"
+    direction: UP
+- extendedWaitUntil:
+    visible: "Collapse sheet"
+    timeout: 15000
+- assertVisible: "Close"
+- assertVisible: "(?i)description"
+- tapOn: "Collapse sheet"
+- assertVisible: "Expand sheet"
+
+# Share opens the system sheet with the place link; nothing is sent.
+- tapOn: "Share"
+- extendedWaitUntil:
+    visible: ".*decentraland.org/jump.*"
+    timeout: 15000
+- runFlow: subflows/close-external.yaml
+- assertVisible: "Expand sheet"
+
+# Dragging the sheet down dismisses it.
+- swipe:
+    from:
+      text: "Expand sheet"
+    direction: DOWN
+- extendedWaitUntil:
+    notVisible: "JUMP IN"
+    timeout: 20000
+- assertVisible: "Popular"

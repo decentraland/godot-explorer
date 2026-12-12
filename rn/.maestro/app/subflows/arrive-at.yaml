@@ -1,0 +1,26 @@
+# Waits for the world a link leads to and checks the place name in its menu, which is closed again.
+appId: org.decentraland.godotexplorer
+---
+- extendedWaitUntil:
+    visible: ".*FPS.*"
+    timeout: 180000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setOrientation: LANDSCAPE_LEFT
+- repeat:
+    times: 10
+    while:
+      visible: "Tap the screen to start exploring"
+    commands:
+      - tapOn: "Tap the screen to start exploring"
+- tapOn: "Menu"
+- extendedWaitUntil:
+    visible: "${PLACE}"
+    timeout: 90000
+- tapOn:
+    point: "75%,25%"
+- extendedWaitUntil:
+    notVisible: "More options"
+    timeout: 10000

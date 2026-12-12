@@ -1,0 +1,27 @@
+appId: org.decentraland.godotexplorer
+name: Guest entry resumed
+---
+# Needs a guest without a published name (21-delete-account leaves the phone that way), and an English device.
+# Closing the app halfway through the new guest's entry: it comes back to the avatars, still signed in.
+- clearState
+- launchApp
+- setOrientation: PORTRAIT
+- extendedWaitUntil:
+    visible: "PLAY AS GUEST"
+    timeout: 60000
+- tapOn: "PLAY AS GUEST"
+- runFlow:
+    file: subflows/wait-enabled.yaml
+    env:
+      BUTTON: "NEXT"
+- tapOn: "NEXT"
+- extendedWaitUntil:
+    visible: "Pick your Name"
+    timeout: 15000
+
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Choose your look|PLAY AS GUEST|Welcome back|Popular"
+    timeout: 60000
+- assertVisible: "Choose your look"
