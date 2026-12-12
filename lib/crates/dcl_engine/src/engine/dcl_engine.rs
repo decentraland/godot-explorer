@@ -13,6 +13,8 @@ use super::scene_requests::{EmulatorSink, PendingResponses, SharedSink};
 
 use super::local_task::spawn_local;
 use crate::avatars::avatar::emote_load::async_play_emote_or_stash;
+use crate::fetcher::globals;
+use crate::fetcher::navigation::{self, Navigation};
 use crate::godot_classes::dcl_avatar::DclAvatar;
 use crate::godot_classes::dcl_global::DclGlobal;
 
@@ -411,10 +413,18 @@ impl DclEngine {
 
     // ---- facade for the host (the JSON bridge today, the shell later)
 
-    /// Moves the local player to the centre of `parcel` in the current realm.
+    /// Moves the local player to the centre of `parcel` in the current realm. Resolved first, like
+    /// any navigation: a parcel without a scene is refused and the player stays where they are.
     #[func]
     pub fn teleport(&self, parcel: Vector2i) {
-        crate::world::api::teleport_to(parcel);
+        if crate::world::state::current().is_none() {
+            return;
+        }
+        let realm = globals::realm().bind().get_realm_string().to_string();
+        let navigation = Navigation::from_input(&realm, Some((parcel.x, parcel.y)));
+        spawn_local(async move {
+            navigation::go(navigation, "on_teleport").await;
+        });
     }
 
     /// Plays an emote on the local avatar.

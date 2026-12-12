@@ -267,6 +267,23 @@ describe('engine notices', () => {
     expect(gone?.key).toBe('invalid-destination');
   });
 
+  it('keep the player in the world when a teleport there is refused', () => {
+    const a = actions();
+    const gone = noticeModal(
+      new EngineNotice.EntryRefused({
+        reason: EntryRefusal.NotFound,
+        realm: 'https://realm/main',
+      }),
+      a,
+      true,
+    );
+    expect(gone?.key).toBe('invalid-destination');
+    expect(gone?.title).toBe(t('MODAL_INVALID_DESTINATION_TITLE'));
+    expect(gone?.buttons).toHaveLength(1);
+    gone?.buttons[0].onPress?.();
+    expect(a.home).not.toHaveBeenCalled();
+  });
+
   it('asks for the password instead of showing a modal', () => {
     const a = actions();
     const modal = noticeModal(
