@@ -9,7 +9,7 @@
   },
   "devDependencies": {
     "@dcl/js-runtime": "7.31.0",
-    "@dcl/sdk": "7.31.0",
+    "@dcl/sdk": "7.35.2",
     "testing-library": "./../testing-library/"
   }
 }
