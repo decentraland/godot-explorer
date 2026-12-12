@@ -87,7 +87,7 @@ def buildNumber = (System.getenv("DCL_BUILD_NUMBER") ?: "1").toInteger()
 // APK and signs the AAB, which xtask builds unsigned (DCL_ANDROID_UNSIGNED).
 def releaseKeystore = System.getenv("DCL_ANDROID_KEYSTORE")
 def releaseUnsigned = System.getenv("DCL_ANDROID_UNSIGNED") != null
-// The `build` label's PR builds install next to the store app, under their own package and name.
+// The `build` label's PR builds show their own launcher name, so testers can tell them apart.
 def prBuild = System.getenv("DCL_ANDROID_PR_BUILD") == "1"
 
 android {
@@ -97,7 +97,7 @@ android {
 
     namespace "com.dclrn"
     defaultConfig {
-        applicationId prBuild ? "org.decentraland.godotexplorer.pr" : "org.decentraland.godotexplorer"
+        applicationId "org.decentraland.godotexplorer"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode buildNumber
