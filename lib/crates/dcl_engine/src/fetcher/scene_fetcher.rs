@@ -423,6 +423,12 @@ impl SceneFetcher {
         self.last_version_checked = -1;
         self.last_scene_group_hash = 0;
         self.desired_portable_experiences_urns.clear();
+        // Left configured, the coordinator loads the old realm's scene behind the menus and again
+        // on the next entry before its realm commits, ending that loading without a spawn.
+        self.coordinator
+            .bind_mut()
+            .config(GString::new(), GString::new(), false);
+        self.coordinator_configured = false;
         if let Some(islands) = &mut self.islands_manager {
             islands.bind_mut().clear_all();
         }
