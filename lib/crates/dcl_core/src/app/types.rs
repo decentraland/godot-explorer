@@ -190,6 +190,8 @@ pub enum EngineCommand {
 /// Engine → core.
 #[derive(Clone, Debug, PartialEq)]
 pub enum EngineEvent {
+    /// The engine started loading: entering, or again inside the world.
+    LoadingStarted,
     LoadingProgress(f32),
     LoadingFinished {
         realm: String,

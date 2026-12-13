@@ -115,6 +115,12 @@ impl DclEngine {
         Self::core_is_driving()
     }
 
+    /// A load started, on entry or inside the world; the shell covers it until it finishes.
+    #[func]
+    pub fn report_loading_started(&self) {
+        self.report(EngineEvent::LoadingStarted);
+    }
+
     /// Loading progress of the world being entered, 0..1.
     #[func]
     pub fn report_loading_progress(&self, progress: f32) {

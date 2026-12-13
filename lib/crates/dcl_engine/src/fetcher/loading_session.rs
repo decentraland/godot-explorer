@@ -228,7 +228,7 @@ impl LoadingSession {
         set_audio(Some(0.0));
         global.signals().loading_started().emit();
         DclGlobal::release_mouse();
-        globals::engine().bind().report_loading_progress(0.0);
+        globals::engine().bind().report_loading_started();
     }
 
     fn on_progress(&self, percent: f32) {

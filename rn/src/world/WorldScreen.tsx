@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Place } from '../discover/api';
 import { useCoreState } from '../core/useCoreState';
@@ -22,9 +22,20 @@ export function WorldScreen({
   place: Place;
   onLeave: () => void;
 }) {
-  const playing = useCoreState().tag === 'InWorld';
-  const { state, dispatch } = useLoading(getHudApi(), playing);
+  const coreState = useCoreState().tag;
+  const { state, dispatch } = useLoading(getHudApi(), coreState);
   useFtueEntry(state.phase === 'finished');
+  // A load inside the world goes where the engine took the player, which need not be `place`.
+  const [coverPlace, setCoverPlace] = useState<Place | undefined>(place);
+  const arrived = useRef(false);
+
+  useEffect(() => {
+    if (coreState === 'InWorld') {
+      arrived.current = true;
+    } else if (coreState === 'Loading' && arrived.current) {
+      setCoverPlace(undefined);
+    }
+  }, [coreState]);
 
   useEffect(() => {
     setOrientation('landscape');
@@ -41,7 +52,7 @@ export function WorldScreen({
       {state.phase === 'finished' && <Hud />}
       {state.phase === 'finished' && <VersionFps />}
       <LoadingCover
-        place={place}
+        place={coverPlace}
         phase={state.phase}
         progress={state.progress}
         onClose={onLeave}

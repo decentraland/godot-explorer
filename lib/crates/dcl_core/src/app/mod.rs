@@ -429,6 +429,25 @@ impl App {
     /// since the engine and the shell are not in lockstep.
     pub fn engine_event(&mut self, event: EngineEvent) {
         match (event, &self.state) {
+            (EngineEvent::LoadingStarted, State::Loading { destination, .. }) => {
+                let next = State::Loading {
+                    destination: destination.clone(),
+                    progress: 0.0,
+                };
+                self.set_state(next);
+            }
+            // A load the engine starts on its own (a teleport, a portal, a scene reload) is
+            // covered like an entry, until `LoadingFinished` reports the player placed.
+            (EngineEvent::LoadingStarted, State::InWorld { realm, parcel }) => {
+                let next = State::Loading {
+                    destination: Destination {
+                        realm: Some(realm.clone()),
+                        parcel: Some(*parcel),
+                    },
+                    progress: 0.0,
+                };
+                self.set_state(next);
+            }
             (EngineEvent::LoadingProgress(progress), State::Loading { destination, .. }) => {
                 let next = State::Loading {
                     destination: destination.clone(),
