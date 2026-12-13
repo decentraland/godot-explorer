@@ -227,13 +227,13 @@ fn a_load_the_engine_starts_in_the_world_covers_it_until_it_finishes() {
     });
     engine.take();
 
-    app.engine_event(EngineEvent::LoadingStarted);
+    app.engine_event(load_started(52, -52));
     assert_eq!(
         app.state(),
         &State::Loading {
             destination: Destination {
                 realm: Some("main".into()),
-                parcel: Some(Parcel::new(0, 0)),
+                parcel: Some(Parcel::new(52, -52)),
             },
             progress: 0.0,
         }
@@ -243,7 +243,7 @@ fn a_load_the_engine_starts_in_the_world_covers_it_until_it_finishes() {
 
     app.engine_event(EngineEvent::LoadingProgress(0.4));
     assert!(matches!(app.state(), State::Loading { progress, .. } if *progress == 0.4));
-    app.engine_event(EngineEvent::LoadingStarted);
+    app.engine_event(load_started(52, -52));
     assert!(matches!(app.state(), State::Loading { progress, .. } if *progress == 0.0));
 
     app.engine_event(EngineEvent::LoadingFinished {
@@ -260,9 +260,31 @@ fn a_load_the_engine_starts_in_the_world_covers_it_until_it_finishes() {
 }
 
 #[test]
+fn an_entry_keeps_its_destination_when_the_engine_starts_loading() {
+    let (mut app, _) = signed_in();
+    with_engine(&mut app);
+    app.enter_world(plaza()).unwrap();
+    app.engine_event(load_started(52, -52));
+    assert_eq!(
+        app.state(),
+        &State::Loading {
+            destination: plaza(),
+            progress: 0.0,
+        }
+    );
+}
+
+fn load_started(x: i32, y: i32) -> EngineEvent {
+    EngineEvent::LoadingStarted {
+        realm: "main".into(),
+        parcel: Parcel::new(x, y),
+    }
+}
+
+#[test]
 fn engine_events_that_do_not_fit_the_state_are_ignored() {
     let (mut app, events) = signed_in();
-    app.engine_event(EngineEvent::LoadingStarted);
+    app.engine_event(load_started(0, 0));
     app.engine_event(EngineEvent::LoadingProgress(0.3));
     app.engine_event(EngineEvent::LoadingFinished {
         realm: "main".into(),

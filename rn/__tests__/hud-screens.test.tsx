@@ -466,17 +466,16 @@ describe('WorldScreen', () => {
     ).toBeGreaterThan(0);
   });
 
-  it('covers the world again while the engine loads inside it', async () => {
-    const { api } = fakeApi();
+  it('covers the world again while the engine loads inside it, with the HUD kept under it', async () => {
+    const { api, emit } = fakeApi();
     setHudApi(api);
     const tree = mount(<WorldScreen place={place} onLeave={noop} />);
-    const chatButtons = () =>
-      tree.root.findAllByProps({ accessibilityLabel: 'Chat' });
     await act(async () =>
       bus.setState(new State.InWorld({ realm: 'r', parcel: { x: 0, y: 0 } })),
     );
     await act(async () => {});
-    expect(chatButtons().length).toBeGreaterThan(0);
+    await act(async () => emit(chat('hello before the jump')));
+    expect(text(tree)).toContain('hello before the jump');
 
     await act(async () =>
       bus.setState(
@@ -486,7 +485,6 @@ describe('WorldScreen', () => {
         }),
       ),
     );
-    expect(chatButtons()).toHaveLength(0);
     expect(text(tree)).toContain('resources at');
     // The engine took the player somewhere else: not the place the world was entered at.
     expect(text(tree)).not.toContain('Genesis Plaza');
@@ -497,7 +495,36 @@ describe('WorldScreen', () => {
       ),
     );
     await act(async () => {});
-    expect(chatButtons().length).toBeGreaterThan(0);
+    // Not remounted: the chat still has what was said before the load.
+    expect(text(tree)).toContain('hello before the jump');
+  });
+
+  it('reloads a load inside the world where the engine was taking the player', async () => {
+    jest.useFakeTimers();
+    const enterWorld = jest.fn();
+    setCoreForTests({
+      ...createMockCore(),
+      state: bus.state,
+      addListener: bus.add,
+      removeListener: bus.remove,
+      enterWorld,
+    });
+    const { api } = fakeApi();
+    setHudApi(api);
+    const tree = mount(<WorldScreen place={place} onLeave={noop} />);
+    await act(async () =>
+      bus.setState(new State.InWorld({ realm: 'r', parcel: { x: 0, y: 0 } })),
+    );
+    const away = { realm: 'r', parcel: { x: 52, y: -52 } };
+    await act(async () =>
+      bus.setState(new State.Loading({ destination: away, progress: 0 })),
+    );
+    act(() => {
+      jest.advanceTimersByTime(90_000);
+    });
+    await act(async () => pressText(tree, 'RELOAD'));
+    expect(enterWorld).toHaveBeenCalledWith(away);
+    jest.useRealTimers();
   });
 
   it('offers START ANYWAY after 90 seconds', async () => {

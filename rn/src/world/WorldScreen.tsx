@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Keyboard, StyleSheet, View } from 'react-native';
+import { core } from '../core';
 import { Place } from '../discover/api';
 import { useCoreState } from '../core/useCoreState';
 import { useFtueEntry } from '../ftue/useFtueEntry';
@@ -22,20 +23,24 @@ export function WorldScreen({
   place: Place;
   onLeave: () => void;
 }) {
-  const coreState = useCoreState().tag;
-  const { state, dispatch } = useLoading(getHudApi(), coreState);
+  const coreState = useCoreState();
+  const { state, dispatch } = useLoading(getHudApi(), coreState.tag);
   useFtueEntry(state.phase === 'finished');
+  // Once arrived, the HUD stays mounted under the cover of a load inside the world: it holds the
+  // chat history and the UI the player hid.
+  const [arrived, setArrived] = useState(false);
   // A load inside the world goes where the engine took the player, which need not be `place`.
   const [coverPlace, setCoverPlace] = useState<Place | undefined>(place);
-  const arrived = useRef(false);
 
   useEffect(() => {
-    if (coreState === 'InWorld') {
-      arrived.current = true;
-    } else if (coreState === 'Loading' && arrived.current) {
+    if (coreState.tag === 'InWorld') {
+      setArrived(true);
+    } else if (coreState.tag === 'Loading' && arrived) {
       setCoverPlace(undefined);
+      // The chat field that sent a `/goto` is under the cover now.
+      Keyboard.dismiss();
     }
-  }, [coreState]);
+  }, [coreState.tag, arrived]);
 
   useEffect(() => {
     setOrientation('landscape');
@@ -44,13 +49,18 @@ export function WorldScreen({
 
   const reload = () => {
     dispatch({ type: 'restart' });
-    enterPlace(place);
+    if (arrived && coreState.tag === 'Loading') {
+      core().enterWorld(coreState.inner.destination);
+    } else {
+      enterPlace(place);
+    }
   };
 
+  const hud = state.phase === 'finished' || arrived;
   return (
     <View style={styles.root} pointerEvents="box-none">
-      {state.phase === 'finished' && <Hud />}
-      {state.phase === 'finished' && <VersionFps />}
+      {hud && <Hud />}
+      {hud && <VersionFps />}
       <LoadingCover
         place={coverPlace}
         phase={state.phase}

@@ -228,7 +228,11 @@ impl LoadingSession {
         set_audio(Some(0.0));
         global.signals().loading_started().emit();
         DclGlobal::release_mouse();
-        globals::engine().bind().report_loading_started();
+        let position = current_position();
+        let realm = globals::realm().bind().get_realm_string();
+        globals::engine()
+            .bind()
+            .report_loading_started(realm, position.x, position.y);
     }
 
     fn on_progress(&self, percent: f32) {
