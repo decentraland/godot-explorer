@@ -288,6 +288,16 @@ fn a_scene_crash_stays_in_world_and_raises_an_event() {
 }
 
 #[test]
+fn a_scene_crash_while_loading_raises_an_event() {
+    let (mut app, events) = signed_in();
+    with_engine(&mut app);
+    app.enter_world(plaza()).unwrap();
+    app.engine_event(EngineEvent::SceneCrashed);
+    assert!(matches!(app.state(), State::Loading { .. }));
+    assert_eq!(*events.crashes.lock().unwrap(), 1);
+}
+
+#[test]
 fn exit_world_keeps_the_session_and_can_enter_again() {
     let (mut app, _) = signed_in();
     let engine = with_engine(&mut app);

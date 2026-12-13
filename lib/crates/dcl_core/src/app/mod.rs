@@ -458,7 +458,9 @@ impl App {
             (EngineEvent::LoadingFinished { realm, parcel }, State::Loading { .. }) => {
                 self.set_state(State::InWorld { realm, parcel });
             }
-            (EngineEvent::SceneCrashed, State::InWorld { .. }) => self.events.scene_crashed(),
+            (EngineEvent::SceneCrashed, state) if state.in_world_flow() => {
+                self.events.scene_crashed()
+            }
             (EngineEvent::Hud(snapshot), State::InWorld { .. }) => {
                 self.events.hud(&snapshot);
                 self.last_hud = Some(snapshot);
