@@ -419,16 +419,16 @@ impl SceneFetcher {
         self.loaded_scenes.clear();
         self.current_position = INVALID_PARCEL;
         self.current_scene_entity_id.clear();
+        // The next session starts as the first one did: an answer this realm gave would end that
+        // session's loading before its own realm is committed.
+        self.coordinator_configured = false;
+        self.coordinator
+            .bind_mut()
+            .config(GString::new(), GString::new(), false);
         self.last_version_updated = -1;
         self.last_version_checked = -1;
         self.last_scene_group_hash = 0;
         self.desired_portable_experiences_urns.clear();
-        // Left configured, the coordinator loads the old realm's scene behind the menus and again
-        // on the next entry before its realm commits, ending that loading without a spawn.
-        self.coordinator
-            .bind_mut()
-            .config(GString::new(), GString::new(), false);
-        self.coordinator_configured = false;
         if let Some(islands) = &mut self.islands_manager {
             islands.bind_mut().clear_all();
         }
