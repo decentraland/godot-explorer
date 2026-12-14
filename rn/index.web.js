@@ -13,6 +13,7 @@ const FACES = {
   [fonts.bold]: require('./android/app/src/rnassets/fonts/Inter-Bold.ttf'),
   [fonts.extrabold]: require('./android/app/src/rnassets/fonts/Inter-ExtraBold.ttf'),
   [fonts.black]: require('./android/app/src/rnassets/fonts/Inter-Black.ttf'),
+  [fonts.italic]: require('./android/app/src/rnassets/fonts/Inter28pt-Italic.ttf'),
 };
 const style = document.createElement('style');
 style.textContent = Object.entries(FACES)
