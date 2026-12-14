@@ -19,7 +19,7 @@ for buttons (`Guardar`, `Salvar`) over the infinitive-as-noun.
 These are product nouns and brand surfaces. Translating them breaks recognition against the
 Marketplace, the docs and the wider community, which are English everywhere.
 
-Wearable · Emote · Passport · Backpack · Jump In · MANA · Genesis City · Parcel · Estate · Scene ·
+Wearable · Emote · Passport · Backpack · MANA · Genesis City · Parcel · Estate · Scene ·
 Realm · Marketplace · Decentraland · Smart Wearable · Snapshot · DAO · World · Skybox ·
 Credits · Shop · Wallet · NAME · LAND · Parcels · Estates · DEV TOOLS
 
@@ -45,6 +45,7 @@ beyond a bare `s` (`Wearables`, `Emotes`).
 | Loading…           | Cargando…                      | Carregando…            |
 | Retry              | Reintentar                     | Tentar novamente       |
 | Skip               | Omitir                         | Pular                  |
+| Jump In (button)   | ENTRAR                         | ACESSAR                |
 | Done               | Listo                          | Pronto                 |
 | Save               | Guardar                        | Salvar                 |
 | Cancel             | Cancelar                       | Cancelar               |
