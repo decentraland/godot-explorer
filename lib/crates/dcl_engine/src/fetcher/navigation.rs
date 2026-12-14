@@ -3,7 +3,13 @@
 //! a modal over the one the player is still standing in.
 
 use super::globals;
-use std::{collections::HashMap, sync::Mutex};
+use std::{
+    collections::HashMap,
+    sync::{
+        atomic::{AtomicU64, Ordering},
+        Mutex,
+    },
+};
 
 use dcl_core::{
     gates::{
@@ -26,6 +32,9 @@ use crate::{engine::local_task::on_core, godot_classes::dcl_global::DclGlobal};
 
 /// Passwords the shell collected for protected worlds, by normalized realm url.
 static WORLD_SECRETS: Mutex<Option<HashMap<String, String>>> = Mutex::new(None);
+
+/// The navigation asked for last. One asked for earlier gives way to it once resolved.
+static LATEST_NAVIGATION: AtomicU64 = AtomicU64::new(0);
 
 pub fn set_world_secret(realm_string: &str, secret: &str) {
     WORLD_SECRETS
@@ -197,9 +206,16 @@ pub async fn go(mut navigation: Navigation, when: &str) -> bool {
         .loading_begin_episode(when.into(), navigation.realm.as_str().into());
     let started = Time::singleton().get_ticks_msec();
     godot_print!("[NAV] intent {navigation:?} {when}");
+    let attempt = LATEST_NAVIGATION.fetch_add(1, Ordering::Relaxed) + 1;
 
     let verdict = resolve(&mut navigation).await;
     let elapsed = Time::singleton().get_ticks_msec() - started;
+    // A later navigation owns the loading episode now: ending it, going or refusing with a
+    // modal here would answer a question the player no longer asks.
+    if LATEST_NAVIGATION.load(Ordering::Relaxed) != attempt {
+        log_verdict("superseded", &navigation, elapsed, "");
+        return false;
+    }
     match verdict {
         Verdict::Ready(resolution) => {
             log_verdict(
