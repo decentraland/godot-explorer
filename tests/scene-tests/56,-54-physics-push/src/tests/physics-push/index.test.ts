@@ -17,8 +17,14 @@ import {
 
 const START = Vector3.create(8, 0, 8)
 const FACING = Vector3.create(8, 1, 16)
-// The runner steps at a fixed 60 fps.
+// The runner steps at a fixed 60 fps, but a scene tick can span more than one frame: rates are
+// measured over the game time that passed, not over ticks.
 const FPS = 60
+
+let clock = 0
+engine.addSystem((dt: number) => {
+  clock += dt
+})
 
 function up(y: number): Vector3 {
   return Vector3.create(0, y, 0)
@@ -52,6 +58,14 @@ async function rise(context: TestFunctionContext, frames: number): Promise<numbe
   return height() - from
 }
 
+/** The player's mean vertical speed over about `seconds`. */
+async function climbRate(context: TestFunctionContext, seconds: number): Promise<number> {
+  const from = height()
+  const start = clock
+  await context.helpers.waitNTicks(Math.round(seconds * FPS))
+  return (height() - from) / (clock - start)
+}
+
 async function jumpCount(): Promise<number> {
   return (await query('state')).player_jump_count
 }
@@ -78,14 +92,14 @@ test('physics-push: a physics impulse peaks at the physical height', async funct
 test('physics-push: a legacy force of 4g lifts a standing player at the Unity explorer speed', async function (context) {
   await restart(context)
   setForce({ legacy: up(40) })
-  near((await rise(context, 2 * FPS)) / 2, LEGACY_FORCE_40_CLIMB, 0.06, 'climb (m/s)')
+  near(await climbRate(context, 2), LEGACY_FORCE_40_CLIMB, 0.06, 'climb (m/s)')
   removeForce()
 })
 
 test('physics-push: a legacy force between g and 4g holds a standing player with the Unity drift', async function (context) {
   await restart(context)
   setForce({ legacy: up(30) })
-  near((await rise(context, 3 * FPS)) / 3, LEGACY_FORCE_30_CLIMB, 0.04, 'drift (m/s)')
+  near(await climbRate(context, 3), LEGACY_FORCE_30_CLIMB, 0.04, 'drift (m/s)')
   removeForce()
 })
 
@@ -103,7 +117,7 @@ test('physics-push: a physics force over g settles at (F - g) × 2/3 m/s', async
   await restart(context)
   setForce({ physics: up(20) })
   await context.helpers.waitNTicks(3 * FPS)
-  near((await rise(context, FPS / 2)) * 2, PHYSICS_FORCE_20_CLIMB, 0.35, 'climb (m/s)')
+  near(await climbRate(context, 0.5), PHYSICS_FORCE_20_CLIMB, 0.35, 'climb (m/s)')
   removeForce()
 })
 
@@ -123,14 +137,15 @@ test('physics-push: an upward legacy impulse near the ground gives the jumps bac
   for (const style of ['legacy', 'physics'] as const) {
     await restart(context)
     const ground = height()
-    // The jump clears 1 m in a few frames: push right after it, while still within reach.
+    // The jump clears 1 m in a few frames: push right after it, while still within reach, with
+    // no query in between. The physics case still counting 1 shows the jump counted.
     await tap(context, 'ia_jump')
-    assert((await jumpCount()) === 1, `jumped once, the count is ${await jumpCount()}`)
+    const pushedAt = (height() - ground).toFixed(2)
+    assert(height() - ground > 0.05, `the jump did not lift the player (${pushedAt} m)`)
     applyImpulse({ [style]: up(2) })
     await context.helpers.waitNTicks(2)
     const expected = style === 'legacy' ? 0 : 1
     const count = await jumpCount()
-    const above = (height() - ground).toFixed(2)
-    assert(count === expected, `after a ${style} impulse ${above} m up the jump count is ${count}, expected ${expected}`)
+    assert(count === expected, `after a ${style} impulse pushed at ${pushedAt} m up the jump count is ${count}, expected ${expected}`)
   }
 })
