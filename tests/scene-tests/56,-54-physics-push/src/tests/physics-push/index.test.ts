@@ -137,9 +137,13 @@ test('physics-push: an upward legacy impulse near the ground gives the jumps bac
   for (const style of ['legacy', 'physics'] as const) {
     await restart(context)
     const ground = height()
-    // The jump clears 1 m in a few frames: push right after it, while still within reach, with
-    // no query in between. The physics case still counting 1 shows the jump counted.
+    // The jump clears 1 m in a few frames and the press can take a few to arrive: push on the
+    // first tick the player is off the ground, with no query in between. The physics case still
+    // counting 1 shows the jump counted.
     await tap(context, 'ia_jump')
+    for (let tick = 0; tick < FPS && height() - ground <= 0.05; tick++) {
+      await context.helpers.waitNTicks(1)
+    }
     const pushedAt = (height() - ground).toFixed(2)
     assert(height() - ground > 0.05, `the jump did not lift the player (${pushedAt} m)`)
     applyImpulse({ [style]: up(2) })
