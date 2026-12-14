@@ -1,5 +1,11 @@
-import { ReactNode, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ReactElement, useEffect, useRef, useState } from 'react';
+import {
+  FlatList,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import {
   AppText,
   Button,
@@ -32,7 +38,17 @@ export type DiscoverPanelProps = {
   scrolledToEnd?: boolean;
 };
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+/** A titled horizontal rail. Only the cards near the screen mount, so the images the GPU has to hold
+ * stay few (the whole feed at once thrashes its texture cache). */
+function Section<T extends { id: string }>({
+  title,
+  data,
+  renderItem,
+}: {
+  title: string;
+  data: T[];
+  renderItem: (item: T) => ReactElement;
+}) {
   return (
     <View style={styles.section}>
       <View style={styles.sectionTitle}>
@@ -40,15 +56,19 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
           {title}
         </AppText>
       </View>
-      <ScrollView
+      <FlatList
         horizontal
-        showsHorizontalScrollIndicator={false}
+        data={data}
+        keyExtractor={item => item.id}
+        renderItem={({ item }) => renderItem(item)}
+        initialNumToRender={3}
+        maxToRenderPerBatch={3}
+        windowSize={3}
         removeClippedSubviews={false}
+        showsHorizontalScrollIndicator={false}
         nestedScrollEnabled
         contentContainerStyle={styles.rail}
-      >
-        {children}
-      </ScrollView>
+      />
     </View>
   );
 }
@@ -111,38 +131,35 @@ export function DiscoverPanel({
     return (
       <>
         {featured.length > 0 && (
-          <Section title={t('MENU_FEATURED')}>
-            {featured.map(place => (
-              <PlaceCard
-                key={place.id}
-                place={place}
-                onPress={() => onPlace(place)}
-              />
-            ))}
-          </Section>
+          <Section
+            title={t('MENU_FEATURED')}
+            data={featured}
+            renderItem={place => (
+              <PlaceCard place={place} onPress={() => onPlace(place)} />
+            )}
+          />
         )}
         {gameJam.length > 0 && (
-          <Section title={t('DISCOVER_GAME_JAM')}>
-            {gameJam.map(place => (
-              <PlaceCard
-                key={place.id}
-                place={place}
-                onPress={() => onPlace(place)}
-              />
-            ))}
-          </Section>
+          <Section
+            title={t('DISCOVER_GAME_JAM')}
+            data={gameJam}
+            renderItem={place => (
+              <PlaceCard place={place} onPress={() => onPlace(place)} />
+            )}
+          />
         )}
         {events.length > 0 && (
-          <Section title={t('MENU_EVENTS')}>
-            {events.map(event => (
+          <Section
+            title={t('MENU_EVENTS')}
+            data={events}
+            renderItem={event => (
               <EventCard
-                key={event.id}
                 event={event}
                 now={now}
                 onPress={() => onEvent(event)}
               />
-            ))}
-          </Section>
+            )}
+          />
         )}
         <View style={styles.explore}>
           <Button

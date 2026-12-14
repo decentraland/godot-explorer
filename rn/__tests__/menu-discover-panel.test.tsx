@@ -1,5 +1,6 @@
 import { act, create, ReactTestInstance } from 'react-test-renderer';
 import { ScrollView } from 'react-native';
+import { PlaceCard } from '../src/discover/Cards';
 import { DiscoverPanel } from '../src/menu/DiscoverPanel';
 import {
   MOCK_NOW,
@@ -18,13 +19,13 @@ const feed = {
   },
 };
 
-function mount() {
+function mount(data = feed) {
   let tree!: ReturnType<typeof create>;
   act(() => {
     tree = create(
       <DiscoverPanel
         scene={mockScene}
-        feed={feed}
+        feed={data}
         now={MOCK_NOW}
         onPlace={jest.fn()}
         onEvent={jest.fn()}
@@ -38,6 +39,18 @@ function mount() {
 }
 
 describe('in-game Discover panel', () => {
+  it('mounts only the cards near the screen in each rail', () => {
+    const many = Array.from({ length: 40 }, (_, i) => ({
+      ...mockFeatured[0],
+      id: `place-${i}`,
+    }));
+    const tree = mount({
+      ...feed,
+      data: { ...feed.data, featured: many },
+    });
+    expect(tree.root.findAllByType(PlaceCard).length).toBeLessThan(10);
+  });
+
   it('keeps the scene header outside the scrolling lists', () => {
     const tree = mount();
     const strings = (node: ReactTestInstance) =>
