@@ -1020,20 +1020,13 @@ jobs:
         env:
           ACCESS_TOKEN: ${{ steps.gcp-auth.outputs.access_token }}
           FIREBASE_ANDROID_APP_ID: ${{ secrets.FIREBASE_ANDROID_APP_ID }}
-          # PR builds are their own app in App Distribution (package org.decentraland.godotexplorer.pr).
-          FIREBASE_ANDROID_PR_APP_ID: ${{ secrets.FIREBASE_ANDROID_PR_APP_ID }}
           # Comma-separated Firebase tester group aliases (created in the Firebase console).
           FIREBASE_TESTER_GROUPS: ${{ vars.FIREBASE_TESTER_GROUPS || 'qa' }}
           PROJECT_NUMBER: '300605090472'
         run: |
           set -euo pipefail
-          APP_ID_NAME=FIREBASE_ANDROID_APP_ID
-          if [ -n "$PR_NUMBER" ]; then
-            FIREBASE_ANDROID_APP_ID="$FIREBASE_ANDROID_PR_APP_ID"
-            APP_ID_NAME=FIREBASE_ANDROID_PR_APP_ID
-          fi
           if [ -z "$FIREBASE_ANDROID_APP_ID" ]; then
-            echo "⚠️  $APP_ID_NAME not set — skipping App Distribution."
+            echo "⚠️  FIREBASE_ANDROID_APP_ID not set — skipping App Distribution."
             exit 0
           fi
           BASE=https://firebaseappdistribution.googleapis.com
