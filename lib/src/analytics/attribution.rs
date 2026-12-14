@@ -17,6 +17,26 @@ const TENJIN_IOS_SDK_KEY: &str = "JC9AK9YLPSUAZGSDMU1EY6UKZSYKEW8I";
 /// campaign watcher in `campaigns.gd` waits on this.
 const ATTRIBUTION_WAIT: Duration = Duration::from_secs(25);
 
+/// Funnel steps in the SKAdNetwork conversion value, one bit each: the value is the steps
+/// reached, so it never drops whatever order they come in.
+#[derive(Clone, Copy)]
+pub enum ConversionStep {
+    EulaAccepted = 1,
+    FirstMove = 2,
+    FirstSocial = 4,
+}
+
+/// Coarse value for the days 3–35 postbacks and low-volume campaigns: social beats move.
+fn coarse_value(fine: u8) -> &'static str {
+    if fine & ConversionStep::FirstSocial as u8 != 0 {
+        "high"
+    } else if fine & ConversionStep::FirstMove as u8 != 0 {
+        "medium"
+    } else {
+        "low"
+    }
+}
+
 /// What the settled attribution gave the app.
 pub struct AttributionResult {
     pub event: SegmentEvent,
@@ -30,6 +50,7 @@ pub struct Attribution {
     started: bool,
     attribution_wanted: bool,
     deadline: Option<Instant>,
+    conversion_value: u8,
 }
 
 impl Attribution {
@@ -89,6 +110,35 @@ impl Attribution {
         }
     }
 
+    /// Registers the install with SKAdNetwork (iOS), every launch and before the EULA too, with
+    /// the steps it reached on earlier launches. Apple sends the install postback only for an
+    /// install that updated its conversion value.
+    pub fn register_conversion_value(&mut self, reached: impl IntoIterator<Item = ConversionStep>) {
+        for step in reached {
+            self.conversion_value |= step as u8;
+        }
+        self.send_conversion_value();
+    }
+
+    /// Raises the conversion value with a step reached this launch; a repeated step sends nothing.
+    pub fn reach_conversion_step(&mut self, step: ConversionStep) {
+        if self.conversion_value & step as u8 != 0 {
+            return;
+        }
+        self.conversion_value |= step as u8;
+        self.send_conversion_value();
+    }
+
+    fn send_conversion_value(&self) {
+        if !DclIosPlugin::is_available() {
+            return;
+        }
+        let fine = self.conversion_value;
+        if !DclIosPlugin::skan_update_conversion_value(fine, coarse_value(fine)) {
+            tracing::warn!("[attribution] SKAdNetwork conversion value {fine} not sent");
+        }
+    }
+
     /// Asks for the install attribution; GDScript asks every launch until it has settled once.
     /// Waits for `start` if the EULA is not accepted yet.
     pub fn request_attribution(&mut self) {
@@ -143,5 +193,19 @@ impl Attribution {
             event,
             campaign_token,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::coarse_value;
+
+    #[test]
+    fn coarse_value_follows_the_marketing_schema() {
+        assert_eq!(coarse_value(0), "low");
+        assert_eq!(coarse_value(1), "low");
+        assert_eq!(coarse_value(3), "medium");
+        assert_eq!(coarse_value(5), "high");
+        assert_eq!(coarse_value(7), "high");
     }
 }
