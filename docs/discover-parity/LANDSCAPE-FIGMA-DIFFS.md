@@ -41,3 +41,4 @@ Branch `feat/discover-landscape` (from `origin/main`). Figma: `HUD-Revamp` (`nxP
 | 6 | **Section title frame.** | In Figma the Featured title frame is 40 px and the Events one 34; the app uses 40 for both, so Events sits a few px lower than in the frame. |
 | 7 | **Bug report and Report content** in portrait. | Out of scope (landscape only). The content form is a web page. |
 | 8 | **Discover music.** | Separate: the engine has a `MusicPlayer` but nothing plays the lobby track in 2.x. |
+| 9 | **Background blur of the rail** (`NavBar/Landscape`, blur 16). | Not possible: behind the rail is the world, a native Godot surface, and React Native only blurs its own content. The Figma fill is used, `#1A0925` at 90 %. |

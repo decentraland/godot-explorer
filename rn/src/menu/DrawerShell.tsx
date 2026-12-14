@@ -85,10 +85,9 @@ export function DrawerShell({
       />
       <View style={styles.panel}>
         <LinearFill
-          angle={135}
           stops={[
-            { offset: 0, color: colors.purple350 },
-            { offset: 1, color: colors.purple450 },
+            { offset: 0, color: colors.purple450 },
+            { offset: 1, color: colors.purple500 },
           ]}
         />
         {children}
