@@ -41,3 +41,4 @@ Rama `feat/discover-landscape` (desde `origin/main`). Figma: `HUD-Revamp` (`nxP7
 | 8 | **Marco del título de sección.** | En Figma el de Featured mide 40 px y el de Events 34; la app usa 40 en todos, así que Events baja unos px respecto del frame. |
 | 6 | **Reporte de bug y Report content** en vertical. | Fuera de alcance (horizontal solamente). El formulario de contenido es una página web. |
 | 7 | **Música de Discover.** | Aparte: el motor tiene `MusicPlayer` pero nada reproduce la pista del lobby en la 2.x. |
+| 9 | **Desenfoque del fondo del riel** (`NavBar/Landscape`, blur 16). | No se puede: detrás del riel está el mundo, una superficie nativa de Godot, y React Native solo desenfoca su propio contenido. Se usa el relleno `#1A0925` al 90 % del Figma. |
