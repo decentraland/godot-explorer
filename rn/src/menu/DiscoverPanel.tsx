@@ -50,17 +50,11 @@ function Section<T extends { id: string }>({
   return (
     <Carousel
       state={state}
-      renderHeader={() => (
-        <View style={styles.sectionTitle}>
-          <AppText variant="H4" style={styles.sectionLabel}>
-            {title}
-          </AppText>
-        </View>
-      )}
+      title={title}
+      titleVariant="H4"
       keyOf={item => item.id}
       renderItem={renderItem}
-      style={styles.section}
-      contentStyle={styles.rail}
+      inset={{ start: 0, end: space['2xl'] }}
     />
   );
 }
@@ -242,6 +236,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: space['2xl'],
   },
   list: { marginTop: space.lg },
+  section: { gap: space['20'] },
+  rail: { gap: space.xl, paddingRight: space['2xl'] },
   explore: { paddingRight: space['2xl'] },
   content: {
     gap: space.lg,
@@ -258,11 +254,6 @@ const styles = StyleSheet.create({
   // Figma puts the icon's frame at +10 px, +10 px from the button's corner, so its dots sit right of
   // the button's centre.
   kebabIcon: { position: 'absolute', left: u(5), top: u(5) },
-  section: { gap: space['20'] },
-  // Figma `Title` frame: 40 px high with the 34 px label centred.
-  sectionTitle: { height: u(20), justifyContent: 'center' },
-  sectionLabel: { color: colors.pearl },
-  rail: { paddingRight: space['2xl'] },
   error: {
     alignItems: 'center',
     gap: space['10'],

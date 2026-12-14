@@ -7,7 +7,13 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { DiscoverCardSkeleton, space, u } from '@dcl/ui-native';
+import {
+  AppText,
+  colors,
+  DiscoverCardSkeleton,
+  space,
+  u,
+} from '@dcl/ui-native';
 import { LoadMoreCard } from './MoreCards';
 import type { RailState } from './rails';
 
@@ -18,12 +24,14 @@ const MORE: object = {};
 /**
  * The horizontal list every Discover rail shares: skeletons while loading, hidden when it has nothing
  * (or failed), a trailing skeleton card while the next page loads, and a window that mounts only the
- * cards near the screen. The caller decides what is inside: the header, the cards, where the items
- * come from and in what order.
+ * cards near the screen. It draws its own title; the caller decides what is inside: the cards, where
+ * the items come from and in what order.
  */
 export function Carousel<T>({
   state,
-  renderHeader,
+  title,
+  count = false,
+  titleVariant = 'H3',
   keyOf,
   renderItem,
   skeleton = 'place',
@@ -31,12 +39,15 @@ export function Carousel<T>({
   onEnd,
   gap = space.xl,
   reset,
-  contentStyle,
+  inset = { start: 0, end: 0 },
   style,
 }: {
   state: RailState<T>;
-  /** Drawn above the cards; `count` is the number of items once they are loaded. */
-  renderHeader: (count?: number) => ReactNode;
+  title: string;
+  /** Shows the number of items after the title once they are loaded. */
+  count?: boolean;
+  /** The Figma text style of the title: the portrait Discover draws it larger than the HUD menu. */
+  titleVariant?: 'H3' | 'H4';
   keyOf: (item: T, index: number) => string;
   renderItem: (item: T, index: number) => ReactNode;
   skeleton?: 'place' | 'event' | 'compact' | 'friend';
@@ -46,9 +57,9 @@ export function Carousel<T>({
   gap?: number;
   /** When it changes the rail goes back to its first card. */
   reset?: number;
-  /** The padding at the ends of the row. */
-  contentStyle?: StyleProp<ViewStyle>;
-  /** The section around the header and the row. */
+  /** The padding at the start and the end of the title and the row, in dp. */
+  inset?: { start: number; end: number };
+  /** The section around the title and the row. */
   style?: StyleProp<ViewStyle>;
 }) {
   const scroller = useRef<FlatList<T | object>>(null);
@@ -61,6 +72,26 @@ export function Carousel<T>({
         return <View style={{ width: gap }} />;
       },
     [gap],
+  );
+  const contentStyle = useMemo(
+    () => ({ paddingLeft: inset.start, paddingRight: inset.end }),
+    [inset.start, inset.end],
+  );
+  const header = (items?: number) => (
+    <AppText
+      variant={titleVariant}
+      style={[
+        styles.title,
+        { paddingLeft: inset.start, paddingRight: inset.end },
+      ]}
+    >
+      {title}
+      {count && items !== undefined ? (
+        <AppText variant={titleVariant} style={styles.count}>
+          {` ${items}`}
+        </AppText>
+      ) : null}
+    </AppText>
   );
   useEffect(() => {
     scroller.current?.scrollToOffset({ offset: 0, animated: false });
@@ -75,7 +106,7 @@ export function Carousel<T>({
   if (state.status === 'loading') {
     return (
       <View style={style}>
-        {renderHeader()}
+        {header()}
         <View style={[contentStyle, styles.skeletons, { gap }]}>
           <DiscoverCardSkeleton type={type} />
           <DiscoverCardSkeleton type={type} />
@@ -87,7 +118,7 @@ export function Carousel<T>({
     loadingMore || state.hasMore ? [...state.items, MORE] : state.items;
   return (
     <View style={style}>
-      {renderHeader(state.items.length)}
+      {header(state.items.length)}
       <FlatList<T | object>
         ref={scroller}
         horizontal
@@ -120,5 +151,11 @@ export function Carousel<T>({
 }
 
 const styles = StyleSheet.create({
+  title: {
+    color: colors.pearl,
+    lineHeight: u(20),
+    marginBottom: space['20'],
+  },
+  count: { color: colors.lavenderLight },
   skeletons: { flexDirection: 'row' },
 });
