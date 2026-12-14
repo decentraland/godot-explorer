@@ -1,5 +1,13 @@
 import ReactEcs, { Label, UiEntity } from '@dcl/sdk/react-ecs'
-import { Transform, engine } from '@dcl/sdk/ecs'
+import {
+  ColliderLayer,
+  Material,
+  MeshRenderer,
+  Transform,
+  TriggerArea,
+  engine,
+  triggerAreaEventsSystem
+} from '@dcl/sdk/ecs'
 import { Color4, Vector3 } from '@dcl/sdk/math'
 import { applyImpulse, removeForce, setForce, type Push } from './push'
 import {
@@ -31,6 +39,11 @@ const CASES: Case[] = [
     run: () => setForce({ legacy: up(30) })
   },
   {
+    label: 'Legacy force 8 N',
+    expected: 'standing: nothing; gliding: sinks about 0.25 m/s',
+    run: () => setForce({ legacy: up(8) })
+  },
+  {
     label: 'Legacy force 40 N',
     expected: `rises ${LEGACY_FORCE_40_CLIMB.toFixed(1)} m/s`,
     run: () => setForce({ legacy: up(40) })
@@ -40,13 +53,21 @@ const CASES: Case[] = [
     expected: `climbs ${PHYSICS_FORCE_20_CLIMB.toFixed(1)} m/s`,
     run: () => setForce({ physics: up(20) })
   },
-  {
-    label: 'Physics force 10 N',
-    expected: 'holds its vertical speed in the air',
-    run: () => setForce({ physics: up(10) })
-  },
   { label: 'Stop force', expected: 'falls back', run: removeForce }
 ]
+
+/** A jump pad: a legacy impulse of 10 whenever the player enters the yellow square, up to 0.8 m over it. */
+export function createJumpPad(): void {
+  const marker = engine.addEntity()
+  Transform.create(marker, { position: Vector3.create(13, 0.03, 13), scale: Vector3.create(2, 0.05, 2) })
+  MeshRenderer.setBox(marker)
+  Material.setPbrMaterial(marker, { albedoColor: Color4.Yellow() })
+
+  const pad = engine.addEntity()
+  Transform.create(pad, { position: Vector3.create(13, 0.4, 13), scale: Vector3.create(2, 0.8, 2) })
+  TriggerArea.setBox(pad, ColliderLayer.CL_PLAYER)
+  triggerAreaEventsSystem.onTriggerEnter(pad, () => applyImpulse({ legacy: up(10) }))
+}
 
 let last = 'none'
 let ground = 0

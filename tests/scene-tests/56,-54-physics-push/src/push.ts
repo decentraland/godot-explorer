@@ -49,9 +49,16 @@ function pushSchema(physicsField: number, withEventId: boolean): ISchema<PushVal
 }
 
 // PBPhysicsCombinedImpulse: vector = 1, event_id = 2, physics_vector = 3.
-const Impulse = engine.defineComponentFromSchema('core::PhysicsCombinedImpulse', pushSchema(3, true))
+const impulseSchema = pushSchema(3, true)
+const Impulse = engine.defineComponentFromSchema('core::PhysicsCombinedImpulse', impulseSchema)
 // PBPhysicsCombinedForce: vector = 1, physics_vector = 2.
-const Force = engine.defineComponentFromSchema('core::PhysicsCombinedForce', pushSchema(2, false))
+const forceSchema = pushSchema(2, false)
+const Force = engine.defineComponentFromSchema('core::PhysicsCombinedForce', forceSchema)
+// An id already taken hands back the earlier definition without a word, and every physics case
+// would then measure the legacy rules.
+if (Impulse.schema !== impulseSchema || Force.schema !== forceSchema) {
+  throw new Error('the SDK defined the push components first: keep Physics out of this scene')
+}
 
 let eventId = 0
 

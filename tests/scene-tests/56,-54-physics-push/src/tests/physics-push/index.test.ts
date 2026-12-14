@@ -137,19 +137,39 @@ test('physics-push: an upward legacy impulse near the ground gives the jumps bac
   for (const style of ['legacy', 'physics'] as const) {
     await restart(context)
     const ground = height()
-    // The jump clears 1 m in a few frames and the press can take a few to arrive: push on the
-    // first tick the player is off the ground, with no query in between. The physics case still
+    // A jump peaks about 1 m up. It rises at up to 9 m/s, so an impulse sent on the way up lands
+    // frames later past the 1 m reach; on the way down, falling at g, it moves under 0.05 m a
+    // frame. Push as it falls back through 0.6 m, with no query in between. The physics case still
     // counting 1 shows the jump counted.
     await tap(context, 'ia_jump')
-    for (let tick = 0; tick < FPS && height() - ground <= 0.05; tick++) {
+    let highest = 0
+    for (let tick = 0; tick < 2 * FPS; tick++) {
+      highest = Math.max(highest, height() - ground)
+      if (highest > 0.7 && height() - ground < 0.6) break
       await context.helpers.waitNTicks(1)
     }
     const pushedAt = (height() - ground).toFixed(2)
-    assert(height() - ground > 0.05, `the jump did not lift the player (${pushedAt} m)`)
+    assert(highest > 0.7 && height() - ground < 0.6, `the jump peaked at ${highest.toFixed(2)} m, now ${pushedAt} m`)
     applyImpulse({ [style]: up(2) })
-    await context.helpers.waitNTicks(2)
+    // The impulse can take a few ticks to reach the player; a physics one leaves it falling, and it
+    // lands about 15 frames later.
+    await context.helpers.waitNTicks(6)
     const expected = style === 'legacy' ? 0 : 1
     const count = await jumpCount()
     assert(count === expected, `after a ${style} impulse pushed at ${pushedAt} m up the jump count is ${count}, expected ${expected}`)
   }
+})
+
+// The QA panel's jump pad (qa.tsx): stepping on it fires a legacy impulse of 10.
+test('physics-push: the QA jump pad launches a player who steps on it', async function (context) {
+  await restart(context)
+  const ground = height()
+  await assertMovePlayerTo(context, Vector3.create(13, 0, 13), FACING)
+  let highest = 0
+  for (let tick = 0; tick < 90; tick++) {
+    await context.helpers.waitNTicks(1)
+    highest = Math.max(highest, height() - ground)
+  }
+  near(highest, LEGACY_IMPULSE_10_PEAK, 0.3, 'pad launch peak (m)')
+  await restart(context)
 })
