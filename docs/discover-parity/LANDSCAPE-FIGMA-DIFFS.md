@@ -1,43 +1,43 @@
-# Discover horizontal (en juego): Figma vs app
+# In-game landscape Discover: Figma vs app
 
-Rama `feat/discover-landscape` (desde `origin/main`). Figma: `HUD-Revamp` (`nxP78pUCEHj3BY0meiXipe`), sección Discover (`1686:6962`). Los botones y controles del HUD que dibujan esos frames son del HUD del juego y no se tocan acá.
+Branch `feat/discover-landscape` (from `origin/main`). Figma: `HUD-Revamp` (`nxP78pUCEHj3BY0meiXipe`), Discover section (`1686:6962`). The HUD buttons and controls those frames draw belong to the in-game HUD and are not touched here.
 
-**Estado:** el panel Discover del menú en juego, su menú de tres puntos, los modales de lugar y evento y el aviso de Respawn siguen el Figma salvo lo listado abajo. Comparado en la captura web del CI (1600×720, una por frame) con `spec_diff.py`, midiendo la tinta del texto y a ojo. Las vistas horizontales que la diseñadora agregó al final de `DCl-RL-Discover` (`125:2915`) son idénticas, píxel a píxel, a las de `HUD-Revamp`: no hay un diseño distinto. La verificación en teléfono está en el PR.
+**Status:** the in-game menu Discover panel, its three-dots menu, the place and event modals and the Respawn prompt follow the Figma except for what is listed below. Compared on the CI web capture (1600×720, one per frame) with `spec_diff.py`, by measuring the text ink, and by eye. The landscape views the designer added at the bottom of `DCl-RL-Discover` (`125:2915`) are pixel-identical to the `HUD-Revamp` ones: there is no second design. Checked on a Galaxy S25 and an iPhone 15 with the full app.
 
-## Frames comparados
+## Frames compared
 
-| Frame | Estado | Vista previa |
+| Frame | State | Preview |
 |---|---|---|
-| `367:5030`, `1351:15367` | Discover arriba (Featured, Events) | `menu__discover__367-5030`, `…__1351-15367` |
-| `888:16872` | Lista desplazada al final, encabezado fijo | `menu__discover__888-16872` |
-| `1511:6307` | Solo Events (sin Featured) | `menu__discover-event__1511-6307` |
-| `609:3721`, `893:15236`, `893:15568`, `894:17477` | Menú de tres puntos abierto | `menu__discover-menu-open__…` |
-| `1625:9605` | Menú abierto, Reload | `extra/menu-discover-respawn` |
-| `1625:9706` | Confirmación "Stuck somewhere?" | `extra/menu-reload-confirmation` |
-| `1351:15649` | Modal de lugar | `menu__discover-place__1351-15649` |
-| `1511:6210` | Modal de evento en vivo | `menu__discover-event-live__1511-6210` |
-| `1525:5237`, `1525:5303` | Modal de evento: Remind me / Reminder set | `menu__discover-event-reminder__…`, `…-set__…` |
-| `893:14904` | Share | Es la hoja de compartir del sistema: no hay pantalla de la app. |
+| `367:5030`, `1351:15367` | Discover at the top (Featured, Events) | `menu__discover__367-5030`, `…__1351-15367` |
+| `888:16872` | List scrolled to the end, header pinned | `menu__discover__888-16872` |
+| `1511:6307` | Events only (no Featured) | `menu__discover-event__1511-6307` |
+| `609:3721`, `893:15236`, `893:15568`, `894:17477` | Three-dots menu open | `menu__discover-menu-open__…` |
+| `1625:9605` | Menu open, Reload | `extra/menu-discover-respawn` |
+| `1625:9706` | "Stuck somewhere?" confirmation | `extra/menu-reload-confirmation` |
+| `1351:15649` | Place modal | `menu__discover-place__1351-15649` |
+| `1511:6210` | Live event modal | `menu__discover-event-live__1511-6210` |
+| `1525:5237`, `1525:5303` | Event modal: Remind me / Reminder set | `menu__discover-event-reminder__…`, `…-set__…` |
+| `893:14904` | Share | The system share sheet: there is no app screen. |
 
-## Lo que se cambió
+## What changed
 
-- **Riel lateral:** ahora es el `NavBar` horizontal del DS (`BottomNav landscape`) con sus seis ítems de 64 px, el indicador de selección con brillo, `colors.navbar` y esquinas de 8 px. Antes era un riel propio con íconos de 48 px y un hex suelto. Con foto propia en el perfil (`NavProfile`).
-- **Encabezado:** título 38 px Semi Bold, "by" en Lavender Light y el nombre en Snow (24 px), tres puntos de 58 px. **Queda fijo**: la lista se desplaza por debajo (frame `888:16872`).
-- **Secciones:** títulos con el estilo `H4` en Pearl, huecos de 24 y 20 px con tokens, tarjetas `Cards-Discovery` del DS (las de Discover vertical), botón Explore more = `Button` outline.
-- **Etiquetas:** `EventTimeTag` y `EventBadge` del DS. Se borró `menu/Tags.tsx`, que repetía las etiquetas con hex sueltos.
-- **Menú de tres puntos:** íconos `Icon/Menu` de Figma (`reload`, `Share`, `Report`, `Bug`) a 32 px. `reload` es nuevo: Figma lo dibuja en un componente de 24 px, así que va en su caja de 32.
-- **Modales de lugar y evento:** `PlaceModal` es ahora una envoltura de `PlaceModalLandscape` del DS (hasta ahora el DS tenía el componente y la app una copia). El DS ganó `art`, `trending` y `disabled`; el cerrar pasa de 54 a 36 px (nodo `Close` del DS y del HUD); el botón Reminder tiene tamaño Medium (74 px).
-- **Galería:** `888` y `367` estaban cruzados; `609` no abría el menú; se agregaron `1351-15367` y las dos vistas del Respawn.
+- **Side rail:** now the design system's landscape `NavBar` (`BottomNav landscape`) with its six 64 px items, the selection glow, `colors.navbar` and 8 px corners. It used to be a rail of its own with 48 px icons and a loose hex. The profile item is `NavProfile`, with the own picture.
+- **Header:** title 38 px Semi Bold, "by" in Lavender Light and the name in Snow (24 px), 58 px three dots. **Pinned**: the lists scroll under it (frame `888:16872`).
+- **Sections:** `H4` titles in Pearl, 24 and 20 px gaps from tokens, the design system's `Cards-Discovery` cards (the ones of the portrait Discover), Explore more is an outline `Button`.
+- **Tags:** `EventTimeTag` and `EventBadge` of the design system. `menu/Tags.tsx`, which repeated them with loose hex values, is gone. The card and the modal share the time tag and the badge rule (`discover/eventTags.ts`).
+- **Three-dots menu:** the Figma `Icon/Menu` icons (`reload`, `Share`, `Report`, `Bug`) at 32 px. `reload` is new: Figma draws it in a 24 px component, so it lives in its own 32 box.
+- **Place and event modals:** `PlaceModal` wraps the design system's `PlaceModalLandscape` (the app had its own copy). The component gained `art`, `trending` and `disabled`; its close goes from 54 to 36 px (the `Close` node in both the design-system file and the HUD file); `Button tone="reminder"` gets a Medium size (74 px).
+- **Gallery:** `888` and `367` were crossed; `609` did not open the menu; `1351-15367` and the two Respawn views were added.
 
-## Aceptado o abierto
+## Accepted or open
 
-| # | Qué | Nota |
+| # | What | Note |
 |---|---|---|
-| 1 | **Modal de lugar sin contador de jugadores.** | El Figma no dibuja etiquetas en el modal de lugar; la app mostraba el contador. Se siguió el Figma. |
-| 2 | **Etiqueta Featured en la tarjeta de evento.** | Es propia de la tarjeta (un solo componente): la muestra un evento destacado que no es Trending, en el panel en juego y en el Discover vertical. Los frames de Figma no la dibujan en la tarjeta (solo en el modal). |
-| 3 | **Tres puntos del frame `888:16872` en lavanda, en `367:5030` en blanco.** | Inconsistencia del Figma; se usó Snow (el frame principal). |
-| 4 | **Caja del menú de tres puntos 4 px más alta** (370 vs 366). | Es el `Menu` compartido del DS; las filas coinciden. Sin tocar. |
-| 5 | **Texto 1–3 px más arriba o abajo** en la captura web (la tinta del título del encabezado, el nombre de las tarjetas). | Las cajas coinciden (tarjeta en 228, estadísticas en 441,5, riel y modal exactos; viewport de 800×360 dp, escala 1). La diferencia está en la posición del glifo dentro de la línea, que en la web no es la de Figma. A confirmar en teléfono. |
-| 8 | **Marco del título de sección.** | En Figma el de Featured mide 40 px y el de Events 34; la app usa 40 en todos, así que Events baja unos px respecto del frame. |
-| 6 | **Reporte de bug y Report content** en vertical. | Fuera de alcance (horizontal solamente). El formulario de contenido es una página web. |
-| 7 | **Música de Discover.** | Aparte: el motor tiene `MusicPlayer` pero nada reproduce la pista del lobby en la 2.x. |
+| 1 | **Place modal without the player count.** | The Figma draws no tags on the place modal; the app used to show the count. The Figma was followed. |
+| 2 | **Featured tag on the event card.** | It belongs to the card (one component): a featured event that is not trending shows it, in the in-game panel and in the portrait Discover. Trending wins when both, on the card and on the modal alike, live or not. The Figma frames draw Featured on the modal only. |
+| 3 | **Three dots white in `367:5030`, lavender in `888:16872`.** | An inconsistency in the Figma; Snow was used (the main frame). |
+| 4 | **Three-dots menu box 4 px taller** (370 vs 366). | It is the shared design-system `Menu`; its rows match. Left alone. |
+| 5 | **Text 1–3 px off** on the web capture (the header title ink, the card names). | The boxes match (card top, stats row, rail and modal; viewport 800×360 dp, scale 1). The difference is where the glyph falls inside its line, which is not the same on the web as in Figma. Not visible on the devices. |
+| 6 | **Section title frame.** | In Figma the Featured title frame is 40 px and the Events one 34; the app uses 40 for both, so Events sits a few px lower than in the frame. |
+| 7 | **Bug report and Report content** in portrait. | Out of scope (landscape only). The content form is a web page. |
+| 8 | **Discover music.** | Separate: the engine has a `MusicPlayer` but nothing plays the lobby track in 2.x. |

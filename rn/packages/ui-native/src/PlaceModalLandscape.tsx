@@ -103,7 +103,7 @@ export function PlaceModalLandscape({
           accessibilityRole="button"
           accessibilityLabel={t('APP_CLOSE')}
           onPress={onClose}
-          hitSlop={u(8)}
+          hitSlop={u(13)}
           style={styles.close}
         >
           <Icon name="close" size={18} color={color.icon.default} />
