@@ -801,6 +801,7 @@ impl Player {
         // Nor a scene's push.
         self.external_velocity = Vector3::ZERO;
         self.force_lifted = false;
+        self.legacy_force_clock.restart();
         self.physics_push.reset();
         // Landing at the destination: a teleport down is not a fall.
         self.movement.fall_apex_y = target.y;

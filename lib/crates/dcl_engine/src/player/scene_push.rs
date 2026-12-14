@@ -14,7 +14,9 @@ pub(super) const LEGACY_JUMP_RESET_DISTANCE: f32 = 1.0;
 /// While the speed a physics push gives rises, it fades with this time constant, the rate the
 /// horizontal pushes fade at (1 / `EXT_ENV_DRAG`). A fall does not fade.
 const PHYSICS_RISE_FADE_TIME: f32 = 1.0 / 1.5;
-const MAX_PHYSICS_PUSH_SPEED: f32 = 50.0;
+/// The vertical speed a push holds the player within: past it a force over 4g would build speed
+/// the player never moves at.
+const MAX_PUSH_SPEED: f32 = 50.0;
 
 #[derive(Default)]
 pub(super) struct LegacyForceClock {
@@ -43,7 +45,7 @@ impl LegacyForceClock {
             self.since_tick -= LEGACY_FORCE_TICK;
             vy -= (gravity(vy) - force_y) * LEGACY_FORCE_TICK;
         }
-        vy
+        vy.clamp(-MAX_PUSH_SPEED, MAX_PUSH_SPEED)
     }
 
     /// The force lifted the player off the ground on this frame: Unity's grounded tick.
@@ -105,9 +107,7 @@ impl PhysicsPush {
             *own_vy = own_vy.max(0.0);
             self.vy += (force_y - self.vy.max(0.0) / PHYSICS_RISE_FADE_TIME) * dt;
         }
-        self.vy = self
-            .vy
-            .clamp(-MAX_PHYSICS_PUSH_SPEED, MAX_PHYSICS_PUSH_SPEED);
+        self.vy = self.vy.clamp(-MAX_PUSH_SPEED, MAX_PUSH_SPEED);
         if self.vy + *own_vy <= 0.0 {
             self.launched = false;
             // Without a force the push is spent once the player falls: the fall goes back to its
@@ -162,6 +162,16 @@ mod tests {
             assert!((climb - 0.2).abs() < 0.02, "30 N at {hz} Hz: {climb} m/s");
             assert!((sink + 0.29).abs() < 0.03, "11 N at {hz} Hz: {sink} m/s");
         }
+    }
+
+    #[test]
+    fn a_legacy_force_over_4g_holds_the_speed_within_the_bound() {
+        let mut clock = LegacyForceClock::default();
+        let mut vy = 0.0;
+        for _ in 0..600 {
+            vy = clock.step(vy, 100.0, G, 4.0 * G, 1.0 / 60.0);
+        }
+        assert_eq!(vy, MAX_PUSH_SPEED);
     }
 
     #[test]

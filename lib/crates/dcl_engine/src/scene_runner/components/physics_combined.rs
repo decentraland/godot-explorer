@@ -28,8 +28,19 @@ fn scene_vec_to_godot(v: &proto_components::common::Vector3) -> Vector3 {
     Vector3::new(v.x, v.y, -v.z)
 }
 
-fn to_godot_or_zero(v: Option<&proto_components::common::Vector3>) -> Vector3 {
-    v.map(scene_vec_to_godot).unwrap_or(Vector3::ZERO)
+/// Bound on each component of a push, so a tick's summed pushes stay finite.
+const MAX_PUSH_COMPONENT: f32 = 1e6;
+
+/// A scene's push in Godot axes, or none when it is not finite: a NaN or an infinity would stay
+/// in the player's speed for the session (dcl-one `finite_push`).
+fn finite_push(v: &proto_components::common::Vector3) -> Option<Vector3> {
+    let v = scene_vec_to_godot(v);
+    v.is_finite().then(|| {
+        v.clamp(
+            Vector3::splat(-MAX_PUSH_COMPONENT),
+            Vector3::splat(MAX_PUSH_COMPONENT),
+        )
+    })
 }
 
 /// Update the per-scene cached forces from the player's `PBPhysicsCombinedForce`.
@@ -52,8 +63,14 @@ pub fn update_physics_combined_force(
     let pb = force_component
         .get(&SceneEntityId::PLAYER)
         .and_then(|entry| entry.value.as_ref());
-    let legacy = to_godot_or_zero(pb.and_then(|pb| pb.vector.as_ref()));
-    let physics = to_godot_or_zero(pb.and_then(|pb| pb.physics_vector.as_ref()));
+    let legacy = pb
+        .and_then(|pb| pb.vector.as_ref())
+        .and_then(finite_push)
+        .unwrap_or(Vector3::ZERO);
+    let physics = pb
+        .and_then(|pb| pb.physics_vector.as_ref())
+        .and_then(finite_push)
+        .unwrap_or(Vector3::ZERO);
 
     if legacy != pushes.legacy_force || physics != pushes.physics_force {
         tracing::debug!(
@@ -103,8 +120,8 @@ pub fn update_physics_combined_impulse(
         return;
     };
 
-    let legacy = pb.vector.as_ref().map(scene_vec_to_godot);
-    let physics = pb.physics_vector.as_ref().map(scene_vec_to_godot);
+    let legacy = pb.vector.as_ref().and_then(finite_push);
+    let physics = pb.physics_vector.as_ref().and_then(finite_push);
     tracing::debug!(
         "physics_combined: queue impulse event_id={} legacy={:?} physics={:?}",
         pb.event_id,
@@ -116,5 +133,35 @@ pub fn update_physics_combined_impulse(
     }
     if let Some(physics) = physics {
         scene.player_pushes.physics_impulses.push(physics);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn proto(x: f32, y: f32, z: f32) -> proto_components::common::Vector3 {
+        proto_components::common::Vector3 { x, y, z }
+    }
+
+    #[test]
+    fn a_push_that_is_not_finite_is_dropped() {
+        for bad in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+            assert_eq!(finite_push(&proto(bad, 1.0, 1.0)), None);
+            assert_eq!(finite_push(&proto(1.0, bad, 1.0)), None);
+            assert_eq!(finite_push(&proto(1.0, 1.0, bad)), None);
+        }
+    }
+
+    #[test]
+    fn a_finite_push_is_bounded_in_godot_axes() {
+        assert_eq!(
+            finite_push(&proto(1.0, 2.0, 3.0)),
+            Some(Vector3::new(1.0, 2.0, -3.0))
+        );
+        assert_eq!(
+            finite_push(&proto(f32::MAX, -f32::MAX, 0.0)),
+            Some(Vector3::new(MAX_PUSH_COMPONENT, -MAX_PUSH_COMPONENT, 0.0))
+        );
     }
 }
