@@ -43,7 +43,7 @@ beyond a bare `s` (`Wearables`, `Emotes`). One exception: `pt_BR` says `Mochila`
 | Voice chat         | Chat de voz                    | Chat de voz            |
 | Sign in / Sign out | Iniciar sesión / Cerrar sesión | Entrar / Sair          |
 | Loading…           | Cargando…                      | Carregando…            |
-| Retry              | Reintentar                     | Tentar novamente       |
+| Retry (button)     | Reintentar                     | Tentar de novo         |
 | Skip               | Omitir                         | Pular                  |
 | Jump In (button)   | ENTRAR                         | ACESSAR                |
 | Done               | Listo                          | Pronto                 |

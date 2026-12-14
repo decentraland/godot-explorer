@@ -36,7 +36,7 @@ export const backpack: Partial<Record<keyof typeof en, string>> = {
   BACKPACK_CONNECTION_LOST: 'Conexão perdida',
   BACKPACK_CONNECTION_LOST_BODY:
     'Confira sua conexão com a internet e tente novamente.',
-  BACKPACK_TRY_AGAIN: 'Tentar novamente',
+  BACKPACK_TRY_AGAIN: 'Tentar de novo',
   BACKPACK_SLOT_SHAPE: 'Forma',
   BACKPACK_SLOT_SKIN: 'Pele',
   BACKPACK_SLOT_HAIR: 'Cabelo',
