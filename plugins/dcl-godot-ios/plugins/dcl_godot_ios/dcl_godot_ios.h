@@ -80,6 +80,7 @@ public:
     bool tenjin_event(String name, int value);
     Dictionary tenjin_get_attribution();
     String tenjin_get_analytics_installation_id();
+    bool skan_update_conversion_value(int fine, String coarse);
 
     // App Tracking Transparency (tracking_service.mm). The ids are "" when unavailable: the
     // IDFA needs an `authorized` status. The prompt's answer lands on tracking_authorization_result.

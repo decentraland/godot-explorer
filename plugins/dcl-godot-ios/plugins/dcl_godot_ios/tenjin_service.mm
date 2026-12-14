@@ -10,6 +10,7 @@
 #import "tenjin_service.h"
 #import "core/os/os.h"
 #import "core/string/print_string.h"
+#import <StoreKit/StoreKit.h>
 #import <objc/message.h>
 
 #define TENJIN_LOG(fmt, ...) do { \
@@ -115,4 +116,42 @@ NSString *tenjin_analytics_installation_id(void) {
 	id value = [cls performSelector:@selector(getAnalyticsInstallationId)];
 	NSString *analytics_id = [value isKindOfClass:[NSString class]] ? (NSString *)value : nil;
 	return analytics_id.length > 0 ? analytics_id : nil;
+}
+
+static SKAdNetworkCoarseConversionValue coarse_conversion_value(NSString *coarse) API_AVAILABLE(ios(16.1)) {
+	if ([coarse isEqualToString:@"high"]) {
+		return SKAdNetworkCoarseConversionValueHigh;
+	}
+	if ([coarse isEqualToString:@"medium"]) {
+		return SKAdNetworkCoarseConversionValueMedium;
+	}
+	if ([coarse isEqualToString:@"low"]) {
+		return SKAdNetworkCoarseConversionValueLow;
+	}
+	return nil;
+}
+
+bool skan_update_conversion_value(NSInteger fine, NSString *coarse) {
+	if (@available(iOS 16.1, *)) {
+		SKAdNetworkCoarseConversionValue coarse_value = coarse_conversion_value(coarse);
+		if (coarse_value == nil) {
+			TENJIN_LOG(@"unknown coarse conversion value '%@'", coarse);
+			return false;
+		}
+		if (tenjin_started) {
+			((void (*)(Class, SEL, int, NSString *))objc_msgSend)(tenjin_class(), @selector(updatePostbackConversionValue:coarseValue:), (int)fine, coarse_value);
+			TENJIN_LOG(@"conversion value %ld/%@ sent through Tenjin", (long)fine, coarse_value);
+			return true;
+		}
+		// The completion runs on a background queue: NSLog only, print_line is for the main thread.
+		void (^completion)(NSError *) = ^(NSError *error) {
+			if (error != nil) {
+				NSLog(@"[TENJIN] SKAdNetwork refused conversion value %ld: %@", (long)fine, error);
+			}
+		};
+		[SKAdNetwork updatePostbackConversionValue:fine coarseValue:coarse_value completionHandler:completion];
+		TENJIN_LOG(@"conversion value %ld/%@ sent to SKAdNetwork", (long)fine, coarse_value);
+		return true;
+	}
+	return false;
 }
