@@ -74,7 +74,8 @@ export function PlaceModal({
           imageUri={image}
           art={mockArt(image) ?? (image ? undefined : <ArtFill seed={title} />)}
           title={title}
-          creator={t('MENU_BY_CREATOR_MODAL', { creator })}
+          byLabel={t('MENU_BY_MODAL')}
+          creator={creator}
           time={event ? eventTime(event, now) : undefined}
           featured={badge?.type === 'featured' ? badge.label : undefined}
           trending={badge?.type === 'trending' ? badge.label : undefined}
