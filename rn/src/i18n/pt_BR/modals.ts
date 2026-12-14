@@ -13,7 +13,7 @@ export const modals: Partial<Record<keyof typeof en, string>> = {
     'Seu dispositivo está abaixo do recomendado. Pode haver lentidão, travamentos ou aquecimento enquanto você joga.',
   MODAL_CONNECTION_LOST_BODY:
     'Confira sua conexão com a internet e tente outra vez',
-  MODAL_CONNECTION_LOST_PRIMARY: 'REPETIR',
+  MODAL_CONNECTION_LOST_PRIMARY: 'TENTAR NOVAMENTE',
   MODAL_CONNECTION_LOST_SECONDARY: 'SAIR',
   MODAL_CONNECTION_LOST_TITLE: 'Conexão perdida',
   MODAL_END_OF_DEVICE_SUPPORT_BODY:

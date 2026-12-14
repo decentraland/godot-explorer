@@ -60,7 +60,7 @@ export const menu: Partial<Record<keyof typeof en, string>> = {
   MENU_SIGN_IN_FOR_REMINDERS: 'ENTRE PARA USAR LEMBRETES',
   MENU_PLACE_EMPTY: 'Nada para mostrar aqui',
   MENU_PLACE_ERROR: 'Não foi possível carregar os lugares.',
-  MENU_RETRY: 'REPETIR',
+  MENU_RETRY: 'TENTAR NOVAMENTE',
   MENU_SHARE_SCENE: '📍 Venha até {scene} comigo por este link: {link}',
   MENU_SHARE_EVENT: "📍 Visite o evento '{event}' acessando este link: {link}",
   MENU_SOCIAL_TAB_FRIENDS: 'AMIGOS',

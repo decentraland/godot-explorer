@@ -30,7 +30,7 @@ export const discover: Partial<Record<keyof typeof en, string>> = {
   DISCOVER_SOMETHING_WENT_WRONG: 'Algo deu errado aqui',
   DISCOVER_WE_COULDN_T_LOAD_THE_RESULTS:
     'Falha ao carregar resultados. Tente novamente.',
-  COMMON_TRY_AGAIN: 'REPETIR',
+  COMMON_TRY_AGAIN: 'TENTAR NOVAMENTE',
   COMMON_JUMP_IN: 'ACESSAR',
   COMMON_SHARE: 'Compartilhar',
   COMMON_DESCRIPTION: 'DESCRIÇÃO',

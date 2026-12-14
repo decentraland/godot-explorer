@@ -40,7 +40,7 @@ export const hud: Partial<Record<keyof typeof en, string>> = {
   LOADING_FAILED_TITLE: 'Não foi possível carregar este lugar',
   LOADING_FAILED_BODY: 'Confira sua conexão e tente novamente.',
   LOADING_FAILED_BACK: 'VOLTAR',
-  LOADING_FAILED_RETRY: 'REPETIR',
+  LOADING_FAILED_RETRY: 'TENTAR NOVAMENTE',
   HUD_MENU: 'Menu',
   HUD_CHAT: 'Chat',
   HUD_SHOW_UI: 'Mostrar interface',
