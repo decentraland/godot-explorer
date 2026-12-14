@@ -16,6 +16,7 @@ use super::{
     },
     outline_system::OutlineSystem,
     rig::{self, resolve_is_grounded, rig_targets},
+    scene_push::{LegacyForceClock, PhysicsPush, LEGACY_FORCE_TICK, LEGACY_JUMP_RESET_DISTANCE},
     stuck_detector::StuckDetector,
 };
 use crate::{
@@ -218,6 +219,11 @@ pub struct Player {
     /// force.y feeds gravity). Decays via drag each tick.
     #[var(pub)]
     external_velocity: Vector3,
+    /// A legacy force of g or more lifted the player off the ground and it has not touched the
+    /// floor since.
+    force_lifted: bool,
+    legacy_force_clock: LegacyForceClock,
+    physics_push: PhysicsPush,
 
     hard_landing_timer: f32,
     locomotion_settings: Option<Gd<DclLocomotionSettings>>,
@@ -295,6 +301,9 @@ impl ICharacterBody3D for Player {
             time_falling: 0.0,
             current_profile_version: -1,
             external_velocity: Vector3::ZERO,
+            force_lifted: false,
+            legacy_force_clock: LegacyForceClock::default(),
+            physics_push: PhysicsPush::default(),
             hard_landing_timer: 0.0,
             locomotion_settings: None,
             jump_buffer: 0.0,
@@ -789,6 +798,10 @@ impl Player {
         self.glide_timer = 0.0;
         self.jump_buffer = 0.0;
         self.air_jump_delay_timer = 0.0;
+        // Nor a scene's push.
+        self.external_velocity = Vector3::ZERO;
+        self.force_lifted = false;
+        self.physics_push.reset();
         // Landing at the destination: a teleport down is not a fall.
         self.movement.fall_apex_y = target.y;
         if check_stuck {
@@ -1039,9 +1052,14 @@ impl Player {
         let mut runner = globals::scene_runner();
 
         // Sample scene-driven physics before gravity: force.y feeds the effective gravity below.
-        let scene_external_force = runner.bind().get_active_external_force();
-        let scene_pending_impulses = runner.bind_mut().consume_pending_impulses();
-        let external_acceleration = scene_external_force / CHARACTER_MASS;
+        // An open glider catches the airflow: Unity scales the whole force (ApplyExternalForce.cs).
+        let pushes = runner.bind_mut().take_player_pushes();
+        let wind = if self.glide_state == GLIDE_GLIDING {
+            GLIDE_WIND_RESPONSE
+        } else {
+            1.0
+        };
+        let external_acceleration = pushes.legacy_force / CHARACTER_MASS * wind;
 
         // Keep the top-level avatar co-located with the player (picks up teleports and external
         // position changes); each write re-propagates the whole avatar subtree.
@@ -1144,7 +1162,26 @@ impl Player {
         // (the margin-cloud rest has no floor contact). Mixing the two across branches left
         // landing unreachable mid-cloud (velocity.y accumulated, jump_count never reset, the
         // glider never closed).
-        let supported = on_floor || self.has_walkable_support();
+        // Unity ApplyGravity: a legacy force of g or more lifts a standing player (the grounded
+        // branch below). Until the player touches the floor again the walkable-support ray, which
+        // reaches 0.1 m down, must not land it mid-hover.
+        let force_lifts = external_acceleration.y >= self.gravity_scale;
+        if !force_lifts {
+            self.force_lifted = false;
+        }
+        let on_ground = on_floor || (!self.force_lifted && self.has_walkable_support());
+        let physics_impulse: Vector3 = pushes.physics_impulses.iter().copied().sum();
+        let glide_sink = (self.glide_state == GLIDE_GLIDING).then_some(GLIDE_MAX_FALL_SPEED);
+        let pushed_up = self.physics_push.step(
+            physics_impulse.y,
+            pushes.physics_force.y / CHARACTER_MASS,
+            on_ground,
+            &mut velocity.y,
+            glide_sink,
+            self.gravity_scale,
+            dt,
+        );
+        let supported = on_ground && !pushed_up;
 
         // is_on_floor() drops before the capsule visually leaves an edge (rounded bottom and
         // speculative margin), which would burn the coyote window early; Unity's CCT
@@ -1204,8 +1241,7 @@ impl Player {
             self.set_avatar_flag("fall_fast", fall && velocity.y < -FALL_ANIM_SPEED);
             // Scene force.y reduces effective gravity, so an upward wind cancels the fall
             // instead of stacking on velocity.y.
-            let gravity = self.current_gravity(velocity.y);
-            velocity.y -= (gravity - external_acceleration.y) * dt;
+            velocity.y = self.legacy_gravity_step(velocity.y, external_acceleration.y, dt);
 
             // Air-jump: 0.2s hover then impulse (matches Unity ApplyJump two-step). Unity's
             // max(JumpCount, 1) <= MaxAirJumpCount (ApplyJump.cs:76): a stepped-off-a-ledge fall
@@ -1312,7 +1348,15 @@ impl Player {
                 }
             }
             self.movement.fall_apex_y = y;
-            velocity.y = 0.0;
+            // Unity ApplyGravity's grounded branch: a legacy force of g or more takes the player
+            // off the ground, at what one of its ticks gives.
+            velocity.y = if force_lifts {
+                self.force_lifted = true;
+                self.legacy_force_clock.restart();
+                (external_acceleration.y - self.gravity_scale) * LEGACY_FORCE_TICK
+            } else {
+                0.0
+            };
             self.set_avatar_flag("rise", false);
             self.set_avatar_flag("fall", false);
             self.set_avatar_flag("long_fall", false);
@@ -1327,12 +1371,12 @@ impl Player {
             // Coyote fall without a buffered jump: gravity applies, no landing state, and the
             // glide gate stays closed for the whole window. #2852 M3: on a steep slope gravity
             // tilts along the slope instead of pulling straight down.
-            let gravity = self.current_gravity(velocity.y) - external_acceleration.y;
             let steep = self.steep_slide_dir();
             if steep != Vector3::ZERO {
+                let gravity = self.current_gravity(velocity.y) - external_acceleration.y;
                 velocity += steep * gravity * dt;
             } else {
-                velocity.y -= gravity * dt;
+                velocity.y = self.legacy_gravity_step(velocity.y, external_acceleration.y, dt);
             }
         }
         // #2852 M6: the airborne apex, reset while gliding (a gentle glide down from height is
@@ -1503,12 +1547,22 @@ impl Player {
         self.set_avatar_flag("is_grounded", grounded);
 
         self.base_mut().set_velocity(velocity);
-        self.apply_scene_physics(dt, external_acceleration, &scene_pending_impulses, on_floor);
+        let physics_xz = Vector3::new(physics_impulse.x, 0.0, physics_impulse.z)
+            + Vector3::new(pushes.physics_force.x, 0.0, pushes.physics_force.z) / CHARACTER_MASS
+                * dt;
+        self.apply_scene_physics(
+            dt,
+            external_acceleration,
+            &pushes.legacy_impulses,
+            physics_xz,
+            on_floor && !force_lifts,
+        );
         let mut velocity = self.base().get_velocity();
 
         // Bounce pads relaunch on contact: a launch cancels a just-armed stun (Unity pads are
         // triggers, so no landing event and no stun).
-        if self.hard_landing_timer > 0.0 && velocity.y + self.external_velocity.y > 1.0 {
+        let push_vy = self.external_velocity.y + self.physics_push.vy;
+        if self.hard_landing_timer > 0.0 && velocity.y + push_vy > 1.0 {
             self.hard_landing_timer = 0.0;
             self.set_avatar_flag("stunned", false);
         }
@@ -1516,8 +1570,8 @@ impl Player {
         // Re-derive rise/fall from the combined vertical velocity: the lift from
         // external_velocity is not visible in velocity.y alone (the Y mix is undone below, so
         // velocity.y reads near zero mid-bounce).
-        if self.external_velocity.length_squared() > 0.01 {
-            let combined_vy = velocity.y + self.external_velocity.y;
+        if self.external_velocity.length_squared() > 0.01 || self.physics_push.vy.abs() > 0.1 {
+            let combined_vy = velocity.y + push_vy;
             let free_flight = self.glide_state == GLIDE_CLOSED || self.glide_state == GLIDE_CLOSING;
             if free_flight {
                 if combined_vy > 0.3 {
@@ -1539,7 +1593,7 @@ impl Player {
         // stacked, and the external add would compound indefinitely.
         let locomotion_x = velocity.x;
         let locomotion_z = velocity.z;
-        let external_y_for_move = self.external_velocity.y;
+        let external_y_for_move = push_vy;
         velocity.x += self.external_velocity.x;
         velocity.y += external_y_for_move;
         velocity.z += self.external_velocity.z;
@@ -1624,37 +1678,49 @@ impl Player {
         if !self.base().is_on_floor() && !self.base().is_on_ceiling() {
             velocity.y -= external_y_for_move;
         }
+        if self.base().is_on_ceiling() {
+            self.physics_push.stop_rise();
+        }
         self.base_mut().set_velocity(velocity);
 
         self.update_crosshair_screen_position(dt);
         self.update_avatar_raycast_to_crosshair();
     }
 
+    /// One frame of the airborne vertical speed under gravity less a legacy force's vertical part,
+    /// stepped on Unity's tick while there is a force (`LegacyForceClock`).
+    fn legacy_gravity_step(&mut self, vy: f32, force_y: f32, dt: f32) -> f32 {
+        let fall = self.current_gravity(-1.0);
+        let rise = self.current_gravity(1.0);
+        self.legacy_force_clock.step(vy, force_y, fall, rise, dt)
+    }
+
     /// Folds scene-driven force and impulses into `external_velocity`, then drag and clamp.
-    /// The runner only emits these for the current parcel scene.
+    /// The runner only emits these for the current parcel scene. `physics_xz`: the tick's
+    /// horizontal velocity change from physics pushes, whose rules there are the legacy ones.
     fn apply_scene_physics(
         &mut self,
         dt: f32,
         external_acceleration: Vector3,
-        impulses: &PackedVector3Array,
+        impulses: &[Vector3],
+        physics_xz: Vector3,
         on_floor: bool,
     ) {
-        // Force XZ accumulates; force Y was already folded into the effective gravity. #2854 M12:
-        // an open glider catches airflow (Unity ApplyExternalForce.cs).
-        let wind = if self.glide_state == GLIDE_GLIDING {
-            GLIDE_WIND_RESPONSE
-        } else {
-            1.0
-        };
-        self.external_velocity.x += external_acceleration.x * wind * dt;
-        self.external_velocity.z += external_acceleration.z * wind * dt;
+        // Force XZ accumulates; force Y was already folded into the effective gravity.
+        self.external_velocity.x += external_acceleration.x * dt;
+        self.external_velocity.z += external_acceleration.z * dt;
+        self.external_velocity += physics_xz;
 
         let mut velocity = self.base().get_velocity();
         let mut got_upward_impulse = false;
-        for impulse in impulses.as_slice() {
+        for impulse in impulses {
             let delta_v = *impulse / CHARACTER_MASS;
             if delta_v.y > 0.0 {
                 got_upward_impulse = true;
+                // Unity ApplyExternalImpulse: on or near the ground it gives the jumps back.
+                if on_floor || self.ground_distance <= LEGACY_JUMP_RESET_DISTANCE {
+                    self.jump_count = 0;
+                }
                 // An upward impulse on a falling player clears gravity so jump pads launch.
                 if velocity.y < 0.0 {
                     velocity.y = 0.0;

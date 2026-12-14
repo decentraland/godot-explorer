@@ -12,12 +12,27 @@ use crate::{
     scene_runner::scene::Scene,
 };
 
+/// The pushes a scene puts on the player, in Godot axes. `legacy_*` come from `vector` (the
+/// Unity explorer's rules), `physics_*` from `physics_vector` (dcl-one#4496).
+#[derive(Clone, Debug, Default)]
+pub struct PlayerPushes {
+    pub legacy_force: Vector3,
+    pub physics_force: Vector3,
+    /// Drained each physics tick by the player controller.
+    pub legacy_impulses: Vec<Vector3>,
+    pub physics_impulses: Vec<Vector3>,
+}
+
 /// Convert a DCL scene-space vector to Godot world-space (Z is negated).
 fn scene_vec_to_godot(v: &proto_components::common::Vector3) -> Vector3 {
     Vector3::new(v.x, v.y, -v.z)
 }
 
-/// Update the per-scene cached force from the player's `PBPhysicsCombinedForce`.
+fn to_godot_or_zero(v: Option<&proto_components::common::Vector3>) -> Vector3 {
+    v.map(scene_vec_to_godot).unwrap_or(Vector3::ZERO)
+}
+
+/// Update the per-scene cached forces from the player's `PBPhysicsCombinedForce`.
 /// Non-current scenes are cleared so wind zones stop the moment the player leaves.
 pub fn update_physics_combined_force(
     scene: &mut Scene,
@@ -25,35 +40,33 @@ pub fn update_physics_combined_force(
     current_parcel_scene_id: &SceneId,
 ) {
     let is_current_parcel_scene = scene.scene_id == *current_parcel_scene_id;
+    let pushes = &mut scene.player_pushes;
 
     if !is_current_parcel_scene {
-        if scene.active_external_force != Vector3::ZERO {
-            tracing::debug!(
-                "physics_combined: force cleared on scene {:?} (no longer current)",
-                scene.scene_id
-            );
-        }
-        scene.active_external_force = Vector3::ZERO;
+        pushes.legacy_force = Vector3::ZERO;
+        pushes.physics_force = Vector3::ZERO;
         return;
     }
 
     let force_component = SceneCrdtStateProtoComponents::get_physics_combined_force(crdt_state);
-    let new_force = force_component
+    let pb = force_component
         .get(&SceneEntityId::PLAYER)
-        .and_then(|entry| entry.value.as_ref())
-        .and_then(|pb| pb.vector.as_ref())
-        .map(scene_vec_to_godot)
-        .unwrap_or(Vector3::ZERO);
+        .and_then(|entry| entry.value.as_ref());
+    let legacy = to_godot_or_zero(pb.and_then(|pb| pb.vector.as_ref()));
+    let physics = to_godot_or_zero(pb.and_then(|pb| pb.physics_vector.as_ref()));
 
-    if new_force != scene.active_external_force {
+    if legacy != pushes.legacy_force || physics != pushes.physics_force {
         tracing::debug!(
-            "physics_combined: force changed on scene {:?}: {:?} → {:?}",
+            "physics_combined: force changed on scene {:?}: legacy {:?} → {:?}, physics {:?} → {:?}",
             scene.scene_id,
-            scene.active_external_force,
-            new_force
+            pushes.legacy_force,
+            legacy,
+            pushes.physics_force,
+            physics
         );
     }
-    scene.active_external_force = new_force;
+    pushes.legacy_force = legacy;
+    pushes.physics_force = physics;
 }
 
 /// Queue one impulse per CRDT write of the player's `PBPhysicsCombinedImpulse`.
@@ -89,17 +102,19 @@ pub fn update_physics_combined_impulse(
     let Some(pb) = entry.value.as_ref() else {
         return;
     };
-    let Some(vector) = pb.vector.as_ref() else {
-        return;
-    };
 
-    let godot_vec = scene_vec_to_godot(vector);
+    let legacy = pb.vector.as_ref().map(scene_vec_to_godot);
+    let physics = pb.physics_vector.as_ref().map(scene_vec_to_godot);
     tracing::debug!(
-        "physics_combined: queue impulse event_id={} godot=({:.3},{:.3},{:.3})",
+        "physics_combined: queue impulse event_id={} legacy={:?} physics={:?}",
         pb.event_id,
-        godot_vec.x,
-        godot_vec.y,
-        godot_vec.z,
+        legacy,
+        physics,
     );
-    scene.pending_impulses.push(godot_vec);
+    if let Some(legacy) = legacy {
+        scene.player_pushes.legacy_impulses.push(legacy);
+    }
+    if let Some(physics) = physics {
+        scene.player_pushes.physics_impulses.push(physics);
+    }
 }

@@ -45,6 +45,7 @@ use tokio::sync::mpsc::error::TrySendError;
 
 use super::{
     components::{
+        physics_combined::PlayerPushes,
         pointer_events::{
             entity_player_distance, event_info_in_range, find_active_proximity_entity,
             get_entity_pointer_event, pointer_events_system,
@@ -3275,8 +3276,7 @@ impl SceneManager {
             super::components::particle_system::reconcile_user_presence(scene, false);
 
             // Stop any wind/impulse the player just walked out of.
-            scene.active_external_force = Vector3::ZERO;
-            scene.pending_impulses.clear();
+            scene.player_pushes = Default::default();
 
             scene
                 .avatar_scene_updates
@@ -3417,25 +3417,19 @@ impl SceneManager {
             .unwrap_or_default()
     }
 
-    /// Current parcel scene's external force on the player (Godot axes), or
-    /// zero if no scene is driving one.
-    #[func]
-    pub fn get_active_external_force(&self) -> Vector3 {
-        self.scenes
-            .get(&self.current_parcel_scene_id)
-            .map(|x| x.active_external_force)
-            .unwrap_or(Vector3::ZERO)
-    }
-
-    /// Drain pending impulse vectors (Godot axes) from the current parcel
-    /// scene. The player controller calls this once per physics tick.
-    #[func]
-    pub fn consume_pending_impulses(&mut self) -> PackedVector3Array {
+    /// The current parcel scene's forces on the player and its impulses since the last call (Godot
+    /// axes), or none. The player controller calls this once per physics tick.
+    pub fn take_player_pushes(&mut self) -> PlayerPushes {
         let Some(scene) = self.scenes.get_mut(&self.current_parcel_scene_id) else {
-            return PackedVector3Array::new();
+            return PlayerPushes::default();
         };
-        let drained: Vec<Vector3> = scene.pending_impulses.drain(..).collect();
-        PackedVector3Array::from(drained.as_slice())
+        let pushes = &mut scene.player_pushes;
+        PlayerPushes {
+            legacy_force: pushes.legacy_force,
+            physics_force: pushes.physics_force,
+            legacy_impulses: std::mem::take(&mut pushes.legacy_impulses),
+            physics_impulses: std::mem::take(&mut pushes.physics_impulses),
+        }
     }
 
     #[func]

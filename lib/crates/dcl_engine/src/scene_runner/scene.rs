@@ -4,7 +4,7 @@ use std::{
     time::Instant,
 };
 
-use godot::{builtin::Vector3, obj::NewAlloc, prelude::Gd};
+use godot::{obj::NewAlloc, prelude::Gd};
 
 use crate::{
     content::content_mapping::{ContentMappingAndUrl, ContentMappingAndUrlRef},
@@ -35,7 +35,8 @@ use crate::{
 use super::{
     components::{
         asset_load::AssetLoadState, gltf_node_modifiers::GltfNodeModifierState,
-        particle_system::ParticleSystemItem, trigger_area::TriggerAreaState, tween::Tween,
+        particle_system::ParticleSystemItem, physics_combined::PlayerPushes,
+        trigger_area::TriggerAreaState, tween::Tween,
     },
     godot_dcl_scene::GodotDclScene,
 };
@@ -307,12 +308,9 @@ pub struct Scene {
 
     pub locomotion_settings: Gd<DclLocomotionSettings>,
 
-    /// Continuous force from this scene's `PBPhysicsCombinedForce` on the player,
-    /// in Godot world axes. Only sampled when this is the current parcel scene.
-    pub active_external_force: Vector3,
-    /// One-shot impulses from this scene's `PBPhysicsCombinedImpulse`, drained
-    /// each physics tick by the player controller.
-    pub pending_impulses: Vec<Vector3>,
+    /// This scene's `PBPhysicsCombinedForce` and `PBPhysicsCombinedImpulse` on the player. Only
+    /// sampled when this is the current parcel scene.
+    pub player_pushes: PlayerPushes,
 
     pub paused: bool,
 
@@ -445,8 +443,7 @@ impl Scene {
             paused: false,
             virtual_camera: Default::default(),
             locomotion_settings: Default::default(),
-            active_external_force: Vector3::ZERO,
-            pending_impulses: Vec::new(),
+            player_pushes: PlayerPushes::default(),
             deno_memory_stats: None,
             stuck_frames: 0,
             frame_sync: Default::default(),
@@ -555,8 +552,7 @@ impl Scene {
             paused: false,
             virtual_camera: Default::default(),
             locomotion_settings: Default::default(),
-            active_external_force: Vector3::ZERO,
-            pending_impulses: Vec::new(),
+            player_pushes: PlayerPushes::default(),
             deno_memory_stats: None,
             stuck_frames: 0,
             frame_sync: Default::default(),

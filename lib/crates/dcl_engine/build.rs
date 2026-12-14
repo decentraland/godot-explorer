@@ -400,13 +400,13 @@ fn main() -> io::Result<()> {
                     .file_name()
                     .and_then(|n| n.to_str())
                     .map(str::to_owned);
-                let font_src_patch = FONT_SRC_PATCHES
+                let field_patch = FIELD_PATCHES
                     .iter()
-                    .find(|(file, _, _)| Some(*file) == file_name.as_deref());
+                    .find(|patch| Some(patch.file) == file_name.as_deref());
                 if file_name.as_deref() == Some("avatar_emote_command.proto") {
                     proto_files.push(patched_avatar_emote_command_proto());
-                } else if let Some((_, message, field)) = font_src_patch {
-                    proto_files.push(patched_font_src_proto(&entry.path(), message, field));
+                } else if let Some(patch) = field_patch {
+                    proto_files.push(patched_field_proto(&entry.path(), patch));
                 } else {
                     proto_files.push(entry.path());
                 }
@@ -625,33 +625,57 @@ fn patched_avatar_emote_command_proto() -> std::path::PathBuf {
     dest
 }
 
-/// Adds `font_src` to the four text components when the pinned @dcl/protocol build
-/// (protocol#489) does not carry it. Same idiom as `patched_avatar_emote_command_proto`;
-/// no-ops once the pinned build ships the field.
-const FONT_SRC_PATCHES: &[(&str, &str, &str)] = &[
-    (
-        "text_shape.proto",
-        "message PBTextShape {",
-        "  optional string font_src = 22;\n",
-    ),
-    (
-        "ui_text.proto",
-        "message PBUiText {",
-        "  optional string font_src = 9;\n",
-    ),
-    (
-        "ui_input.proto",
-        "message PBUiInput {",
-        "  optional string font_src = 16;\n",
-    ),
-    (
-        "ui_dropdown.proto",
-        "message PBUiDropdown {",
-        "  optional string font_src = 13;\n",
-    ),
+/// A field the pinned @dcl/protocol build may not carry yet, added to a copy of its proto. Same
+/// idiom as `patched_avatar_emote_command_proto`; no-ops once the pinned build ships the field.
+struct FieldPatch {
+    file: &'static str,
+    message: &'static str,
+    name: &'static str,
+    field: &'static str,
+}
+
+const FIELD_PATCHES: &[FieldPatch] = &[
+    // `font_src` on the four text components (protocol#489).
+    FieldPatch {
+        file: "text_shape.proto",
+        message: "message PBTextShape {",
+        name: "font_src",
+        field: "  optional string font_src = 22;\n",
+    },
+    FieldPatch {
+        file: "ui_text.proto",
+        message: "message PBUiText {",
+        name: "font_src",
+        field: "  optional string font_src = 9;\n",
+    },
+    FieldPatch {
+        file: "ui_input.proto",
+        message: "message PBUiInput {",
+        name: "font_src",
+        field: "  optional string font_src = 16;\n",
+    },
+    FieldPatch {
+        file: "ui_dropdown.proto",
+        message: "message PBUiDropdown {",
+        name: "font_src",
+        field: "  optional string font_src = 13;\n",
+    },
+    // The physical pushes beside the legacy `vector` (dcl-one#4496).
+    FieldPatch {
+        file: "physics_combined_impulse.proto",
+        message: "message PBPhysicsCombinedImpulse {",
+        name: "physics_vector",
+        field: "    decentraland.common.Vector3 physics_vector = 3;\n",
+    },
+    FieldPatch {
+        file: "physics_combined_force.proto",
+        message: "message PBPhysicsCombinedForce {",
+        name: "physics_vector",
+        field: "    decentraland.common.Vector3 physics_vector = 2;\n",
+    },
 ];
 
-fn patched_font_src_proto(path: &Path, message: &str, field: &str) -> std::path::PathBuf {
+fn patched_field_proto(path: &Path, patch: &FieldPatch) -> std::path::PathBuf {
     let rel = path
         .strip_prefix(PROTO_FILES_BASE_DIR)
         .expect("proto under PROTO_FILES_BASE_DIR");
@@ -659,8 +683,8 @@ fn patched_font_src_proto(path: &Path, message: &str, field: &str) -> std::path:
     let mut source = fs::read_to_string(path)
         .unwrap_or_else(|_| panic!("read {file} (run `cargo run -- install` to fetch protos)"));
 
-    if !source.contains("font_src") {
-        source = insert_fields_before_message_close(&source, message, field);
+    if !source.contains(patch.name) {
+        source = insert_fields_before_message_close(&source, patch.message, patch.field);
     }
 
     let dest = patched_proto_root().join(rel);
