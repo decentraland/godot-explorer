@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "components": [
+    {
+      "name": "core::Transform",
+      "jsonSchema": {},
+      "data": { "600": { "json": { "position": { "x": 2, "y": 1, "z": 2 }, "rotation": { "x": 0, "y": 0, "z": 0, "w": 1 }, "scale": { "x": 0.5, "y": 0.5, "z": 0.5 }, "parent": 0 } } }
+    },
+    {
+      "name": "core::MeshRenderer",
+      "jsonSchema": {},
+      "data": { "600": { "json": { "mesh": { "$case": "box", "box": { "uvs": [] } } } } }
+    },
+    {
+      "name": "core::Tween",
+      "jsonSchema": {},
+      "data": { "600": { "json": { "duration": 500, "easingFunction": 0, "mode": { "$case": "move", "move": { "start": { "x": 2, "y": 1, "z": 2 }, "end": { "x": 4, "y": 1, "z": 2 } } } } } }
+    },
+    {
+      "name": "core::TweenSequence",
+      "jsonSchema": {},
+      "data": { "600": { "json": { "sequence": [ { "duration": 500, "easingFunction": 0, "mode": { "$case": "move", "move": { "start": { "x": 4, "y": 1, "z": 2 }, "end": { "x": 4, "y": 1, "z": 4 } } } } ] } } }
+    }
+  ]
+}
