@@ -57,7 +57,12 @@ import {
   Tooltip,
   u,
 } from '@dcl/ui-native';
-import type { ChatMessageType, Rarity, StreakDayState } from '@dcl/ui-native';
+import type {
+  ChatCommand,
+  ChatMessageType,
+  Rarity,
+  StreakDayState,
+} from '@dcl/ui-native';
 import { registerPreview } from './registry';
 
 const media = require('./assets/modal-special-media.jpg');
@@ -330,6 +335,19 @@ const systemMessages: [ChatMessageType, string][] = [
   ['systemAlert', 'Unknown command. Type /help'],
   ['systemSuccess', 'You have been teleported.'],
 ];
+const helpCommands: ChatCommand[] = [
+  {
+    name: '/goto',
+    description: 'Travel to a location.',
+    example: 'Example: /goto 0,0',
+  },
+  {
+    name: '/world',
+    description: 'Travel to a World.',
+    example: 'Example: /world world-name',
+  },
+  { name: '/reload', description: 'Reload your current scene.' },
+];
 const other = { name: 'NamePlayer', type: 'claimed' } as const;
 const mentions = [
   { name: 'PlayerName', tag: '#edea' },
@@ -488,6 +506,12 @@ registerPreview('extra/ds-chat', {
                 context={context}
               />
             ))}
+            <ChatMessage
+              message="Available commands"
+              commands={helpCommands}
+              type="commandList"
+              context={context}
+            />
           </View>
         ))}
         <View style={styles.vertical}>
@@ -514,6 +538,13 @@ registerPreview('extra/ds-chat', {
               size="big"
             />
           ))}
+          <ChatMessage
+            message="Available commands"
+            commands={helpCommands}
+            type="commandList"
+            context="vertical"
+            size="big"
+          />
         </View>
       </ScrollView>
     </View>

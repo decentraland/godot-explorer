@@ -342,6 +342,26 @@ describe('Chat', () => {
     expect(text(tree)).toContain('Unknown command. Type /help');
   });
 
+  it('ChatMessage commandList lists each command under the title', () => {
+    const tree = render(
+      <ChatMessage
+        message="Available commands"
+        type="commandList"
+        commands={[
+          {
+            name: '/goto',
+            description: 'Travel to a location.',
+            example: 'Example: /goto 0,0',
+          },
+          { name: '/reload', description: 'Reload your current scene.' },
+        ]}
+      />,
+    );
+    expect(text(tree)).toMatch(
+      /Available commands.*\/goto.*Travel to a location\..*Example: \/goto 0,0.*\/reload.*Reload your current scene\./s,
+    );
+  });
+
   it('InputChat shows SEND only while focused', () => {
     const tree = render(
       <InputChat
