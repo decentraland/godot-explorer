@@ -61,9 +61,15 @@ install Pillow`; use that python for the scripts below).
    Pillow "optimize" step failing at the end is harmless when the PNGs are written.
 5. **Diff node by node:** `python3 -I rn/.claude/skills/figma-to-rn/scripts/spec_diff.py --figma
    figma_spec.json --rn <rn dir> --tol 2 --json diff.json`. If `--ids` prints nothing, run without it.
-6. **Build the page:** `python3 rn/.claude/skills/figma-to-rn/scripts/compare_page.py --figma <figma dir>
+6. **Triage the node diff before the page.** Read every line of `diff.json` and classify it in `report.json`'s
+   `triage` rules: a real difference (fix it, re-run), `accepted` (stays visible with its reason: a decision for
+   design, a measured sub-pixel offset), or `sample` (hidden behind the page's "show sample-data differences" box:
+   sample text or counts, the HUD or world the frame carries, a node the app draws as one SVG, a box clipped by its
+   container, a frame whose preview shows another state). Open a crop of both images for any line you cannot
+   explain; a rule needs a reason you checked, never "probably". The page is published only with no untriaged line.
+7. **Build the page:** `python3 rn/.claude/skills/figma-to-rn/scripts/compare_page.py --figma <figma dir>
    --rn <rn dir> --out <page dir> --report docs/ui-parity/<area>/report.json --diff diff.json`.
-7. **Publish and register:** first time `npx -y @dcl-regenesislabs/artifacts push <page dir> --name "<Area> vs
+8. **Publish and register:** first time `npx -y @dcl-regenesislabs/artifacts push <page dir> --name "<Area> vs
    Figma"`; later `push <page dir> --id <link from the registry>`. If it says `not signed in`, stop: the person
    runs `npx -y @dcl-regenesislabs/artifacts login`. Update the registry row and the PR body. Never turn on the
    public link; that is a switch on the page, for its owner.

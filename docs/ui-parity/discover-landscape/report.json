@@ -189,6 +189,21 @@
     "es": "relleno `#1A0925` al 90 %, sin desenfoque: detrás está el mundo (superficie nativa)",
     "en": "`#1A0925` at 90 % fill, no blur: behind it is the world (native surface)"
    }
+  },
+  {
+   "sev": "designer",
+   "what": {
+    "es": "Fondo de los modales: Figma muestra el mundo desenfocado detrás",
+    "en": "Modal backdrop: Figma shows the blurred world behind"
+   },
+   "figma": {
+    "es": "mundo desenfocado",
+    "en": "blurred world"
+   },
+   "app": {
+    "es": "oscurecido sin desenfoque (el mundo es una superficie nativa)",
+    "en": "dimmed, no blur (the world is a native surface)"
+   }
   }
  ],
  "sections": [
@@ -234,8 +249,8 @@
    },
    "items": [
     {
-     "es": "El diff nodo por nodo (`spec_diff`) se corrió, pero en estos frames empareja mal por el HUD y los datos de ejemplo: **no se triagearon línea por línea en esta ronda**; las cajas y la tinta del texto se midieron aparte (arriba). Es lo primero que conviene afinar en la próxima ronda.",
-     "en": "The node diff (`spec_diff`) was run, but on these frames it pairs poorly because of the HUD and the sample data: **its lines were not triaged one by one this round**; boxes and text ink were measured separately (above). This is the first thing to tighten next round."
+     "es": "El diff nodo por nodo (`spec_diff`) se corrió y cada línea se clasificó. Las que vienen de datos de ejemplo o de ruido de la comparación (el HUD o el mundo del frame, un nodo dibujado como SVG, una caja recortada) están ocultas: marcá la casilla de arriba para verlas, cada una con su motivo. Las aceptadas llevan su motivo y las demás son diferencias reales.",
+     "en": "The node diff (`spec_diff`) was run and every line classified. Lines caused by sample data or comparison noise (the HUD or world in the frame, a node drawn as an SVG, a clipped box) are hidden: tick the box at the top to see them, each with its reason. Accepted lines carry their reason and the rest are real differences."
     },
     {
      "es": "Las vistas previas de Respawn (`1625:9605`, `1625:9706`) y los estados de carga y error no tienen par en la galería con el nodo en el id, así que no aparecen como pantallas.",
@@ -273,8 +288,618 @@
     {
      "es": "El desenfoque del riel no es posible con el mundo nativo detrás: ¿se acepta el relleno opaco al 90 %?",
      "en": "The rail blur is not possible with the native world behind it: is the 90 % opaque fill acceptable?"
+    },
+    {
+     "es": "Los modales de lugar y evento llevan el mundo desenfocado detrás en Figma; React Native no puede desenfocar el mundo: ¿se acepta oscurecerlo?",
+     "en": "The place and event modals carry the blurred world behind them in Figma; React Native cannot blur the world: is dimming it acceptable?"
     }
    ]
+  }
+ ],
+ "triage": [
+  {
+   "kind": "sample",
+   "why": {
+    "es": "el frame es la hoja del sistema para compartir y la vista previa muestra el modal de lugar: no hay pantalla de la app que comparar",
+    "en": "the frame is the system share sheet and the preview shows the place modal: there is no app screen to compare"
+   },
+   "match": {
+    "screen": "discover-share"
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "HUD del frame (joystick y botones): no es del menú",
+    "en": "HUD in the frame (joystick and buttons): not part of the menu"
+   },
+   "match": {
+    "region": [
+     1190,
+     380,
+     1600,
+     720
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "el mundo y el HUD que Figma deja (desenfocados) detrás del modal",
+    "en": "the world and HUD Figma leaves (blurred) behind the modal"
+   },
+   "match": {
+    "screen": "discover-(place|event-live|event-reminder|event-set)",
+    "list": "missing",
+    "region": [
+     0,
+     0,
+     330,
+     720
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "HUD que Figma deja debajo del modal",
+    "en": "HUD Figma leaves under the modal"
+   },
+   "match": {
+    "screen": "discover-(place|event-live|event-reminder|event-set)",
+    "list": "missing",
+    "region": [
+     830,
+     465,
+     1370,
+     555
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "HUD que Figma deja debajo del modal",
+    "en": "HUD Figma leaves under the modal"
+   },
+   "match": {
+    "screen": "discover-(place|event-live|event-reminder|event-set)",
+    "list": "missing",
+    "region": [
+     1130,
+     470,
+     1180,
+     510
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "tinta de 21 px dentro de la caja de 36 px: mismo centro (1300,160)",
+    "en": "21 px ink inside the 36 px box: same centre (1300,160)"
+   },
+   "match": {
+    "screen": "discover-(place|event-live|event-reminder|event-set)",
+    "what": "icon",
+    "region": [
+     1270,
+     130,
+     1330,
+     190
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "nombre y creador de ejemplo: el número de líneas cambia con el texto",
+    "en": "sample name and creator: the number of lines changes with the text"
+   },
+   "match": {
+    "screen": "discover-(place|event-live|event-reminder|event-set)",
+    "what": "text",
+    "region": [
+     900,
+     180,
+     1300,
+     340
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "tinta de la flecha contra su caja; la separación medida es la misma (18–19 px)",
+    "en": "arrow ink against its box; the measured gap is the same (18–19 px)"
+   },
+   "match": {
+    "screen": "discover-(place|event-live|event-reminder|event-set)",
+    "what": "icon",
+    "region": [
+     1130,
+     470,
+     1180,
+     510
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "el color de la etiqueta depende del tiempo que falta; el frame trae un marcador «IN XX MINS»",
+    "en": "the tag colour depends on the time left; the frame carries an «IN XX MINS» placeholder"
+   },
+   "match": {
+    "screen": "discover-(place|event-live|event-reminder|event-set)",
+    "region": [
+     280,
+     140,
+     420,
+     185
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "cifra de ejemplo (000 contra 12) en la etiqueta de asistentes",
+    "en": "sample count (000 vs 12) in the attendees tag"
+   },
+   "match": {
+    "screen": "discover-(place|event-live|event-reminder|event-set)",
+    "region": [
+     340,
+     140,
+     460,
+     185
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "etiqueta dibujada como un solo SVG en la app, como varias cajas en Figma",
+    "en": "tag drawn as one SVG in the app, as several boxes in Figma"
+   },
+   "match": {
+    "screen": "discover-(place|event-live|event-reminder|event-set)",
+    "region": [
+     730,
+     140,
+     850,
+     185
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "punto verde dentro de la etiqueta de asistentes",
+    "en": "green dot inside the attendees tag"
+   },
+   "match": {
+    "screen": "discover-(place|event-live|event-reminder|event-set)",
+    "region": [
+     370,
+     148,
+     400,
+     170
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "la insignia roja es un nodo aparte en la app y parte del ícono en Figma",
+    "en": "the red badge is a separate node in the app and part of the icon in Figma"
+   },
+   "match": {
+    "screen": "discover__|discover-menu-open|discover-event__",
+    "diff": "ff2d55",
+    "region": [
+     100,
+     250,
+     215,
+     350
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "la insignia roja es un nodo aparte en la app y parte del ícono en Figma",
+    "en": "the red badge is a separate node in the app and part of the icon in Figma"
+   },
+   "match": {
+    "screen": "discover__|discover-menu-open|discover-event__",
+    "list": "extra",
+    "region": [
+     160,
+     260,
+     200,
+     300
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "brillo de selección del riel: el sistema de diseño lo dibuja como un solo SVG (línea de 2×68 px y resplandor), Figma como cajas",
+    "en": "rail selection glow: the design system draws it as one SVG (2×68 px line and glow), Figma as boxes"
+   },
+   "match": {
+    "screen": "discover__|discover-menu-open|discover-event__",
+    "region": [
+     100,
+     40,
+     215,
+     140
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "foto de perfil: ícono en Figma, imagen en la app",
+    "en": "profile picture: an icon in Figma, an image in the app"
+   },
+   "match": {
+    "screen": "discover__|discover-menu-open|discover-event__",
+    "region": [
+     100,
+     540,
+     215,
+     660
+    ]
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "un trazo en #ffffff en lugar de Snow #fcfcfc: 3 de 255 por canal, no se ve",
+    "en": "one stroke in #ffffff instead of Snow #fcfcfc: 3 of 255 per channel, not visible"
+   },
+   "match": {
+    "screen": "discover__|discover-menu-open|discover-event__",
+    "what": "icon",
+    "diff": "#ffffff",
+    "region": [
+     100,
+     140,
+     215,
+     340
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "el relleno del panel es un SVG; el contenedor que lo recorta aplica el radio de 8 px",
+    "en": "the panel fill is an SVG; the container that clips it applies the 8 px radius"
+   },
+   "match": {
+    "screen": "discover__|discover-menu-open|discover-event__",
+    "diff": "radius \\[0, 8, 8, 0\\]",
+    "region": [
+     200,
+     25,
+     840,
+     680
+    ]
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "tres puntos lavanda en este frame y blancos en la app: decisión pendiente de diseño (ver «Para diseño»)",
+    "en": "three dots lavender in this frame and white in the app: pending design decision (see «For design»)"
+   },
+   "match": {
+    "screen": "discover__|discover-menu-open|discover-event__",
+    "what": "icon",
+    "diff": "colour",
+    "region": [
+     740,
+     60,
+     830,
+     140
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "separación medida desde un título de largo distinto",
+    "en": "gap measured from a title of another length"
+   },
+   "match": {
+    "screen": "discover__|discover-menu-open|discover-event__",
+    "what": "icon",
+    "diff": "gap after text",
+    "region": [
+     740,
+     60,
+     830,
+     140
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "medido hasta el menú, que cambia con el contenido",
+    "en": "measured to the menu, which changes with the content"
+   },
+   "match": {
+    "screen": "discover__|discover-menu-open|discover-event__",
+    "what": "text",
+    "diff": "gap after box",
+    "region": [
+     250,
+     60,
+     720,
+     120
+    ]
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "4 px más alta que el frame (370 contra 366): componente `Menu` compartido del sistema de diseño",
+    "en": "4 px taller than the frame (370 vs 366): the design system's shared `Menu`"
+   },
+   "match": {
+    "screen": "discover__|discover-menu-open|discover-event__",
+    "diff": "h 366 -> 370",
+    "region": [
+     460,
+     140,
+     790,
+     520
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "medido desde la cifra de una tarjeta",
+    "en": "measured from a card's count"
+   },
+   "match": {
+    "screen": "discover__|discover-menu-open|discover-event__",
+    "diff": "gap after text \"100%\""
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "cifra de ejemplo (000 contra 0): mueve el ícono",
+    "en": "sample count (000 vs 0): it moves the icon"
+   },
+   "match": {
+    "screen": "discover__|discover-menu-open|discover-event__",
+    "diff": "x \\d+ -> \\d+ \\(-30\\.0\\)"
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "recortada por el borde del panel (la lista se desplaza)",
+    "en": "clipped by the panel edge (the list scrolls)"
+   },
+   "match": {
+    "screen": "discover__|discover-menu-open|discover-event__",
+    "diff": "w (294 -> 250|406 -> 138)"
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "recortada por el borde del panel (la lista se desplaza)",
+    "en": "clipped by the panel edge (the list scrolls)"
+   },
+   "match": {
+    "screen": "discover__|discover-menu-open|discover-event__",
+    "what": "image",
+    "list": "missing",
+    "region": [
+     690,
+     160,
+     1110,
+     830
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "recortada por el borde del panel (la lista se desplaza)",
+    "en": "clipped by the panel edge (the list scrolls)"
+   },
+   "match": {
+    "screen": "discover__|discover-menu-open|discover-event__",
+    "what": "image",
+    "list": "extra",
+    "region": [
+     690,
+     160,
+     1110,
+     830
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "etiqueta Trending dibujada como un solo SVG en la app y punto verde de asistentes como parte de otra etiqueta",
+    "en": "Trending tag drawn as one SVG in the app and the attendees green dot part of another tag"
+   },
+   "match": {
+    "screen": "discover__|discover-menu-open|discover-event__",
+    "list": "missing",
+    "region": [
+     360,
+     170,
+     660,
+     625
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "etiqueta Trending dibujada como un solo SVG en la app",
+    "en": "Trending tag drawn as one SVG in the app"
+   },
+   "match": {
+    "screen": "discover__|discover-menu-open|discover-event__",
+    "list": "extra",
+    "region": [
+     360,
+     170,
+     660,
+     625
+    ]
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "+6 por el marco de título de Events (40 contra 34 px, pendiente de diseño) y +2 dentro de la tarjeta, que es el componente compartido con Discover vertical (sin resolver)",
+    "en": "+6 from the Events title frame (40 vs 34 px, pending design) and +2 inside the card, the component shared with portrait Discover (unresolved)"
+   },
+   "match": {
+    "screen": "discover__|discover-menu-open|discover-event__",
+    "diff": "\\(\\+8\\.0\\)"
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "ícono de persona: su posición depende de las cifras de ejemplo",
+    "en": "person icon: its position depends on the sample counts"
+   },
+   "match": {
+    "screen": "discover__|discover-menu-open|discover-event__",
+    "what": "icon",
+    "diff": "gap after box 7.7"
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "cifra de ejemplo (000 contra 12) en la etiqueta de asistentes",
+    "en": "sample count (000 vs 12) in the attendees tag"
+   },
+   "match": {
+    "screen": "discover__|discover-menu-open|discover-event__",
+    "what": "box",
+    "diff": "w 95 -> 77\\.7"
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "3,3 px más ancha: medida del texto en la web",
+    "en": "3.3 px wider: text measurement on the web"
+   },
+   "match": {
+    "screen": "discover__|discover-menu-open|discover-event__",
+    "what": "box",
+    "diff": "w 111 -> 114\\.3"
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "medido desde una imagen recortada",
+    "en": "measured from a clipped image"
+   },
+   "match": {
+    "screen": "discover__|discover-menu-open|discover-event__",
+    "diff": "gap after image"
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "marco de título de Events: 40 px en la app, 34 px en Figma (pendiente de diseño)",
+    "en": "Events title frame: 40 px in the app, 34 px in Figma (pending design)"
+   },
+   "match": {
+    "screen": "discover__|discover-menu-open|discover-event__",
+    "diff": "gap after box 55 -> 48"
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "+6 por el marco de título de Events; la separación depende del texto de ejemplo",
+    "en": "+6 from the Events title frame; the gap depends on the sample text"
+   },
+   "match": {
+    "screen": "discover__|discover-menu-open|discover-event__",
+    "diff": "gap after text \"Experience"
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "+6 por el marco de título de Events (pendiente de diseño); recortada por el borde del panel",
+    "en": "+6 from the Events title frame (pending design); clipped by the panel edge"
+   },
+   "match": {
+    "screen": "discover__|discover-menu-open|discover-event__",
+    "diff": "h (240 -> 100|74 -> 61)"
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "+6 por el marco de título de Events (40 contra 34 px, pendiente de diseño)",
+    "en": "+6 from the Events title frame (40 vs 34 px, pending design)"
+   },
+   "match": {
+    "screen": "discover__|discover-menu-open|discover-event__",
+    "diff": "\\(\\+6\\.0\\)"
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "+4: +6 del marco de título de Events y −2 de la tinta del texto",
+    "en": "+4: +6 from the Events title frame and −2 of text ink"
+   },
+   "match": {
+    "screen": "discover__|discover-menu-open|discover-event__",
+    "what": "^text",
+    "diff": "\\(\\+4\\.0\\)"
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "+5,5: +6 del marco de título de Events y −0,5 de la tinta",
+    "en": "+5.5: +6 from the Events title frame and −0.5 of ink"
+   },
+   "match": {
+    "screen": "discover__|discover-menu-open|discover-event__",
+    "what": "^text",
+    "diff": "\\(\\+5\\.5\\)"
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "tinta del texto 2–3 px más arriba: posición del glifo dentro de su línea; las cajas coinciden",
+    "en": "text ink 2–3 px higher: where the glyph falls inside its line; the boxes match"
+   },
+   "match": {
+    "screen": "discover__|discover-menu-open|discover-event__",
+    "what": "^text",
+    "diff": "y [\\d.]+ -> [\\d.]+ \\(-[23](\\.\\d)?\\)"
+   }
   }
  ]
 }
