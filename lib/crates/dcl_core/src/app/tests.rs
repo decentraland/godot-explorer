@@ -545,6 +545,15 @@ fn the_network_coming_back_retries_failed_downloads_in_the_world_only() {
     app.connection_restored();
     assert_eq!(engine.take(), vec![EngineCommand::RetryFailedDownloads]);
 
+    let mut app = App::new(facts.clone());
+    app.finish_boot(true).unwrap();
+    let engine = with_engine(&mut app);
+    app.enter_world(plaza()).unwrap();
+    engine.take();
+    assert!(matches!(app.state(), State::Loading { .. }));
+    app.connection_restored();
+    assert_eq!(engine.take(), vec![EngineCommand::RetryFailedDownloads]);
+
     let (mut app, events) = signed_in();
     app.connection_restored();
     assert_eq!(*events.engine_required.lock().unwrap(), 0);
