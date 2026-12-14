@@ -1,0 +1,280 @@
+{
+ "title": {
+  "es": "Discover horizontal contra Figma",
+  "en": "Discover in-game landscape vs Figma"
+ },
+ "lede": {
+  "es": "El panel de Discover del menú en juego (horizontal), su menú de tres puntos y los modales de lugar y evento, contra el HUD-Revamp. PR #3542 y #3561.",
+  "en": "The in-game menu Discover panel (landscape), its three-dots menu and the place and event modals, against HUD-Revamp. PR #3542 and #3561."
+ },
+ "meta": [
+  "HUD-Revamp `nxP78pUCEHj3BY0meiXipe` · `1686:6962`",
+  "`feat/discover-landscape`"
+ ],
+ "groups": {
+  "panel": {
+   "es": "Panel",
+   "en": "Panel"
+  },
+  "menu": {
+   "es": "Menú de tres puntos",
+   "en": "Three-dots menu"
+  },
+  "modal": {
+   "es": "Modales de lugar y evento",
+   "en": "Place and event modals"
+  }
+ },
+ "screens": {
+  "menu__discover__367-5030": {
+   "group": "panel",
+   "name": "Discover",
+   "state": "same",
+   "note": {
+    "es": "Cajas medidas en el DOM contra Figma: riel, panel, encabezado y tarjetas coinciden. Texto 1–3 px más arriba o abajo (la posición del glifo dentro de su línea, no la caja). El rojo viene del mundo 3D, las imágenes y el texto de ejemplo.",
+    "en": "DOM boxes measured against Figma: rail, panel, header and cards match. Text sits 1–3 px higher or lower (where the glyph falls inside its line, not the box). The red comes from the 3D world, the sample images and the sample text."
+   }
+  },
+  "menu__discover__1351-15367": {
+   "group": "panel",
+   "name": "Discover",
+   "state": "same",
+   "note": {
+    "es": "Cajas medidas en el DOM contra Figma: riel, panel, encabezado y tarjetas coinciden. Texto 1–3 px más arriba o abajo (la posición del glifo dentro de su línea, no la caja). El rojo viene del mundo 3D, las imágenes y el texto de ejemplo.",
+    "en": "DOM boxes measured against Figma: rail, panel, header and cards match. Text sits 1–3 px higher or lower (where the glyph falls inside its line, not the box). The red comes from the 3D world, the sample images and the sample text."
+   }
+  },
+  "menu__discover__888-16872": {
+   "group": "panel",
+   "name": "Discover, lista al final",
+   "state": "same",
+   "note": {
+    "es": "Cajas medidas en el DOM contra Figma: riel, panel, encabezado y tarjetas coinciden. Texto 1–3 px más arriba o abajo (la posición del glifo dentro de su línea, no la caja). El rojo viene del mundo 3D, las imágenes y el texto de ejemplo. Encabezado fijo con la lista desplazada.",
+    "en": "DOM boxes measured against Figma: rail, panel, header and cards match. Text sits 1–3 px higher or lower (where the glyph falls inside its line, not the box). The red comes from the 3D world, the sample images and the sample text. Header stays pinned while the list scrolls."
+   }
+  },
+  "menu__discover-event__1511-6307": {
+   "group": "panel",
+   "name": "Discover solo eventos",
+   "state": "same",
+   "note": {
+    "es": "Cajas medidas en el DOM contra Figma: riel, panel, encabezado y tarjetas coinciden. Texto 1–3 px más arriba o abajo (la posición del glifo dentro de su línea, no la caja). El rojo viene del mundo 3D, las imágenes y el texto de ejemplo. Sin la sección Featured.",
+    "en": "DOM boxes measured against Figma: rail, panel, header and cards match. Text sits 1–3 px higher or lower (where the glyph falls inside its line, not the box). The red comes from the 3D world, the sample images and the sample text. No Featured section."
+   }
+  },
+  "menu__discover-menu-open__609-3721": {
+   "group": "menu",
+   "name": "Menú de tres puntos",
+   "state": "same",
+   "note": {
+    "es": "Las cuatro filas con los íconos de Figma. La caja del menú es 4 px más alta que el frame (370 contra 366): es el componente compartido `Menu` del sistema de diseño.",
+    "en": "The four rows use Figma's icons. The menu box is 4 px taller than the frame (370 vs 366): it is the design system's shared `Menu`."
+   }
+  },
+  "menu__discover-menu-open__893-15236": {
+   "group": "menu",
+   "name": "Menú de tres puntos",
+   "state": "same",
+   "note": {
+    "es": "Mismo estado que `609:3721`: el Figma repite este frame.",
+    "en": "Same state as `609:3721`: the board repeats this frame."
+   }
+  },
+  "menu__discover-menu-open__893-15568": {
+   "group": "menu",
+   "name": "Menú de tres puntos",
+   "state": "same",
+   "note": {
+    "es": "Mismo estado que `609:3721`.",
+    "en": "Same state as `609:3721`."
+   }
+  },
+  "menu__discover-menu-open__894-17477": {
+   "group": "menu",
+   "name": "Menú de tres puntos",
+   "state": "same",
+   "note": {
+    "es": "Mismo estado que `609:3721`.",
+    "en": "Same state as `609:3721`."
+   }
+  },
+  "menu__discover-share__893-14904": {
+   "group": "menu",
+   "name": "Compartir",
+   "state": "os",
+   "note": {
+    "es": "Es la hoja del sistema para compartir: no hay pantalla de la app. La vista previa es el modal de lugar.",
+    "en": "It is the system share sheet: there is no app screen. The preview is the place modal."
+   }
+  },
+  "menu__discover-place__1351-15649": {
+   "group": "modal",
+   "name": "Modal de lugar",
+   "state": "same",
+   "note": {
+    "es": "Sin contador de jugadores, como dibuja el Figma (antes la app lo mostraba). Cerrar de 36 px con área táctil de 44 dp.",
+    "en": "No player count, as Figma draws it (the app used to show it). 36 px close with a 44 dp touch area."
+   }
+  },
+  "menu__discover-event-live__1511-6210": {
+   "group": "modal",
+   "name": "Modal de evento en vivo",
+   "state": "same",
+   "note": {
+    "es": "Etiquetas LIVE + asistentes y Trending, del sistema de diseño. Trending gana sobre Featured igual que en la tarjeta.",
+    "en": "LIVE + attendees and Trending tags from the design system. Trending wins over Featured, as on the card."
+   }
+  },
+  "menu__discover-event-reminder__1525-5237": {
+   "group": "modal",
+   "name": "Modal de evento: Recordarme",
+   "state": "same",
+   "note": {
+    "es": "Botón de recordatorio tamaño Medium (74 px).",
+    "en": "Reminder button in the Medium size (74 px)."
+   }
+  },
+  "menu__discover-event-set__1525-5303": {
+   "group": "modal",
+   "name": "Modal de evento: recordatorio activo",
+   "state": "same",
+   "note": {
+    "es": "Mismo modal con el recordatorio puesto.",
+    "en": "The same modal with the reminder set."
+   }
+  }
+ },
+ "fixes": [
+  {
+   "sev": "designer",
+   "what": {
+    "es": "Marco del título de sección: 40 px en Featured y 34 px en Events",
+    "en": "Section title frame: 40 px in Featured, 34 px in Events"
+   },
+   "figma": {
+    "es": "40 / 34 px",
+    "en": "40 / 34 px"
+   },
+   "app": {
+    "es": "40 px en ambos",
+    "en": "40 px in both"
+   }
+  },
+  {
+   "sev": "designer",
+   "what": {
+    "es": "Tres puntos blancos en `367:5030` y lavanda en `888:16872`",
+    "en": "Three dots white in `367:5030`, lavender in `888:16872`"
+   },
+   "figma": {
+    "es": "dos colores",
+    "en": "two colours"
+   },
+   "app": {
+    "es": "blanco (Snow)",
+    "en": "white (Snow)"
+   }
+  },
+  {
+   "sev": "designer",
+   "what": {
+    "es": "Desenfoque del riel (`NavBar/Landscape`, blur 16)",
+    "en": "Rail background blur (`NavBar/Landscape`, blur 16)"
+   },
+   "figma": {
+    "es": "desenfoque del mundo",
+    "en": "blur of the world"
+   },
+   "app": {
+    "es": "relleno `#1A0925` al 90 %, sin desenfoque: detrás está el mundo (superficie nativa)",
+    "en": "`#1A0925` at 90 % fill, no blur: behind it is the world (native surface)"
+   }
+  }
+ ],
+ "sections": [
+  {
+   "tab": "how",
+   "title": {
+    "es": "Cómo leer la página",
+    "en": "How to read this page"
+   },
+   "items": [
+    {
+     "es": "Cada pantalla muestra Figma | app | superposición. En este flujo el rojo es mayormente el mundo 3D, el joystick y los botones del HUD que el frame trae, las imágenes de ejemplo y el texto de ejemplo: **no** es la maqueta. Las cajas se juzgan por las medidas.",
+     "en": "Each screen shows Figma | app | overlay. In this flow the red is mostly the 3D world, the joystick and HUD buttons the frame carries, the sample images and the sample text: it is **not** the layout. Boxes are judged by the numbers."
+    },
+    {
+     "es": "La captura es react-native-web a 800×360 dp (escala 1): un píxel de captura es un píxel del frame.",
+     "en": "The capture is react-native-web at 800×360 dp (scale 1): a capture pixel is a frame pixel."
+    }
+   ]
+  },
+  {
+   "tab": "how",
+   "title": {
+    "es": "Qué se hizo en esta ronda",
+    "en": "What was done this round"
+   },
+   "items": [
+    {
+     "es": "Riel con el `NavBar` horizontal del sistema de diseño; encabezado fijo; tarjetas, etiquetas y menú del sistema de diseño; modales de lugar y evento con un solo componente; una regla única de etiqueta entre tarjeta y modal.",
+     "en": "Rail on the design system's landscape `NavBar`; pinned header; design-system cards, tags and menu; place and event modals through one component; one tag rule shared by card and modal."
+    },
+    {
+     "es": "Comprobado en un Galaxy S25 y un iPhone 15 con la app completa.",
+     "en": "Checked on a Galaxy S25 and an iPhone 15 with the full app."
+    }
+   ]
+  },
+  {
+   "tab": "how",
+   "title": {
+    "es": "Lo que la comparación no ve",
+    "en": "What the comparison cannot see"
+   },
+   "items": [
+    {
+     "es": "El diff nodo por nodo (`spec_diff`) se corrió, pero en estos frames empareja mal por el HUD y los datos de ejemplo: **no se triagearon línea por línea en esta ronda**; las cajas y la tinta del texto se midieron aparte (arriba). Es lo primero que conviene afinar en la próxima ronda.",
+     "en": "The node diff (`spec_diff`) was run, but on these frames it pairs poorly because of the HUD and the sample data: **its lines were not triaged one by one this round**; boxes and text ink were measured separately (above). This is the first thing to tighten next round."
+    },
+    {
+     "es": "Las vistas previas de Respawn (`1625:9605`, `1625:9706`) y los estados de carga y error no tienen par en la galería con el nodo en el id, así que no aparecen como pantallas.",
+     "en": "The Respawn previews (`1625:9605`, `1625:9706`) and the loading and error states have no gallery entry ending in the node id, so they are not listed as screens."
+    },
+    {
+     "es": "Un desenfoque del mundo no se puede dibujar en React Native.",
+     "en": "A blur of the world cannot be drawn by React Native."
+    }
+   ]
+  },
+  {
+   "tab": "design",
+   "title": {
+    "es": "Para diseño",
+    "en": "For design"
+   },
+   "items": [
+    {
+     "es": "¿Marco de título 40 o 34 px entre Featured y Events? La app usa 40 en los dos.",
+     "en": "40 or 34 px title frame between Featured and Events? The app uses 40 for both."
+    },
+    {
+     "es": "¿Los tres puntos son blancos o lavanda? Los frames `367:5030` y `888:16872` difieren.",
+     "en": "Are the three dots white or lavender? Frames `367:5030` and `888:16872` differ."
+    },
+    {
+     "es": "¿Hay que mostrar Featured en la tarjeta de evento? El Figma lo dibuja solo en el modal; la tarjeta es un componente único y lo muestra cuando el evento no es Trending.",
+     "en": "Should Featured show on the event card? Figma draws it on the modal only; the card is one component and shows it when the event is not trending."
+    },
+    {
+     "es": "El modal de lugar no lleva el contador de jugadores en el Figma; se siguió el Figma.",
+     "en": "The place modal carries no player count in Figma; Figma was followed."
+    },
+    {
+     "es": "El desenfoque del riel no es posible con el mundo nativo detrás: ¿se acepta el relleno opaco al 90 %?",
+     "en": "The rail blur is not possible with the native world behind it: is the 90 % opaque fill acceptable?"
+    }
+   ]
+  }
+ ]
+}
