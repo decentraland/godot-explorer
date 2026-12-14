@@ -34,7 +34,7 @@ Rama `feat/discover-landscape` (desde `origin/main`). Figma: `HUD-Revamp` (`nxP7
 | # | Qué | Nota |
 |---|---|---|
 | 1 | **Modal de lugar sin contador de jugadores.** | El Figma no dibuja etiquetas en el modal de lugar; la app mostraba el contador. Se siguió el Figma. |
-| 2 | **Tarjetas de evento sin "Featured".** | El Figma (y el Discover vertical) solo ponen Trending en la tarjeta; Featured queda en el modal. Antes la tarjeta del menú mostraba Featured. |
+| 2 | **Etiqueta Featured en la tarjeta de evento.** | Es propia de la tarjeta (un solo componente): la muestra un evento destacado que no es Trending, en el panel en juego y en el Discover vertical. Los frames de Figma no la dibujan en la tarjeta (solo en el modal). |
 | 3 | **Tres puntos del frame `888:16872` en lavanda, en `367:5030` en blanco.** | Inconsistencia del Figma; se usó Snow (el frame principal). |
 | 4 | **Caja del menú de tres puntos 4 px más alta** (370 vs 366). | Es el `Menu` compartido del DS; las filas coinciden. Sin tocar. |
 | 5 | **Texto 1–3 px más arriba o abajo** en la captura web (la tinta del título del encabezado, el nombre de las tarjetas). | Las cajas coinciden (tarjeta en 228, estadísticas en 441,5, riel y modal exactos; viewport de 800×360 dp, escala 1). La diferencia está en la posición del glifo dentro de la línea, que en la web no es la de Figma. A confirmar en teléfono. |

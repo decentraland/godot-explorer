@@ -42,7 +42,7 @@ export function PlaceCard({
   );
 }
 
-/** LIVE + attendees, or the time pill, plus Trending (and Featured on the sheet hero). */
+/** LIVE + attendees, or the time pill, plus Trending, or Featured when it is not trending. */
 export function EventBadges({
   event,
   now,
@@ -103,7 +103,7 @@ export function EventCard({
       art={mockArt(event.image)}
       byLabel={t('COMMON_BY')}
       creator={event.creator}
-      tags={<EventBadges event={event} now={now} inline />}
+      tags={<EventBadges event={event} now={now} showFeatured inline />}
       onPress={onPress}
     />
   );
