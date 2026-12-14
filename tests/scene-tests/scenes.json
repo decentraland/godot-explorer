@@ -26,6 +26,7 @@
     { "parcel": [54, -72], "name": "trigger-area" },
     { "parcel": [54, -74], "name": "emotes" },
     { "parcel": [56, -52], "name": "locale" },
-    { "parcel": [56, -53], "name": "avatar-shape-motion" }
+    { "parcel": [56, -53], "name": "avatar-shape-motion" },
+    { "parcel": [56, -54], "name": "physics-push" }
   ]
 }
