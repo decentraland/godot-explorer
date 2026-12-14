@@ -1,11 +1,5 @@
-import { ReactElement, useEffect, useRef, useState } from 'react';
-import {
-  FlatList,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import {
   AppText,
   Button,
@@ -18,6 +12,7 @@ import {
   u,
 } from '@dcl/ui-native';
 import type { DiscoverEvent, Place } from '../discover/api';
+import { Carousel } from '../discover/Carousel';
 import { EventCard, PlaceCard } from '../discover/Cards';
 import { t } from '../i18n';
 import { KebabAction, KebabMenu } from './KebabMenu';
@@ -38,8 +33,7 @@ export type DiscoverPanelProps = {
   scrolledToEnd?: boolean;
 };
 
-/** A titled horizontal rail. Only the cards near the screen mount, so the images the GPU has to hold
- * stay few (the whole feed at once thrashes its texture cache). */
+/** A titled rail of the panel: the shared `Carousel` over a list the feed already loaded. */
 function Section<T extends { id: string }>({
   title,
   data,
@@ -47,29 +41,27 @@ function Section<T extends { id: string }>({
 }: {
   title: string;
   data: T[];
-  renderItem: (item: T) => ReactElement;
+  renderItem: (item: T) => ReactNode;
 }) {
+  const state = useMemo(
+    () => ({ status: 'ready' as const, items: data, hasMore: false }),
+    [data],
+  );
   return (
-    <View style={styles.section}>
-      <View style={styles.sectionTitle}>
-        <AppText variant="H4" style={styles.sectionLabel}>
-          {title}
-        </AppText>
-      </View>
-      <FlatList
-        horizontal
-        data={data}
-        keyExtractor={item => item.id}
-        renderItem={({ item }) => renderItem(item)}
-        initialNumToRender={3}
-        maxToRenderPerBatch={3}
-        windowSize={3}
-        removeClippedSubviews={false}
-        showsHorizontalScrollIndicator={false}
-        nestedScrollEnabled
-        contentContainerStyle={styles.rail}
-      />
-    </View>
+    <Carousel
+      state={state}
+      renderHeader={() => (
+        <View style={styles.sectionTitle}>
+          <AppText variant="H4" style={styles.sectionLabel}>
+            {title}
+          </AppText>
+        </View>
+      )}
+      keyOf={item => item.id}
+      renderItem={renderItem}
+      style={styles.section}
+      contentStyle={styles.rail}
+    />
   );
 }
 
@@ -270,7 +262,7 @@ const styles = StyleSheet.create({
   // Figma `Title` frame: 40 px high with the 34 px label centred.
   sectionTitle: { height: u(20), justifyContent: 'center' },
   sectionLabel: { color: colors.pearl },
-  rail: { gap: space.xl, paddingRight: space['2xl'] },
+  rail: { paddingRight: space['2xl'] },
   error: {
     alignItems: 'center',
     gap: space['10'],
