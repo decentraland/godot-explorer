@@ -7,7 +7,7 @@ export const menu = {
   MENU_SETTINGS: 'Settings',
   MENU_PROFILE: 'Profile',
   MENU_UNKNOWN_SCENE: 'Unknown place',
-  MENU_BY_CREATOR_MODAL: 'By {creator}',
+  MENU_BY_MODAL: 'By',
   MENU_FEATURED: 'Featured',
   MENU_EVENTS: 'Events',
   MENU_EXPLORE_MORE: 'Explore more',

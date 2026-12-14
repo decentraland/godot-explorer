@@ -5,7 +5,7 @@ import { Button } from './Button';
 import { Icon } from './Icon';
 import { t } from './i18n';
 import { EventBadge, EventTimeKind, EventTimeTag } from './Tags';
-import { color, radius, space } from './tokens';
+import { color, colors, radius, space } from './tokens';
 import { u } from './scale';
 
 export type PlaceModalAction = {
@@ -24,6 +24,7 @@ export function PlaceModalLandscape({
   imageUri,
   art,
   title,
+  byLabel,
   creator,
   time,
   featured,
@@ -35,6 +36,8 @@ export function PlaceModalLandscape({
   /** Drawn instead of the image (mock art, a placeholder). */
   art?: ReactNode;
   title: string;
+  /** The translated "By", in Lavender Light before the creator. */
+  byLabel: string;
   creator: string;
   /** Events only: the time tag on the image. */
   time?: { kind: EventTimeKind; label: string; players?: number };
@@ -76,6 +79,9 @@ export function PlaceModalLandscape({
             {title}
           </AppText>
           <AppText variant="B1" style={styles.creator}>
+            <AppText variant="B1" style={styles.by}>
+              {byLabel}{' '}
+            </AppText>
             {creator}
           </AppText>
         </View>
@@ -138,5 +144,6 @@ const styles = StyleSheet.create({
   text: { gap: space.md },
   title: { color: color.text.primary },
   creator: { color: color.text.primary },
+  by: { color: colors.lavenderLight },
   close: { position: 'absolute', top: space.sm, right: space.sm },
 });
