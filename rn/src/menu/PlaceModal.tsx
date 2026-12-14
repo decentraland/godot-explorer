@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { PlaceModalLandscape, PlaceModalAction, u } from '@dcl/ui-native';
 import type { DiscoverEvent, Place } from '../discover/api';
-import { startsIn, startsInKind } from '../discover/format';
+import { eventBadge, eventTime } from '../discover/eventTags';
 import { mockArt } from '../discover/Thumb';
 import { t } from '../i18n';
 import { ArtFill } from './ArtFill';
@@ -58,7 +58,9 @@ export function PlaceModal({
   const creator = isEvent ? target.event.creator : target.place.creator;
   const image = isEvent ? target.event.image : target.place.image;
   const cta = ctaFor(target, reminderSet, guest);
-  const featured = isEvent && target.featured;
+  const badge = event
+    ? eventBadge(event, target.kind === 'event' && target.featured)
+    : null;
 
   return (
     <View style={styles.scrim}>
@@ -73,26 +75,9 @@ export function PlaceModal({
           art={mockArt(image) ?? (image ? undefined : <ArtFill seed={title} />)}
           title={title}
           creator={t('MENU_BY_CREATOR_MODAL', { creator })}
-          time={
-            event
-              ? event.live
-                ? {
-                    kind: 'live',
-                    label: t('DISCOVER_LIVE'),
-                    players: event.attendees,
-                  }
-                : {
-                    kind: startsInKind(event.startsAt, now),
-                    label: startsIn(event.startsAt, now),
-                  }
-              : undefined
-          }
-          featured={featured ? t('EVENT_FEATURED') : undefined}
-          trending={
-            event?.live && event.trending && !featured
-              ? t('DISCOVER_TRENDING')
-              : undefined
-          }
+          time={event ? eventTime(event, now) : undefined}
+          featured={badge?.type === 'featured' ? badge.label : undefined}
+          trending={badge?.type === 'trending' ? badge.label : undefined}
           action={{
             kind: ACTION[cta].kind,
             label: t(ACTION[cta].label as 'MENU_JUMP_IN'),

@@ -103,7 +103,7 @@ const note = (
   read,
   subject,
   timestamp: NOW - ageMs,
-  image: 'mock:2',
+  image: '',
   ...extra,
 });
 

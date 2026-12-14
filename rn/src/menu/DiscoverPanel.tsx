@@ -181,7 +181,7 @@ export function DiscoverPanel({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('MENU_MORE_OPTIONS')}
-          hitSlop={u(8)}
+          hitSlop={u(11)}
           onPress={() => setKebabOpen(open => !open)}
           style={styles.kebab}
         >
@@ -246,6 +246,8 @@ const styles = StyleSheet.create({
   by: { color: colors.lavenderLight, lineHeight: u(14.5) },
   creatorName: { flexShrink: 1, color: colors.snow, lineHeight: u(14.5) },
   kebab: { width: u(23), height: u(39) },
+  // Figma puts the icon's frame at +10 px, +10 px from the button's corner, so its dots sit right of
+  // the button's centre.
   kebabIcon: { position: 'absolute', left: u(5), top: u(5) },
   section: { gap: space['20'] },
   // Figma `Title` frame: 40 px high with the 34 px label centred.
