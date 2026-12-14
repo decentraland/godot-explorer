@@ -451,12 +451,15 @@ mod tests {
         resolution
     }
 
+    /// A bare coordinate in Genesis City has nowhere to fall back to: the realm's answer stands.
     #[test]
     fn a_teleport_to_a_parcel_without_a_scene_is_refused() {
-        let teleport = Navigation::from_input(
-            "https://realm-provider-ea.decentraland.org/main",
-            Some((-9, -9)),
-        );
+        let teleport = Navigation {
+            realm: "https://realm-provider-ea.decentraland.org/main".into(),
+            parcel: Some((-9, -9)),
+            is_intent: true,
+            fallback_to_genesis: true,
+        };
         for failure in [
             ResolveFailure::ParcelEmpty,
             ResolveFailure::ParcelOutOfBounds,
