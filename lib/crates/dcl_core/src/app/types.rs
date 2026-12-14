@@ -190,10 +190,11 @@ pub enum EngineCommand {
 /// Engine → core.
 #[derive(Clone, Debug, PartialEq)]
 pub enum EngineEvent {
-    /// The engine started loading, entering or again inside the world, toward this place.
+    /// The engine started loading, entering or again inside the world, toward this place; no
+    /// parcel when the realm's spawn point decides where the player lands.
     LoadingStarted {
         realm: String,
-        parcel: Parcel,
+        parcel: Option<Parcel>,
     },
     LoadingProgress(f32),
     LoadingFinished {

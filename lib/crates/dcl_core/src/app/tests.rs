@@ -274,10 +274,35 @@ fn an_entry_keeps_its_destination_when_the_engine_starts_loading() {
     );
 }
 
+#[test]
+fn a_load_toward_a_spawn_point_keeps_only_the_realm() {
+    let (mut app, _) = signed_in();
+    with_engine(&mut app);
+    app.enter_world(plaza()).unwrap();
+    app.engine_event(EngineEvent::LoadingFinished {
+        realm: "main".into(),
+        parcel: Parcel::new(0, 0),
+    });
+    app.engine_event(EngineEvent::LoadingStarted {
+        realm: "dropparty.dcl.eth".into(),
+        parcel: None,
+    });
+    assert_eq!(
+        app.state(),
+        &State::Loading {
+            destination: Destination {
+                realm: Some("dropparty.dcl.eth".into()),
+                parcel: None,
+            },
+            progress: 0.0,
+        }
+    );
+}
+
 fn load_started(x: i32, y: i32) -> EngineEvent {
     EngineEvent::LoadingStarted {
         realm: "main".into(),
-        parcel: Parcel::new(x, y),
+        parcel: Some(Parcel::new(x, y)),
     }
 }
 

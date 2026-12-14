@@ -37,10 +37,12 @@ pub fn move_to(position: Vector3, skip_loading: bool, check_stuck: bool) {
         .bind()
         .is_scene_loaded(parcel_x, parcel_y);
     if !loaded && !world.loading.bind().is_running() {
-        world
-            .loading
-            .bind()
-            .begin("".into(), "on_moveto".into(), true);
+        world.loading.bind().begin(
+            "".into(),
+            Some(Vector2i::new(parcel_x, parcel_y)),
+            "on_moveto".into(),
+            true,
+        );
     }
 }
 

@@ -442,7 +442,7 @@ impl App {
                 let next = State::Loading {
                     destination: Destination {
                         realm: Some(realm),
-                        parcel: Some(parcel),
+                        parcel,
                     },
                     progress: 0.0,
                 };

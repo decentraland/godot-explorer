@@ -315,9 +315,12 @@ async fn enter(navigation: &Navigation, resolution: Resolution, when: &str) -> b
     // The episode is already open; a second one would report this intent as superseded by its
     // own loading screen.
     if let Some(loading) = crate::world::state::loading() {
-        loading
-            .bind()
-            .begin(navigation.realm.as_str().into(), when.into(), false);
+        loading.bind().begin(
+            navigation.realm.as_str().into(),
+            navigation.parcel.map(|(x, y)| Vector2i::new(x, y)),
+            when.into(),
+            false,
+        );
     }
     warm_caches(&resolution);
 

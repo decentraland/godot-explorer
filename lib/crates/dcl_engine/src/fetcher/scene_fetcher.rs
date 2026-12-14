@@ -924,7 +924,10 @@ fn reload_scene(this: &mut Gd<SceneFetcher>, scene_id: &str) {
     // preview hot reload is meant to be seamless.
     if !hot {
         if let Some(loading) = explorer_loading() {
-            loading.bind().begin("".into(), "on_reload".into(), true);
+            let here = this.bind().current_position;
+            loading
+                .bind()
+                .begin("".into(), Some(here), "on_reload".into(), true);
         }
     }
     let mut fetcher = this.bind_mut();

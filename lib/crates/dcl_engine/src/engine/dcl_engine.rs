@@ -115,13 +115,12 @@ impl DclEngine {
         Self::core_is_driving()
     }
 
-    /// A load toward `realm` at `x`,`y` started, on entry or inside the world; the shell covers
-    /// it until it finishes.
-    #[func]
-    pub fn report_loading_started(&self, realm: GString, x: i32, y: i32) {
+    /// A load toward `realm` started, on entry or inside the world; no `parcel` when the realm's
+    /// spawn point decides. The shell covers it until it finishes.
+    pub fn report_loading_started(&self, realm: GString, parcel: Option<Vector2i>) {
         self.report(EngineEvent::LoadingStarted {
             realm: realm.to_string(),
-            parcel: Parcel::new(x, y),
+            parcel: parcel.map(|p| Parcel::new(p.x, p.y)),
         });
     }
 
