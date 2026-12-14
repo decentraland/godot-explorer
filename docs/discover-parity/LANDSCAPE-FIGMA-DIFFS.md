@@ -2,7 +2,7 @@
 
 Rama `feat/discover-landscape` (desde `origin/main`). Figma: `HUD-Revamp` (`nxP78pUCEHj3BY0meiXipe`), sección Discover (`1686:6962`). Los botones y controles del HUD que dibujan esos frames son del HUD del juego y no se tocan acá.
 
-**Estado:** el panel Discover del menú en juego, su menú de tres puntos, los modales de lugar y evento y el aviso de Respawn siguen el Figma salvo lo listado abajo. Comparado en la captura web del CI (1600×720, una por frame) con `spec_diff.py` y a ojo. La verificación en teléfono está en el PR.
+**Estado:** el panel Discover del menú en juego, su menú de tres puntos, los modales de lugar y evento y el aviso de Respawn siguen el Figma salvo lo listado abajo. Comparado en la captura web del CI (1600×720, una por frame) con `spec_diff.py`, midiendo la tinta del texto y a ojo. Las vistas horizontales que la diseñadora agregó al final de `DCl-RL-Discover` (`125:2915`) son idénticas, píxel a píxel, a las de `HUD-Revamp`: no hay un diseño distinto. La verificación en teléfono está en el PR.
 
 ## Frames comparados
 
@@ -37,6 +37,7 @@ Rama `feat/discover-landscape` (desde `origin/main`). Figma: `HUD-Revamp` (`nxP7
 | 2 | **Tarjetas de evento sin "Featured".** | El Figma (y el Discover vertical) solo ponen Trending en la tarjeta; Featured queda en el modal. Antes la tarjeta del menú mostraba Featured. |
 | 3 | **Tres puntos del frame `888:16872` en lavanda, en `367:5030` en blanco.** | Inconsistencia del Figma; se usó Snow (el frame principal). |
 | 4 | **Caja del menú de tres puntos 4 px más alta** (370 vs 366). | Es el `Menu` compartido del DS; las filas coinciden. Sin tocar. |
-| 5 | **Texto de las tarjetas 1–3 px más arriba** en la captura web. | Es la escala de la captura (viewport algo menor a 800 dp); el mismo componente mide exacto en el Discover vertical. A confirmar en teléfono. |
+| 5 | **Texto 1–3 px más arriba o abajo** en la captura web (la tinta del título del encabezado, el nombre de las tarjetas). | Las cajas coinciden (tarjeta en 228, estadísticas en 441,5, riel y modal exactos; viewport de 800×360 dp, escala 1). La diferencia está en la posición del glifo dentro de la línea, que en la web no es la de Figma. A confirmar en teléfono. |
+| 8 | **Marco del título de sección.** | En Figma el de Featured mide 40 px y el de Events 34; la app usa 40 en todos, así que Events baja unos px respecto del frame. |
 | 6 | **Reporte de bug y Report content** en vertical. | Fuera de alcance (horizontal solamente). El formulario de contenido es una página web. |
 | 7 | **Música de Discover.** | Aparte: el motor tiene `MusicPlayer` pero nada reproduce la pista del lobby en la 2.x. |

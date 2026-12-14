@@ -239,15 +239,17 @@ const styles = StyleSheet.create({
     paddingLeft: space['2xl'],
     paddingBottom: space['2xl'],
   },
-  titles: { flex: 1, gap: space['3xs'] },
+  // Figma `Scene-Info`: 80 px (title 46 + 4 + creator 29).
+  titles: { flex: 1, gap: space['3xs'], minHeight: u(40) },
   title: { fontFamily: fonts.semibold, color: colors.snow },
   creator: { flexDirection: 'row', gap: space['3xs'] },
-  by: { color: colors.lavenderLight },
-  creatorName: { flexShrink: 1, color: colors.snow },
+  by: { color: colors.lavenderLight, lineHeight: u(14.5) },
+  creatorName: { flexShrink: 1, color: colors.snow, lineHeight: u(14.5) },
   kebab: { width: u(23), height: u(39) },
   kebabIcon: { position: 'absolute', left: u(5), top: u(5) },
   section: { gap: space['20'] },
-  sectionTitle: { minHeight: u(20), justifyContent: 'center' },
+  // Figma `Title` frame: 40 px high with the 34 px label centred.
+  sectionTitle: { height: u(20), justifyContent: 'center' },
   sectionLabel: { color: colors.pearl },
   rail: { gap: space.xl, paddingRight: space['2xl'] },
   error: {
