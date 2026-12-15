@@ -20,10 +20,10 @@ use super::{
         SegmentEventBlockUser, SegmentEventChatMessageSent, SegmentEventClickButton,
         SegmentEventCommonExplorerFields, SegmentEventExplorerMoveToParcel,
         SegmentEventFirebaseInit, SegmentEventGuestWalletCreation,
-        SegmentEventIosStoreKitEnvironment, SegmentEventLoading, SegmentEventPushOpened,
-        SegmentEventRequestFriend, SegmentEventRequestResult, SegmentEventReviewPrompted,
-        SegmentEventSceneLocaleRequested, SegmentEventScreenViewed, SegmentEventSystemInfoReport,
-        SegmentEventUnfriend,
+        SegmentEventIosStoreKitEnvironment, SegmentEventLoading, SegmentEventPulseDisconnected,
+        SegmentEventPushOpened, SegmentEventRequestFriend, SegmentEventRequestResult,
+        SegmentEventReviewPrompted, SegmentEventSceneLocaleRequested, SegmentEventScreenViewed,
+        SegmentEventSystemInfoReport, SegmentEventUnfriend,
     },
     frame::Frame,
     install_attribution::InstallAttribution,
@@ -528,6 +528,11 @@ impl Metrics {
     /// not GDScript — the funnel owns the schema end-to-end.
     pub fn queue_loading_event(&mut self, event: SegmentEventLoading) {
         self.queue_event("Loading Event", SegmentEvent::Loading(Box::new(event)));
+    }
+
+    /// Called from Rust (CommunicationManager) when Pulse gives up or the outage modal shows.
+    pub fn track_pulse_disconnected(&mut self, event: SegmentEventPulseDisconnected) {
+        self.queue_event("Pulse Disconnected", SegmentEvent::PulseDisconnected(event));
     }
 
     #[func]

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Linking } from 'react-native';
+import { trackClick } from '../analytics';
 import { useNav } from '../app/NavProvider';
 import { core } from '../core';
 import { onCoreEvents } from '../core/events';
@@ -182,6 +183,12 @@ export function noticeModal(
       };
     case EngineNotice_Tags.Disconnected: {
       const { reason } = notice.inner;
+      const tracked = (button: string, action: () => void) => () => {
+        trackClick(button, 'DISCONNECTED_MODAL', {
+          reason: DisconnectReason[reason],
+        });
+        action();
+      };
       if (
         reason === DisconnectReason.DuplicateSession ||
         reason === DisconnectReason.PlatformBan
@@ -201,11 +208,11 @@ export function noticeModal(
             {
               label: t('MODAL_SESSION_ENDED_SECONDARY'),
               tone: 'secondary',
-              onPress: actions.home,
+              onPress: tracked('exit', actions.home),
             },
             {
               label: t('MODAL_SESSION_ENDED_SIGN_IN_PRIMARY'),
-              onPress: actions.signOut,
+              onPress: tracked('sign_in', actions.signOut),
             },
           ],
         };
@@ -226,11 +233,11 @@ export function noticeModal(
           {
             label: t('MODAL_SESSION_ENDED_SECONDARY'),
             tone: 'secondary',
-            onPress: actions.home,
+            onPress: tracked('exit', actions.home),
           },
           {
             label: t('MODAL_SESSION_ENDED_RETRY_PRIMARY'),
-            onPress: actions.reconnect,
+            onPress: tracked('reconnect', actions.reconnect),
           },
         ],
       };
