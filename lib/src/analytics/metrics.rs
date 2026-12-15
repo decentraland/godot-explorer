@@ -27,7 +27,7 @@ use crate::{
 };
 
 use super::{
-    attribution::Attribution,
+    attribution::{Attribution, ConversionStep},
     data_definition::{
         build_segment_device_identify_body, build_segment_event_batch_item,
         build_segment_identify_body, PushIdentifyTraits, PushPlatform, SegmentEvent,
@@ -1126,6 +1126,28 @@ impl Metrics {
         self.queue_event("ATT Prompt", event);
     }
 
+    /// Registers the install with SKAdNetwork (iOS) on every launch, carrying the funnel steps
+    /// this install saved on earlier launches. Before the EULA too: nothing goes to Tenjin, and
+    /// Apple sends an anonymous postback only for an install that came from an ad.
+    #[func]
+    pub fn register_skan_install(
+        &mut self,
+        eula_accepted: bool,
+        first_move: bool,
+        first_social: bool,
+    ) {
+        let reached = [
+            (eula_accepted, ConversionStep::EulaAccepted),
+            (first_move, ConversionStep::FirstMove),
+            (first_social, ConversionStep::FirstSocial),
+        ];
+        self.attribution.register_conversion_value(
+            reached
+                .into_iter()
+                .filter_map(|(done, step)| done.then_some(step)),
+        );
+    }
+
     /// Called from TrackingAuthorization once the ATT prompt resolved or was not needed. Starts
     /// Tenjin if the EULA gate is already open, and re-reads the ids so the identify carries a
     /// newly allowed IDFA right away.
@@ -1147,6 +1169,8 @@ impl Metrics {
             return;
         }
         self.attribution.track_event("eula_accepted");
+        self.attribution
+            .reach_conversion_step(ConversionStep::EulaAccepted);
         if !matches!(self.mobile_platform, Some(MobilePlatform::Android)) {
             return;
         }
@@ -1193,6 +1217,10 @@ impl Metrics {
             return false;
         }
         let tenjin_sent = self.attribution.track_event("first_move_in_world");
+        if tenjin_sent {
+            self.attribution
+                .reach_conversion_step(ConversionStep::FirstMove);
+        }
         if !matches!(self.mobile_platform, Some(MobilePlatform::Android)) {
             return tenjin_sent;
         }
@@ -1224,6 +1252,10 @@ impl Metrics {
             return false;
         }
         let tenjin_sent = self.attribution.track_event("first_social_action");
+        if tenjin_sent {
+            self.attribution
+                .reach_conversion_step(ConversionStep::FirstSocial);
+        }
         if !matches!(self.mobile_platform, Some(MobilePlatform::Android)) {
             return tenjin_sent;
         }
