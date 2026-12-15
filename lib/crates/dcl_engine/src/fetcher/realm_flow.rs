@@ -27,8 +27,8 @@ pub struct Landing {
     /// Only a join asks for the spawn point: a named parcel lands there, and a reload leaves
     /// the player standing where they are.
     pub wants_spawn: bool,
-    /// The navigation names a parcel: a world's spawn point must not move the player off it.
-    pub has_parcel: bool,
+    /// The parcel the navigation names: a world's spawn point must not move the player off it.
+    pub parcel: Option<Vector2i>,
 }
 
 fn to_variant(value: &Value) -> Variant {
@@ -61,7 +61,7 @@ async fn commit(mut realm_node: Gd<DclRealm>, landing: Landing) -> bool {
         mut about,
         listing,
         wants_spawn,
-        has_parcel,
+        parcel,
         ..
     } = landing;
 
@@ -101,7 +101,7 @@ async fn commit(mut realm_node: Gd<DclRealm>, landing: Landing) -> bool {
         .set_local_scene_development(commit.serves_local_scenes);
 
     let last_urn = commit.scene_urns.last().cloned();
-    let resolve_position = wants_spawn || (realm::is_dcl_ens(&realm_name) && !has_parcel);
+    let resolve_position = wants_spawn || (realm::is_dcl_ens(&realm_name) && parcel.is_none());
     realm_node.bind_mut().commit(RealmData {
         realm_string,
         realm_url: realm_url.clone(),
@@ -131,6 +131,11 @@ async fn commit(mut realm_node: Gd<DclRealm>, landing: Landing) -> bool {
     );
     globals::metrics().bind_mut().update_realm(realm_url);
 
+    if let Some(parcel) = parcel {
+        globals::scene_fetcher()
+            .bind_mut()
+            .set_landing_parcel(parcel);
+    }
     realm_node.signals().realm_changed().emit();
     true
 }
@@ -251,7 +256,7 @@ pub async fn set_realm(realm_node: Gd<DclRealm>, realm_string: &str) -> bool {
         listing: None,
         credential: String::new(),
         wants_spawn: false,
-        has_parcel: false,
+        parcel: None,
     };
     commit(realm_node, landing).await
 }

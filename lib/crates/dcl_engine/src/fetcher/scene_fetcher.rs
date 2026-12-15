@@ -100,6 +100,8 @@ pub struct SceneFetcher {
     debugging_js_scene_id: String,
     bypass_loading_check: bool,
     teleport_target_parcel: Vector2i,
+    /// Where the realm being committed puts the player: its teleport only runs after the commit.
+    landing_parcel: Option<Vector2i>,
     coordinator_configured: bool,
 
     /// The candidate parcels handed to `islands_manager`, so `is_scene_loaded` and
@@ -142,6 +144,7 @@ impl INode for SceneFetcher {
             debugging_js_scene_id: String::new(),
             bypass_loading_check: false,
             teleport_target_parcel: INVALID_PARCEL,
+            landing_parcel: None,
             coordinator_configured: false,
             candidate_set: Default::default(),
             last_candidate_parcels: Vec::new(),
@@ -301,6 +304,10 @@ impl SceneFetcher {
     #[func]
     pub fn get_current_position(&self) -> Vector2i {
         self.current_position
+    }
+
+    pub fn set_landing_parcel(&mut self, parcel: Vector2i) {
+        self.landing_parcel = Some(parcel);
     }
 
     #[func]
@@ -637,10 +644,11 @@ impl SceneFetcher {
                 coordinator.set_world_scenes(realm.world_scenes());
             }
         }
-        self.coordinator.bind_mut().set_current_position(
-            self.current_position.x as i16,
-            self.current_position.y as i16,
-        );
+        // Not the parcel being left: a world maps it to one of its own scenes and fetches it.
+        let position = self.landing_parcel.take().unwrap_or(self.current_position);
+        self.coordinator
+            .bind_mut()
+            .set_current_position(position.x as i16, position.y as i16);
 
         self.push_global_urns();
         self.kill_loaded_scenes(|_| true);
