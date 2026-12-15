@@ -179,6 +179,36 @@
   {
    "sev": "designer",
    "what": {
+    "es": "Cifra de una sección vacía",
+    "en": "Count of an empty section"
+   },
+   "figma": {
+    "es": "BLOCKED (0) en `933:26834`",
+    "en": "BLOCKED (0) in `933:26834`"
+   },
+   "app": {
+    "es": "BLOCKED (0), como el frame; la pestaña NEARBY oculta su 0",
+    "en": "BLOCKED (0), as the frame; the NEARBY tab hides its 0"
+   }
+  },
+  {
+   "sev": "designer",
+   "what": {
+    "es": "Separación entre filas",
+    "en": "Space between rows"
+   },
+   "figma": {
+    "es": "pegadas dentro de una sección (`426:5733`), 14 px entre las filas de Cerca (`1648:19802`)",
+    "en": "flush inside a section (`426:5733`), 14 px between Nearby rows (`1648:19802`)"
+   },
+   "app": {
+    "es": "igual que cada frame",
+    "en": "the same as each frame"
+   }
+  },
+  {
+   "sev": "designer",
+   "what": {
     "es": "Corte de línea del cuerpo de los estados vacíos",
     "en": "Line break in the empty-state body"
    },
@@ -322,6 +352,14 @@
      "en": "NEARBY 0: the app hides zero counts (team rule). Show the 0 on this tab?"
     },
     {
+     "es": "Las secciones vacías sí muestran «(0)», como `933:26834` (explica por qué la sección está plegada), mientras la pestaña NEARBY oculta su 0. ¿Una sola regla para las dos?",
+     "en": "Empty sections do show «(0)», as `933:26834` does (it says why the section is folded), while the NEARBY tab hides its 0. One rule for both?"
+    },
+    {
+     "es": "Separación de filas: dentro de una sección van pegadas (cada 100 px, `426:5733`) y las de Cerca a 14 px (cada 114 px, `1648:19802`). La app sigue a cada frame. ¿Es buscado?",
+     "en": "Row spacing: inside a section the rows sit flush (every 100 px, `426:5733`) and the Nearby rows 14 px apart (every 114 px, `1648:19802`). The app follows each frame. Is that intended?"
+    },
+    {
      "es": "Los cuerpos de los estados vacíos llevan un salto de línea escrito; la app no puede repetirlo en todos los idiomas y corta a 480 px. ¿Vale así, o el texto debería ser más angosto?",
      "en": "The empty-state bodies carry a typed line break; the app cannot repeat it in every language and wraps at 480 px. Is that fine, or should the text box be narrower?"
     },
@@ -338,8 +376,8 @@
      "en": "The avatar backdrop is the player's name colour (as Discover's friend cards); the frames use lime with a sample teal name."
     },
     {
-     "es": "Cargando, error (con RETRY) e invitado no tienen frame; usan el mismo `EmptyState` pequeño y filas esqueleto.",
-     "en": "Loading, error (with RETRY) and guest have no frame; they use the same small `EmptyState` and skeleton rows."
+     "es": "Cargando, error (con RETRY) e invitado no tienen frame; usan el mismo `EmptyState` pequeño y filas esqueleto. Invitado conserva el candado que ya tenía.",
+     "en": "Loading, error (with RETRY) and guest have no frame; they use the same small `EmptyState` and skeleton rows. Guest keeps the padlock it already had."
     }
    ]
   }
