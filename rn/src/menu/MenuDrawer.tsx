@@ -110,6 +110,32 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
   const now = useMemo(() => Date.now(), []);
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [, refresh] = useReducer((n: number) => n + 1, 0);
+  const edits = useRef(0);
+  // The modal of an event asks the service whether the player has its reminder, as 1.x did.
+  const modalEventId =
+    overlay?.kind === 'modal' && overlay.target.kind === 'event'
+      ? overlay.target.event.id
+      : '';
+  useEffect(() => {
+    if (!modalEventId) {
+      return;
+    }
+    const seen = edits.current;
+    let current = true;
+    api
+      .eventReminder(modalEventId)
+      .then(on => {
+        // A toggle made while the answer was on its way is newer than it.
+        if (current && edits.current === seen) {
+          setReminded(modalEventId, on);
+          refresh();
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [api, modalEventId]);
 
   const scene = useLoad<SceneInfo>(api.scene);
   const feed = useLoad(api.discover);
@@ -389,6 +415,7 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
             if (target.kind !== 'event') {
               return;
             }
+            edits.current += 1;
             setReminded(id, !set);
             refresh();
             toggleEventReminder(api, target.event, !set).catch(() => {

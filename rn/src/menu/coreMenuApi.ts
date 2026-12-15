@@ -50,6 +50,7 @@ export function createCoreMenuApi(
       }
     },
     setReminder: (eventId, on) => core().setEventReminder(eventId, on),
+    eventReminder: eventId => core().eventAttending(eventId),
     captureScreenshot: async () => `file://${await core().captureScreenshot()}`,
     submitBugReport: async report => {
       const device = await deviceDetails();

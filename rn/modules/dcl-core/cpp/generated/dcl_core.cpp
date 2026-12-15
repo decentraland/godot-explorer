@@ -334,6 +334,8 @@ uniffi_dcl_core_fn_func_mark_notifications_read(RustBuffer ids);
 RustBuffer
 uniffi_dcl_core_fn_func_bug_report_issue_types(RustCallStatus *uniffi_out_err);
 /*handle*/ uint64_t uniffi_dcl_core_fn_func_credits_balance();
+/*handle*/ uint64_t
+uniffi_dcl_core_fn_func_event_attending(RustBuffer event_id);
 /*handle*/ uint64_t uniffi_dcl_core_fn_func_favorite_places(uint32_t offset,
                                                             uint32_t limit,
                                                             RustBuffer search);
@@ -607,6 +609,7 @@ uint16_t uniffi_dcl_core_checksum_func_mark_notifications_read();
 uint16_t uniffi_dcl_core_checksum_func_notifications();
 uint16_t uniffi_dcl_core_checksum_func_bug_report_issue_types();
 uint16_t uniffi_dcl_core_checksum_func_credits_balance();
+uint16_t uniffi_dcl_core_checksum_func_event_attending();
 uint16_t uniffi_dcl_core_checksum_func_favorite_places();
 uint16_t uniffi_dcl_core_checksum_func_place_user_state();
 uint16_t uniffi_dcl_core_checksum_func_set_event_reminder();
@@ -5859,6 +5862,17 @@ NativeDclCore::NativeDclCore(
             return this->cpp_uniffi_dcl_core_fn_func_credits_balance(
                 rt, thisVal, args, count);
           });
+  props["ubrn_uniffi_dcl_core_fn_func_event_attending"] =
+      jsi::Function::createFromHostFunction(
+          rt,
+          jsi::PropNameID::forAscii(
+              rt, "ubrn_uniffi_dcl_core_fn_func_event_attending"),
+          1,
+          [this](jsi::Runtime &rt, const jsi::Value &thisVal,
+                 const jsi::Value *args, size_t count) -> jsi::Value {
+            return this->cpp_uniffi_dcl_core_fn_func_event_attending(
+                rt, thisVal, args, count);
+          });
   props["ubrn_uniffi_dcl_core_fn_func_favorite_places"] =
       jsi::Function::createFromHostFunction(
           rt,
@@ -7630,6 +7644,17 @@ NativeDclCore::NativeDclCore(
           [this](jsi::Runtime &rt, const jsi::Value &thisVal,
                  const jsi::Value *args, size_t count) -> jsi::Value {
             return this->cpp_uniffi_dcl_core_checksum_func_credits_balance(
+                rt, thisVal, args, count);
+          });
+  props["ubrn_uniffi_dcl_core_checksum_func_event_attending"] =
+      jsi::Function::createFromHostFunction(
+          rt,
+          jsi::PropNameID::forAscii(
+              rt, "ubrn_uniffi_dcl_core_checksum_func_event_attending"),
+          0,
+          [this](jsi::Runtime &rt, const jsi::Value &thisVal,
+                 const jsi::Value *args, size_t count) -> jsi::Value {
+            return this->cpp_uniffi_dcl_core_checksum_func_event_attending(
                 rt, thisVal, args, count);
           });
   props["ubrn_uniffi_dcl_core_checksum_func_favorite_places"] =
@@ -9702,6 +9727,15 @@ jsi::Value NativeDclCore::cpp_uniffi_dcl_core_fn_func_credits_balance(
   return uniffi_jsi::Bridging</*handle*/ uint64_t>::toJs(rt, callInvoker,
                                                          value);
 }
+jsi::Value NativeDclCore::cpp_uniffi_dcl_core_fn_func_event_attending(
+    jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
+    size_t count) {
+  auto value = uniffi_dcl_core_fn_func_event_attending(
+      uniffi::dcl_core::Bridging<RustBuffer>::fromJs(rt, callInvoker, args[0]));
+
+  return uniffi_jsi::Bridging</*handle*/ uint64_t>::toJs(rt, callInvoker,
+                                                         value);
+}
 jsi::Value NativeDclCore::cpp_uniffi_dcl_core_fn_func_favorite_places(
     jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
     size_t count) {
@@ -11250,6 +11284,13 @@ jsi::Value NativeDclCore::cpp_uniffi_dcl_core_checksum_func_credits_balance(
     jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
     size_t count) {
   auto value = uniffi_dcl_core_checksum_func_credits_balance();
+
+  return uniffi_jsi::Bridging<uint16_t>::toJs(rt, callInvoker, value);
+}
+jsi::Value NativeDclCore::cpp_uniffi_dcl_core_checksum_func_event_attending(
+    jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
+    size_t count) {
+  auto value = uniffi_dcl_core_checksum_func_event_attending();
 
   return uniffi_jsi::Bridging<uint16_t>::toJs(rt, callInvoker, value);
 }

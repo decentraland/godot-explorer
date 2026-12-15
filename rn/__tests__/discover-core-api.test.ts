@@ -213,6 +213,25 @@ describe('places mock', () => {
     expect((await api.eventDetail(event.id)).reminder).toBe(false);
   });
 
+  it('asks the service for the reminder, so it outlives the session', async () => {
+    const api = install({ eventAttending: async () => true });
+    const [event] = await api.events();
+    forgetAll();
+    expect((await api.eventDetail(event.id)).reminder).toBe(true);
+  });
+
+  it('falls back to what the session knows when the service cannot answer', async () => {
+    const api = install({
+      eventAttending: async () => {
+        throw new Error('offline');
+      },
+    });
+    const [event] = await api.events();
+    expect((await api.eventDetail(event.id)).reminder).toBe(false);
+    await toggleEventReminder(api, event, true);
+    expect((await api.eventDetail(event.id)).reminder).toBe(true);
+  });
+
   it('leaves the reminder as it was when the service refuses it', async () => {
     const api = install({
       setEventReminder: async () => {
