@@ -368,6 +368,18 @@ describe('SocialPanel', () => {
     press(tree, 'FRIENDS');
     expect(json(tree)).toContain('No friends yet');
   });
+
+  it('keeps the tab when a reload brings the first friend', () => {
+    const panel = (friends: typeof mockFriends) => (
+      <SocialPanel
+        state={{ status: 'ready', ...mockSocial, friends }}
+        actions={actions}
+      />
+    );
+    const tree = mount(panel([]));
+    act(() => tree.update(wrap(panel(mockFriends))));
+    expect(json(tree)).toContain('ADD FRIEND');
+  });
 });
 
 describe('world drawer slot', () => {

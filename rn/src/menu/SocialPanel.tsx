@@ -1,4 +1,4 @@
-import { ReactNode, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import {
   AppText,
@@ -119,6 +119,13 @@ export function SocialPanel({
 }: SocialPanelProps) {
   const [picked, setPicked] = useState(initialTab);
   const tab = picked ?? defaultTab(state);
+  // The first lists decide the default; a later reload must not move the tab under the player.
+  const settled = state.status === 'ready' ? tab : undefined;
+  useEffect(() => {
+    if (picked === undefined && settled) {
+      setPicked(settled);
+    }
+  }, [picked, settled]);
   // Sections the player opened or closed; the rest start open unless they are empty.
   const [toggled, setToggled] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(initialCollapsed.map(key => [key, false])),
