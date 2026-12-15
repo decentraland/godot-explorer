@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { core } from '../core';
 import type { Destination } from '../core/native';
 import type { Place } from '../discover/api';
-import { friendPlace } from '../social';
 import type { FriendLocation } from '../social/locations';
+import { listedPlace } from '../social/places';
 
 const bare = (url: string) => url.replace(/\/+$/, '').toLowerCase();
 
@@ -28,7 +28,7 @@ export function loadingLocation(
 }
 
 /** The place a load inside the world goes to, as 1.x looked it up; undefined until the service
- * answers, and for the loads it cannot name. */
+ * answers, and when it lists none or cannot be reached. */
 export function useLoadingPlace(
   destination: Destination | undefined,
 ): Place | undefined {
@@ -53,11 +53,13 @@ export function useLoadingPlace(
       return undefined;
     }
     let current = true;
-    friendPlace(at).then(place => {
-      if (current) {
-        setFound({ at, place });
-      }
-    });
+    listedPlace(at)
+      .then(place => {
+        if (current && place) {
+          setFound({ at, place });
+        }
+      })
+      .catch(() => {});
     return () => {
       current = false;
     };

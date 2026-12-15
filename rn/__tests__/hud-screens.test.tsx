@@ -26,7 +26,7 @@ import {
 import { LoadingCover } from '../src/world/LoadingCover';
 import { WorldScreen } from '../src/world/WorldScreen';
 import { TIPS } from '../src/world/loadingModel';
-import * as social from '../src/social';
+import * as places from '../src/social/places';
 import { mockUrls } from '../src/core/mock/gates';
 import { t } from '../src/i18n';
 import type { HudEvent } from '../src/hud/types';
@@ -535,7 +535,7 @@ describe('WorldScreen', () => {
 
   it('shows the place a load inside the world goes to, once the places service answers', async () => {
     const lookup = jest
-      .spyOn(social, 'friendPlace')
+      .spyOn(places, 'listedPlace')
       .mockResolvedValue({ ...place, title: 'Wonder Mine', creator: 'Lazaro' });
     const { api } = fakeApi();
     setHudApi(api);
@@ -558,6 +558,30 @@ describe('WorldScreen', () => {
     expect(lookup).toHaveBeenCalledWith({ kind: 'genesis', x: 52, y: -52 });
     expect(text(tree)).toContain('Wonder Mine');
     expect(text(tree)).toContain('Lazaro');
+    lookup.mockRestore();
+  });
+
+  it('keeps the generic cover when the places service cannot be reached', async () => {
+    const lookup = jest
+      .spyOn(places, 'listedPlace')
+      .mockRejectedValue(new Error('offline'));
+    const { api } = fakeApi();
+    setHudApi(api);
+    const tree = mount(<WorldScreen place={place} onLeave={noop} />);
+    await act(async () =>
+      bus.setState(new State.InWorld({ realm: 'r', parcel: { x: 0, y: 0 } })),
+    );
+    await act(async () =>
+      bus.setState(
+        new State.Loading({
+          destination: { realm: mockUrls().mainRealm, parcel: { x: 7, y: 7 } },
+          progress: 0,
+        }),
+      ),
+    );
+    await act(async () => {});
+    expect(lookup).toHaveBeenCalled();
+    expect(text(tree)).toContain('Enjoy your Experience');
     lookup.mockRestore();
   });
 
