@@ -137,15 +137,6 @@ export function PlaceModal({
               { offset: 1, color: '#4F1580', opacity: 0 },
             ]}
           />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('MENU_CLOSE')}
-            hitSlop={u(8)}
-            onPress={onClose}
-            style={styles.close}
-          >
-            <Icon name="close" size={16} color={colors.snow} />
-          </Pressable>
           <AppText variant="heading" numberOfLines={2} style={styles.title}>
             {title}
           </AppText>
@@ -160,6 +151,16 @@ export function PlaceModal({
               }
             />
           </View>
+          {/* Last, so it draws over the title box, which overlaps its corner and would take its taps. */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('MENU_CLOSE')}
+            hitSlop={u(8)}
+            onPress={onClose}
+            style={styles.close}
+          >
+            <Icon name="close" size={16} color={colors.snow} />
+          </Pressable>
         </View>
       </View>
     </View>

@@ -59,7 +59,11 @@ pub async fn probe_connection() -> Result<Report, CoreError> {
         .map_err(|e| CoreError::InvalidCall {
             detail: e.to_string(),
         })?;
-    Ok(connection::global().observe(sample, monotonic_ms() as f64 / 1000.0, in_world))
+    let report = connection::global().observe(sample, monotonic_ms() as f64 / 1000.0, in_world);
+    if report.restored {
+        core.with_app(|app| app.connection_restored());
+    }
+    Ok(report)
 }
 
 /// The player pressed retry on the connection-lost dialog: it stays away for a growing window.

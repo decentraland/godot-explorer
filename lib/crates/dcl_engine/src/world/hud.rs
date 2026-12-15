@@ -50,17 +50,6 @@ impl Hud {
             .connect_other(host, |_, emotes| {
                 globals::engine().bind().report_open_backpack(emotes);
             });
-        globals::scene_runner()
-            .signals()
-            .loading_progress()
-            .connect_other(host, |_, percent, loaded, total| {
-                globals::engine().bind().report_loading_detail(
-                    loaded as i64,
-                    total as i64,
-                    0.0,
-                    percent,
-                );
-            });
     }
 
     /// Runs the control when it belongs to the HUD; false for any other.

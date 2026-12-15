@@ -28,7 +28,9 @@ import { sceneShareMessage } from '../src/menu/share';
 import {
   groupFriends,
   groupRequests,
+  showsEdit,
   socialReducer,
+  SocialEdit,
   SocialState,
   tabBadges,
 } from '../src/menu/social';
@@ -185,6 +187,43 @@ describe('social', () => {
       socialReducer(loading, { type: 'loaded', data: mockSocial }).status,
     ).toBe('ready');
     expect(tabBadges(loading)).toEqual({ requests: 0, nearby: 0 });
+  });
+
+  it('keeps unconfirmed edits over lists read before them', () => {
+    const [first, second] = groupRequests(mockSocial.requests).received;
+    const person = mockSocial.nearby[0].address;
+    const pending: SocialEdit[] = [
+      { type: 'accepted', address: first.address },
+      { type: 'accepted', address: second.address },
+      { type: 'requested', address: person },
+    ];
+    const stale = socialReducer(ready, {
+      type: 'loaded',
+      data: mockSocial,
+      pending,
+    });
+    expect(tabBadges(stale)).toEqual({ requests: 0, nearby: 9 });
+    const moved = socialReducer(stale, {
+      type: 'nearby',
+      nearby: mockSocial.nearby,
+      pending,
+    });
+    expect(
+      moved.status === 'ready' && moved.nearby.some(p => p.address === person),
+    ).toBe(false);
+  });
+
+  it('drops an edit once the lists show it', () => {
+    const edit: SocialEdit = {
+      type: 'accepted',
+      address: mockSocial.requests[0].address,
+    };
+    expect(showsEdit(mockSocial, edit)).toBe(false);
+    const confirmed = {
+      ...mockSocial,
+      requests: mockSocial.requests.slice(1),
+    };
+    expect(showsEdit(confirmed, edit)).toBe(true);
   });
 });
 

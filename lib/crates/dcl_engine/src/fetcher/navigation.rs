@@ -318,6 +318,9 @@ async fn enter(navigation: &Navigation, resolution: Resolution, when: &str) -> b
         loading
             .bind()
             .begin(navigation.realm.as_str().into(), when.into(), false);
+        loading
+            .bind()
+            .expect_assets(resolution.resolved.asset_count);
     }
     warm_caches(&resolution);
 

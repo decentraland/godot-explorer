@@ -1,7 +1,8 @@
 import { ReactElement } from 'react';
-import { TextInput } from 'react-native';
+import { FlatList, Text, TextInput } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { DiscoverCardSkeleton } from '@dcl/ui-native';
 import { NavProvider, useNav, Nav } from '../src/app/NavProvider';
 import { getScreen } from '../src/app/registry';
 import { ApiProvider } from '../src/discover/ApiContext';
@@ -13,6 +14,10 @@ import { setFlags } from '../src/discover/flags';
 import { ID } from '../src/discover/galleryIds';
 import { createMockApi, MockOptions } from '../src/discover/mockApi';
 import { BANNERS, PLACES } from '../src/discover/mockData';
+import { Rail } from '../src/discover/Rail';
+import type { RailState } from '../src/discover/rails';
+import type { Place } from '../src/discover/api';
+import { t } from '../src/i18n';
 import { StoryScreen } from '../src/discover/StoryScreen';
 import { getPreview } from '../src/gallery/registry';
 import '../src/discover/gallery';
@@ -156,15 +161,16 @@ describe('DiscoverScreen', () => {
 
   it('opens a place sheet route from a card', async () => {
     const tree = await mount(<DiscoverScreen onJumpIn={noop} played={[]} />);
+    // Popular's third card: the rail mounts only its first cards until it is laid out.
     const card = tree.root.findAllByProps({
-      accessibilityLabel: 'WonderMine Crafting Game DCL SDK7',
+      accessibilityLabel: 'The Tree',
     })[0];
     await act(async () => card.props.onPress());
     expect(nav.route).toEqual({
       name: 'placeDetail',
       params: {
-        placeId: 'wonder',
-        origin: { carousel: 'most_active', position: 3 },
+        placeId: 'tree',
+        origin: { carousel: 'most_active', position: 2 },
       },
     });
   });
@@ -340,6 +346,60 @@ describe('FeatureBanners', () => {
     await act(async () => jump[0].props.onPress());
     expect(onJump).toHaveBeenCalledWith(banner);
     expect(onOpen).not.toHaveBeenCalled();
+  });
+});
+
+describe('Rail', () => {
+  const rail = (state: RailState<Place>, onEnd?: () => void) =>
+    mount(
+      <Rail
+        title="Popular"
+        state={state}
+        onEnd={onEnd}
+        keyOf={place => place.id}
+        renderItem={place => <Text>{place.title}</Text>}
+      />,
+    );
+  const loadMore = (tree: ReactTestRenderer) =>
+    tree.root.findAll(
+      n =>
+        typeof n.type === 'string' &&
+        n.props.accessibilityLabel === t('DISCOVER_LOAD_MORE'),
+    );
+
+  it('mounts the first screen of cards and keeps them attached', async () => {
+    const tree = await rail({
+      status: 'ready',
+      items: PLACES.slice(0, 8),
+      hasMore: false,
+    });
+    const list = tree.root.findByType(FlatList);
+    const cards = list.findAllByType(Text).map(node => node.props.children);
+    expect(cards).toEqual(PLACES.slice(0, 3).map(place => place.title));
+    expect(list.props.removeClippedSubviews).toBe(false);
+    expect(loadMore(tree)).toHaveLength(0);
+  });
+
+  it('ends with the next-page card while there is more and asks for it at the end', async () => {
+    const onEnd = jest.fn();
+    const tree = await rail(
+      { status: 'ready', items: PLACES.slice(0, 2), hasMore: true },
+      onEnd,
+    );
+    expect(loadMore(tree)).toHaveLength(1);
+    await act(async () =>
+      tree.root.findByType(FlatList).props.onEndReached({ distanceFromEnd: 0 }),
+    );
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows two skeletons while loading and asks for no page', async () => {
+    const onEnd = jest.fn();
+    const tree = await rail({ status: 'loading' }, onEnd);
+    expect(tree.root.findAllByType(FlatList)).toHaveLength(0);
+    expect(tree.root.findAllByType(DiscoverCardSkeleton)).toHaveLength(2);
+    expect(loadMore(tree)).toHaveLength(0);
+    expect(onEnd).not.toHaveBeenCalled();
   });
 });
 

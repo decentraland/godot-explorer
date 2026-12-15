@@ -64,6 +64,11 @@ on:
         required: false
         type: boolean
         default: false
+      pr_build:
+        description: Build the `build` label's PR variant (launcher name "Decentraland PR").
+        required: false
+        type: boolean
+        default: false
       build_only:
         description: Build and upload the handoff artifact only (mobile_build.yml's isolated run).
         required: false
@@ -87,10 +92,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The builder image is tagged by a hash of docker/android-builder: a change to the Dockerfile
-  # builds and pushes a new tag once, every other run only checks that the tag exists. The registry
-  # build cache is only written from main, so a PR's Dockerfile can add a tag of its own but never
-  # feeds layers into the cache main/release builds import.
+  # The builder image is tagged by a hash of docker/android-builder. Any branch run can push to
+  # the package (packages: write), so a tag proves nothing: main and release* builds use the image
+  # pinned by digest in .github/android-builder-image.txt, and when the Dockerfile no longer
+  # matches the pin they build it themselves without importing any cache. Other runs reuse the tag.
   builder-image:
     name: Android builder image
     if: inputs.build_android && github.event_name != 'pull_request_target' && inputs.handoff_run_id == ''
@@ -100,19 +105,40 @@ jobs:
       packages: write
     timeout-minutes: 45
     outputs:
-      image: ${{ steps.tag.outputs.image }}
+      image: ${{ steps.pick.outputs.image }}
+    env:
+      REPO_IMAGE: ghcr.io/decentraland/godot-explorer/android-builder
+      TRUSTED: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release')) }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.sha || github.event.pull_request.head.sha || github.sha }}
-          sparse-checkout: docker/android-builder
+          sparse-checkout: |
+            docker/android-builder
+            .github/android-builder-image.txt
+          sparse-checkout-cone-mode: false
           persist-credentials: false
 
-      - name: Compute image tag
+      - name: Compute image tag and read the pin
         id: tag
         run: |
+          set -eu
           HASH=$(find docker/android-builder -type f | sort | xargs sha256sum | sha256sum | cut -c1-16)
-          echo "image=ghcr.io/decentraland/godot-explorer/android-builder:${HASH}" >> "$GITHUB_OUTPUT"
+          echo "hash=$HASH" >> "$GITHUB_OUTPUT"
+          echo "image=${REPO_IMAGE}:${HASH}" >> "$GITHUB_OUTPUT"
+          PINNED=""
+          if [ "$TRUSTED" = "true" ] && [ -f .github/android-builder-image.txt ]; then
+            read -r PIN_HASH PIN_IMAGE < .github/android-builder-image.txt || true
+            PIN_DIGEST="${PIN_IMAGE:-}"; PIN_DIGEST="${PIN_DIGEST#"${REPO_IMAGE}@sha256:"}"
+            if [ "${PIN_IMAGE:-}" = "${REPO_IMAGE}@sha256:${PIN_DIGEST}" ] && [[ "$PIN_DIGEST" =~ ^[0-9a-f]{64}$ ]] \
+              && [ "${PIN_HASH:-}" = "$HASH" ]; then
+              PINNED="$PIN_IMAGE"
+            else
+              echo "::warning::.github/android-builder-image.txt does not pin docker/android-builder@$HASH: building the image from scratch"
+            fi
+          fi
+          echo "pinned=$PINNED" >> "$GITHUB_OUTPUT"
+          echo "hash=$HASH trusted=$TRUSTED pinned=${PINNED:-none}"
 
       - uses: docker/login-action@v3
         with:
@@ -123,10 +149,16 @@ jobs:
       - name: Check whether the image exists
         id: exists
         env:
-          IMAGE: ${{ steps.tag.outputs.image }}
+          IMAGE: ${{ steps.tag.outputs.pinned || steps.tag.outputs.image }}
+          PINNED: ${{ steps.tag.outputs.pinned }}
         run: |
-          if docker manifest inspect "$IMAGE" >/dev/null 2>&1; then
+          if [ "$TRUSTED" = "true" ] && [ -z "$PINNED" ]; then
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          elif docker manifest inspect "$IMAGE" >/dev/null 2>&1; then
             echo "found=true" >> "$GITHUB_OUTPUT"
+          elif [ -n "$PINNED" ]; then
+            echo "::error::the pinned builder image $PINNED is gone from the registry"
+            exit 1
           else
             echo "found=false" >> "$GITHUB_OUTPUT"
           fi
@@ -134,7 +166,9 @@ jobs:
       - uses: docker/setup-buildx-action@v3
         if: steps.exists.outputs.found != 'true'
 
+      # main/release* build without cache-from: the registry cache is as writable as the tags.
       - name: Build and push the image
+        id: build
         if: steps.exists.outputs.found != 'true'
         uses: docker/build-push-action@v6
         with:
@@ -142,8 +176,30 @@ jobs:
           push: true
           provenance: false
           tags: ${{ steps.tag.outputs.image }}
-          cache-from: type=registry,ref=ghcr.io/decentraland/godot-explorer/android-builder:buildcache
-          cache-to: ${{ github.ref == 'refs/heads/main' && 'type=registry,ref=ghcr.io/decentraland/godot-explorer/android-builder:buildcache,mode=max' || '' }}
+          no-cache: ${{ env.TRUSTED == 'true' }}
+          cache-from: ${{ env.TRUSTED != 'true' && format('type=registry,ref={0}:buildcache', env.REPO_IMAGE) || '' }}
+          cache-to: ${{ github.ref == 'refs/heads/main' && format('type=registry,ref={0}:buildcache,mode=max', env.REPO_IMAGE) || '' }}
+
+      - name: Pick the image
+        id: pick
+        env:
+          TAGGED: ${{ steps.tag.outputs.image }}
+          PINNED: ${{ steps.tag.outputs.pinned }}
+          HASH: ${{ steps.tag.outputs.hash }}
+          BUILT_DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          set -eu
+          if [ "$TRUSTED" != "true" ]; then
+            IMAGE="$TAGGED"
+          elif [ -n "$PINNED" ]; then
+            IMAGE="$PINNED"
+          else
+            [[ "$BUILT_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::no digest for the built image"; exit 1; }
+            IMAGE="${REPO_IMAGE}@${BUILT_DIGEST}"
+            echo "::notice title=Pin the Android builder image::echo '$HASH $IMAGE' > .github/android-builder-image.txt"
+          fi
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+          echo "builder image: $IMAGE"
 
   # The scene tests exercise the Godot side only: a PR that changes nothing there (the React Native
   # app, docs, unrelated CI) skips them and the Linux library they need. Pushes always run them.
@@ -400,6 +456,7 @@ jobs:
     env:
       # `cargo run -- export` stamps this as the versionCode: the number android-lib baked.
       DCL_BUILD_NUMBER: ${{ inputs.build_number || needs.allocate.outputs.build_number }}
+      DCL_ANDROID_PR_BUILD: ${{ inputs.pr_build && '1' || '' }}
       PUBLISH_AAB: ${{ inputs.publish_aab }}
     steps:
       - uses: actions/checkout@v4
@@ -604,6 +661,7 @@ jobs:
       # SHA-256 digest of the distribution certificate (`apksigner verify --print-certs`). When
       # set, a signature by any other key fails the job.
       EXPECTED_CERT_SHA256: ${{ vars.APK_SIGNING_CERT_SHA256 }}
+      PR_EXPECTED_CERT_SHA256: ${{ vars.PR_APK_SIGNING_CERT_SHA256 }}
     steps:
       - name: Download the handoff (this run)
         if: inputs.handoff_run_id == ''
@@ -634,6 +692,17 @@ jobs:
               *) echo "::error::PR distributions may only publish under pr-<N>"; exit 1 ;;
             esac
           fi
+          case "$R2_SEGMENT" in
+            pr-*)
+              if [ "$PUBLISH_AAB" = "true" ]; then
+                echo "::error::PR builds do not get a Play Store AAB"; exit 1
+              fi
+              echo "IS_PR_BUILD=true" >> "$GITHUB_ENV"
+              ;;
+            *)
+              echo "IS_PR_BUILD=false" >> "$GITHUB_ENV"
+              ;;
+          esac
           [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::bad sha '$SHA'"; exit 1; }
           [[ -z "$BUILD_NUMBER" || "$BUILD_NUMBER" =~ ^[0-9]+$ ]] || { echo "::error::bad build number '$BUILD_NUMBER'"; exit 1; }
           EXPLORER_VERSION=$(tr -d '[:space:]' < handoff/meta/explorer_version.txt)
@@ -650,31 +719,51 @@ jobs:
           } >> "$GITHUB_ENV"
           echo "segment=$R2_SEGMENT sha=$SHA build=$BUILD_NUMBER version=$EXPLORER_VERSION"
 
-      # Re-sign the exported APK with the production distribution key so every published build
-      # shares one stable signing identity (Android requires the same key across upgrades). The
-      # export already signed it with a throwaway keystore, so this is a re-sign.
-      - name: Re-sign APK with the distribution key
+      # Re-sign the exported APK so every published build of a line shares one stable signing
+      # identity (Android requires the same key across upgrades). main/release* get the
+      # distribution key; PR builds get the PR key, so a PR's code can never install as an update
+      # of a released app. The export already signed it with a throwaway keystore, so this is a
+      # re-sign.
+      - name: Re-sign APK with the distribution key (PR key for pr-<N>)
         env:
           APK_ANDROID_KEYSTORE_BASE64: ${{ secrets.APK_ANDROID_KEYSTORE_BASE64 }}
           APK_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.APK_ANDROID_KEYSTORE_PASSWORD }}
+          PR_APK_KEYSTORE_BASE64: ${{ secrets.PR_APK_KEYSTORE_BASE64 }}
+          PR_APK_KEYSTORE_PASSWORD: ${{ secrets.PR_APK_KEYSTORE_PASSWORD }}
         run: |
           set -eu
-          if [ -z "$APK_ANDROID_KEYSTORE_BASE64" ]; then
-            echo "::error::APK_ANDROID_KEYSTORE_BASE64 is not set in the mobile-release environment"
-            exit 1
-          fi
-          echo "$APK_ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/apk.keystore"
           BT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
           echo "Using build-tools: $BT"
+          if [ "$IS_PR_BUILD" = "true" ]; then
+            KEYSTORE_BASE64="$PR_APK_KEYSTORE_BASE64"
+            export KEYSTORE_PASSWORD="$PR_APK_KEYSTORE_PASSWORD"
+            EXPECTED="$PR_EXPECTED_CERT_SHA256"
+            KEY_NAME=PR_APK_KEYSTORE_BASE64
+          else
+            KEYSTORE_BASE64="$APK_ANDROID_KEYSTORE_BASE64"
+            export KEYSTORE_PASSWORD="$APK_ANDROID_KEYSTORE_PASSWORD"
+            EXPECTED="$EXPECTED_CERT_SHA256"
+            KEY_NAME=APK_ANDROID_KEYSTORE_BASE64
+          fi
+          unset APK_ANDROID_KEYSTORE_BASE64 APK_ANDROID_KEYSTORE_PASSWORD PR_APK_KEYSTORE_BASE64 PR_APK_KEYSTORE_PASSWORD
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::$KEY_NAME is not set in the mobile-release environment"
+            exit 1
+          fi
+          if [ "$IS_PR_BUILD" = "true" ] && [ -z "$EXPECTED" ]; then
+            echo "::error::PR_APK_SIGNING_CERT_SHA256 is not set: PR builds must check their signer"
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/apk.keystore"
           "${BT}zipalign" -p 4 handoff/decentraland.godot.client.apk "$RUNNER_TEMP/aligned.apk"
           "${BT}apksigner" sign --ks "$RUNNER_TEMP/apk.keystore" \
-            --ks-pass env:APK_ANDROID_KEYSTORE_PASSWORD \
+            --ks-pass env:KEYSTORE_PASSWORD \
             --out handoff/decentraland.godot.client.apk "$RUNNER_TEMP/aligned.apk"
           "${BT}apksigner" verify --verbose handoff/decentraland.godot.client.apk
           GOT=$("${BT}apksigner" verify --print-certs handoff/decentraland.godot.client.apk \
             | sed -n 's/.*SHA-256 digest: //p' | head -1)
           echo "signer cert SHA-256: $GOT"
-          if [ -n "$EXPECTED_CERT_SHA256" ] && [ "$GOT" != "$EXPECTED_CERT_SHA256" ]; then
+          if [ -n "$EXPECTED" ] && [ "$GOT" != "$EXPECTED" ]; then
             echo "::error::APK signed with an unexpected certificate ($GOT)"
             exit 1
           fi

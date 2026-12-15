@@ -1,10 +1,14 @@
 import { SIDE } from './gutter';
-import { ReactNode, useEffect, useRef } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ReactNode, useEffect, useMemo, useRef } from 'react';
+import { FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { AppText, colors, u, space } from '@dcl/ui-native';
 import { DiscoverCardSkeleton } from '@dcl/ui-native';
 import { LoadMoreCard } from './MoreCards';
 import type { RailState } from './rails';
+
+// The next-page card is a cell, not a ListFooterComponent: the list passes that on as a
+// native-view prop, which the screen tests cannot serialize.
+const MORE: object = {};
 
 export function SectionTitle({
   title,
@@ -38,7 +42,7 @@ export function Rail<T>({
   skeleton = 'place',
   loadingMore = false,
   onEnd,
-  gap,
+  gap = space.xl,
   reset,
 }: {
   title: string;
@@ -54,9 +58,19 @@ export function Rail<T>({
   /** When it changes the rail goes back to its first card. */
   reset?: number;
 }) {
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<FlatList<T | object>>(null);
+  const { width } = useWindowDimensions();
+  // Between cards, not `gap` on the list: that would also space the virtualization spacers.
+  const Separator = useMemo(
+    () =>
+      // eslint-disable-next-line react/no-unstable-nested-components -- one per gap, not per render
+      function RailGap() {
+        return <View style={{ width: gap }} />;
+      },
+    [gap],
+  );
   useEffect(() => {
-    scroller.current?.scrollTo({ x: 0, animated: false });
+    scroller.current?.scrollToOffset({ offset: 0, animated: false });
   }, [reset]);
   if (
     state.status === 'error' ||
@@ -64,49 +78,53 @@ export function Rail<T>({
   ) {
     return null;
   }
-  const loading = state.status === 'loading';
   const type = skeleton === 'compact' ? 'backIn' : skeleton;
+  if (state.status === 'loading') {
+    return (
+      <View style={styles.section}>
+        <SectionTitle title={title} />
+        <View style={[styles.rail, styles.skeletons, { gap }]}>
+          <DiscoverCardSkeleton type={type} />
+          <DiscoverCardSkeleton type={type} />
+        </View>
+      </View>
+    );
+  }
+  const cells: (T | object)[] =
+    loadingMore || state.hasMore ? [...state.items, MORE] : state.items;
   return (
     <View style={styles.section}>
       <SectionTitle
         title={title}
-        count={
-          count && state.status === 'ready' ? state.items.length : undefined
-        }
+        count={count ? state.items.length : undefined}
       />
-      <ScrollView
+      <FlatList<T | object>
         ref={scroller}
         horizontal
-        // Off-screen cards leave the render tree; kept, their images overflow the GPU cache every frame.
-        removeClippedSubviews
+        data={cells}
+        keyExtractor={(cell, index) =>
+          cell === MORE ? '$more' : keyOf(cell as T, index)
+        }
+        renderItem={({ item, index }) =>
+          item === MORE ? (
+            <LoadMoreCard type={type} />
+          ) : (
+            <View>{renderItem(item as T, index)}</View>
+          )
+        }
+        // The window bounds what mounts: the cards on screen first, then about one screen ahead,
+        // kept attached so their images load before they scroll in.
+        initialNumToRender={3}
+        maxToRenderPerBatch={3}
+        windowSize={3}
+        removeClippedSubviews={false}
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={[styles.rail, gap !== undefined && { gap }]}
-        scrollEventThrottle={64}
-        onScroll={e => {
-          const { contentOffset, contentSize, layoutMeasurement } =
-            e.nativeEvent;
-          if (
-            contentOffset.x + layoutMeasurement.width >
-            contentSize.width - u(60)
-          ) {
-            onEnd?.();
-          }
-        }}
-      >
-        {loading ? (
-          <>
-            <DiscoverCardSkeleton type={type} />
-            <DiscoverCardSkeleton type={type} />
-          </>
-        ) : (
-          <>
-            {state.items.map((item, i) => (
-              <View key={keyOf(item, i)}>{renderItem(item, i)}</View>
-            ))}
-            {loadingMore || state.hasMore ? <LoadMoreCard type={type} /> : null}
-          </>
-        )}
-      </ScrollView>
+        contentContainerStyle={styles.rail}
+        ItemSeparatorComponent={Separator}
+        // The rails span the window: the next page loads within 60 of the end.
+        onEndReachedThreshold={u(60) / width}
+        onEndReached={onEnd}
+      />
     </View>
   );
 }
@@ -120,5 +138,6 @@ const styles = StyleSheet.create({
     marginBottom: space['20'],
   },
   count: { color: colors.lavenderLight },
-  rail: { paddingHorizontal: space['2xl'] + u(SIDE), gap: space.xl },
+  rail: { paddingHorizontal: space['2xl'] + u(SIDE) },
+  skeletons: { flexDirection: 'row' },
 });

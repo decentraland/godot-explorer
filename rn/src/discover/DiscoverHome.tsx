@@ -136,7 +136,6 @@ export function DiscoverHome({
       onContentSizeChange={() =>
         startScrolled && scroll.current?.scrollToEnd({ animated: false })
       }
-      removeClippedSubviews
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.scroll}
     >

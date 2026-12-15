@@ -16,6 +16,11 @@ import type { Category } from './types';
 import { UNTRACKED } from './metrics';
 import { useOpeners } from './useOpeners';
 
+// Between rows, not `gap` on the list: that would also space the virtualization spacers.
+function RowGap() {
+  return <View style={styles.rowGap} />;
+}
+
 /** Two-column grid of a category's places with infinite scroll and an inline search. */
 export function CategoryScreen({
   category,
@@ -94,6 +99,11 @@ export function CategoryScreen({
           columnWrapperStyle={styles.columns}
           contentContainerStyle={styles.grid}
           keyboardShouldPersistTaps="handled"
+          // About one screen ahead stays mounted and attached, so its images load before it scrolls in.
+          windowSize={3}
+          maxToRenderPerBatch={4}
+          removeClippedSubviews={false}
+          ItemSeparatorComponent={RowGap}
           showsVerticalScrollIndicator={false}
           onEndReached={loadMore}
           onEndReachedThreshold={0.5}
@@ -119,7 +129,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space['2xl'] + u(SIDE),
     paddingTop: u(12.5),
     paddingBottom: space['2xl'],
-    gap: space.xl,
   },
+  rowGap: { height: space.xl },
   columns: { gap: u(18) },
 });

@@ -1,5 +1,5 @@
 import { SIDE } from './gutter';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import {
   Button,
@@ -13,6 +13,7 @@ import {
 } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { mockArt } from './Thumb';
+import { thumbnail } from './thumbs';
 import type { Banner } from './types';
 
 const { width: WIDTH, height: HEIGHT } = FEATURE;
@@ -47,7 +48,8 @@ function BannerCard({
     >
       <Feature
         title={banner.title || banner.place.title}
-        image={banner.image}
+        image={thumbnail(banner.image, WIDTH, HEIGHT)}
+        fallbackImage={banner.image}
         art={mockArt(banner.image)}
         state={active ? 'Selected' : 'Default'}
         progress={position.interpolate({
@@ -74,6 +76,27 @@ function BannerCard({
   );
 }
 
+/** The dots keep their own index, set from the scroll as it moves, so following a finger does not
+ * render the cards. */
+function BannerDots({
+  count,
+  initialIndex,
+  follow,
+}: {
+  count: number;
+  initialIndex: number;
+  follow: { current: ((index: number) => void) | undefined };
+}) {
+  const [index, setIndex] = useState(initialIndex);
+  useEffect(() => {
+    follow.current = setIndex;
+    return () => {
+      follow.current = undefined;
+    };
+  }, [follow]);
+  return <PageDots round dark count={count} index={index} />;
+}
+
 /** Snap carousel of featured places with a dot indicator; the skeleton is one banner-sized block. */
 export function FeatureBanners({
   banners,
@@ -92,6 +115,7 @@ export function FeatureBanners({
   reset?: number;
 }) {
   const [index, setIndex] = useState(initialIndex);
+  const followDots = useRef<((index: number) => void) | undefined>(undefined);
   if (loading) {
     return (
       <View style={[styles.wrap, styles.wrapLoading]}>
@@ -116,6 +140,7 @@ export function FeatureBanners({
         inset={space['2xl'] + u(SIDE)}
         keyOf={b => b.id}
         onIndexChange={setIndex}
+        onScrollIndex={i => followDots.current?.(i)}
         loop
         autoPlayMs={3000}
         resetKey={reset}
@@ -130,7 +155,11 @@ export function FeatureBanners({
         )}
       />
       <View style={styles.dots}>
-        <PageDots round dark count={banners.length} index={index} />
+        <BannerDots
+          count={banners.length}
+          initialIndex={index}
+          follow={followDots}
+        />
       </View>
     </View>
   );

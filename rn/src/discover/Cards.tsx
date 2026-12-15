@@ -10,6 +10,7 @@ import { t } from '../i18n';
 import { DiscoverEvent, Place } from './api';
 import { formatRate, formatUsers, startsIn, startsInKind } from './format';
 import { mockArt } from './Thumb';
+import { thumbnail } from './thumbs';
 
 const PLACE_W = DISCOVER_CARD.place.width;
 
@@ -26,7 +27,12 @@ export function PlaceCard({
     <DiscoverCard
       type="place"
       title={place.title}
-      image={place.image.startsWith('mock:') ? '' : place.image}
+      image={thumbnail(
+        place.image.startsWith('mock:') ? '' : place.image,
+        width,
+        DISCOVER_CARD.place.image,
+      )}
+      fallbackImage={place.image}
       art={mockArt(place.image)}
       users={formatUsers(place.users)}
       likeRate={formatRate(place.likeRate)}
@@ -88,7 +94,12 @@ export function EventCard({
     <DiscoverCard
       type="event"
       title={event.title}
-      image={event.image.startsWith('mock:') ? '' : event.image}
+      image={thumbnail(
+        event.image.startsWith('mock:') ? '' : event.image,
+        DISCOVER_CARD.event.width,
+        DISCOVER_CARD.event.image,
+      )}
+      fallbackImage={event.image}
       art={mockArt(event.image)}
       byLabel={t('COMMON_BY')}
       creator={event.creator}
