@@ -81,6 +81,12 @@ pub async fn set_event_reminder(event_id: String, on: bool) -> Result<(), CoreEr
         .await
 }
 
+/// Whether the signed-in user has a reminder on an event.
+#[uniffi::export]
+pub async fn event_attending(event_id: String) -> Result<bool, CoreError> {
+    on_core(move |client| async move { places::event_attending(&client, &event_id).await }).await
+}
+
 /// Spendable credits of the signed-in wallet.
 #[uniffi::export]
 pub async fn credits_balance() -> Result<CreditsBalance, CoreError> {

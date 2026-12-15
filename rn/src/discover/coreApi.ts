@@ -5,7 +5,7 @@ import { Vote } from '../core/native';
 import { nameColor } from '../hud/chatModel';
 import { friendPlace, socialSession } from '../social';
 import { getJson, ownedPlacesUrl, parsePlaces, Place } from './api';
-import { recallPlace, remember } from './catalog';
+import { isReminded, recallPlace, remember, setReminded } from './catalog';
 import { FRIENDS } from './mockData';
 import { toPlace } from './corePlace';
 import type { DiscoverApi, Friend, Page, PlaceRail, VoteState } from './types';
@@ -120,6 +120,18 @@ export function createCoreDiscoverApi(base: DiscoverApi): DiscoverApi {
       core().setFavorite(placeId, on, isWorld(placeId)),
     setVote: (placeId, vote) =>
       core().vote(placeId, vote ? VOTES[vote] : Vote.None, isWorld(placeId)),
+    // As 1.x: the events service says whether the signed user has a reminder; the session's memory
+    // answers when the service cannot.
+    eventDetail: async id => ({
+      ...(await base.eventDetail(id)),
+      reminder: await core()
+        .eventAttending(id)
+        .then(attending => {
+          setReminded(id, attending);
+          return attending;
+        })
+        .catch(() => isReminded(id)),
+    }),
     setReminder: (eventId, on) => core().setEventReminder(eventId, on),
   };
 }

@@ -1,3 +1,5 @@
+import { createElement } from 'react';
+import { act, create } from 'react-test-renderer';
 import {
   addScreenshot,
   canSubmit,
@@ -10,9 +12,11 @@ import {
 import {
   closeMenu,
   closeZones,
+  DrawerState,
   openMenu,
   resetDrawerForTests,
   selectSection,
+  useDrawerState,
 } from '../src/menu/drawerState';
 import { createMockApi } from '../src/menu/mockApi';
 import { MOCK_NOW, mockNotifications, mockSocial } from '../src/menu/mockData';
@@ -237,6 +241,26 @@ describe('drawer state and close zones', () => {
     selectSection('notifications');
     closeMenu();
     expect(seen).toEqual([true]);
+  });
+
+  it('opens on Discover even when the last tab was another one', () => {
+    let seen: DrawerState | undefined;
+    function Probe() {
+      seen = useDrawerState();
+      return null;
+    }
+    act(() => {
+      create(createElement(Probe));
+    });
+    act(() => openMenu('discover'));
+    act(() => selectSection('social'));
+    act(() => closeMenu());
+    act(() => openMenu());
+    expect(seen?.section).toBe('discover');
+    act(() => selectSection('notifications'));
+    act(() => closeMenu());
+    act(() => openMenu());
+    expect(seen?.section).toBe('discover');
   });
 
   it('leaves the panel and the gamepad out of the close zones', () => {

@@ -8,7 +8,8 @@ import {
 } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { DiscoverEvent, Place } from './api';
-import { formatRate, formatUsers, startsIn, startsInKind } from './format';
+import { eventBadge, eventTime } from './eventTags';
+import { formatRate, formatUsers } from './format';
 import { mockArt } from './Thumb';
 import { thumbnail } from './thumbs';
 
@@ -42,7 +43,7 @@ export function PlaceCard({
   );
 }
 
-/** LIVE + attendees, or the time pill, plus Trending (and Featured on the sheet hero). */
+/** LIVE + attendees, or the time pill, plus Trending, or Featured when it is not trending. */
 export function EventBadges({
   event,
   now,
@@ -55,28 +56,14 @@ export function EventBadges({
   /** Laid out by the parent (the card's tag row) instead of pinned over the image. */
   inline?: boolean;
 }) {
+  const badge = eventBadge(event, showFeatured && !!event.featured);
   return (
     <View
       style={[styles.badgeRow, !inline && styles.badges]}
       pointerEvents="none"
     >
-      {event.live ? (
-        <EventTimeTag
-          kind="live"
-          label={t('DISCOVER_LIVE')}
-          players={event.attendees}
-        />
-      ) : (
-        <EventTimeTag
-          kind={startsInKind(event.startsAt, now)}
-          label={startsIn(event.startsAt, now)}
-        />
-      )}
-      {event.trending ? (
-        <EventBadge type="trending" label={t('DISCOVER_TRENDING')} />
-      ) : showFeatured && event.featured ? (
-        <EventBadge type="featured" label={t('EVENT_FEATURED')} />
-      ) : null}
+      <EventTimeTag {...eventTime(event, now)} />
+      {badge && <EventBadge {...badge} />}
     </View>
   );
 }
@@ -103,7 +90,7 @@ export function EventCard({
       art={mockArt(event.image)}
       byLabel={t('COMMON_BY')}
       creator={event.creator}
-      tags={<EventBadges event={event} now={now} inline />}
+      tags={<EventBadges event={event} now={now} showFeatured inline />}
       onPress={onPress}
     />
   );

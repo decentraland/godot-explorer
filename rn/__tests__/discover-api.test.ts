@@ -8,6 +8,10 @@ import {
   recallPlace,
   seasonCategory,
 } from '../src/discover/catalog';
+import { parseEvents } from '../src/discover/api';
+import { startsIn, startsInKind } from '../src/discover/format';
+import { eventMeta } from '../src/discover/stats';
+import { t } from '../src/i18n';
 import { createMockApi } from '../src/discover/mockApi';
 import { createPublicApi } from '../src/discover/publicApi';
 import { parseSeasonNames, seasonName } from '../src/discover/seasonalSkin';
@@ -276,6 +280,73 @@ describe('public api', () => {
       'later',
       'undated',
     ]);
+  });
+
+  it('dates an event by its next occurrence, not by its first edition', async () => {
+    const NOW = Date.parse('2026-12-15T14:38:00Z');
+    const [daily, once, noNext] = parseEvents({
+      data: [
+        {
+          id: 'daily',
+          name: 'GoldBoss Legion',
+          start_at: '2026-12-14T17:00:00Z',
+          finish_at: '2026-12-14T18:00:00Z',
+          next_start_at: '2026-12-15T17:00:00Z',
+          next_finish_at: '2026-12-15T18:00:00Z',
+          duration: 3_600_000,
+          recurrent: true,
+        },
+        {
+          id: 'once',
+          name: 'Workshop',
+          start_at: '2026-12-15T18:00:00Z',
+          next_start_at: '2026-12-15T18:00:00Z',
+        },
+        { id: 'noNext', name: 'Old payload', start_at: '2026-12-16T10:00:00Z' },
+      ],
+    });
+    expect(daily.startsAt).toBe(Date.parse('2026-12-15T17:00:00Z'));
+    expect(daily.endsAt).toBe(Date.parse('2026-12-15T18:00:00Z'));
+    expect(startsInKind(daily.startsAt, NOW)).toBe('inHours');
+    expect(startsIn(daily.startsAt, NOW)).not.toBe(t('EVENT_PILL_STARTING'));
+    expect(once.startsAt).toBe(Date.parse('2026-12-15T18:00:00Z'));
+    expect(noNext.startsAt).toBe(Date.parse('2026-12-16T10:00:00Z'));
+  });
+
+  it('measures an event by its duration, not by the span of its whole series', () => {
+    const [daily] = parseEvents({
+      data: [
+        {
+          id: 'night',
+          name: 'Good Night, Decentraland',
+          start_at: '2026-11-21T15:00:00Z',
+          finish_at: '2026-12-24T16:00:00Z',
+          next_start_at: '2026-12-15T15:00:00Z',
+          next_finish_at: '2026-12-15T16:00:00Z',
+          duration: 3_600_000,
+          recurrent: true,
+          recurrent_frequency: 'DAILY',
+        },
+      ],
+    });
+    expect(daily.endsAt! - daily.startsAt).toBe(3_600_000);
+    expect(eventMeta(daily).find(cell => cell.kind === 'duration')?.text).toBe(
+      '1 Hr',
+    );
+    // Without `duration`, the next edition's own end gives the same answer.
+    const [bare] = parseEvents({
+      data: [
+        {
+          id: 'bare',
+          name: 'No duration',
+          start_at: '2026-11-21T15:00:00Z',
+          finish_at: '2026-12-24T16:00:00Z',
+          next_start_at: '2026-12-15T15:00:00Z',
+          next_finish_at: '2026-12-15T16:00:00Z',
+        },
+      ],
+    });
+    expect(bare.endsAt! - bare.startsAt).toBe(3_600_000);
   });
 
   it('fails when the service does', async () => {

@@ -265,6 +265,7 @@ interface NativeModuleInterface {
   ubrn_uniffi_dcl_core_fn_func_environment(
     uniffi_out_err: UniffiRustCallStatus,
   ): Uint8Array;
+  ubrn_uniffi_dcl_core_fn_func_event_attending(eventId: Uint8Array): bigint;
   ubrn_uniffi_dcl_core_fn_func_event_url(
     eventId: Uint8Array,
     uniffi_out_err: UniffiRustCallStatus,
@@ -658,6 +659,7 @@ interface NativeModuleInterface {
   ubrn_uniffi_dcl_core_checksum_func_device_support_modal_shown(): number;
   ubrn_uniffi_dcl_core_checksum_func_enter_world(): number;
   ubrn_uniffi_dcl_core_checksum_func_environment(): number;
+  ubrn_uniffi_dcl_core_checksum_func_event_attending(): number;
   ubrn_uniffi_dcl_core_checksum_func_event_url(): number;
   ubrn_uniffi_dcl_core_checksum_func_exit_world(): number;
   ubrn_uniffi_dcl_core_checksum_func_favorite_places(): number;

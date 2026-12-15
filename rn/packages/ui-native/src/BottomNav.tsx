@@ -1,4 +1,10 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import {
+  Pressable,
+  StyleProp,
+  StyleSheet,
+  View,
+  ViewStyle,
+} from 'react-native';
 import Svg, {
   Defs,
   Ellipse,
@@ -14,9 +20,13 @@ import { alpha, colors } from './tokens';
 import { u } from './scale';
 
 export type NavKey = 'explore' | 'backpack' | 'settings' | 'profile';
+/** The landscape rail also has Social and Alerts. */
+export type RailKey = NavKey | 'social' | 'alerts';
 
-const ICONS: Record<NavKey, { idle: IconName; active: IconName }> = {
+const ICONS: Record<RailKey, { idle: IconName; active: IconName }> = {
   explore: { idle: 'navExplore', active: 'navExploreActive' },
+  social: { idle: 'navSocial', active: 'navSocialActive' },
+  alerts: { idle: 'navAlerts', active: 'navAlertsActive' },
   backpack: { idle: 'navBackpack', active: 'navBackpackActive' },
   settings: { idle: 'navSettings', active: 'navSettingsActive' },
   profile: { idle: 'navProfile', active: 'navProfileActive' },
@@ -45,15 +55,16 @@ function SelectedIndicator({ landscape }: { landscape: boolean }) {
   return (
     <Svg width={w} height={h} pointerEvents="none">
       <Defs>
+        {/* Relative to the ellipse, not in user space: Android scales an elliptical gradient about
+            the origin, so an absolute `cy` would land at `cy * ry / rx`. */}
         <RadialGradient
           id="navGlow"
-          gradientUnits="userSpaceOnUse"
-          cx={cx}
-          cy={cy}
-          fx={cx}
-          fy={cy}
-          rx={rx}
-          ry={ry}
+          cx="50%"
+          cy="50%"
+          fx="50%"
+          fy="50%"
+          rx="50%"
+          ry="50%"
         >
           <Stop offset={0} stopColor={colors.orchid} stopOpacity={0.6} />
           <Stop offset={0.35} stopColor={colors.orchid} stopOpacity={0.35} />
@@ -98,39 +109,50 @@ function SelectedIndicator({ landscape }: { landscape: boolean }) {
  * Figma NavBar: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=635-211
  * Figma NavBar/Item: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=635-107
  */
-export function BottomNav({
+export function BottomNav<K extends RailKey = NavKey>({
   active,
   bottomInset = 0,
   badges,
   landscape = false,
+  items = ORDER as NoInfer<K>[],
+  labels,
+  style,
   profilePicture,
   onChange,
 }: {
-  active: NavKey;
+  active: NoInfer<K>;
   bottomInset?: number;
   /** Destinations carrying a `Badge/Notification` dot. */
-  badges?: Partial<Record<NavKey, boolean>>;
+  badges?: Partial<Record<NoInfer<K>, boolean>>;
   landscape?: boolean;
+  /** The destinations, in order. The portrait bar has four; the landscape rail can add Social and
+   * Alerts (Figma NavBar Landscape). */
+  items?: NoInfer<K>[];
+  /** Accessibility label per destination; the key by default. */
+  labels?: Partial<Record<NoInfer<K>, string>>;
+  /** For the container, e.g. the height the landscape rail spreads its items over. */
+  style?: StyleProp<ViewStyle>;
   /** The user's face snapshot, shown in the Profile item's disc. */
   profilePicture?: string;
-  onChange: (key: NavKey) => void;
+  onChange: (key: K) => void;
 }) {
   const size = landscape ? 32 : 41;
   return (
     <View
-      style={
+      style={[
         landscape
           ? styles.rail
-          : [styles.bar, { paddingBottom: u(20) + bottomInset }]
-      }
+          : [styles.bar, { paddingBottom: u(20) + bottomInset }],
+        style,
+      ]}
     >
-      {ORDER.map(key => {
+      {items.map(key => {
         const selected = key === active;
         return (
           <Pressable
             key={key}
             accessibilityRole="tab"
-            accessibilityLabel={key}
+            accessibilityLabel={labels?.[key] ?? key}
             accessibilityState={{ selected }}
             hitSlop={u(8)}
             onPress={() => onChange(key)}
@@ -182,6 +204,7 @@ const styles = StyleSheet.create({
   rail: {
     width: u(50),
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: u(20),
     paddingVertical: u(20),
     backgroundColor: colors.navbar,

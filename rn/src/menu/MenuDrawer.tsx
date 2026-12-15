@@ -14,7 +14,9 @@ import type { DiscoverEvent, Place } from '../discover/api';
 import { useOptionalNav } from '../app/NavProvider';
 import { DiscoverScreen } from '../discover/DiscoverScreen';
 import { behindSheet, SHEET_ROUTES } from '../discover/SheetShell';
+import { isReminded, setReminded } from '../discover/catalog';
 import { recordPlayed } from '../discover/history';
+import { toggleEventReminder } from '../discover/reminders';
 import { useToast } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { setOrientation } from '../platform/orientation';
@@ -107,7 +109,33 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
   const { section, socialTab } = useDrawerState();
   const now = useMemo(() => Date.now(), []);
   const [overlay, setOverlay] = useState<Overlay>(null);
-  const [reminders, setReminders] = useState<ReadonlySet<string>>(new Set());
+  const [, refresh] = useReducer((n: number) => n + 1, 0);
+  const edits = useRef(0);
+  // The modal of an event asks the service whether the player has its reminder, as 1.x did.
+  const modalEventId =
+    overlay?.kind === 'modal' && overlay.target.kind === 'event'
+      ? overlay.target.event.id
+      : '';
+  useEffect(() => {
+    if (!modalEventId) {
+      return;
+    }
+    const seen = edits.current;
+    let current = true;
+    api
+      .eventReminder(modalEventId)
+      .then(on => {
+        // A toggle made while the answer was on its way is newer than it.
+        if (current && edits.current === seen) {
+          setReminded(modalEventId, on);
+          refresh();
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [api, modalEventId]);
 
   const scene = useLoad<SceneInfo>(api.scene);
   const feed = useLoad(api.discover);
@@ -214,6 +242,11 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
   }, [inDiscover, backClosesMenu]);
 
   const select = (next: MenuSection) => {
+    // The icon of the panel that is open closes the menu, like a tap outside it.
+    if (next === section) {
+      closeMenu();
+      return;
+    }
     if (next === 'backpack' || next === 'settings' || next === 'profile') {
       closeMenu();
       navigate(next);
@@ -374,7 +407,7 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
     if (overlay?.kind === 'modal') {
       const target = overlay.target;
       const id = target.kind === 'event' ? target.event.id : '';
-      const set = reminders.has(id);
+      const set = isReminded(id);
       return (
         <PlaceModal
           target={target}
@@ -384,14 +417,17 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
           onClose={closeMenu}
           onJumpIn={jumpTo}
           onToggleReminder={() => {
-            setReminders(prev => {
-              const next = new Set(prev);
-              if (!next.delete(id)) {
-                next.add(id);
-              }
-              return next;
+            if (target.kind !== 'event') {
+              return;
+            }
+            edits.current += 1;
+            setReminded(id, !set);
+            refresh();
+            toggleEventReminder(api, target.event, !set).catch(() => {
+              setReminded(id, set);
+              refresh();
+              toast(t('DISCOVER_ACTION_FAILED'));
             });
-            api.setReminder(id, !set).catch(() => undefined);
           }}
         />
       );

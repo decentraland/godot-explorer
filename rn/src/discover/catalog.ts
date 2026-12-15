@@ -7,6 +7,9 @@ import type { Category, Friend } from './types';
 const places = new Map<string, Place>();
 const events = new Map<string, DiscoverEvent>();
 const friends = new Map<string, Friend>();
+// Events the player set a reminder on this session: the events service answers it only to a signed
+// request, so a reopened sheet reads it from here.
+const reminded = new Set<string>();
 
 /** Items any list has shown, so a sheet opened from a card resolves without another fetch. */
 export function remember(items: {
@@ -26,7 +29,17 @@ export const recallPlace = (id: string) => places.get(id);
 export const recallEvent = (id: string) => events.get(id);
 export const recallFriend = (address: string) => friends.get(address);
 
+export const isReminded = (id: string) => reminded.has(id);
+export function setReminded(id: string, on: boolean) {
+  if (on) {
+    reminded.add(id);
+  } else {
+    reminded.delete(id);
+  }
+}
+
 export function forgetAll() {
+  reminded.clear();
   places.clear();
   events.clear();
   friends.clear();
