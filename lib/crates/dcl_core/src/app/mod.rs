@@ -115,6 +115,13 @@ impl App {
         }
     }
 
+    /// The connection monitor saw the network come back.
+    pub fn connection_restored(&mut self) {
+        if let (Some(engine), true) = (&self.engine, self.state.in_world_flow()) {
+            engine.send(EngineCommand::RetryFailedDownloads);
+        }
+    }
+
     fn clear_nearby(&mut self) {
         if !self.nearby.is_empty() {
             self.nearby.clear();

@@ -1,5 +1,6 @@
 import { Fragment, ReactNode } from 'react';
 import {
+  Animated,
   Linking,
   Pressable,
   StyleProp,
@@ -18,6 +19,7 @@ import {
   u,
   space,
   radius,
+  useTogglePop,
 } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { splitLinks } from './links';
@@ -34,19 +36,25 @@ export function HeartButton({
   on: boolean;
   onPress: () => void;
 }) {
+  const pop = useTogglePop(on);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={t('PLACE_FAVORITE')}
       accessibilityState={{ selected: on }}
       hitSlop={10}
-      onPress={onPress}
+      onPress={() => {
+        pop.arm();
+        onPress();
+      }}
     >
-      <Icon
-        name={on ? 'favFilled' : 'fav'}
-        size={36}
-        color={on ? colors.lavenderLight : colors.snow}
-      />
+      <Animated.View style={pop.style}>
+        <Icon
+          name={on ? 'favFilled' : 'fav'}
+          size={36}
+          color={on ? colors.lavenderLight : colors.snow}
+        />
+      </Animated.View>
     </Pressable>
   );
 }
@@ -76,6 +84,7 @@ export function PlaceActions({
         icon={vote === 'like' ? 'likeFilled' : 'like'}
         accessibilityLabel={t('PLACE_LIKE')}
         selected={vote === 'like'}
+        popOnSelect
         onPress={() => toggle('like')}
       />
       <IconButton
@@ -83,6 +92,7 @@ export function PlaceActions({
         icon={vote === 'dislike' ? 'dislikeFilled' : 'dislike'}
         accessibilityLabel={t('PLACE_DISLIKE')}
         selected={vote === 'dislike'}
+        popOnSelect
         onPress={() => toggle('dislike')}
       />
     </>

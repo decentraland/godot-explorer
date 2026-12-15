@@ -640,6 +640,27 @@ fn in_a_world(facts: &Arc<Facts>) -> (App, Arc<FakeEngine>) {
 }
 
 #[test]
+fn the_network_coming_back_retries_failed_downloads_in_the_world_only() {
+    let facts = Arc::new(Facts::default());
+    let (mut app, engine) = in_a_world(&facts);
+    app.connection_restored();
+    assert_eq!(engine.take(), vec![EngineCommand::RetryFailedDownloads]);
+
+    let mut app = App::new(facts.clone());
+    app.finish_boot(true).unwrap();
+    let engine = with_engine(&mut app);
+    app.enter_world(plaza()).unwrap();
+    engine.take();
+    assert!(matches!(app.state(), State::Loading { .. }));
+    app.connection_restored();
+    assert_eq!(engine.take(), vec![EngineCommand::RetryFailedDownloads]);
+
+    let (mut app, events) = signed_in();
+    app.connection_restored();
+    assert_eq!(*events.engine_required.lock().unwrap(), 0);
+}
+
+#[test]
 fn shell_commands_reach_the_engine_and_wait_for_it_when_it_is_not_up() {
     let (mut app, events) = signed_in();
     app.control(Control::SendChat { text: "hi".into() });
