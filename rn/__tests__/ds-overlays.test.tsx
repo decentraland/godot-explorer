@@ -1,6 +1,6 @@
 import { ReactElement } from 'react';
 import { act, create, ReactTestInstance } from 'react-test-renderer';
-import { Pressable } from 'react-native';
+import { AccessibilityInfo, Pressable, StyleSheet } from 'react-native';
 import {
   BottomSheet,
   ClaimDialog,
@@ -322,6 +322,64 @@ describe('BottomSheet', () => {
     );
     act(() => pressable(tree, 'Collapse sheet').props.onPress());
     expect(onSnapChange).toHaveBeenCalledWith('half');
+  });
+
+  // translateY of the sheet and of its footer (half 480, full 800).
+  const shifts = (tree: ReturnType<typeof create>) => {
+    const moved = tree.root.findAll(
+      n =>
+        typeof n.type === 'string' &&
+        StyleSheet.flatten(n.props.style)?.transform !== undefined,
+    );
+    const y = (n: ReactTestInstance) =>
+      StyleSheet.flatten(n.props.style).transform[0].translateY;
+    const holding = moved.filter(
+      n => n.findAll(c => c.props.accessibilityLabel === 'footer').length,
+    );
+    return { sheet: y(moved[0]), footer: y(holding[holding.length - 1]) };
+  };
+  const withFooter = (snap: 'half' | 'full', enter = false) => (
+    <BottomSheet
+      snap={snap}
+      containerHeight={800}
+      enter={enter}
+      onSnapChange={() => {}}
+      footer={<Pressable accessibilityLabel="footer" />}
+    >
+      <Pressable />
+    </BottomSheet>
+  );
+
+  it('keeps the footer at the container bottom from half up', () => {
+    expect(shifts(render(withFooter('half')))).toEqual({
+      sheet: 320,
+      footer: -320,
+    });
+    expect(shifts(render(withFooter('full')))).toEqual({
+      sheet: 0,
+      footer: 0,
+    });
+  });
+
+  it('slides up from below on enter, the footer riding with it', () => {
+    jest.useFakeTimers();
+    try {
+      const tree = render(withFooter('half', true));
+      expect(shifts(tree)).toEqual({ sheet: 800, footer: -320 });
+      act(() => jest.advanceTimersByTime(3000));
+      expect(shifts(tree)).toEqual({ sheet: 320, footer: -320 });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('enters already in place with Reduce Motion on', async () => {
+    jest
+      .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+      .mockResolvedValueOnce(true);
+    const tree = render(withFooter('half', true));
+    await act(async () => {});
+    expect(shifts(tree).sheet).toBe(320);
   });
 
   it('reports the end of a move that a new container size cuts short', () => {

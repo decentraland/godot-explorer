@@ -356,8 +356,8 @@ row (the description says 20dp of bottom space; the node has 46 px left over —
 and `max(u(20), bottomInset)`). Examples 841:1058: Profile, Backpack (Fixed), Backpack collapsed, Entry
 flow (Handle=Off + footer: `Button/Secondary` hug + `Button/Primary` fill, Large, gap 18) and Discover
 detail (over `Modal/Scrim`). Code: `Sheet` (static, `handle` / `height` / `footer`) and `SheetFooter`;
-`BottomSheet` (draggable) draws the same body and handle itself and exports `SHEET_HANDLE_HEIGHT`
-(`u(32)`); its old `background` / `handleWidth` / `handlePadding` props are gone. Backpack peek = 27dp
+`BottomSheet` (draggable) draws the same body and handle itself, with an optional `footer` pinned to the
+screen's bottom and an `enter` slide-up; its old `background` / `handleWidth` / `handlePadding` props are gone. Backpack peek = 27dp
 (Collapsed), the Discover detail scrim = Black 60% like `Dialog`.
 
 ## Tabs page — `Tabs`

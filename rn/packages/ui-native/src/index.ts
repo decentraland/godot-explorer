@@ -16,7 +16,7 @@ export { BadgeBar, BadgeDCL, BadgeProfileRow, BadgeSmall } from './BadgeDCL';
 export type { BadgeState } from './BadgeDCL';
 export { BottomNav } from './BottomNav';
 export type { NavKey, RailKey } from './BottomNav';
-export { BottomSheet, SHEET_HANDLE_HEIGHT, useSheetDrag } from './BottomSheet';
+export { BottomSheet, useSheetDrag, useSheetPull } from './BottomSheet';
 export { Button } from './Button';
 export { ButtonProfileLink } from './ButtonProfileLink';
 export { ButtonSeeMore } from './ButtonSeeMore';
