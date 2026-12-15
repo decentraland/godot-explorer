@@ -361,25 +361,42 @@ describe('BottomSheet', () => {
     });
   });
 
-  it('slides up from below on enter, the footer riding with it', () => {
+  // Frames pass before the Reduce Motion answer: the sheet must not start moving in them.
+  const enterWith = async (reduced: boolean) => {
+    jest
+      .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+      .mockResolvedValueOnce(reduced);
+    const tree = render(withFooter('half', true));
+    act(() => jest.advanceTimersByTime(48));
+    const held = shifts(tree);
+    await act(async () => {});
+    const answered = shifts(tree);
+    act(() => jest.advanceTimersByTime(3000));
+    return { held, answered, settled: shifts(tree) };
+  };
+
+  it('slides up from below on enter, the footer riding with it', async () => {
     jest.useFakeTimers();
     try {
-      const tree = render(withFooter('half', true));
-      expect(shifts(tree)).toEqual({ sheet: 800, footer: -320 });
-      act(() => jest.advanceTimersByTime(3000));
-      expect(shifts(tree)).toEqual({ sheet: 320, footer: -320 });
+      const { held, answered, settled } = await enterWith(false);
+      expect(held).toEqual({ sheet: 800, footer: -320 });
+      expect(answered.sheet).toBe(800);
+      expect(settled).toEqual({ sheet: 320, footer: -320 });
     } finally {
       jest.useRealTimers();
     }
   });
 
-  it('enters already in place with Reduce Motion on', async () => {
-    jest
-      .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
-      .mockResolvedValueOnce(true);
-    const tree = render(withFooter('half', true));
-    await act(async () => {});
-    expect(shifts(tree).sheet).toBe(320);
+  it('with Reduce Motion on, appears in place without sliding first', async () => {
+    jest.useFakeTimers();
+    try {
+      const { held, answered, settled } = await enterWith(true);
+      expect(held.sheet).toBe(800);
+      expect(answered.sheet).toBe(320);
+      expect(settled.sheet).toBe(320);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('reports the end of a move that a new container size cuts short', () => {

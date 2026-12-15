@@ -62,7 +62,14 @@ function Content({
   const pull = useSheetPull();
   const scroll = useRef<ScrollView>(null);
   const [atTop, setAtTop] = useState(true);
-  const live = useRef({ expanded, atTop, content: 0, viewport: 0, y: 0 });
+  const live = useRef({
+    expanded,
+    atTop,
+    gesture: false,
+    content: 0,
+    viewport: 0,
+    y: 0,
+  });
   live.current.expanded = expanded;
 
   const toTop = (top: boolean) => {
@@ -88,6 +95,15 @@ function Content({
         scroll.current?.scrollTo({ y: next, animated });
       }
     };
+    // The native scroll comes back only once the finger is up: on mid-gesture, it could take the
+    // rest of the swipe from the sheet.
+    const lift = () => {
+      live.current.gesture = false;
+      if (live.current.expanded && live.current.y > 0) {
+        live.current.atTop = false;
+        setAtTop(false);
+      }
+    };
     return PanResponder.create({
       onMoveShouldSetPanResponderCapture: (_, g) =>
         pull !== null &&
@@ -95,7 +111,10 @@ function Content({
         Math.abs(g.dy) > 4 &&
         Math.abs(g.dy) > Math.abs(g.dx),
       onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: () => pull?.begin(),
+      onPanResponderGrant: () => {
+        live.current.gesture = true;
+        pull?.begin();
+      },
       onPanResponderMove: (_, g) => {
         pull?.move(g.dy);
         if (live.current.expanded) {
@@ -107,8 +126,12 @@ function Content({
         if (live.current.expanded && g.dy < 0) {
           scrollTo(-g.dy - g.vy * GLIDE_MS, true);
         }
+        lift();
       },
-      onPanResponderTerminate: (_, g) => pull?.end(0, g.dy),
+      onPanResponderTerminate: (_, g) => {
+        pull?.end(0, g.dy);
+        lift();
+      },
     });
   }, [pull]);
 
@@ -140,7 +163,7 @@ function Content({
         onScroll={e => {
           const { y } = e.nativeEvent.contentOffset;
           live.current.y = y;
-          if (y > 0 && live.current.atTop) {
+          if (y > 0 && live.current.atTop && !live.current.gesture) {
             toTop(false);
           }
         }}
@@ -208,9 +231,7 @@ export function SheetShell({
         enter
         config={{ peek: 0, half: fraction, full: expandable ? 1 : fraction }}
         footer={
-          <View
-            onLayout={e => setFooterHeight(e.nativeEvent.layout.height)}
-          >
+          <View onLayout={e => setFooterHeight(e.nativeEvent.layout.height)}>
             <Dragging>
               <SheetFooter bottomInset={insets.bottom}>{footer}</SheetFooter>
             </Dragging>

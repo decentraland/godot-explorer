@@ -48,12 +48,12 @@ function touch(y: number) {
   return event;
 }
 
-/** Puts a finger down at `from`, moves it through `path` and lifts it. False when `node` left the
- * move to what is under it. The capture handler always runs first, as the responder system does. */
-function drag(node: ReactTestInstance, from: number, path: number[]) {
+/** Puts a finger down at `from` and moves it to `to`; false when `node` left the move to what is
+ * under it. The capture handler always runs first, as the responder system does. */
+function press(node: ReactTestInstance, from: number, to: number) {
   lastY = from;
   node.props.onStartShouldSetResponderCapture(touch(from));
-  const first = touch(path[0]);
+  const first = touch(to);
   if (
     !node.props.onMoveShouldSetResponderCapture(first) &&
     !node.props.onMoveShouldSetResponder(first)
@@ -61,10 +61,20 @@ function drag(node: ReactTestInstance, from: number, path: number[]) {
     return false;
   }
   act(() => node.props.onResponderGrant(first));
-  for (const y of path.slice(1)) {
-    act(() => node.props.onResponderMove(touch(y)));
+  return true;
+}
+const moveTo = (node: ReactTestInstance, y: number) =>
+  act(() => node.props.onResponderMove(touch(y)));
+const release = (node: ReactTestInstance) =>
+  act(() => node.props.onResponderRelease(touch(lastY)));
+
+/** A whole drag: down at `from`, through `path`, then up. */
+function drag(node: ReactTestInstance, from: number, path: number[]) {
+  if (!press(node, from, path[0])) {
+    return false;
   }
-  act(() => node.props.onResponderRelease(touch(path[path.length - 1])));
+  path.slice(1).forEach(y => moveTo(node, y));
+  release(node);
   return true;
 }
 
@@ -76,7 +86,7 @@ const detail = {
 };
 
 let tree: ReactTestRenderer;
-function open(initial: SheetSnap, onClose = jest.fn()) {
+async function open(initial: SheetSnap, onClose = jest.fn()) {
   act(() => {
     tree = create(
       <SafeAreaProvider initialMetrics={metrics}>
@@ -92,7 +102,8 @@ function open(initial: SheetSnap, onClose = jest.fn()) {
       </SafeAreaProvider>,
     );
   });
-  // Past the slide-in.
+  // The Reduce Motion answer, then past the slide-in.
+  await act(async () => {});
   act(() => jest.advanceTimersByTime(3000));
   return onClose;
 }
@@ -104,8 +115,7 @@ const content = () =>
   host(
     node =>
       typeof node.props.onMoveShouldSetResponderCapture === 'function' &&
-      node.findAll(inner => inner.props.scrollEnabled !== undefined).length >
-        0,
+      node.findAll(inner => inner.props.scrollEnabled !== undefined).length > 0,
   )[0];
 const scroll = () => tree.root.findByType(ScrollView);
 const closeX = () =>
@@ -122,61 +132,74 @@ afterEach(() => {
 });
 
 describe('place sheet, expanded', () => {
-  it('a pull down at the top of its scroll drags the sheet and closes it', () => {
-    const onClose = open('expanded');
+  it('a pull down at the top of its scroll drags the sheet and closes it', async () => {
+    const onClose = await open('expanded');
     expect(closeX().length).toBeGreaterThan(0);
     expect(drag(content(), 100, [120, 700, 1300])).toBe(true);
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('a shorter pull collapses it', () => {
-    const onClose = open('expanded');
+  it('a shorter pull collapses it', async () => {
+    const onClose = await open('expanded');
     expect(drag(content(), 100, [120, 400, 600])).toBe(true);
     expect(onClose).not.toHaveBeenCalled();
     expect(closeX()).toHaveLength(0);
   });
 
-  it('scrolled down, the scroll keeps the pull until it is back at the top', () => {
-    open('expanded');
+  it('scrolled down, the scroll keeps the pull until it is back at the top', async () => {
+    await open('expanded');
     expect(scroll().props.scrollEnabled).toBe(false);
-    act(() => scroll().props.onScroll({ nativeEvent: { contentOffset: { y: 120 } } }));
+    act(() =>
+      scroll().props.onScroll({ nativeEvent: { contentOffset: { y: 120 } } }),
+    );
     expect(scroll().props.scrollEnabled).toBe(true);
     expect(drag(content(), 100, [120, 400])).toBe(false);
     act(() =>
-      scroll().props.onScrollEndDrag({ nativeEvent: { contentOffset: { y: 0 } } }),
+      scroll().props.onScrollEndDrag({
+        nativeEvent: { contentOffset: { y: 0 } },
+      }),
     );
     expect(scroll().props.scrollEnabled).toBe(false);
     expect(drag(content(), 100, [120, 400])).toBe(true);
   });
 
-  it('a push up at the top scrolls the content, then carries on', () => {
-    open('expanded');
+  it('a push up at the top scrolls the content, with the native scroll off until the finger lifts', async () => {
+    await open('expanded');
     act(() => {
       scroll().props.onLayout({ nativeEvent: { layout: { height: 500 } } });
       scroll().props.onContentSizeChange(750, 1200);
     });
     const scrollTo = scroll().instance.scrollTo as jest.Mock;
     scrollTo.mockClear();
-    expect(drag(content(), 600, [580, 400])).toBe(true);
+    const node = content();
+    expect(press(node, 600, 580)).toBe(true);
+    moveTo(node, 400);
     expect(scrollTo).toHaveBeenCalledWith({ y: 180, animated: false });
+    // The scroll view reports that JS-driven move while the finger is still down.
+    act(() =>
+      scroll().props.onScroll({ nativeEvent: { contentOffset: { y: 180 } } }),
+    );
+    expect(scroll().props.scrollEnabled).toBe(false);
+    release(node);
     expect(scrollTo).toHaveBeenLastCalledWith({
       y: expect.any(Number),
       animated: true,
     });
+    expect(scroll().props.scrollEnabled).toBe(true);
     expect(closeX().length).toBeGreaterThan(0);
   });
 });
 
 describe('place sheet, collapsed', () => {
-  it('a drag up on its content expands it', () => {
-    open('collapsed');
+  it('a drag up on its content expands it', async () => {
+    await open('collapsed');
     expect(closeX()).toHaveLength(0);
     expect(drag(content(), 900, [880, 400, 300])).toBe(true);
     expect(closeX().length).toBeGreaterThan(0);
   });
 
-  it('a drag down on the buttons closes it, and the buttons still take taps', () => {
-    const onClose = open('collapsed');
+  it('a drag down on the buttons closes it, and the buttons still take taps', async () => {
+    const onClose = await open('collapsed');
     const footer = host(
       node =>
         typeof node.props.onMoveShouldSetResponder === 'function' &&

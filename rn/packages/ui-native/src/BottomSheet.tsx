@@ -86,7 +86,7 @@ export function BottomSheet({
   onVisibleChange?: (visible: number) => void;
   /** Keeps the drag strip but draws no handle at full height (the screen-sized variant has none). */
   hideHandleWhenFull?: boolean;
-  /** Mounts below the container and slides up to `snap` (not with Reduce Motion on). */
+  /** Mounts below the container and slides up to `snap`; with Reduce Motion on, it appears there. */
   enter?: boolean;
   /** Pinned to the container's bottom while the sheet is at `half` or above; lower, it goes down
    * with the sheet. Drawn over the end of `children`. */
@@ -152,10 +152,18 @@ export function BottomSheet({
     [offset],
   );
 
+  // Held below until the Reduce Motion answer is in, so the entry is a slide or already in place,
+  // never a slide cut short.
+  const held = useRef(enter);
+
   // A new container size (first measure, rotation) places the sheet at once; a snap or a config
   // change animates it there.
   const placedFor = useRef(height);
   useEffect(() => {
+    if (held.current) {
+      placedFor.current = height;
+      return;
+    }
     if (placedFor.current !== height) {
       placedFor.current = height;
       offset.setValue(heights.full - heights[snap]);
@@ -171,19 +179,23 @@ export function BottomSheet({
       return undefined;
     }
     let live = true;
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then(reduced => {
-        if (live && reduced) {
-          const { heights: h, snap: now } = latest.current;
-          offset.setValue(h.full - h[now]);
-          latest.current.onMovingChange?.(false);
-        }
-      })
-      .catch(() => {});
+    const arrive = (reduced: boolean) => {
+      if (!live) {
+        return;
+      }
+      held.current = false;
+      const { heights: h, snap: now } = latest.current;
+      if (reduced) {
+        offset.setValue(h.full - h[now]);
+      } else {
+        settle(h[now]);
+      }
+    };
+    AccessibilityInfo.isReduceMotionEnabled().then(arrive, () => arrive(false));
     return () => {
       live = false;
     };
-  }, [enter, offset]);
+  }, [enter, offset, settle]);
 
   const [grab, area, pull] = useMemo(() => {
     const visibleAfter = (dy: number) => {
@@ -268,9 +280,7 @@ export function BottomSheet({
             onPress={() => onSnapChange(target)}
             style={styles.handleArea}
           >
-            <View
-              style={[styles.handle, hidden && styles.handleHidden]}
-            />
+            <View style={[styles.handle, hidden && styles.handleHidden]} />
           </Pressable>
         ) : (
           <View style={styles.handleOff} />
