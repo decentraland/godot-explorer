@@ -242,6 +242,11 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
   }, [inDiscover, backClosesMenu]);
 
   const select = (next: MenuSection) => {
+    // The icon of the panel that is open closes the menu, like a tap outside it.
+    if (next === section) {
+      closeMenu();
+      return;
+    }
     if (next === 'backpack' || next === 'settings' || next === 'profile') {
       closeMenu();
       navigate(next);

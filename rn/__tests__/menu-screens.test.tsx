@@ -158,6 +158,31 @@ describe('MenuDrawer', () => {
     act(() => closeMenu());
   });
 
+  it('closes the menu when the rail icon of the open panel is tapped', async () => {
+    const tree = mount(<MenuDrawer navigate={jest.fn()} />);
+    for (const [section, label, marker] of [
+      ['social', 'Social', 'FRIENDS'],
+      ['discover', 'Discover', 'Featured'],
+      ['notifications', 'Notifications', 'READ ALL'],
+    ] as const) {
+      act(() => openMenu(section));
+      await settle();
+      expect(json(tree)).toContain(marker);
+      press(tree, label);
+      expect(json(tree)).not.toContain(marker);
+    }
+  });
+
+  it('switches panel, without closing, when another rail icon is tapped', async () => {
+    const tree = mount(<MenuDrawer navigate={jest.fn()} />);
+    act(() => openMenu('social'));
+    await settle();
+    press(tree, 'Discover');
+    await settle();
+    expect(json(tree)).toContain('Featured');
+    act(() => closeMenu());
+  });
+
   it('jumps in from the place modal by entering the place', async () => {
     const tree = mount(<MenuDrawer navigate={jest.fn()} />);
     act(() => openMenu('discover'));
