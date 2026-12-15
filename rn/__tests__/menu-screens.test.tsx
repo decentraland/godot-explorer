@@ -19,6 +19,9 @@ import { createMockApi } from '../src/menu/mockApi';
 import '../src/menu/register';
 import { getScreen } from '../src/app/registry';
 import { NavProvider, useNav } from '../src/app/NavProvider';
+import { t } from '../src/i18n';
+import { ApiProvider } from '../src/discover/ApiContext';
+import { createMockApi as createDiscoverMockApi } from '../src/discover/mockApi';
 import { shareScene } from '../src/menu/share';
 import { Share } from 'react-native';
 
@@ -155,6 +158,31 @@ describe('MenuDrawer', () => {
     act(() => closeMenu());
   });
 
+  it('closes the menu when the rail icon of the open panel is tapped', async () => {
+    const tree = mount(<MenuDrawer navigate={jest.fn()} />);
+    for (const [section, label, marker] of [
+      ['social', 'Social', 'FRIENDS'],
+      ['discover', 'Discover', 'Featured'],
+      ['notifications', 'Notifications', 'READ ALL'],
+    ] as const) {
+      act(() => openMenu(section));
+      await settle();
+      expect(json(tree)).toContain(marker);
+      press(tree, label);
+      expect(json(tree)).not.toContain(marker);
+    }
+  });
+
+  it('switches panel, without closing, when another rail icon is tapped', async () => {
+    const tree = mount(<MenuDrawer navigate={jest.fn()} />);
+    act(() => openMenu('social'));
+    await settle();
+    press(tree, 'Discover');
+    await settle();
+    expect(json(tree)).toContain('Featured');
+    act(() => closeMenu());
+  });
+
   it('jumps in from the place modal by entering the place', async () => {
     const tree = mount(<MenuDrawer navigate={jest.fn()} />);
     act(() => openMenu('discover'));
@@ -166,6 +194,18 @@ describe('MenuDrawer', () => {
       realm: undefined,
       parcel: { x: 0, y: 0 },
     });
+  });
+
+  it('shows a card modal alone, and closing it closes the menu', async () => {
+    const tree = mount(<MenuDrawer navigate={jest.fn()} />);
+    act(() => openMenu('discover'));
+    await settle();
+    press(tree, 'Genesis Plaza');
+    expect(json(tree)).toContain('JUMP IN');
+    expect(json(tree)).not.toContain('Settings');
+    press(tree, t('MENU_CLOSE'));
+    expect(json(tree)).not.toContain('JUMP IN');
+    expect(json(tree)).not.toContain('Settings');
   });
 
   it('accepts a friend request and marks notifications read', async () => {
@@ -189,13 +229,21 @@ describe('MenuDrawer', () => {
   });
 
   it('opens the bug report from the kebab and restores landscape on close', async () => {
-    const tree = mount(<MenuDrawer navigate={jest.fn()} />);
+    const tree = mount(
+      <ApiProvider api={createDiscoverMockApi()}>
+        <NavProvider>
+          <MenuDrawer navigate={jest.fn()} />
+        </NavProvider>
+      </ApiProvider>,
+    );
     act(() => openMenu('discover'));
     await settle();
     press(tree, 'More options');
     press(tree, 'Report bug');
     await settle();
     expect(json(tree)).toContain('Bug Report');
+    // Discover stands behind the form in portrait.
+    expect(json(tree)).toContain(t('DISCOVER_POPULAR'));
     press(tree, 'CANCEL');
     expect(json(tree)).not.toContain('Bug Report');
   });
@@ -233,11 +281,36 @@ describe('MenuDrawer', () => {
   });
 
   it('shows the portrait Discover from EXPLORE MORE', async () => {
-    const tree = mount(<MenuDrawer navigate={jest.fn()} />);
+    const tree = mount(
+      <ApiProvider api={createDiscoverMockApi()}>
+        <NavProvider>
+          <MenuDrawer navigate={jest.fn()} />
+        </NavProvider>
+      </ApiProvider>,
+    );
     act(() => openMenu('discover'));
     await settle();
-    press(tree, 'Explore more'.toUpperCase());
-    expect(json(tree)).toContain('Last Played');
+    press(tree, t('MENU_EXPLORE_MORE'));
+    await settle();
+    expect(json(tree)).toContain(t('DISCOVER_POPULAR'));
+  });
+
+  it('closes the menu when coming back from EXPLORE MORE', async () => {
+    const tree = mount(
+      <ApiProvider api={createDiscoverMockApi()}>
+        <NavProvider>
+          <MenuDrawer navigate={jest.fn()} />
+        </NavProvider>
+      </ApiProvider>,
+    );
+    act(() => openMenu('discover'));
+    await settle();
+    press(tree, t('MENU_EXPLORE_MORE'));
+    await settle();
+    press(tree, 'Back');
+    await settle();
+    expect(json(tree)).not.toContain(t('DISCOVER_POPULAR'));
+    expect(json(tree)).not.toContain('Settings');
   });
 });
 
@@ -281,7 +354,11 @@ describe('share', () => {
     );
     spy.mockRejectedValueOnce(new Error('cancelled'));
     await expect(
-      shareScene({ title: 'Plaza', creator: '', link: 'https://decentraland.org/jump/places?position=0,0' }),
+      shareScene({
+        title: 'Plaza',
+        creator: '',
+        link: 'https://decentraland.org/jump/places?position=0,0',
+      }),
     ).resolves.toBeUndefined();
   });
 });

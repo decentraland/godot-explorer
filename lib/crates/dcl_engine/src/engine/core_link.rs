@@ -31,13 +31,14 @@ fn signal_payload(command: &EngineCommand) -> Option<(&'static str, VarDictionar
             Some(("enter_world", destination_args(destination)))
         }
         EngineCommand::ExitWorld => Some(("exit_world", VarDictionary::new())),
-        EngineCommand::ShowAvatarPreview(rect) => Some((
+        EngineCommand::ShowAvatarPreview { rect, still } => Some((
             "show_avatar_preview",
             vdict! {
                 "x" => rect.x,
                 "y" => rect.y,
                 "w" => rect.width,
                 "h" => rect.height,
+                "still" => *still,
             },
         )),
         EngineCommand::HideAvatarPreview => Some(("hide_avatar_preview", VarDictionary::new())),
@@ -52,7 +53,9 @@ fn signal_payload(command: &EngineCommand) -> Option<(&'static str, VarDictionar
             Some(("apply_avatar", args))
         }
         EngineCommand::Control(control) => control_payload(control),
-        EngineCommand::ApplyLink { .. } | EngineCommand::SetBlocked(_) => None,
+        EngineCommand::ApplyLink { .. }
+        | EngineCommand::SetBlocked(_)
+        | EngineCommand::RetryFailedDownloads => None,
     }
 }
 
@@ -85,7 +88,8 @@ fn focus_name(focus: CameraFocus) -> &'static str {
 }
 
 /// `(kind, args)` of the `core_command` signal for a shell control; `None` for the ones the core
-/// runs itself (avatar edits become `apply_avatar`, scene answers are Rust).
+/// runs itself (avatar edits become `apply_avatar`, scene answers are Rust, a covered world is
+/// `set_rendering`).
 pub(super) fn control_payload(control: &Control) -> Option<(&'static str, VarDictionary)> {
     Some(match control {
         Control::Teleport { parcel } => ("teleport", vdict! { "x" => parcel.x, "y" => parcel.y }),
@@ -127,7 +131,8 @@ pub(super) fn control_payload(control: &Control) -> Option<(&'static str, VarDic
         | Control::SetColor { .. }
         | Control::SetEmoteSlot { .. }
         | Control::RandomizeAvatar
-        | Control::AnswerSceneRequest { .. } => return None,
+        | Control::AnswerSceneRequest { .. }
+        | Control::WorldCovered { .. } => return None,
     })
 }
 
@@ -210,6 +215,9 @@ impl DclEngine {
                 EngineCommand::SetRendering(on) => {
                     RenderingServer::singleton().set_render_loop_enabled(*on);
                 }
+                EngineCommand::Control(Control::WorldCovered { covered }) => {
+                    crate::app::audio_settings::mute_scene(*covered);
+                }
                 EngineCommand::Control(Control::AnswerSceneRequest { id, accepted }) => {
                     self.answer_scene_request(*id, *accepted);
                 }
@@ -224,6 +232,11 @@ impl DclEngine {
                     crate::fetcher::globals::social_blacklist()
                         .bind_mut()
                         .init_from_blocking_status(blocked);
+                }
+                EngineCommand::RetryFailedDownloads => {
+                    crate::fetcher::globals::scene_runner()
+                        .bind_mut()
+                        .retry_failed_gltfs();
                 }
                 _ => {}
             }

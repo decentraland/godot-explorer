@@ -11,7 +11,7 @@ mod signed;
 
 pub use bug_report::{issue_types, submit_bug_report, BugReportInput, IssueType};
 pub use credits::{credits_balance, CreditsBalance};
-pub use events::set_event_reminder;
+pub use events::{event_attending, set_event_reminder};
 pub use favorites::{
     favorite_places, place_user_state, set_favorite, vote, Place, PlaceUserState, Vote,
 };

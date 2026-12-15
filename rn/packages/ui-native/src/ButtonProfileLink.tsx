@@ -2,11 +2,11 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
 import { Icon, IconName } from './Icon';
 import { t } from './i18n';
-import { color, colors, minTouchTarget, radius, space } from './tokens';
+import { color, minTouchTarget, radius, space } from './tokens';
 import { u } from './scale';
 
 /** Chip link for a profile link (website, socials): icon and label in Text/link on Surface/overlay.
- * `onRemove` shows the close badge of the edit mode.
+ * `onRemove` shows the close X of the edit mode, with no background.
  * Figma Button/ProfileLink: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=1003-232
  */
 export function ButtonProfileLink({
@@ -71,7 +71,5 @@ const styles = StyleSheet.create({
     height: u(10),
     paddingHorizontal: u(2),
     justifyContent: 'center',
-    borderRadius: u(3),
-    backgroundColor: colors.black,
   },
 });

@@ -55,6 +55,7 @@ export function BottomSheet({
   header,
   onMovingChange,
   onVisibleChange,
+  hideHandleWhenFull = false,
   children,
 }: {
   snap: Snap;
@@ -68,6 +69,8 @@ export function BottomSheet({
   onMovingChange?: (moving: boolean) => void;
   /** dp of the sheet above the container's bottom, on every frame it moves and once at rest. */
   onVisibleChange?: (visible: number) => void;
+  /** Keeps the drag strip but draws no handle at full height (the screen-sized variant has none). */
+  hideHandleWhenFull?: boolean;
   children?: ReactNode;
 }) {
   const window = useWindowDimensions();
@@ -202,7 +205,9 @@ export function BottomSheet({
       <View style={styles.clip}>
         <SheetGlow />
       </View>
-      <View {...(handle ? grab : undefined)}>
+      <View
+        {...(handle && !(hideHandleWhenFull && expanded) ? grab : undefined)}
+      >
         {handle ? (
           <Pressable
             accessibilityRole="button"
@@ -211,14 +216,21 @@ export function BottomSheet({
             onPress={() => onSnapChange(target)}
             style={styles.handleArea}
           >
-            <View style={styles.handle} />
+            <View
+              style={[
+                styles.handle,
+                hideHandleWhenFull && expanded && styles.handleHidden,
+              ]}
+            />
           </Pressable>
         ) : (
           <View style={styles.handleOff} />
         )}
         {header}
       </View>
-      <SheetDrag.Provider value={handle ? area : NO_DRAG}>
+      <SheetDrag.Provider
+        value={handle && !(hideHandleWhenFull && expanded) ? area : NO_DRAG}
+      >
         <View style={styles.body}>{children}</View>
       </SheetDrag.Provider>
     </Animated.View>
@@ -244,8 +256,8 @@ const styles = StyleSheet.create({
   },
   handleArea: {
     alignItems: 'center',
-    paddingTop: u(8),
-    paddingBottom: u(20),
+    paddingTop: space.md,
+    paddingBottom: space['40'],
   },
   handleOff: { height: space['40'] },
   handle: {
@@ -254,5 +266,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.xs,
     backgroundColor: colors.white30,
   },
+  handleHidden: { opacity: 0 },
   body: { flex: 1 },
 });

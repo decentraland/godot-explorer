@@ -207,6 +207,7 @@ fn start(explorer: Gd<Explorer>, world: &World) {
     // heading for: last_realm_joined is the wrong one for a deeplink.
     world.loading.bind().begin(
         GString::from(setting_str("last_realm_joined").as_str()),
+        None,
         EXPLORER_READY.into(),
         false,
     );

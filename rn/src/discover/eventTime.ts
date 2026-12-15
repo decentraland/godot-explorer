@@ -66,13 +66,16 @@ export function formatSchedule(start: number, end: number, offsetMin: number) {
   const zone = `(UTC${sign}${Math.floor(abs / 60)}${
     abs % 60 ? `:${pad(abs % 60)}` : ''
   })`;
-  return t('CALENDAR_TIME_RANGE', {
-    start: `${DAYS[from.getUTCDay()]}, ${
+  return {
+    day: `${DAYS[from.getUTCDay()]}, ${
       MONTHS[from.getUTCMonth()]
-    } ${from.getUTCDate()}. ${clock(from)}`,
-    end: clock(to),
-    tz: zone,
-  });
+    } ${from.getUTCDate()}.`,
+    time: t('CALENDAR_TIME_RANGE', {
+      start: clock(from),
+      end: clock(to),
+      tz: zone,
+    }),
+  };
 }
 
 const stamp = (ms: number) =>

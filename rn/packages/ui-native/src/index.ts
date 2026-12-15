@@ -15,7 +15,7 @@ export { Badge } from './Badge';
 export { BadgeBar, BadgeDCL, BadgeProfileRow, BadgeSmall } from './BadgeDCL';
 export type { BadgeState } from './BadgeDCL';
 export { BottomNav } from './BottomNav';
-export type { NavKey } from './BottomNav';
+export type { NavKey, RailKey } from './BottomNav';
 export { BottomSheet, SHEET_HANDLE_HEIGHT, useSheetDrag } from './BottomSheet';
 export { Button } from './Button';
 export { ButtonProfileLink } from './ButtonProfileLink';
@@ -51,6 +51,7 @@ export type { DialogButton, DialogIcon } from './Dialog';
 export { Dropdown } from './Dropdown';
 export type { DropdownOption } from './Dropdown';
 export { EmptyState } from './EmptyState';
+export { Feature, FEATURE } from './Feature';
 export { ImageNotFound } from './ImageNotFound';
 export { GradientView, LinearFill, RadialFill } from './Gradient';
 export { Header } from './Header';
@@ -59,15 +60,21 @@ export { HudCircleButton } from './HudCircleButton';
 export { ChatHeader } from './ChatHeader';
 export type { ChatHeaderType } from './ChatHeader';
 export { ChatMessage } from './ChatMessage';
-export type { ChatMessageContext, ChatMessageType } from './ChatMessage';
+export type {
+  ChatCommand,
+  ChatMessageContext,
+  ChatMessageType,
+} from './ChatMessage';
 export { EmoteName, EMOTE_NAME_MAX } from './EmoteName';
 export { InputChat } from './InputChat';
 export { MentionList } from './MentionList';
+export { CommandList } from './CommandList';
 export { NameChat } from './NameChat';
 export type { NameChatSize, NameChatType } from './NameChat';
 export { Icon } from './Icon';
 export type { IconName } from './Icon';
 export { IconButton } from './IconButton';
+export { useTogglePop } from './useTogglePop';
 export { ItemCard, RarityBackground, SkeletonCard } from './ItemCard';
 export type { ItemCardProps, ItemCardState } from './ItemCard';
 export { LinkButton } from './LinkButton';
@@ -87,6 +94,8 @@ export { LoaderBar } from './LoaderBar';
 export { SearchField } from './SearchField';
 export { nearestSnap, snapHeights } from './sheetMath';
 export type { Snap, SnapConfig, SnapHeights } from './sheetMath';
+export { NavProfile } from './NavProfile';
+export { ProfilePicture } from './ProfilePicture';
 export { Skeleton } from './Skeleton';
 export { SlotTile } from './SlotTile';
 export { Slider, sliderValueFromX } from './Slider';
@@ -137,6 +146,7 @@ export {
   radius,
   space,
   rarityColors,
+  categoryGlow,
   motion,
 } from './tokens';
 export type { Rarity } from './tokens';

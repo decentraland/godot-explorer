@@ -50,8 +50,14 @@ pub async fn favorite_places(
 
 /// The user's favorite flag and vote on a place; `None` when the service does not know it.
 #[uniffi::export]
-pub async fn place_user_state(place_id: String) -> Result<Option<PlaceUserState>, CoreError> {
-    on_core(move |client| async move { places::place_user_state(&client, &place_id).await }).await
+pub async fn place_user_state(
+    place_id: String,
+    is_world: bool,
+) -> Result<Option<PlaceUserState>, CoreError> {
+    on_core(
+        move |client| async move { places::place_user_state(&client, &place_id, is_world).await },
+    )
+    .await
 }
 
 #[uniffi::export]
@@ -73,6 +79,12 @@ pub async fn vote(place_id: String, choice: Vote, is_world: bool) -> Result<(), 
 pub async fn set_event_reminder(event_id: String, on: bool) -> Result<(), CoreError> {
     on_core(move |client| async move { places::set_event_reminder(&client, &event_id, on).await })
         .await
+}
+
+/// Whether the signed-in user has a reminder on an event.
+#[uniffi::export]
+pub async fn event_attending(event_id: String) -> Result<bool, CoreError> {
+    on_core(move |client| async move { places::event_attending(&client, &event_id).await }).await
 }
 
 /// Spendable credits of the signed-in wallet.

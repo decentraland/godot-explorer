@@ -6,12 +6,15 @@ import { useNav } from './NavProvider';
 import { visibleRoutes } from './navReducer';
 import { getScreen } from './registry';
 import type { Place } from '../discover/api';
+import { behindSheet, SHEET_ROUTES } from '../discover/SheetShell';
 
 /** Renders the route stack: tab shell at the root, sheets above it, the world replacing both. */
 export function Shell({
+  locale,
   onJumpIn,
   onLeave,
 }: {
+  locale: string;
   onJumpIn: (place: Place) => void;
   onLeave: () => void;
 }) {
@@ -23,9 +26,23 @@ export function Shell({
   return (
     <View style={styles.fill} pointerEvents={inWorld ? 'box-none' : 'auto'}>
       {routes.map((route, i) => {
-        const key = `${i}:${route.name}`;
+        // A new locale remounts every screen but the world: restarting it would unlock landscape
+        // and drop the chat; it re-renders in the new language instead.
+        const key =
+          route.name === 'world'
+            ? `${i}:${route.name}`
+            : `${i}:${route.name}:${locale}`;
         if (route.name === 'home') {
-          return <HomeTabs key={key} onJumpIn={onJumpIn} />;
+          const covered = SHEET_ROUTES.includes(routes[i + 1]?.name ?? '');
+          return (
+            <View
+              key={key}
+              style={[styles.fill, covered && behindSheet]}
+              pointerEvents="box-none"
+            >
+              <HomeTabs onJumpIn={onJumpIn} />
+            </View>
+          );
         }
         if (route.name === 'world') {
           return (

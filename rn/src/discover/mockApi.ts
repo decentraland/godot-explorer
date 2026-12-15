@@ -21,13 +21,30 @@ export type MockOptions = {
   imageFail?: boolean;
   /** More pages exist after the first. */
   hasMore?: boolean;
+  /** The next page of a rail never arrives, so its loading card stays. */
+  hangMore?: boolean;
+  /** Place rails besides Popular that report another page. */
+  moreRails?: PlaceRail[];
   noFriends?: boolean;
+  /** A guest account, so Home shows the upgrade card. */
+  guest?: boolean;
   favorite?: boolean;
   vote?: VoteState;
   reminder?: boolean;
   downloadMb?: number | null;
   /** Place rails that come back empty. */
   empty?: PlaceRail[];
+  /** Friend names for a frame that labels its friends differently. */
+  friendNames?: string[];
+  /** The Game Jam rail has places (only the all-carousels frame draws it). */
+  gameJam?: boolean;
+  /** A frame's search results by id, whatever the query. */
+  searchResults?: {
+    featured?: string[];
+    events?: string[];
+    mostActive?: string[];
+    favorites?: string[];
+  };
 };
 
 const FIRST_PAGE = 6;
@@ -82,7 +99,13 @@ export function createMockApi(opts: MockOptions = {}): DiscoverApi {
     ftuePlaces: () => run('ftuePlaces', () => BANNERS.map(b => b.place)),
     friends: () =>
       run('friends', () => {
-        const friends = opts.noFriends ? [] : FRIENDS;
+        const named = opts.friendNames
+          ? FRIENDS.map((f, i) => ({
+              ...f,
+              name: opts.friendNames![i] ?? f.name,
+            }))
+          : FRIENDS;
+        const friends = opts.noFriends ? [] : named;
         remember({ friends });
         return friends;
       }),
@@ -95,23 +118,44 @@ export function createMockApi(opts: MockOptions = {}): DiscoverApi {
         return events;
       }),
     places: (rail, offset) =>
-      Array.isArray(opts.hang) && opts.hang.includes(rail)
+      (Array.isArray(opts.hang) && opts.hang.includes(rail)) ||
+      (opts.hangMore && offset > 0)
         ? new Promise(() => undefined)
         : run('places', () => {
             const lists: Record<PlaceRail, Place[]> = {
-              popular: PLACES.slice(3, 13),
-              new: PLACES.slice(0, 2),
+              // The frames' Popular rail: Butterfly, Genesis Plaza, The Tree, then the rest.
+              popular: [
+                'butterfly',
+                'genesis',
+                'tree',
+                'wonder',
+                'dejay',
+                'audio',
+              ]
+                .map(id => placeById(id)!)
+                .concat(PLACES.slice(6, 13)),
+              new: [placeById('audio')!, placeById('exodus')!],
               favorites: PLACES.slice(6, 8),
               mine: [placeById('mine')!],
+              gameJam: opts.gameJam
+                ? ['butterfly', 'genesis', 'tree'].map(id => placeById(id)!)
+                : [],
             };
             const list = opts.empty?.includes(rail) ? [] : lists[rail];
             const page = pageOf(list, offset);
             remember({ places: page.items });
-            return rail === 'popular' ? page : { ...page, hasMore: false };
+            return rail === 'popular' || opts.moreRails?.includes(rail)
+              ? { ...page, hasMore: page.hasMore || !!opts.moreRails }
+              : { ...page, hasMore: false };
           }),
     categoryPlaces: (_category, offset, search) =>
       run('categoryPlaces', () => {
-        const list = [...PLACES, ...PLACES].filter(
+        // The category frame alternates Casai and Casa Rousto.
+        const sample = [0, 1, 2, 3, 4].flatMap(() => [
+          placeById('casai')!,
+          placeById('rousto')!,
+        ]);
+        const list = [...sample, ...PLACES].filter(
           p => !search || matchesQuery(p.title, search),
         );
         const page = {
@@ -123,6 +167,24 @@ export function createMockApi(opts: MockOptions = {}): DiscoverApi {
       }),
     search: query =>
       run('search', () => {
+        const fixed = opts.searchResults;
+        if (fixed) {
+          const ids = (list?: string[]) =>
+            (list ?? []).map(id => placeById(id)!);
+          const results = {
+            featured: ids(fixed.featured),
+            events: (fixed.events ?? []).map(
+              id => EVENTS.find(e => e.id === id)!,
+            ),
+            mostActive: ids(fixed.mostActive),
+            favorites: ids(fixed.favorites),
+          };
+          remember({
+            places: [...results.featured, ...results.mostActive],
+            events: results.events,
+          });
+          return results;
+        }
         const found = matching(query);
         const results = {
           featured: found.slice(0, 2),
@@ -167,8 +229,9 @@ export function createMockApi(opts: MockOptions = {}): DiscoverApi {
         if (!found) {
           throw new Error(`unknown event ${id}`);
         }
-        return { event: found, reminder };
+        return { event: found, reminder, downloadMb: null };
       }),
+    isGuest: () => opts.guest === true,
     friend: address =>
       run('friend', () => FRIENDS.find(f => f.address === address) ?? null),
     setFavorite: (_id, on) =>

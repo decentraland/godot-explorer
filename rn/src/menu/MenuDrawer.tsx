@@ -1,19 +1,31 @@
-import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from 'react';
+import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { trackClick } from '../analytics';
 import { core } from '../core';
 import { Control } from '../core/native';
 import type { DiscoverEvent, Place } from '../discover/api';
-import { recordPlayed, usePlayed } from '../discover/history';
+import { useOptionalNav } from '../app/NavProvider';
+import { DiscoverScreen } from '../discover/DiscoverScreen';
+import { behindSheet, SHEET_ROUTES } from '../discover/SheetShell';
+import { isReminded, setReminded } from '../discover/catalog';
+import { recordPlayed } from '../discover/history';
+import { toggleEventReminder } from '../discover/reminders';
 import { useToast } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { setOrientation } from '../platform/orientation';
+import { useOwnPicture } from '../profile/useOwnPicture';
 import { modalApi } from '../modals/bridge';
 import { enterPlaceChecked } from '../modals/destination';
 import { getMenuApi } from './api';
 import { GuestError } from './coreNotificationsApi';
 import { BugReportModal } from './BugReportModal';
-import { DiscoverIngame } from './DiscoverIngame';
 import { DiscoverPanel } from './DiscoverPanel';
 import {
   closeMenu,
@@ -31,7 +43,7 @@ import {
 } from './notifications';
 import { ModalTarget, PlaceModal } from './PlaceModal';
 import { REPORT_CONTENT_URL, shareScene } from './share';
-import { socialReducer } from './social';
+import { showsEdit, socialReducer, type SocialEdit } from './social';
 import { SocialPanel } from './SocialPanel';
 import type { SceneInfo } from './types';
 import { useLoad } from './useLoad';
@@ -72,19 +84,67 @@ function askReloadScene(): void {
   });
 }
 
+/** A web page opened from the world comes up in portrait; the world turns back to landscape once the
+ * player returns to the app. */
+function openInPortrait(url: string): void {
+  setOrientation('portrait');
+  let left = false;
+  const sub = AppState.addEventListener('change', state => {
+    if (state !== 'active') {
+      left = true;
+    } else if (left) {
+      sub.remove();
+      setOrientation('landscape');
+    }
+  });
+  Linking.openURL(url).catch(() => {
+    sub.remove();
+    setOrientation('landscape');
+  });
+}
+
 function OpenDrawer({ navigate }: { navigate: Navigate }) {
   const api = getMenuApi();
   const toast = useToast();
   const { section, socialTab } = useDrawerState();
   const now = useMemo(() => Date.now(), []);
-  const played = usePlayed();
   const [overlay, setOverlay] = useState<Overlay>(null);
-  const [reminders, setReminders] = useState<ReadonlySet<string>>(new Set());
+  const [, refresh] = useReducer((n: number) => n + 1, 0);
+  const edits = useRef(0);
+  // The modal of an event asks the service whether the player has its reminder, as 1.x did.
+  const modalEventId =
+    overlay?.kind === 'modal' && overlay.target.kind === 'event'
+      ? overlay.target.event.id
+      : '';
+  useEffect(() => {
+    if (!modalEventId) {
+      return;
+    }
+    const seen = edits.current;
+    let current = true;
+    api
+      .eventReminder(modalEventId)
+      .then(on => {
+        // A toggle made while the answer was on its way is newer than it.
+        if (current && edits.current === seen) {
+          setReminded(modalEventId, on);
+          refresh();
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [api, modalEventId]);
 
   const scene = useLoad<SceneInfo>(api.scene);
   const feed = useLoad(api.discover);
   const notes = useLoad(api.notifications);
+  const ownPicture = useOwnPicture();
   const [social, dispatch] = useReducer(socialReducer, { status: 'loading' });
+  // Edits not yet in the lists the service returns: a reload after one write, read before the next
+  // write landed, would otherwise bring that row back for a moment.
+  const pending = useRef<SocialEdit[]>([]);
 
   const loadSocial = useCallback(
     (silent = false) => {
@@ -93,7 +153,12 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
       }
       api
         .social()
-        .then(data => dispatch({ type: 'loaded', data }))
+        .then(data => {
+          pending.current = pending.current.filter(
+            edit => !showsEdit(data, edit),
+          );
+          dispatch({ type: 'loaded', data, pending: pending.current });
+        })
         .catch(error => {
           if (silent) {
             return;
@@ -113,7 +178,9 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
         }
         api
           .socialNearby()
-          .then(nearby => dispatch({ type: 'nearby', nearby }))
+          .then(nearby =>
+            dispatch({ type: 'nearby', nearby, pending: pending.current }),
+          )
           .catch(() => undefined);
       }),
     [api, loadSocial],
@@ -143,8 +210,43 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
     setOverlay(null);
     setOrientation('landscape');
   };
+  // Explore more hands the screen back to the world, not to the drawer it was opened from.
+  const leaveDiscover = () => {
+    leavePortrait();
+    closeMenu();
+  };
+  // Discover, and the bug form over it, cover the whole world.
+  const inDiscover = overlay?.kind === 'discover' || overlay?.kind === 'bug';
+  const backClosesMenu = overlay?.kind === 'discover';
+  useEffect(() => {
+    if (!inDiscover) {
+      return;
+    }
+    // Discover hides the whole world: the engine stops drawing it meanwhile.
+    core().control(new Control.WorldCovered({ covered: true }));
+    return () => core().control(new Control.WorldCovered({ covered: false }));
+  }, [inDiscover]);
+  useEffect(() => {
+    if (!inDiscover) {
+      return;
+    }
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setOverlay(null);
+      setOrientation('landscape');
+      if (backClosesMenu) {
+        closeMenu();
+      }
+      return true;
+    });
+    return () => sub.remove();
+  }, [inDiscover, backClosesMenu]);
 
   const select = (next: MenuSection) => {
+    // The icon of the panel that is open closes the menu, like a tap outside it.
+    if (next === section) {
+      closeMenu();
+      return;
+    }
     if (next === 'backpack' || next === 'settings' || next === 'profile') {
       closeMenu();
       navigate(next);
@@ -186,8 +288,11 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
       action: 'accepted' | 'removed' | 'requested' | 'unblocked',
     ) =>
     (address: string) => {
-      dispatch({ type: action, address });
+      const edit: SocialEdit = { type: action, address };
+      pending.current = [...pending.current, edit];
+      dispatch(edit);
       run(address).catch(() => {
+        pending.current = pending.current.filter(e => e !== edit);
         loadSocial();
         toast(t('MENU_ACTION_FAILED'));
       });
@@ -253,7 +358,7 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
               } else if (action === 'share' && scene.state.status === 'ready') {
                 shareScene(scene.state.data);
               } else if (action === 'reportContent') {
-                Linking.openURL(REPORT_CONTENT_URL).catch(() => undefined);
+                openInPortrait(REPORT_CONTENT_URL);
               } else if (action === 'reportBug') {
                 withPortrait({ kind: 'bug' });
               }
@@ -263,62 +368,66 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
     }
   };
 
+  const sheetOpen = SHEET_ROUTES.includes(useOptionalNav()?.route.name ?? '');
+  const discover = (
+    <View style={[StyleSheet.absoluteFill, sheetOpen && behindSheet]}>
+      <DiscoverScreen
+        onBack={leaveDiscover}
+        onJumpIn={place => {
+          setOrientation('landscape');
+          jumpTo(place);
+        }}
+      />
+    </View>
+  );
+
   const renderOverlay = () => {
-    if (overlay?.kind === 'discover' && events) {
-      return (
-        <DiscoverIngame
-          feed={events}
-          friends={social.status === 'ready' ? social.friends : []}
-          played={played}
-          now={now}
-          onBack={leavePortrait}
-          onPlace={place => {
-            setOrientation('landscape');
-            jumpTo(place);
-          }}
-          onEvent={event => {
-            setOrientation('landscape');
-            jumpTo(event.place);
-          }}
-        />
-      );
+    if (overlay?.kind === 'discover') {
+      return discover;
     }
     if (overlay?.kind === 'bug') {
+      // Portrait has no world to show behind the form: Discover stands in for it.
       return (
-        <BugReportModal
-          capture={api.captureScreenshot}
-          onSubmit={form =>
-            api.submitBugReport({
-              category: form.category ?? '',
-              description: form.description,
-              screenshots: form.screenshots,
-            })
-          }
-          onClose={leavePortrait}
-        />
+        <View style={StyleSheet.absoluteFill}>
+          {discover}
+          <BugReportModal
+            capture={api.captureScreenshot}
+            onSubmit={form =>
+              api.submitBugReport({
+                category: form.category ?? '',
+                description: form.description,
+                screenshots: form.screenshots,
+              })
+            }
+            onClose={leavePortrait}
+          />
+        </View>
       );
     }
     if (overlay?.kind === 'modal') {
       const target = overlay.target;
       const id = target.kind === 'event' ? target.event.id : '';
-      const set = reminders.has(id);
+      const set = isReminded(id);
       return (
         <PlaceModal
           target={target}
           now={now}
           guest={api.isGuest()}
           reminderSet={set}
-          onClose={() => setOverlay(null)}
+          onClose={closeMenu}
           onJumpIn={jumpTo}
           onToggleReminder={() => {
-            setReminders(prev => {
-              const next = new Set(prev);
-              if (!next.delete(id)) {
-                next.add(id);
-              }
-              return next;
+            if (target.kind !== 'event') {
+              return;
+            }
+            edits.current += 1;
+            setReminded(id, !set);
+            refresh();
+            toggleEventReminder(api, target.event, !set).catch(() => {
+              setReminded(id, set);
+              refresh();
+              toast(t('DISCOVER_ACTION_FAILED'));
             });
-            api.setReminder(id, !set).catch(() => undefined);
           }}
         />
       );
@@ -326,8 +435,15 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
     return null;
   };
 
+  // Discover covers the whole screen: the drawer under it would only hold its images in memory.
+  // As 1.x collapsed the navbar before the teleport modal: the card's modal stands alone over the
+  // world, and closing it leaves the menu closed.
+  if (inDiscover || overlay?.kind === 'modal') {
+    return <View style={StyleSheet.absoluteFill}>{renderOverlay()}</View>;
+  }
   return (
     <MenuDrawerView
+      avatarUri={ownPicture}
       section={section}
       unreadNotifications={unreadCount(items) > 0}
       onSelect={select}

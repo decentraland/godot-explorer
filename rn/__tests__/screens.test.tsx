@@ -101,7 +101,7 @@ describe('screens render', () => {
       expect(JSON.stringify(tree.toJSON())).toContain('Choose your look');
       // On a device the avatar hole has opened the preview by now: the state is not `SignedIn`.
       act(() =>
-        core().showAvatarPreview({ x: 0, y: 0, width: 10, height: 10 }),
+        core().showAvatarPreview({ x: 0, y: 0, width: 10, height: 10 }, false),
       );
       expect(core().state().tag).toBe('AvatarPreview');
       await act(async () =>
@@ -363,6 +363,17 @@ describe('screens render', () => {
     it('opens the auth site on its wallet list from Wallet Connect', async () => {
       const signInBrowser = jest.spyOn(core(), 'signInBrowser');
       await press('Wallet Connect');
+      expect(signInBrowser).toHaveBeenCalledWith('wallet_connect');
+    });
+
+    it('opens the browser when the native wallet module is null, as on iOS', async () => {
+      (NativeModules as Record<string, unknown>).DclWalletConnect = null;
+      const signInBrowser = jest.spyOn(core(), 'signInBrowser');
+      try {
+        await press('Wallet Connect');
+      } finally {
+        delete NativeModules.DclWalletConnect;
+      }
       expect(signInBrowser).toHaveBeenCalledWith('wallet_connect');
     });
 

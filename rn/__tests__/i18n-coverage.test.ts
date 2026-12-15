@@ -11,13 +11,12 @@ import { table as es } from '../src/i18n/es';
 import { table as ptBR } from '../src/i18n/pt_BR';
 
 // Untranslated-key ceiling per locale; lower it as keys get translated.
-const UNTRANSLATED_MAX = { es: 287, pt_BR: 287 };
+const UNTRANSLATED_MAX = { es: 0, pt_BR: 0 };
 // Keys in the catalogue with no caller yet; delete one here when it gets used or removed.
 const UNUSED_ALLOWED = [
   'BACKPACK_BACKPACK',
   'DISCOVER_COORDINATES_PLACE',
   'DISCOVER_EXPAND',
-  'LOADING_PERCENT',
   'MENU_FRIENDS_COUNT',
   'MENU_PLACE_EMPTY',
   'MENU_SHARE_EVENT',

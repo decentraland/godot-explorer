@@ -136,6 +136,7 @@ impl IControl for VirtualJoystick {
             .signals()
             .resized()
             .connect_other(&me, |this| this.reset());
+        host::connect("orientation_changed", &me, "on_orientation_changed");
         crate::godot_classes::dcl_global::DclGlobal::singleton()
             .signals()
             .loading_started()
@@ -154,6 +155,15 @@ impl VirtualJoystick {
 
     #[signal]
     pub fn is_holded(held: bool);
+
+    /// The orientation flag can flip after this control's `resized` ran (one resize on rotation),
+    /// so the rest computed there used the other orientation's margins.
+    #[func]
+    fn on_orientation_changed(&mut self, _portrait: bool) {
+        if self.touch_index == NO_TOUCH {
+            self.reset();
+        }
+    }
 
     #[func]
     fn on_loading_scene(&mut self) {
@@ -455,7 +465,7 @@ mod tests {
 
     #[test]
     fn the_resting_base_sits_above_the_bottom_inset() {
-        let base = base_position(Vector2::new(154.0, 146.0), 108.0, 45.0, 720.0);
-        assert_eq!(base, Vector2::new(262.0, 529.0));
+        let base = base_position(Vector2::new(158.0, 157.0), 108.0, 45.0, 720.0);
+        assert_eq!(base, Vector2::new(266.0, 518.0));
     }
 }

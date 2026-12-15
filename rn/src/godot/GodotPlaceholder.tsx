@@ -2,7 +2,13 @@
 // on the 3D view (HUD over the world, the backpack's avatar hole) can be built in a simulator.
 import { StyleSheet, Text, View, ViewStyle } from 'react-native';
 
-export function GodotPlaceholder({ label, style }: { label: string; style?: ViewStyle }) {
+export function GodotPlaceholder({
+  label,
+  style,
+}: {
+  label: string;
+  style?: ViewStyle;
+}) {
   return (
     <View style={[styles.root, style]} pointerEvents="none">
       <View style={styles.horizon} />

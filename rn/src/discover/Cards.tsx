@@ -1,17 +1,17 @@
 import { StyleSheet, View } from 'react-native';
 import {
-  AppText,
-  colors,
   DISCOVER_CARD,
   DiscoverCard,
-  Icon,
-  LinearFill,
+  EventBadge,
+  EventTimeTag,
   u,
 } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { DiscoverEvent, Place } from './api';
-import { formatRate, formatUsers, startsIn } from './format';
+import { eventBadge, eventTime } from './eventTags';
+import { formatRate, formatUsers } from './format';
 import { mockArt } from './Thumb';
+import { thumbnail } from './thumbs';
 
 const PLACE_W = DISCOVER_CARD.place.width;
 
@@ -28,7 +28,12 @@ export function PlaceCard({
     <DiscoverCard
       type="place"
       title={place.title}
-      image={place.image.startsWith('mock:') ? '' : place.image}
+      image={thumbnail(
+        place.image.startsWith('mock:') ? '' : place.image,
+        width,
+        DISCOVER_CARD.place.image,
+      )}
+      fallbackImage={place.image}
       art={mockArt(place.image)}
       users={formatUsers(place.users)}
       likeRate={formatRate(place.likeRate)}
@@ -38,7 +43,7 @@ export function PlaceCard({
   );
 }
 
-/** LIVE + attendees, or the time pill, plus Trending (and Featured on the sheet hero). */
+/** LIVE + attendees, or the time pill, plus Trending, or Featured when it is not trending. */
 export function EventBadges({
   event,
   now,
@@ -51,56 +56,14 @@ export function EventBadges({
   /** Laid out by the parent (the card's tag row) instead of pinned over the image. */
   inline?: boolean;
 }) {
+  const badge = eventBadge(event, showFeatured && !!event.featured);
   return (
     <View
       style={[styles.badgeRow, !inline && styles.badges]}
       pointerEvents="none"
     >
-      {event.live ? (
-        <View style={styles.row}>
-          <View style={[styles.badge, styles.live]}>
-            <AppText variant="caption" style={styles.badgeText}>
-              {t('DISCOVER_LIVE')}
-            </AppText>
-          </View>
-          <View style={[styles.badge, styles.users]}>
-            <View style={styles.dot} />
-            <Icon name="user" size={10} color={colors.snow} strokeWidth={2} />
-            <AppText variant="caption" style={styles.usersText}>
-              {formatUsers(event.attendees)}
-            </AppText>
-          </View>
-        </View>
-      ) : (
-        <View style={[styles.badge, styles.soon]}>
-          <AppText
-            variant="caption"
-            style={[styles.badgeText, styles.soonText]}
-          >
-            {startsIn(event.startsAt, now)}
-          </AppText>
-        </View>
-      )}
-      {event.trending ? (
-        <View style={[styles.badge, styles.trending]}>
-          <AppText variant="caption" style={styles.badgeText}>
-            {t('DISCOVER_TRENDING')}
-          </AppText>
-        </View>
-      ) : showFeatured && event.featured ? (
-        <View style={[styles.badge, styles.featured]}>
-          <LinearFill
-            angle={90}
-            stops={[
-              { offset: 0, color: colors.ruby },
-              { offset: 1, color: colors.mythic },
-            ]}
-          />
-          <AppText variant="caption" style={styles.badgeText}>
-            {t('EVENT_FEATURED')}
-          </AppText>
-        </View>
-      ) : null}
+      <EventTimeTag {...eventTime(event, now)} />
+      {badge && <EventBadge {...badge} />}
     </View>
   );
 }
@@ -118,11 +81,16 @@ export function EventCard({
     <DiscoverCard
       type="event"
       title={event.title}
-      image={event.image.startsWith('mock:') ? '' : event.image}
+      image={thumbnail(
+        event.image.startsWith('mock:') ? '' : event.image,
+        DISCOVER_CARD.event.width,
+        DISCOVER_CARD.event.image,
+      )}
+      fallbackImage={event.image}
       art={mockArt(event.image)}
       byLabel={t('COMMON_BY')}
       creator={event.creator}
-      tags={<EventBadges event={event} now={now} inline />}
+      tags={<EventBadges event={event} now={now} showFeatured inline />}
       onPress={onPress}
     />
   );
@@ -135,33 +103,4 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   badges: { position: 'absolute', top: u(8), left: u(8), right: u(8) },
-  row: { flexDirection: 'row', gap: u(4) },
-  badge: {
-    height: u(16),
-    paddingHorizontal: u(5),
-    borderRadius: u(2),
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: u(3),
-    overflow: 'hidden',
-  },
-  badgeText: {
-    fontFamily: 'Inter-SemiBold',
-    color: colors.snow,
-    fontSize: u(9.5),
-    textTransform: 'none',
-  },
-  live: { backgroundColor: colors.ruby },
-  users: { backgroundColor: 'rgba(0,0,0,0.65)' },
-  usersText: { color: colors.snow, fontSize: u(9.5) },
-  dot: {
-    width: u(5),
-    height: u(5),
-    borderRadius: u(3),
-    backgroundColor: '#2ECC71',
-  },
-  trending: { backgroundColor: colors.teal },
-  featured: { backgroundColor: colors.mythic },
-  soon: { backgroundColor: colors.snow },
-  soonText: { color: '#161518' },
 });

@@ -1,5 +1,6 @@
 import { ComponentRef, useCallback, useMemo, useRef, useState } from 'react';
 import {
+  Animated,
   PixelRatio,
   StyleSheet,
   useWindowDimensions,
@@ -16,6 +17,7 @@ import {
 } from '@dcl/ui-native';
 import type { SnapConfig } from '@dcl/ui-native';
 import { AvatarHole, BackpackStage, StageBackground } from './AvatarStage';
+import { useStillAvatarPreview } from './stillPreview';
 import {
   BackButton,
   FilterOverlay,
@@ -27,7 +29,8 @@ import { EmoteSlots } from './EmoteSlots';
 import { chipEmote } from './emoteLogic';
 import { SheetContent } from './SheetContent';
 import { core } from '../core';
-import { Control } from '../core/native';
+import { CameraFocus, Control } from '../core/native';
+import { cameraFocusFor } from './taxonomy';
 
 /** Sheet heights as fractions of the area above the footer (Figma 720x1600 frames). */
 /** `peek` is Figma `Sheet` Height=Collapsed: 54 px, the handle alone. */
@@ -51,6 +54,7 @@ export function PortraitLayout({
   onBack,
   tools = true,
 }: LayoutProps) {
+  const still = useStillAvatarPreview();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [area, setArea] = useState(0);
@@ -79,9 +83,42 @@ export function PortraitLayout({
 
   // The avatar window is above every RN view: the engine cuts it at the sheet's top edge, so the
   // sheet covers the avatar while it moves, instead of the avatar showing over the sheet.
+  // The still image follows the sheet's top edge frame by frame, without the engine.
+  const sheetTop = useRef(new Animated.Value(Number.MAX_SAFE_INTEGER)).current;
+  const zoom = !emotes && cameraFocusFor(state.tab) === CameraFocus.Head;
+  // The still avatar grows as the sheet goes down, so its spotlight follows the sheet too, from
+  // the half snap to the peek one; the live view resizes only at rest, and so does its spotlight.
+  const slotsSpace = showSlots ? slotRow + SLOTS_GAP : 0;
+  const halfTop = area - heights.half - slotsSpace;
+  const peekTop = area - heights.peek - slotsSpace;
+  const spotlightFollow = useMemo(() => {
+    if (!still || peekTop <= halfTop) {
+      return null;
+    }
+    const share = sheetTop.interpolate({
+      inputRange: [halfTop, peekTop],
+      outputRange: [0, 1],
+      extrapolate: 'clamp',
+    });
+    return {
+      top: share.interpolate({
+        inputRange: [0, 1],
+        outputRange: [SPOTLIGHT.top, SPOTLIGHT_PEEK.top],
+      }),
+      scale: share.interpolate({
+        inputRange: [0, 1],
+        outputRange: [SPOTLIGHT.scale, SPOTLIGHT_PEEK.scale],
+      }),
+    };
+  }, [still, sheetTop, halfTop, peekTop]);
   const clip = useCallback(
     (visible: number) => {
       if (!area) {
+        return;
+      }
+      // The emote slots sit on the sheet's edge: the avatar ends above them.
+      sheetTop.setValue(area - visible - slotsSpace);
+      if (still) {
         return;
       }
       try {
@@ -96,7 +133,7 @@ export function PortraitLayout({
         // The window is not open (yet): there is nothing to cut.
       }
     },
-    [area],
+    [area, sheetTop, still, slotsSpace],
   );
 
   return (
@@ -114,7 +151,8 @@ export function PortraitLayout({
         {tools ? (
           <BackpackStage
             center={width / 2}
-            {...(rest === 'peek' ? SPOTLIGHT_PEEK : SPOTLIGHT)}
+            {...(spotlightFollow ??
+              (rest === 'peek' ? SPOTLIGHT_PEEK : SPOTLIGHT))}
           />
         ) : (
           <StageBackground bottom={heights.peek} />
@@ -138,17 +176,23 @@ export function PortraitLayout({
             />
           ) : null}
         </View>
-        {covered ? (
+        {covered && !still ? (
           <View style={styles.hole} />
         ) : (
           // The engine draws over RN here, so the avatar must end above the emote chip and slots.
           <AvatarHole
+            still={still}
+            zoom={zoom}
+            coverTop={sheetTop}
             ready={area > 0}
             style={[
               styles.hole,
               {
+                // A still is cropped by the sheet as it moves (`coverTop`), so its window spans
+                // down to the lowest snap; the live view is cut at the snap the sheet rests at.
                 marginBottom:
-                  heights[rest] + (showSlots ? slotRow + SLOTS_GAP : 0),
+                  heights[still ? 'peek' : rest] +
+                  (showSlots ? slotRow + SLOTS_GAP : 0),
               },
             ]}
           />

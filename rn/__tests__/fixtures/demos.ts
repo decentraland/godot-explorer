@@ -22,6 +22,7 @@ import {
   InputChat,
   LinkRow,
   MentionList,
+  CommandList,
   Notification,
   PageDots,
   SnapCarousel,
@@ -34,6 +35,7 @@ import {
   Switch,
   TextField,
   ToastBubble,
+  space,
 } from '@dcl/ui-native';
 
 const noop = () => {};
@@ -174,6 +176,10 @@ export const demos = {
     items: [{ name: 'PlayerName', tag: '#edea' }],
     onSelect: noop,
   } satisfies ComponentProps<typeof MentionList>,
+  CommandList: {
+    items: ['/goto'],
+    onSelect: noop,
+  } satisfies ComponentProps<typeof CommandList>,
   SendButton: { label: 'Send', onPress: noop } satisfies ComponentProps<
     typeof SendButton
   >,
@@ -205,7 +211,7 @@ export const demos = {
   SnapCarousel: {
     data: ['a', 'b', 'c'],
     itemWidth: 294,
-    gap: 12,
+    gap: space.lg,
     keyOf: (item: string) => item,
     renderItem: () => null,
   } satisfies ComponentProps<typeof SnapCarousel<string>>,

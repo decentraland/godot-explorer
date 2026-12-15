@@ -1,11 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import {
-  CreditsBadge,
-  IconButton,
-  PillButton,
-  space,
-  u,
-} from '@dcl/ui-native';
+import { CreditsBadge, IconButton, PillButton, space, u } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { Mode } from './backpackState';
 

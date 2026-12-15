@@ -1,8 +1,7 @@
-export type DiscoverFlag = 'seasonalBackground' | 'storyViewer';
+export type DiscoverFlag = 'storyViewer';
 
-// Remote-config values land here; both features ship dark.
+// Remote-config values land here; the feature ships dark.
 let flags: Record<DiscoverFlag, boolean> = {
-  seasonalBackground: false,
   storyViewer: false,
 };
 

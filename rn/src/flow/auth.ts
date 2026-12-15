@@ -44,7 +44,7 @@ type WalletConnect = {
 
 /** Android's MetaMask over WalletConnect, as 1.x: absent on iOS and without the engine. */
 const walletConnect = () =>
-  NativeModules.DclWalletConnect as WalletConnect | undefined;
+  (NativeModules.DclWalletConnect ?? undefined) as WalletConnect | undefined;
 
 export const hasNativeWallet = () => walletConnect() !== undefined;
 

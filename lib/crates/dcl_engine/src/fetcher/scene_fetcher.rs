@@ -419,6 +419,12 @@ impl SceneFetcher {
         self.loaded_scenes.clear();
         self.current_position = INVALID_PARCEL;
         self.current_scene_entity_id.clear();
+        // The next session starts as the first one did: an answer this realm gave would end that
+        // session's loading before its own realm is committed.
+        self.coordinator_configured = false;
+        self.coordinator
+            .bind_mut()
+            .config(GString::new(), GString::new(), false);
         self.last_version_updated = -1;
         self.last_version_checked = -1;
         self.last_scene_group_hash = 0;
@@ -918,7 +924,10 @@ fn reload_scene(this: &mut Gd<SceneFetcher>, scene_id: &str) {
     // preview hot reload is meant to be seamless.
     if !hot {
         if let Some(loading) = explorer_loading() {
-            loading.bind().begin("".into(), "on_reload".into(), true);
+            let here = this.bind().current_position;
+            loading
+                .bind()
+                .begin("".into(), Some(here), "on_reload".into(), true);
         }
     }
     let mut fetcher = this.bind_mut();

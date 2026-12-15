@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import {
   AppText,
@@ -9,6 +9,11 @@ import {
   TextField,
   u,
 } from '@dcl/ui-native';
+import {
+  liveAvatarPreview,
+  setLiveAvatarPreview,
+  subscribeLiveAvatarPreview,
+} from '../backpack/stillPreview';
 import { t } from '../i18n';
 import { devRealms } from './links';
 import { Group, SectionCaption, ToggleRow } from './rows';
@@ -18,6 +23,10 @@ import type { SettingsModel } from './useSettings';
 export function DevToolsSection({ m }: { m: SettingsModel }) {
   const { values, set, api } = m;
   const [url, setUrl] = useState(values.websocket_url);
+  const liveAvatar = useSyncExternalStore(
+    subscribeLiveAvatarPreview,
+    liveAvatarPreview,
+  );
   return (
     <View>
       <SectionCaption title={t('SETTINGS_DEV_TOOLS_CAPS')} />
@@ -36,6 +45,11 @@ export function DevToolsSection({ m }: { m: SettingsModel }) {
           label={t('SETTINGS_SCENE_PROCESSING')}
           value={values.scene_processing}
           onChange={v => set('scene_processing', v)}
+        />
+        <ToggleRow
+          label={t('SETTINGS_LIVE_AVATAR_PREVIEW')}
+          value={liveAvatar}
+          onChange={setLiveAvatarPreview}
         />
         <Dropdown
           label={t('SETTINGS_REALM')}

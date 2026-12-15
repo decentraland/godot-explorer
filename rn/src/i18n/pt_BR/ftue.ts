@@ -16,7 +16,6 @@ export const ftue: Partial<Record<keyof typeof en, string>> = {
     'Abra o Menu para encontrar seu perfil, amigos, ajustes e mais.',
   FTUE_TUTORIAL_SOCIAL:
     'Abra Social para adicionar amigos e conhecer novas pessoas',
-  FTUE_TUTORIAL_BACKPACK:
-    'Abra sua Backpack para encontrar e equipar Wearables',
+  FTUE_TUTORIAL_BACKPACK: 'Abra sua Mochila para encontrar e equipar Wearables',
   FTUE_TUTORIAL_EQUIP: 'Toque em um item para equipar',
 };

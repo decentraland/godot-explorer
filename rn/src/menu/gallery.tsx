@@ -1,9 +1,13 @@
 import '../settings/gallery';
 import { ReactElement, ReactNode } from 'react';
+import { NavProvider } from '../app/NavProvider';
+import { ApiProvider } from '../discover/ApiContext';
+import { DiscoverScreen } from '../discover/DiscoverScreen';
+import { createMockApi } from '../discover/mockApi';
 import { registerAlias, registerPreview } from '../gallery/registry';
+import { t } from '../i18n';
 import { Backdrop } from './Backdrop';
 import { BugReportModal } from './BugReportModal';
-import { DiscoverIngame } from './DiscoverIngame';
 import { DiscoverPanel, DiscoverPanelProps } from './DiscoverPanel';
 import { MenuDrawerView } from './MenuDrawerView';
 import {
@@ -24,13 +28,14 @@ import type { MenuSection } from './drawerState';
 import type { SocialState } from './social';
 import type { DiscoverFeed, NotificationsResult } from './types';
 import type { Loaded } from './useLoad';
-import { LinearFill, u } from '@dcl/ui-native';
+import { Dialog, LinearFill, u } from '@dcl/ui-native';
 import { StyleSheet, View } from 'react-native';
 
 const noop = () => {};
 const asyncNoop = () => Promise.resolve();
 const feed: DiscoverFeed = {
   featured: mockFeatured,
+  gameJam: [],
   events: mockEvents,
   featuredEvents: ['event-2'],
 };
@@ -111,16 +116,41 @@ const discover = (over: Partial<DiscoverPanelProps> = {}) => (
 const base = () => drawer('discover', discover());
 const kebab = () => drawer('discover', discover({ initialKebabOpen: true }));
 
-landscape(`${M}discover__367-5030`, 'Discover drawer: scrolled', () =>
+landscape(`${M}discover__367-5030`, 'Discover drawer', base);
+landscape(`${M}discover__1351-15367`, 'Discover drawer (place next)', base);
+landscape(`${M}discover__888-16872`, 'Discover drawer: scrolled', () =>
   drawer('discover', discover({ scrolledToEnd: true })),
 );
-landscape(`${M}discover-menu-open__609-3721`, 'Discover drawer', base);
-landscape(`${M}discover__888-16872`, 'Discover drawer (kebab closed)', base);
+landscape(`${M}discover-menu-open__609-3721`, 'Discover kebab', kebab);
 landscape(`${M}discover-event__1511-6307`, 'Discover drawer: events only', () =>
   drawer('discover', discover({ feed: ready({ ...feed, featured: [] }) })),
 );
 ['893-15236', '893-15568', '894-17477'].forEach(node =>
   landscape(`${M}discover-menu-open__${node}`, `Discover kebab ${node}`, kebab),
+);
+
+landscape(
+  'extra/menu-discover-respawn',
+  'Discover kebab: Reload (1625:9605)',
+  kebab,
+);
+landscape(
+  'extra/menu-reload-confirmation',
+  'Reload scene confirmation (1625:9706)',
+  () => (
+    <Backdrop>
+      <Dialog
+        visible
+        title={t('MODAL_RELOAD_SCENE_TITLE')}
+        body={t('MODAL_RELOAD_SCENE_BODY')}
+        onRequestClose={noop}
+        buttons={[
+          { label: t('COMMON_CANCEL'), tone: 'secondary', onPress: noop },
+          { label: t('MODAL_RELOAD_SCENE_PRIMARY'), onPress: noop },
+        ]}
+      />
+    </Backdrop>
+  ),
 );
 
 const modal = (target: ModalTarget, reminderSet = false, guest = false) => (
@@ -324,17 +354,13 @@ registerPreview(`${M}discover-ingame__889-4068`, {
   title: 'Discover in game (portrait)',
   orientation: 'portrait',
   render: () => (
-    <DiscoverIngame
-      feed={feed}
-      friends={mockFriends}
-      played={mockFeatured}
-      now={MOCK_NOW}
-      onBack={noop}
-      onPlace={noop}
-      onEvent={noop}
-    />
+    <ApiProvider api={createMockApi()}>
+      <NavProvider>
+        <DiscoverScreen onBack={noop} onJumpIn={noop} now={MOCK_NOW} />
+      </NavProvider>
+    </ApiProvider>
   ),
-  settleMs: 800,
+  settleMs: 1500,
 });
 
 const bug =

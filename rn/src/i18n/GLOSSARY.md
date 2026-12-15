@@ -19,18 +19,18 @@ for buttons (`Guardar`, `Salvar`) over the infinitive-as-noun.
 These are product nouns and brand surfaces. Translating them breaks recognition against the
 Marketplace, the docs and the wider community, which are English everywhere.
 
-Wearable · Emote · Passport · Backpack · Jump In · MANA · Genesis City · Parcel · Estate · Scene ·
+Wearable · Emote · Passport · Backpack · MANA · Genesis City · Parcel · Estate · Scene ·
 Realm · Marketplace · Decentraland · Smart Wearable · Snapshot · DAO · World · Skybox ·
 Credits · Shop · Wallet · NAME · LAND · Parcels · Estates · DEV TOOLS
 
 Keep them capitalized as above and do **not** inflect them into Spanish/Portuguese plurals
-beyond a bare `s` (`Wearables`, `Emotes`).
+beyond a bare `s` (`Wearables`, `Emotes`). One exception: `pt_BR` says `Mochila` for Backpack.
 
 ## Terms that are translated
 
 | English            | `es`                           | `pt_BR`                |
 | ------------------ | ------------------------------ | ---------------------- |
-| Settings           | Ajustes                        | Configurações          |
+| Settings           | Ajustes                        | Ajustes                |
 | Profile            | Perfil                         | Perfil                 |
 | Friends            | Amigos                         | Amigos                 |
 | Friend request     | Solicitud de amistad           | Pedido de amizade      |
@@ -38,13 +38,14 @@ beyond a bare `s` (`Wearables`, `Emotes`).
 | Nearby             | Cerca                          | Por perto              |
 | Places             | Lugares                        | Lugares                |
 | Events             | Eventos                        | Eventos                |
-| Discover           | Descubrir                      | Descobrir              |
+| Discover           | Descubrir                      | Explorar               |
 | Chat               | Chat                           | Chat                   |
 | Voice chat         | Chat de voz                    | Chat de voz            |
 | Sign in / Sign out | Iniciar sesión / Cerrar sesión | Entrar / Sair          |
 | Loading…           | Cargando…                      | Carregando…            |
-| Retry              | Reintentar                     | Tentar novamente       |
+| Retry (button)     | Reintentar                     | Tentar de novo         |
 | Skip               | Omitir                         | Pular                  |
+| Jump In (button)   | ENTRAR                         | ACESSAR                |
 | Done               | Listo                          | Pronto                 |
 | Save               | Guardar                        | Salvar                 |
 | Cancel             | Cancelar                       | Cancelar               |
@@ -69,7 +70,7 @@ beyond a bare `s` (`Wearables`, `Emotes`).
   only the text between tags.
 - **Never translate the key**, only its value in `src/i18n/<locale>/`.
 - **ALL-CAPS source stays ALL-CAPS** (button and section labels). Spanish and Portuguese
-  uppercase keeps its accents: `SESIÓN`, `CONFIGURAÇÕES`.
+  uppercase keeps its accents: `SESIÓN`, `NOTIFICAÇÕES`.
 - **Length.** ES/pt-BR run 20–30% longer than English. On buttons, tabs and chips choose the
   shorter natural wording rather than expecting the layout to absorb it.
 - **Sentence case** for prose and labels; do not copy English title case.

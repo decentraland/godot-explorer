@@ -48,7 +48,11 @@ export function FriendRow({
       <View style={styles.player}>
         <View style={[styles.avatar, { backgroundColor: avatarBackdrop }]}>
           {avatarUri && (
-            <Image source={{ uri: avatarUri }} style={styles.avatarImage} />
+            <Image
+              source={{ uri: avatarUri }}
+              style={styles.avatarImage}
+              resizeMethod="resize"
+            />
           )}
           {offline && <View style={styles.offline} />}
           {blocked && (

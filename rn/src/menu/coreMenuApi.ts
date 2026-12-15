@@ -1,6 +1,7 @@
+import { Platform } from 'react-native';
 import { core } from '../core';
 import { hasNativeCore } from '../core/hasNativeCore';
-import { fetchDiscover, mainRealm } from '../discover/api';
+import { fetchDiscover, fetchGameJam, mainRealm } from '../discover/api';
 import { deviceDetails } from '../platform/deviceFacts';
 import { createCoreNotificationsApi } from './coreNotificationsApi';
 import { coreSocialApi } from './coreSocialApi';
@@ -48,6 +49,8 @@ export function createCoreMenuApi(
         return fallbackScene();
       }
     },
+    setReminder: (eventId, on) => core().setEventReminder(eventId, on),
+    eventReminder: eventId => core().eventAttending(eventId),
     captureScreenshot: async () => `file://${await core().captureScreenshot()}`,
     submitBugReport: async report => {
       const device = await deviceDetails();
@@ -64,9 +67,13 @@ export function createCoreMenuApi(
       });
     },
     discover: async (): Promise<DiscoverFeed> => {
-      const { featured, events } = await fetchDiscover(fetchImpl);
+      const [{ featured, events }, gameJam] = await Promise.all([
+        fetchDiscover(fetchImpl),
+        fetchGameJam(fetchImpl, Platform.OS === 'ios'),
+      ]);
       return {
         featured,
+        gameJam,
         events,
         featuredEvents: events.filter(e => e.featured).map(e => e.id),
       };

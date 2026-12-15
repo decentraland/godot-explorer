@@ -1,6 +1,14 @@
-import { ComponentRef, ReactNode, useCallback, useEffect, useRef } from 'react';
 import {
-  Image,
+  ComponentRef,
+  ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import {
+  Animated,
+  LayoutChangeEvent,
   PixelRatio,
   StyleSheet,
   View,
@@ -10,6 +18,7 @@ import {
 import { BrandBackground, colors, RadialFill, u } from '@dcl/ui-native';
 import { core } from '../core';
 import { CameraFocus, Control } from '../core/native';
+import { AvatarStill } from './AvatarStill';
 
 const REPORT_INTERVAL_MS = 50;
 /** Avatar windows on screen: a screen that replaces another one with its own window takes the
@@ -29,23 +38,26 @@ export function BackpackStage({
   scale = 1,
 }: {
   center: number;
-  top: number;
-  scale?: number;
+  /** Plain numbers, or values that follow the sheet as it moves. */
+  top: number | Animated.AnimatedInterpolation<number>;
+  scale?: number | Animated.AnimatedInterpolation<number>;
 }) {
   // Both sizes are set: an image with only a width keeps its file's height, and stretches.
-  const width = SPOTLIGHT.width * scale;
   return (
     <View style={styles.stage} pointerEvents="none">
       <BrandBackground glow />
-      <Image
+      <Animated.Image
         source={spotlight}
         style={[
           styles.spotlight,
           {
-            left: center - width / 2,
+            left: Animated.subtract(
+              center,
+              Animated.multiply(scale, SPOTLIGHT.width / 2),
+            ),
             top,
-            width,
-            height: SPOTLIGHT.height * scale,
+            width: Animated.multiply(scale, SPOTLIGHT.width),
+            height: Animated.multiply(scale, SPOTLIGHT.height),
           },
         ]}
         resizeMode="stretch"
@@ -92,15 +104,25 @@ export function StageBackground({ bottom = 0 }: { bottom?: number }) {
 
 /**
  * Transparent window the engine draws the 3D avatar into. The rectangle is reported to the core in device
- * pixels whenever it changes (sheet drag, rotation); closes the preview when it unmounts.
+ * pixels whenever it changes (sheet drag, rotation); closes the preview when it unmounts. With
+ * `still`, the engine renders off-screen and the window shows the images it sends instead.
  */
 export function AvatarHole({
   style,
   focus,
   ready = true,
+  still = false,
+  zoom = false,
+  coverTop,
   children,
 }: {
   style?: StyleProp<ViewStyle>;
+  /** Shows images of the avatar (`AvatarStill`) instead of the engine's live view. */
+  still?: boolean;
+  /** Still: frames the head (FACE) instead of the whole body. */
+  zoom?: boolean;
+  /** Still: the top of whatever covers the window from below (the sheet), in the window's parent. */
+  coverTop?: Animated.Value;
   /** False while the layout around the window is still settling: nothing is reported yet. */
   ready?: boolean;
   /** Camera framing applied once the preview exists. */
@@ -108,6 +130,7 @@ export function AvatarHole({
   children?: ReactNode;
 }) {
   const ref = useRef<ComponentRef<typeof View>>(null);
+  const [top, setTop] = useState(0);
   const opened = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const alive = useRef(true);
@@ -123,17 +146,20 @@ export function AvatarHole({
       const scale = PixelRatio.get();
       const first = !opened.current;
       opened.current = true;
-      core().showAvatarPreview({
-        x: x * scale,
-        y: y * scale,
-        width: w * scale,
-        height: h * scale,
-      });
+      core().showAvatarPreview(
+        {
+          x: x * scale,
+          y: y * scale,
+          width: w * scale,
+          height: h * scale,
+        },
+        still,
+      );
       if (first && focus !== undefined) {
         core().control(new Control.FocusCamera({ focus }));
       }
     });
-  }, [focus, ready]);
+  }, [focus, ready, still]);
 
   const schedule = useCallback(() => {
     // The first rectangle goes out at once: the preview shows as soon as the window has a size.
@@ -186,7 +212,17 @@ export function AvatarHole({
   }, []);
 
   return (
-    <View ref={ref} style={style} pointerEvents="none" onLayout={schedule}>
+    // A still keeps touches in RN: under it is the world, not an avatar to drag.
+    <View
+      ref={ref}
+      style={style}
+      pointerEvents={still ? 'auto' : 'none'}
+      onLayout={(event: LayoutChangeEvent) => {
+        setTop(event.nativeEvent.layout.y);
+        schedule();
+      }}
+    >
+      {still ? <AvatarStill zoom={zoom} coverTop={coverTop} top={top} /> : null}
       {children}
     </View>
   );

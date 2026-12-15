@@ -3,7 +3,6 @@ import type { SearchResults, Suggestion } from './types';
 
 export const SEARCH_DEBOUNCE_MS = 400;
 export const SUGGEST_MIN_CHARS = 2;
-const MAX_HISTORY_SHOWN = 4;
 const MAX_HISTORY = 10;
 
 export function parseCoordinates(
@@ -19,13 +18,6 @@ export const normalizeKeyword = (query: string): string =>
     .replace(/[.*!?¡¿\-_[\]<>'"%&\\/,;:]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-
-export function historyMatches(history: string[], query: string): string[] {
-  const needle = query.trim().toLowerCase();
-  return history
-    .filter(item => item.toLowerCase().includes(needle))
-    .slice(0, MAX_HISTORY_SHOWN);
-}
 
 export type SearchPhase =
   | 'idle'

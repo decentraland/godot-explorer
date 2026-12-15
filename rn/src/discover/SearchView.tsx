@@ -1,4 +1,5 @@
-import { ReactNode, useMemo } from 'react';
+import { SIDE } from './gutter';
+import { useEffect, useMemo } from 'react';
 import {
   Keyboard,
   Pressable,
@@ -6,11 +7,11 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText, colors, Icon, SearchField, u } from '@dcl/ui-native';
+import { AppText, colors, Icon, u, space } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { DiscoverEvent, Place } from './api';
 import { EventCard, PlaceCard } from './Cards';
+import { DiscoverHeader } from './DiscoverHeader';
 import { matchesQuery } from './format';
 import { MessageState } from './MessageState';
 import { Rail } from './Rail';
@@ -29,10 +30,8 @@ function Row({
 }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={styles.row}>
-      <Icon name={icon} size={15} color={colors.snow} strokeWidth={2} />
-      <AppText variant="body" style={styles.rowText}>
-        {text}
-      </AppText>
+      <Icon name={icon} size={20} color={colors.snow} strokeWidth={2} />
+      <AppText variant="Body/Large">{text}</AppText>
     </Pressable>
   );
 }
@@ -45,7 +44,8 @@ const ready = <T,>(items: T[]) => ({
 
 /**
  * Search mode: field header, then recents / suggestions / skeleton / result rails / message by phase.
- * `idleContent` stays visible while the field is empty and there is no history.
+ * With the field empty and no history it is the header alone, and `onIdle` lets the screen keep
+ * Discover showing (and mounted) under it.
  */
 export function SearchView({
   initial,
@@ -53,7 +53,7 @@ export function SearchView({
   onPlace,
   onEvent,
   lastPlayed,
-  idleContent,
+  onIdle,
   now,
 }: {
   initial?: Partial<SearchState>;
@@ -62,16 +62,22 @@ export function SearchView({
   onPlace: (place: Place, position: number) => void;
   onEvent: (event: DiscoverEvent) => void;
   lastPlayed: Place[];
-  idleContent?: ReactNode;
+  onIdle?: (idle: boolean) => void;
   now: number;
 }) {
-  const insets = useSafeAreaInsets();
   const { state, change, submit, clearHistory } = useSearch(initial);
   const { phase, query, results, history, suggestions } = state;
-  const played = useMemo(
-    () => lastPlayed.filter(place => matchesQuery(place.title, query)),
-    [lastPlayed, query],
-  );
+  const idle = phase === 'idle' && history.length === 0;
+  useEffect(() => onIdle?.(idle), [idle, onIdle]);
+  // By name, or by the start of its coordinates when the query is coordinates ("44," finds 44,-30).
+  const played = useMemo(() => {
+    const coords = /^-?\d+(,-?\d*)?$/.test(query.trim()) ? query.trim() : null;
+    return lastPlayed.filter(place =>
+      coords
+        ? !place.world && place.location.startsWith(coords)
+        : matchesQuery(place.title, query),
+    );
+  }, [lastPlayed, query]);
 
   const pick = (item: Suggestion) => {
     Keyboard.dismiss();
@@ -94,16 +100,16 @@ export function SearchView({
         return history.length > 0 ? (
           <View>
             <View style={styles.recentHead}>
-              <AppText variant="title" style={styles.recentTitle}>
+              <AppText variant="H3" style={styles.recentTitle}>
                 {t('DISCOVER_RECENT_SEARCHES')}
               </AppText>
               <Pressable accessibilityRole="button" onPress={clearHistory}>
-                <AppText variant="caption" style={styles.clean}>
+                <AppText variant="Caption1" style={styles.clean}>
                   {t('DISCOVER_CLEAN_ALL')}
                 </AppText>
               </Pressable>
             </View>
-            {history.slice(0, 4).map(text => (
+            {history.map(text => (
               <Row
                 key={text}
                 icon="clock"
@@ -112,9 +118,7 @@ export function SearchView({
               />
             ))}
           </View>
-        ) : (
-          idleContent
-        );
+        ) : null;
       case 'suggest':
         return (
           <View>
@@ -135,7 +139,7 @@ export function SearchView({
               [
                 'DISCOVER_FEATURED',
                 'DISCOVER_EVENTS',
-                'DISCOVER_LAST_VISITED',
+                'DISCOVER_JUMP_BACK_IN',
               ] as const
             ).map(key => (
               <Rail
@@ -166,91 +170,82 @@ export function SearchView({
                 />
               )}
             />
-            {places(t('DISCOVER_LAST_VISITED'), played)}
-            {places(t('DISCOVER_MOST_ACTIVES'), results.mostActive)}
+            {places(t('DISCOVER_JUMP_BACK_IN'), played)}
+            {places(t('DISCOVER_POPULAR'), results.mostActive)}
             {places(t('DISCOVER_FAVORITES'), results.favorites)}
           </>
         ) : null;
-      case 'empty':
-        return (
-          <MessageState
-            glyph="search"
-            title={t('DISCOVER_NO_RESULT_FOUND')}
-            body={t('DISCOVER_TRY_SEARCHING_WITH_DIFFERENT_KEYWORDS')}
-          />
-        );
-      case 'error':
-        return (
-          <MessageState
-            glyph="search"
-            title={t('DISCOVER_SOMETHING_WENT_WRONG')}
-            body={t('DISCOVER_WE_COULDN_T_LOAD_THE_RESULTS')}
-            onRetry={() => submit(query)}
-          />
-        );
+      default:
+        return null;
     }
   };
 
   return (
-    <View style={styles.root}>
-      <View
-        style={[
-          styles.header,
-          { paddingTop: insets.top + u(6) },
-          (phase === 'loading' || phase === 'results') && styles.headerRails,
-        ]}
-      >
-        <SearchField
-          framed
-          autoFocus={
+    <View style={idle ? null : styles.root}>
+      <DiscoverHeader
+        title={t('DISCOVER_SEARCH')}
+        rails={phase === 'loading' || phase === 'results'}
+        search={{
+          value: query,
+          onChangeText: change,
+          onSubmit: submit,
+          onClose: onBack,
+          placeholder: t('DISCOVER_SEARCH'),
+          autoFocus:
             initial?.phase === undefined ||
             initial.phase === 'idle' ||
-            initial.phase === 'suggest'
-          }
-          value={query}
-          onChangeText={change}
-          onSubmit={submit}
-          onBack={onBack}
-          placeholder={t('DISCOVER_SEARCH')}
+            initial.phase === 'suggest',
+        }}
+      />
+      {idle ? null : (
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          onTouchStart={Keyboard.dismiss}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scroll}
+        >
+          {body()}
+        </ScrollView>
+      )}
+      {phase === 'empty' ? (
+        <MessageState
+          glyph="search"
+          title={t('DISCOVER_NO_RESULT_FOUND')}
+          body={t('DISCOVER_TRY_SEARCHING_WITH_DIFFERENT_KEYWORDS')}
         />
-      </View>
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scroll}
-      >
-        {body()}
-      </ScrollView>
+      ) : null}
+      {phase === 'error' ? (
+        <MessageState
+          glyph="search"
+          title={t('DISCOVER_SOMETHING_WENT_WRONG')}
+          body={t('DISCOVER_WE_COULDN_T_LOAD_THE_RESULTS')}
+          onRetry={() => submit(query)}
+        />
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  header: { paddingHorizontal: u(24), paddingBottom: u(10) },
-  headerRails: { paddingBottom: u(4) },
-  scroll: { paddingBottom: u(24), flexGrow: 1 },
+  scroll: { paddingBottom: space['2xl'], flexGrow: 1 },
   recentHead: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: u(24),
-    marginBottom: u(8),
+    paddingHorizontal: space['2xl'] + u(SIDE),
+    marginTop: space.sm,
+    marginBottom: space['20'],
   },
-  recentTitle: { fontSize: u(15), color: colors.lavender70 },
-  clean: {
-    fontSize: u(12),
-    color: colors.lavenderLight,
-    textDecorationLine: 'underline',
-  },
+  recentTitle: { color: colors.white70 },
+  clean: { color: colors.periwinkle, textDecorationLine: 'underline' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: u(10),
-    marginHorizontal: u(24),
+    gap: space.xs,
+    marginHorizontal: space['2xl'] + u(SIDE),
     height: u(60),
-    borderBottomWidth: 1,
-    borderBottomColor: colors.white70,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.lavenderLight,
   },
-  rowText: { fontSize: u(15), color: colors.snow },
 });

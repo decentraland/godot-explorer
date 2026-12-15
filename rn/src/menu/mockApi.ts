@@ -48,6 +48,7 @@ export function createMockApi(options: MockOptions = {}): MenuApi {
         }
         return {
           featured: mockFeatured,
+          gameJam: mockFeatured.slice(0, 2),
           events: mockEvents,
           featuredEvents: ['event-2'],
         };
@@ -102,6 +103,7 @@ export function createMockApi(options: MockOptions = {}): MenuApi {
       }),
     jumpToFriend: () => later(() => undefined),
     setReminder: () => later(() => undefined),
+    eventReminder: () => later(() => false),
     captureScreenshot: () => later(() => 'mock://world-capture.jpg'),
     submitBugReport: () => later(() => undefined),
   };

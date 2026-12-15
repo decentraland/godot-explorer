@@ -1,5 +1,6 @@
 //! The seasonal Discover reskin: the `seasonal-skin-key` flag names a folder of assets
-//! (an overlay image and an ambient track); empty means off.
+//! (an overlay image, an ambient track, the season category's icon and its name per language);
+//! empty means off.
 
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -8,6 +9,8 @@ use crate::{flags, urls};
 const FLAG: &str = "seasonal-skin-key";
 const OVERLAY_FILE: &str = "discover-overlay.png";
 const AMBIENT_FILE: &str = "discover-ambient.mp3";
+const CATEGORY_ICON_FILE: &str = "discover-category-icon.png";
+const CATEGORY_NAMES_FILE: &str = "discover-category.json";
 /// A corrupt asset fails the same way every time: the cap keeps a transient failure retryable
 /// without refetching a permanently bad file on every Discover open.
 pub const MAX_FETCH_ATTEMPTS: u32 = 3;
@@ -20,6 +23,9 @@ pub struct SeasonalSkin {
     pub key: String,
     pub overlay_url: String,
     pub ambient_url: String,
+    pub category_icon_url: String,
+    /// `{"en": …, "es": …, "pt_BR": …}`: the category's name per app language.
+    pub category_names_url: String,
 }
 
 /// The key doubles as a path segment: a `/` or `..` would escape the seasons folder.
@@ -43,6 +49,8 @@ fn skin_for(key: &str) -> Option<SeasonalSkin> {
         key: key.to_string(),
         overlay_url: format!("{base}{OVERLAY_FILE}"),
         ambient_url: format!("{base}{AMBIENT_FILE}"),
+        category_icon_url: format!("{base}{CATEGORY_ICON_FILE}"),
+        category_names_url: format!("{base}{CATEGORY_NAMES_FILE}"),
     })
 }
 
@@ -92,6 +100,14 @@ mod tests {
         assert_eq!(
             skin.ambient_url,
             "https://mobile-ota.dclregenesislabs.xyz/seasons/halloween/discover-ambient.mp3"
+        );
+        assert_eq!(
+            skin.category_icon_url,
+            "https://mobile-ota.dclregenesislabs.xyz/seasons/halloween/discover-category-icon.png"
+        );
+        assert_eq!(
+            skin.category_names_url,
+            "https://mobile-ota.dclregenesislabs.xyz/seasons/halloween/discover-category.json"
         );
     }
 

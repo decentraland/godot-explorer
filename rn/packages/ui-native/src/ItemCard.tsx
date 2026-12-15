@@ -352,11 +352,7 @@ export function ItemCard({
             </View>
             {!empty && (
               <View style={[styles.image, disabled && styles.dim]}>
-                {thumbnail ? (
-                  <Thumbnail uri={thumbnail} />
-                ) : (
-                  art ?? null
-                )}
+                {thumbnail ? <Thumbnail uri={thumbnail} /> : art ?? null}
               </View>
             )}
             {tapped ? (

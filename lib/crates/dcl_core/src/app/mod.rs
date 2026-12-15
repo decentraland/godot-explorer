@@ -23,8 +23,8 @@ pub use control::{
 pub use policy::EngineStartPolicy;
 pub use shared::{CommandQueue, HostEvents};
 pub use types::{
-    AppError, AppEvents, Destination, DisconnectReason, EngineCommand, EngineEvent, EngineNotice,
-    EngineSink, EntryRefusal, Parcel, Rect, SignInMethod, SignInStep, State,
+    AppError, AppEvents, AvatarStill, Destination, DisconnectReason, EngineCommand, EngineEvent,
+    EngineNotice, EngineSink, EntryRefusal, Parcel, Rect, SignInMethod, SignInStep, State,
 };
 
 pub struct App {
@@ -46,6 +46,12 @@ pub struct App {
     blocked: Vec<String>,
     /// The preview is shown over a running world (the in-world backpack), not as a state of its own.
     overlay: bool,
+    /// The shown preview is still images the shell draws, so the engine surface stays behind it.
+    preview_still: bool,
+    /// What `avatar_preview_mode` last told the host.
+    surface_on_top: bool,
+    /// A shell page covers the whole world (`Control::WorldCovered`).
+    world_covered: bool,
     catalog: Catalog,
     /// Token URNs of the collectibles the engine reported worn; the avatar keeps item URNs.
     worn_tokens: TokenUrns,
@@ -68,6 +74,9 @@ impl App {
             nearby: Vec::new(),
             blocked: Vec::new(),
             overlay: false,
+            preview_still: false,
+            surface_on_top: false,
+            world_covered: false,
             catalog: Catalog::default(),
             worn_tokens: TokenUrns::new(),
             rng: StdRng::from_entropy(),
@@ -103,6 +112,13 @@ impl App {
         self.blocked = addresses;
         if let Some(engine) = &self.engine {
             engine.send(EngineCommand::SetBlocked(self.blocked.clone()));
+        }
+    }
+
+    /// The connection monitor saw the network come back.
+    pub fn connection_restored(&mut self) {
+        if let (Some(engine), true) = (&self.engine, self.state.in_world_flow()) {
+            engine.send(EngineCommand::RetryFailedDownloads);
         }
     }
 
@@ -160,6 +176,15 @@ impl App {
     /// Runs a shell command: avatar edits are computed here and the result goes to the engine to
     /// render; the rest is forwarded, starting the engine if it is not up yet.
     pub fn control(&mut self, control: Control) {
+        if let Control::WorldCovered { covered } = control {
+            self.world_covered = covered;
+            self.sync_rendering();
+            // The engine mutes the scenes meanwhile; a covered menu never starts it.
+            if let Some(engine) = &self.engine {
+                engine.send(EngineCommand::Control(control));
+            }
+            return;
+        }
         let whole_look = matches!(control, Control::SetLook { .. });
         if let Some(edit) = self.edit_avatar(&control) {
             match edit {
@@ -328,18 +353,23 @@ impl App {
     }
 
     /// In a world the preview is an overlay and the state stays `InWorld`.
-    pub fn show_avatar_preview(&mut self, rect: Rect) -> Result<(), AppError> {
+    /// `still`: the shell shows images of the avatar (`avatar_still`), so the surface stays behind.
+    pub fn show_avatar_preview(&mut self, rect: Rect, still: bool) -> Result<(), AppError> {
         if matches!(self.state, State::InWorld { .. }) {
-            self.send(EngineCommand::ShowAvatarPreview(rect));
-            self.set_overlay(true);
+            self.send(EngineCommand::ShowAvatarPreview { rect, still });
+            self.preview_still = still;
+            self.overlay = true;
+            self.sync_surface();
             return Ok(());
         }
         self.expect(
             matches!(self.state, State::SignedIn | State::AvatarPreview { .. }),
             "show_avatar_preview",
         )?;
-        self.send(EngineCommand::ShowAvatarPreview(rect));
+        self.send(EngineCommand::ShowAvatarPreview { rect, still });
+        self.preview_still = still;
         self.set_state(State::AvatarPreview { rect });
+        self.sync_surface();
         Ok(())
     }
 
@@ -356,8 +386,15 @@ impl App {
     }
 
     fn set_overlay(&mut self, on: bool) {
-        if self.overlay != on {
-            self.overlay = on;
+        self.overlay = on;
+        self.sync_surface();
+    }
+
+    /// The host raises the engine surface over the shell while a live preview shows.
+    fn sync_surface(&mut self) {
+        let on = (self.overlay || self.state.is_preview()) && !self.preview_still;
+        if self.surface_on_top != on {
+            self.surface_on_top = on;
             self.events.avatar_preview_mode(on);
         }
     }
@@ -399,6 +436,25 @@ impl App {
     /// since the engine and the shell are not in lockstep.
     pub fn engine_event(&mut self, event: EngineEvent) {
         match (event, &self.state) {
+            (EngineEvent::LoadingStarted { .. }, State::Loading { destination, .. }) => {
+                let next = State::Loading {
+                    destination: destination.clone(),
+                    progress: 0.0,
+                };
+                self.set_state(next);
+            }
+            // A load the engine starts on its own (a teleport, a portal, a scene reload) is
+            // covered like an entry, until `LoadingFinished` reports the player placed.
+            (EngineEvent::LoadingStarted { realm, parcel }, State::InWorld { .. }) => {
+                let next = State::Loading {
+                    destination: Destination {
+                        realm: Some(realm),
+                        parcel,
+                    },
+                    progress: 0.0,
+                };
+                self.set_state(next);
+            }
             (EngineEvent::LoadingProgress(progress), State::Loading { destination, .. }) => {
                 let next = State::Loading {
                     destination: destination.clone(),
@@ -409,7 +465,9 @@ impl App {
             (EngineEvent::LoadingFinished { realm, parcel }, State::Loading { .. }) => {
                 self.set_state(State::InWorld { realm, parcel });
             }
-            (EngineEvent::SceneCrashed, State::InWorld { .. }) => self.events.scene_crashed(),
+            (EngineEvent::SceneCrashed, state) if state.in_world_flow() => {
+                self.events.scene_crashed()
+            }
             (EngineEvent::Hud(snapshot), State::InWorld { .. }) => {
                 self.events.hud(&snapshot);
                 self.last_hud = Some(snapshot);
@@ -425,6 +483,9 @@ impl App {
                 let avatar = self.with_item_urns(avatar);
                 self.events.avatar_changed(&avatar);
                 self.avatar = Some(avatar);
+            }
+            (EngineEvent::AvatarStill(still), _) if self.preview_still => {
+                self.events.avatar_still(&still)
             }
             (EngineEvent::Nearby(players), state) if state.in_world_flow() => {
                 self.events.nearby(&players);
@@ -459,18 +520,21 @@ impl App {
         if next == self.state {
             return;
         }
-        let was_preview = self.state.is_preview();
         self.state = next;
-        if was_preview != self.state.is_preview() {
-            self.events.avatar_preview_mode(self.state.is_preview());
+        self.sync_surface();
+        if !self.state.in_world_flow() && self.world_covered {
+            self.world_covered = false;
+            self.send(EngineCommand::Control(Control::WorldCovered {
+                covered: false,
+            }));
         }
         self.events.state_changed(&self.state);
         self.sync_rendering();
     }
 
-    /// Rendering is on only while a state shows the engine (D-42).
+    /// Rendering is on only while a state shows the engine and no shell page covers it (D-42).
     fn sync_rendering(&mut self) {
-        let wanted = self.state.shows_engine();
+        let wanted = self.state.shows_engine() && !self.world_covered;
         if self.engine.is_some() && self.rendering_sent != Some(wanted) {
             self.rendering_sent = Some(wanted);
             self.send(EngineCommand::SetRendering(wanted));

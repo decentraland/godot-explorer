@@ -1,4 +1,5 @@
 import { ReactElement } from 'react';
+import { Keyboard } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { setCoreForTests } from '../src/core';
@@ -17,6 +18,11 @@ import {
   setUiHidden,
 } from '../src/hud/hudSignals';
 import { MOCK_PROFILES } from '../src/hud/mockProfiles';
+import {
+  closeMenu,
+  openMenu,
+  resetDrawerForTests,
+} from '../src/menu/drawerState';
 import { LoadingCover } from '../src/world/LoadingCover';
 import { WorldScreen } from '../src/world/WorldScreen';
 import { TIPS } from '../src/world/loadingModel';
@@ -54,6 +60,7 @@ const progress = { loaded: 3, total: 584, mbps: 0.1, percent: 10 };
 
 afterEach(() => {
   act(() => mounted.splice(0).forEach(tree => tree.unmount()));
+  resetDrawerForTests();
   setMenuOpen(false);
   setUiHidden(false);
 });
@@ -271,6 +278,34 @@ describe('Hud', () => {
     expect(text(tree)).not.toContain('Nearby');
   });
 
+  it('closes the keyboard before a slash command closes the chat', async () => {
+    const { api } = fakeApi();
+    const tree = mount(<Hud api={api} welcome={false} />);
+    await act(async () => {});
+    act(() =>
+      tree.root.findByProps({ accessibilityLabel: 'Chat' }).props.onPress(),
+    );
+    act(() =>
+      tree.root
+        .findByProps({ accessibilityLabel: 'Write a message' })
+        .props.onPress(),
+    );
+    await act(async () => {});
+    const input = tree.root.findByProps({ placeholder: 'Write a message...' });
+    let inputMounted = false;
+    const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {
+      inputMounted =
+        tree.root.findAllByProps({ placeholder: 'Write a message...' }).length >
+        0;
+    });
+    act(() => input.props.onChangeText('/goto 52,-52'));
+    act(() => input.props.onSubmitEditing());
+    expect(dismiss).toHaveBeenCalled();
+    expect(inputMounted).toBe(true);
+    expect(text(tree)).not.toContain('Nearby');
+    dismiss.mockRestore();
+  });
+
   it('suggests mentions while typing an @', async () => {
     const { api } = fakeApi();
     const tree = mount(
@@ -369,6 +404,23 @@ describe('Hud', () => {
     emitIntent({ type: 'edit_emotes' });
   });
 
+  it('steps aside while the menu drawer is open (Figma menu-open frames)', async () => {
+    const { api } = fakeApi();
+    const tree = mount(<Hud api={api} welcome={false} />);
+    await act(async () => {});
+    const buttons = () =>
+      tree.root.findAll(
+        n =>
+          n.props.accessibilityLabel === 'Menu' ||
+          n.props.accessibilityLabel === 'Chat',
+      ).length;
+    expect(buttons()).toBeGreaterThan(0);
+    act(() => openMenu('discover'));
+    expect(buttons()).toBe(0);
+    act(() => closeMenu());
+    expect(buttons()).toBeGreaterThan(0);
+  });
+
   it('reports insets to the engine', async () => {
     const { api, sent } = fakeApi();
     mount(<Hud api={api} welcome={false} />);
@@ -441,6 +493,67 @@ describe('WorldScreen', () => {
     expect(
       tree.root.findAllByProps({ accessibilityLabel: 'Chat' }).length,
     ).toBeGreaterThan(0);
+  });
+
+  it('covers the world again while the engine loads inside it, with the HUD kept under it', async () => {
+    const { api, emit } = fakeApi();
+    setHudApi(api);
+    const tree = mount(<WorldScreen place={place} onLeave={noop} />);
+    await act(async () =>
+      bus.setState(new State.InWorld({ realm: 'r', parcel: { x: 0, y: 0 } })),
+    );
+    await act(async () => {});
+    await act(async () => emit(chat('hello before the jump')));
+    expect(text(tree)).toContain('hello before the jump');
+
+    await act(async () =>
+      bus.setState(
+        new State.Loading({
+          destination: { realm: 'r', parcel: { x: 52, y: -52 } },
+          progress: 0,
+        }),
+      ),
+    );
+    expect(text(tree)).toContain('resources at');
+    // The engine took the player somewhere else: not the place the world was entered at.
+    expect(text(tree)).not.toContain('Genesis Plaza');
+
+    await act(async () =>
+      bus.setState(
+        new State.InWorld({ realm: 'r', parcel: { x: 52, y: -52 } }),
+      ),
+    );
+    await act(async () => {});
+    // Not remounted: the chat still has what was said before the load.
+    expect(text(tree)).toContain('hello before the jump');
+  });
+
+  it('reloads a load inside the world where the engine was taking the player', async () => {
+    jest.useFakeTimers();
+    const enterWorld = jest.fn();
+    setCoreForTests({
+      ...createMockCore(),
+      state: bus.state,
+      addListener: bus.add,
+      removeListener: bus.remove,
+      enterWorld,
+    });
+    const { api } = fakeApi();
+    setHudApi(api);
+    const tree = mount(<WorldScreen place={place} onLeave={noop} />);
+    await act(async () =>
+      bus.setState(new State.InWorld({ realm: 'r', parcel: { x: 0, y: 0 } })),
+    );
+    const away = { realm: 'r', parcel: { x: 52, y: -52 } };
+    await act(async () =>
+      bus.setState(new State.Loading({ destination: away, progress: 0 })),
+    );
+    act(() => {
+      jest.advanceTimersByTime(90_000);
+    });
+    await act(async () => pressText(tree, 'RELOAD'));
+    expect(enterWorld).toHaveBeenCalledWith(away);
+    jest.useRealTimers();
   });
 
   it('offers START ANYWAY after 90 seconds', async () => {

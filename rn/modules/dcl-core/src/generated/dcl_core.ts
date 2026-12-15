@@ -1004,6 +1004,47 @@ export function environment(): Environment {
   }
 }
 
+/**
+ * Whether the signed-in user has a reminder on an event.
+ */
+export async function eventAttending(
+  eventId: string,
+  asyncOpts_?: { signal: AbortSignal },
+): Promise<boolean> /*throws*/ {
+  const __stack = uniffiIsDebug ? new Error().stack : undefined;
+  try {
+    return await uniffiRustCallAsync(
+      /*rustCaller:*/ uniffiCaller,
+      /*rustFutureFunc:*/ () => {
+        return nativeModule().ubrn_uniffi_dcl_core_fn_func_event_attending(
+          FfiConverterString.lower(eventId, nativeModule().rustbuffer_alloc),
+        );
+      },
+      /*pollFunc:*/ nativeModule().ubrn_ffi_dcl_core_rust_future_poll_i8,
+      /*cancelFunc:*/ nativeModule().ubrn_ffi_dcl_core_rust_future_cancel_i8,
+      /*completeFunc:*/ nativeModule()
+        .ubrn_ffi_dcl_core_rust_future_complete_i8,
+      /*freeFunc:*/ nativeModule().ubrn_ffi_dcl_core_rust_future_free_i8,
+      // Async returns always go through the JS-side converter: the
+      // FFI symbol returns the future handle (u64), and the user-level
+      // RustBuffer comes back via the shared `rust_future_complete_*`
+      // export. The bytes the runtime hands back must be deserialized
+      // here using the per-callable return-type converter.
+      /*liftFunc:*/ FfiConverterBool.lift.bind(FfiConverterBool),
+      /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+      /*asyncOpts:*/ asyncOpts_,
+      /*errorHandler:*/ FfiConverterTypeCoreError.lift.bind(
+        FfiConverterTypeCoreError,
+      ),
+    );
+  } catch (__error: any) {
+    if (uniffiIsDebug && __error instanceof Error) {
+      __error.stack = __stack;
+    }
+    throw __error;
+  }
+}
+
 export function eventUrl(eventId: string): string {
   const __rb: Uint8Array = uniffiCaller.rustCall(
     /*caller:*/ callStatus => {
@@ -1719,6 +1760,7 @@ export async function pendingCampaign(asyncOpts_?: {
  */
 export async function placeUserState(
   placeId: string,
+  isWorld: boolean,
   asyncOpts_?: { signal: AbortSignal },
 ): Promise<PlaceUserState | undefined> /*throws*/ {
   const __stack = uniffiIsDebug ? new Error().stack : undefined;
@@ -1728,6 +1770,7 @@ export async function placeUserState(
       /*rustFutureFunc:*/ () => {
         return nativeModule().ubrn_uniffi_dcl_core_fn_func_place_user_state(
           FfiConverterString.lower(placeId, nativeModule().rustbuffer_alloc),
+          FfiConverterBool.lower(isWorld, nativeModule().rustbuffer_alloc),
         );
       },
       /*pollFunc:*/ nativeModule()
@@ -2513,9 +2556,10 @@ export function settings(): Array<SettingEntry> /*throws*/ {
 }
 
 /**
- * Shows (or moves) the avatar preview over `rect`, in physical pixels.
+ * Shows (or moves) the avatar preview over `rect`, in physical pixels. `still`: the engine
+ * renders it off-screen and reports images of it (`AppListener::avatar_still`) for the shell to draw.
  */
-export function showAvatarPreview(rect: Rect): void /*throws*/ {
+export function showAvatarPreview(rect: Rect, still: boolean): void /*throws*/ {
   uniffiCaller.rustCallWithError(
     /*liftError:*/ FfiConverterTypeCoreError.lift.bind(
       FfiConverterTypeCoreError,
@@ -2523,6 +2567,7 @@ export function showAvatarPreview(rect: Rect): void /*throws*/ {
     /*caller:*/ callStatus => {
       nativeModule().ubrn_uniffi_dcl_core_fn_func_show_avatar_preview(
         FfiConverterTypeRect.lower(rect, nativeModule().rustbuffer_alloc),
+        FfiConverterBool.lower(still, nativeModule().rustbuffer_alloc),
         callStatus,
       );
     },
@@ -3375,6 +3420,72 @@ const FfiConverterTypeAvatarState = (() => {
         FfiConverterString.allocationSize(value.skin) +
         FfiConverterString.allocationSize(value.hair) +
         FfiConverterString.allocationSize(value.eyes)
+      );
+    }
+  }
+  return new FFIConverter();
+})();
+
+/**
+ * A full-body image of the avatar for the shell to frame, and where its head is in it.
+ */
+export type AvatarStill = {
+  /**
+   * Absolute path of a PNG.
+   */
+  path: string;
+  /**
+   * The head (hair and hats included), as fractions of the image's width and height.
+   */
+  headX: number;
+  headY: number;
+  headWidth: number;
+  headHeight: number;
+};
+
+/**
+ * Generated factory for {@link AvatarStill} record objects.
+ */
+export const AvatarStill = (() => {
+  const defaults = () => ({});
+  const create = (() => {
+    return uniffiCreateRecord<AvatarStill, ReturnType<typeof defaults>>(
+      defaults,
+    );
+  })();
+  return Object.freeze({
+    create,
+    new: create,
+    defaults: () => Object.freeze(defaults()) as Partial<AvatarStill>,
+  });
+})();
+
+const FfiConverterTypeAvatarStill = (() => {
+  type TypeName = AvatarStill;
+  class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+    readFromCursor(c: Cursor): TypeName {
+      return {
+        path: FfiConverterString.readFromCursor(c),
+        headX: FfiConverterFloat32.readFromCursor(c),
+        headY: FfiConverterFloat32.readFromCursor(c),
+        headWidth: FfiConverterFloat32.readFromCursor(c),
+        headHeight: FfiConverterFloat32.readFromCursor(c),
+      };
+    }
+    writeIntoCursor(value: TypeName, c: Cursor): void {
+      FfiConverterString.writeIntoCursor(value.path, c);
+      FfiConverterFloat32.writeIntoCursor(value.headX, c);
+      FfiConverterFloat32.writeIntoCursor(value.headY, c);
+      FfiConverterFloat32.writeIntoCursor(value.headWidth, c);
+      FfiConverterFloat32.writeIntoCursor(value.headHeight, c);
+    }
+    allocationSize(value: TypeName): number {
+      return (
+        FfiConverterString.allocationSize(value.path) +
+        FfiConverterFloat32.allocationSize(value.headX) +
+        FfiConverterFloat32.allocationSize(value.headY) +
+        FfiConverterFloat32.allocationSize(value.headWidth) +
+        FfiConverterFloat32.allocationSize(value.headHeight)
       );
     }
   }
@@ -9185,6 +9296,11 @@ export type SeasonalSkin = {
   key: string;
   overlayUrl: string;
   ambientUrl: string;
+  categoryIconUrl: string;
+  /**
+   * `{"en": …, "es": …, "pt_BR": …}`: the category's name per app language.
+   */
+  categoryNamesUrl: string;
 };
 
 /**
@@ -9212,18 +9328,24 @@ const FfiConverterTypeSeasonalSkin = (() => {
         key: FfiConverterString.readFromCursor(c),
         overlayUrl: FfiConverterString.readFromCursor(c),
         ambientUrl: FfiConverterString.readFromCursor(c),
+        categoryIconUrl: FfiConverterString.readFromCursor(c),
+        categoryNamesUrl: FfiConverterString.readFromCursor(c),
       };
     }
     writeIntoCursor(value: TypeName, c: Cursor): void {
       FfiConverterString.writeIntoCursor(value.key, c);
       FfiConverterString.writeIntoCursor(value.overlayUrl, c);
       FfiConverterString.writeIntoCursor(value.ambientUrl, c);
+      FfiConverterString.writeIntoCursor(value.categoryIconUrl, c);
+      FfiConverterString.writeIntoCursor(value.categoryNamesUrl, c);
     }
     allocationSize(value: TypeName): number {
       return (
         FfiConverterString.allocationSize(value.key) +
         FfiConverterString.allocationSize(value.overlayUrl) +
-        FfiConverterString.allocationSize(value.ambientUrl)
+        FfiConverterString.allocationSize(value.ambientUrl) +
+        FfiConverterString.allocationSize(value.categoryIconUrl) +
+        FfiConverterString.allocationSize(value.categoryNamesUrl)
       );
     }
   }
@@ -10347,6 +10469,7 @@ export enum Control_Tags {
   ReloadScene = 'ReloadScene',
   SetWorldSecret = 'SetWorldSecret',
   AnswerSceneRequest = 'AnswerSceneRequest',
+  WorldCovered = 'WorldCovered',
 }
 /**
  * What the shell asks of the engine once a world or the avatar preview is up. All of them are
@@ -11077,6 +11200,36 @@ export const Control = (() => {
     }
   }
 
+  type WorldCovered__interface = {
+    tag: Control_Tags.WorldCovered;
+    inner: Readonly<{ covered: boolean }>;
+  };
+  /**
+   * A full-screen shell page hides the world (the in-world Discover): the engine stops drawing
+   * it and mutes its scenes until the page goes. Cleared when the player leaves the world.
+   */
+  class WorldCovered_ extends UniffiEnum implements WorldCovered__interface {
+    /**
+     * @private
+     * This field is private and should not be used, use `tag` instead.
+     */
+    readonly [uniffiTypeNameSymbol] = 'Control';
+    readonly tag = Control_Tags.WorldCovered;
+    readonly inner: Readonly<{ covered: boolean }>;
+    constructor(inner: { covered: boolean }) {
+      super('Control', 'WorldCovered');
+
+      this.inner = Object.freeze(inner);
+    }
+    static new(inner: { covered: boolean }): WorldCovered_ {
+      return new WorldCovered_(inner);
+    }
+
+    static instanceOf(obj: any): obj is WorldCovered_ {
+      return obj.tag === Control_Tags.WorldCovered;
+    }
+  }
+
   function instanceOf(obj: any): obj is Control {
     return obj[uniffiTypeNameSymbol] === 'Control';
   }
@@ -11108,6 +11261,7 @@ export const Control = (() => {
     ReloadScene: ReloadScene_,
     SetWorldSecret: SetWorldSecret_,
     AnswerSceneRequest: AnswerSceneRequest_,
+    WorldCovered: WorldCovered_,
   });
 })();
 /**
@@ -11141,7 +11295,8 @@ export type Control = InstanceType<
     | 'Reconnect'
     | 'ReloadScene'
     | 'SetWorldSecret'
-    | 'AnswerSceneRequest']
+    | 'AnswerSceneRequest'
+    | 'WorldCovered']
 >;
 
 // FfiConverter for enum Control
@@ -11249,6 +11404,10 @@ const FfiConverterTypeControl = (() => {
           return new Control.AnswerSceneRequest({
             id: FfiConverterUInt32.readFromCursor(c),
             accepted: FfiConverterBool.readFromCursor(c),
+          });
+        case 26:
+          return new Control.WorldCovered({
+            covered: FfiConverterBool.readFromCursor(c),
           });
         default:
           throw new UniffiInternalError.UnexpectedEnumCase();
@@ -11406,6 +11565,12 @@ const FfiConverterTypeControl = (() => {
           FfiConverterBool.writeIntoCursor(inner.accepted, c);
           return;
         }
+        case Control_Tags.WorldCovered: {
+          c.writeI32(26);
+          const inner = value.inner;
+          FfiConverterBool.writeIntoCursor(inner.covered, c);
+          return;
+        }
         default:
           // Throwing from here means that Control_Tags hasn't matched an ordinal.
           throw new UniffiInternalError.UnexpectedEnumCase();
@@ -11557,6 +11722,12 @@ const FfiConverterTypeControl = (() => {
           let size = 4;
           size += FfiConverterUInt32.allocationSize(inner.id);
           size += FfiConverterBool.allocationSize(inner.accepted);
+          return size;
+        }
+        case Control_Tags.WorldCovered: {
+          const inner = value.inner;
+          let size = 4;
+          size += FfiConverterBool.allocationSize(inner.covered);
           return size;
         }
         default:
@@ -13546,6 +13717,10 @@ export interface AppListener {
   loadingDetail(detail: LoadingDetail): void;
   avatarChanged(avatar: AvatarState): void;
   /**
+   * A new full-body image of the still avatar preview, for the shell to frame.
+   */
+  avatarStill(still: AvatarStill): void;
+  /**
    * The remote players of the current world changed; empty once the user leaves it.
    */
   nearby(players: Array<NearbyPlayer>): void;
@@ -13758,6 +13933,25 @@ export class AppListenerImpl
           uniffiTypeAppListenerImplObjectFactory.clonePointer(this),
           FfiConverterTypeAvatarState.lower(
             avatar,
+            nativeModule().rustbuffer_alloc,
+          ),
+          callStatus,
+        );
+      },
+      /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+    );
+  }
+
+  /**
+   * A new full-body image of the still avatar preview, for the shell to frame.
+   */
+  avatarStill(still: AvatarStill): void {
+    uniffiCaller.rustCall(
+      /*caller:*/ callStatus => {
+        nativeModule().ubrn_uniffi_dcl_core_fn_method_applistener_avatar_still(
+          uniffiTypeAppListenerImplObjectFactory.clonePointer(this),
+          FfiConverterTypeAvatarStill.lower(
+            still,
             nativeModule().rustbuffer_alloc,
           ),
           callStatus,
@@ -14191,6 +14385,25 @@ const uniffiCallbackInterfaceAppListener: {
         return jsCallback.avatarChanged(
           FfiConverterTypeAvatarState.lift(avatar),
         );
+      };
+      const uniffiResult = UniffiResult.ready<void>();
+      const uniffiHandleSuccess = (obj: any) => {};
+      const uniffiHandleError = (code: number, errBuf: UniffiByteArray) => {
+        UniffiResult.writeError(uniffiResult, code, errBuf);
+      };
+      uniffiTraitInterfaceCall(
+        /*makeCall:*/ uniffiMakeCall,
+        /*handleSuccess:*/ uniffiHandleSuccess,
+        /*handleError:*/ uniffiHandleError,
+        /*lowerString:*/ FfiConverterString.lower.bind(FfiConverterString),
+        /*alloc:*/ nativeModule().rustbuffer_alloc,
+      );
+      return uniffiResult;
+    },
+    avatar_still: (uniffiHandle: bigint, still: Uint8Array) => {
+      const uniffiMakeCall = (): void => {
+        const jsCallback = FfiConverterTypeAppListener.lift(uniffiHandle);
+        return jsCallback.avatarStill(FfiConverterTypeAvatarStill.lift(still));
       };
       const uniffiResult = UniffiResult.ready<void>();
       const uniffiHandleSuccess = (obj: any) => {};
@@ -14785,6 +14998,14 @@ function uniffiEnsureInitialized() {
       'uniffi_dcl_core_checksum_func_environment',
     );
   }
+  if (
+    nativeModule().ubrn_uniffi_dcl_core_checksum_func_event_attending() !==
+    54009
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      'uniffi_dcl_core_checksum_func_event_attending',
+    );
+  }
   if (nativeModule().ubrn_uniffi_dcl_core_checksum_func_event_url() !== 39202) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_func_event_url',
@@ -14964,7 +15185,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_func_place_user_state() !==
-    56631
+    9036
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_func_place_user_state',
@@ -15166,7 +15387,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_func_show_avatar_preview() !==
-    37826
+    6090
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_func_show_avatar_preview',
@@ -15461,8 +15682,16 @@ function uniffiEnsureInitialized() {
     );
   }
   if (
+    nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_avatar_still() !==
+    38161
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      'uniffi_dcl_core_checksum_method_applistener_avatar_still',
+    );
+  }
+  if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_nearby() !==
-    57960
+    42017
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_nearby',
@@ -15470,7 +15699,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_scene_request() !==
-    13060
+    50221
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_scene_request',
@@ -15478,7 +15707,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_engine_notice() !==
-    1564
+    43027
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_engine_notice',
@@ -15486,7 +15715,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_report() !==
-    51311
+    42721
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_report',
@@ -15494,7 +15723,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_report_tag() !==
-    44098
+    60986
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_report_tag',
@@ -15502,7 +15731,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_flags_loaded() !==
-    51176
+    52581
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_flags_loaded',
@@ -15520,6 +15749,7 @@ export default Object.freeze({
     FfiConverterTypeAnalyticsEvent,
     FfiConverterTypeAppListener,
     FfiConverterTypeAvatarState,
+    FfiConverterTypeAvatarStill,
     FfiConverterTypeBaseEmote,
     FfiConverterTypeBugReportInput,
     FfiConverterTypeBuildEnvironment,

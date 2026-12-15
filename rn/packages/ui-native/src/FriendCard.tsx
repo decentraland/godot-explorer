@@ -1,10 +1,12 @@
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
+import { ProfilePicture } from './ProfilePicture';
 import { colors, rarityColors, space } from './tokens';
 import { u } from './scale';
 
 /** Discover friends-rail card: the avatar in a white-ringed circle, the name and where they are.
- * Without `avatarUri` the circle shows the name's initial.
+ * Hugs its text up to 127.5 dp, never narrower than the avatar. The circle is a skeleton until the
+ * picture loads; without `avatarUri` (or when it fails) it shows the name's initial.
  * Figma Friend/Card: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=1404-81
  */
 export function FriendCard({
@@ -28,14 +30,17 @@ export function FriendCard({
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
-      <View style={[styles.avatar, { backgroundColor: avatarBackdrop }]}>
-        {avatarUri ? (
-          <Image source={{ uri: avatarUri }} style={StyleSheet.absoluteFill} />
-        ) : (
-          <AppText variant="heading" style={styles.initial}>
-            {name.charAt(0).toUpperCase()}
-          </AppText>
-        )}
+      <View style={styles.ring}>
+        <ProfilePicture
+          uri={avatarUri}
+          size={76}
+          backdrop={avatarBackdrop}
+          fallback={
+            <AppText variant="heading" style={styles.initial}>
+              {name.charAt(0).toUpperCase()}
+            </AppText>
+          }
+        />
       </View>
       <View style={styles.text}>
         <AppText variant="Title/Card" numberOfLines={1} style={styles.center}>
@@ -52,19 +57,23 @@ export function FriendCard({
 }
 
 const styles = StyleSheet.create({
-  card: { width: u(127.5), alignItems: 'center', gap: space.md },
-  avatar: {
+  // Figma Friend/Card: hugs its content between the avatar's width and 255 px.
+  card: {
+    minWidth: u(80),
+    maxWidth: u(127.5),
+    alignItems: 'center',
+    gap: space.md,
+  },
+  ring: {
     width: u(80),
     height: u(80),
     borderRadius: u(40),
     borderWidth: u(2),
     borderColor: colors.white,
     overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   initial: { color: colors.purple450, fontSize: u(28) },
-  text: { alignSelf: 'stretch', gap: space['3xs'] },
+  text: { maxWidth: '100%', alignItems: 'center', gap: space['3xs'] },
   center: { textAlign: 'center' },
   pressed: { opacity: 0.85 },
 });

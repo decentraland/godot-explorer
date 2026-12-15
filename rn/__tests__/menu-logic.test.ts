@@ -1,3 +1,5 @@
+import { createElement } from 'react';
+import { act, create } from 'react-test-renderer';
 import {
   addScreenshot,
   canSubmit,
@@ -10,9 +12,11 @@ import {
 import {
   closeMenu,
   closeZones,
+  DrawerState,
   openMenu,
   resetDrawerForTests,
   selectSection,
+  useDrawerState,
 } from '../src/menu/drawerState';
 import { createMockApi } from '../src/menu/mockApi';
 import { MOCK_NOW, mockNotifications, mockSocial } from '../src/menu/mockData';
@@ -28,7 +32,9 @@ import { sceneShareMessage } from '../src/menu/share';
 import {
   groupFriends,
   groupRequests,
+  showsEdit,
   socialReducer,
+  SocialEdit,
   SocialState,
   tabBadges,
 } from '../src/menu/social';
@@ -186,6 +192,43 @@ describe('social', () => {
     ).toBe('ready');
     expect(tabBadges(loading)).toEqual({ requests: 0, nearby: 0 });
   });
+
+  it('keeps unconfirmed edits over lists read before them', () => {
+    const [first, second] = groupRequests(mockSocial.requests).received;
+    const person = mockSocial.nearby[0].address;
+    const pending: SocialEdit[] = [
+      { type: 'accepted', address: first.address },
+      { type: 'accepted', address: second.address },
+      { type: 'requested', address: person },
+    ];
+    const stale = socialReducer(ready, {
+      type: 'loaded',
+      data: mockSocial,
+      pending,
+    });
+    expect(tabBadges(stale)).toEqual({ requests: 0, nearby: 9 });
+    const moved = socialReducer(stale, {
+      type: 'nearby',
+      nearby: mockSocial.nearby,
+      pending,
+    });
+    expect(
+      moved.status === 'ready' && moved.nearby.some(p => p.address === person),
+    ).toBe(false);
+  });
+
+  it('drops an edit once the lists show it', () => {
+    const edit: SocialEdit = {
+      type: 'accepted',
+      address: mockSocial.requests[0].address,
+    };
+    expect(showsEdit(mockSocial, edit)).toBe(false);
+    const confirmed = {
+      ...mockSocial,
+      requests: mockSocial.requests.slice(1),
+    };
+    expect(showsEdit(confirmed, edit)).toBe(true);
+  });
 });
 
 describe('drawer state and close zones', () => {
@@ -198,6 +241,26 @@ describe('drawer state and close zones', () => {
     selectSection('notifications');
     closeMenu();
     expect(seen).toEqual([true]);
+  });
+
+  it('opens on Discover even when the last tab was another one', () => {
+    let seen: DrawerState | undefined;
+    function Probe() {
+      seen = useDrawerState();
+      return null;
+    }
+    act(() => {
+      create(createElement(Probe));
+    });
+    act(() => openMenu('discover'));
+    act(() => selectSection('social'));
+    act(() => closeMenu());
+    act(() => openMenu());
+    expect(seen?.section).toBe('discover');
+    act(() => selectSection('notifications'));
+    act(() => closeMenu());
+    act(() => openMenu());
+    expect(seen?.section).toBe('discover');
   });
 
   it('leaves the panel and the gamepad out of the close zones', () => {

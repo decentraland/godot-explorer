@@ -18,6 +18,7 @@ const silent: AppListener = {
   openBackpack: nothing,
   loadingDetail: nothing,
   avatarChanged: nothing,
+  avatarStill: nothing,
   nearby: nothing,
   sceneRequest: nothing,
   engineNotice: nothing,
@@ -127,7 +128,7 @@ describe('mock control: worlds', () => {
   it('shows and hides the avatar preview', () => {
     const { bus, control } = setup();
     const rect = { x: 0, y: 0, width: 10, height: 10 };
-    control.showAvatarPreview(rect);
+    control.showAvatarPreview(rect, false);
     expect(bus.state()).toMatchObject({
       tag: 'AvatarPreview',
       inner: { rect },

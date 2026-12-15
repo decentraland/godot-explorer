@@ -4,6 +4,7 @@
 pub mod api;
 pub mod avatar_host;
 mod backpack;
+mod backpack_still;
 pub mod chat;
 mod chat_commands;
 mod controls;

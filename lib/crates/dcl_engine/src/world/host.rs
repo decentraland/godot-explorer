@@ -96,10 +96,13 @@ impl INode for EngineHost {
             state_elapsed: Cell::new(0.0),
         });
         HOST.with(|slot| *slot.borrow_mut() = Some(host.clone()));
+        // Not `connect_other`: it keeps this node bound for the whole command, and a command that
+        // emits a signal this node listens to (a chat line echoed to the HUD) panics re-binding it.
         globals::engine()
             .signals()
             .core_command()
-            .connect_other(&me, |_, kind, args| {
+            .builder()
+            .connect_other_gd(&me, |_, kind, args| {
                 if let Some(host) = host_rc() {
                     host.on_core_command(&kind.to_string(), &args);
                 }
@@ -186,11 +189,15 @@ impl Host {
                     Vector2::new(int("x") as f32, int("y") as f32),
                     Vector2::new(int("w") as f32, int("h") as f32),
                 );
+                let still = args
+                    .get("still")
+                    .and_then(|v| v.try_to::<bool>().ok())
+                    .unwrap_or(false);
                 let me = self.clone();
-                if self.backpack.is_shown() {
+                if self.backpack.is_shown() && self.backpack.is_still() == still {
                     self.backpack.place(rect);
                 } else {
-                    spawn_local(async move { me.backpack.open(rect).await });
+                    spawn_local(async move { me.backpack.open(rect, still).await });
                 }
             }
             "hide_avatar_preview" => self.backpack.close(),

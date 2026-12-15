@@ -1,23 +1,37 @@
 import { StyleSheet, View } from 'react-native';
-import { AppText, colors, u } from '@dcl/ui-native';
+import { AppText, colors, u, space } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { SheetShell } from './SheetShell';
-import { ActionRow, Byline, Hero, JumpButton } from './SheetParts';
-import type { Friend } from './types';
+import { FriendAvatar } from './MoreCards';
+import {
+  ActionRow,
+  Byline,
+  Hero,
+  JumpButton,
+  PlaceActions,
+} from './SheetParts';
+import type { Friend, VoteState } from './types';
 
 const FRACTION = 0.605;
 
-/** A friend and the place they are in; JUMP IN is the only action. */
+/** A friend and the place they are in, with that place's actions. */
 export function FriendSheet({
   friend,
   downloadMb,
+  vote,
   onClose,
   onJumpIn,
+  onShare,
+  onVote,
 }: {
   friend: Friend;
   downloadMb: number | null;
+  /** Undefined while the friend's place is loading: the actions show once it has. */
+  vote: VoteState | undefined;
   onClose: () => void;
   onJumpIn: () => void;
+  onShare: () => void;
+  onVote: (vote: VoteState) => void;
 }) {
   const { place } = friend;
   return (
@@ -27,23 +41,22 @@ export function FriendSheet({
       onClose={onClose}
       footer={
         <ActionRow>
-          <JumpButton glyph={false} onPress={onJumpIn} />
+          {place && vote !== undefined ? (
+            <PlaceActions vote={vote} onShare={onShare} onVote={onVote} />
+          ) : null}
+          <JumpButton onPress={onJumpIn} />
         </ActionRow>
       }
     >
       {() => (
         <View>
           <View style={styles.who}>
-            <View style={[styles.avatar, { backgroundColor: friend.color }]}>
-              <AppText variant="button" style={styles.initial}>
-                {friend.name.charAt(0).toUpperCase()}
-              </AppText>
-            </View>
-            <AppText variant="title" style={styles.name}>
+            <FriendAvatar friend={friend} size={40} />
+            <AppText variant="Account/Name" style={styles.name}>
               {friend.name}
               {friend.tag ? (
                 <AppText
-                  variant="caption"
+                  variant="Caption1"
                   style={styles.tag}
                 >{` ${friend.tag}`}</AppText>
               ) : null}
@@ -51,7 +64,7 @@ export function FriendSheet({
           </View>
           {place ? (
             <>
-              <AppText variant="title" style={styles.title}>
+              <AppText variant="title" numberOfLines={2} style={styles.title}>
                 {place.title}
               </AppText>
               <Byline creator={place.creator} />
@@ -73,26 +86,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: u(10),
-    marginTop: u(6),
+    gap: space.lg,
+    marginTop: space['3xs'],
   },
-  avatar: {
-    width: u(40),
-    height: u(40),
-    borderRadius: u(20),
-    borderWidth: 1.5,
-    borderColor: colors.snow,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  initial: { color: colors.purple450 },
   name: { fontSize: u(17) },
-  tag: { fontSize: u(12), color: colors.white70 },
-  title: {
-    marginTop: u(20),
-    fontSize: u(20.5),
-    lineHeight: u(25.5),
-    fontFamily: 'Inter-SemiBold',
-  },
-  offline: { marginTop: u(20), color: colors.white70 },
+  tag: { color: colors.white70 },
+  title: { marginTop: space['40'], lineHeight: u(25.5) },
+  offline: { marginTop: space['40'], color: colors.white70 },
 });

@@ -1,5 +1,6 @@
-import { Share, StyleSheet, View } from 'react-native';
-import { AppText, Skeleton, u } from '@dcl/ui-native';
+import { useState } from 'react';
+import { Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AppText, Skeleton, TagCategory, u, space } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { Place } from './api';
 import { placeJumpLink } from './eventTime';
@@ -7,24 +8,18 @@ import { SheetShell, SheetSnap } from './SheetShell';
 import {
   ActionRow,
   Byline,
-  CategoryPill,
   Description,
   Divider,
   HeartButton,
   Hero,
   JumpButton,
-  SquareButton,
+  PlaceActions,
   StatRow,
 } from './SheetParts';
 import { placeStats } from './stats';
 import type { PlaceDetail, VoteState } from './types';
 
-const COLLAPSED = 0.575;
-const CATEGORY_ICON = {
-  art: 'pencil',
-  business: 'flag',
-  social: 'people',
-} as const;
+const COLLAPSED = 0.5775;
 
 export const sharePlace = (place: Place) =>
   Share.share({
@@ -72,32 +67,22 @@ export function PlaceSheet({
 }) {
   const place = detail?.place;
   const stats = place ? placeStats(place) : null;
-  const toggle = (vote: 'like' | 'dislike') =>
-    onVote(detail?.vote === vote ? null : vote);
+  // The Figma sheet fits a two-line title; a one-line title takes that line off, so nothing is left empty.
+  const { height } = useWindowDimensions();
+  const [titleHeight, setTitleHeight] = useState(0);
+  const oneLine = titleHeight > 0 && Math.round(titleHeight / u(25.5)) < 2;
 
   return (
     <SheetShell
-      fraction={COLLAPSED}
+      fraction={COLLAPSED - (oneLine ? u(25.5) / height : 0)}
       initial={initial}
       onClose={onClose}
       footer={
         <ActionRow>
-          <SquareButton
-            icon="share"
-            label={t('COMMON_SHARE')}
-            onPress={onShare}
-          />
-          <SquareButton
-            icon="like"
-            label={t('PLACE_LIKE')}
-            on={detail?.vote === 'like'}
-            onPress={() => toggle('like')}
-          />
-          <SquareButton
-            icon="dislike"
-            label={t('PLACE_DISLIKE')}
-            on={detail?.vote === 'dislike'}
-            onPress={() => toggle('dislike')}
+          <PlaceActions
+            vote={detail?.vote ?? null}
+            onShare={onShare}
+            onVote={onVote}
           />
           <JumpButton onPress={onJumpIn} />
         </ActionRow>
@@ -107,19 +92,30 @@ export function PlaceSheet({
         place && stats && detail ? (
           <View>
             <View style={styles.head}>
-              <View style={styles.headText}>
+              <View
+                style={styles.headText}
+                onLayout={e => setTitleHeight(e.nativeEvent.layout.height)}
+              >
                 <AppText variant="title" numberOfLines={2} style={styles.title}>
                   {place.title}
                 </AppText>
-                <Byline creator={place.creator} />
               </View>
               <HeartButton
                 on={detail.favorite}
                 onPress={() => onFavorite(!detail.favorite)}
               />
             </View>
-            <Hero image={place.image} downloadMb={detail.downloadMb} />
-            <StatRow cells={stats.cells} layout={stats.layout} />
+            <Byline creator={place.creator} />
+            <Hero
+              image={place.image}
+              downloadMb={detail.downloadMb}
+              style={snap === 'expanded' ? styles.heroExpanded : undefined}
+            />
+            <StatRow
+              cells={stats.cells}
+              layout={stats.layout}
+              style={snap === 'expanded' ? styles.statsExpanded : undefined}
+            />
             {snap === 'expanded' ? (
               <View>
                 <Divider />
@@ -131,14 +127,10 @@ export function PlaceSheet({
                     <Divider />
                     <View style={styles.chips}>
                       {place.categories.map(category => (
-                        <CategoryPill
+                        <TagCategory
                           key={category}
-                          label={category.toUpperCase()}
-                          icon={
-                            CATEGORY_ICON[
-                              category as keyof typeof CATEGORY_ICON
-                            ] ?? 'flag'
-                          }
+                          icon={false}
+                          label={category}
                         />
                       ))}
                     </View>
@@ -156,19 +148,18 @@ export function PlaceSheet({
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'flex-start', marginTop: u(6) },
-  headText: { flex: 1, paddingRight: u(12) },
-  title: {
-    fontSize: u(20.5),
-    lineHeight: u(25.5),
-    fontFamily: 'Inter-SemiBold',
-  },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: u(5) },
-  gap: { marginTop: u(10) },
-  hero: { marginTop: u(16) },
+  // The heart sits 9 dp after the title and is centred on it, not on the byline.
+  head: { flexDirection: 'row', alignItems: 'center', gap: space['18'] },
+  headText: { flex: 1 },
+  title: { lineHeight: u(25.5) },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space['10'] },
+  gap: { marginTop: space['20'] },
+  hero: { marginTop: space.xl },
+  heroExpanded: { marginTop: space['30'] },
+  statsExpanded: { marginTop: space.xl },
   statSkeleton: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: u(16),
+    marginTop: space.xl,
   },
 });

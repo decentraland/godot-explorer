@@ -325,6 +325,8 @@ export function CoreModals({ ready }: { ready: boolean }) {
                     const { realm, parcel } = state.inner;
                     core().exitWorld();
                     core().enterWorld({ realm, parcel });
+                  } else if (state.tag === 'Loading') {
+                    core().enterWorld(state.inner.destination);
                   }
                 },
               },

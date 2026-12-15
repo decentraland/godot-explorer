@@ -10,7 +10,7 @@ use crate::godot_classes::dcl_global::DclGlobal;
 /// Hard maximum loading time, whatever the download activity.
 const MAX_LOADING_TIME_SECONDS: f64 = 90.0;
 const STALL_SECONDS: i64 = 20;
-const CHECK_INTERVAL_SECONDS: f64 = 1.0;
+const CHECK_INTERVAL_SECONDS: f64 = 0.5;
 const MAX_DOWNLOADS: i32 = 12;
 const MAX_LOW_PRIORITY_DOWNLOADS: i32 = 2;
 
@@ -27,6 +27,9 @@ pub struct LoadingSession {
     start_msec: Cell<u64>,
     last_activity_msec: Cell<u64>,
     loaded_offset: Cell<i64>,
+    /// Files the destination ships, known before anything is queued: the only total there is
+    /// until the content provider starts downloading.
+    expected_assets: Cell<i64>,
     last_percent: Cell<f32>,
     timeout_tracked: Cell<bool>,
     since_check: Cell<f64>,
@@ -45,7 +48,8 @@ impl INode for LoadingSession {
             .loading_started()
             .connect(move |_session, _expected| {
                 if session.is_instance_valid() {
-                    session.bind().start()
+                    let realm = globals::realm().bind().get_realm_string();
+                    session.bind().start(realm, Some(current_position()))
                 }
             });
         let session = this.clone();
@@ -81,6 +85,7 @@ impl INode for LoadingSession {
         self.since_check.set(self.since_check.get() + delta);
         if self.since_check.get() >= CHECK_INTERVAL_SECONDS {
             self.since_check.set(0.0);
+            self.report_detail();
             self.check_stall();
         }
     }
@@ -113,14 +118,15 @@ impl LoadingSession {
         self.running.get()
     }
 
-    /// `begin_episode` is false when the caller already opened the episode on the navigation
-    /// intent; a second one would supersede it and lose what it was measuring.
-    #[func]
+    /// `target` is the parcel the player is being taken to, None when the realm's spawn point
+    /// decides. `begin_episode` is false when the caller already opened the episode on the
+    /// navigation intent; a second one would supersede it and lose what it was measuring.
     pub fn begin(
         &self,
         intended_realm: GString,
+        target: Option<Vector2i>,
         when: GString,
-        #[opt(default = true)] begin_episode: bool,
+        begin_episode: bool,
     ) {
         let realm = if intended_realm.is_empty() {
             globals::realm().bind().get_realm_string()
@@ -132,7 +138,7 @@ impl LoadingSession {
                 .bind_mut()
                 .loading_begin_episode(when.clone(), realm.clone());
         }
-        self.start();
+        self.start(realm.clone(), target);
         if !when.is_empty() {
             let position = current_position();
             track(
@@ -202,7 +208,8 @@ impl LoadingSession {
 }
 
 impl LoadingSession {
-    fn start(&self) {
+    /// Called before the realm and the player move, so it reports the destination it is given.
+    fn start(&self, realm: GString, target: Option<Vector2i>) {
         let now = now_msec();
         self.last_activity_msec.set(now);
         let global = DclGlobal::singleton();
@@ -211,6 +218,7 @@ impl LoadingSession {
             self.start_msec.set(now);
             self.loaded_offset
                 .set(provider.bind().count_loaded_resources());
+            self.expected_assets.set(0);
             self.timeout_tracked.set(false);
         }
         self.running.set(true);
@@ -228,7 +236,33 @@ impl LoadingSession {
         set_audio(Some(0.0));
         global.signals().loading_started().emit();
         DclGlobal::release_mouse();
-        globals::engine().bind().report_loading_progress(0.0);
+        globals::engine()
+            .bind()
+            .report_loading_started(realm, target);
+        self.report_detail();
+    }
+
+    /// The file count of the destination being entered, from its resolve.
+    pub fn expect_assets(&self, count: u32) {
+        if self.running.get() {
+            self.expected_assets.set(count as i64);
+            self.report_detail();
+        }
+    }
+
+    /// The cover's "loaded/total resources at speed" row: downloads since the load started.
+    fn report_detail(&self) {
+        let provider = globals::content_provider();
+        let provider = provider.bind();
+        let offset = self.loaded_offset.get();
+        let loaded = provider.count_loaded_resources() - offset;
+        let total = (provider.count_loading_resources() - offset).max(self.expected_assets.get());
+        globals::engine().bind().report_loading_detail(
+            loaded,
+            total,
+            provider.get_download_speed_mbs() as f32,
+            self.last_percent.get(),
+        );
     }
 
     fn on_progress(&self, percent: f32) {
@@ -242,6 +276,7 @@ impl LoadingSession {
             globals::engine()
                 .bind()
                 .report_loading_progress(percent / 100.0);
+            self.report_detail();
         }
     }
 

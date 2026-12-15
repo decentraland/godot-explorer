@@ -39,6 +39,7 @@ export function Button({
   selected = false,
   big = false,
   small = false,
+  medium = false,
   fullWidth = false,
   icon,
   trailingIcon,
@@ -59,6 +60,9 @@ export function Button({
   big?: boolean;
   /** `Size=Small` — compact inline actions. The default (neither flag) is `Size=Medium`. */
   small?: boolean;
+  /** `tone="reminder"` at `Size=Medium` (74 high, 24 px label, 42 px icon), as in the landscape
+   * place modal; the reminder is Large (96) otherwise. */
+  medium?: boolean;
   /** Figma's `Fill container` width mode (default is `Hug`). */
   fullWidth?: boolean;
   /** Leading icon, drawn in the label colour (Figma's `leadingIcon`). */
@@ -80,13 +84,14 @@ export function Button({
     : inactive
     ? colors.textDisabled
     : colors.snow;
-  const fontSize = big || reminder ? u(15) : small ? u(11) : u(12);
+  const largeReminder = reminder && !medium;
+  const fontSize = big || largeReminder ? u(15) : small ? u(11) : u(12);
   const glyph = big
     ? iconSize.buttonLg
     : small
     ? iconSize.buttonSm
     : iconSize.buttonMd;
-  const medium = !big && !small && !reminder;
+  const mediumSize = !big && !small && !largeReminder;
   return (
     <PressableBase
       onPress={onPress}
@@ -95,8 +100,8 @@ export function Button({
       accessibilityState={{ disabled: inactive, ...(reminder && { selected }) }}
       style={pressed => [
         styles.button,
-        (big || reminder) && styles.big,
-        medium && styles.medium,
+        (big || largeReminder) && styles.big,
+        mediumSize && styles.medium,
         small && styles.small,
         fullWidth && styles.fullWidth,
         tone === 'primary' && styles.primary,
@@ -153,7 +158,7 @@ export function Button({
               {icon && (
                 <Icon
                   name={icon}
-                  size={reminder ? 27 : glyph}
+                  size={reminder ? (largeReminder ? 27 : 21) : glyph}
                   color={labelColor}
                 />
               )}

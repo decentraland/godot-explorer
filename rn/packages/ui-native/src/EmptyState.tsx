@@ -2,11 +2,11 @@ import { StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
 import { Icon, IconName } from './Icon';
 import { Button } from './Button';
-import { color, colors, fonts, radius } from './tokens';
+import { colors, fonts, space } from './tokens';
 import { u } from './scale';
 
-/** Figma `EmptyState` 866:372: an optional icon in a round `surface/inverse-disabled` badge over a
- * title and body. `lg` for full screens and sheet content, `sm` for side panels and landscape.
+/** Figma `EmptyState` 2330:18604: an optional `purple/100` icon in a round badge filled with
+ * `surface/inverse-disabled`, over a title and body. `lg` for full screens and sheet content, `sm` for side panels and landscape.
  * `actionLabel` is a code-only retry button under the text (the node has none).
  * Figma EmptyState: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=866-372
  */
@@ -53,7 +53,7 @@ export function EmptyState({
 }
 
 const styles = StyleSheet.create({
-  root: { alignSelf: 'center', alignItems: 'center', gap: u(12) },
+  root: { alignSelf: 'center', alignItems: 'center', gap: space.lg },
   rootLarge: { width: u(312), maxWidth: '100%' },
   rootSmall: { width: u(240), maxWidth: '100%' },
   badge: {
@@ -61,11 +61,11 @@ const styles = StyleSheet.create({
     height: u(60),
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.pill,
-    backgroundColor: color.surface['inverse-disabled'],
+    borderRadius: u(30),
+    backgroundColor: colors.snow10,
   },
-  text: { alignSelf: 'stretch', gap: u(5) },
-  textSmall: { gap: u(3) },
+  text: { alignSelf: 'stretch', gap: space['10'] },
+  textSmall: { gap: space['2xs'] },
   title: {
     fontFamily: fonts.semibold,
     fontSize: u(21),

@@ -31,6 +31,7 @@ pub mod touch_screen_controls;
 pub mod transform_and_parent;
 pub mod trigger_area;
 pub mod tween;
+pub mod tween_sequence;
 pub mod ui;
 pub mod video_player;
 pub mod virtual_cameras;

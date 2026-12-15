@@ -1,9 +1,20 @@
 import { createElement } from 'react';
 import { Platform } from 'react-native';
 import { act, create } from 'react-test-renderer';
-import { forgetAll, recallPlace } from '../src/discover/catalog';
+import {
+  categoryLabel,
+  categoryTitle,
+  forgetAll,
+  recallPlace,
+  seasonCategory,
+} from '../src/discover/catalog';
+import { parseEvents } from '../src/discover/api';
+import { startsIn, startsInKind } from '../src/discover/format';
+import { eventMeta } from '../src/discover/stats';
+import { t } from '../src/i18n';
 import { createMockApi } from '../src/discover/mockApi';
 import { createPublicApi } from '../src/discover/publicApi';
+import { parseSeasonNames, seasonName } from '../src/discover/seasonalSkin';
 import { fetchNewInDecentraland } from '../src/discover/newInDecentraland';
 import { recordPlayed, usePlayed } from '../src/discover/history';
 import { PLACES } from '../src/discover/mockData';
@@ -140,6 +151,47 @@ describe('public api', () => {
     expect(urls[1]).toMatch(/\/destinations\/\?offset=0&tag=ftue&sdk=7$/);
   });
 
+  it('the season tile is named as the key and lists the season-tagged places', async () => {
+    const tile = seasonCategory({
+      key: 'christmas',
+      overlayUrl: 'https://cdn.test/seasons/christmas/discover-overlay.png',
+      ambientUrl: 'https://cdn.test/seasons/christmas/discover-ambient.mp3',
+      categoryIconUrl:
+        'https://cdn.test/seasons/christmas/discover-category-icon.png',
+      categoryNamesUrl:
+        'https://cdn.test/seasons/christmas/discover-category.json',
+    })!;
+    expect(categoryLabel(tile)).toBe('christmas');
+    expect(categoryTitle(tile)).toBe('christmas');
+    expect(tile.icon).toEqual({
+      uri: 'https://cdn.test/seasons/christmas/discover-category-icon.png',
+    });
+    expect(seasonCategory(undefined)).toBeUndefined();
+    const urls: string[] = [];
+    const seasonal = createPublicApi((async (url: string) => {
+      urls.push(url);
+      return { ok: true, json: async () => ({ data: [place('x')] }) };
+    }) as unknown as typeof fetch);
+    await seasonal.categoryPlaces(tile.id, 0);
+    expect(urls[0]).toMatch(/[?&]tag=season&/);
+  });
+
+  it('names the season tile from its names file in the app language', () => {
+    const found = parseSeasonNames({
+      en: 'Christmas',
+      es: 'Navidad',
+      pt: 'Natal',
+      fr: 3,
+      de: ' ',
+    });
+    expect(found).toEqual({ en: 'Christmas', es: 'Navidad', pt: 'Natal' });
+    expect(seasonName('christmas', found, 'es')).toBe('Navidad');
+    expect(seasonName('christmas', found, 'pt_BR')).toBe('Natal');
+    expect(seasonName('christmas', found, 'fr')).toBe('Christmas');
+    expect(seasonName('christmas', undefined, 'es')).toBe('christmas');
+    expect(() => parseSeasonNames(['Navidad'])).toThrow();
+  });
+
   it('swaps the featured banners for the season tag, falling back when it is empty', async () => {
     const urls: string[] = [];
     const respond = (seasonal: unknown[]) =>
@@ -228,6 +280,73 @@ describe('public api', () => {
       'later',
       'undated',
     ]);
+  });
+
+  it('dates an event by its next occurrence, not by its first edition', async () => {
+    const NOW = Date.parse('2026-12-15T14:38:00Z');
+    const [daily, once, noNext] = parseEvents({
+      data: [
+        {
+          id: 'daily',
+          name: 'GoldBoss Legion',
+          start_at: '2026-12-14T17:00:00Z',
+          finish_at: '2026-12-14T18:00:00Z',
+          next_start_at: '2026-12-15T17:00:00Z',
+          next_finish_at: '2026-12-15T18:00:00Z',
+          duration: 3_600_000,
+          recurrent: true,
+        },
+        {
+          id: 'once',
+          name: 'Workshop',
+          start_at: '2026-12-15T18:00:00Z',
+          next_start_at: '2026-12-15T18:00:00Z',
+        },
+        { id: 'noNext', name: 'Old payload', start_at: '2026-12-16T10:00:00Z' },
+      ],
+    });
+    expect(daily.startsAt).toBe(Date.parse('2026-12-15T17:00:00Z'));
+    expect(daily.endsAt).toBe(Date.parse('2026-12-15T18:00:00Z'));
+    expect(startsInKind(daily.startsAt, NOW)).toBe('inHours');
+    expect(startsIn(daily.startsAt, NOW)).not.toBe(t('EVENT_PILL_STARTING'));
+    expect(once.startsAt).toBe(Date.parse('2026-12-15T18:00:00Z'));
+    expect(noNext.startsAt).toBe(Date.parse('2026-12-16T10:00:00Z'));
+  });
+
+  it('measures an event by its duration, not by the span of its whole series', () => {
+    const [daily] = parseEvents({
+      data: [
+        {
+          id: 'night',
+          name: 'Good Night, Decentraland',
+          start_at: '2026-11-21T15:00:00Z',
+          finish_at: '2026-12-24T16:00:00Z',
+          next_start_at: '2026-12-15T15:00:00Z',
+          next_finish_at: '2026-12-15T16:00:00Z',
+          duration: 3_600_000,
+          recurrent: true,
+          recurrent_frequency: 'DAILY',
+        },
+      ],
+    });
+    expect(daily.endsAt! - daily.startsAt).toBe(3_600_000);
+    expect(eventMeta(daily).find(cell => cell.kind === 'duration')?.text).toBe(
+      '1 Hr',
+    );
+    // Without `duration`, the next edition's own end gives the same answer.
+    const [bare] = parseEvents({
+      data: [
+        {
+          id: 'bare',
+          name: 'No duration',
+          start_at: '2026-11-21T15:00:00Z',
+          finish_at: '2026-12-24T16:00:00Z',
+          next_start_at: '2026-12-15T15:00:00Z',
+          next_finish_at: '2026-12-15T16:00:00Z',
+        },
+      ],
+    });
+    expect(bare.endsAt! - bare.startsAt).toBe(3_600_000);
   });
 
   it('fails when the service does', async () => {
