@@ -138,7 +138,7 @@ export function FriendRow({
 }
 
 const AVATAR = u(30);
-// Figma's `Offline` disc: 42.857 px centred on the 60 px picture.
+// Figma's `Offline` disc: 42.857 px centred on the 60 px avatar box, so the picture's edge stays undimmed.
 const OFFLINE = u(21.43);
 
 const styles = StyleSheet.create({

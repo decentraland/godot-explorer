@@ -289,7 +289,7 @@ export function SocialPanel({
       case 'guest':
         return (
           <Message
-            icon="peopleHeart"
+            icon="lock"
             title="MENU_SOCIAL_GUEST"
             body="MENU_SOCIAL_GUEST_BODY"
           />
@@ -344,6 +344,7 @@ const styles = StyleSheet.create({
   },
   header: { height: u(27), justifyContent: 'flex-end' },
   title: { color: colors.snow },
+  // The frames space sections and Nearby rows 14 px apart but stack a section's rows flush.
   list: { gap: space['14'], paddingBottom: space.xl },
   // Figma pads the empty list 80 px (a literal, no variable).
   message: { paddingTop: u(40) },
