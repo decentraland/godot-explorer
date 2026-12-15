@@ -1,41 +1,46 @@
 import { StyleSheet, View } from 'react-native';
-import { AppText, colors, fonts, Icon, u } from '@dcl/ui-native';
+import {
+  alpha,
+  AppText,
+  color,
+  colors,
+  Icon,
+  radius,
+  space,
+  u,
+} from '@dcl/ui-native';
 import { t } from '../i18n';
 import type { Tip } from './loadingModel';
 
-/** Bordered purple card with the tip's icon and "Tip: text". */
+/** The loading screen's `Tips` card: the tip's menu icon and its text. */
 export function TipCard({ tip }: { tip: Tip }) {
   return (
     <View style={styles.card}>
-      <Icon
-        name={tip.icon}
-        size={16}
-        color={colors.lavenderLight}
-        strokeWidth={2}
-      />
-      <AppText variant="body" style={styles.text}>
-        <AppText variant="body" style={[styles.text, styles.bold]}>
-          {t('LOADING_TIP_LABEL')}{' '}
-        </AppText>
+      <Icon name={tip.icon} size={22} color={colors.lavenderLight} />
+      <AppText variant="B3" style={styles.text}>
         {t(tip.key)}
       </AppText>
+      {/* Figma's stroke is inside the box: as a border it would add to the padding. */}
+      <View style={styles.stroke} pointerEvents="none" />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    width: u(300),
+    alignSelf: 'stretch',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: u(8.5),
-    paddingHorizontal: u(12.5),
-    paddingVertical: u(10),
-    borderRadius: u(2),
-    borderWidth: 1,
-    borderColor: colors.lavenderLight,
-    backgroundColor: 'rgba(70,15,111,0.7)',
+    gap: space.sm,
+    padding: space['18'],
+    borderRadius: radius.sm,
+    backgroundColor: alpha['deep-purple-70'],
   },
-  text: { flex: 1, fontSize: u(10), lineHeight: u(12), color: colors.snow },
-  bold: { fontFamily: fonts.semibold },
+  text: { flex: 1 },
+  stroke: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: radius.sm,
+    borderWidth: u(0.5),
+    borderColor: color.border.menu,
+  },
 });

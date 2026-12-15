@@ -1,14 +1,17 @@
 import {
   SLOW_AFTER_MS,
+  TIP_ROTATE_MS,
   TIPS,
   initialLoading,
   loadingReducer,
   percentLabel,
   progressLabel,
   progressValue,
+  randomTipIndex,
   tipAt,
 } from '../src/world/loadingModel';
 import { setLocale } from '../src/i18n';
+import { loadingLocation } from '../src/world/useLoadingPlace';
 
 const progress = { loaded: 3, total: 584, mbps: 0.1, percent: 10 };
 
@@ -95,12 +98,66 @@ describe('labels', () => {
 });
 
 describe('tips', () => {
-  it('covers the four icon variants and wraps around', () => {
-    expect(new Set(TIPS.map(t => t.icon))).toEqual(
-      new Set(['bulb', 'dancer', 'friends', 'chat']),
-    );
+  it('are the three frames, in their order, and wrap around', () => {
+    expect(TIPS.map(t => [t.icon, t.key])).toEqual([
+      ['menuEmote', 'TIP_EMOTES'],
+      ['menuFriends', 'LOADING_TIP_FRIENDS'],
+      ['menuChatDm', 'LOADING_TIP_CHAT'],
+    ]);
     expect(tipAt(0)).toBe(TIPS[0]);
     expect(tipAt(TIPS.length)).toBe(TIPS[0]);
     expect(tipAt(-1)).toBe(TIPS[TIPS.length - 1]);
+  });
+
+  it('start at a random tip and change every 5 seconds, as on 1.x', () => {
+    const random = jest.spyOn(Math, 'random');
+    random.mockReturnValueOnce(0).mockReturnValueOnce(0.99);
+    expect(randomTipIndex()).toBe(0);
+    expect(randomTipIndex()).toBe(TIPS.length - 1);
+    random.mockRestore();
+    expect(TIP_ROTATE_MS).toBe(5000);
+  });
+});
+
+describe('loadingLocation', () => {
+  const urls = {
+    mainRealm: 'https://realm-provider.decentraland.org/main',
+    worldsContentServer:
+      'https://worlds-content-server.decentraland.org/world/',
+  };
+
+  it('asks Genesis City by parcel, on the main realm or the default one', () => {
+    const parcel = { x: 52, y: -52 };
+    expect(
+      loadingLocation({ realm: `${urls.mainRealm}/`, parcel }, urls),
+    ).toEqual({ kind: 'genesis', x: 52, y: -52 });
+    expect(loadingLocation({ parcel }, urls)).toEqual({
+      kind: 'genesis',
+      x: 52,
+      y: -52,
+    });
+    expect(loadingLocation({ realm: urls.mainRealm }, urls)).toBeNull();
+  });
+
+  it('asks a world by name, from its URL or its bare name', () => {
+    expect(
+      loadingLocation(
+        { realm: `${urls.worldsContentServer}Tower.dcl.eth` },
+        urls,
+      ),
+    ).toEqual({ kind: 'world', name: 'tower.dcl.eth' });
+    expect(loadingLocation({ realm: 'tower.dcl.eth' }, urls)).toEqual({
+      kind: 'world',
+      name: 'tower.dcl.eth',
+    });
+  });
+
+  it('names nothing for a realm the places service does not list', () => {
+    expect(
+      loadingLocation(
+        { realm: 'http://127.0.0.1:8000', parcel: { x: 0, y: 0 } },
+        urls,
+      ),
+    ).toBeNull();
   });
 });

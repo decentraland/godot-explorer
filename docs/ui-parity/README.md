@@ -11,6 +11,7 @@ Artifacts open with a work email (`@decentraland.org`, `@dclregenesislabs.xyz`);
 |---|---|---|---|---|---|
 | Discover (portrait) | `DCl-RL-Discover` (`Tz8ekjVNmv2OpkmfZb8KwU`), HI-FI | `discover` | [Discover contra Figma](https://artifacts.dclregenesislabs.xyz/7beb71f3-4949-4d1f-855e-8d41f8dd5e81) (v45; the name predates the skill, its next round renames it `Discover vs Figma`) | 2026-12-09 | #3479 |
 | Discover (in-game landscape) | `HUD-Revamp` (`nxP78pUCEHj3BY0meiXipe`), `1686:6962`; the same frames are in `DCl-RL-Discover` `125:2915` | `menu` | [Discover landscape vs Figma](https://artifacts.dclregenesislabs.xyz/51461536-c1c2-4d55-949a-915e8532c059) (v2) · `docs/ui-parity/discover-landscape/report.json` | 2026-12-14 | #3542, #3561 · issues #3324, #3552, #3558 |
+| Loading screen | `DCL-RL-LoadingScreen` (`mhmvDVAQ2ZaJbfLuJW1VM4`), HiFi `1:60`: `13:11729`, `267:4059`, `267:4101` | `loading` (`rn/src/hud/gallery.tsx`) | not published yet · `docs/ui-parity/loading-screen/report.json` | 2026-12-15 | issue #3447 |
 
 ## Found on the host, not yet reconciled
 

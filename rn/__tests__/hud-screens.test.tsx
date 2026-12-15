@@ -26,6 +26,9 @@ import {
 import { LoadingCover } from '../src/world/LoadingCover';
 import { WorldScreen } from '../src/world/WorldScreen';
 import { TIPS } from '../src/world/loadingModel';
+import * as social from '../src/social';
+import { mockUrls } from '../src/core/mock/gates';
+import { t } from '../src/i18n';
 import type { HudEvent } from '../src/hud/types';
 
 const metrics = {
@@ -114,30 +117,32 @@ describe('LoadingCover', () => {
     const out = text(tree);
     expect(out).toContain('Genesis Plaza');
     expect(out).toContain('Decentraland Foundation');
-    expect(out).toContain('Tip:');
+    expect(out).toContain('Tap the Emote icon to open the Emote Wheel.');
+    expect(out).not.toContain('Tip:');
     expect(out).toContain('03/584 resources at 0.10 mb/s');
     expect(out).toContain('10%');
   });
 
-  it('renders each of the four tip icon variants', () => {
-    for (const icon of ['bulb', 'dancer', 'friends', 'chat']) {
-      const tip = TIPS.find(t => t.icon === icon)!;
+  it('renders each tip with its own text', () => {
+    for (const tip of TIPS) {
       const tree = mount(<LoadingCover {...base} phase="loading" tip={tip} />);
-      expect(text(tree)).toContain('Tip:');
+      expect(text(tree)).toContain(t(tip.key));
     }
   });
 
   it('falls back to the pre-data title and rotates tips', () => {
     jest.useFakeTimers();
-    const tree = mount(<LoadingCover {...base} phase="loading" />);
+    const tree = mount(<LoadingCover {...base} phase="loading" startTip={0} />);
     expect(text(tree)).toContain('Enjoy your Experience');
-    expect(text(tree)).toContain(
-      TIPS[0].key === 'TIP_EMOTES' ? 'Emote Wheel' : '',
-    );
+    expect(text(tree)).toContain('Emote Wheel');
     act(() => {
-      jest.advanceTimersByTime(7000);
+      jest.advanceTimersByTime(5000);
     });
     expect(text(tree)).toContain('Add friends');
+    act(() => {
+      jest.advanceTimersByTime(5000);
+    });
+    expect(text(tree)).toContain('Open the chat');
     jest.useRealTimers();
   });
 
@@ -526,6 +531,34 @@ describe('WorldScreen', () => {
     await act(async () => {});
     // Not remounted: the chat still has what was said before the load.
     expect(text(tree)).toContain('hello before the jump');
+  });
+
+  it('shows the place a load inside the world goes to, once the places service answers', async () => {
+    const lookup = jest
+      .spyOn(social, 'friendPlace')
+      .mockResolvedValue({ ...place, title: 'Wonder Mine', creator: 'Lazaro' });
+    const { api } = fakeApi();
+    setHudApi(api);
+    const tree = mount(<WorldScreen place={place} onLeave={noop} />);
+    await act(async () =>
+      bus.setState(new State.InWorld({ realm: 'r', parcel: { x: 0, y: 0 } })),
+    );
+    await act(async () =>
+      bus.setState(
+        new State.Loading({
+          destination: {
+            realm: mockUrls().mainRealm,
+            parcel: { x: 52, y: -52 },
+          },
+          progress: 0,
+        }),
+      ),
+    );
+    await act(async () => {});
+    expect(lookup).toHaveBeenCalledWith({ kind: 'genesis', x: 52, y: -52 });
+    expect(text(tree)).toContain('Wonder Mine');
+    expect(text(tree)).toContain('Lazaro');
+    lookup.mockRestore();
   });
 
   it('reloads a load inside the world where the engine was taking the player', async () => {

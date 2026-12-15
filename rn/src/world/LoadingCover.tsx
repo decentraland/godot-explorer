@@ -1,40 +1,61 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Image, Pressable, StyleSheet, View } from 'react-native';
+import {
+  Animated,
+  Image,
+  ImageSourcePropType,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   AppText,
   colors,
-  fonts,
   Dialog,
   Icon,
+  IconButton,
   LinearFill,
+  space,
   u,
 } from '@dcl/ui-native';
 import type { LoadingProgress } from '../hud/types';
 import { t } from '../i18n';
 import { LoadingProgressRow } from './LoadingProgressRow';
-import { LoadingPhase, Tip, TIP_ROTATE_MS, tipAt } from './loadingModel';
-import { PlaceBackdrop } from './PlaceBackdrop';
+import {
+  LoadingPhase,
+  randomTipIndex,
+  Tip,
+  TIP_ROTATE_MS,
+  tipAt,
+} from './loadingModel';
 import { TipCard } from './TipCard';
 
-const logo = require('../assets/logo.png');
+export type CoverPlace = {
+  title: string;
+  creator?: string;
+  /** A URL, or a bundled image (the gallery's sample scene). */
+  image?: string | ImageSourcePropType;
+};
 
-export type CoverPlace = { title: string; creator?: string; image?: string };
-
-const SIDE_SCRIM = [
-  { offset: 0, color: '#2a0d44', opacity: 1 },
-  { offset: 0.2, color: '#2a0d44', opacity: 0.95 },
-  { offset: 0.65, color: '#2a0d44', opacity: 0 },
+const OVERLAY = [
+  { offset: 0.202, color: colors.loadingOverlay },
+  { offset: 1, color: colors.purple350, opacity: 0 },
 ];
+// The frames' side padding (80 px) has no space variable.
+const SIDE = u(40);
+// The frames' Scene-Image: 1624×911 px, 12 px past each side, its bottom on the screen's.
+const SCENE_BLEED = u(6);
+const SCENE_RATIO = 911 / 1624;
 const FADE_MS = 300;
 
-/** Full-screen loading cover; `place` undefined means the place data has not arrived yet. */
+/** Full-screen loading cover (`Loading-Tip01..03`); `place` undefined means the place data has not
+ * arrived yet. */
 export function LoadingCover({
   place,
   phase,
   progress,
   tip,
-  startTip = 0,
+  startTip,
   onClose,
   onReload,
   onStartAnyway,
@@ -45,6 +66,7 @@ export function LoadingCover({
   progress: LoadingProgress;
   /** Pins one tip; otherwise tips rotate. */
   tip?: Tip;
+  /** First tip of the rotation; a random one by default. */
   startTip?: number;
   onClose: () => void;
   onReload: () => void;
@@ -52,7 +74,8 @@ export function LoadingCover({
   onGone?: () => void;
 }) {
   const insets = useSafeAreaInsets();
-  const [tipIndex, setTipIndex] = useState(startTip);
+  const screen = useWindowDimensions();
+  const [tipIndex, setTipIndex] = useState(() => startTip ?? randomTipIndex());
   const opacity = useRef(new Animated.Value(1)).current;
   const [gone, setGone] = useState(false);
 
@@ -86,75 +109,82 @@ export function LoadingCover({
     return null;
   }
   const title = place?.title || t('LOADING_ENJOY_EXPERIENCE');
-  const left = Math.max(insets.left, u(40));
   return (
     <Animated.View
       style={[styles.root, { opacity }]}
       pointerEvents={phase === 'finished' ? 'none' : 'auto'}
     >
-      <PlaceBackdrop />
       {place?.image ? (
         <Image
-          source={{ uri: place.image }}
-          style={StyleSheet.absoluteFill}
-          blurRadius={24}
+          source={
+            typeof place.image === 'string' ? { uri: place.image } : place.image
+          }
+          style={[
+            styles.scene,
+            {
+              height: Math.max(
+                (screen.width + 2 * SCENE_BLEED) * SCENE_RATIO,
+                screen.height,
+              ),
+            },
+          ]}
+          resizeMode="cover"
+          blurRadius={u(1)}
         />
       ) : null}
-      <View
-        style={[StyleSheet.absoluteFill, styles.tint]}
-        pointerEvents="none"
-      />
-      <LinearFill stops={SIDE_SCRIM} angle={90} />
+      <LinearFill stops={OVERLAY} angle={90} />
 
       <View
         style={[
-          styles.column,
-          { top: Math.max(insets.top, u(16)) + u(32), left },
-        ]}
-      >
-        <Image source={logo} style={styles.logo} />
-        <AppText variant="heading" numberOfLines={3} style={styles.title}>
-          {title}
-        </AppText>
-        {place?.creator ? (
-          <AppText variant="body" style={styles.creator}>
-            {t('LOADING_BY')}{' '}
-            <AppText
-              variant="body"
-              style={[styles.creator, styles.creatorName]}
-            >
-              {place.creator}
-            </AppText>
-          </AppText>
-        ) : null}
-        <View style={styles.tip}>
-          <TipCard tip={tip ?? tipAt(tipIndex)} />
-        </View>
-      </View>
-
-      <View
-        style={[
-          styles.bottom,
-          { left, right: left, bottom: Math.max(insets.bottom, u(22.5)) },
-        ]}
-      >
-        <LoadingProgressRow progress={progress} />
-      </View>
-
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('LOADING_CLOSE')}
-        onPress={onClose}
-        style={[
-          styles.close,
+          styles.content,
           {
-            top: Math.max(insets.top, u(16)),
-            right: Math.max(insets.right, u(16)),
+            paddingTop: Math.max(insets.top, space['64']),
+            paddingBottom: Math.max(insets.bottom, space['44']),
+            paddingLeft: Math.max(insets.left, SIDE),
+            paddingRight: Math.max(insets.right, SIDE),
           },
         ]}
       >
-        <Icon name="close" size={14} color={colors.snow} />
-      </Pressable>
+        <View style={styles.upper}>
+          <View style={styles.closeRow}>
+            <IconButton
+              icon="close"
+              onPress={onClose}
+              accessibilityLabel={t('LOADING_CLOSE')}
+            />
+          </View>
+          <View style={styles.column}>
+            <View style={styles.info}>
+              <Icon name="nameLogo" size={29} />
+              <View style={styles.infoPlace}>
+                <AppText
+                  variant="Loading/Title"
+                  numberOfLines={2}
+                  style={styles.title}
+                >
+                  {title}
+                </AppText>
+                {place?.creator ? (
+                  <View style={styles.creator}>
+                    <AppText variant="B1" style={styles.by}>
+                      {t('LOADING_BY')}
+                    </AppText>
+                    <AppText
+                      variant="B2"
+                      numberOfLines={1}
+                      style={styles.creatorName}
+                    >
+                      {place.creator}
+                    </AppText>
+                  </View>
+                ) : null}
+              </View>
+            </View>
+            <TipCard tip={tip ?? tipAt(tipIndex)} />
+          </View>
+        </View>
+        <LoadingProgressRow progress={progress} />
+      </View>
 
       <Dialog
         visible={phase === 'slow'}
@@ -190,37 +220,26 @@ export function LoadingCover({
 }
 
 const styles = StyleSheet.create({
-  root: { ...StyleSheet.absoluteFill, backgroundColor: colors.purple550 },
-  tint: { backgroundColor: 'rgba(70,15,111,0.25)' },
-  column: { position: 'absolute' },
-  logo: {
-    width: u(29),
-    height: u(29),
-    borderRadius: u(14.5),
-    marginBottom: u(13),
-  },
-  title: {
-    maxWidth: u(180),
-    fontSize: u(32),
-    lineHeight: u(39),
-    color: colors.snow,
-  },
-  creator: {
-    marginTop: u(6),
-    fontSize: u(13),
-    lineHeight: u(16),
-    color: colors.snow,
-  },
-  creatorName: { fontFamily: fonts.semibold },
-  tip: { marginTop: u(30) },
-  bottom: { position: 'absolute' },
-  close: {
+  root: { ...StyleSheet.absoluteFill, backgroundColor: colors.purple350 },
+  scene: {
     position: 'absolute',
-    width: u(30),
-    height: u(30),
-    borderRadius: u(4),
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    left: -SCENE_BLEED,
+    right: -SCENE_BLEED,
+    bottom: 0,
   },
+  content: { flex: 1, justifyContent: 'space-between' },
+  upper: { gap: space.lg },
+  closeRow: { alignItems: 'flex-end' },
+  column: { width: u(300), gap: space['56'] },
+  info: { gap: space.lg },
+  infoPlace: { gap: space.sm },
+  title: {
+    color: colors.loadingTitle,
+    textShadowColor: colors.black10,
+    textShadowOffset: { width: 0, height: u(1) },
+    textShadowRadius: u(2.5),
+  },
+  creator: { flexDirection: 'row', gap: space['2xs'] },
+  by: { color: colors.lavenderLight },
+  creatorName: { flexShrink: 1 },
 });

@@ -11,6 +11,7 @@ import { VersionFps } from '../hud/VersionFps';
 import { enterPlace } from './enterPlace';
 import { LoadingCover } from './LoadingCover';
 import { useLoading } from './useLoading';
+import { useLoadingPlace } from './useLoadingPlace';
 
 /**
  * The world as RN sees it: Godot draws the 3D scene under this view. The loading cover hides the
@@ -31,6 +32,11 @@ export function WorldScreen({
   const [arrived, setArrived] = useState(false);
   // A load inside the world goes where the engine took the player, which need not be `place`.
   const [coverPlace, setCoverPlace] = useState<Place | undefined>(place);
+  const loadingPlace = useLoadingPlace(
+    arrived && coreState.tag === 'Loading'
+      ? coreState.inner.destination
+      : undefined,
+  );
 
   useEffect(() => {
     if (coreState.tag === 'InWorld') {
@@ -42,6 +48,12 @@ export function WorldScreen({
       Keyboard.dismiss();
     }
   }, [coreState.tag, arrived]);
+
+  useEffect(() => {
+    if (loadingPlace) {
+      setCoverPlace(loadingPlace);
+    }
+  }, [loadingPlace]);
 
   useEffect(() => {
     setOrientation('landscape');

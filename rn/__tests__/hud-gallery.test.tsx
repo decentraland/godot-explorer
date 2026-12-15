@@ -26,7 +26,7 @@ describe('HUD and loading previews', () => {
     const wanted = manifest.screens
       .filter(s => s.seq <= 12 || (s.seq >= 273 && s.seq <= 275))
       .map(s => s.id);
-    expect(wanted).toHaveLength(16);
+    expect(wanted).toHaveLength(15);
     expect(wanted.filter(id => !ids.includes(id))).toEqual([]);
     expect(
       ids.filter(id => !id.startsWith('extra/') && !wanted.includes(id)),
