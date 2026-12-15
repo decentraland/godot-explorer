@@ -314,6 +314,7 @@
     "en": "HUD in the frame (joystick and buttons): not part of the menu"
    },
    "match": {
+    "screen": "discover__|discover-menu-open|discover-event__",
     "region": [
      1190,
      380,
@@ -370,6 +371,38 @@
      470,
      1180,
      510
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "HUD del frame a la derecha del modal (joystick y botones)",
+    "en": "HUD in the frame right of the modal (joystick and buttons)"
+   },
+   "match": {
+    "screen": "discover-(place|event-live|event-reminder|event-set)",
+    "region": [
+     1335,
+     380,
+     1600,
+     720
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "HUD del frame debajo del modal (joystick y botones)",
+    "en": "HUD in the frame below the modal (joystick and buttons)"
+   },
+   "match": {
+    "screen": "discover-(place|event-live|event-reminder|event-set)",
+    "region": [
+     1190,
+     600,
+     1600,
+     720
     ]
    }
   },

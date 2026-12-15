@@ -19,8 +19,12 @@ artifact. This skill is the **procedure and the rules that keep it one line**: i
    source, artifact link, last round and PR. Found: reuse its link. Not found: create the artifact and add the
    row **in the same PR**.
 3. **One name:** `<Area> vs Figma`. The page itself has an es/en switch, so there is no "contra"/"vs" variant.
-4. **The source of truth is in the repo, not on the host.** Commit `docs/ui-parity/<area>/report.json` (and the
-   Figma spec JSON when you made one). The artifact is a view you can regenerate from them.
+4. **What a person decided is in the repo; what a script wrote is not.** Commit
+   `docs/ui-parity/<area>/report.json`: frame names, groups, notes, fixes, notes for design, triage rules. The Figma
+   PNGs, the captures, `figma_spec.json` and `diff.json` are rebuilt by steps 2–5 in the work folder and never
+   committed (megabytes of images per round; a stored spec goes stale when the Figma changes). A round is rebuilt
+   by re-running the pipeline with its `report.json`, not from `report.json` alone: without `--diff` every screen
+   is a card and the triage rules do nothing.
 5. **No parallel markdown log.** Decisions for design go in the page's "Notes for design" tab. A short note in
    the PR body is fine; a second copy in `docs/` is not.
 6. **English in the repo**, both languages in the page: every `report.json` text is `{"es": …, "en": …}`.
@@ -39,7 +43,8 @@ artifact. This skill is the **procedure and the rules that keep it one line**: i
 
 ## Pipeline
 
-All paths are from the repo root. Pillow is needed (`python3 -m venv /tmp/ui-venv && /tmp/ui-venv/bin/pip
+All paths are from the repo root. `$W` is the round's work folder, outside the repo (`W=/tmp/ui-parity/<area>`):
+everything the steps write goes there. Pillow is needed (`python3 -m venv /tmp/ui-venv && /tmp/ui-venv/bin/pip
 install Pillow`; use that python for the scripts below).
 
 1. **Register the previews.** One gallery preview per Figma frame, its id ending in `__<node id with ->`
@@ -49,28 +54,33 @@ install Pillow`; use that python for the scripts below).
    does not see the new ids. **Open every preview next to its frame and confirm it draws that frame's state**:
    crossed, mis-named or empty previews are the commonest finding.
 2. **Get the Figma frames.** For ids in `docs/rn-ui-spec/manifest.json`:
-   `python3 tools/ui-spec/fetch_rest.py --source <source>` (needs `FIGMA_TOKEN`, `file_content:read`). Anything
-   else: Figma MCP `get_screenshot` with `maxDimension` = the frame's height, saved as `<dir>/<node with ->.png`.
+   `python3 tools/ui-spec/fetch_rest.py --source <source>` (needs `FIGMA_TOKEN`, `file_content:read`) writes
+   `docs/rn-ui-spec/shots/<source>/<gallery id>.png` (ignored by git); copy each to `$W/figma/<node with ->.png`.
+   Anything else: Figma MCP `get_screenshot` with `maxDimension` = the frame's height, saved as
+   `$W/figma/<node with ->.png`.
 3. **Dump the node spec** (optional but it is what finds the 2 px misses): run
    `rn/.claude/skills/figma-to-rn/scripts/figma_spec.js` with `use_figma` (read-only) over the frame ids, a few
-   frames per call (the tool returns at most 48 KB), and write the merged object to `figma_spec.json`
+   frames per call (the tool returns at most 48 KB), and write the merged object to `$W/figma_spec.json`
    (`{frame id: {w, h, nodes}}`) from the saved tool output. Needs the Figma MCP, so today only a Claude
    session can do it; there is no REST equivalent yet.
-4. **Capture the app:** `CHANNEL=chrome tools/ui-spec/ci_capture.sh <rn dir> --ids a,b --dom`. The viewport is
+4. **Capture the app:** `CHANNEL=chrome tools/ui-spec/ci_capture.sh $W/rn --ids a,b --dom`. The viewport is
    800×360 dp (landscape) or 360×800 (portrait) at 2x, so **a capture pixel is a Figma frame pixel**. The
    Pillow "optimize" step failing at the end is harmless when the PNGs are written.
 5. **Diff node by node:** `python3 -I rn/.claude/skills/figma-to-rn/scripts/spec_diff.py --figma
-   figma_spec.json --rn <rn dir> --tol 2 --json diff.json`. If `--ids` prints nothing, run without it.
+   $W/figma_spec.json --rn $W/rn --tol 2 --json $W/diff.json`. If `--ids` prints nothing, run without it.
 6. **Triage the node diff before the page.** Read every line of `diff.json` and classify it in `report.json`'s
    `triage` rules: a real difference (fix it, re-run), `accepted` (stays visible with its reason: a decision for
    design, a measured sub-pixel offset), or `sample` (hidden behind the page's "show sample-data differences" box:
    sample text or counts, the HUD or world the frame carries, a node the app draws as one SVG, a box clipped by its
    container, a frame whose preview shows another state). Open a crop of both images for any line you cannot
-   explain; a rule needs a reason you checked, never "probably". The page is published only with no untriaged line.
-7. **Build the page:** `python3 rn/.claude/skills/figma-to-rn/scripts/compare_page.py --figma <figma dir>
-   --rn <rn dir> --out <page dir> --report docs/ui-parity/<area>/report.json --diff diff.json`.
-8. **Publish and register:** first time `npx -y @dcl-regenesislabs/artifacts push <page dir> --name "<Area> vs
-   Figma"`; later `push <page dir> --id <link from the registry>`. If it says `not signed in`, stop: the person
+   explain; a rule needs a reason you checked, never "probably". A rule with no `screen` holds on every frame and
+   the first match wins, so scope each rule to the frames you checked it on.
+7. **Build the page:** `python3 rn/.claude/skills/figma-to-rn/scripts/compare_page.py --figma $W/figma
+   --rn $W/rn --out $W/page --report docs/ui-parity/<area>/report.json --diff $W/diff.json`. It names any triage
+   rule it had to skip and ends with the number of untriaged lines: publish only with no rule skipped and 0
+   untriaged.
+8. **Publish and register:** first time `npx -y @dcl-regenesislabs/artifacts push $W/page --name "<Area> vs
+   Figma"`; later `push $W/page --id <link from the registry>`. If it says `not signed in`, stop: the person
    runs `npx -y @dcl-regenesislabs/artifacts login`. Update the registry row and the PR body. Never turn on the
    public link; that is a switch on the page, for its owner.
 
@@ -124,7 +134,8 @@ frame the board repeats is one fold that lists the other node ids. Write:
 - [ ] Every frame of the flow is covered, each state, and every preview draws its frame's state.
 - [ ] `spec_diff` run on every frame; each line fixed or in the page with a reason.
 - [ ] Checked on a device (say which) for anything the web capture cannot show.
-- [ ] `report.json` committed; the page regenerates from it.
+- [ ] `report.json` committed, and nothing from `$W`; the page was built from it with `--diff`, no rule skipped,
+      0 untriaged.
 - [ ] Link in the PR body; the PR does not approve its own snapshots.
 
 ## Known gaps

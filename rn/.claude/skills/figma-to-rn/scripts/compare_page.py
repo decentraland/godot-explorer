@@ -27,7 +27,8 @@ report.json (all keys optional). Any text is a string or {"es": "...", "en": "..
 `triage` classifies the diff lines (every key of `match` must hold; `region` is in frame px and tests the line's
 centre; the first matching rule wins). Lines of kind `sample` (sample data, the HUD or world the frame carries, a
 node drawn as one SVG, a clipped box: not design differences) are hidden until the "show sample-data differences"
-box at the top of the page is ticked; `accepted` lines stay visible with their `why`. Untriaged lines show as is.
+box at the top of the page is ticked; `accepted` lines stay visible with their `why`. Untriaged lines show as is,
+and the summary printed at the end counts them. A rule outside this schema is named on stderr and skipped.
 Folds keep views together in the order report.json lists its groups. A frame the board repeats (same name, same
 Figma image and capture) is one fold that lists the other node ids.
 """
@@ -287,12 +288,27 @@ def main():
     a = ap.parse_args()
     rep = json.load(open(a.report)) if a.report else {}
     notes = rep.get('screens', {})
-    rules = rep.get('triage', [])
+    rules = []
+    for i, rule in enumerate(rep.get('triage', [])):
+        try:  # report.json may come from another project: a bad rule is named and skipped, not a traceback
+            m = rule.get('match', {})
+            for k in ('screen', 'what', 'diff'):
+                re.compile(m.get(k, ''))
+            region = m.get('region', [0, 0, 0, 0])
+            if rule.get('kind') not in ('sample', 'accepted') or m.get('list') not in (None, 'diffs', 'missing', 'extra') \
+                    or len(region) != 4 or not all(isinstance(v, (int, float)) for v in region):
+                raise ValueError('kind, list or region outside the schema')
+            rules.append(rule)
+        except (AttributeError, TypeError, ValueError, re.error) as e:
+            print(f'triage rule {i} skipped ({e}): {json.dumps(rule, ensure_ascii=False)[:160]}', file=sys.stderr)
     group_labels = {g: tr(v) for g, v in rep.get('groups', {}).items()}
     skip = set(rep.get('skip', []))  # gallery ids or node ids out of scope: left off the page
     os.makedirs(os.path.join(a.out, 'img'), exist_ok=True)
     diffs = json.load(open(a.diff)) if a.diff else {}
+    if rules and not a.diff:
+        print('no --diff: every screen is a card and the triage rules do nothing', file=sys.stderr)
     cards, groups, missing, folds, seen = [], [], [], [], []
+    untriaged = 0
     for f in sorted(os.listdir(a.rn)):
         if not f.endswith('.png'):
             continue
@@ -315,6 +331,7 @@ def main():
                 continue
             seen.append({'name': n.get('name'), 'figma': fp, 'rn': rp, 'also': []})
             also = seen[-1]['also']
+            untriaged += sum(not classify(rules, k, r, sid)[0] for k in ('diffs', 'missing', 'extra') for r in res[k])
             # The gallery state comes from the diff unless report.json says otherwise: a text of the frame absent
             # from the capture (or the reverse) means the entry renders another state.
             absent, unexpected = res.get('absent', []), res.get('unexpected', [])
@@ -378,7 +395,8 @@ def main():
 <section data-panel="design" hidden>{design}</section>
 </div><script>{JS}</script></body></html>"""
     open(os.path.join(a.out, 'index.html'), 'w').write(page)
-    print(f'{a.out}/index.html: {len(folds)} folds, {len(cards)} cards, {len(missing)} without a frame', file=sys.stderr)
+    print(f'{a.out}/index.html: {len(folds)} folds, {len(cards)} cards, {len(missing)} without a frame, '
+          f'{untriaged} untriaged diff lines', file=sys.stderr)
 
 
 if __name__ == '__main__':
