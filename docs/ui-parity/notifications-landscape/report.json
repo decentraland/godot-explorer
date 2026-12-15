@@ -164,8 +164,8 @@
           "en": "Each frame is a fold: Figma | app | a grey overlay with red where they differ. Under it, the node-by-node differences (`spec_diff`, 2 px tolerance). Lines marked «accepted» carry their reason; sample-data lines (images, the frame's HUD and world, the rail shared with Discover) are behind the box at the top."
         },
         {
-          "es": "Las capturas no traen imágenes: el mock no tiene avatares ni fotos, así que la app muestra el círculo del color del jugador, el arte de reemplazo del evento y la tarjeta del ítem vacía.",
-          "en": "The captures carry no pictures: the mock has no avatars or photos, so the app shows the player's colour circle, the event's placeholder art and an empty item card."
+          "es": "Las capturas no traen imágenes: el mock no tiene avatares ni fotos, así que la app muestra el círculo del color del jugador y, en el evento y el ítem, `Image Not Found` del sistema de diseño (lo que ve el jugador cuando falta la imagen).",
+          "en": "The captures carry no pictures: the mock has no avatars or photos, so the app shows the player's colour circle and, for the event and the item, the design system's `Image Not Found` (what a player sees when the picture is missing)."
         }
       ]
     },
@@ -180,6 +180,10 @@
         {
           "es": "Arreglos en componentes compartidos: color del título de evento en `NotificationRow`, alto de línea de la fecha y estado presionado (`surface/overlay-pressed`); el padding del botón Outline; `Header` acepta una acción Small o deshabilitada y la orientación landscape forzada.",
           "en": "Fixes in shared components: the event title colour in `NotificationRow`, the date's line height and a pressed state (`surface/overlay-pressed`); the Outline button's padding; `Header` takes a Small or disabled action and a forced landscape layout."
+        },
+        {
+          "es": "Tras la revisión del código (v2): la miniatura queda fuera del lector de pantalla (la fila lee sus textos), un ítem o evento sin imagen muestra `Image Not Found`, y el alto de la fila para los `Skeleton` se exporta junto a la fila.",
+          "en": "After the code review (v2): the thumbnail is hidden from screen readers (the row reads its texts), an item or event with no picture shows `Image Not Found`, and the row height for the `Skeleton`s is exported next to the row."
         },
         {
           "es": "Las capturas `extra/` de la galería se aplanan en la carpeta de trabajo (`extra/x__nodo.png` → `x__nodo.png`) para que el script las empareje con su frame.",
@@ -283,17 +287,17 @@
     },
     {
       "kind": "sample",
-      "why": { "es": "tarjeta del ítem: el borde y los brillos son un SVG y un degradado en la app; la imagen del ítem es de ejemplo", "en": "item card: the rim and glows are an SVG and a gradient in the app; the item picture is sample data" },
+      "why": { "es": "tarjeta del ítem: el borde y los brillos son un SVG y un degradado en la app; la imagen del ítem es de ejemplo (`Image Not Found` en la app)", "en": "item card: the rim and glows are an SVG and a gradient in the app; the item picture is sample data (`Image Not Found` in the app)" },
       "match": { "screen": "426-6356|1650-23123", "region": [245, 145, 375, 285] }
     },
     {
       "kind": "sample",
-      "why": { "es": "tarjeta del ítem: el borde y los brillos son un SVG y un degradado en la app; la imagen del ítem es de ejemplo", "en": "item card: the rim and glows are an SVG and a gradient in the app; the item picture is sample data" },
+      "why": { "es": "tarjeta del ítem: el borde y los brillos son un SVG y un degradado en la app; la imagen del ítem es de ejemplo (`Image Not Found` en la app)", "en": "item card: the rim and glows are an SVG and a gradient in the app; the item picture is sample data (`Image Not Found` in the app)" },
       "match": { "screen": "1650-23303", "region": [245, 437, 375, 577] }
     },
     {
       "kind": "sample",
-      "why": { "es": "arte de reemplazo dentro de la imagen del evento: el mock no trae foto", "en": "placeholder art inside the event image: the mock has no picture" },
+      "why": { "es": "`Image Not Found` dentro de la imagen del evento: el mock no trae foto", "en": "`Image Not Found` inside the event image: the mock has no picture" },
       "match": { "screen": "426-6356|1650-23123|1650-23303", "list": "extra", "region": [270, 315, 365, 410] }
     },
     {
