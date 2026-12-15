@@ -323,6 +323,7 @@ export const space = {
   '56': u(28),
   '60': u(30),
   '64': u(32),
+  '80': u(40),
 } as const;
 export const radius = {
   xs: u(2),

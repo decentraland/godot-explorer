@@ -36,8 +36,6 @@ const OVERLAY = [
   { offset: 0.202, color: colors.loadingOverlay },
   { offset: 1, color: colors.purple350, opacity: 0 },
 ];
-// The frames' side padding (80 px) has no space variable.
-const SIDE = u(40);
 // The frames' Scene-Image: 1624×911 px, 12 px past each side, its bottom on the screen's.
 const SCENE_BLEED = u(6);
 const SCENE_RATIO = 911 / 1624;
@@ -140,8 +138,8 @@ export function LoadingCover({
           {
             paddingTop: Math.max(insets.top, space['64']),
             paddingBottom: Math.max(insets.bottom, space['44']),
-            paddingLeft: Math.max(insets.left, SIDE),
-            paddingRight: Math.max(insets.right, SIDE),
+            paddingLeft: Math.max(insets.left, space['80']),
+            paddingRight: Math.max(insets.right, space['80']),
           },
         ]}
       >
