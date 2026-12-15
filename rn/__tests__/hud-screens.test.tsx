@@ -273,9 +273,53 @@ describe('Hud', () => {
     act(() => input.props.onSubmitEditing());
     expect(sent).toContainEqual(new Control.SendChat({ text: 'hola' }));
     expect(sent).toContainEqual(new Control.ChatOpen({ open: true }));
-    act(() => input.props.onChangeText('/help'));
-    act(() => input.props.onSubmitEditing());
+    act(() =>
+      tree.root
+        .findByProps({ accessibilityLabel: 'Write a message' })
+        .props.onPress(),
+    );
+    await act(async () => {});
+    const again = tree.root.findByProps({ placeholder: 'Write a message...' });
+    act(() => again.props.onChangeText('/help'));
+    act(() => again.props.onSubmitEditing());
     expect(text(tree)).not.toContain('Nearby');
+  });
+
+  it('closes the keyboard and leaves writing mode after a regular message', async () => {
+    const { api, sent } = fakeApi();
+    const tree = mount(<Hud api={api} welcome={false} />);
+    await act(async () => {});
+    act(() =>
+      tree.root.findByProps({ accessibilityLabel: 'Chat' }).props.onPress(),
+    );
+    act(() =>
+      tree.root
+        .findByProps({ accessibilityLabel: 'Write a message' })
+        .props.onPress(),
+    );
+    await act(async () => {});
+    const input = tree.root.findByProps({ placeholder: 'Write a message...' });
+    let inputMounted = false;
+    const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {
+      inputMounted =
+        tree.root.findAllByProps({ placeholder: 'Write a message...' }).length >
+        0;
+    });
+    act(() => input.props.onChangeText('hola'));
+    act(() =>
+      tree.root.findByProps({ accessibilityLabel: 'SEND' }).props.onPress(),
+    );
+    expect(sent).toContainEqual(new Control.SendChat({ text: 'hola' }));
+    expect(dismiss).toHaveBeenCalled();
+    expect(inputMounted).toBe(true);
+    expect(
+      tree.root.findAllByProps({ placeholder: 'Write a message...' }),
+    ).toHaveLength(0);
+    expect(text(tree)).toContain('Nearby');
+    expect(sent[sent.length - 1]).toEqual(
+      new Control.ChatOpen({ open: false }),
+    );
+    dismiss.mockRestore();
   });
 
   it('closes the keyboard before a slash command closes the chat', async () => {
