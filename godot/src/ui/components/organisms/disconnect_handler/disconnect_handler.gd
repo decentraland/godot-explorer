@@ -148,7 +148,23 @@ func _show_disconnect_modal(reason: int) -> void:
 			Global.modal_manager.async_show_disconnected_modal(is_current)
 
 
+## Same button and reason names as the 2.x shell, so both lines read as one event.
+func _track_modal_click(button: String) -> void:
+	var reason := "Other"
+	if _session_ended:
+		if _last_disconnect_reason == REASON_PLATFORM_BANNED:
+			reason = "PlatformBan"
+		else:
+			reason = "DuplicateSession"
+	elif not _pulse_outage and _last_disconnect_reason == REASON_ROOM_CLOSED:
+		reason = "RoomClosed"
+	Global.metrics.track_click_button(
+		button, "DISCONNECTED_MODAL", JSON.stringify({"reason": reason})
+	)
+
+
 func _on_session_ended_sign_in() -> void:
+	_track_modal_click("sign_in")
 	# Leave the stopped session and allow authentication with another account.
 	_reset_reconnect_state()
 	Global.sign_out()
@@ -157,6 +173,7 @@ func _on_session_ended_sign_in() -> void:
 func _on_session_ended_retry() -> void:
 	if _session_ended:
 		return
+	_track_modal_click("reconnect")
 	if _pulse_outage:
 		_pulse_outage = false
 		Global.comms.retry_pulse.call_deferred()
@@ -177,6 +194,11 @@ func _on_session_ended_retry() -> void:
 
 
 func _on_session_ended_exit() -> void:
+	_track_modal_click("exit")
+	# Best effort: flush() only queues the batch and quit() ends the process this frame,
+	# so most EXIT clicks never reach Segment. A low "exit" count does not mean players
+	# skip EXIT. "Pulse Disconnected" is not affected: Rust flushes it as soon as it is reported.
+	Global.metrics.flush()
 	get_tree().quit()
 
 
