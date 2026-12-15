@@ -1330,6 +1330,71 @@
     "orientation": "landscape"
   },
   {
+    "id": "extra/report-bug-kebab__128-9561",
+    "source": "extra/report-bug-kebab",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/report-bug-help__128-14910",
+    "source": "extra/report-bug-help",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/report-bug-form__128-15039",
+    "source": "extra/report-bug-form",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/report-bug-issue-open__128-15290",
+    "source": "extra/report-bug-issue-open",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/report-bug-issue-set__135-7163",
+    "source": "extra/report-bug-issue-set",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/report-bug-ready__135-7449",
+    "source": "extra/report-bug-ready",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/report-bug-two-shots__135-7632",
+    "source": "extra/report-bug-two-shots",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/report-bug-sent__135-7827",
+    "source": "extra/report-bug-sent",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/report-bug-menu__128-12220",
+    "source": "extra/report-bug-menu",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/report-bug-shot-removed__128-14453",
+    "source": "extra/report-bug-shot-removed",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/report-bug-sent-landscape__128-5394",
+    "source": "extra/report-bug-sent-landscape",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/report-bug-photo-picker__128-4848",
+    "source": "extra/report-bug-photo-picker",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/report-bug-photo-picker__128-5125",
+    "source": "extra/report-bug-photo-picker",
+    "orientation": "portrait"
+  },
+  {
     "id": "menu__discover__367-5030",
     "source": "menu",
     "orientation": "landscape"
@@ -1552,11 +1617,6 @@
   {
     "id": "menu__settings-account__893-16220",
     "source": "menu",
-    "orientation": "portrait"
-  },
-  {
-    "id": "extra/menu-bug-sent",
-    "source": "extra",
     "orientation": "portrait"
   },
   {

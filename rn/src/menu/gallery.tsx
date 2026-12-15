@@ -1,4 +1,5 @@
 import '../settings/gallery';
+import './bugReportGallery';
 import { ReactElement, ReactNode } from 'react';
 import { NavProvider } from '../app/NavProvider';
 import { ApiProvider } from '../discover/ApiContext';
@@ -7,7 +8,6 @@ import { createMockApi } from '../discover/mockApi';
 import { registerAlias, registerPreview } from '../gallery/registry';
 import { t } from '../i18n';
 import { Backdrop } from './Backdrop';
-import { BugReportModal } from './BugReportModal';
 import { DiscoverPanel, DiscoverPanelProps } from './DiscoverPanel';
 import { MenuDrawerView } from './MenuDrawerView';
 import {
@@ -32,7 +32,6 @@ import { Dialog, LinearFill, u } from '@dcl/ui-native';
 import { StyleSheet, View } from 'react-native';
 
 const noop = () => {};
-const asyncNoop = () => Promise.resolve();
 const feed: DiscoverFeed = {
   featured: mockFeatured,
   gameJam: [],
@@ -363,40 +362,12 @@ registerPreview(`${M}discover-ingame__889-4068`, {
   settleMs: 1500,
 });
 
-const bug =
-  (sent = false) =>
-  () =>
-    (
-      <View style={styles.portrait}>
-        <LinearFill
-          stops={[
-            { offset: 0, color: '#7B27B8' },
-            { offset: 1, color: '#460F6F' },
-          ]}
-        />
-        <BugReportModal
-          capture={() => Promise.resolve('mock://world-capture.jpg')}
-          onSubmit={asyncNoop}
-          onClose={noop}
-          sent={sent}
-          initial={{
-            category: null,
-            description: '',
-            screenshots: ['mock://world-capture.jpg'],
-          }}
-        />
-      </View>
-    );
-registerPreview(`${M}settings-account__893-16220`, {
-  title: 'Bug report (portrait)',
-  orientation: 'portrait',
-  render: bug(),
-});
-registerPreview('extra/menu-bug-sent', {
-  title: 'Bug report: sent',
-  orientation: 'portrait',
-  render: bug(true),
-});
+registerAlias(
+  `${M}settings-account__893-16220`,
+  'extra/report-bug-form__128-15039',
+  'portrait',
+  'Older menu frame of the bug report; the ReportBug file (I1mOjAZJ8rCL2kZZFv3DXA) is authoritative',
+);
 
 registerAlias(
   `${M}discover-share__893-14904`,
@@ -414,5 +385,4 @@ registerAlias(
 const styles = StyleSheet.create({
   cardStage: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   card: { width: u(264) },
-  portrait: { flex: 1 },
 });

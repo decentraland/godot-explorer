@@ -1,4 +1,10 @@
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import {
+  Image,
+  ImageSourcePropType,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { Icon } from './Icon';
 import { t } from './i18n';
 import { color, colors, elevation, radius } from './tokens';
@@ -9,23 +15,27 @@ import { u } from './scale';
  * Figma Card/Screenshot: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=1098-496
  */
 export function ScreenshotCard({
-  uri,
+  image,
   onPress,
   onRemove,
+  removeLabel = t('APP_REMOVE'),
   accessibilityLabel,
 }: {
   /** Without it the tile is Figma's `Empty=True`. */
-  uri?: string;
-  onPress: () => void;
+  image?: ImageSourcePropType;
+  /** Without it the tile only shows its image. */
+  onPress?: () => void;
   onRemove?: () => void;
+  removeLabel?: string;
   accessibilityLabel: string;
 }) {
-  const empty = uri === undefined;
+  const empty = image === undefined;
   return (
     <View style={styles.wrap}>
       <Pressable
-        accessibilityRole="button"
+        accessibilityRole={onPress ? 'button' : 'image'}
         accessibilityLabel={accessibilityLabel}
+        disabled={!onPress}
         onPress={onPress}
         style={({ pressed }) => [
           styles.tile,
@@ -38,13 +48,13 @@ export function ScreenshotCard({
             <Icon name="add" size={27} color={color.icon.default} />
           </View>
         ) : (
-          <Image source={{ uri }} style={StyleSheet.absoluteFill} />
+          <Image source={image} style={StyleSheet.absoluteFill} />
         )}
       </Pressable>
       {!empty && onRemove && (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t('APP_REMOVE')}
+          accessibilityLabel={removeLabel}
           onPress={onRemove}
           hitSlop={u(14)}
           style={styles.remove}

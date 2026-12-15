@@ -3,6 +3,7 @@ import {
   Keyboard,
   Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -11,7 +12,7 @@ import { AppText } from './AppText';
 import { RadialFill } from './Gradient';
 import { Icon } from './Icon';
 import { Button, ButtonTone } from './Button';
-import { colors, fonts } from './tokens';
+import { colors, fonts, space } from './tokens';
 import { u } from './scale';
 import { t } from './i18n';
 
@@ -20,6 +21,7 @@ export type DialogButton = {
   onPress: () => void;
   tone?: ButtonTone;
   disabled?: boolean;
+  loading?: boolean;
 };
 
 /** The `Icon/Modal` illustration shown on top of the card. */
@@ -56,6 +58,8 @@ const glow = (peak: number) =>
   }));
 export const GLOW_TOP = glow(0.6);
 export const GLOW_BOTTOM = glow(0.62);
+/** Room a scrolling card keeps above and below it: the status bar and the icon over its edge. */
+const SCROLL_MARGIN = u(60);
 
 /** Height of the on-screen keyboard while `active`, so the card can stay above it. */
 export function useKeyboardLift(active: boolean): number {
@@ -90,6 +94,7 @@ export function Dialog({
   icon,
   buttons,
   onRequestClose,
+  form = false,
   children,
 }: {
   visible: boolean;
@@ -100,11 +105,65 @@ export function Dialog({
   icon?: DialogIcon;
   buttons: DialogButton[];
   onRequestClose: () => void;
+  /** Figma `Form=True`: the fields sit 24 px under the title, the card scrolls when the keyboard
+   * leaves it less room, and while typing a tap outside the fields closes the keyboard, not the dialog. */
+  form?: boolean;
   children?: ReactNode;
 }) {
   const lift = useKeyboardLift(visible);
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
+  const typing = form && lift > 0;
+  const content = (
+    <View
+      style={[
+        styles.content,
+        landscape && styles.contentLandscape,
+        children !== undefined && styles.contentInput,
+      ]}
+    >
+      <View
+        style={[
+          styles.content,
+          landscape && styles.contentLandscape,
+          form && styles.contentForm,
+        ]}
+      >
+        <View style={styles.text}>
+          <AppText style={styles.title}>{title}</AppText>
+          {(body || link) && (
+            <View style={styles.bodyGroup}>
+              {body && <AppText style={styles.body}>{body}</AppText>}
+              {link && (
+                <Pressable accessibilityRole="link" onPress={link.onPress}>
+                  <AppText numberOfLines={2} style={styles.link}>
+                    {link.label}
+                  </AppText>
+                </Pressable>
+              )}
+            </View>
+          )}
+        </View>
+        {children}
+      </View>
+      {buttons.length > 0 && (
+        <View style={[styles.buttons, landscape && styles.buttonsLandscape]}>
+          {buttons.map(button => (
+            <View key={button.label} style={styles.grow}>
+              <Button
+                label={button.label}
+                tone={button.tone}
+                disabled={button.disabled}
+                loading={button.loading}
+                fullWidth
+                onPress={button.onPress}
+              />
+            </View>
+          ))}
+        </View>
+      )}
+    </View>
+  );
   return (
     <Modal
       visible={visible}
@@ -119,12 +178,13 @@ export function Dialog({
         <Pressable
           accessibilityLabel={t('APP_DISMISS_DIALOG')}
           style={StyleSheet.absoluteFill}
-          onPress={onRequestClose}
+          onPress={typing ? Keyboard.dismiss : onRequestClose}
         />
         <View
           style={[
             styles.card,
             landscape ? styles.cardLandscape : styles.cardPortrait,
+            form && { maxHeight: height - lift - 2 * SCROLL_MARGIN },
           ]}
           accessibilityViewIsModal
         >
@@ -144,54 +204,17 @@ export function Dialog({
               ryDp={u(landscape ? 70 : 63.5)}
             />
           </View>
-          <View
-            style={[
-              styles.content,
-              landscape && styles.contentLandscape,
-              children !== undefined && styles.contentInput,
-            ]}
-          >
-            <View
-              style={[styles.content, landscape && styles.contentLandscape]}
+          {form ? (
+            <ScrollView
+              bounces={false}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
             >
-              <View style={styles.text}>
-                <AppText style={styles.title}>{title}</AppText>
-                {(body || link) && (
-                  <View style={styles.bodyGroup}>
-                    {body && <AppText style={styles.body}>{body}</AppText>}
-                    {link && (
-                      <Pressable
-                        accessibilityRole="link"
-                        onPress={link.onPress}
-                      >
-                        <AppText numberOfLines={2} style={styles.link}>
-                          {link.label}
-                        </AppText>
-                      </Pressable>
-                    )}
-                  </View>
-                )}
-              </View>
-              {children}
-            </View>
-            {buttons.length > 0 && (
-              <View
-                style={[styles.buttons, landscape && styles.buttonsLandscape]}
-              >
-                {buttons.map(button => (
-                  <View key={button.label} style={styles.grow}>
-                    <Button
-                      label={button.label}
-                      tone={button.tone}
-                      disabled={button.disabled}
-                      fullWidth
-                      onPress={button.onPress}
-                    />
-                  </View>
-                ))}
-              </View>
-            )}
-          </View>
+              {content}
+            </ScrollView>
+          ) : (
+            content
+          )}
           {icon && (
             <View style={styles.icon}>
               <Icon name={MODAL_ICON[icon]} size={45} />
@@ -235,6 +258,7 @@ const styles = StyleSheet.create({
   contentLandscape: { gap: u(24) },
   /** Figma `Input=True` / `Form=True`: the text and fields sit 40 px above the CTAs. */
   contentInput: { gap: u(20) },
+  contentForm: { gap: space.lg },
   text: { gap: u(8) },
   title: {
     fontFamily: fonts.bold,

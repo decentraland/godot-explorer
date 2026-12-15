@@ -50,7 +50,7 @@ import { useLoad } from './useLoad';
 
 type Overlay =
   | { kind: 'modal'; target: ModalTarget }
-  | { kind: 'bug' }
+  | { kind: 'bug'; sent?: boolean }
   | { kind: 'discover' }
   | null;
 
@@ -216,7 +216,8 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
     closeMenu();
   };
   // Discover, and the bug form over it, cover the whole world.
-  const inDiscover = overlay?.kind === 'discover' || overlay?.kind === 'bug';
+  const inDiscover =
+    overlay?.kind === 'discover' || (overlay?.kind === 'bug' && !overlay.sent);
   const backClosesMenu = overlay?.kind === 'discover';
   useEffect(() => {
     if (!inDiscover) {
@@ -386,10 +387,11 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
       return discover;
     }
     if (overlay?.kind === 'bug') {
-      // Portrait has no world to show behind the form: Discover stands in for it.
+      // Portrait has no world to show behind the form: Discover stands in for it. The thanks
+      // come back to the landscape world.
       return (
         <View style={StyleSheet.absoluteFill}>
-          {discover}
+          {!overlay.sent && discover}
           <BugReportModal
             capture={api.captureScreenshot}
             onSubmit={form =>
@@ -399,7 +401,11 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
                 screenshots: form.screenshots,
               })
             }
-            onClose={leavePortrait}
+            onSent={() => {
+              setOverlay({ kind: 'bug', sent: true });
+              setOrientation('landscape');
+            }}
+            onClose={overlay.sent ? leaveDiscover : leavePortrait}
           />
         </View>
       );
@@ -438,7 +444,7 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
   // Discover covers the whole screen: the drawer under it would only hold its images in memory.
   // As 1.x collapsed the navbar before the teleport modal: the card's modal stands alone over the
   // world, and closing it leaves the menu closed.
-  if (inDiscover || overlay?.kind === 'modal') {
+  if (inDiscover || overlay?.kind === 'modal' || overlay?.kind === 'bug') {
     return <View style={StyleSheet.absoluteFill}>{renderOverlay()}</View>;
   }
   return (

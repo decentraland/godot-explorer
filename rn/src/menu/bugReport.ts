@@ -1,7 +1,8 @@
+import { BUG_DESCRIPTION_MAX, BUG_SCREENSHOTS_MAX } from '@dcl/ui-native';
 import type { I18nKey } from '../i18n';
 
-export const MAX_DESCRIPTION = 300;
-export const MAX_SCREENSHOTS = 3;
+export const MAX_DESCRIPTION = BUG_DESCRIPTION_MAX;
+export const MAX_SCREENSHOTS = BUG_SCREENSHOTS_MAX;
 
 export const CATEGORIES: { value: string; label: I18nKey }[] = [
   { value: 'performance', label: 'BUG_REPORT_CATEGORY_PERFORMANCE' },

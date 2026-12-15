@@ -306,8 +306,8 @@ describe('bug report form', () => {
     for (let i = 0; i <= MAX_SCREENSHOTS; i++) {
       form = addScreenshot(form, `s${i}`);
     }
-    expect(form.screenshots).toEqual(['s0', 's1', 's2']);
-    expect(removeScreenshot(form, 1).screenshots).toEqual(['s0', 's2']);
+    expect(form.screenshots).toEqual(['s0', 's1']);
+    expect(removeScreenshot(form, 0).screenshots).toEqual(['s1']);
   });
 });
 

@@ -67,7 +67,10 @@ function press(tree: ReturnType<typeof create>, label: string) {
 
 describe('menu previews', () => {
   const ids = previewIds().filter(
-    id => id.startsWith('menu__') || id.startsWith('extra/menu-'),
+    id =>
+      id.startsWith('menu__') ||
+      id.startsWith('extra/menu-') ||
+      id.startsWith('extra/report-bug'),
   );
 
   it('registers the menu states', () => {
@@ -110,7 +113,7 @@ describe('menu previews', () => {
     expect(await text('extra/menu-event-guest')).toContain(
       'SIGN IN TO USE REMINDERS',
     );
-    expect(await text('extra/menu-bug-sent')).toContain(
+    expect(await text('extra/report-bug-sent__135-7827')).toContain(
       'Bug Report Submitted!',
     );
   });
@@ -246,6 +249,78 @@ describe('MenuDrawer', () => {
     expect(json(tree)).toContain(t('DISCOVER_POPULAR'));
     press(tree, 'CANCEL');
     expect(json(tree)).not.toContain('Bug Report');
+  });
+
+  it('files the bug report and thanks the player over the world', async () => {
+    const submitBugReport = jest.fn().mockResolvedValue(undefined);
+    setMenuApi({
+      ...createMockApi(),
+      captureScreenshot: () => Promise.resolve('file:///shot.jpg'),
+      submitBugReport,
+    });
+    const tree = mount(
+      <ApiProvider api={createDiscoverMockApi()}>
+        <NavProvider>
+          <MenuDrawer navigate={jest.fn()} />
+        </NavProvider>
+      </ApiProvider>,
+    );
+    act(() => openMenu('discover'));
+    await settle();
+    press(tree, 'More options');
+    press(tree, 'Report bug');
+    await settle();
+    press(tree, 'Issue Type');
+    press(tree, t('BUG_REPORT_CATEGORY_CHAT'));
+    const field = tree.root.findAll(
+      (n: ReactTestInstance) =>
+        n.props.accessibilityLabel === 'Description' && !!n.props.onChangeText,
+    )[0];
+    act(() => field.props.onChangeText('Messages arrive twice'));
+    press(tree, 'SUBMIT');
+    await settle();
+    expect(submitBugReport).toHaveBeenCalledWith({
+      category: 'chat',
+      description: 'Messages arrive twice',
+      screenshots: ['file:///shot.jpg'],
+    });
+    expect(json(tree)).toContain('Bug Report Submitted!');
+    // The thanks come back to the world: Discover is gone from behind them.
+    expect(json(tree)).not.toContain(t('DISCOVER_POPULAR'));
+    press(tree, t('MENU_CLOSE'));
+    expect(json(tree)).not.toContain('Bug Report Submitted!');
+    setMenuApi(null);
+  });
+
+  it('keeps the form and its text when the report fails', async () => {
+    setMenuApi({
+      ...createMockApi(),
+      submitBugReport: () => Promise.reject(new Error('offline')),
+    });
+    const tree = mount(
+      <ApiProvider api={createDiscoverMockApi()}>
+        <NavProvider>
+          <MenuDrawer navigate={jest.fn()} />
+        </NavProvider>
+      </ApiProvider>,
+    );
+    act(() => openMenu('discover'));
+    await settle();
+    press(tree, 'More options');
+    press(tree, 'Report bug');
+    await settle();
+    press(tree, 'Issue Type');
+    press(tree, t('BUG_REPORT_CATEGORY_CHAT'));
+    const field = tree.root.findAll(
+      (n: ReactTestInstance) =>
+        n.props.accessibilityLabel === 'Description' && !!n.props.onChangeText,
+    )[0];
+    act(() => field.props.onChangeText('Messages arrive twice'));
+    press(tree, 'SUBMIT');
+    await settle();
+    expect(json(tree)).toContain(t('MENU_BUG_FAILED'));
+    expect(json(tree)).toContain('Messages arrive twice');
+    setMenuApi(null);
   });
 
   it('asks before reloading from the kebab and reloads the place on RELOAD', async () => {

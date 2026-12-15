@@ -83,11 +83,11 @@ export const menu = {
   BUG_REPORT_DESCRIPTION_PLACEHOLDER: 'Briefly describe what happened.',
   BUG_REPORT_SCREENSHOT: 'Screenshot',
   BUG_REPORT_CATEGORY_PERFORMANCE: 'Performance',
-  BUG_REPORT_CATEGORY_CRASH: 'Crash / Freeze',
+  BUG_REPORT_CATEGORY_CRASH: 'Crash',
   BUG_REPORT_CATEGORY_CHAT: 'Chat',
   BUG_REPORT_CATEGORY_STREAMING: 'Streaming',
   BUG_REPORT_CATEGORY_FRIENDS: 'Friends',
-  BUG_REPORT_CATEGORY_WEARABLES: 'Wearables/Emotes',
+  BUG_REPORT_CATEGORY_WEARABLES: 'Wearables',
   BUG_REPORT_CATEGORY_PROFILE: 'Profile',
   BUG_REPORT_CATEGORY_OTHER: 'Other',
   MENU_BUG_SELECT: 'Select',
@@ -96,7 +96,8 @@ export const menu = {
   MENU_BUG_SENT_TITLE: 'Bug Report Submitted!',
   MENU_BUG_SENT_BODY:
     'Thanks for helping improve Decentraland. Our team will review your report.',
-  MENU_BUG_FAILED: "Couldn't send report",
+  MENU_BUG_FAILED:
+    "Couldn't send your report. Check your connection and try again.",
   MENU_ACTION_FAILED: "Couldn't complete that. Try again.",
   COMMON_CANCEL: 'CANCEL',
   COMMON_SUBMIT: 'SUBMIT',

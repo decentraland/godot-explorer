@@ -1,3 +1,4 @@
+import type { BugReport } from '../menu/types';
 import { createCoreSettingsApi } from './coreApi';
 import type {
   AccountInfo,
@@ -30,7 +31,10 @@ export interface SettingsApi {
   signOut(): Promise<void>;
   /** `deleted`: a guest was removed from the device; otherwise the server got a deletion request. */
   deleteAccount(): Promise<{ ok: boolean; deleted?: boolean; error?: string }>;
-  openBugReport(): Promise<void>;
+  /** A world capture for a bug report exists only while in a world. */
+  canCaptureScreenshot(): boolean;
+  captureScreenshot(): Promise<string>;
+  submitBugReport(report: BugReport): Promise<void>;
   openReportContent(): Promise<void>;
   devAction(action: DevAction): Promise<void>;
   /** Engine-driven changes (profile picked by dynamic graphics, scene locks) call the listener. */

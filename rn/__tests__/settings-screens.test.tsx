@@ -280,11 +280,41 @@ describe('Language, Help, Storage', () => {
       'help',
     );
     expect(text(tree)).toContain('Device no longer supported');
-    await press(tree, 'Report Bug');
     await press(tree, 'Report Content');
-    expect(api.calls).toEqual(['bugReport', 'reportContent']);
+    expect(api.calls).toEqual(['reportContent']);
     const rows = tree.root.findAllByType(LinkRow);
     expect(rows).toHaveLength(7);
+  });
+
+  it('files a bug report from Help; outside a world it has no screenshot', async () => {
+    const { api, tree } = await mount({}, 'help');
+    await press(tree, 'Report bug');
+    expect(text(tree)).toContain('Bug Report');
+    expect(text(tree)).not.toContain('Screenshot');
+    const submit = () =>
+      tree.root.findAllByType(Button).find(b => b.props.label === 'SUBMIT')!
+        .props;
+    expect(submit().disabled).toBe(true);
+    await press(tree, 'Issue Type');
+    await press(tree, 'Crash');
+    const field = tree.root.findAll(
+      (n: ReactTestInstance) =>
+        n.props.accessibilityLabel === 'Description' && !!n.props.onChangeText,
+    )[0];
+    await act(async () => field.props.onChangeText('It froze'));
+    expect(submit().disabled).toBe(false);
+    await press(tree, 'SUBMIT');
+    expect(api.calls).toEqual(['bugReport:crash']);
+    expect(text(tree)).toContain('Bug Report Submitted!');
+    await press(tree, 'Close');
+    expect(text(tree)).not.toContain('Bug Report');
+  });
+
+  it('attaches a world capture to a bug report filed in a world', async () => {
+    const { tree } = await mount({ env: { inWorld: true } }, 'help');
+    await press(tree, 'Report bug');
+    expect(text(tree)).toContain('Screenshot');
+    expect(text(tree)).toContain('mock://world-capture.jpg');
   });
 
   it('opens external links through Linking', async () => {
