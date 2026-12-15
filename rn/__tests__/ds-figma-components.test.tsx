@@ -189,6 +189,13 @@ describe('Design system components from Figma', () => {
     expect(
       submit(
         render(
+          <BugReportDialog {...props} issueType="crash" description="  " />,
+        ),
+      ),
+    ).toBe(true);
+    expect(
+      submit(
+        render(
           <BugReportDialog
             {...props}
             issueType="crash"

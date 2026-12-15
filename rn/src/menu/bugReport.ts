@@ -27,10 +27,6 @@ export const emptyForm: BugForm = {
   screenshots: [],
 };
 
-/** Both the issue type and a description are required. */
-export const canSubmit = (form: BugForm): boolean =>
-  form.category !== null && form.description.trim().length > 0;
-
 export const addScreenshot = (form: BugForm, uri: string): BugForm =>
   form.screenshots.length >= MAX_SCREENSHOTS
     ? form
