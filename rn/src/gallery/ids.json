@@ -1425,22 +1425,22 @@
     "orientation": "landscape"
   },
   {
-    "id": "menu__social-request-accept__889-5102",
+    "id": "menu__social-request-accept__1648-19338",
     "source": "menu",
     "orientation": "landscape"
   },
   {
-    "id": "menu__social-request-decline__889-5361",
+    "id": "menu__social-request-decline__1648-19570",
     "source": "menu",
     "orientation": "landscape"
   },
   {
-    "id": "menu__social-nearby__889-5850",
+    "id": "menu__social-nearby__1648-19802",
     "source": "menu",
     "orientation": "landscape"
   },
   {
-    "id": "menu__social-nearby-empty__931-24777",
+    "id": "menu__social-nearby__889-6541",
     "source": "menu",
     "orientation": "landscape"
   },
@@ -1455,6 +1455,11 @@
     "orientation": "landscape"
   },
   {
+    "id": "menu__social-nearby__1653-23929",
+    "source": "menu",
+    "orientation": "landscape"
+  },
+  {
     "id": "menu__social__933-26017",
     "source": "menu",
     "orientation": "landscape"
@@ -1465,7 +1470,7 @@
     "orientation": "landscape"
   },
   {
-    "id": "extra/menu-social-requests-empty",
+    "id": "extra/menu-social-offline",
     "source": "extra",
     "orientation": "landscape"
   },

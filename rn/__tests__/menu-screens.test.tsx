@@ -16,6 +16,8 @@ import {
   resetDrawerForTests,
 } from '../src/menu/drawerState';
 import { createMockApi } from '../src/menu/mockApi';
+import { mockFriends, mockSocial } from '../src/menu/mockData';
+import { SocialPanel } from '../src/menu/SocialPanel';
 import '../src/menu/register';
 import { getScreen } from '../src/app/registry';
 import { NavProvider, useNav } from '../src/app/NavProvider';
@@ -89,11 +91,13 @@ describe('menu previews', () => {
       act(() => tree.unmount());
       return out;
     };
-    expect(await text('menu__social__933-26017')).toContain('ONLINE (2)');
+    expect(await text('menu__social__933-26017')).toContain('Online');
     expect(await text('menu__social__933-25219')).toContain('No friends yet');
-    expect(await text('menu__social-nearby-empty__931-24777')).toContain(
+    expect(await text('menu__social__1135-16597')).toContain('No requests yet');
+    expect(await text('menu__social-nearby__1653-23929')).toContain(
       'No one nearby',
     );
+    expect(await text('menu__social-nearby__889-6541')).toContain('ADD FRIEND');
     expect(await text('menu__notifications__426-6356')).toContain('READ ALL');
     expect(await text('extra/menu-notifications-guest')).toContain(
       'Sign in to get notifications!',
@@ -213,10 +217,15 @@ describe('MenuDrawer', () => {
     act(() => openMenu('social'));
     await settle();
     press(tree, 'REQUESTS');
-    expect(json(tree)).toContain('RECEIVED (2)');
+    const accepts = () =>
+      tree.root.findAll(
+        n =>
+          typeof n.type === 'string' && n.props.accessibilityLabel === 'Accept',
+      ).length;
+    expect(accepts()).toBe(2);
     press(tree, 'Accept');
     await settle();
-    expect(json(tree)).toContain('RECEIVED (1)');
+    expect(accepts()).toBe(1);
 
     act(() => openMenu('notifications'));
     await settle();
@@ -311,6 +320,53 @@ describe('MenuDrawer', () => {
     await settle();
     expect(json(tree)).not.toContain(t('DISCOVER_POPULAR'));
     expect(json(tree)).not.toContain('Settings');
+  });
+});
+
+describe('SocialPanel', () => {
+  const actions = {
+    jump: jest.fn(),
+    accept: jest.fn(),
+    decline: jest.fn(),
+    cancel: jest.fn(),
+    add: jest.fn(),
+    unblock: jest.fn(),
+    retry: jest.fn(),
+  };
+  const expanded = (tree: ReturnType<typeof create>, label: string) =>
+    tree.root.findAll(
+      n =>
+        typeof n.type === 'string' &&
+        n.props.accessibilityLabel === label &&
+        n.props.accessibilityState,
+    )[0].props.accessibilityState.expanded;
+
+  it('starts empty sections collapsed and opens them on tap', () => {
+    const online = mockFriends.filter(f => f.status === 'online');
+    const tree = mount(
+      <SocialPanel
+        state={{ status: 'ready', ...mockSocial, friends: online }}
+        actions={actions}
+      />,
+    );
+    expect(expanded(tree, 'Online')).toBe(true);
+    expect(expanded(tree, 'Offline')).toBe(false);
+    press(tree, 'Offline');
+    expect(expanded(tree, 'Offline')).toBe(true);
+    press(tree, 'Online');
+    expect(expanded(tree, 'Online')).toBe(false);
+  });
+
+  it('opens on NEARBY for a player with no friends yet', () => {
+    const tree = mount(
+      <SocialPanel
+        state={{ status: 'ready', ...mockSocial, friends: [] }}
+        actions={actions}
+      />,
+    );
+    expect(json(tree)).toContain('ADD FRIEND');
+    press(tree, 'FRIENDS');
+    expect(json(tree)).toContain('No friends yet');
   });
 });
 

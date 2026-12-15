@@ -128,6 +128,14 @@ export function groupRequests(requests: FriendRequest[]) {
   };
 }
 
+/** FRIENDS, or NEARBY while the player has no friends yet, so they can add some. */
+export function defaultTab(state: SocialState): SocialTab {
+  return state.status === 'ready' &&
+    !state.friends.some(f => f.status !== 'blocked')
+    ? 'nearby'
+    : 'friends';
+}
+
 /** Counts shown next to the tabs and used for the REQUESTS dot. */
 export function tabBadges(state: SocialState) {
   if (state.status !== 'ready') {

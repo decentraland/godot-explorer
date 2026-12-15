@@ -207,66 +207,82 @@ landscape('extra/menu-discover-error', 'Discover drawer: error', () =>
 const socialDrawer = (props: SocialPanelProps) =>
   drawer('social', <SocialPanel {...props} />);
 
+// The frames' data: two online friends (the second in the viewer's place), one blocked, two of each request.
+const [online, samePlace] = mockFriends;
+const frameFriends = [
+  online,
+  samePlace,
+  { ...mockFriends[5], place: online.place },
+];
+const frameRequests = [
+  ...mockRequests,
+  { ...mockRequests[2], address: `${mockRequests[2].address}1` },
+];
+const frame = (over: Partial<Extract<SocialState, { status: 'ready' }>> = {}) =>
+  social({ friends: frameFriends, requests: frameRequests, ...over });
+const received = mockRequests[0].address;
+
 landscape(`${M}social__426-5733`, 'Social: friends', () =>
-  socialDrawer(socialProps(social())),
+  socialDrawer(socialProps(frame())),
 );
 landscape(`${M}social-request__889-4540`, 'Social: requests', () =>
-  socialDrawer(socialProps(social(), { initialTab: 'requests' })),
-);
-const received = mockRequests[0].address;
-landscape(`${M}social-request-accept__889-5102`, 'Social: accept pressed', () =>
-  socialDrawer(
-    socialProps(social(), {
-      initialTab: 'requests',
-      forcePressed: { address: received, kind: 'accept' },
-    }),
-  ),
+  socialDrawer(socialProps(frame(), { initialTab: 'requests' })),
 );
 landscape(
-  `${M}social-request-decline__889-5361`,
+  `${M}social-request-accept__1648-19338`,
+  'Social: accept pressed',
+  () =>
+    socialDrawer(
+      socialProps(frame(), {
+        initialTab: 'requests',
+        forcePressed: { address: received, kind: 'accept' },
+      }),
+    ),
+);
+landscape(
+  `${M}social-request-decline__1648-19570`,
   'Social: decline pressed',
   () =>
     socialDrawer(
-      socialProps(social(), {
+      socialProps(frame(), {
         initialTab: 'requests',
         forcePressed: { address: received, kind: 'decline' },
       }),
     ),
 );
-landscape(`${M}social-nearby__889-5850`, 'Social: nearby', () =>
-  socialDrawer(socialProps(social(), { initialTab: 'nearby' })),
+landscape(`${M}social-nearby__1648-19802`, 'Social: nearby', () =>
+  socialDrawer(socialProps(frame(), { initialTab: 'nearby' })),
 );
-landscape(`${M}social-nearby-empty__931-24777`, 'Social: nearby empty', () =>
-  socialDrawer(socialProps(social({ nearby: [] }), { initialTab: 'nearby' })),
-);
-const noFriends = () => socialDrawer(socialProps(social({ friends: [] })));
-landscape(`${M}social__933-25219`, 'Social: friends empty', noFriends);
 landscape(
-  `${M}social__1135-16597`,
-  'Social: friends empty with counts',
-  noFriends,
+  `${M}social-nearby__889-6541`,
+  'Social: new player (opens on nearby)',
+  () => socialDrawer(socialProps(frame({ friends: [] }))),
+);
+landscape(`${M}social__933-25219`, 'Social: no friends', () =>
+  socialDrawer(socialProps(frame({ friends: [] }), { initialTab: 'friends' })),
+);
+landscape(`${M}social__1135-16597`, 'Social: no requests', () =>
+  socialDrawer(
+    socialProps(frame({ requests: [] }), { initialTab: 'requests' }),
+  ),
+);
+landscape(`${M}social-nearby__1653-23929`, 'Social: no one nearby', () =>
+  socialDrawer(socialProps(frame({ nearby: [] }), { initialTab: 'nearby' })),
 );
 landscape(`${M}social__933-26017`, 'Social: sections collapsed', () =>
   socialDrawer(
-    socialProps(social(), {
+    socialProps(frame(), {
       initialCollapsed: ['online', 'offline', 'blocked'],
     }),
   ),
 );
-landscape(`${M}social__933-26834`, 'Social: sections expanded', () =>
-  socialDrawer(
-    socialProps(
-      social({
-        friends: [{ ...mockFriends[0] }, { ...mockFriends[2] }],
-      }),
-      { initialCollapsed: ['blocked'] },
-    ),
-  ),
+landscape(
+  `${M}social__933-26834`,
+  'Social: empty sections start collapsed',
+  () => socialDrawer(socialProps(frame({ friends: [online, samePlace] }))),
 );
-landscape('extra/menu-social-requests-empty', 'Social: no requests', () =>
-  socialDrawer(
-    socialProps(social({ requests: [] }), { initialTab: 'requests' }),
-  ),
+landscape('extra/menu-social-offline', 'Social: offline friends', () =>
+  socialDrawer(socialProps(social(), { initialCollapsed: ['online'] })),
 );
 landscape('extra/menu-social-loading', 'Social: loading', () =>
   socialDrawer(socialProps({ status: 'loading' })),
