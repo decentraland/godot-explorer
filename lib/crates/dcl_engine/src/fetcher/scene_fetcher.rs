@@ -36,7 +36,7 @@ const PARCEL_SIZE: f32 = 16.0;
 const PARCEL_HALF_SIZE: f32 = 8.0;
 const ADAPTATION_LAYER_URL: &str =
     "https://renderer-artifacts.decentraland.org/sdk6-adaption-layer/main/index.min.js";
-const INVALID_PARCEL: Vector2i = Vector2i::new(-1000, -1000);
+pub(crate) const INVALID_PARCEL: Vector2i = Vector2i::new(-1000, -1000);
 const NO_SCENE: i32 = -1;
 
 /// How long a deleted model keeps swallowing change events for its own path: just above the

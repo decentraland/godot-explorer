@@ -89,11 +89,14 @@ impl Navigation {
     }
 
     /// /reload, scene-crash retry, loading-timeout retry. Not an intent: re-checking a place
-    /// we are already inside would refuse to reload a parcel the player walked to.
-    pub fn reload_current() -> Self {
+    /// we are already inside would refuse to reload a parcel the player walked to. `here` keeps
+    /// a world from sending the player to its spawn point.
+    pub fn reload_current(here: Option<(i32, i32)>) -> Self {
         Self {
+            realm: current_realm(),
+            parcel: here,
             is_intent: false,
-            ..Self::from_input("", None)
+            fallback_to_genesis: false,
         }
     }
 }

@@ -7,7 +7,7 @@ use godot::prelude::*;
 
 use super::{
     navigation::{self, Navigation},
-    scene_fetcher::explorer,
+    scene_fetcher::{explorer, INVALID_PARCEL},
 };
 use crate::{
     engine::local_task::{await_promise, spawn_local},
@@ -112,7 +112,9 @@ impl DclNavigator {
     #[func]
     pub fn reload_current(when: GString) -> Gd<Promise> {
         let when = when.to_string();
-        run_bool(async move { navigation::go(Navigation::reload_current(), &when).await })
+        let here = globals::scene_fetcher().bind().get_current_position();
+        let here = (here != INVALID_PARCEL).then_some((here.x, here.y));
+        run_bool(async move { navigation::go(Navigation::reload_current(here), &when).await })
     }
 
     #[func]
