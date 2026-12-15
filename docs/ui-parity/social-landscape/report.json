@@ -1,0 +1,541 @@
+{
+ "title": {
+  "es": "Social horizontal contra Figma",
+  "en": "Social in-game landscape vs Figma"
+ },
+ "lede": {
+  "es": "El panel Social del menú en juego (horizontal): pestañas Amigos, Solicitudes y Cerca, secciones plegables, solicitudes con aceptar y rechazar presionados, estados vacíos y jugador nuevo, contra el HUD-Revamp. Issue #3557.",
+  "en": "The in-game menu Social panel (landscape): Friends, Requests and Nearby tabs, collapsible sections, requests with accept and decline pressed, empty states and the new player, against HUD-Revamp. Issue #3557."
+ },
+ "meta": [
+  "HUD-Revamp `nxP78pUCEHj3BY0meiXipe` · `1686:6960`",
+  "`feat/social-landscape-figma`"
+ ],
+ "groups": {
+  "friends": {
+   "es": "Amigos",
+   "en": "Friends"
+  },
+  "requests": {
+   "es": "Solicitudes",
+   "en": "Requests"
+  },
+  "nearby": {
+   "es": "Cerca",
+   "en": "Nearby"
+  },
+  "empty": {
+   "es": "Vacíos",
+   "en": "Empty"
+  }
+ },
+ "screens": {
+  "menu__social__426-5733": {
+   "group": "friends",
+   "name": "Social",
+   "state": "same",
+   "note": {
+    "es": "Cajas medidas en el DOM: encabezado, pestañas, secciones y filas dentro de 2 px. El frame dice ONLINE (0) con dos filas: la app cuenta las filas (2). «Same Place» donde el frame dice «Same Name» (ver Notas para diseño). Los avatares son discos del color del nombre porque los datos de ejemplo no traen foto.",
+    "en": "DOM boxes measured: header, tabs, sections and rows within 2 px. The frame says ONLINE (0) over two rows: the app counts the rows (2). «Same Place» where the frame says «Same Name» (see Notes for design). Avatars are discs in the name colour because the sample data has no picture."
+   }
+  },
+  "menu__social-request__889-4540": {
+   "group": "requests",
+   "name": "Social-Request",
+   "state": "same",
+   "note": {
+    "es": "Recibidas y enviadas con el componente `List/Friend`; la última fila queda recortada por el borde del panel, como en el frame. El frame dice SENT (1) con dos filas: la app muestra (2).",
+    "en": "Received and sent through the `List/Friend` component; the last row is clipped by the panel edge, as in the frame. The frame says SENT (1) over two rows: the app shows (2)."
+   }
+  },
+  "menu__social-request-accept__1648-19338": {
+   "group": "requests",
+   "name": "Social-Request-Accept",
+   "state": "same",
+   "note": {
+    "es": "Aceptar presionado: fondo negro 60 %, borde y tilde en Rare Light (#73FFAF), como el frame.",
+    "en": "Accept pressed: 60 % black fill, border and tick in Rare Light (#73FFAF), as the frame."
+   }
+  },
+  "menu__social-request-decline__1648-19570": {
+   "group": "requests",
+   "name": "Social-Request-Decline",
+   "state": "same",
+   "note": {
+    "es": "Rechazar presionado: fondo negro 60 %, borde y cruz en Ruby.",
+    "en": "Decline pressed: 60 % black fill, border and cross in Ruby."
+   }
+  },
+  "menu__social-nearby__1648-19802": {
+   "group": "nearby",
+   "name": "Social-Nearby",
+   "state": "same",
+   "note": {
+    "es": "Filas de 100 px con 14 px entre ellas y el botón ADD FRIEND pequeño del sistema de diseño (213 × 54).",
+    "en": "100 px rows 14 px apart and the design system's small ADD FRIEND button (213 × 54)."
+   }
+  },
+  "menu__social-nearby__889-6541": {
+   "group": "nearby",
+   "name": "Social-Nearby (jugador nuevo)",
+   "state": "same",
+   "note": {
+    "es": "Sin amigos el panel abre en CERCA, como pide la nota del frame; con amigos abre en AMIGOS.",
+    "en": "With no friends the panel opens on NEARBY, as the frame's note asks; with friends it opens on FRIENDS."
+   }
+  },
+  "menu__social__933-25219": {
+   "group": "empty",
+   "name": "Social (sin amigos)",
+   "state": "same",
+   "note": {
+    "es": "`EmptyState` pequeño del sistema de diseño a 80 px de la lista. El cuerpo corta la línea donde llega a 480 px; el frame la corta a mano (ver Notas para diseño).",
+    "en": "The design system's small `EmptyState` 80 px into the list. The body wraps where it reaches 480 px; the frame breaks it by hand (see Notes for design)."
+   }
+  },
+  "menu__social__1135-16597": {
+   "group": "empty",
+   "name": "Social-Request (sin solicitudes)",
+   "state": "same",
+   "note": {
+    "es": "Textos del frame («No requests yet»); sin punto rojo en SOLICITUDES cuando no hay recibidas.",
+    "en": "The frame's copy («No requests yet»); no red dot on REQUESTS when nothing was received."
+   }
+  },
+  "menu__social-nearby__1653-23929": {
+   "group": "empty",
+   "name": "Social-Nearby (nadie cerca)",
+   "state": "same",
+   "note": {
+    "es": "El frame muestra NEARBY 0; la app oculta la cifra en cero y las pestañas se reacomodan (decisión a confirmar con diseño).",
+    "en": "The frame shows NEARBY 0; the app hides a zero count and the tabs re-space (a decision to confirm with design)."
+   }
+  },
+  "menu__social__933-26017": {
+   "group": "friends",
+   "name": "Social (secciones plegadas)",
+   "state": "same",
+   "note": {
+    "es": "Las tres secciones plegadas por el jugador. El frame dibuja la flecha hacia abajo en las plegadas; el componente y los otros frames la dibujan hacia arriba, y la app sigue al componente (ver Notas para diseño). Las cifras son las de los datos de ejemplo.",
+    "en": "The three sections folded by the player. The frame draws the folded ones with a down chevron; the component and the other frames draw it up, and the app follows the component (see Notes for design). Counts come from the sample data."
+   }
+  },
+  "menu__social__933-26834": {
+   "group": "friends",
+   "name": "Social-CollapesedSection",
+   "state": "same",
+   "note": {
+    "es": "Una sección vacía empieza plegada, como pide la nota del frame; el jugador puede abrirla.",
+    "en": "An empty section starts folded, as the frame's note asks; the player can open it."
+   }
+  }
+ },
+ "fixes": [
+  {
+   "sev": "designer",
+   "what": {
+    "es": "Sección «RECIEVED» en los frames de solicitudes",
+    "en": "«RECIEVED» section in the request frames"
+   },
+   "figma": {
+    "es": "RECIEVED (2)",
+    "en": "RECIEVED (2)"
+   },
+   "app": {
+    "es": "RECEIVED / RECIBIDAS / RECEBIDOS",
+    "en": "RECEIVED / RECIBIDAS / RECEBIDOS"
+   }
+  },
+  {
+   "sev": "designer",
+   "what": {
+    "es": "Subtítulo del amigo que está en el mismo lugar",
+    "en": "Subtitle of a friend in the viewer's place"
+   },
+   "figma": {
+    "es": "«Same Name»",
+    "en": "«Same Name»"
+   },
+   "app": {
+    "es": "«Same Place» (texto que ya tenía la app)",
+    "en": "«Same Place» (the app's existing copy)"
+   }
+  },
+  {
+   "sev": "designer",
+   "what": {
+    "es": "Cifra de CERCA cuando no hay nadie",
+    "en": "NEARBY count when nobody is around"
+   },
+   "figma": {
+    "es": "NEARBY 0",
+    "en": "NEARBY 0"
+   },
+   "app": {
+    "es": "NEARBY (sin cifra en cero)",
+    "en": "NEARBY (no zero count)"
+   }
+  },
+  {
+   "sev": "designer",
+   "what": {
+    "es": "Corte de línea del cuerpo de los estados vacíos",
+    "en": "Line break in the empty-state body"
+   },
+   "figma": {
+    "es": "salto de línea escrito en el texto",
+    "en": "a line break typed into the text"
+   },
+   "app": {
+    "es": "corta al llegar a 480 px (las traducciones tienen otro largo)",
+    "en": "wraps at 480 px (translations have other lengths)"
+   }
+  },
+  {
+   "sev": "designer",
+   "what": {
+    "es": "Flecha de las secciones plegadas en `933:26017`",
+    "en": "Chevron of the folded sections in `933:26017`"
+   },
+   "figma": {
+    "es": "hacia abajo (el componente y `426:5733` / `933:26834`: hacia arriba)",
+    "en": "down (the component and `426:5733` / `933:26834`: up)"
+   },
+   "app": {
+    "es": "hacia arriba, como el componente",
+    "en": "up, as the component"
+   }
+  },
+  {
+   "sev": "designer",
+   "what": {
+    "es": "Filas de BLOQUEADOS",
+    "en": "BLOCKED rows"
+   },
+   "figma": {
+    "es": "sin anillo rojo (la descripción de `List/Friend` dice que Blocked lleva anillo rojo)",
+    "en": "no red ring (the `List/Friend` description says Blocked shows a red ring)"
+   },
+   "app": {
+    "es": "sin anillo, como el frame, con UNBLOCK",
+    "en": "no ring, as the frame, with UNBLOCK"
+   }
+  },
+  {
+   "sev": "small",
+   "what": {
+    "es": "UNBLOCK 3,6 px más ancho",
+    "en": "UNBLOCK 3.6 px wider"
+   },
+   "figma": {
+    "es": "156 px: el borde de 2 px va por dentro del relleno de 24 px",
+    "en": "156 px: the 2 px stroke sits inside the 24 px padding"
+   },
+   "app": {
+    "es": "159,6 px: el `Button` contorneado del sistema de diseño suma el borde al relleno",
+    "en": "159.6 px: the design system's outline `Button` adds the border to the padding"
+   },
+   "where": "rn/packages/ui-native/src/Button.tsx"
+  }
+ ],
+ "sections": [
+  {
+   "tab": "how",
+   "title": {
+    "es": "Cómo leer la página",
+    "en": "How to read this page"
+   },
+   "items": [
+    {
+     "es": "Cada pantalla muestra Figma | app | superposición. El rojo es casi todo el mundo 3D, el joystick y los botones del HUD que trae el frame y las fotos de avatar de ejemplo (la app pinta un disco del color del nombre cuando no hay foto): **no** es la maqueta. Las cajas se juzgan por las medidas.",
+     "en": "Each screen shows Figma | app | overlay. The red is mostly the 3D world, the joystick and HUD buttons the frame carries and the sample avatar photos (the app paints a disc in the name colour when there is no picture): it is **not** the layout. Boxes are judged by the numbers."
+    },
+    {
+     "es": "La captura es react-native-web a 800×360 dp (escala 1): un píxel de captura es un píxel del frame. Las diferencias por datos de ejemplo y ruido de comparación se ven con la casilla de arriba.",
+     "en": "The capture is react-native-web at 800×360 dp (scale 1): a capture pixel is a frame pixel. Differences from sample data and comparison noise show with the box at the top."
+    }
+   ]
+  },
+  {
+   "tab": "how",
+   "title": {
+    "es": "Qué se hizo en esta ronda",
+    "en": "What was done this round"
+   },
+   "items": [
+    {
+     "es": "Panel rehecho con los componentes del sistema de diseño: `Tabs`, `SectionCollapsible`, `FriendRow` (con `ProfilePicture`: esqueleto mientras carga y disco de color sin foto) y `EmptyState` pequeño.",
+     "en": "Panel rebuilt on the design system's components: `Tabs`, `SectionCollapsible`, `FriendRow` (with `ProfilePicture`: a skeleton while it loads and a colour disc without a picture) and the small `EmptyState`."
+    },
+    {
+     "es": "Reglas de las notas del frame: sin amigos abre en CERCA; una sección vacía empieza plegada.",
+     "en": "Rules from the frame notes: with no friends it opens on NEARBY; an empty section starts folded."
+    },
+    {
+     "es": "Sistema de diseño: la flecha de `Section/Collapsible` es la del componente (17×20, invertida al plegar); `FriendRow` tiene alto fijo de 100 px, UNBLOCK, cancelar solicitud, jump-in deshabilitado y aceptar en Rare Light; las pestañas y las cabeceras de sección tienen 44 dp de área táctil y estado presionado; `EmptyState` pequeño usa H4 y Caption1.",
+     "en": "Design system: the `Section/Collapsible` chevron is the component's own (17×20, flipped when folded); `FriendRow` is a fixed 100 px with UNBLOCK, cancel request, a disabled jump-in and accept in Rare Light; tabs and section headers have a 44 dp touch area and a pressed state; the small `EmptyState` uses H4 and Caption1."
+    },
+    {
+     "es": "Textos del frame en en/es/pt_BR: «No requests yet» y su cuerpo; los títulos de sección sin la cifra (el componente la dibuja aparte, en lavanda).",
+     "en": "The frame's copy in en/es/pt_BR: «No requests yet» and its body; section titles without the count (the component draws it apart, in lavender)."
+    }
+   ]
+  },
+  {
+   "tab": "how",
+   "title": {
+    "es": "Qué no se ve aquí",
+    "en": "What this comparison cannot see"
+   },
+   "items": [
+    {
+     "es": "No se probó en un teléfono en esta ronda (falta la pasada de QA con la app completa): el desenfoque del mundo detrás del panel, el área táctil real y los avatares reales solo se ven ahí.",
+     "en": "Not checked on a phone this round (the QA pass with the full app is pending): the world blur behind the panel, the real touch areas and real avatars only show there."
+    },
+    {
+     "es": "Cargando, error e invitado no tienen frame: la galería los tiene (`extra/menu-social-loading`, `-error`, `-guest`) con el mismo `EmptyState` y filas esqueleto. También `extra/menu-social-offline`, las filas desconectadas con el disco del componente.",
+     "en": "Loading, error and guest have no frame: the gallery has them (`extra/menu-social-loading`, `-error`, `-guest`) with the same `EmptyState` and skeleton rows. Also `extra/menu-social-offline`, the offline rows with the component's disc."
+    },
+    {
+     "es": "El riel (último ícono «salir» en el frame, la foto del jugador en la app) es el del panel Discover y queda fuera de este issue.",
+     "en": "The rail (a «leave» icon last in the frame, the player's picture in the app) is the Discover panel's and out of this issue."
+    }
+   ]
+  },
+  {
+   "tab": "design",
+   "title": {
+    "es": "Para confirmar con diseño",
+    "en": "To confirm with design"
+   },
+   "items": [
+    {
+     "es": "«RECIEVED» en los frames: la app dice RECEIVED. ¿Corregir el frame?",
+     "en": "«RECIEVED» in the frames: the app says RECEIVED. Fix the frame?"
+    },
+    {
+     "es": "«Same Name» bajo el amigo que está en el mismo lugar: la app dice «Same Place». ¿Es el texto buscado?",
+     "en": "«Same Name» under the friend in the viewer's place: the app says «Same Place». Is that the intended copy?"
+    },
+    {
+     "es": "NEARBY 0: la app oculta las cifras en cero (regla del equipo). ¿Mostrar el 0 en esta pestaña?",
+     "en": "NEARBY 0: the app hides zero counts (team rule). Show the 0 on this tab?"
+    },
+    {
+     "es": "Los cuerpos de los estados vacíos llevan un salto de línea escrito; la app no puede repetirlo en todos los idiomas y corta a 480 px. ¿Vale así, o el texto debería ser más angosto?",
+     "en": "The empty-state bodies carry a typed line break; the app cannot repeat it in every language and wraps at 480 px. Is that fine, or should the text box be narrower?"
+    },
+    {
+     "es": "`933:26017` dibuja las secciones plegadas con la flecha hacia abajo; el componente y los otros frames, hacia arriba. La app sigue al componente.",
+     "en": "`933:26017` draws the folded sections with a down chevron; the component and the other frames draw it up. The app follows the component."
+    },
+    {
+     "es": "Filas bloqueadas: el frame no dibuja el anillo rojo que la descripción de `List/Friend` asigna a Blocked. La app sigue al frame.",
+     "en": "Blocked rows: the frame does not draw the red ring the `List/Friend` description gives Blocked. The app follows the frame."
+    },
+    {
+     "es": "El fondo del avatar es el color del nombre del jugador (como las tarjetas de amigos de Discover); los frames usan lima con un nombre turquesa de ejemplo.",
+     "en": "The avatar backdrop is the player's name colour (as Discover's friend cards); the frames use lime with a sample teal name."
+    },
+    {
+     "es": "Cargando, error (con RETRY) e invitado no tienen frame; usan el mismo `EmptyState` pequeño y filas esqueleto.",
+     "en": "Loading, error (with RETRY) and guest have no frame; they use the same small `EmptyState` and skeleton rows."
+    }
+   ]
+  }
+ ],
+ "triage": [
+  {
+   "kind": "sample",
+   "why": {
+    "es": "HUD del frame (joystick y botones): no es del menú",
+    "en": "HUD in the frame (joystick and buttons): not part of the menu"
+   },
+   "match": {
+    "screen": "social",
+    "region": [1190, 380, 1600, 720]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "la insignia roja es un nodo aparte en la app y parte del ícono en Figma (riel compartido con Discover)",
+    "en": "the red badge is a separate node in the app and part of the icon in Figma (rail shared with Discover)"
+   },
+   "match": {
+    "screen": "social",
+    "diff": "ff2d55",
+    "region": [100, 250, 215, 350]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "la insignia roja es un nodo aparte en la app y parte del ícono en Figma (riel compartido con Discover)",
+    "en": "the red badge is a separate node in the app and part of the icon in Figma (rail shared with Discover)"
+   },
+   "match": {
+    "screen": "social",
+    "list": "extra",
+    "region": [160, 260, 200, 300]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "brillo de selección del riel: el sistema de diseño lo dibuja como un solo SVG, Figma como cajas",
+    "en": "rail selection glow: the design system draws it as one SVG, Figma as boxes"
+   },
+   "match": {
+    "screen": "social",
+    "what": "box",
+    "region": [100, 150, 260, 250]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "último ícono del riel: «salir» en el frame, la foto del jugador en la app (riel de Discover, fuera de este issue)",
+    "en": "last rail icon: «leave» in the frame, the player's picture in the app (Discover's rail, out of this issue)"
+   },
+   "match": {
+    "screen": "social",
+    "region": [100, 540, 215, 660]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "el relleno del panel es un SVG; el contenedor que lo recorta aplica el radio de 8 px",
+    "en": "the panel fill is an SVG; the container that clips it applies the 8 px radius"
+   },
+   "match": {
+    "screen": "social",
+    "diff": "radius \\[0, 8, 8, 0\\] -> 0"
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "NEARBY sin el 0: la app oculta las cifras en cero y las pestañas se reacomodan (decisión a confirmar con diseño)",
+    "en": "NEARBY without the 0: the app hides zero counts and the tabs re-space (a decision to confirm with design)"
+   },
+   "match": {
+    "screen": "1653-23929",
+    "region": [250, 130, 800, 200]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "subrayado de la pestaña: Figma lo dibuja como el borde inferior de 6 px de la pestaña, la app como una barra Ruby de 6 px; mismos píxeles",
+    "en": "tab underline: Figma draws it as the tab's 6 px bottom stroke, the app as a 6 px Ruby bar; same pixels"
+   },
+   "match": {
+    "screen": "social",
+    "diff": "stroke width \\[0, 0, 6, 0\\] -> 0"
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "recortada por el borde del panel (la lista se desplaza); Figma informa la caja sin recortar",
+    "en": "clipped by the panel edge (the list scrolls); Figma reports the unclipped box"
+   },
+   "match": {
+    "screen": "social-request",
+    "diff": "^h (60 -> 25\\.8|54 -> 22\\.8|30 -> 22\\.7|40 -> 15\\.8)",
+    "region": [250, 640, 800, 720]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "avatar: Figma pinta el fondo en la caja del anillo, la app en el disco de `ProfilePicture`; ambos círculos. El color es el del nombre (dato de ejemplo)",
+    "en": "avatar: Figma paints the backdrop on the ring box, the app on the `ProfilePicture` disc; both circles. The colour is the name's (sample data)"
+   },
+   "match": {
+    "screen": "social",
+    "what": "box",
+    "diff": "radius 107\\.\\d+ -> 30",
+    "region": [250, 200, 320, 720]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "la foto la recorta su círculo en los dos; Figma informa radio 0 en la imagen",
+    "en": "the picture is clipped by its circle in both; Figma reports radius 0 on the image"
+   },
+   "match": {
+    "screen": "social",
+    "what": "image",
+    "diff": "radius 0 -> 27",
+    "region": [250, 200, 320, 720]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "`Icn/JumpIn`: la app lo dibuja como un solo SVG (marco y flecha), Figma como caja e ícono",
+    "en": "`Icn/JumpIn`: the app draws it as one SVG (frame and arrow), Figma as a box and an icon"
+   },
+   "match": {
+    "screen": "social__(426-5733|933-26834)",
+    "region": [740, 295, 775, 430]
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "UNBLOCK 3,6 px más ancho: el `Button` contorneado del sistema de diseño suma su borde de 2 px al relleno de 24 px (Figma lo dibuja por dentro)",
+    "en": "UNBLOCK 3.6 px wider: the design system's outline `Button` adds its 2 px border to the 24 px padding (Figma strokes inside)"
+   },
+   "match": {
+    "screen": "social__426-5733",
+    "what": "box",
+    "diff": "w 156 -> 159\\.6",
+    "region": [620, 600, 790, 680]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "insignia de 120 px: radio 100 en Figma, 60 en la app; los dos son un círculo completo",
+    "en": "120 px badge: radius 100 in Figma, 60 in the app; both are a full circle"
+   },
+   "match": {
+    "screen": "social",
+    "what": "box",
+    "diff": "^radius 100 -> 60$",
+    "region": [450, 290, 590, 420]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "el blanco es la máscara de luminancia del ícono `Icon/NavBar` (el mismo `Mask group` de Figma)",
+    "en": "the white is the `Icon/NavBar` glyph's luminance mask (the same Figma `Mask group`)"
+   },
+   "match": {
+    "screen": "social",
+    "what": "icon",
+    "diff": "#ffffff', '#dccbec",
+    "region": [480, 315, 560, 395]
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "medido en el DOM: la línea del título empieza en 439,9 (Figma 440); Chrome informa el texto 1 px CSS por encima de su línea, y la tinta queda 1–2 px más arriba. La «separación» se mide contra otra caja",
+    "en": "measured in the DOM: the title's line box starts at 439.9 (Figma 440); Chrome reports the text 1 CSS px above its line box, and the ink sits 1–2 px higher. The «gap» is measured against another box"
+   },
+   "match": {
+    "screen": "social",
+    "what": "text",
+    "diff": "y 4[48]0 -> 4[37]\\d\\.\\d \\(-2\\.\\d\\)$",
+    "region": [270, 430, 770, 540]
+   }
+  }
+ ]
+}
