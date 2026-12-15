@@ -54,6 +54,7 @@ export function ChatPanel({
   top,
   left,
   bottom,
+  closeOnSend,
   onMode,
   onSend,
   onLink,
@@ -66,6 +67,7 @@ export function ChatPanel({
   top: number;
   left: number;
   bottom: number;
+  closeOnSend: boolean;
   onMode: (mode: ChatMode) => void;
   onSend: (text: string) => void;
   onLink: (segment: Segment) => void;
@@ -113,7 +115,7 @@ export function ChatPanel({
     setText('');
     // While the input is mounted: Android leaves the keyboard up over a removed input.
     Keyboard.dismiss();
-    onMode(message.startsWith('/') ? 'closed' : 'open');
+    onMode(closeOnSend || message.startsWith('/') ? 'closed' : 'open');
   };
 
   const pick = (name: string) => {

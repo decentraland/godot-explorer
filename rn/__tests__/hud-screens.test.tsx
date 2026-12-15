@@ -23,6 +23,8 @@ import {
   openMenu,
   resetDrawerForTests,
 } from '../src/menu/drawerState';
+import { setSettingsApi } from '../src/settings/api';
+import { createMockApi } from '../src/settings/mockApi';
 import { LoadingCover } from '../src/world/LoadingCover';
 import { WorldScreen } from '../src/world/WorldScreen';
 import { TIPS } from '../src/world/loadingModel';
@@ -63,6 +65,7 @@ afterEach(() => {
   resetDrawerForTests();
   setMenuOpen(false);
   setUiHidden(false);
+  setSettingsApi(null);
 });
 
 type Sent = Parameters<HudApi['send']>[0];
@@ -286,6 +289,9 @@ describe('Hud', () => {
   });
 
   it('closes the keyboard and leaves writing mode after a regular message', async () => {
+    setSettingsApi(
+      createMockApi({ values: { submit_message_closes_chat: false } }),
+    );
     const { api, sent } = fakeApi();
     const tree = mount(<Hud api={api} welcome={false} />);
     await act(async () => {});
@@ -319,6 +325,60 @@ describe('Hud', () => {
     expect(sent[sent.length - 1]).toEqual(
       new Control.ChatOpen({ open: false }),
     );
+    dismiss.mockRestore();
+  });
+
+  it('closes the whole chat after a regular message while "Close chat after sending" is on', async () => {
+    const settings = createMockApi({
+      values: { submit_message_closes_chat: true },
+    });
+    setSettingsApi(settings);
+    const { api, sent } = fakeApi();
+    const tree = mount(<Hud api={api} welcome={false} />);
+    await act(async () => {});
+    let inputMounted = false;
+    const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {
+      inputMounted =
+        tree.root.findAllByProps({ placeholder: 'Write a message...' }).length >
+        0;
+    });
+    const sendFromChat = async (message: string) => {
+      act(() =>
+        tree.root.findByProps({ accessibilityLabel: 'Chat' }).props.onPress(),
+      );
+      act(() =>
+        tree.root
+          .findByProps({ accessibilityLabel: 'Write a message' })
+          .props.onPress(),
+      );
+      await act(async () => {});
+      act(() =>
+        tree.root
+          .findByProps({ placeholder: 'Write a message...' })
+          .props.onChangeText(message),
+      );
+      inputMounted = false;
+      act(() =>
+        tree.root.findByProps({ accessibilityLabel: 'SEND' }).props.onPress(),
+      );
+    };
+
+    await sendFromChat('hola');
+    expect(sent).toContainEqual(new Control.SendChat({ text: 'hola' }));
+    expect(inputMounted).toBe(true);
+    expect(text(tree)).not.toContain('Nearby');
+    expect(sent[sent.length - 1]).toEqual(
+      new Control.ChatOpen({ open: false }),
+    );
+
+    await act(async () => {
+      await settings.set('submit_message_closes_chat', false);
+      settings.emitChange();
+    });
+    await sendFromChat('again');
+    expect(sent).toContainEqual(new Control.SendChat({ text: 'again' }));
+    expect(inputMounted).toBe(true);
+    expect(text(tree)).toContain('Nearby');
     dismiss.mockRestore();
   });
 
