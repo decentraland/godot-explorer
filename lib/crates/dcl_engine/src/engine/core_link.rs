@@ -53,7 +53,9 @@ fn signal_payload(command: &EngineCommand) -> Option<(&'static str, VarDictionar
             Some(("apply_avatar", args))
         }
         EngineCommand::Control(control) => control_payload(control),
-        EngineCommand::ApplyLink { .. } | EngineCommand::SetBlocked(_) => None,
+        EngineCommand::ApplyLink { .. }
+        | EngineCommand::SetBlocked(_)
+        | EngineCommand::RetryFailedDownloads => None,
     }
 }
 
@@ -230,6 +232,11 @@ impl DclEngine {
                     crate::fetcher::globals::social_blacklist()
                         .bind_mut()
                         .init_from_blocking_status(blocked);
+                }
+                EngineCommand::RetryFailedDownloads => {
+                    crate::fetcher::globals::scene_runner()
+                        .bind_mut()
+                        .retry_failed_gltfs();
                 }
                 _ => {}
             }

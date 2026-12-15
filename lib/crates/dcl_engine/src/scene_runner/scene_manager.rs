@@ -560,6 +560,12 @@ impl SceneManager {
         }
     }
 
+    pub fn retry_failed_gltfs(&mut self) {
+        for scene in self.scenes.values_mut() {
+            super::components::gltf_container::retry_failed_gltfs(scene);
+        }
+    }
+
     // ============== Loading Session API ==============
 
     /// Start a new loading session for the given scene entity IDs.
