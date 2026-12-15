@@ -55,15 +55,16 @@ function SelectedIndicator({ landscape }: { landscape: boolean }) {
   return (
     <Svg width={w} height={h} pointerEvents="none">
       <Defs>
+        {/* Relative to the ellipse, not in user space: Android scales an elliptical gradient about
+            the origin, so an absolute `cy` would land at `cy * ry / rx`. */}
         <RadialGradient
           id="navGlow"
-          gradientUnits="userSpaceOnUse"
-          cx={cx}
-          cy={cy}
-          fx={cx}
-          fy={cy}
-          rx={rx}
-          ry={ry}
+          cx="50%"
+          cy="50%"
+          fx="50%"
+          fy="50%"
+          rx="50%"
+          ry="50%"
         >
           <Stop offset={0} stopColor={colors.orchid} stopOpacity={0.6} />
           <Stop offset={0.35} stopColor={colors.orchid} stopOpacity={0.35} />
