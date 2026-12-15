@@ -78,11 +78,11 @@ function staticApi(lines: ChatLine[], known: ChatProfile[]): HudApi {
   };
 }
 
-/** The frames' sample place: their title breaks the line by hand, and this is their scene image. */
+/** The frames' sample place (their title breaks the line by hand), with mock art for its picture. */
 const PLACE: CoverPlace = {
   title: 'Genesis\nPlaza',
   creator: 'Decentraland Foundation',
-  image: require('../gallery/assets/loading-genesis-plaza.jpg'),
+  image: 'mock:0',
 };
 const PROGRESS = { loaded: 0, total: 0, mbps: 0.1, percent: 10 };
 

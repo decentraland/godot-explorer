@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Image,
-  ImageSourcePropType,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -18,6 +17,7 @@ import {
   space,
   u,
 } from '@dcl/ui-native';
+import { mockArt } from '../discover/Thumb';
 import type { LoadingProgress } from '../hud/types';
 import { t } from '../i18n';
 import { LoadingProgressRow } from './LoadingProgressRow';
@@ -30,12 +30,7 @@ import {
 } from './loadingModel';
 import { TipCard } from './TipCard';
 
-export type CoverPlace = {
-  title: string;
-  creator?: string;
-  /** A URL, or a bundled image (the gallery's sample scene). */
-  image?: string | ImageSourcePropType;
-};
+export type CoverPlace = { title: string; creator?: string; image?: string };
 
 const OVERLAY = [
   { offset: 0.202, color: colors.loadingOverlay },
@@ -115,10 +110,7 @@ export function LoadingCover({
       pointerEvents={phase === 'finished' ? 'none' : 'auto'}
     >
       {place?.image ? (
-        <Image
-          source={
-            typeof place.image === 'string' ? { uri: place.image } : place.image
-          }
+        <View
           style={[
             styles.scene,
             {
@@ -128,9 +120,17 @@ export function LoadingCover({
               ),
             },
           ]}
-          resizeMode="cover"
-          blurRadius={u(1)}
-        />
+          pointerEvents="none"
+        >
+          {mockArt(place.image) ?? (
+            <Image
+              source={{ uri: place.image }}
+              style={StyleSheet.absoluteFill}
+              resizeMode="cover"
+              blurRadius={u(1)}
+            />
+          )}
+        </View>
       ) : null}
       <LinearFill stops={OVERLAY} angle={90} />
 

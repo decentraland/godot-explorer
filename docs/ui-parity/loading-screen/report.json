@@ -23,8 +23,8 @@
    "name": "Loading-Tip01",
    "state": "same",
    "note": {
-    "es": "Cajas del DOM contra Figma: cerrar 1466,64 54×54; logo 80,142 58×58; título interlínea 78 desde y 224; «By» y creador en y 392; tarjeta 80,482 600×84,4 (Figma 84: la línea Auto de B3 es 24,2); icono 98,502,2; texto de progreso y 624,6 (Figma 626,5); barra 80,660 1440×16. Colores muestreados: degradado opaco #2C153D exacto, fondo de la tarjeta 1/255. El rojo viene de la imagen de ejemplo (Figma la estira un 5 % y la recorta a mano) y de la barra al 10 %. Tinta (bandas de píxeles claros): título, «By», creador y consejo a menos de 1 px; los textos de progreso quedan 2–2,5 px más arriba dentro de cajas que coinciden (DOM: fila 622,97 contra 623, texto 626,6 contra 626,5): es dónde cae el glifo en la web, a confirmar en un teléfono.",
-    "en": "DOM boxes against Figma: close 1466,64 54×54; logo 80,142 58×58; title line height 78 from y 224; “By” and creator at y 392; card 80,482 600×84.4 (Figma 84: B3's Auto line is 24.2); icon 98,502.2; progress text y 624.6 (Figma 626.5); bar 80,660 1440×16. Sampled colours: opaque gradient #2C153D exact, card fill within 1/255. The red is the sample image (Figma stretches it 5 % and crops it by hand) and the bar at 10 %. Ink (bands of light pixels): title, “By”, creator and tip within 1 px; the progress texts sit 2–2.5 px higher inside boxes that match (DOM: row 622.97 vs 623, text 626.6 vs 626.5): where the glyph falls on the web, to confirm on a phone."
+    "es": "Cajas del DOM contra Figma: cerrar 1466,64 54×54; logo 80,142 58×58; título interlínea 78 desde y 224; «By» y creador en y 392; tarjeta 80,482 600×84,4 (Figma 84: la línea Auto de B3 es 24,2); icono 98,502,2; texto de progreso y 624,6 (Figma 626,5); barra 80,660 1440×16. Colores muestreados: degradado opaco #2C153D exacto, fondo de la tarjeta 1/255. El rojo viene de la imagen: la vista previa dibuja el arte de prueba (`mock:0`, un degradado) donde el frame tiene una foto de ejemplo, que no se incluye en la app; y de la barra al 10 %. Tinta (bandas de píxeles claros): título, «By», creador y consejo a menos de 1 px; los textos de progreso quedan 2–2,5 px más arriba dentro de cajas que coinciden (DOM: fila 622,97 contra 623, texto 626,6 contra 626,5): es dónde cae el glifo en la web, a confirmar en un teléfono.",
+    "en": "DOM boxes against Figma: close 1466,64 54×54; logo 80,142 58×58; title line height 78 from y 224; “By” and creator at y 392; card 80,482 600×84.4 (Figma 84: B3's Auto line is 24.2); icon 98,502.2; progress text y 624.6 (Figma 626.5); bar 80,660 1440×16. Sampled colours: opaque gradient #2C153D exact, card fill within 1/255. The red is the picture: the preview draws the mock art (`mock:0`, a gradient) where the frame has a sample photo, which the app does not bundle; and the bar at 10 %. Ink (bands of light pixels): title, “By”, creator and tip within 1 px; the progress texts sit 2–2.5 px higher inside boxes that match (DOM: row 622.97 vs 623, text 626.6 vs 626.5): where the glyph falls on the web, to confirm on a phone."
    }
   },
   "loading__loading-tip02__267-4059": {
@@ -165,12 +165,12 @@
    },
    "items": [
     {
-     "es": "Cada pantalla muestra Figma | app | superposición. Aquí el rojo es la imagen de ejemplo (el frame la estira un 5 % dentro de su caja), la barra (el frame la dibuja al 57 % con la etiqueta en 10 %) y el borde del texto: **no** es la maqueta. Las cajas se juzgan por las medidas.",
-     "en": "Each screen shows Figma | app | overlay. Here the red is the sample image (the frame stretches it 5 % inside its box), the bar (the frame draws it at 57 % with its label at 10 %) and text edges: it is **not** the layout. Boxes are judged by the numbers."
+     "es": "Cada pantalla muestra Figma | app | superposición. Aquí el rojo es la imagen (la vista previa dibuja un degradado de prueba donde el frame tiene una foto), la barra (el frame la dibuja al 57 % con la etiqueta en 10 %) y el borde del texto: **no** es la maqueta. Las cajas se juzgan por las medidas.",
+     "en": "Each screen shows Figma | app | overlay. Here the red is the picture (the preview draws a mock gradient where the frame has a photo), the bar (the frame draws it at 57 % with its label at 10 %) and text edges: it is **not** the layout. Boxes are judged by the numbers."
     },
     {
-     "es": "La captura es react-native-web a 800×360 dp (escala 1): un píxel de captura es un píxel del frame. La vista previa usa los textos y la imagen de ejemplo del frame, con el salto de línea a mano del título («Genesis↵Plaza»).",
-     "en": "The capture is react-native-web at 800×360 dp (scale 1): a capture pixel is a frame pixel. The preview uses the frame's sample texts and image, with the title's hand-made line break (“Genesis↵Plaza”)."
+     "es": "La captura es react-native-web a 800×360 dp (escala 1): un píxel de captura es un píxel del frame. La vista previa usa los textos del frame, con el salto de línea a mano del título («Genesis↵Plaza»); la imagen es el arte de prueba de la galería, no la foto del frame. La caja de la imagen se midió antes con esa foto: la recorta como Figma a menos de 3 px.",
+     "en": "The capture is react-native-web at 800×360 dp (scale 1): a capture pixel is a frame pixel. The preview uses the frame's texts, with the title's hand-made line break (“Genesis↵Plaza”); the picture is the gallery's mock art, not the frame's photo. The picture box was measured earlier with that photo: it crops it as Figma does within 3 px."
     }
    ]
   },
@@ -184,6 +184,10 @@
     {
      "es": "La pantalla se rehízo sobre los tres frames listos para desarrollo, con componentes y tokens del sistema de diseño (`IconButton`, `Icon/NameLogo`, `Icon/Menu`, `LoaderBar`, `AppText` Loading/Title, B1, B2, B3, Caption3, H6).",
      "en": "The screen was rebuilt on the three ready-for-dev frames, with design-system components and tokens (`IconButton`, `Icon/NameLogo`, `Icon/Menu`, `LoaderBar`, `AppText` Loading/Title, B1, B2, B3, Caption3, H6)."
+    },
+    {
+     "es": "Revisado contra el archivo Design System Mobile: su página Loading solo tiene `Loader/Logo`, `Loader/Spinner` y `Loader/Bar`; la pantalla usa `Loader/Bar`, `Button/Filter`, `Icon/Base` Close, `Icon/Menu` y `Icon/NameLogo`, los mismos componentes que dibujan los frames.",
+     "en": "Checked against the Design System Mobile file: its Loading page has only `Loader/Logo`, `Loader/Spinner` and `Loader/Bar`; the screen uses `Loader/Bar`, `Button/Filter`, `Icon/Base` Close, `Icon/Menu` and `Icon/NameLogo`, the components the frames draw."
     },
     {
      "es": "Consejos como en 1.x: el primero al azar y uno nuevo cada 5 s, en el orden de los frames.",
@@ -224,8 +228,8 @@
      "en": "The title is painted #F2F0F6 with no variable (Snow is #FCFCFC). The app uses #F2F0F6 as drawn."
     },
     {
-     "es": "El degradado (#2C153D al 20 % → #691FA9 al 0 %) no usa variables.",
-     "en": "The gradient (#2C153D at 20 % → #691FA9 at 0 %) uses no variables."
+     "es": "El degradado (#2C153D al 20 % → #691FA9 al 0 %) no usa variables, y el sistema de diseño no tiene ninguna para #2C153D ni para el título #F2F0F6 (la más cercana, `color/purple/50` #F3ECF9, difiere 4 unidades). La app los guarda como `colors.loadingOverlay` y `colors.loadingTitle`.",
+     "en": "The gradient (#2C153D at 20 % → #691FA9 at 0 %) uses no variables, and the design system has none for #2C153D or for the #F2F0F6 title (the nearest, `color/purple/50` #F3ECF9, is 4 units off). The app keeps them as `colors.loadingOverlay` and `colors.loadingTitle`."
     },
     {
      "es": "La barra está dibujada al 57 % y la etiqueta dice 10 %; «resouces» le falta una r. La app escribe «resources» y llena la barra según el porcentaje.",
