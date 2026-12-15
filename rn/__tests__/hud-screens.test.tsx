@@ -1,4 +1,5 @@
 import { ReactElement } from 'react';
+import { Keyboard } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { setCoreForTests } from '../src/core';
@@ -275,6 +276,34 @@ describe('Hud', () => {
     act(() => input.props.onChangeText('/help'));
     act(() => input.props.onSubmitEditing());
     expect(text(tree)).not.toContain('Nearby');
+  });
+
+  it('closes the keyboard before a slash command closes the chat', async () => {
+    const { api } = fakeApi();
+    const tree = mount(<Hud api={api} welcome={false} />);
+    await act(async () => {});
+    act(() =>
+      tree.root.findByProps({ accessibilityLabel: 'Chat' }).props.onPress(),
+    );
+    act(() =>
+      tree.root
+        .findByProps({ accessibilityLabel: 'Write a message' })
+        .props.onPress(),
+    );
+    await act(async () => {});
+    const input = tree.root.findByProps({ placeholder: 'Write a message...' });
+    let inputMounted = false;
+    const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {
+      inputMounted =
+        tree.root.findAllByProps({ placeholder: 'Write a message...' }).length >
+        0;
+    });
+    act(() => input.props.onChangeText('/goto 52,-52'));
+    act(() => input.props.onSubmitEditing());
+    expect(dismiss).toHaveBeenCalled();
+    expect(inputMounted).toBe(true);
+    expect(text(tree)).not.toContain('Nearby');
+    dismiss.mockRestore();
   });
 
   it('suggests mentions while typing an @', async () => {

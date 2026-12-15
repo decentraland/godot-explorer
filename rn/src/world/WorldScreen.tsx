@@ -37,7 +37,8 @@ export function WorldScreen({
       setArrived(true);
     } else if (coreState.tag === 'Loading' && arrived) {
       setCoverPlace(undefined);
-      // The chat field that sent a `/goto` is under the cover now.
+      // A field still focused when the load starts (a scene's teleport while typing) is under the
+      // cover now.
       Keyboard.dismiss();
     }
   }, [coreState.tag, arrived]);
