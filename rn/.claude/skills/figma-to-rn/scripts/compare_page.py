@@ -21,7 +21,14 @@ report.json (all keys optional). Any text is a string or {"es": "...", "en": "..
    "fixes": [{"sev": "bug|visible|small|gallery|designer", "what": ..., "figma": ..., "app": ..., "where": "file:line"}],
    "groups": {"<group>": {"es": ..., "en": ...}},
    "screens": {"<gallery id>": {"group": "<group>", "name": "<Figma frame name>", "state": "same|other|os|na", "note": ...}},
+   "triage": [{"kind": "sample|accepted", "why": ..., "match": {"list": "diffs|missing|extra", "what": "<regex>",
+               "diff": "<regex>", "screen": "<regex on the gallery id>", "region": [x0, y0, x1, y1]}}],
    "skip": ["<gallery id or node id out of scope>"]}
+`triage` classifies the diff lines (every key of `match` must hold; `region` is in frame px and tests the line's
+centre; the first matching rule wins). Lines of kind `sample` (sample data, the HUD or world the frame carries, a
+node drawn as one SVG, a clipped box: not design differences) are hidden until the "show sample-data differences"
+box at the top of the page is ticked; `accepted` lines stay visible with their `why`. Untriaged lines show as is,
+and the summary printed at the end counts them. A rule outside this schema is named on stderr and skipped.
 Folds keep views together in the order report.json lists its groups. A frame the board repeats (same name, same
 Figma image and capture) is one fold that lists the other node ids.
 """
@@ -35,7 +42,12 @@ UI = {
     'panels': ('Figma | App | Superposición: rojo = difiere', 'Figma | App | Overlay: red = differs'),
     'all': ('Todas', 'All'), 'by_view': ('Filtrar por vista', 'Filter by view'),
     'by_state': ('Filtrar por estado de la galería', 'Filter by gallery state'),
-    'diffs': ('diferencias', 'differences'), 'at': ('en', 'at'),
+    'diffs': ('diferencias', 'differences'),
+    'sample': ('de ejemplo', 'sample data'),
+    'show_sample': ('Mostrar las diferencias por datos de ejemplo y ruido de la comparación (el HUD o el mundo del frame, '
+                    'un nodo dibujado como un SVG, una caja recortada)',
+                    'Show the differences caused by sample data and comparison noise (the HUD or world the frame '
+                    'carries, a node drawn as one SVG, a clipped box)'), 'at': ('en', 'at'),
     'missing_app': ('Falta en la app', 'Missing in the app'), 'extra_app': ('Sobra en la app', 'Extra in the app'),
     'gap_after': ('separación con', 'gap after'), 'repeated': ('El Figma repite este frame en el flujo: también',
                                                                'The board repeats this frame along the flow: also'),
@@ -108,28 +120,57 @@ def same_drawing(a, b):
     return hist[255] / (A.width * A.height) < 0.01
 
 
-def diff_lines(res, lang):
+def classify(rules, kind, r, sid=''):
+    """The first triage rule that matches this diff line: (kind, why), or ('', None) when untriaged."""
+    cx, cy = r['at'][0] + r['at'][2] / 2, r['at'][1] + r['at'][3] / 2
+    for rule in rules:
+        m = rule.get('match', {})
+        if m.get('list') not in (None, kind) or not re.search(m.get('screen', ''), sid) \
+                or not re.search(m.get('what', ''), r['what']) \
+                or not re.search(m.get('diff', ''), '; '.join(r.get('diff', []))):
+            continue
+        x0, y0, x1, y1 = m.get('region', (-1e9, -1e9, 1e9, 1e9))
+        if x0 <= cx <= x1 and y0 <= cy <= y1:
+            return rule.get('kind', ''), rule.get('why')
+    return '', None
+
+
+def diff_lines(res, lang, rules=(), sid=''):
+    """Every diff line as HTML, sample-data ones marked `is-sample`; also how many are sample data."""
     at = lambda b: f"{b[0]:g},{b[1]:g}"
     u = lambda k: UI[k][lang]
-    lines = [f"<li><b>{what(r['what'], lang)}</b> {u('at')} {at(r['at'])}: "
-             + '; '.join(in_words(x, lang) for x in r['diff']) + '</li>' for r in res['diffs']]
-    lines += [f"<li>{u('missing_app')}: <b>{what(m['what'], lang)}</b> {u('at')} {at(m['at'])} "
-              f"({m['at'][2]:g}×{m['at'][3]:g})</li>" for m in res['missing']]
-    lines += [f"<li>{u('extra_app')}: <b>{what(m['what'], lang)}</b> {u('at')} {at(m['at'])} "
-              f"({m['at'][2]:g}×{m['at'][3]:g})</li>" for m in res['extra']]
-    return lines
+    out = []
+
+    def add(kind, r, body):
+        k, why = classify(rules, kind, r, sid)
+        extra = f' <em class="why">· {tr(why)}</em>' if why and k else ''
+        out.append((k == 'sample', f'<li{" class=is-sample" if k == "sample" else ""}>{body}{extra}</li>'))
+
+    for r in res['diffs']:
+        add('diffs', r, f"<b>{what(r['what'], lang)}</b> {u('at')} {at(r['at'])}: "
+            + '; '.join(in_words(x, lang) for x in r['diff']))
+    for m in res['missing']:
+        add('missing', m, f"{u('missing_app')}: <b>{what(m['what'], lang)}</b> {u('at')} {at(m['at'])} "
+            f"({m['at'][2]:g}×{m['at'][3]:g})")
+    for m in res['extra']:
+        add('extra', m, f"{u('extra_app')}: <b>{what(m['what'], lang)}</b> {u('at')} {at(m['at'])} "
+            f"({m['at'][2]:g}×{m['at'][3]:g})")
+    return [t for _, t in out], sum(1 for hid, _ in out if hid)
 
 
-def fold(index, sid, res, st, note, name='', group='', group_label='', also=()):
+def fold(index, sid, res, st, note, name='', group='', group_label='', also=(), rules=()):
     """One screen: ordinal, the frame's Figma name, its tags (view and gallery state) and the differences in words."""
-    es, en = diff_lines(res, 0), diff_lines(res, 1)
+    (es, hid), (en, _) = diff_lines(res, 0, rules, sid), diff_lines(res, 1, rules, sid)
+    shown = len(es) - hid
+    hid_html = f' <span class="hid">+{hid} {ui("sample")}</span>' if hid else ''
     body = f'<ul class="l-es">{"".join(es)}</ul><ul class="l-en">{"".join(en)}</ul>'
     notes = f'<p class="note">{note}</p>' if st != 'same' and note else ''
     if also:
         notes += f'<p class="note">{ui("repeated")} {", ".join(also)}.</p>'
     tag = f'<span class="chip tag">{group_label}</span> ' if group else ''
     return (f'<details class="scr-fold" data-g="{html.escape(group)}" data-s="{st}"><summary><b>{index}.</b> '
-            f'<b>{html.escape(name or sid)}</b> <code>{html.escape(sid)}</code> · {len(es)} {ui("diffs")} '
+            f'<b>{html.escape(name or sid)}</b> <code>{html.escape(sid)}</code> · <span class="n-vis">{shown}</span> {ui("diffs")}'
+            f'{hid_html} '
             f'{tag}<span class="chip {st}">{ui("gallery_in")} {both(*STATE.get(st, (st, st)))}</span></summary>{notes}'
             f'<a href="img/{sid}.jpg" target="_blank" rel="noopener"><img class="cmp" src="img/{sid}.jpg" '
             f'alt="Figma | app | overlay: {html.escape(sid)}" loading="lazy"></a>{body}</details>')
@@ -210,6 +251,9 @@ background:var(--surface);color:var(--fg);border-radius:999px;padding:4px 12px;c
 details{border:1px solid var(--line);border-radius:8px;margin:6px 0;padding:6px 12px;background:var(--surface)}
 details summary{cursor:pointer;font-size:14px}details ul{font-size:13px;margin:8px 0}
 details.scr-fold summary code{font-size:12px;color:var(--muted)}
+body:not(.show-sample) li.is-sample{display:none}li.is-sample{opacity:.7}
+.why{color:var(--muted);font-style:normal}.hid{font-size:12px;color:var(--muted)}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;margin:10px 0;max-width:80ch}
 img.cmp{display:block;width:100%;margin:8px 0;border-radius:6px;background:#2a2a2e}
 """
 
@@ -230,6 +274,7 @@ document.querySelectorAll('.filters[data-kind] button').forEach(b=>b.addEventLis
 document.querySelectorAll('.filters:not([data-kind]) button').forEach(b=>b.addEventListener('click',()=>{
  document.querySelectorAll('.filters:not([data-kind]) button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
  document.querySelectorAll('.scr').forEach(s=>{s.hidden=b.dataset.g!=='all'&&s.dataset.g!==b.dataset.g})}));
+const sm=document.getElementById('show-sample');if(sm)sm.addEventListener('change',()=>document.body.classList.toggle('show-sample',sm.checked));
 document.querySelectorAll('.lang button').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.l)));
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.t)));
 setLang(store.get('cmp-lang')==='en'?'en':'es');setTab(['compare','how','design'].includes(store.get('cmp-tab'))?store.get('cmp-tab'):'compare');
@@ -243,11 +288,27 @@ def main():
     a = ap.parse_args()
     rep = json.load(open(a.report)) if a.report else {}
     notes = rep.get('screens', {})
+    rules = []
+    for i, rule in enumerate(rep.get('triage', [])):
+        try:  # report.json may come from another project: a bad rule is named and skipped, not a traceback
+            m = rule.get('match', {})
+            for k in ('screen', 'what', 'diff'):
+                re.compile(m.get(k, ''))
+            region = m.get('region', [0, 0, 0, 0])
+            if rule.get('kind') not in ('sample', 'accepted') or m.get('list') not in (None, 'diffs', 'missing', 'extra') \
+                    or len(region) != 4 or not all(isinstance(v, (int, float)) for v in region):
+                raise ValueError('kind, list or region outside the schema')
+            rules.append(rule)
+        except (AttributeError, TypeError, ValueError, re.error) as e:
+            print(f'triage rule {i} skipped ({e}): {json.dumps(rule, ensure_ascii=False)[:160]}', file=sys.stderr)
     group_labels = {g: tr(v) for g, v in rep.get('groups', {}).items()}
     skip = set(rep.get('skip', []))  # gallery ids or node ids out of scope: left off the page
     os.makedirs(os.path.join(a.out, 'img'), exist_ok=True)
     diffs = json.load(open(a.diff)) if a.diff else {}
+    if rules and not a.diff:
+        print('no --diff: every screen is a card and the triage rules do nothing', file=sys.stderr)
     cards, groups, missing, folds, seen = [], [], [], [], []
+    untriaged = 0
     for f in sorted(os.listdir(a.rn)):
         if not f.endswith('.png'):
             continue
@@ -270,6 +331,7 @@ def main():
                 continue
             seen.append({'name': n.get('name'), 'figma': fp, 'rn': rp, 'also': []})
             also = seen[-1]['also']
+            untriaged += sum(not classify(rules, k, r, sid)[0] for k in ('diffs', 'missing', 'extra') for r in res[k])
             # The gallery state comes from the diff unless report.json says otherwise: a text of the frame absent
             # from the capture (or the reverse) means the entry renders another state.
             absent, unexpected = res.get('absent', []), res.get('unexpected', [])
@@ -281,7 +343,7 @@ def main():
             note = tr(n['note']) if n.get('note') else auto
             g = n.get('group', '')
             folds.append((g, st, lambda i, sid=sid, n=n, st=st, note=note, res=res, also=also, g=g: fold(
-                i, sid, res, st, note, n.get('name', ''), g, group_labels.get(g, html.escape(g)), also)))
+                i, sid, res, st, note, n.get('name', ''), g, group_labels.get(g, html.escape(g)), also, rules)))
             continue
         g = n.get('group', 'pantallas')
         groups += [g] if g not in groups else []
@@ -306,7 +368,9 @@ def main():
         how += f'<h2>{ui("no_frame")}</h2><ul>' + ''.join(f'<li><code>{html.escape(m)}</code></li>' for m in missing) + '</ul>'
     compare = ''
     if folds:
-        compare += (f'<p class="panels">{ui("panels")}</p>' + fold_filters([(g, st) for g, st, _ in folds], group_labels)
+        compare += (f'<p class="panels">{ui("panels")}</p>'
+                    + (f'<label class="chk"><input type="checkbox" id="show-sample"> <span>{both(*UI["show_sample"])}</span></label>'
+                       if any(r.get('kind') == 'sample' for r in rules) else '') + fold_filters([(g, st) for g, st, _ in folds], group_labels)
                     + ''.join(make(i + 1) for i, (_, _, make) in enumerate(folds)))
     if cards:
         filters = ''.join(f'<button type="button" data-g="{html.escape(g)}" aria-pressed="false">{group_labels.get(g, html.escape(g))}</button>'
@@ -331,7 +395,8 @@ def main():
 <section data-panel="design" hidden>{design}</section>
 </div><script>{JS}</script></body></html>"""
     open(os.path.join(a.out, 'index.html'), 'w').write(page)
-    print(f'{a.out}/index.html: {len(folds)} folds, {len(cards)} cards, {len(missing)} without a frame', file=sys.stderr)
+    print(f'{a.out}/index.html: {len(folds)} folds, {len(cards)} cards, {len(missing)} without a frame, '
+          f'{untriaged} untriaged diff lines', file=sys.stderr)
 
 
 if __name__ == '__main__':

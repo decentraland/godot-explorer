@@ -1,0 +1,25 @@
+# UI parity pages (Figma vs app)
+
+One artifact per area, the same link every round. Procedure and rules: the `ui-parity-report` skill
+(`.claude/skills/ui-parity-report/SKILL.md`). **Look an area up here before creating anything**, and add or
+update its row in the same PR that changes the screens.
+
+Artifacts open with a work email (`@decentraland.org`, `@dclregenesislabs.xyz`); the link is
+`https://artifacts.dclregenesislabs.xyz/<id>`.
+
+| Area | Figma (file · frames) | Previews (gallery source) | Page | Last round | PR / issue |
+|---|---|---|---|---|---|
+| Discover (portrait) | `DCl-RL-Discover` (`Tz8ekjVNmv2OpkmfZb8KwU`), HI-FI | `discover` | [Discover contra Figma](https://artifacts.dclregenesislabs.xyz/7beb71f3-4949-4d1f-855e-8d41f8dd5e81) (v45; the name predates the skill, its next round renames it `Discover vs Figma`) | 2026-12-09 | #3479 |
+| Discover (in-game landscape) | `HUD-Revamp` (`nxP78pUCEHj3BY0meiXipe`), `1686:6962`; the same frames are in `DCl-RL-Discover` `125:2915` | `menu` | [Discover landscape vs Figma](https://artifacts.dclregenesislabs.xyz/51461536-c1c2-4d55-949a-915e8532c059) (v2) · `docs/ui-parity/discover-landscape/report.json` | 2026-12-14 | #3542, #3561 · issues #3324, #3552, #3558 |
+
+## Found on the host, not yet reconciled
+
+Comparison-type pages that exist under other names. Their tooling and owner were **not verified**; whoever owns
+one should move its row up (or retire it) and fill the columns.
+
+| Page | Link | Version |
+|---|---|---|
+| Figma → RN Review: HUD buttons, Profile and Chat | [2e0d07a6…](https://artifacts.dclregenesislabs.xyz/2e0d07a6-7ea8-492c-bcc7-c89739c9e805) | v10 |
+| Backpack header vs Figma (#3502) | [6f8f4097…](https://artifacts.dclregenesislabs.xyz/6f8f4097-34c1-4ddb-9a60-714e1ead120d) | v1 |
+| Backpack: Figma Polish Pass (post-#3341) | [3de827ab…](https://artifacts.dclregenesislabs.xyz/3de827ab-8369-43a4-8bf3-4e5abff9e1d9) | v2 |
+| PR #3341 — Backpack redesign: designer feedback, fixed | [29392767…](https://artifacts.dclregenesislabs.xyz/29392767-67aa-4f13-a740-2270f1eb66a9) | v3 |
