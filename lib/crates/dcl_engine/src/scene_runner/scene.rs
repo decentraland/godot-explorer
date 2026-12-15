@@ -229,6 +229,9 @@ pub struct Scene {
     pub content_mapping: ContentMappingAndUrlRef,
 
     pub gltf_loading: HashSet<SceneEntityId>,
+    /// Entities whose GLTF load finished with an error, with the retries `retry_failed_gltfs`
+    /// has spent on each.
+    pub gltf_failed: HashMap<SceneEntityId, u8>,
     /// Count of GLTF entities that started loading (for loading session tracking)
     pub gltf_loading_started_count: u32,
     /// Count of GLTF entities that finished loading (for loading session tracking)
@@ -409,6 +412,7 @@ impl Scene {
             next_tick_us: 0,
             last_tick_us: 0,
             gltf_loading: HashSet::new(),
+            gltf_failed: HashMap::new(),
             gltf_loading_started_count: 0,
             gltf_loading_finished_count: 0,
             loading_reported_ready: false,
@@ -519,6 +523,7 @@ impl Scene {
             next_tick_us: 0,
             last_tick_us: 0,
             gltf_loading: HashSet::new(),
+            gltf_failed: HashMap::new(),
             gltf_loading_started_count: 0,
             gltf_loading_finished_count: 0,
             loading_reported_ready: false,
@@ -678,6 +683,7 @@ impl Scene {
 
         // Clear other collections
         self.gltf_loading.clear();
+        self.gltf_failed.clear();
         self.materials.clear();
         self.tweens.clear();
         self.dup_animator.clear();

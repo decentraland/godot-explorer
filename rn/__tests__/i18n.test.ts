@@ -2,6 +2,7 @@
 import fs from 'fs';
 import path from 'path';
 import { en } from '../src/i18n/en';
+import { table as es } from '../src/i18n/es';
 import {
   getLocale,
   localeFromDevice,
@@ -92,9 +93,15 @@ describe('locales', () => {
   afterEach(() => setLocale('en'));
 
   it('uses the translation and falls back to English for a missing key', () => {
-    setLocale('es');
-    expect(t('LOADING_ENJOY_EXPERIENCE')).toBe('Disfruta de la experiencia');
-    expect(t('MENU_DISCOVER')).toBe(en.MENU_DISCOVER);
+    const translated = es.MENU_DISCOVER;
+    delete es.MENU_DISCOVER;
+    try {
+      setLocale('es');
+      expect(t('LOADING_ENJOY_EXPERIENCE')).toBe('Disfruta de la experiencia');
+      expect(t('MENU_DISCOVER')).toBe(en.MENU_DISCOVER);
+    } finally {
+      es.MENU_DISCOVER = translated;
+    }
     setLocale('en');
     expect(t('LOADING_ENJOY_EXPERIENCE')).toBe('Enjoy your Experience');
   });
