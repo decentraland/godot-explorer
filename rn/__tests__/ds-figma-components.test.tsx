@@ -11,6 +11,7 @@ import {
   MenuDrawer,
   NotificationRow,
   PlaceModalLandscape,
+  rarityColors,
   ScreenshotCard,
   SectionCollapsible,
   Tabs,
@@ -113,6 +114,31 @@ describe('Design system components from Figma', () => {
       />,
     );
     expect(texts(tree)).toEqual(['Invited you', '2 days ago']);
+  });
+
+  it('NotificationRow colours an event title rare light and darkens when pressed', () => {
+    const tree = render(
+      <NotificationRow
+        thumbnail={null}
+        kind="event"
+        title="Event Name"
+        body="Event started!"
+        date="2 days ago"
+        onPress={() => {}}
+      />,
+    );
+    const title = tree.root
+      .findAllByType(Text)
+      .find(node => node.props.children === 'Event Name')!;
+    expect(StyleSheet.flatten(title.props.style).color).toBe(
+      rarityColors.rare.light,
+    );
+    const row = tree.root.find(
+      node => node.props.accessibilityRole === 'button' && !!node.props.onPress,
+    );
+    expect(StyleSheet.flatten(row.props.style({ pressed: true }))).toEqual(
+      expect.objectContaining({ backgroundColor: colors.black60 }),
+    );
   });
 
   it('MenuDrawer renders the header title and content', () => {

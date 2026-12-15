@@ -67,30 +67,41 @@ describe('notificationView', () => {
   const byType = (type: string) =>
     notificationView(mockNotifications.find(n => n.type === type)!);
 
-  it('maps the four families to legacy copy and colours', () => {
-    expect(byType('friendship_accepted')).toMatchObject({
+  it('maps the four families to the design system types and copy', () => {
+    expect(byType('friendship_accepted')).toEqual({
+      kind: 'player',
+      title: 'PlayerName',
       body: 'Accepted your friend request',
-      titleColor: '#A0ABFF',
-      round: true,
     });
-    expect(byType('friendship_request').body).toBe('Want to be your friend!');
-    expect(byType('event')).toMatchObject({
+    expect(byType('friendship_request')).toEqual({
+      kind: 'player',
+      title: 'PlayerName',
+      body: 'Want to be your friend!',
+    });
+    expect(byType('event')).toEqual({
+      kind: 'event',
+      title: 'Event Name',
       body: 'Event started!',
-      titleColor: '#73FFAF',
-      round: false,
     });
-    expect(byType('reward')).toMatchObject({
+    expect(byType('reward')).toEqual({
+      kind: 'item',
       title: 'New Item Received',
       body: 'Space Jacket',
-      titleColor: '#DF9CFF',
     });
   });
 
-  it('falls back to a generic card for other types', () => {
-    const generic = byType('other');
-    expect(generic.title).toBe('Notification');
-    expect(generic.body).toBe('Voting has ended');
-    expect(generic.titleColor).toBe('#FCFCFC');
+  it('drops an empty sender or event name instead of drawing a blank title', () => {
+    const request = mockNotifications.find(
+      n => n.type === 'friendship_request',
+    )!;
+    expect(notificationView({ ...request, subject: '' }).title).toBeUndefined();
+  });
+
+  it('shows other types as NoTitle rows', () => {
+    expect(byType('other')).toEqual({
+      kind: 'other',
+      body: 'Voting has ended',
+    });
   });
 });
 

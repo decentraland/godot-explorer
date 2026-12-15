@@ -1490,6 +1490,16 @@
     "orientation": "landscape"
   },
   {
+    "id": "extra/menu-notifications-read-all__1650-23123",
+    "source": "extra",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/menu-notifications-read-some__1650-23303",
+    "source": "extra",
+    "orientation": "landscape"
+  },
+  {
     "id": "extra/menu-notifications-empty",
     "source": "extra",
     "orientation": "landscape"
@@ -1506,11 +1516,6 @@
   },
   {
     "id": "extra/menu-notifications-loading",
-    "source": "extra",
-    "orientation": "landscape"
-  },
-  {
-    "id": "extra/menu-notifications-all-read",
     "source": "extra",
     "orientation": "landscape"
   },
@@ -1532,11 +1537,6 @@
   {
     "id": "menu__notifications__891-6978",
     "source": "menu",
-    "orientation": "landscape"
-  },
-  {
-    "id": "extra/menu-notification-in-game",
-    "source": "extra",
     "orientation": "landscape"
   },
   {

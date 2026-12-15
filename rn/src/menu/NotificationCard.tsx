@@ -1,95 +1,89 @@
-import { Pressable, StyleSheet, View } from 'react-native';
-import { AppText, colors, u } from '@dcl/ui-native';
+import { StyleSheet, View } from 'react-native';
+import {
+  colors,
+  ItemCard,
+  NotificationRow,
+  ProfilePicture,
+  radius,
+  u,
+} from '@dcl/ui-native';
+import { ArtFill } from './ArtFill';
 import { notificationView, relativeTime } from './notifications';
-import { Thumb } from './Cards';
-import { Avatar } from './PersonRow';
 import type { MenuNotification } from './types';
 
-const SIZE = 40;
+/** The row's thumbnail, in design units (80 px). */
+const THUMB = 40;
+/** `Cards-Wearables` is drawn at 96 dp; the row scales the whole instance down. */
+const CARD = 96;
 
 export function NotificationCard({
   item,
   now,
   onPress,
-  inGame = false,
 }: {
   item: MenuNotification;
   now: number;
   onPress: () => void;
-  /** Opaque deep-plum card for a new notification shown over the 3D scene in the HUD. */
-  inGame?: boolean;
 }) {
   const view = notificationView(item);
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${view.title}. ${view.body}`}
+    <NotificationRow
+      thumbnail={<Thumbnail item={item} kind={view.kind} />}
+      kind={view.kind === 'other' ? undefined : view.kind}
+      title={view.title}
+      body={view.body}
+      date={relativeTime(item.timestamp, now)}
+      read={item.read}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.card,
-        inGame && styles.inGame,
-        item.read ? styles.read : styles.unread,
-        pressed && styles.pressed,
-      ]}
-    >
-      {view.round ? (
-        <Avatar
-          uri={item.image}
-          size={SIZE}
-          backdrop={item.avatarColor ?? colors.periwinkle}
+    />
+  );
+}
+
+/** Figma's per-type thumbnail: the item card, the event image with its rim, or the person's avatar. */
+function Thumbnail({
+  item,
+  kind,
+}: {
+  item: MenuNotification;
+  kind: ReturnType<typeof notificationView>['kind'];
+}) {
+  if (kind === 'item') {
+    return (
+      <ItemCard
+        thumbnail={item.image || undefined}
+        scale={THUMB / CARD}
+        style={styles.item}
+      />
+    );
+  }
+  if (kind === 'event') {
+    return (
+      <View>
+        <ProfilePicture
+          uri={item.image || undefined}
+          size={THUMB}
+          radius={4}
+          fallback={<ArtFill seed={item.id} />}
         />
-      ) : (
-        <Thumb
-          uri={item.image}
-          width={u(SIZE)}
-          height={u(SIZE)}
-          radius={u(4)}
-        />
-      )}
-      <View style={styles.texts}>
-        <AppText
-          variant="button"
-          numberOfLines={1}
-          style={[styles.title, { color: view.titleColor }]}
-        >
-          {view.title}
-        </AppText>
-        {!!view.body && (
-          <AppText variant="body" numberOfLines={2} style={styles.body}>
-            {view.body}
-          </AppText>
-        )}
-        <AppText variant="caption" style={styles.time}>
-          {relativeTime(item.timestamp, now)}
-        </AppText>
+        <View style={styles.rim} />
       </View>
-      {!item.read && <View style={styles.dot} />}
-    </Pressable>
+    );
+  }
+  return (
+    <ProfilePicture
+      uri={item.image || undefined}
+      size={THUMB}
+      backdrop={item.avatarColor ?? colors.periwinkle}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    height: u(65),
-    borderRadius: u(8),
-    paddingHorizontal: u(11),
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: u(12),
-    backgroundColor: 'rgba(18,0,36,0.55)',
-  },
-  inGame: { backgroundColor: colors.menu },
-  unread: { borderWidth: 0.5, borderColor: 'rgba(232,185,255,0.35)' },
-  read: { opacity: 0.72 },
-  pressed: { opacity: 0.85 },
-  texts: { flex: 1 },
-  title: { fontSize: u(14) },
-  body: { fontSize: u(13), color: colors.snow, marginTop: u(1) },
-  time: { fontSize: u(10), color: 'rgba(255,255,255,0.5)', marginTop: u(1) },
-  dot: {
-    width: u(6),
-    height: u(6),
-    borderRadius: u(3),
-    backgroundColor: colors.ruby,
+  item: { width: u(THUMB) },
+  rim: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: radius.sm,
+    borderWidth: u(0.3),
+    borderColor: colors.lavenderLight,
   },
 });

@@ -10,7 +10,7 @@ import { t } from './i18n';
 
 /** Figma `Header`. Portrait: Title / TitleSearch / Back / BackSearch / SearchOpen / Close, with the
  * optional `Badge/Credits` (and the Ticket action next to it on Back). Landscape: Title /
- * TitleButton, where `action` is a Secondary outline button, and Back (`onBack`: the Back icon alone). Orientation follows the window.
+ * TitleButton, where `action` is a Secondary outline button, and Back (`onBack`: the Back icon alone). Orientation follows the window unless `landscape` is set.
  * Figma Header: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=624-57
  */
 export function Header({
@@ -22,6 +22,7 @@ export function Header({
   credits,
   onTicket,
   action,
+  landscape,
 }: {
   title: string;
   onBack?: () => void;
@@ -41,10 +42,19 @@ export function Header({
   };
   credits?: { amount: number; onPress?: () => void };
   onTicket?: () => void;
-  action?: { label: string; onPress: () => void };
+  /** `small`: the frame swaps the action to `Size=Small` (54 px), which also lowers the header. */
+  action?: {
+    label: string;
+    onPress: () => void;
+    disabled?: boolean;
+    small?: boolean;
+  };
+  /** Forces the landscape layout (the in-world drawer is landscape whatever the window says). */
+  landscape?: boolean;
 }) {
   const { width, height } = useWindowDimensions();
-  if (width > height && onBack) {
+  const wide = landscape ?? width > height;
+  if (wide && onBack) {
     return (
       <View style={styles.landscapeBack}>
         <Pressable
@@ -58,13 +68,21 @@ export function Header({
       </View>
     );
   }
-  if (width > height) {
+  if (wide) {
     return (
-      <View style={styles.landscape}>
-        <AppText style={styles.titleLandscape}>{title}</AppText>
+      <View style={[styles.landscape, !action?.small && styles.landscapeTall]}>
+        <AppText
+          variant="Header/Title Landscape"
+          numberOfLines={1}
+          style={styles.titleLandscape}
+        >
+          {title}
+        </AppText>
         {action && (
           <Button
             tone="outline"
+            small={action.small}
+            disabled={action.disabled}
             label={action.label}
             onPress={action.onPress}
           />
@@ -182,17 +200,12 @@ const styles = StyleSheet.create({
   },
   actions: { flexDirection: 'row', alignItems: 'center', gap: space.xl },
   landscape: {
-    minHeight: u(37),
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
     gap: space.md,
   },
+  landscapeTall: { minHeight: u(37) },
   landscapeBack: { flexDirection: 'row', alignItems: 'flex-end' },
-  titleLandscape: {
-    fontFamily: fonts.bold,
-    fontSize: u(22),
-    color: colors.snow,
-    flexShrink: 1,
-  },
+  titleLandscape: { flexShrink: 1 },
 });
