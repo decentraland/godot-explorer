@@ -17,8 +17,6 @@ import type { MenuNotification } from './types';
 
 /** The row's thumbnail, in design units (80 px). */
 const THUMB = 40;
-/** The event image's corner: `radius.sm` (8 px), in the design units `ProfilePicture` takes. */
-const EVENT_RADIUS = 4;
 /** `Cards-Wearables` is drawn at 96 dp; the row scales the whole instance down. */
 const CARD = 96;
 /** `Image Not Found`'s glyph is 24.5% of its box. */
@@ -67,11 +65,11 @@ function Thumbnail({
   }
   if (kind === 'event') {
     return (
-      <View>
+      <View style={styles.event}>
         <ProfilePicture
           uri={item.image || undefined}
           size={THUMB}
-          radius={EVENT_RADIUS}
+          radius={0}
           fallback={<ImageNotFound iconSize={MISSING_ICON} />}
         />
         <View style={styles.rim} />
@@ -89,6 +87,7 @@ function Thumbnail({
 
 const styles = StyleSheet.create({
   item: { width: u(THUMB) },
+  event: { borderRadius: radius.sm, overflow: 'hidden' },
   rim: {
     ...StyleSheet.absoluteFill,
     borderRadius: radius.sm,

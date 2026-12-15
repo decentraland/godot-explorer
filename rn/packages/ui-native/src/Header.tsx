@@ -4,7 +4,7 @@ import { Button } from './Button';
 import { CreditsBadge } from './CreditsBadge';
 import { Icon } from './Icon';
 import { SearchField } from './SearchField';
-import { colors, fonts, space } from './tokens';
+import { colors, control, fonts, space } from './tokens';
 import { u } from './scale';
 import { t } from './i18n';
 
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: space.md,
   },
-  landscapeTall: { minHeight: u(37) },
+  landscapeTall: { minHeight: control.md },
   landscapeBack: { flexDirection: 'row', alignItems: 'flex-end' },
   titleLandscape: { flexShrink: 1 },
 });
