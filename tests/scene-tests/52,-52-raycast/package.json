@@ -8,7 +8,7 @@
     "start": "sdk-commands start"
   },
   "devDependencies": {
-    "@dcl/js-runtime": "7.31.0",
+    "@dcl/js-runtime": "7.35.2",
     "@dcl/sdk": "7.35.2",
 
     "testing-library": "./../testing-library/"
