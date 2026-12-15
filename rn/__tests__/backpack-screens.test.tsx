@@ -496,8 +496,7 @@ describe('Backpack QA feedback on build 2954', () => {
       .findAllByType(ItemCard)
       .filter(
         card =>
-          !offScreen(card as unknown as Node) &&
-          card.props.state === 'unequip',
+          !offScreen(card as unknown as Node) && card.props.state === 'unequip',
       );
     expect(shapes.length).toBeGreaterThan(0);
     shapes.forEach(card => expect(card.props.actionLabel).toBeUndefined());
@@ -542,14 +541,21 @@ const ON_SALE: RecommendedItem[] = [1, 2, 3].map(n => ({
 }));
 
 describe('Backpack recommended for you (iOS)', () => {
-  const shop = (api: MockApiOptions = {}, initial: Partial<BackpackState> = {}) =>
+  const shop = (
+    api: MockApiOptions = {},
+    initial: Partial<BackpackState> = {},
+  ) =>
     mount({
       credits: true,
       api: { recommended: ON_SALE, credits: 30, ...api },
-      initial: { tab: 'clothing', slotByTab: { clothing: 'upper_body' }, ...initial },
+      initial: {
+        tab: 'clothing',
+        slotByTab: { clothing: 'upper_body' },
+        ...initial,
+      },
     });
 
-  it('lists three items on sale after the player\'s own, then GO TO SHOP', async () => {
+  it("lists three items on sale after the player's own, then GO TO SHOP", async () => {
     const { tree } = await shop();
     await nextFrames();
     expect(text(tree)).toContain('Recommended for you');
@@ -558,7 +564,9 @@ describe('Backpack recommended for you (iOS)', () => {
     const cards = tree.root
       .findAllByType(ItemCard)
       .filter(card => !offScreen(card as unknown as Node));
-    const firstPremium = cards.findIndex(card => card.props.label === 'Premium 1');
+    const firstPremium = cards.findIndex(
+      card => card.props.label === 'Premium 1',
+    );
     expect(firstPremium).toBeGreaterThan(0);
     expect(cards[firstPremium].props.price).toBe('20');
   });
@@ -622,7 +630,10 @@ describe('Backpack recommended for you (iOS)', () => {
   });
 
   it('shows only the suggestions in an empty slot', async () => {
-    const { tree } = await shop({}, { slotByTab: { clothing: 'feet' }, filter: 'collectibles' });
+    const { tree } = await shop(
+      {},
+      { slotByTab: { clothing: 'feet' }, filter: 'collectibles' },
+    );
     await nextFrames();
     expect(text(tree)).toContain('Recommended for you');
     expect(text(tree)).not.toContain('Nothing here yet');

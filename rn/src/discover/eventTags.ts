@@ -3,13 +3,14 @@ import { t } from '../i18n';
 import type { DiscoverEvent } from './api';
 import { startsIn, startsInKind } from './format';
 
-/** The time tag of an event: LIVE with its attendees, or how long until it starts. */
+/** The time tag of an event: LIVE, or how long until it starts. The events service gives no count of
+ * the users at a live event (`total_attendees` counts reminders), so none is shown. */
 export function eventTime(
   event: DiscoverEvent,
   now: number,
 ): { kind: EventTimeKind; label: string; players?: number } {
   return event.live
-    ? { kind: 'live', label: t('DISCOVER_LIVE'), players: event.attendees }
+    ? { kind: 'live', label: t('DISCOVER_LIVE') }
     : {
         kind: startsInKind(event.startsAt, now),
         label: startsIn(event.startsAt, now),

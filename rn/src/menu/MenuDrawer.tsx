@@ -14,7 +14,9 @@ import type { DiscoverEvent, Place } from '../discover/api';
 import { useOptionalNav } from '../app/NavProvider';
 import { DiscoverScreen } from '../discover/DiscoverScreen';
 import { behindSheet, SHEET_ROUTES } from '../discover/SheetShell';
+import { isReminded, setReminded } from '../discover/catalog';
 import { recordPlayed } from '../discover/history';
+import { toggleEventReminder } from '../discover/reminders';
 import { useToast } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { setOrientation } from '../platform/orientation';
@@ -107,7 +109,7 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
   const { section, socialTab } = useDrawerState();
   const now = useMemo(() => Date.now(), []);
   const [overlay, setOverlay] = useState<Overlay>(null);
-  const [reminders, setReminders] = useState<ReadonlySet<string>>(new Set());
+  const [, refresh] = useReducer((n: number) => n + 1, 0);
 
   const scene = useLoad<SceneInfo>(api.scene);
   const feed = useLoad(api.discover);
@@ -374,7 +376,7 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
     if (overlay?.kind === 'modal') {
       const target = overlay.target;
       const id = target.kind === 'event' ? target.event.id : '';
-      const set = reminders.has(id);
+      const set = isReminded(id);
       return (
         <PlaceModal
           target={target}
@@ -384,14 +386,16 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
           onClose={closeMenu}
           onJumpIn={jumpTo}
           onToggleReminder={() => {
-            setReminders(prev => {
-              const next = new Set(prev);
-              if (!next.delete(id)) {
-                next.add(id);
-              }
-              return next;
+            if (target.kind !== 'event') {
+              return;
+            }
+            setReminded(id, !set);
+            refresh();
+            toggleEventReminder(api, target.event, !set).catch(() => {
+              setReminded(id, set);
+              refresh();
+              toast(t('DISCOVER_ACTION_FAILED'));
             });
-            api.setReminder(id, !set).catch(() => undefined);
           }}
         />
       );

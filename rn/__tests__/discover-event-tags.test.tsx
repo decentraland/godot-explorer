@@ -51,11 +51,10 @@ describe('event tags', () => {
     expect(eventBadge({ ...base, trending: false }, false)).toBeNull();
   });
 
-  it('time tag is LIVE with the attendees, or the countdown', () => {
+  it('time tag is LIVE with no count (reminders are not users), or the countdown', () => {
     expect(eventTime({ ...base, live: true, attendees: 7 }, MOCK_NOW)).toEqual({
       kind: 'live',
       label: t('DISCOVER_LIVE'),
-      players: 7,
     });
     expect(eventTime({ ...base, live: false }, MOCK_NOW).label).toMatch(/IN/);
   });

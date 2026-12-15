@@ -5,6 +5,7 @@ import { forgetAll, remember } from '../src/discover/catalog';
 import { createCoreDiscoverApi } from '../src/discover/coreApi';
 import { toPlace } from '../src/discover/corePlace';
 import { createMockApi } from '../src/discover/mockApi';
+import { toggleEventReminder } from '../src/discover/reminders';
 
 const URLS = {
   mainRealm: 'https://realm.test/main',
@@ -23,6 +24,7 @@ function install(over: Partial<CoreApi> = {}) {
   const core = {
     ...places,
     urls: () => URLS,
+    eventUrl: (id: string) => `https://events.test/${id}`,
     setFavorite: spy('setFavorite', places.setFavorite),
     vote: spy('vote', places.vote),
     setEventReminder: spy('setEventReminder', places.setEventReminder),
@@ -197,5 +199,28 @@ describe('places mock', () => {
     const mock = createMockPlacesWithoutNotifications();
     expect((await mock.creditsBalance()).credits).toBeGreaterThan(0n);
     expect(await mock.placeUserState('nope', false)).toBeUndefined();
+  });
+  it('shows REMINDER SET again when the event sheet is reopened', async () => {
+    const api = install();
+    const [event] = await api.events();
+    expect((await api.eventDetail(event.id)).reminder).toBe(false);
+
+    await toggleEventReminder(api, event, true);
+    expect(calls).toContainEqual(['setEventReminder', [event.id, true]]);
+    expect((await api.eventDetail(event.id)).reminder).toBe(true);
+
+    await toggleEventReminder(api, event, false);
+    expect((await api.eventDetail(event.id)).reminder).toBe(false);
+  });
+
+  it('leaves the reminder as it was when the service refuses it', async () => {
+    const api = install({
+      setEventReminder: async () => {
+        throw new Error('refused');
+      },
+    });
+    const [event] = await api.events();
+    await expect(toggleEventReminder(api, event, true)).rejects.toThrow();
+    expect((await api.eventDetail(event.id)).reminder).toBe(false);
   });
 });
