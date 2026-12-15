@@ -8,11 +8,17 @@ import {
   u,
 } from '@dcl/ui-native';
 import { ArtFill } from './ArtFill';
-import { notificationView, relativeTime } from './notifications';
+import {
+  NotificationView,
+  notificationView,
+  relativeTime,
+} from './notifications';
 import type { MenuNotification } from './types';
 
 /** The row's thumbnail, in design units (80 px). */
 const THUMB = 40;
+/** The event image's corner: `radius.sm` (8 px), in the design units `ProfilePicture` takes. */
+const EVENT_RADIUS = 4;
 /** `Cards-Wearables` is drawn at 96 dp; the row scales the whole instance down. */
 const CARD = 96;
 
@@ -45,7 +51,7 @@ function Thumbnail({
   kind,
 }: {
   item: MenuNotification;
-  kind: ReturnType<typeof notificationView>['kind'];
+  kind: NotificationView['kind'];
 }) {
   if (kind === 'item') {
     return (
@@ -62,7 +68,7 @@ function Thumbnail({
         <ProfilePicture
           uri={item.image || undefined}
           size={THUMB}
-          radius={4}
+          radius={EVENT_RADIUS}
           fallback={<ArtFill seed={item.id} />}
         />
         <View style={styles.rim} />
