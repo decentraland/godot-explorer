@@ -25,6 +25,12 @@ use super::components::{
 pub struct SceneCrdtState {
     pub components: HashMap<SceneComponentId, Box<dyn Any + Send>>,
     pub entities: SceneEntityContainer,
+    /// The scene's SDK left `TweenSequence` to the engine (it read `ENABLE_SDK_TWEEN_SEQUENCE`).
+    /// An older SDK plays sequences itself, and the engine must not play them too.
+    pub native_tween_sequence: bool,
+    /// Set with `native_tween_sequence`: the tween system then builds the sequences it received
+    /// before the scene's code ran (from `main.crdt`).
+    pub native_tween_sequence_pending: bool,
 }
 
 pub trait InsertIfNotExists<T> {
@@ -70,6 +76,8 @@ impl SceneCrdtState {
         let mut crdt_state = SceneCrdtState {
             components: HashMap::new(),
             entities: SceneEntityContainer::new(),
+            native_tween_sequence: false,
+            native_tween_sequence_pending: false,
         };
         crdt_state.insert_lww_component::<DclTransformAndParent>(SceneComponentId::TRANSFORM);
         crdt_state

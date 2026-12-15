@@ -60,10 +60,15 @@ export { HudCircleButton } from './HudCircleButton';
 export { ChatHeader } from './ChatHeader';
 export type { ChatHeaderType } from './ChatHeader';
 export { ChatMessage } from './ChatMessage';
-export type { ChatMessageContext, ChatMessageType } from './ChatMessage';
+export type {
+  ChatCommand,
+  ChatMessageContext,
+  ChatMessageType,
+} from './ChatMessage';
 export { EmoteName, EMOTE_NAME_MAX } from './EmoteName';
 export { InputChat } from './InputChat';
 export { MentionList } from './MentionList';
+export { CommandList } from './CommandList';
 export { NameChat } from './NameChat';
 export type { NameChatSize, NameChatType } from './NameChat';
 export { Icon } from './Icon';
