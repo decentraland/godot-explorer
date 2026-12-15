@@ -4,19 +4,26 @@ name: Place sheet
 # The first Popular card is live data, so the sheet is checked by its structure. Favorite, Like and Dislike write
 # to the real service: each is turned on and off again, and has to start off so nothing already there is changed. Needs an English device.
 - runFlow: subflows/ensure-home.yaml
+- scrollUntilVisible:
+    element: "Popular"
+    direction: UP
+- scrollUntilVisible:
+    element: "New in Decentraland"
+    direction: DOWN
 - tapOn:
     text: "[0-9]+%"
     below: "Popular"
     above: "Friends.*|New in Decentraland"
     index: 0
 
-# Half sheet: who made it, its stats (users, like rate, parcel) and the four actions.
+# Half sheet: who made it, its stats (users, like rate, parcel or World name) and the four actions.
 - extendedWaitUntil:
     visible: "Expand sheet"
     timeout: 30000
 - assertVisible: "by .+"
 - assertVisible: "[0-9]+%|—"
-- assertVisible: "-?[0-9]+,-?[0-9]+"
+# A parcel, or the name of the World it runs in.
+- assertVisible: "-?[0-9]+,-?[0-9]+|.+[.]eth"
 - assertVisible: "Favorite"
 - assertVisible: "Share"
 - assertVisible: "Like"
@@ -149,6 +156,6 @@ name: Place sheet
       text: "Expand sheet"
     direction: DOWN
 - extendedWaitUntil:
-    notVisible: "JUMP IN"
+    notVisible: "Expand sheet"
     timeout: 20000
 - assertVisible: "Popular"

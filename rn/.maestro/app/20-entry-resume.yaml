@@ -1,7 +1,7 @@
 appId: org.decentraland.godotexplorer
 name: Guest entry resumed
 ---
-# Needs a guest without a published name (21-delete-account leaves the phone that way), and an English device.
+# Needs a guest without a published name (19-delete-account leaves the phone that way), and an English device.
 # Closing the app halfway through the new guest's entry: it comes back to the avatars, still signed in.
 - clearState
 - launchApp

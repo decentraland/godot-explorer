@@ -3,7 +3,7 @@ name: Settings
 ---
 # Needs an English device.
 # Settings opens each section as its own page with a Back arrow. Each page is checked for its own controls
-# and nothing is changed here (15-settings-toggles changes them).
+# and nothing is changed here (16-settings-toggles changes them).
 - runFlow: subflows/ensure-home.yaml
 - tapOn: "settings"
 - assertVisible: "Settings"

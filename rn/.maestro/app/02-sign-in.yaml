@@ -55,19 +55,51 @@ name: Sign in
 - tapOn: "Cancel"
 - assertVisible: "Continue with email"
 
-# Wallet Connect opens the same page on its wallet list.
+# Wallet Connect: Android hands over to the MetaMask app; iOS shows the wallet list.
 - tapOn: "Wallet Connect"
-- extendedWaitUntil:
-    visible: "Connect Wallet"
-    timeout: 45000
-- takeScreenshot: wallet-list
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: "io.metamask:id/action_bar_root"
+          timeout: 45000
+      - takeScreenshot: metamask
+      # Nothing is typed in MetaMask; the flow returns to the app.
+      - launchApp:
+          stopApp: false
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: "Connect Wallet"
+          timeout: 45000
+      - takeScreenshot: wallet-list
 
-# A return link the server does not know closes the tab and reports the failure.
-- openLink: "decentraland://open?signin=maestro"
-- extendedWaitUntil:
-    visible: "Could not sign in. Try again."
-    timeout: 30000
-- assertVisible: "Continue with email"
+# Android is left waiting for MetaMask: Cancel returns to the methods.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: "Cancel"
+          timeout: 15000
+      - tapOn: "Cancel"
+      - extendedWaitUntil:
+          visible: "Continue with email"
+          timeout: 20000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # A return link the server does not know closes the tab and reports the failure.
+      - openLink: "decentraland://open?signin=maestro"
+      - extendedWaitUntil:
+          visible: "Could not sign in. Try again."
+          timeout: 30000
+      - assertVisible: "Continue with email"
 
 # Apple opens a browser tab too.
 - tapOn: "Apple"

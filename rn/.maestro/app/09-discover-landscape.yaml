@@ -186,7 +186,7 @@ name: Discover landscape
     timeout: 30000
 
 # Known failures from here on.
-# That Discover is the home one (06-discover.yaml) without the bottom bar. Fails today: it has no search field,
+# That Discover is the home one (04-discover.yaml) without the bottom bar. Fails today: it has no search field,
 # Popular, New in Decentraland or categories, and lists placeholder friends. The search icon in its header does
 # nothing yet (pending implementation) and is not tapped.
 - tapOn: "EXPLORE MORE"

@@ -69,7 +69,7 @@ name: World backpack
 - assertVisible: "Aviator Sunglasses"
 
 # Emotes: slot 1 is emptied and filled again with what it had. It has to start with "Hands Air" or "Clap"
-# (flow 11 leaves "Clap" there).
+# (flow 10 leaves "Clap" there).
 - tapOn: "Emotes"
 - tapOn: "Emote slot 1"
 - extendedWaitUntil:

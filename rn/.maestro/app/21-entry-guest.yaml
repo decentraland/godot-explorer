@@ -1,7 +1,7 @@
 appId: org.decentraland.godotexplorer
 name: Guest entry
 ---
-# Needs a guest without a published name (21-delete-account leaves the phone that way), and an English device.
+# Needs a guest without a published name (19-delete-account leaves the phone that way), and an English device.
 # The guest entry in detail; 01-smoke is the short path the other flows start from. The preset
 # cards have no accessibility label: they are tapped by point and told apart by the body shape.
 - clearState
@@ -80,7 +80,7 @@ name: Guest entry
     text: "Man"
     selected: true
 
-# The entry's editor labels its slots and has no colour row nor filter (11-backpack covers the items).
+# The entry's editor labels its slots and has a colour row but no filter (10-backpack covers the items).
 - assertVisible: "Shape"
 - assertVisible: "Skin"
 - tapOn: "FACE"
@@ -90,7 +90,7 @@ name: Guest entry
 - assertVisible: "Eyebrows"
 - assertVisible: "Mouth"
 - assertVisible: "DONE"
-- assertNotVisible: "Custom color"
+- assertVisible: "Custom color"
 - assertNotVisible: "Filter"
 
 # Equip an item. Discard asks first; CANCEL keeps the change.

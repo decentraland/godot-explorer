@@ -44,7 +44,10 @@ appId: org.decentraland.godotexplorer
 - extendedWaitUntil:
     visible: "(?i)(jump in|entrar|acessar)"
     timeout: 15000
-- tapOn: "(?i)(jump in|entrar|acessar)"
+# The sheet's button: the home banners behind it carry the same label.
+- tapOn:
+    text: "(?i)(jump in|entrar|acessar)"
+    below: "by .+"
 - extendedWaitUntil:
     visible: ".*FPS.*"
     timeout: 180000

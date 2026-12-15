@@ -5,8 +5,14 @@ appId: org.decentraland.godotexplorer
 - tapOn:
     point: "50%,8%"
 - extendedWaitUntil:
-    notVisible: "JUMP IN"
+    notVisible: "Expand sheet"
     timeout: 20000
+- scrollUntilVisible:
+    element: "Popular"
+    direction: UP
+- scrollUntilVisible:
+    element: "New in Decentraland"
+    direction: DOWN
 - tapOn:
     text: "[0-9]+%"
     below: "Popular"

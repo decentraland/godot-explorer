@@ -14,6 +14,12 @@ name: Discover home
     below: "Search"
     above: "Popular"
 
+# The categories sit at the top, above "Jump back in".
+- assertVisible: "GAME"
+- assertVisible: "SOCIAL"
+- assertVisible: "MUSIC"
+- assertVisible: "ART"
+
 # Last visited: after a world, "Jump back in" lists it. The history lives only while the app is open.
 - runFlow: subflows/ensure-world.yaml
 - runFlow: ../subflows/leave-world.yaml
@@ -26,6 +32,11 @@ name: Discover home
     above: "Popular"
 
 # Popular: a card carries its like rate, so the rail loaded places and not only placeholders.
+- scrollUntilVisible:
+    element:
+      text: "[0-9]+%"
+      below: "Popular"
+    direction: DOWN
 - assertVisible:
     text: "[0-9]+%"
     below: "Popular"
@@ -35,7 +46,7 @@ name: Discover home
 # people hardcoded in the app, and nothing below is checked until then.
 - assertNotVisible: "User p name|Username"
 
-# New in Decentraland, the categories and Events sit below; fixed swipes bring them on screen.
+# New in Decentraland and Events sit below; fixed swipes bring them on screen.
 - swipe:
     from:
       text: "Popular"
@@ -45,12 +56,7 @@ name: Discover home
 - assertVisible:
     text: ".+"
     below: "New in Decentraland"
-    above: "SOCIAL"
-- assertVisible: "SOCIAL"
-- assertVisible: "MUSIC"
-- assertVisible: "GAME"
-- assertVisible: "ART"
-- assertVisible: "FASHION"
+    above: "Events"
 - assertVisible:
     text: ".+"
     below: "Events"

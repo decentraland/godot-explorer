@@ -1,0 +1,8 @@
+# Typing can open the full-screen keyboard again; closes it when it did.
+appId: org.decentraland.godotexplorer
+---
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: "Done"
+    file: close-landscape-keyboard.yaml
