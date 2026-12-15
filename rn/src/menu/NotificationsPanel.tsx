@@ -1,13 +1,17 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { EmptyState, Header, radius, Skeleton, space, u } from '@dcl/ui-native';
+import {
+  EmptyState,
+  Header,
+  NOTIFICATION_ROW_HEIGHT,
+  radius,
+  Skeleton,
+  space,
+} from '@dcl/ui-native';
 import { t } from '../i18n';
 import { NotificationCard } from './NotificationCard';
 import { unreadCount } from './notifications';
 import type { NotificationsResult } from './types';
 import type { Loaded } from './useLoad';
-
-/** The design system's `Notifications` row: 133 px. */
-const ROW_H = u(66.5);
 
 export type NotificationsPanelProps = {
   result: Loaded<NotificationsResult>;
@@ -34,7 +38,12 @@ export function NotificationsPanel({
       return (
         <View style={styles.list}>
           {[0, 1, 2].map(i => (
-            <Skeleton key={i} width="100%" height={ROW_H} radius={radius.xl} />
+            <Skeleton
+              key={i}
+              width="100%"
+              height={NOTIFICATION_ROW_HEIGHT}
+              radius={radius.xl}
+            />
           ))}
         </View>
       );

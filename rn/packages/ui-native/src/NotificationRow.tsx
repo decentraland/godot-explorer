@@ -6,6 +6,9 @@ import { u } from './scale';
 
 export type NotificationKind = 'player' | 'event' | 'item';
 
+/** A titled row with a one-line body, for skeletons: 133 px (22 + title 34 + 6 + body 27 + 4 + date 18 + 22). */
+export const NOTIFICATION_ROW_HEIGHT = u(66.5);
+
 const TITLE_COLOR: Record<NotificationKind, string> = {
   player: colors.periwinkle,
   event: rarityColors.rare.light,
@@ -45,7 +48,13 @@ export function NotificationRow({
         pressed && styles.pressed,
       ]}
     >
-      <View style={styles.thumb}>{thumbnail}</View>
+      <View
+        style={styles.thumb}
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+      >
+        {thumbnail}
+      </View>
       <View style={styles.text}>
         <View style={styles.copy}>
           {title !== undefined && (

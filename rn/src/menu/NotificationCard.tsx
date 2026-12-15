@@ -1,13 +1,13 @@
 import { StyleSheet, View } from 'react-native';
 import {
   colors,
+  ImageNotFound,
   ItemCard,
   NotificationRow,
   ProfilePicture,
   radius,
   u,
 } from '@dcl/ui-native';
-import { ArtFill } from './ArtFill';
 import {
   NotificationView,
   notificationView,
@@ -21,6 +21,8 @@ const THUMB = 40;
 const EVENT_RADIUS = 4;
 /** `Cards-Wearables` is drawn at 96 dp; the row scales the whole instance down. */
 const CARD = 96;
+/** `Image Not Found`'s glyph is 24.5% of its box. */
+const MISSING_ICON = THUMB * 0.245;
 
 export function NotificationCard({
   item,
@@ -57,6 +59,7 @@ function Thumbnail({
     return (
       <ItemCard
         thumbnail={item.image || undefined}
+        art={<ImageNotFound iconSize={MISSING_ICON} />}
         scale={THUMB / CARD}
         style={styles.item}
       />
@@ -69,7 +72,7 @@ function Thumbnail({
           uri={item.image || undefined}
           size={THUMB}
           radius={EVENT_RADIUS}
-          fallback={<ArtFill seed={item.id} />}
+          fallback={<ImageNotFound iconSize={MISSING_ICON} />}
         />
         <View style={styles.rim} />
       </View>
