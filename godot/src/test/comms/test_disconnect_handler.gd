@@ -61,6 +61,18 @@ class TestModals:
 		pass
 
 
+class TestMetrics:
+	extends RefCounted
+	var clicks: Array = []
+	var flushes := 0
+
+	func track_click_button(button: String, screen: String, extra: String) -> void:
+		clicks.append([button, screen, extra])
+
+	func flush() -> void:
+		flushes += 1
+
+
 class TestServices:
 	extends Node
 	signal loading_started
@@ -69,6 +81,7 @@ class TestServices:
 	var comms := TestComms.new()
 	var modal_manager := TestModals.new()
 	var modal_helpers = modal_manager
+	var metrics := TestMetrics.new()
 	var signed_out := false
 
 	func sign_out() -> void:
@@ -83,6 +96,11 @@ func _expect(value: bool, label: String) -> void:
 	if not value:
 		failures += 1
 		printerr(label)
+
+
+## A modal click as the handler reports it, with the 2.x reason names.
+func _click(button: String, reason: String) -> Array:
+	return [button, "DISCONNECTED_MODAL", JSON.stringify({"reason": reason})]
 
 
 func _new_handler() -> void:
@@ -120,6 +138,10 @@ func _async_run() -> void:
 	await process_frame
 	_expect(services.comms.retries == 1, "Retry targets Pulse")
 	_expect(services.comms.adapter_changes == 0, "Pulse retry does not race adapter retry")
+	_expect(
+		services.metrics.clicks == [_click("reconnect", "Other")],
+		"outage RECONNECT is tracked with reason Other"
+	)
 
 	_new_handler()
 	services.comms.disconnected.emit(3)
@@ -137,6 +159,10 @@ func _async_run() -> void:
 	_expect(services.modal_manager.shown == "session", "loading preserves Session Ended")
 	services.modal_manager.session_ended_sign_in.emit()
 	_expect(services.signed_out, "Sign in logs out for reauthentication")
+	_expect(
+		services.metrics.clicks == [_click("sign_in", "DuplicateSession")],
+		"Session Ended SIGN IN is tracked with reason DuplicateSession, the blocked retry is not"
+	)
 
 	_new_handler()
 	services.loading_started.emit()
@@ -163,6 +189,30 @@ func _async_run() -> void:
 	_expect(services.comms.retries == 0, "platform ban cannot retry")
 	services.modal_manager.session_ended_sign_in.emit()
 	_expect(services.signed_out, "platform ban Sign in leaves the stopped session")
+	_expect(
+		services.metrics.clicks == [_click("sign_in", "PlatformBan")],
+		"platform ban SIGN IN is tracked with reason PlatformBan"
+	)
+
+	_new_handler()
+	for attempt in handler.MAX_RECONNECT_ATTEMPTS:
+		services.comms.disconnected.emit(1)
+	_expect(services.modal_manager.shown == "closed", "room closed shows after the last retry")
+	services.modal_manager.session_ended_retry.emit()
+	_expect(
+		services.metrics.clicks == [_click("reconnect", "RoomClosed")],
+		"Room Closed RECONNECT is tracked with reason RoomClosed"
+	)
+	# Let the automatic retries the disconnects queued run out before the handler is freed.
+	await create_timer(1.1).timeout
+	_expect(services.comms.adapter_changes == 1, "only RECONNECT changes the adapter")
+
+	# Last case: EXIT also asks the tree to quit, which takes effect after this frame.
+	_new_handler()
+	services.comms.disconnected.emit(4)
+	services.modal_manager.session_ended_exit.emit()
+	_expect(services.metrics.clicks == [_click("exit", "Other")], "EXIT is tracked")
+	_expect(services.metrics.flushes == 1, "EXIT flushes the click before quitting")
 
 	handler.free()
 	services.comms.free()

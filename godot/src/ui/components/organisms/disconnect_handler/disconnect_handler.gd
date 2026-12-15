@@ -195,6 +195,9 @@ func _on_session_ended_retry() -> void:
 
 func _on_session_ended_exit() -> void:
 	_track_modal_click("exit")
+	# Best effort: flush() only queues the batch and quit() ends the process this frame,
+	# so most EXIT clicks never reach Segment. A low "exit" count does not mean players
+	# skip EXIT. "Pulse Disconnected" is not affected: Rust flushes it as soon as it is reported.
 	Global.metrics.flush()
 	get_tree().quit()
 
