@@ -342,7 +342,7 @@ describe('Hud', () => {
         tree.root.findAllByProps({ placeholder: 'Write a message...' }).length >
         0;
     });
-    const sendFromChat = async (message: string) => {
+    const sendFromChat = async (message: string, sendKey = false) => {
       act(() =>
         tree.root.findByProps({ accessibilityLabel: 'Chat' }).props.onPress(),
       );
@@ -352,14 +352,17 @@ describe('Hud', () => {
           .props.onPress(),
       );
       await act(async () => {});
-      act(() =>
-        tree.root
-          .findByProps({ placeholder: 'Write a message...' })
-          .props.onChangeText(message),
-      );
+      const input = tree.root.findByProps({
+        placeholder: 'Write a message...',
+      });
+      act(() => input.props.onChangeText(message));
       inputMounted = false;
       act(() =>
-        tree.root.findByProps({ accessibilityLabel: 'SEND' }).props.onPress(),
+        sendKey
+          ? input.props.onSubmitEditing()
+          : tree.root
+              .findByProps({ accessibilityLabel: 'SEND' })
+              .props.onPress(),
       );
     };
 
@@ -370,6 +373,11 @@ describe('Hud', () => {
     expect(sent[sent.length - 1]).toEqual(
       new Control.ChatOpen({ open: false }),
     );
+
+    await sendFromChat('hola again', true);
+    expect(sent).toContainEqual(new Control.SendChat({ text: 'hola again' }));
+    expect(inputMounted).toBe(true);
+    expect(text(tree)).not.toContain('Nearby');
 
     await act(async () => {
       await settings.set('submit_message_closes_chat', false);
