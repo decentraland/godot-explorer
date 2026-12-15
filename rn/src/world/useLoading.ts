@@ -1,9 +1,11 @@
 import { useEffect, useReducer } from 'react';
 import type { HudApi } from '../hud/hudApi';
+import type { State } from '../core/native';
 import { initialLoading, loadingReducer, SLOW_AFTER_MS } from './loadingModel';
 
-/** Loading phase and progress for the cover; `playing` is the core reaching `InWorld`. */
-export function useLoading(api: HudApi, playing: boolean) {
+/** Loading phase and progress for the cover. It follows the core: `InWorld` uncovers the world,
+ * `Loading` covers it again when the engine loads inside it (a teleport, a portal, a reload). */
+export function useLoading(api: HudApi, coreState: State['tag']) {
   const [state, dispatch] = useReducer(loadingReducer, initialLoading);
 
   useEffect(
@@ -17,10 +19,12 @@ export function useLoading(api: HudApi, playing: boolean) {
   );
 
   useEffect(() => {
-    if (playing) {
+    if (coreState === 'InWorld') {
       dispatch({ type: 'finished' });
+    } else if (coreState === 'Loading') {
+      dispatch({ type: 'restart' });
     }
-  }, [playing]);
+  }, [coreState]);
 
   useEffect(() => {
     if (state.phase !== 'loading') {

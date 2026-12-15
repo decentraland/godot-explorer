@@ -48,7 +48,8 @@ impl INode for LoadingSession {
             .loading_started()
             .connect(move |_session, _expected| {
                 if session.is_instance_valid() {
-                    session.bind().start()
+                    let realm = globals::realm().bind().get_realm_string();
+                    session.bind().start(realm, Some(current_position()))
                 }
             });
         let session = this.clone();
@@ -117,14 +118,15 @@ impl LoadingSession {
         self.running.get()
     }
 
-    /// `begin_episode` is false when the caller already opened the episode on the navigation
-    /// intent; a second one would supersede it and lose what it was measuring.
-    #[func]
+    /// `target` is the parcel the player is being taken to, None when the realm's spawn point
+    /// decides. `begin_episode` is false when the caller already opened the episode on the
+    /// navigation intent; a second one would supersede it and lose what it was measuring.
     pub fn begin(
         &self,
         intended_realm: GString,
+        target: Option<Vector2i>,
         when: GString,
-        #[opt(default = true)] begin_episode: bool,
+        begin_episode: bool,
     ) {
         let realm = if intended_realm.is_empty() {
             globals::realm().bind().get_realm_string()
@@ -136,7 +138,7 @@ impl LoadingSession {
                 .bind_mut()
                 .loading_begin_episode(when.clone(), realm.clone());
         }
-        self.start();
+        self.start(realm.clone(), target);
         if !when.is_empty() {
             let position = current_position();
             track(
@@ -206,7 +208,8 @@ impl LoadingSession {
 }
 
 impl LoadingSession {
-    fn start(&self) {
+    /// Called before the realm and the player move, so it reports the destination it is given.
+    fn start(&self, realm: GString, target: Option<Vector2i>) {
         let now = now_msec();
         self.last_activity_msec.set(now);
         let global = DclGlobal::singleton();
@@ -233,7 +236,9 @@ impl LoadingSession {
         set_audio(Some(0.0));
         global.signals().loading_started().emit();
         DclGlobal::release_mouse();
-        globals::engine().bind().report_loading_progress(0.0);
+        globals::engine()
+            .bind()
+            .report_loading_started(realm, target);
         self.report_detail();
     }
 

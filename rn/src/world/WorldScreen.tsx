@@ -1,5 +1,6 @@
-import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Keyboard, StyleSheet, View } from 'react-native';
+import { core } from '../core';
 import { Place } from '../discover/api';
 import { useCoreState } from '../core/useCoreState';
 import { useFtueEntry } from '../ftue/useFtueEntry';
@@ -22,9 +23,25 @@ export function WorldScreen({
   place: Place;
   onLeave: () => void;
 }) {
-  const playing = useCoreState().tag === 'InWorld';
-  const { state, dispatch } = useLoading(getHudApi(), playing);
+  const coreState = useCoreState();
+  const { state, dispatch } = useLoading(getHudApi(), coreState.tag);
   useFtueEntry(state.phase === 'finished');
+  // Once arrived, the HUD stays mounted under the cover of a load inside the world: it holds the
+  // chat history and the UI the player hid.
+  const [arrived, setArrived] = useState(false);
+  // A load inside the world goes where the engine took the player, which need not be `place`.
+  const [coverPlace, setCoverPlace] = useState<Place | undefined>(place);
+
+  useEffect(() => {
+    if (coreState.tag === 'InWorld') {
+      setArrived(true);
+    } else if (coreState.tag === 'Loading' && arrived) {
+      setCoverPlace(undefined);
+      // A field still focused when the load starts (a scene's teleport while typing) is under the
+      // cover now.
+      Keyboard.dismiss();
+    }
+  }, [coreState.tag, arrived]);
 
   useEffect(() => {
     setOrientation('landscape');
@@ -33,15 +50,20 @@ export function WorldScreen({
 
   const reload = () => {
     dispatch({ type: 'restart' });
-    enterPlace(place);
+    if (arrived && coreState.tag === 'Loading') {
+      core().enterWorld(coreState.inner.destination);
+    } else {
+      enterPlace(place);
+    }
   };
 
+  const hud = state.phase === 'finished' || arrived;
   return (
     <View style={styles.root} pointerEvents="box-none">
-      {state.phase === 'finished' && <Hud />}
-      {state.phase === 'finished' && <VersionFps />}
+      {hud && <Hud />}
+      {hud && <VersionFps />}
       <LoadingCover
-        place={place}
+        place={coverPlace}
         phase={state.phase}
         progress={state.progress}
         onClose={onLeave}

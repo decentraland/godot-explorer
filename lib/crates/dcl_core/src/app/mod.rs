@@ -436,6 +436,25 @@ impl App {
     /// since the engine and the shell are not in lockstep.
     pub fn engine_event(&mut self, event: EngineEvent) {
         match (event, &self.state) {
+            (EngineEvent::LoadingStarted { .. }, State::Loading { destination, .. }) => {
+                let next = State::Loading {
+                    destination: destination.clone(),
+                    progress: 0.0,
+                };
+                self.set_state(next);
+            }
+            // A load the engine starts on its own (a teleport, a portal, a scene reload) is
+            // covered like an entry, until `LoadingFinished` reports the player placed.
+            (EngineEvent::LoadingStarted { realm, parcel }, State::InWorld { .. }) => {
+                let next = State::Loading {
+                    destination: Destination {
+                        realm: Some(realm),
+                        parcel,
+                    },
+                    progress: 0.0,
+                };
+                self.set_state(next);
+            }
             (EngineEvent::LoadingProgress(progress), State::Loading { destination, .. }) => {
                 let next = State::Loading {
                     destination: destination.clone(),
@@ -446,7 +465,9 @@ impl App {
             (EngineEvent::LoadingFinished { realm, parcel }, State::Loading { .. }) => {
                 self.set_state(State::InWorld { realm, parcel });
             }
-            (EngineEvent::SceneCrashed, State::InWorld { .. }) => self.events.scene_crashed(),
+            (EngineEvent::SceneCrashed, state) if state.in_world_flow() => {
+                self.events.scene_crashed()
+            }
             (EngineEvent::Hud(snapshot), State::InWorld { .. }) => {
                 self.events.hud(&snapshot);
                 self.last_hud = Some(snapshot);

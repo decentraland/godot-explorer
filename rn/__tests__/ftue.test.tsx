@@ -19,6 +19,7 @@ import {
   answerWelcome,
   dismissControls,
   entryDecided,
+  leaveEntry,
   replayTutorial,
   resetFtueForTests,
   showControls,
@@ -390,5 +391,18 @@ describe('Hud', () => {
     act(() => dismissControls(1));
     await act(async () => {});
     expect(text(tree)).toContain('Welcome to Decentraland');
+  });
+
+  it('posts the welcome chat line once, however many loads follow', async () => {
+    setCoreForTests(createMockCore());
+    const tree = mount(<Hud api={quietApi} animate={false} />);
+    await act(async () => {});
+    act(() => entryDecided());
+    await act(async () => {});
+    act(() => leaveEntry());
+    await act(async () => {});
+    act(() => entryDecided());
+    await act(async () => {});
+    expect(text(tree).split('Welcome to Decentraland')).toHaveLength(2);
   });
 });
