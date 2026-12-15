@@ -289,6 +289,8 @@ export function DiscoverCardSkeleton({
   );
 }
 
+const SMALL_LINE = u(14.5);
+
 const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
   image: {
@@ -371,13 +373,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
-    minHeight: u(14.5),
+    minHeight: SMALL_LINE,
   },
   stat: { flexDirection: 'row', alignItems: 'center', gap: space['3xs'] },
   small: {
     fontFamily: fonts.regular,
     fontSize: u(12),
-    lineHeight: u(14.5),
+    lineHeight: SMALL_LINE,
     color: colors.snow,
   },
   creator: { flexDirection: 'row', gap: space['3xs'] },
