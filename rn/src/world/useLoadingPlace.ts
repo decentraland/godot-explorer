@@ -6,6 +6,8 @@ import type { FriendLocation } from '../social/locations';
 import { listedPlace } from '../social/places';
 
 const bare = (url: string) => url.replace(/\/+$/, '').toLowerCase();
+// `dcl_core::realm::is_dcl_ens`: an alphanumeric label before `.dcl.eth`.
+const DCL_ENS = /^[a-z0-9]+\.dcl\.eth$/;
 
 /** Where a load goes, as the places service is asked: a Genesis City parcel or a world's name. Null
  * for a realm it does not list, or a Genesis load with no parcel (the realm's spawn point decides). */
@@ -14,17 +16,13 @@ export function loadingLocation(
   urls: { mainRealm: string; worldsContentServer: string },
 ): FriendLocation | null {
   const realm = destination.realm ? bare(destination.realm) : '';
-  const worlds = bare(urls.worldsContentServer);
   if (!realm || realm === bare(urls.mainRealm)) {
     const at = destination.parcel;
     return at ? { kind: 'genesis', x: at.x, y: at.y } : null;
   }
-  if (realm.startsWith(`${worlds}/`)) {
-    return { kind: 'world', name: realm.slice(worlds.length + 1) };
-  }
-  return !realm.includes('://') && realm.endsWith('.eth')
-    ? { kind: 'world', name: realm }
-    : null;
+  const worlds = `${bare(urls.worldsContentServer)}/`;
+  const name = realm.startsWith(worlds) ? realm.slice(worlds.length) : realm;
+  return DCL_ENS.test(name) ? { kind: 'world', name } : null;
 }
 
 /** The place a load inside the world goes to, as 1.x looked it up; undefined until the service

@@ -121,7 +121,7 @@ describe('tips', () => {
 
 describe('loadingLocation', () => {
   const urls = {
-    mainRealm: 'https://realm-provider.decentraland.org/main',
+    mainRealm: 'https://realm-provider-ea.decentraland.org/main',
     worldsContentServer:
       'https://worlds-content-server.decentraland.org/world/',
   };
@@ -150,6 +150,14 @@ describe('loadingLocation', () => {
       kind: 'world',
       name: 'tower.dcl.eth',
     });
+  });
+
+  it('takes only a `.dcl.eth` name with an alphanumeric label as a world', () => {
+    expect(loadingLocation({ realm: 'something.eth' }, urls)).toBeNull();
+    expect(loadingLocation({ realm: 'my-world.dcl.eth' }, urls)).toBeNull();
+    expect(
+      loadingLocation({ realm: `${urls.worldsContentServer}.dcl.eth` }, urls),
+    ).toBeNull();
   });
 
   it('names nothing for a realm the places service does not list', () => {

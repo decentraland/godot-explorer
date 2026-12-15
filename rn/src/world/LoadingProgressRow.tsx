@@ -10,15 +10,14 @@ export function LoadingProgressRow({
 }: {
   progress: LoadingProgress;
 }) {
+  const resources = t('LOADING_PROGRESS', progressLabel(progress));
   return (
     <View style={styles.root}>
       <View style={styles.labels}>
-        <AppText variant="Caption3">
-          {t('LOADING_PROGRESS', progressLabel(progress))}
-        </AppText>
+        <AppText variant="Caption3">{resources}</AppText>
         <AppText variant="H6">{percentLabel(progress.percent)}</AppText>
       </View>
-      <LoaderBar progress={progressValue(progress.percent)} />
+      <LoaderBar progress={progressValue(progress.percent)} label={resources} />
     </View>
   );
 }

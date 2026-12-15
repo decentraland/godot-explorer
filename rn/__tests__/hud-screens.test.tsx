@@ -187,6 +187,11 @@ describe('LoadingCover', () => {
       jest.advanceTimersByTime(600);
     });
     expect(onGone).toHaveBeenCalled();
+    // Gone, it stays mounted under the world: the tip rotation must not keep it re-rendering.
+    act(() => {
+      jest.advanceTimersByTime(20_000);
+    });
+    expect(jest.getTimerCount()).toBe(0);
     jest.useRealTimers();
   });
 });

@@ -80,12 +80,12 @@ export function LoadingCover({
   const [gone, setGone] = useState(false);
 
   useEffect(() => {
-    if (tip) {
+    if (tip || phase === 'finished') {
       return undefined;
     }
     const timer = setInterval(() => setTipIndex(i => i + 1), TIP_ROTATE_MS);
     return () => clearInterval(timer);
-  }, [tip]);
+  }, [tip, phase]);
 
   useEffect(() => {
     if (phase !== 'finished') {
