@@ -17,7 +17,7 @@ test('engine-info: testing engine information (tickNumber and quantity of proper
     )
     const keysArray: string[] = Object.keys(secondEngineInfo)
     const count: number = keysArray.length
-    // frameNumber, totalRuntime, tickNumber, sceneHidden (PBEngineInfo)
-    assertEquals(count, 4, `engineInfo should have 4 keys but it have ${count}`)
+    // frameNumber, totalRuntime, tickNumber, sceneHidden, totalRuntimeF64 (PBEngineInfo)
+    assertEquals(count, 5, `engineInfo should have 5 keys but it have ${count}`)
   }
 })
