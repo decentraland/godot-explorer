@@ -9,7 +9,7 @@ import {
 import { t } from '../i18n';
 import { DiscoverEvent, Place } from './api';
 import { eventBadge, eventTime } from './eventTags';
-import { formatRate, formatUsers } from './format';
+import { placeStats } from './stats';
 import { mockArt } from './Thumb';
 import { thumbnail } from './thumbs';
 
@@ -24,6 +24,7 @@ export function PlaceCard({
   onPress: () => void;
   width?: number;
 }) {
+  const { cells } = placeStats(place);
   return (
     <DiscoverCard
       type="place"
@@ -35,8 +36,8 @@ export function PlaceCard({
       )}
       fallbackImage={place.image}
       art={mockArt(place.image)}
-      users={formatUsers(place.users)}
-      likeRate={formatRate(place.likeRate)}
+      users={cells.find(cell => cell.kind === 'users')?.text}
+      likeRate={cells.find(cell => cell.kind === 'likes')?.text}
       onPress={onPress}
       style={{ width: u(width) }}
     />

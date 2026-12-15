@@ -157,6 +157,19 @@ registerPreview('extra/ds-cards-discover', {
           likeRate="100%"
         />
       </View>
+      <View style={styles.row}>
+        <DiscoverCard
+          type="place"
+          title="Experience Name two lines example elipsis"
+          art={art}
+          likeRate="100%"
+        />
+        <DiscoverCard
+          type="place"
+          title="Experience Name two lines example elipsis"
+          art={art}
+        />
+      </View>
       {[art, undefined].map((fill, i) => (
         <DiscoverCard
           key={i}
