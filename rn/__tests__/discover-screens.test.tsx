@@ -199,6 +199,30 @@ describe('DiscoverScreen', () => {
     expect(text(tree)).toContain('Discover');
   });
 
+  it('searches without autocorrect, from home and from a category', async () => {
+    const tree = await mount(<DiscoverScreen onJumpIn={noop} played={[]} />);
+    const plain = () =>
+      expect(tree.root.findByType(TextInput).props).toMatchObject({
+        autoCorrect: false,
+        autoCapitalize: 'none',
+        spellCheck: false,
+      });
+    await act(async () =>
+      tree.root.findByProps({ accessibilityLabel: 'Search' }).props.onPress(),
+    );
+    plain();
+    await act(async () =>
+      tree.root.findByProps({ accessibilityLabel: 'Back' }).props.onPress(),
+    );
+    await act(async () =>
+      tree.root.findByProps({ accessibilityLabel: 'GAME' }).props.onPress(),
+    );
+    await act(async () =>
+      tree.root.findByProps({ accessibilityLabel: 'Search' }).props.onPress(),
+    );
+    plain();
+  });
+
   it('suggests the place at typed coordinates', async () => {
     const tree = await mount(<DiscoverScreen onJumpIn={noop} played={[]} />);
     await act(async () =>
