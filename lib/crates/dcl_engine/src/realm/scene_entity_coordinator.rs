@@ -567,13 +567,16 @@ impl SceneEntityCoordinator {
     /// A world's scenes, placed by the parcels its listing gives them. They load like Genesis
     /// City scenes, by the player's position, and only the definitions of the scenes around the
     /// player are fetched.
-    pub fn _set_world_scenes(&mut self, scenes: &[EntityUrn]) {
+    pub fn set_world_scenes(&mut self, scenes: &[EntityUrn]) {
         self.dirty_loadable_scenes = true;
         self.fixed_scenes_by_position = true;
         self.fixed_desired_entities.clear();
 
         for scene in scenes {
             let hash = scene.entity_id.clone();
+            if scene.parcels.is_empty() {
+                tracing::warn!("[REALM] world scene {hash} has no parcels, so it never loads");
+            }
             for parcel in &scene.parcels {
                 self.cache_city_pointers
                     .insert(Coord::from(parcel), hash.clone());
@@ -972,7 +975,7 @@ mod world_tests {
 
     fn world(radius: i16, scenes: &[EntityUrn]) -> SceneEntityCoordinator {
         let mut coordinator = coordinator(radius);
-        coordinator._set_world_scenes(scenes);
+        coordinator.set_world_scenes(scenes);
         coordinator
     }
 

@@ -634,7 +634,7 @@ impl SceneFetcher {
             if realm.world_scenes().is_empty() {
                 coordinator.set_fixed_desired_entities_urns(scenes_urn);
             } else {
-                coordinator._set_world_scenes(realm.world_scenes());
+                coordinator.set_world_scenes(realm.world_scenes());
             }
         }
         self.coordinator.bind_mut().set_current_position(
