@@ -34,6 +34,7 @@ export function IconButton({
    * accept/cancel flash (e.g. `colors.ruby` for cancel, a green rarity colour for accept).
    * Defaults to no change — only the background darkens on press. */
   accentColor,
+  pressed: forcePressed = false,
   size,
   popOnSelect = false,
   accessibilityLabel,
@@ -49,6 +50,8 @@ export function IconButton({
   background?: boolean;
   badge?: boolean;
   accentColor?: string;
+  /** `variant="outline"` only: draws Figma's `State=Pressed` without a touch. */
+  pressed?: boolean;
   /** The square's side in dp, for frames that draw a scaled Discover button or Primary square
    * (the event sheet's 32 dp rows); corner and glyph keep the variant's proportions. */
   size?: number;
@@ -78,27 +81,30 @@ export function IconButton({
         disabled={disabled}
         accessibilityLabel={accessibilityLabel}
         accessibilityState={{ disabled, selected }}
-        style={pressed => [
-          styles.outline,
-          {
-            backgroundColor: disabled
-              ? colors.black30
-              : pressed
-              ? colors.black60
-              : colors.black40,
-            borderColor: disabled
-              ? colors.textDisabled
-              : pressed
-              ? accentColor ?? colors.snow
-              : colors.snow,
-          },
-        ]}
+        style={touched => {
+          const pressed = touched || forcePressed;
+          return [
+            styles.outline,
+            {
+              backgroundColor: disabled
+                ? colors.black30
+                : pressed
+                ? colors.black60
+                : colors.black40,
+              borderColor: disabled
+                ? colors.textDisabled
+                : pressed
+                ? accentColor ?? colors.snow
+                : colors.snow,
+            },
+          ];
+        }}
       >
-        {pressed => (
+        {touched => (
           <Icon
             name={icon}
             size={iconSize.iconButton}
-            color={(pressed && accentColor) || colors.snow}
+            color={((touched || forcePressed) && accentColor) || colors.snow}
           />
         )}
       </PressableBase>

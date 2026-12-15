@@ -1,8 +1,10 @@
 import { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
 import { Icon } from './Icon';
+import { PressableBase } from './internal/PressableBase';
 import { color, colors, space } from './tokens';
+import { u } from './scale';
 
 /** Collapsible list group header (e.g. ONLINE (2) in the friends list): chevron, caps title and an
  * optional count; `children` show while `expanded`.
@@ -24,18 +26,15 @@ export function SectionCollapsible({
 }) {
   return (
     <View>
-      <Pressable
-        accessibilityRole="button"
+      <PressableBase
         accessibilityLabel={title}
         accessibilityState={{ expanded }}
         onPress={onToggle}
-        style={styles.header}
+        style={pressed => [styles.header, pressed && styles.pressed]}
       >
-        <Icon
-          name={expanded ? 'chevronDown' : 'chevronUp'}
-          size={16}
-          color={color.icon.default}
-        />
+        <View style={[styles.chevron, !expanded && styles.collapsed]}>
+          <Icon name="sectionChevron" size={10} color={color.icon.default} />
+        </View>
         <View style={styles.text}>
           <AppText variant="Tag/Label" style={styles.title}>
             {title}
@@ -46,7 +45,7 @@ export function SectionCollapsible({
             </AppText>
           )}
         </View>
-      </Pressable>
+      </PressableBase>
       {expanded && children}
     </View>
   );
@@ -59,6 +58,15 @@ const styles = StyleSheet.create({
     gap: space['10'],
     paddingVertical: space.sm,
   },
+  pressed: { opacity: 0.7 },
+  // Figma's 17x20 chevron frame (no variable); collapsed flips it, as the component does.
+  chevron: {
+    width: u(8.5),
+    height: u(10),
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  collapsed: { transform: [{ scaleY: -1 }] },
   text: { flexDirection: 'row', alignItems: 'center', gap: space['3xs'] },
   title: { color: color.text.primary },
   count: { color: colors.iconHud },

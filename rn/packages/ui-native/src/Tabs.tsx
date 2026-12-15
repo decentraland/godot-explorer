@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
 import { Badge } from './Badge';
 import { Icon, IconName } from './Icon';
+import { PressableBase } from './internal/PressableBase';
 import { NotificationBadge } from './NotificationBadge';
 import { colors } from './tokens';
 import { u } from './scale';
@@ -44,13 +45,13 @@ export function Tabs<K extends string>({
         const selected = item.key === active;
         const color = selected ? colors.snow : colors.gray;
         return (
-          <Pressable
+          <PressableBase
             key={item.key}
             accessibilityRole="tab"
             accessibilityLabel={item.label}
             accessibilityState={{ selected }}
             onPress={() => onChange(item.key)}
-            style={styles.tab}
+            style={pressed => [styles.tab, pressed && styles.pressed]}
           >
             {item.icon && <Icon name={item.icon} size={16} color={color} />}
             <AppText
@@ -82,7 +83,7 @@ export function Tabs<K extends string>({
             )}
             {item.badge === true && <NotificationBadge style={styles.dot} />}
             {selected && <View style={styles.underline} />}
-          </Pressable>
+          </PressableBase>
         );
       })}
     </View>
@@ -99,6 +100,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  pressed: { opacity: 0.7 },
   count: { marginLeft: u(2) },
   dot: {
     position: 'absolute',
