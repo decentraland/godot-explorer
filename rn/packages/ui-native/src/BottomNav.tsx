@@ -107,6 +107,7 @@ export function BottomNav({
   onChange,
 }: {
   active: NavKey;
+  /** The safe-area inset; the portrait space below the items is the larger of it and the design's 33. */
   bottomInset?: number;
   /** Destinations carrying a `Badge/Notification` dot. */
   badges?: Partial<Record<NavKey, boolean>>;
@@ -121,7 +122,7 @@ export function BottomNav({
       style={
         landscape
           ? styles.rail
-          : [styles.bar, { paddingBottom: u(20) + bottomInset }]
+          : [styles.bar, { paddingBottom: Math.max(u(33), bottomInset) }]
       }
     >
       {ORDER.map(key => {

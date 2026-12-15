@@ -2,7 +2,7 @@ import '../hud/gallery';
 import { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { NavProvider } from '../app/NavProvider';
-import { BottomNav, u } from '@dcl/ui-native';
+import { BottomNav } from '@dcl/ui-native';
 import {
   getPreview,
   registerAlias,
@@ -30,8 +30,7 @@ const place = (id: string): Place => placeById(id)!;
 // The frames draw one Jump back in card, or two with the same text in the all-rails and season frames.
 const PLAYED = [place('sample')];
 const PLAYED_TWO = [place('sample'), place('sample2')];
-// The frames' NavBar is 180 px: 154 of bar plus the home-indicator area a phone adds as its inset.
-const nav = <BottomNav active="explore" bottomInset={u(13)} onChange={noop} />;
+const nav = <BottomNav active="explore" onChange={noop} />;
 const styles = StyleSheet.create({
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0 },
 });
