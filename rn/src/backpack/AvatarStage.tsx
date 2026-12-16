@@ -7,8 +7,12 @@ import {
   ViewStyle,
   StyleProp,
 } from 'react-native';
-import { GodotSurface, hasGodotSurface } from 'dcl-godot-surface';
-import { colors, RadialFill, Spinner } from '@dcl/ui-native';
+import {
+  engineWindowIsHole,
+  GodotSurface,
+  hasGodotSurface,
+} from 'dcl-godot-surface';
+import { BrandBackground, colors, RadialFill, Spinner, u } from '@dcl/ui-native';
 import { core } from '../core';
 import { CameraFocus, Control, CoreError } from '../core/native';
 import { AvatarStill } from './AvatarStill';
@@ -188,9 +192,13 @@ export function AvatarHole({
       opened.current = true;
       const padX = w * inset;
       const padY = h * inset;
+      // Where the engine's window starts: on Android it is the borrowed surface, so a screen
+      // coordinate would place the preview a second time below the hole's own top.
+      const originX = engineWindowIsHole() ? 0 : x;
+      const originY = engineWindowIsHole() ? 0 : y;
       core().showAvatarPreview({
-        x: (x + padX) * scale,
-        y: (y + padY) * scale,
+        x: (originX + padX) * scale,
+        y: (originY + padY) * scale,
         width: (w - padX * 2) * scale,
         height: (h - padY * 2) * scale,
       });
