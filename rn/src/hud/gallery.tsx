@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { u } from '@dcl/ui-native';
 import { Insets, registerPreview } from '../gallery/registry';
 import { GodotPlaceholder } from '../godot/GodotPlaceholder';
 import { LoadingCover, CoverPlace } from '../world/LoadingCover';
 import { LoadingPhase, TIPS } from '../world/loadingModel';
 import type { Tip } from '../world/loadingModel';
+import { CHAT_WIDTH } from './FocusMode';
 import { FocusPreview, Hud } from './Hud';
 import { HudApi, coreHudApi } from './hudApi';
 import { HudUiState, initialHud } from './hudState';
@@ -247,6 +250,33 @@ const FOCUS_LINES: ChatLine[] = [
 
 /** The portrait frames' video panel is 720 x 434 px; the app takes the stream's own aspect. */
 const FRAME_VIDEO_ASPECT = 720 / 434;
+/** A 16:9 stream is narrower than the video area once the chat is folded: side bars. */
+const FOCUS_FITTED_ASPECT = 16 / 9;
+
+/** The engine's fit of the stream in the video area: contained and centred over black. */
+function FittedVideo({
+  aspect,
+  collapsed,
+}: {
+  aspect: number;
+  collapsed: boolean;
+}) {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const holeWidth = width - (collapsed ? u(36) : CHAT_WIDTH) - insets.right;
+  const videoWidth = Math.min(holeWidth, height * aspect);
+  const videoHeight = Math.min(height, holeWidth / aspect);
+  return (
+    <View style={[StyleSheet.absoluteFill, styles.backdrop]}>
+      <View style={{ width: holeWidth, alignItems: 'center' }}>
+        <GodotPlaceholder
+          label="Focused video (Godot)"
+          style={{ width: videoWidth, height: videoHeight }}
+        />
+      </View>
+    </View>
+  );
+}
 
 function focusPreview(
   title: string,
@@ -254,6 +284,7 @@ function focusPreview(
   orientation: 'landscape' | 'portrait',
   focus: Partial<FocusPreview> = {},
   insets?: Insets,
+  fitted = false,
 ) {
   return {
     title,
@@ -263,14 +294,21 @@ function focusPreview(
     notes: `Figma Focus-Mode---Strems ${node}. The video is the engine's, drawn where RN leaves room.`,
     render: () => (
       <View style={styles.fill}>
-        <GodotPlaceholder
-          label="Focused video (Godot)"
-          style={StyleSheet.absoluteFill}
-        />
+        {fitted ? (
+          <FittedVideo
+            aspect={FOCUS_FITTED_ASPECT}
+            collapsed={focus.collapsed === true}
+          />
+        ) : (
+          <GodotPlaceholder
+            label="Focused video (Godot)"
+            style={StyleSheet.absoluteFill}
+          />
+        )}
         <Hud
           api={staticApi(FOCUS_LINES, [NAME_PLAYER, ME, PLAYER_NAME])}
           initialFocus={{
-            aspect: FRAME_VIDEO_ASPECT,
+            aspect: fitted ? FOCUS_FITTED_ASPECT : FRAME_VIDEO_ASPECT,
             collapsed: false,
             chat: 'open',
             hint: false,
@@ -358,4 +396,19 @@ registerPreview(
   ),
 );
 
-const styles = StyleSheet.create({ fill: { flex: 1 } });
+registerPreview(
+  'extra/focus-mode__landscape-side-bars',
+  focusPreview(
+    'Focus Mode: stream with side bars',
+    '102:2164',
+    'landscape',
+    { collapsed: true },
+    undefined,
+    true,
+  ),
+);
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  backdrop: { backgroundColor: 'black', justifyContent: 'center' },
+});

@@ -1,10 +1,11 @@
-import { BackHandler, Dimensions, PixelRatio } from 'react-native';
+import { BackHandler, Dimensions, PixelRatio, StyleSheet } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { setCoreForTests } from '../src/core';
 import { createMockCore } from '../src/core/mock';
 import { Control_Tags } from '../src/core/native';
-import { HINT_MS } from '../src/hud/FocusMode';
+import { HINT_MS, pillarWidth } from '../src/hud/FocusMode';
+import { space } from '@dcl/ui-native';
 import { Hud } from '../src/hud/Hud';
 import { HudApi, coreHudApi } from '../src/hud/hudApi';
 import { setMenuOpen } from '../src/hud/hudSignals';
@@ -212,5 +213,31 @@ describe('Focus Mode', () => {
     emit(open);
     act(() => setMenuOpen(true));
     expect(focusRects(sent)).toEqual([undefined]);
+  });
+
+  it('keeps the round buttons on the video when the engine leaves side bars', async () => {
+    landscape();
+    const { api, emit } = fakeApi();
+    const tree = await mount(api);
+    emit(open);
+    // 16:9 in a 744 x 360 area (the chat folded): 52 dp of black on each side.
+    expect(pillarWidth({ width: 744, height: 360 }, 16 / 9)).toBeCloseTo(52);
+    expect(pillarWidth({ width: 555, height: 360 }, 16 / 9)).toBe(0);
+    const [area] = tree.root.findAll(
+      n => typeof n.props.onLayout === 'function' && !n.props.testID,
+    );
+    act(() =>
+      area.props.onLayout({
+        nativeEvent: { layout: { x: 0, y: 0, width: 744, height: 360 } },
+      }),
+    );
+    const [controls] = tree.root.findAll(
+      n =>
+        n.props.pointerEvents === 'box-none' &&
+        StyleSheet.flatten(n.props.style)?.justifyContent === 'space-between',
+    );
+    const style = StyleSheet.flatten(controls.props.style);
+    expect(style.paddingLeft).toBeCloseTo(space['64'] + 52);
+    expect(style.paddingRight).toBeCloseTo(space['64'] + 52);
   });
 });

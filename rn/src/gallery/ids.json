@@ -600,6 +600,11 @@
     "orientation": "portrait"
   },
   {
+    "id": "extra/focus-mode__landscape-side-bars",
+    "source": "extra/focus-mode",
+    "orientation": "landscape"
+  },
+  {
     "id": "discover__discover__133-5392",
     "source": "discover",
     "orientation": "portrait"

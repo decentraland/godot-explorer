@@ -29,11 +29,20 @@ export const HINT_MS = 5000;
 /** Button/HUD: 66 px over the landscape video, 88 px in the portrait header. */
 const BUTTON = { landscape: 33, portrait: 44 } as const;
 /** The chat column beside the landscape video: 450 of 1600 px. */
-const CHAT_WIDTH = u(225);
+export const CHAT_WIDTH = u(225);
 /** Portrait header: 24 px padding and the 68 px notch above the buttons. */
 const STATUS_RESERVE = u(46);
 /** Portrait: 42 px between the header and the video (no Figma variable). */
 const VIDEO_GAP = u(21);
+
+/** The side bars the engine leaves when it fits a stream of this `aspect` in a hole (contain,
+ * centred): the stream is never cropped, so a narrow one leaves black on both sides. */
+export function pillarWidth(
+  hole: { width: number; height: number },
+  aspect: number,
+) {
+  return Math.max(0, (hole.width - hole.height * aspect) / 2);
+}
 
 /** Focus Mode (Figma Focus-Mode---Strems 99:624): the video the player tapped, with the Nearby chat
  * beside it (landscape) or under it (portrait). The engine draws the video in the space this view
@@ -64,6 +73,7 @@ export function FocusMode({
   const [collapsed, setCollapsed] = useState(initialCollapsed);
   const [hinting, setHinting] = useState(hint);
   const hole = useRef<ComponentRef<typeof View>>(null);
+  const [area, setArea] = useState({ width: 0, height: 0 });
 
   useEffect(() => {
     if (!hint) {
@@ -136,14 +146,21 @@ export function FocusMode({
   );
 
   if (!portrait) {
+    const pillar = pillarWidth(area, aspect);
     return (
       <View style={styles.landscape}>
-        <View style={styles.videoArea}>
+        <View
+          style={styles.videoArea}
+          onLayout={e => setArea(e.nativeEvent.layout)}
+        >
           {video(StyleSheet.absoluteFill)}
           <View
             style={[
               styles.controls,
-              { paddingLeft: space['64'] + insets.left },
+              {
+                paddingLeft: space['64'] + Math.max(insets.left, pillar),
+                paddingRight: space['64'] + pillar,
+              },
             ]}
             pointerEvents="box-none"
           >
@@ -220,7 +237,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingTop: space['44'],
-    paddingRight: space['64'],
   },
   exit: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   hint: { alignSelf: 'center' },
