@@ -37,6 +37,7 @@ export function TextField({
   secureTextEntry = false,
   onFocusChange,
   accessibilityLabel,
+  reserveHint = false,
 }: {
   label: string;
   value: string;
@@ -65,6 +66,8 @@ export function TextField({
   onFocusChange?: (focused: boolean) => void;
   /** Read by screen readers when the visible label is drawn elsewhere (defaults to `label`). */
   accessibilityLabel?: string;
+  /** Keeps the hint row's height while it is empty, so an error does not move what follows. */
+  reserveHint?: boolean;
 }) {
   const [focused, setFocused] = useState(false);
   const showClear = focused && value.length > 0 && !disabled && !!onClear;
@@ -172,10 +175,14 @@ export function TextField({
           {counter}
         </View>
       ) : (
-        hint && (
+        (!!hint || reserveHint) && (
           <AppText
             variant="caption"
-            style={[styles.hint, !!error && styles.errorText]}
+            style={[
+              styles.hint,
+              reserveHint && styles.hintReserved,
+              !!error && styles.errorText,
+            ]}
           >
             {hint}
           </AppText>
@@ -253,5 +260,6 @@ const styles = StyleSheet.create({
     color: colors.pearl,
   },
   hintInRow: { marginTop: 0, flexShrink: 1 },
+  hintReserved: { minHeight: u(12) },
   errorText: { color: colors.danger },
 });

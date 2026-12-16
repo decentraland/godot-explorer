@@ -11,7 +11,7 @@ import { AppText } from './AppText';
 import { RadialFill } from './Gradient';
 import { Icon } from './Icon';
 import { Button, ButtonTone } from './Button';
-import { colors, fonts } from './tokens';
+import { colors, fonts, space } from './tokens';
 import { u } from './scale';
 import { t } from './i18n';
 
@@ -91,6 +91,7 @@ export function Dialog({
   buttons,
   onRequestClose,
   children,
+  form = false,
 }: {
   visible: boolean;
   title: string;
@@ -101,6 +102,8 @@ export function Dialog({
   buttons: DialogButton[];
   onRequestClose: () => void;
   children?: ReactNode;
+  /** Figma `Form=True`: the `children` fields sit 24 px under the title. */
+  form?: boolean;
 }) {
   const lift = useKeyboardLift(visible);
   const { width, height } = useWindowDimensions();
@@ -152,7 +155,11 @@ export function Dialog({
             ]}
           >
             <View
-              style={[styles.content, landscape && styles.contentLandscape]}
+              style={[
+                styles.content,
+                landscape && styles.contentLandscape,
+                form && styles.contentForm,
+              ]}
             >
               <View style={styles.text}>
                 <AppText style={styles.title}>{title}</AppText>
@@ -235,6 +242,7 @@ const styles = StyleSheet.create({
   contentLandscape: { gap: u(24) },
   /** Figma `Input=True` / `Form=True`: the text and fields sit 40 px above the CTAs. */
   contentInput: { gap: u(20) },
+  contentForm: { gap: space.lg },
   text: { gap: u(8) },
   title: {
     fontFamily: fonts.bold,

@@ -14,7 +14,11 @@ import { isOffline, RailState, useRail } from './rails';
 import { useSeasonalSkin } from './seasonalSkin';
 import { onFavoritesChanged } from './sheetHooks';
 import { FriendCard, Notification, space, u } from '@dcl/ui-native';
-import { getSettingsApi } from '../settings/api';
+import {
+  discoverShownIn,
+  startAddEmail,
+  useNeedsEmail,
+} from '../addEmail/store';
 import { useOpeners } from './useOpeners';
 import { SIDE } from './gutter';
 
@@ -52,6 +56,8 @@ export function DiscoverHome({
   const api = useApi();
   const open = useOpeners();
   const season = useSeasonalSkin() !== undefined;
+  const shownIn = discoverShownIn();
+  const needsEmail = useNeedsEmail(api.needsEmail, shownIn);
   const banners = useRail(
     single(() => api.banners(season)),
     [api, season],
@@ -139,15 +145,12 @@ export function DiscoverHome({
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.scroll}
     >
-      {api.isGuest() ? (
+      {needsEmail ? (
         <Notification
           title={t('SETTINGS_UNLOCK_TITLE')}
           body={t('SETTINGS_UNLOCK_BODY')}
           actionLabel={t('SETTINGS_ADD_EMAIL')}
-          onAction={() => {
-            getSettingsApi().startEmailUpgrade();
-          }}
-          disabled
+          onAction={() => startAddEmail(shownIn)}
           style={styles.upgrade}
         />
       ) : null}

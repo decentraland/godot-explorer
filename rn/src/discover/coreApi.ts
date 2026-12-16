@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { coreAddEmailApi } from '../addEmail/api';
 import { core } from '../core';
 import { hasNativeCore } from '../core/hasNativeCore';
 import { Vote } from '../core/native';
@@ -89,7 +90,7 @@ export function createCoreDiscoverApi(base: DiscoverApi): DiscoverApi {
       remember({ friends });
       return friends;
     },
-    isGuest: () => core().isGuest(),
+    needsEmail: coreAddEmailApi.needsEmail,
     friend: async address =>
       hasNativeCore()
         ? base.friend(address)

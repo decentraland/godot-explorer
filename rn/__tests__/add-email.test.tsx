@@ -1,0 +1,259 @@
+import { act, create, ReactTestRenderer } from 'react-test-renderer';
+import {
+  AddEmailFlow,
+  AddEmailSteps,
+  AddEmailPreview,
+} from '../src/addEmail/AddEmailFlow';
+import type {
+  AddEmailApi,
+  AddEmailError,
+  ClaimResult,
+} from '../src/addEmail/api';
+import {
+  closeAddEmail,
+  linkedEmail,
+  startAddEmail,
+} from '../src/addEmail/store';
+import { setCoreForTests } from '../src/core';
+import { createMockCore } from '../src/core/mock';
+
+const trackScreen = jest.fn();
+const trackClick = jest.fn();
+
+type Script = {
+  send?: (AddEmailError | null)[];
+  verify?: (AddEmailError | null)[];
+  claim?: ClaimResult[];
+};
+
+function scripted(script: Script = {}) {
+  const calls: string[] = [];
+  const api: AddEmailApi = {
+    needsEmail: async () => true,
+    sendCode: async email => {
+      calls.push(`send:${email}`);
+      return script.send?.shift() ?? null;
+    },
+    verify: async (email, code) => {
+      calls.push(`verify:${email}:${code}`);
+      return script.verify?.shift() ?? null;
+    },
+    claimReward: async () => {
+      calls.push('claim');
+      return script.claim?.shift() ?? 'granted';
+    },
+  };
+  return { api, calls };
+}
+
+const text = (tree: ReactTestRenderer) => JSON.stringify(tree.toJSON());
+const mounted: ReactTestRenderer[] = [];
+
+function mount(api: AddEmailApi, preview?: AddEmailPreview) {
+  const onDone = jest.fn();
+  let tree!: ReactTestRenderer;
+  act(() => {
+    tree = create(
+      <AddEmailSteps api={api} onDone={onDone} preview={preview} />,
+    );
+  });
+  mounted.push(tree);
+  return { tree, onDone };
+}
+
+/** A button by its label, or a link by its text. */
+function press(tree: ReactTestRenderer, label: string) {
+  const node = tree.root.find(
+    n =>
+      (n.props.accessibilityLabel === label || n.props.children === label) &&
+      !!n.props.onPress,
+  );
+  return act(async () => {
+    node.props.onPress();
+  });
+}
+
+const input = (tree: ReactTestRenderer, label: string) =>
+  tree.root.find(
+    n => n.props.accessibilityLabel === label && !!n.props.onChangeText,
+  );
+
+function type(tree: ReactTestRenderer, label: string, value: string) {
+  return act(async () => {
+    input(tree, label).props.onChangeText(value);
+  });
+}
+
+const screens = () => trackScreen.mock.calls.map(([name]) => name);
+
+beforeEach(() => {
+  trackScreen.mockClear();
+  trackClick.mockClear();
+  setCoreForTests({
+    ...createMockCore({ signedIn: true }),
+    trackScreen,
+    trackClick,
+  });
+});
+
+afterEach(() => {
+  // The resend countdown ticks until its dialog goes away.
+  mounted.splice(0).forEach(tree => act(() => tree.unmount()));
+  closeAddEmail();
+  setCoreForTests(undefined);
+});
+
+describe('Add email', () => {
+  it('adds the email, says so, then claims the Wearable', async () => {
+    const { api, calls } = scripted();
+    const { tree, onDone } = mount(api);
+    expect(text(tree)).toContain('Add my email');
+    await type(tree, 'Email', ' a@b.co ');
+    await press(tree, 'ADD');
+    expect(text(tree)).toContain('Enter verification code');
+    expect(text(tree)).toContain('a@b.co');
+
+    await type(tree, 'Enter verification code', '12 34-56');
+    expect(calls).toEqual(['send:a@b.co', 'verify:a@b.co:123456']);
+    expect(text(tree)).toContain('Your email has been added to your account.');
+    expect(linkedEmail()).toBe('a@b.co');
+
+    await press(tree, 'GOT IT');
+    expect(text(tree)).toContain('Enjoy the free Wearable!');
+    await press(tree, 'CLAIM REWARD');
+    expect(calls).toContain('claim');
+    expect(text(tree)).toContain('Tap to continue');
+    await press(tree, 'Tap to continue');
+    expect(onDone).toHaveBeenCalled();
+
+    expect(screens()).toEqual([
+      'UPGRADE_OTP_START',
+      'UPGRADE_OTP_SUBMIT',
+      'UPGRADE_OTP_ENTERCODE',
+      'UPGRADE_OTP_VERIFY',
+      'ACCOUNT_UPGRADE_SUCCESS',
+      'AUTH_SUCCESS',
+      'ACCOUNT_UPGRADE_REWARD_SHOW',
+    ]);
+  });
+
+  it('keeps ADD off until something is typed and refuses a malformed address', async () => {
+    const { api, calls } = scripted();
+    const { tree } = mount(api);
+    const add = tree.root.find(
+      n => n.props.accessibilityLabel === 'ADD' && !!n.props.onPress,
+    );
+    expect(add.props.accessibilityState.disabled).toBe(true);
+    await type(tree, 'Email', 'name@email');
+    await press(tree, 'ADD');
+    expect(text(tree)).toContain('Invalid format.');
+    expect(calls).toEqual([]);
+    expect(screens()).toContain('UPGRADE_OTP_EMAIL_INVALID');
+  });
+
+  it('shows the server’s refusals on the email step', async () => {
+    const { api } = scripted({ send: ['email_invalid', 'too_many_attempts'] });
+    const { tree } = mount(api);
+    await type(tree, 'Email', 'a@b.co');
+    await press(tree, 'ADD');
+    expect(text(tree)).toContain('Invalid format.');
+    await press(tree, 'ADD');
+    expect(text(tree)).toContain('Too many attempts.');
+    expect(text(tree)).toContain('Add my email');
+  });
+
+  it('a failure to send says so and goes back to the typed email', async () => {
+    const { api } = scripted({ send: ['email_send_failed'] });
+    const { tree } = mount(api);
+    await type(tree, 'Email', 'a@b.co');
+    await press(tree, 'ADD');
+    expect(text(tree)).toContain(
+      'Something went wrong. Please try again later.',
+    );
+    await press(tree, 'OK');
+    expect(text(tree)).toContain('Add my email');
+    expect(input(tree, 'Email').props.value).toBe('a@b.co');
+  });
+
+  it('a wrong code stays on the code step, an outage asks to retry', async () => {
+    const { api } = scripted({ verify: ['invalid_code', 'link_failed'] });
+    const { tree } = mount(api, { step: 'code', email: 'a@b.co' });
+    await type(tree, 'Enter verification code', '000000');
+    expect(text(tree)).toContain(
+      'The code is invalid or expired. Please resend code.',
+    );
+    await type(tree, 'Enter verification code', '111111');
+    expect(text(tree)).toContain('Something went wrong. Please try again.');
+    expect(text(tree)).toContain('Enter verification code');
+    expect(screens()).toEqual([
+      'UPGRADE_OTP_VERIFY',
+      'UPGRADE_OTP_CODE_INVALID',
+      'UPGRADE_OTP_VERIFY',
+      'UPGRADE_OTP_CODE_INVALID',
+    ]);
+  });
+
+  it('an email that has an account goes back to try another', async () => {
+    const { api } = scripted({ verify: ['email_in_use'] });
+    const { tree } = mount(api, { step: 'code', email: 'a@b.co' });
+    await type(tree, 'Enter verification code', '123456');
+    expect(text(tree)).toContain('Email already in use');
+    expect(screens()).toContain('UPGRADE_OTP_EMAIL_BUSY');
+    await press(tree, 'OK');
+    expect(text(tree)).toContain('Add my email');
+  });
+
+  it('resends the code once the wait is over', async () => {
+    const { api, calls } = scripted();
+    const { tree } = mount(api, { step: 'code', email: 'a@b.co' });
+    await press(tree, 'Resend Code');
+    expect(calls).toEqual(['send:a@b.co']);
+    expect(trackClick).toHaveBeenCalledWith(
+      'RESEND_OTP',
+      'UPGRADE_OTP_ENTERCODE',
+      [],
+    );
+    expect(text(tree)).toMatch(/"0(2:00|1:59)"/);
+  });
+
+  it('cancels from the email and the code steps', async () => {
+    const email = mount(scripted().api);
+    await press(email.tree, 'CANCEL');
+    expect(email.onDone).toHaveBeenCalled();
+
+    const code = mount(scripted().api, { step: 'code', email: 'a@b.co' });
+    await press(code.tree, 'Close');
+    expect(code.onDone).toHaveBeenCalled();
+  });
+
+  it('a claim that fails can be retried; an owned item still ends claimed', async () => {
+    const { api } = scripted({ claim: ['network', 'failed', 'alreadyOwned'] });
+    const { tree } = mount(api, { step: 'claim' });
+    await press(tree, 'CLAIM REWARD');
+    expect(text(tree)).toContain('Check your connection');
+    await press(tree, 'CLAIM REWARD');
+    expect(text(tree)).toContain('Reward claim failed. Try again.');
+    await press(tree, 'CLAIM REWARD');
+    expect(text(tree)).toContain('You already have this reward.');
+    expect(text(tree)).toContain('CLAIMED');
+  });
+
+  it('opens from a card and closes when it ends', async () => {
+    const { api } = scripted();
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(<AddEmailFlow api={api} />);
+    });
+    mounted.push(tree);
+    expect(tree.toJSON()).toBeNull();
+    act(() => startAddEmail('settings'));
+    expect(trackClick).toHaveBeenCalledWith(
+      'UPGRADE_NOTICE_TAP',
+      'UPGRADE_NOTICE_SHOW',
+      [expect.objectContaining({ key: 'shown_in' })],
+    );
+    expect(text(tree)).toContain('Add my email');
+    await press(tree, 'CANCEL');
+    expect(tree.toJSON()).toBeNull();
+  });
+});

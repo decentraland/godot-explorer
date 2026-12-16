@@ -86,7 +86,7 @@ export function AuthOtpEntercode({
       body={
         <>
           {before}
-          <Text style={{ fontFamily: fonts.bold }}>{email}</Text>
+          <Text style={{ fontFamily: fonts.semibold }}>{email}</Text>
           {after}
         </>
       }
