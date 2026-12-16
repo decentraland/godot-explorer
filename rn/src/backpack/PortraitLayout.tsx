@@ -92,9 +92,12 @@ export function PortraitLayout({
   );
 
   return (
-    <View style={styles.root}>
+    // `box-none` all the way to the hole: a touch over the avatar has to fall through to the engine
+    // on Android, where the shell only gets the touches no React view claims.
+    <View style={styles.root} pointerEvents="box-none">
       <View
         ref={areaRef}
+        pointerEvents="box-none"
         style={styles.area}
         onLayout={event => {
           setArea(event.nativeEvent.layout.height);

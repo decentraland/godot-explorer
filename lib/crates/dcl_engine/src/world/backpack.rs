@@ -121,11 +121,10 @@ impl Backpack {
                 if other.is_some() {
                     self.pending_document.borrow_mut().take();
                 }
-                if *self.preloaded_for.borrow() == Self::address() {
-                    self.preloaded_for.borrow_mut().clear();
-                } else {
-                    self.refresh_avatar().await;
-                }
+                // Always rebuilt for the owner: a look can change while the window is closed (the
+                // login flow dresses the first one), and the preload's look is then stale.
+                self.preloaded_for.borrow_mut().clear();
+                self.refresh_avatar().await;
             }
         }
         if self.closes.get() != closes {
