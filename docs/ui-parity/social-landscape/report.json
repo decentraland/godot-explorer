@@ -9,8 +9,8 @@
  },
  "meta": [
   {
-   "es": "HUD-Revamp `nxP78pUCEHj3BY0meiXipe` · `1686:6960`",
-   "en": "HUD-Revamp `nxP78pUCEHj3BY0meiXipe` · `1686:6960`"
+   "es": "HUD-Revamp `nxP78pUCEHj3BY0meiXipe` · página «HI-FI - MENU -Social» `1787:9264`",
+   "en": "HUD-Revamp `nxP78pUCEHj3BY0meiXipe` · page \"HI-FI - MENU -Social\" `1787:9264`"
   },
   {
    "es": "`feat/social-landscape-figma`",
@@ -36,7 +36,7 @@
   }
  },
  "screens": {
-  "menu__social__426-5733": {
+  "menu__social__1787-9328": {
    "group": "friends",
    "name": {
     "es": "Social",
@@ -48,7 +48,7 @@
     "en": "DOM boxes measured: header, tabs, sections and rows within 2 px. The frame says ONLINE (0) over two rows: the app counts the rows (2). «Same Place» where the frame says «Same Name» (see Notes for design). Avatars are discs in the name colour because the sample data has no picture."
    }
   },
-  "menu__social-request__889-4540": {
+  "menu__social-request__1787-9354": {
    "group": "requests",
    "name": {
     "es": "Social-Request",
@@ -60,7 +60,7 @@
     "en": "Received and sent through the `List/Friend` component; the last row is clipped by the panel edge, as in the frame. The frame says SENT (1) over two rows: the app shows (2)."
    }
   },
-  "menu__social-request-accept__1648-19338": {
+  "menu__social-request-accept__1787-9384": {
    "group": "requests",
    "name": {
     "es": "Social-Request-Accept",
@@ -72,7 +72,7 @@
     "en": "Accept pressed: 60 % black fill, border and tick in Rare Light (#73FFAF), as the frame."
    }
   },
-  "menu__social-request-decline__1648-19570": {
+  "menu__social-request-decline__1787-9414": {
    "group": "requests",
    "name": {
     "es": "Social-Request-Decline",
@@ -84,7 +84,7 @@
     "en": "Decline pressed: 60 % black fill, border and cross in Ruby."
    }
   },
-  "menu__social-nearby__1648-19802": {
+  "menu__social-nearby__1787-9444": {
    "group": "nearby",
    "name": {
     "es": "Social-Nearby",
@@ -96,7 +96,7 @@
     "en": "100 px rows 14 px apart and the design system's small ADD FRIEND button (213 × 54)."
    }
   },
-  "menu__social-nearby__889-6541": {
+  "menu__social-nearby__1787-9477": {
    "group": "nearby",
    "name": {
     "es": "Social-Nearby (jugador nuevo)",
@@ -108,7 +108,7 @@
     "en": "With no friends the panel opens on NEARBY, as the frame's note asks; with friends it opens on FRIENDS."
    }
   },
-  "menu__social__933-25219": {
+  "menu__social__1787-9505": {
    "group": "empty",
    "name": {
     "es": "Social (sin amigos)",
@@ -120,7 +120,7 @@
     "en": "The design system's small `EmptyState` 80 px into the list. The body wraps where it reaches 480 px; the frame breaks it by hand (see Notes for design)."
    }
   },
-  "menu__social__1135-16597": {
+  "menu__social-request__1787-9528": {
    "group": "empty",
    "name": {
     "es": "Social-Request (sin solicitudes)",
@@ -132,7 +132,7 @@
     "en": "The frame's copy («No requests yet»); no red dot on REQUESTS when nothing was received."
    }
   },
-  "menu__social-nearby__1653-23929": {
+  "menu__social-nearby__1787-9551": {
    "group": "empty",
    "name": {
     "es": "Social-Nearby (nadie cerca)",
@@ -144,7 +144,7 @@
     "en": "The frame shows NEARBY 0; the app hides a zero count and the tabs re-space (a decision to confirm with design)."
    }
   },
-  "menu__social__933-26017": {
+  "menu__social__1787-9577": {
    "group": "friends",
    "name": {
     "es": "Social (secciones plegadas)",
@@ -156,7 +156,7 @@
     "en": "The three sections folded by the player. The frame draws the folded ones with a down chevron; the component and the other frames draw it up, and the app follows the component (see Notes for design). Counts come from the sample data."
    }
   },
-  "menu__social__933-26834": {
+  "menu__social-collapesedsection__1787-9602": {
    "group": "friends",
    "name": {
     "es": "Social-CollapesedSection",
@@ -222,8 +222,8 @@
     "en": "Count of an empty section"
    },
    "figma": {
-    "es": "BLOCKED (0) en `933:26834`",
-    "en": "BLOCKED (0) in `933:26834`"
+    "es": "BLOCKED (0) en `1787:9602`",
+    "en": "BLOCKED (0) in `1787:9602`"
    },
    "app": {
     "es": "BLOCKED (0), como el frame; la pestaña NEARBY oculta su 0",
@@ -237,8 +237,8 @@
     "en": "Space between rows"
    },
    "figma": {
-    "es": "pegadas dentro de una sección (`426:5733`), 14 px entre las filas de Cerca (`1648:19802`)",
-    "en": "flush inside a section (`426:5733`), 14 px between Nearby rows (`1648:19802`)"
+    "es": "pegadas dentro de una sección (`1787:9328`), 14 px entre las filas de Cerca (`1787:9444`)",
+    "en": "flush inside a section (`1787:9328`), 14 px between Nearby rows (`1787:9444`)"
    },
    "app": {
     "es": "igual que cada frame",
@@ -263,12 +263,12 @@
   {
    "sev": "designer",
    "what": {
-    "es": "Flecha de las secciones plegadas en `933:26017`",
-    "en": "Chevron of the folded sections in `933:26017`"
+    "es": "Flecha de las secciones plegadas en `1787:9577`",
+    "en": "Chevron of the folded sections in `1787:9577`"
    },
    "figma": {
-    "es": "hacia abajo (el componente y `426:5733` / `933:26834`: hacia arriba)",
-    "en": "down (the component and `426:5733` / `933:26834`: up)"
+    "es": "hacia abajo (el componente y `1787:9328` / `1787:9602`: hacia arriba)",
+    "en": "down (the component and `1787:9328` / `1787:9602`: up)"
    },
    "app": {
     "es": "hacia arriba, como el componente",
@@ -333,6 +333,10 @@
    },
    "items": [
     {
+     "es": "Diseño movió Social a su propia página («HI-FI - MENU -Social», `1787:9264`) con los 11 frames marcados Ready for dev y con ids nuevos. La comparación usa esos frames: nodo por nodo son iguales a los anteriores, y en píxeles solo cambia el remuestreo de las fotos de avatar.",
+     "en": "Design moved Social to its own page (\"HI-FI - MENU -Social\", `1787:9264`) with all 11 frames marked Ready for dev and new ids. The comparison uses those frames: node by node they match the previous ones, and in pixels only the avatar photos' resampling differs."
+    },
+    {
      "es": "Panel rehecho con los componentes del sistema de diseño: `Tabs`, `SectionCollapsible`, `FriendRow` (con `ProfilePicture`: esqueleto mientras carga y disco de color sin foto) y `EmptyState` pequeño.",
      "en": "Panel rebuilt on the design system's components: `Tabs`, `SectionCollapsible`, `FriendRow` (with `ProfilePicture`: a skeleton while it loads and a colour disc without a picture) and the small `EmptyState`."
     },
@@ -391,20 +395,20 @@
      "en": "NEARBY 0: the app hides zero counts (team rule). Show the 0 on this tab?"
     },
     {
-     "es": "Las secciones vacías sí muestran «(0)», como `933:26834` (explica por qué la sección está plegada), mientras la pestaña NEARBY oculta su 0. ¿Una sola regla para las dos?",
-     "en": "Empty sections do show «(0)», as `933:26834` does (it says why the section is folded), while the NEARBY tab hides its 0. One rule for both?"
+     "es": "Las secciones vacías sí muestran «(0)», como `1787:9602` (explica por qué la sección está plegada), mientras la pestaña NEARBY oculta su 0. ¿Una sola regla para las dos?",
+     "en": "Empty sections do show «(0)», as `1787:9602` does (it says why the section is folded), while the NEARBY tab hides its 0. One rule for both?"
     },
     {
-     "es": "Separación de filas: dentro de una sección van pegadas (cada 100 px, `426:5733`) y las de Cerca a 14 px (cada 114 px, `1648:19802`). La app sigue a cada frame. ¿Es buscado?",
-     "en": "Row spacing: inside a section the rows sit flush (every 100 px, `426:5733`) and the Nearby rows 14 px apart (every 114 px, `1648:19802`). The app follows each frame. Is that intended?"
+     "es": "Separación de filas: dentro de una sección van pegadas (cada 100 px, `1787:9328`) y las de Cerca a 14 px (cada 114 px, `1787:9444`). La app sigue a cada frame. ¿Es buscado?",
+     "en": "Row spacing: inside a section the rows sit flush (every 100 px, `1787:9328`) and the Nearby rows 14 px apart (every 114 px, `1787:9444`). The app follows each frame. Is that intended?"
     },
     {
      "es": "Los cuerpos de los estados vacíos llevan un salto de línea escrito; la app no puede repetirlo en todos los idiomas y corta a 480 px. ¿Vale así, o el texto debería ser más angosto?",
      "en": "The empty-state bodies carry a typed line break; the app cannot repeat it in every language and wraps at 480 px. Is that fine, or should the text box be narrower?"
     },
     {
-     "es": "`933:26017` dibuja las secciones plegadas con la flecha hacia abajo; el componente y los otros frames, hacia arriba. La app sigue al componente.",
-     "en": "`933:26017` draws the folded sections with a down chevron; the component and the other frames draw it up. The app follows the component."
+     "es": "`1787:9577` dibuja las secciones plegadas con la flecha hacia abajo; el componente y los otros frames, hacia arriba. La app sigue al componente.",
+     "en": "`1787:9577` draws the folded sections with a down chevron; the component and the other frames draw it up. The app follows the component."
     },
     {
      "es": "Filas bloqueadas: el frame no dibuja el anillo rojo que la descripción de `List/Friend` asigna a Blocked. La app sigue al frame.",
@@ -498,7 +502,7 @@
     "en": "NEARBY without the 0: the app hides zero counts and the tabs re-space (a decision to confirm with design)"
    },
    "match": {
-    "screen": "1653-23929",
+    "screen": "1787-9551",
     "region": [250, 130, 800, 200]
    }
   },
@@ -558,7 +562,7 @@
     "en": "`Icn/JumpIn`: the app draws it as one SVG (frame and arrow), Figma as a box and an icon"
    },
    "match": {
-    "screen": "social__(426-5733|933-26834)",
+    "screen": "__1787-(9328|9602)$",
     "region": [740, 295, 775, 430]
    }
   },
@@ -569,7 +573,7 @@
     "en": "UNBLOCK 3.6 px wider: the design system's outline `Button` adds its 2 px border to the 24 px padding (Figma strokes inside)"
    },
    "match": {
-    "screen": "social__426-5733",
+    "screen": "social__1787-9328",
     "what": "box",
     "diff": "w 156 -> 159\\.6",
     "region": [620, 600, 790, 680]

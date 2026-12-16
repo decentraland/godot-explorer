@@ -222,14 +222,14 @@ const frame = (over: Partial<Extract<SocialState, { status: 'ready' }>> = {}) =>
   social({ friends: frameFriends, requests: frameRequests, ...over });
 const received = mockRequests[0].address;
 
-landscape(`${M}social__426-5733`, 'Social: friends', () =>
+landscape(`${M}social__1787-9328`, 'Social: friends', () =>
   socialDrawer(socialProps(frame())),
 );
-landscape(`${M}social-request__889-4540`, 'Social: requests', () =>
+landscape(`${M}social-request__1787-9354`, 'Social: requests', () =>
   socialDrawer(socialProps(frame(), { initialTab: 'requests' })),
 );
 landscape(
-  `${M}social-request-accept__1648-19338`,
+  `${M}social-request-accept__1787-9384`,
   'Social: accept pressed',
   () =>
     socialDrawer(
@@ -240,7 +240,7 @@ landscape(
     ),
 );
 landscape(
-  `${M}social-request-decline__1648-19570`,
+  `${M}social-request-decline__1787-9414`,
   'Social: decline pressed',
   () =>
     socialDrawer(
@@ -250,26 +250,26 @@ landscape(
       }),
     ),
 );
-landscape(`${M}social-nearby__1648-19802`, 'Social: nearby', () =>
+landscape(`${M}social-nearby__1787-9444`, 'Social: nearby', () =>
   socialDrawer(socialProps(frame(), { initialTab: 'nearby' })),
 );
 landscape(
-  `${M}social-nearby__889-6541`,
+  `${M}social-nearby__1787-9477`,
   'Social: new player (opens on nearby)',
   () => socialDrawer(socialProps(frame({ friends: [] }))),
 );
-landscape(`${M}social__933-25219`, 'Social: no friends', () =>
+landscape(`${M}social__1787-9505`, 'Social: no friends', () =>
   socialDrawer(socialProps(frame({ friends: [] }), { initialTab: 'friends' })),
 );
-landscape(`${M}social__1135-16597`, 'Social: no requests', () =>
+landscape(`${M}social-request__1787-9528`, 'Social: no requests', () =>
   socialDrawer(
     socialProps(frame({ requests: [] }), { initialTab: 'requests' }),
   ),
 );
-landscape(`${M}social-nearby__1653-23929`, 'Social: no one nearby', () =>
+landscape(`${M}social-nearby__1787-9551`, 'Social: no one nearby', () =>
   socialDrawer(socialProps(frame({ nearby: [] }), { initialTab: 'nearby' })),
 );
-landscape(`${M}social__933-26017`, 'Social: sections collapsed', () =>
+landscape(`${M}social__1787-9577`, 'Social: sections collapsed', () =>
   socialDrawer(
     socialProps(frame(), {
       initialCollapsed: ['online', 'offline', 'blocked'],
@@ -277,7 +277,7 @@ landscape(`${M}social__933-26017`, 'Social: sections collapsed', () =>
   ),
 );
 landscape(
-  `${M}social__933-26834`,
+  `${M}social-collapesedsection__1787-9602`,
   'Social: empty sections start collapsed',
   () => socialDrawer(socialProps(frame({ friends: [online, samePlace] }))),
 );

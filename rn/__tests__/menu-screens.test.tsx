@@ -91,13 +91,13 @@ describe('menu previews', () => {
       act(() => tree.unmount());
       return out;
     };
-    expect(await text('menu__social__933-26017')).toContain('Online');
-    expect(await text('menu__social__933-25219')).toContain('No friends yet');
-    expect(await text('menu__social__1135-16597')).toContain('No requests yet');
-    expect(await text('menu__social-nearby__1653-23929')).toContain(
+    expect(await text('menu__social__1787-9577')).toContain('Online');
+    expect(await text('menu__social__1787-9505')).toContain('No friends yet');
+    expect(await text('menu__social-request__1787-9528')).toContain('No requests yet');
+    expect(await text('menu__social-nearby__1787-9551')).toContain(
       'No one nearby',
     );
-    expect(await text('menu__social-nearby__889-6541')).toContain('ADD FRIEND');
+    expect(await text('menu__social-nearby__1787-9477')).toContain('ADD FRIEND');
     expect(await text('menu__notifications__426-6356')).toContain('READ ALL');
     expect(await text('extra/menu-notifications-guest')).toContain(
       'Sign in to get notifications!',
