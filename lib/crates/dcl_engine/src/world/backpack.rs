@@ -227,41 +227,6 @@ impl Backpack {
         }
     }
 
-    /// Draws the preview only above this screen row, in device pixels; negative lifts the limit.
-    /// The window keeps its size (only the drawing is cut, never the render target) and the camera
-    /// frames the avatar for the part that is visible, so the sheet's edge reads as the floor of the
-    /// stage. Cutting matters where the shell cannot cover the engine: on Android the whole surface
-    /// is above the React view, and an uncut avatar draws over the sheet.
-    pub fn clip_bottom(&self, bottom: i32) {
-        let Some(mut preview) = self.preview() else {
-            return;
-        };
-        if bottom < 0 {
-            if let Some(mut clipper) = self.clipper.borrow().clone() {
-                clipper.set_anchors_and_offsets_preset(LayoutPreset::FULL_RECT);
-            }
-            preview.bind_mut().set_visible_height(-1.0);
-            return;
-        }
-        let Some(viewport) = self.host.get_viewport() else {
-            return;
-        };
-        let window_width = DisplayServer::singleton().window_get_size().x;
-        let scale = if window_width > 0 {
-            viewport.get_visible_rect().size.x / window_width as f32
-        } else {
-            1.0
-        };
-        let edge = bottom as f32 * scale;
-        let visible = edge - preview.get_global_position().y;
-        preview.bind_mut().set_visible_height(visible);
-        if let Some(mut clipper) = self.clipper.borrow().clone() {
-            let size = viewport.get_visible_rect().size;
-            clipper.set_anchors_preset(LayoutPreset::TOP_LEFT);
-            clipper.set_size(Vector2::new(size.x, visible.max(0.0)));
-        }
-    }
-
     pub fn close(&self) {
         self.pending_profile.borrow_mut().take();
         if let Some(preview) = self.preview() {
