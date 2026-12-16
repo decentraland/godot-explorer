@@ -397,6 +397,11 @@ impl ICharacterBody3D for Player {
             .connect_other(&this, |this: &mut Self, profile: Gd<DclUserProfile>| {
                 this.on_player_profile_changed(profile.upcast())
             });
+        // The profile is fetched while this node is still loading: the signal then fires with no
+        // avatar to build and the world keeps the default look until something else refreshes it.
+        if let Some(profile) = globals::player_identity().bind().get_profile_or_null() {
+            self.on_player_profile_changed(profile.upcast());
+        }
 
         if let Some(avatar) = &mut self.avatar {
             // The own avatar's click area is removed to avoid self-targeting.

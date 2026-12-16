@@ -229,9 +229,10 @@ impl Backpack {
     }
 
     /// Draws the preview only above this screen row, in device pixels; negative lifts the limit.
-    /// The sheet's top edge, in window pixels. The window itself is never cut: it covers the stage
-    /// and the sheet is drawn over it, so the edge only says how much of the window is visible, and
-    /// the avatar is framed for that instead of being clipped against it.
+    /// The window keeps its size (only the drawing is cut, never the render target) and the camera
+    /// frames the avatar for the part that is visible, so the sheet's edge reads as the floor of the
+    /// stage. Cutting matters where the shell cannot cover the engine: on Android the whole surface
+    /// is above the React view, and an uncut avatar draws over the sheet.
     pub fn clip_bottom(&self, bottom: i32) {
         let Some(mut preview) = self.preview() else {
             return;
@@ -255,6 +256,11 @@ impl Backpack {
         let edge = bottom as f32 * scale;
         let visible = edge - preview.get_global_position().y;
         preview.bind_mut().set_visible_height(visible);
+        if let Some(mut clipper) = self.clipper.borrow().clone() {
+            let size = viewport.get_visible_rect().size;
+            clipper.set_anchors_preset(LayoutPreset::TOP_LEFT);
+            clipper.set_size(Vector2::new(size.x, visible.max(0.0)));
+        }
     }
 
     pub fn close(&self) {
@@ -513,6 +519,18 @@ impl Backpack {
         }
     }
 
+    /// The account's profile landed or changed: a preview showing the owner's own avatar is rebuilt
+    /// for the new look, and a card showing someone else is left alone. Without this the preview
+    /// kept the previous account's avatar until the screen was opened again.
+    pub async fn on_identity_changed(&self) {
+        if !self.is_shown() || self.pending_profile.borrow().is_some() || self.applying.get() {
+            return;
+        }
+        if self.refresh_avatar().await {
+            self.emit_avatar();
+        }
+    }
+
     /// Rebuilds the preview's avatar from the mutable profile; false when there is nothing to show.
     async fn refresh_avatar(&self) -> bool {
         let identity = globals::player_identity();
@@ -553,6 +571,10 @@ impl Backpack {
         *self.pending_profile.borrow_mut() = Some(address.to_string());
         // Fetch now, not when the sheet finishes opening: this is the wait the player saw.
         let document = self.fetch_profile(address).await;
+        // The screen moved on (closed, or another card) while this was in flight.
+        if self.pending_profile.borrow().as_deref() != Some(address) {
+            return;
+        }
         if !self.is_shown() || self.preview().is_none() {
             *self.pending_document.borrow_mut() = document;
             return;
@@ -578,7 +600,18 @@ impl Backpack {
             return;
         };
         match (address, document) {
-            (Some(_), Some(profile)) => update_from_profile(preview_avatar, profile).await,
+            // Someone else's card whose document did not arrive keeps what is up: showing the
+            // owner's avatar there made the local player stand in for the other one.
+            (Some(_), None) => {}
+            (Some(_), Some(profile)) => {
+                let Some(preview) = self.preview() else {
+                    return;
+                };
+                let Some(preview_avatar) = preview.bind().avatar.clone() else {
+                    return;
+                };
+                update_from_profile(preview_avatar, profile, None).await;
+            }
             _ => {
                 self.refresh_avatar().await;
             }

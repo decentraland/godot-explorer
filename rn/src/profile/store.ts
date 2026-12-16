@@ -45,9 +45,10 @@ export async function saveProfile(
   }
 }
 
-/** The engine rendered the owner's face (ADR-290 keeps snapshots out of the deployment). */
+/** The engine rendered the owner's face (ADR-290 keeps snapshots out of the deployment); an
+ * undefined face clears it, for a signed-out shell that must not show the last account's. */
 export function setProfileFace(uri: string | undefined): void {
-  if (state.status !== 'ready' || !uri || state.profile.faceUrl === uri) {
+  if (state.status !== 'ready' || state.profile.faceUrl === uri) {
     return;
   }
   publish({ status: 'ready', profile: { ...state.profile, faceUrl: uri } });

@@ -8,10 +8,9 @@ use crate::avatars::avatar::build::update_from_profile;
 use crate::avatars::avatar_type::DclAvatarWireFormat;
 use crate::avatars::dcl_user_profile::DclUserProfile;
 use crate::avatars::preview::AvatarPreview;
-use crate::engine::local_task::{await_promise, spawn_local};
+use crate::engine::local_task::{await_promise, next_frame, spawn_local};
 use crate::fetcher::globals;
 use crate::godot_classes::dcl_hashing::hash_v1;
-use crate::godot_classes::promise::Promise;
 
 const AVATAR_PREVIEW_SCENE: &str = "res://src/ui/pages/backpack/avatar_preview.tscn";
 const FACE_SIZE: Vector2i = Vector2i::new(256, 256);
@@ -23,20 +22,41 @@ const FACE_ORTHO_SIZE: f32 = 0.55;
 #[class(base=Node, init)]
 pub struct Snapshot {
     base: Base<Node>,
+    /// The look waiting for the one on screen to finish, so one render runs at a time.
+    pending: Option<Gd<DclUserProfile>>,
+    busy: bool,
 }
 
 #[godot_api]
 impl INode for Snapshot {}
 
 /// Renders the owner's face from `profile` and hands the PNG to the shell.
+///
+/// One render at a time and the latest look wins: a full render per request ran several off-screen
+/// previews at once, and the one that happened to finish last decided the picture — including the
+/// previous account's, after logging into another one.
 pub(crate) fn request_face(profile: Gd<DclUserProfile>) {
     let Some(mut node) = globals::snapshot() else {
         return;
     };
-    let avatar = profile.bind().get_avatar();
-    let promise = node.bind_mut().async_generate_for_avatar(avatar, profile);
+    node.bind_mut().pending = Some(profile);
+    if node.bind().busy {
+        return;
+    }
+    node.bind_mut().busy = true;
+    let mut this = node.clone();
     spawn_local(async move {
-        await_promise(promise).await;
+        while this.is_instance_valid() {
+            let next = this.bind_mut().pending.take();
+            let Some(profile) = next else {
+                // Idle again in the same step that found nothing waiting, so no request lands
+                // between the two.
+                this.bind_mut().busy = false;
+                return;
+            };
+            let avatar = profile.bind().get_avatar();
+            generate(this.clone(), avatar, profile).await;
+        }
     });
 }
 
@@ -44,26 +64,6 @@ pub(crate) fn request_face(profile: Gd<DclUserProfile>) {
 impl Snapshot {
     #[signal]
     pub fn snapshot_generated(face_image: Gd<Image>);
-
-    /// Renders the face of `profile`, stores it and records its hash on `avatar_wire_format`.
-    /// The promise resolves when that is done.
-    #[func]
-    fn async_generate_for_avatar(
-        &mut self,
-        avatar_wire_format: Gd<DclAvatarWireFormat>,
-        profile: Gd<DclUserProfile>,
-    ) -> Gd<Promise> {
-        let promise = Promise::new_alloc();
-        let handle = promise.clone();
-        let this = self.to_gd();
-        spawn_local(async move {
-            generate(this, avatar_wire_format, profile).await;
-            if handle.is_instance_valid() {
-                handle.clone().bind_mut().resolve();
-            }
-        });
-        promise
-    }
 }
 
 async fn generate(
@@ -94,6 +94,10 @@ async fn generate(
         return;
     };
     update_from_profile(avatar, profile, None).await;
+    // The capture reads the viewport: a frame has to be drawn with the look on it first, or the
+    // PNG comes out empty and the shell shows a blank circle.
+    next_frame().await;
+    next_frame().await;
     if !this.is_instance_valid() {
         return;
     }
