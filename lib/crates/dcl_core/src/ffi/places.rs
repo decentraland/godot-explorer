@@ -1,4 +1,4 @@
-//! FFI for the places domain: the signed reads and writes of places, event reminders and credits.
+//! FFI for the places domain: the signed calls for places, event reminders, credits and rewards.
 //! Each call is typed; the identity key stays in the core.
 
 use std::future::Future;
@@ -112,4 +112,49 @@ pub async fn submit_bug_report(mut report: places::BugReportInput) -> Result<Str
 #[uniffi::export]
 pub fn bug_report_issue_types() -> Vec<places::IssueType> {
     places::issue_types()
+}
+
+/// Claims the reward of the campaign named `campaign` (`MobilePet`) for the signed-in wallet and
+/// reports the attempt.
+#[uniffi::export]
+pub async fn claim_reward(campaign: String) -> Result<places::RewardClaim, CoreError> {
+    let campaign = places::reward_campaign(&campaign).ok_or_else(|| CoreError::InvalidCall {
+        detail: format!("unknown reward campaign {campaign}"),
+    })?;
+    let core = core()?;
+    let account =
+        core.with_session(
+            |s| match (s.is_thirdweb_guest, s.is_thirdweb_guest_upgraded) {
+                (false, _) => "wallet",
+                (true, false) => "guest",
+                (true, true) => "upgraded_guest",
+            },
+        );
+    core.handle()
+        .spawn(async move {
+            let started = std::time::Instant::now();
+            let now = (crate::clock::unix_time_ms() / 1000) as i64;
+            let (result, detail) = match SignedClient::live(core) {
+                Ok(client) => places::claim_reward(&client, campaign, now).await,
+                Err(_) => (
+                    places::RewardClaim::Failed {
+                        reason: places::ClaimFailure::WalletRequired,
+                    },
+                    String::new(),
+                ),
+            };
+            if let places::RewardClaim::Failed { reason } = result {
+                tracing::warn!(
+                    "reward claim failed: {} {}: {detail}",
+                    campaign.name,
+                    reason.metrics_name()
+                );
+            }
+            places::track_reward_claim(campaign, result, account, started.elapsed());
+            result
+        })
+        .await
+        .map_err(|e| CoreError::InvalidCall {
+            detail: e.to_string(),
+        })
 }
