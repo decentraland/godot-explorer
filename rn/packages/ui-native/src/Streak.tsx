@@ -66,15 +66,11 @@ export type StreakDayState =
 
 export type StreakDayProps = StreakDayState & {
   day: number;
-  /** On a `completed` panel every label is Rare Light. */
-  completed?: boolean;
+  /** Overrides the label colour; the completed panel draws every day in rare-light. */
+  labelColor?: string;
 };
 
-function labelColor(
-  { reward, state }: StreakDayState,
-  completed: boolean,
-): string {
-  if (completed) return rarityColors.rare.light;
+function labelColor({ reward, state }: StreakDayState): string {
   if (!reward) return colors.snow;
   if (state === 'current-completed') return rarityColors.legendary.light;
   if (state === 'claimed' || state === 'completed-claimed')
@@ -91,7 +87,7 @@ export function StreakDay(props: StreakDayProps) {
       ? (`${props.state}-reward` as const)
       : props.state;
   const [source, x, y, w, h] = art[key];
-  const color = labelColor(props, props.completed ?? false);
+  const color = props.labelColor ?? labelColor(props);
   return (
     <View style={styles.day}>
       <View style={styles.slot}>
@@ -152,7 +148,9 @@ export function StreakPanel({
           key={i}
           {...d}
           day={i + 1}
-          completed={state === 'completed'}
+          labelColor={
+            state === 'completed' ? rarityColors.rare.light : undefined
+          }
         />
       ))}
     </View>

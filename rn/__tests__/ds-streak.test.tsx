@@ -86,8 +86,8 @@ describe('Streak', () => {
       />,
     );
     expect(
-      tree.root.findAllByType(StreakDay).map(d => d.props.completed),
-    ).toEqual([true, true]);
+      tree.root.findAllByType(StreakDay).map(d => d.props.labelColor),
+    ).toEqual([rarityColors.rare.light, rarityColors.rare.light]);
     expect(labelColor(tree)).toBe(rarityColors.rare.light);
     const art = StyleSheet.flatten(
       tree.root.findAllByType(Image)[0].props.style,
