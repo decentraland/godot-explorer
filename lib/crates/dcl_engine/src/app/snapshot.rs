@@ -18,24 +18,26 @@ const FACE_ORTHO_SIZE: f32 = 0.55;
 /// Frames spent waiting for the look to be drawn into the off-screen preview.
 const CAPTURE_ATTEMPTS: u32 = 40;
 
-/// Whether anything was drawn: an empty capture is transparent everywhere, and it is what the
-/// shell showed as a blank circle.
+/// Whether the capture is a face and not a blank frame: an empty one is transparent everywhere, and
+/// a single stray pixel is not a look either. The head covers a good part of the frame, so a floor
+/// on how many samples are opaque rejects both.
 fn has_content(image: Gd<Image>) -> bool {
     let size = image.get_size();
     if size.x <= 0 || size.y <= 0 {
         return false;
     }
-    let steps = 16;
+    let steps = 32;
+    let mut opaque = 0;
     for row in 0..steps {
         for column in 0..steps {
             let x = size.x * column / steps;
             let y = size.y * row / steps;
-            if image.get_pixel(x, y).a > 0.02 {
-                return true;
+            if image.get_pixel(x, y).a > 0.15 {
+                opaque += 1;
             }
         }
     }
-    false
+    opaque * 100 >= steps * steps * 5
 }
 
 /// A Node (child of the world root), not a RefCounted: the off-screen preview it renders is its own
