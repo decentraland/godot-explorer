@@ -1,5 +1,5 @@
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
-import { Dimensions, Platform, StyleSheet } from 'react-native';
+import { Keyboard, Platform, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { space } from '@dcl/ui-native';
 import { ChatPanel, typingBottom } from '../src/hud/ChatPanel';
@@ -66,9 +66,68 @@ describe('typing chat above the keyboard', () => {
     expect(bottoms).toContain(300 + 40 + space.sm);
   });
 
-  it('keeps the field above a landscape keyboard the OS has not reported', async () => {
-    const bottoms = await renderTyping({ portrait: false, keyboardHeight: 0 });
-    const lift = Math.round(Dimensions.get('window').height * 0.6) + space.xs;
-    expect(bottoms).toContain(lift);
+  it('follows a partial keyboard height with the settled one after the forced layout passes', async () => {
+    jest.useFakeTimers();
+    const handlers: Record<string, (e?: unknown) => void> = {};
+    const spy = jest.spyOn(Keyboard, 'addListener').mockImplementation(((
+      name: string,
+      fn: (e?: unknown) => void,
+    ) => {
+      handlers[name] = fn;
+      return { remove: () => {} };
+    }) as never);
+    const os = Platform.OS;
+    Platform.OS = 'android';
+    let tree!: ReactTestRenderer;
+    try {
+      await act(async () => {
+        tree = create(
+          <SafeAreaProvider
+            initialMetrics={{
+              frame: { x: 0, y: 0, width: 780, height: 360 },
+              insets: { top: 0, left: 0, right: 0, bottom: 0 },
+            }}
+          >
+            <ChatPanel
+              mode="writing"
+              lines={[]}
+              profiles={{}}
+              nearby={[]}
+              ctx={{ selfName: '', profiles: {} } as never}
+              insets={{ top: 0, left: 0, right: 0, bottom: 22 }}
+              onMode={() => {}}
+              onSend={() => {}}
+              onLink={() => {}}
+            />
+          </SafeAreaProvider>,
+        );
+      });
+      const probe = () =>
+        StyleSheet.flatten(
+          tree.root.findByProps({ testID: 'keyboard-relayout' }).props.style,
+        ).height;
+      const bottom = () =>
+        tree.root
+          .findAll(n => typeof n.type === 'string')
+          .map(n => StyleSheet.flatten(n.props.style)?.bottom)
+          .filter(b => b !== undefined);
+      act(() => handlers.keyboardDidShow({ endCoordinates: { height: 104 } }));
+      expect(bottom()).toContain(104 + space.xs);
+      const heights = [probe()];
+      for (const ms of [100, 150, 250]) {
+        act(() => {
+          jest.advanceTimersByTime(ms);
+        });
+        heights.push(probe());
+      }
+      expect(heights).toEqual([1, 2, 1, 2]);
+      act(() => handlers.keyboardDidShow({ endCoordinates: { height: 198 } }));
+      expect(bottom()).toContain(198 + space.xs);
+    } finally {
+      act(() => tree.unmount());
+      Platform.OS = os;
+      spy.mockRestore();
+      jest.useRealTimers();
+    }
   });
 });

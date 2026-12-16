@@ -6,7 +6,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import {
@@ -65,29 +64,40 @@ export function typingBottom(
   return keyboard + (os === 'android' ? deviceBottom : 0) + gap;
 }
 
-/** Share of the window a landscape keyboard covers on the phones seen (Samsung: 0.55). The typing chat
- * assumes it while the OS has not reported a height, so the field never starts under the keyboard. */
-const LANDSCAPE_KEYBOARD_GUESS = 0.6;
+/** When, after a `keyboardDidShow`, the panel forces a layout pass (ms). */
+const RELAYOUT_MS = [100, 250, 500];
 
-/** Keyboard height in dp; the typing chat sits on top of it. */
-function useKeyboardHeight(onHide: () => void, initial: number): number {
+/** Keyboard height in dp, plus a counter that moves on each forced layout pass. Android sends the event
+ * from a layout listener and the Godot host lays out too little while the keyboard slides up, so the
+ * first height is mid-animation; a layout pass after it makes RN read the settled frame and send it. */
+function useKeyboardHeight(
+  onHide: () => void,
+  initial: number,
+): [number, number] {
   const [height, setHeight] = useState(initial);
+  const [pass, setPass] = useState(0);
   const hideRef = useRef(onHide);
   hideRef.current = onHide;
   useEffect(() => {
-    const show = Keyboard.addListener('keyboardDidShow', e =>
-      setHeight(e.endCoordinates.height),
-    );
+    let timers: ReturnType<typeof setTimeout>[] = [];
+    const stop = () => timers.forEach(clearTimeout);
+    const show = Keyboard.addListener('keyboardDidShow', e => {
+      setHeight(e.endCoordinates.height);
+      stop();
+      timers = RELAYOUT_MS.map(ms => setTimeout(() => setPass(n => n + 1), ms));
+    });
     const hide = Keyboard.addListener('keyboardDidHide', () => {
+      stop();
       setHeight(0);
       hideRef.current();
     });
     return () => {
+      stop();
       show.remove();
       hide.remove();
     };
   }, []);
-  return height;
+  return [height, pass];
 }
 
 /** Open chat: the Nearby history under the HUD buttons with a field that starts typing. Typing: the
@@ -128,15 +138,10 @@ export function ChatPanel({
     onMode('open');
   }, [onMode]);
   const device = useSafeAreaInsets();
-  const window = useWindowDimensions();
-  const reported = useKeyboardHeight(
+  const [keyboard, relayout] = useKeyboardHeight(
     writing ? closeInput : noop,
     keyboardHeight,
   );
-  const keyboard =
-    writing && !portrait && !reported
-      ? Math.round(window.height * LANDSCAPE_KEYBOARD_GUESS)
-      : reported;
   const scroll = useRef<ScrollView>(null);
   const atBottom = useRef(true);
   const [away, setAway] = useState(false);
@@ -247,6 +252,12 @@ export function ChatPanel({
           },
         ]}
       >
+        <View
+          testID="keyboard-relayout"
+          pointerEvents="none"
+          importantForAccessibility="no-hide-descendants"
+          style={[styles.relayout, { height: 1 + (relayout % 2) }]}
+        />
         <ChatBox
           typing
           big={portrait}
@@ -376,6 +387,7 @@ const styles = StyleSheet.create({
     gap: space.xs,
   },
   typing: { position: 'absolute', top: 0, gap: space['2xs'] },
+  relayout: { position: 'absolute', left: 0, top: 0, width: 1 },
   typingBox: { flex: 1, width: u(HUD_SIZES.chatTypingWidth / 2) },
   typingMessages: { flex: 1 },
   typingInput: { height: u(HUD_SIZES.chatTypingInputHeight / 2) },

@@ -6,7 +6,14 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Linking, PixelRatio, Pressable, StyleSheet, View } from 'react-native';
+import {
+  Keyboard,
+  Linking,
+  PixelRatio,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HudCircleButton, Tooltip, space, u } from '@dcl/ui-native';
 import { Control } from '../core/native';
@@ -289,9 +296,11 @@ export function Hud({
                 icon="rotate"
                 label={t(portrait ? 'HUD_FLIP_LANDSCAPE' : 'HUD_FLIP_PORTRAIT')}
                 size={buttonSize}
-                onPress={() =>
-                  setWorldOrientation(portrait ? 'landscape' : 'portrait')
-                }
+                onPress={() => {
+                  // The keyboard would still be up during the turn; the draft stays in the chat.
+                  Keyboard.dismiss();
+                  setWorldOrientation(portrait ? 'landscape' : 'portrait');
+                }}
               />
             </View>
           )}

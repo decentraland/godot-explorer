@@ -1,4 +1,5 @@
 import { ReactElement } from 'react';
+import { Keyboard } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Control } from '../src/core/native';
@@ -181,6 +182,20 @@ describe('landscape flip button', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  it('closes the keyboard when the flip button turns the world', async () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+    const tree = await mount(
+      hud({ initialUi: { ...initialHud, chat: 'writing' } }),
+    );
+    act(() => {
+      tree.root
+        .findAllByProps({ accessibilityLabel: 'Switch to vertical mode' })[0]
+        .props.onPress();
+    });
+    expect(dismiss).toHaveBeenCalled();
+    expect(worldOrientation()).toBe('portrait');
   });
 
   it('tells the engine the chat is up while typing in portrait', async () => {
