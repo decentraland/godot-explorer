@@ -19,6 +19,10 @@ export const hud: Partial<Record<keyof typeof en, string>> = {
   CHAT_SYSTEM_WELCOME:
     '[color=#cfc][b]Bem-vindo à Decentraland! Respeite todos e aproveite.[/b][/color]',
   CHAT_HEADER_NEARBY: 'Perto',
+  FOCUS_MODE_EXIT: 'Sair do modo foco',
+  FOCUS_MODE_ROTATE: 'Girar tela',
+  FOCUS_MODE_HIDE_CHAT: 'Ocultar chat',
+  FOCUS_MODE_SHOW_CHAT: 'Mostrar chat',
   CHAT_WRITE_A_MESSAGE: 'Digite mensagem',
   CHAT_WRITE_A_MESSAGE_ELLIPSIS: 'Digite mensagem...',
   CHAT_SEND: 'ENVIAR',

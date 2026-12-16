@@ -35,6 +35,10 @@ export const hud = {
   CHAT_SYSTEM_WELCOME:
     '[color=#cfc][b]Welcome to Decentraland! Respect others and have fun.[/b][/color]',
   CHAT_HEADER_NEARBY: 'Nearby',
+  FOCUS_MODE_EXIT: 'Exit focus mode',
+  FOCUS_MODE_ROTATE: 'Rotate screen',
+  FOCUS_MODE_HIDE_CHAT: 'Hide chat',
+  FOCUS_MODE_SHOW_CHAT: 'Show chat',
   CHAT_WRITE_A_MESSAGE: 'Write a message',
   CHAT_WRITE_A_MESSAGE_ELLIPSIS: 'Write a message...',
   CHAT_SEND: 'SEND',

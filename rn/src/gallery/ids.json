@@ -550,6 +550,41 @@
     "orientation": "landscape"
   },
   {
+    "id": "extra/focus-mode__landscape-hint__99-1140",
+    "source": "extra/focus-mode",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/focus-mode__landscape__102-1975",
+    "source": "extra/focus-mode",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/focus-mode__landscape-writing__102-2071",
+    "source": "extra/focus-mode",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/focus-mode__landscape-collapsed__102-2164",
+    "source": "extra/focus-mode",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/focus-mode__portrait__102-2250",
+    "source": "extra/focus-mode",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/focus-mode__portrait-writing__102-2522",
+    "source": "extra/focus-mode",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/focus-mode__portrait-collapsed__102-2614",
+    "source": "extra/focus-mode",
+    "orientation": "portrait"
+  },
+  {
     "id": "discover__discover__133-5392",
     "source": "discover",
     "orientation": "portrait"

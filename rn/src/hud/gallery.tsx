@@ -5,7 +5,7 @@ import { GodotPlaceholder } from '../godot/GodotPlaceholder';
 import { LoadingCover, CoverPlace } from '../world/LoadingCover';
 import { LoadingPhase, TIPS } from '../world/loadingModel';
 import type { Tip } from '../world/loadingModel';
-import { Hud } from './Hud';
+import { FocusPreview, Hud } from './Hud';
 import { HudApi, coreHudApi } from './hudApi';
 import { HudUiState, initialHud } from './hudState';
 import type { ChatLine, ChatProfile } from './types';
@@ -217,6 +217,108 @@ registerPreview(
   'extra/hud-chat-writing',
   hudPreview('Chat writing', FIVE_LINES, {
     ui: { ...initialHud, chat: 'writing' },
+  }),
+);
+
+const NAME_PLAYER: ChatProfile = {
+  ...SALLY,
+  address: '0x9e1',
+  name: 'NamePlayer',
+};
+const PLAYER_NAME: ChatProfile = {
+  ...CLARA,
+  address: '0xed1',
+  name: 'PlayerName',
+  tag: '#edea',
+};
+const FIGMA_MESSAGE =
+  'Hey! Is anyone heading to the Genesis Plaza event tonight? Meet me by the fountain.';
+/** The messages of the Focus Mode frames. */
+const FOCUS_LINES: ChatLine[] = [
+  line(1, NAME_PLAYER.address, FIGMA_MESSAGE),
+  line(2, NAME_PLAYER.address, 'Hey! Is anyone heading'),
+  line(3, ME.address, FIGMA_MESSAGE),
+  line(
+    4,
+    PLAYER_NAME.address,
+    '@PlayerName Hey! Is anyone heading to the Genesis Plaza event tonight?',
+  ),
+];
+
+/** The portrait frames' video panel is 720 x 434 px; the app takes the stream's own aspect. */
+const FRAME_VIDEO_ASPECT = 720 / 434;
+
+function focusPreview(
+  title: string,
+  node: string,
+  orientation: 'landscape' | 'portrait',
+  focus: Partial<FocusPreview> = {},
+) {
+  return {
+    title,
+    orientation,
+    settleMs: 1500,
+    notes: `Figma Focus-Mode---Strems ${node}. The video is the engine's, drawn where RN leaves room.`,
+    render: () => (
+      <View style={styles.fill}>
+        <GodotPlaceholder
+          label="Focused video (Godot)"
+          style={StyleSheet.absoluteFill}
+        />
+        <Hud
+          api={staticApi(FOCUS_LINES, [NAME_PLAYER, ME, PLAYER_NAME])}
+          initialFocus={{
+            aspect: FRAME_VIDEO_ASPECT,
+            collapsed: false,
+            chat: 'open',
+            hint: false,
+            ...focus,
+          }}
+          rowLifetimeMs={Infinity}
+          welcome={false}
+          animate={false}
+        />
+      </View>
+    ),
+  };
+}
+
+registerPreview(
+  'extra/focus-mode__landscape-hint__99-1140',
+  focusPreview('Focus Mode: exit hint', '99:1140', 'landscape', {
+    hint: true,
+  }),
+);
+registerPreview(
+  'extra/focus-mode__landscape__102-1975',
+  focusPreview('Focus Mode', '102:1975', 'landscape'),
+);
+registerPreview(
+  'extra/focus-mode__landscape-writing__102-2071',
+  focusPreview('Focus Mode: writing', '102:2071', 'landscape', {
+    chat: 'writing',
+  }),
+);
+registerPreview(
+  'extra/focus-mode__landscape-collapsed__102-2164',
+  focusPreview('Focus Mode: chat collapsed', '102:2164', 'landscape', {
+    collapsed: true,
+  }),
+);
+registerPreview(
+  'extra/focus-mode__portrait__102-2250',
+  focusPreview('Focus Mode: portrait', '102:2250', 'portrait'),
+);
+registerPreview(
+  'extra/focus-mode__portrait-writing__102-2522',
+  focusPreview('Focus Mode: portrait writing', '102:2522', 'portrait', {
+    chat: 'writing',
+  }),
+);
+registerPreview(
+  'extra/focus-mode__portrait-collapsed__102-2614',
+  focusPreview('Focus Mode: portrait, chat collapsed', '102:2614', 'portrait', {
+    collapsed: true,
   }),
 );
 

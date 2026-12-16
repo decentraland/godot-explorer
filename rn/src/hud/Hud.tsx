@@ -6,18 +6,29 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Linking, PixelRatio, Pressable, StyleSheet, View } from 'react-native';
+import {
+  BackHandler,
+  Keyboard,
+  Linking,
+  PixelRatio,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HudCircleButton, u } from '@dcl/ui-native';
 import { Control } from '../core/native';
+import type { Rect } from '../core/native';
 import { worldRealm } from '../discover/api';
 import { t } from '../i18n';
 import { getHudApi } from './activeApi';
 import { ChatPanel } from './ChatPanel';
+import { FocusMode } from './FocusMode';
 import { Segment } from './chatModel';
 import { ControlsOverlay } from '../ftue/ControlsOverlay';
 import { dismissControls, ftueTuning, useFtue } from '../ftue/store';
 import { GESTURE_STEPS } from '../ftue/tutorial';
+import { setOrientation } from '../platform/orientation';
 import type { HudApi } from './hudApi';
 import {
   emitIntent,
@@ -26,7 +37,7 @@ import {
   useMenuOpen,
   useUiHidden,
 } from './hudSignals';
-import { HudUiState, hudReducer, initialHud } from './hudState';
+import { ChatMode, HudUiState, hudReducer, initialHud } from './hudState';
 import { HUD_SIZES, hudInsets } from './layout';
 import { LinkDialogs } from './LinkDialogs';
 import { MenuButton } from './MenuButton';
@@ -36,16 +47,28 @@ import type { ChatProfile } from './types';
 import { fullName, useChatFeed } from './useChatFeed';
 import { useNotificationRows } from './useNotificationRows';
 
+type FocusChat = Exclude<ChatMode, 'closed'>;
+
+/** A Focus Mode state to open on, for the gallery. */
+export type FocusPreview = {
+  aspect: number;
+  collapsed: boolean;
+  chat: FocusChat;
+  hint: boolean;
+};
+
 /** The RN part of the in-world HUD; joystick and gamepad stay native and untouched under it. */
 export function Hud({
   api = getHudApi(),
   initialUi = initialHud,
+  initialFocus,
   rowLifetimeMs = ROW_LIFETIME_MS,
   welcome = true,
   animate = true,
 }: {
   api?: HudApi;
   initialUi?: HudUiState;
+  initialFocus?: FocusPreview;
   rowLifetimeMs?: number;
   welcome?: boolean;
   animate?: boolean;
@@ -55,10 +78,17 @@ export function Hud({
   const menuOpen = useMenuOpen();
   const hiddenByApp = useUiHidden();
   const ftue = useFtue();
+  const [focus, setFocus] = useState<{ aspect: number } | null>(
+    initialFocus ? { aspect: initialFocus.aspect } : null,
+  );
+  const [focusChat, setFocusChat] = useState<FocusChat>(
+    initialFocus?.chat ?? 'open',
+  );
+  const focused = focus !== null;
   // The welcome line would land under the controls overlay's labels.
   const { feed, profiles, own, markRead } = useChatFeed(
     api,
-    ui.chat !== 'closed',
+    ui.chat !== 'closed' || focused,
     welcome && ftue.decided && !ftue.controls,
   );
   const rows = useNotificationRows(feed.lines, rowLifetimeMs);
@@ -80,14 +110,62 @@ export function Hud({
       api.subscribe(event => {
         if (event.type === 'open_backpack') {
           emitIntent({ type: 'edit_emotes' });
+        } else if (event.type === 'focus_mode') {
+          setFocus(event.data);
+          if (!event.data) {
+            Keyboard.dismiss();
+            setOrientation('landscape');
+          }
         }
       }),
     [api],
   );
   useEffect(() => setChatOpen(ui.chat !== 'closed'), [ui.chat]);
 
+  const exitFocus = useCallback(() => {
+    Keyboard.dismiss();
+    api.send(new Control.FocusMode({ rect: undefined }));
+    setFocus(null);
+    setOrientation('landscape');
+  }, [api]);
+  const sendVideoRect = useCallback(
+    (rect: Rect) => api.send(new Control.FocusMode({ rect })),
+    [api],
+  );
+  const wasFocused = useRef(focused);
   useEffect(() => {
-    if (ui.chat !== 'writing') {
+    // The HUD chat and its keyboard would stay open under Focus Mode.
+    if (focused && !wasFocused.current) {
+      Keyboard.dismiss();
+      dispatch({ type: 'chat', mode: 'closed' });
+      setFocusChat('open');
+    }
+    wasFocused.current = focused;
+  }, [focused]);
+  useEffect(() => {
+    if (focused && menuOpen) {
+      exitFocus();
+    }
+  }, [focused, menuOpen, exitFocus]);
+  useEffect(() => {
+    if (!focused) {
+      return undefined;
+    }
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (focusChat === 'writing') {
+        Keyboard.dismiss();
+        setFocusChat('open');
+      } else {
+        exitFocus();
+      }
+      return true;
+    });
+    return () => sub.remove();
+  }, [focused, focusChat, exitFocus]);
+
+  const writing = ui.chat === 'writing' || (focused && focusChat === 'writing');
+  useEffect(() => {
+    if (!writing) {
       return undefined;
     }
     let live = true;
@@ -98,7 +176,7 @@ export function Hud({
     return () => {
       live = false;
     };
-  }, [api, ui.chat]);
+  }, [api, writing]);
 
   const ratio = PixelRatio.get();
   useEffect(() => {
@@ -166,6 +244,41 @@ export function Hud({
     }
     setChat('closed');
   };
+
+  if (focus) {
+    return (
+      <>
+        <FocusMode
+          aspect={focus.aspect}
+          hint={initialFocus?.hint ?? true}
+          initialCollapsed={initialFocus?.collapsed}
+          onExit={exitFocus}
+          onCollapse={() => setFocusChat('open')}
+          onVideoRect={sendVideoRect}
+          chat={
+            <ChatPanel
+              docked
+              mode={focusChat}
+              lines={feed.lines}
+              profiles={profiles}
+              nearby={nearby}
+              ctx={ctx}
+              onMode={mode =>
+                setFocusChat(mode === 'writing' ? 'writing' : 'open')
+              }
+              onSend={text => api.send(new Control.SendChat({ text }))}
+              onLink={onLink}
+            />
+          }
+        />
+        <LinkDialogs
+          pending={pending}
+          onCancel={() => setPending(null)}
+          onConfirm={confirm}
+        />
+      </>
+    );
+  }
 
   const gesture = ftue.run !== null && GESTURE_STEPS.includes(ftue.run.step);
   // Hide UI stays on through a replay, but the Chat and Menu steps point at those buttons.

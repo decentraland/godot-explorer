@@ -93,6 +93,11 @@ export const coreHudApi: HudApi = {
         listener({ type: 'loading_progress', data: progressOf(detail) }),
       openBackpack: emotes =>
         listener({ type: 'open_backpack', data: { emotes } }),
+      focusMode: video =>
+        listener({
+          type: 'focus_mode',
+          data: video ? { aspect: video.aspect } : null,
+        }),
     }),
   send: command => core().control(command),
   enterWorld: destination => core().enterWorld(destination),
