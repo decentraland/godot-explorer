@@ -26,6 +26,9 @@ import { AppText, Button, color, space, u } from '@dcl/ui-native';
 - **Icons are `<Icon name=…>`.** Names are typed (`IconName`, `iconNames`). Glyphs live in
   `iconSvgs.ts`, exported from the Figma `Icon/*` components; a new icon is exported there, never
   drawn by hand.
+- **Network images are `RemoteImage` (or `useRemoteImage` when the frame reacts to the outcome)**,
+  never `Image` with a `uri`: it decodes at the drawn size, retries, and gives every view of a URL
+  the same outcome. Bundled assets (`require(...)`) stay `Image`.
 - **No user-facing text inside the package.** Labels come in as props, already translated. The few
   strings a component writes itself (accessibility labels such as close or clear) are
   `UiNativeKey`s in `i18n.ts`; the app installs its translator with `setTranslator`
@@ -69,6 +72,7 @@ Grouped by what they are for; the doc comment in each file says which Figma comp
 - **Navigation**: `BottomNav`, `Tabs`, `MenuNavItem`, `MenuDrawer`, `Menu`, `SnapCarousel`, `PageDots`
 - **Dialogs and sheets**: `Dialog`, `ModalSpecial`, `ClaimDialog`, `OtpDialog`, `BugReportDialog`,
   `PlaceModalLandscape`, `Sheet`, `SheetFooter`, `BottomSheet`
+- **Images**: `RemoteImage` / `useRemoteImage`, `ImageNotFound`
 - **Feedback**: `ToastProvider` + `useToast`, `Alert`, `Notification`, `EmptyState`, `ProgressBar`,
   `Skeleton`, `Spinner`
 
