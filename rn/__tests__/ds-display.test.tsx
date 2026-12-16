@@ -218,6 +218,35 @@ describe('Cards_Discover and Cards_Backpack', () => {
     act(() => tree.unmount());
   });
 
+  it('DiscoverCard BackIn keeps its picture mounted under ImageNotFound, so it heals by itself', () => {
+    jest.useFakeTimers();
+    try {
+      const tree = render(
+        <DiscoverCard
+          type="backIn"
+          title="Genesis Plaza"
+          image="https://a/backin-heal.png"
+        />,
+      );
+      const image = () => tree.root.findByType(Image);
+      const offline = { nativeEvent: { error: 'Unable to resolve host' } };
+      act(() => image().props.onError(offline));
+      act(() => jest.advanceTimersByTime(1000));
+      act(() => image().props.onError(offline));
+      act(() => jest.advanceTimersByTime(3000));
+      act(() => image().props.onError(offline));
+      expect(tree.root.findAllByType(ImageNotFound)).toHaveLength(1);
+      const failed = image();
+      act(() => jest.advanceTimersByTime(30_000));
+      expect(image()).not.toBe(failed);
+      act(() => image().props.onLoad());
+      expect(tree.root.findAllByType(ImageNotFound)).toHaveLength(0);
+      act(() => tree.unmount());
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('Feature tries fallbackImage when the image is not found, then ImageNotFound', () => {
     const tree = render(
       <Feature

@@ -117,27 +117,27 @@ export function DiscoverCard(
           style,
         ]}
       >
-        {missing ? (
+        {missing && (
           <ImageNotFound iconSize={28} style={styles.backInImage} />
-        ) : (
-          <View
-            style={[
-              styles.image,
-              styles.backInImage,
-              pending && styles.noOutline,
-            ]}
-          >
-            {art ?? picture.image}
-            {pending && (
-              <Skeleton
-                width="100%"
-                height={DISCOVER_CARD.backIn.image}
-                radius={4}
-                style={styles.fill}
-              />
-            )}
-          </View>
         )}
+        <View
+          style={[
+            styles.image,
+            styles.backInImage,
+            pending && styles.noOutline,
+            missing && styles.hiddenPicture,
+          ]}
+        >
+          {art ?? picture.image}
+          {pending && (
+            <Skeleton
+              width="100%"
+              height={DISCOVER_CARD.backIn.image}
+              radius={4}
+              style={styles.fill}
+            />
+          )}
+        </View>
         <View style={styles.backInContent}>
           <AppText numberOfLines={2} style={styles.placeTitle}>
             {title}
@@ -287,6 +287,8 @@ const styles = StyleSheet.create({
   },
   fill: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
   noOutline: { borderColor: 'transparent' },
+  // Stays mounted so the picture is asked for again; the failure art takes its place.
+  hiddenPicture: { position: 'absolute', opacity: 0 },
   missing: { backgroundColor: colors.deepPurple50 },
   lavender50: { borderColor: colors.lavender50 },
   missingEvent: { backgroundColor: colors.deepPurple40 },

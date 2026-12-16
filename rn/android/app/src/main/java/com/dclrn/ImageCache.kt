@@ -16,7 +16,6 @@ import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.uimanager.ViewManager
-import java.io.File
 import java.util.concurrent.TimeUnit
 import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
@@ -28,12 +27,11 @@ object ImageCache {
   private const val MB = 1024 * 1024
   private const val DISK_DIR = "image_cache"
   private const val DISK_BYTES = 100L * MB
-  private var memoryBytes = 0
 
   fun pipelineConfig(context: Context): ImagePipelineConfig {
     val memoryClass =
         (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).memoryClass
-    memoryBytes = minOf(48 * MB, memoryClass * MB / 4)
+    val memoryBytes = minOf(48 * MB, memoryClass * MB / 4)
     // A stalled download would hold one of the slots: the timeouts free it and JS asks again.
     val client =
         OkHttpClient.Builder()
@@ -67,18 +65,17 @@ object ImageCache {
 
     @ReactMethod
     fun stats(promise: Promise) {
-      val disk =
-          File(reactApplicationContext.cacheDir, DISK_DIR)
-              .walkTopDown()
-              .filter { it.isFile }
-              .sumOf { it.length() }
-      val memory = ImagePipelineFactory.getInstance().bitmapCountingMemoryCache
+      // The memory cap and the disk size are Fresco's own: a config that was not installed shows
+      // its default memory cap here. Fresco does not expose the disk cap, so that one is ours.
+      val factory = ImagePipelineFactory.getInstance()
+      val memory = factory.bitmapCountingMemoryCache
+      val disk = factory.diskCachesStoreSupplier.get().mainFileCache
       promise.resolve(
           Arguments.createMap().apply {
-            putDouble("diskBytes", disk.toDouble())
+            putDouble("diskBytes", disk.size.toDouble())
             putDouble("diskCapBytes", DISK_BYTES.toDouble())
             putDouble("memoryBytes", memory.sizeInBytes.toDouble())
-            putDouble("memoryCapBytes", memoryBytes.toDouble())
+            putDouble("memoryCapBytes", memory.memoryCacheParams.maxCacheSize.toDouble())
             putInt("memoryImages", memory.count)
           })
     }

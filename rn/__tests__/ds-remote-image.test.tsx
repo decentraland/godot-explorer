@@ -150,6 +150,28 @@ describe('RemoteImage', () => {
     act(() => tree.unmount());
   });
 
+  it('asks again from a view that gave up while the URL is drawing elsewhere', () => {
+    const tree = render(
+      <View>
+        <Picture uri="https://a/gaveup.png" />
+        <Picture uri="https://a/gaveup.png" />
+      </View>,
+    );
+    load(tree, 0);
+    fail(tree, 1);
+    act(() => jest.advanceTimersByTime(1000));
+    fail(tree, 1);
+    act(() => jest.advanceTimersByTime(3000));
+    fail(tree, 1);
+    expect(shown(tree)).toContain('not found');
+    const gaveUp = images(tree)[1];
+    act(() => jest.advanceTimersByTime(30_000));
+    expect(images(tree)[1]).not.toBe(gaveUp);
+    load(tree, 1);
+    expect(shown(tree)).not.toContain('not found');
+    act(() => tree.unmount());
+  });
+
   it('forgets a URL once no view shows it', () => {
     const tree = render(<Picture uri="https://a/forget.png" />);
     fail(tree, 0, { nativeEvent: { error: 'Failed', responseCode: 404 } });

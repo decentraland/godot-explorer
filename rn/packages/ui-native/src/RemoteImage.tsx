@@ -176,9 +176,11 @@ export function useRemoteImage({
     const wait = RETRY_MS[view.retries];
     if (wait === undefined) {
       patch({ gaveUp: true });
-      return undefined;
     }
-    const timer = setTimeout(() => patch({ retries: view.retries + 1 }), wait);
+    const timer = setTimeout(
+      () => patch({ retries: view.retries + 1, gaveUp: false }),
+      wait ?? RECHECK_MS,
+    );
     return () => clearTimeout(timer);
   }, [retryHere, view.retries, patch]);
   const status: RemoteImageStatus = view.drawn
