@@ -16,11 +16,14 @@ export const addEmail: Partial<Record<keyof typeof en, string>> = {
   ADD_EMAIL_GOT_IT: 'ENTENDI',
   REWARD_BODY: 'Seu e-mail foi validado. Aproveite o Wearable gratuito!',
   REWARD_ALREADY_OWNED: 'Você já tem essa recompensa.',
-  REWARD_CLAIM: 'OBTER PRÊMIO',
+  REWARD_CLAIM: 'RESGATAR RECOMPENSA',
   REWARD_CLAIMING: 'RESGATANDO...',
   REWARD_CLAIMED: 'RESGATADA',
-  REWARD_TAP_TO_CONTINUE: 'Toque e avance.',
+  REWARD_TAP_TO_CONTINUE: 'Toque para continuar',
   REWARD_FAILED: 'Falha ao resgatar sua recompensa. Tente novamente.',
+  REWARD_UNAVAILABLE: 'Esta recompensa não está disponível agora.',
+  ADD_EMAIL_REVIEW_ACCOUNT:
+    'Este e-mail entra por “Continuar com email”, não aqui.',
   REWARD_FAILED_CONNECTION:
     'Falha ao resgatar sua recompensa. Verifique sua conexão e tente novamente.',
 };

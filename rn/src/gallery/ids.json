@@ -95,6 +95,11 @@
     "orientation": "portrait"
   },
   {
+    "id": "extra/add-email__reward-unavailable",
+    "source": "extra/add-email",
+    "orientation": "portrait"
+  },
+  {
     "id": "extra/add-email__reward-failed",
     "source": "extra/add-email",
     "orientation": "portrait"

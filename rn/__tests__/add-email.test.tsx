@@ -283,6 +283,24 @@ describe('Add email', () => {
     expect(code.onDone).toHaveBeenCalled();
   });
 
+  it('a reward that ran out says so and only closes', async () => {
+    const { api, calls } = scripted({ claim: ['unavailable'] });
+    const { tree, onDone } = mount(api, { step: 'claim' });
+    await press(tree, 'CLAIM REWARD');
+    expect(text(tree)).toContain('This reward is not available right now.');
+    await press(tree, 'OK');
+    expect(onDone).toHaveBeenCalled();
+    expect(calls).toEqual(['claim:MobilePet']);
+  });
+
+  it('the App Review address is told where it signs in', async () => {
+    const { api } = scripted({ send: ['review_account'] });
+    const { tree } = mount(api);
+    await type(tree, 'Email', 'a@b.co');
+    await press(tree, 'ADD');
+    expect(text(tree)).toContain('signs in from “Continue with email”');
+  });
+
   it('a claim that fails can be retried; an owned item still ends claimed', async () => {
     const { api } = scripted({ claim: ['network', 'failed', 'alreadyOwned'] });
     const { tree } = mount(api, { step: 'claim' });
@@ -334,6 +352,21 @@ describe('Add email', () => {
     expect(tree.toJSON()).toBeNull();
     expect(setOrientation).toHaveBeenLastCalledWith('landscape');
     expect(control).toHaveBeenCalledTimes(2);
+  });
+
+  it('a sign-out while it is open leaves it closed for the next account', async () => {
+    const { api } = scripted();
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(<AddEmailFlow api={api} />);
+    });
+    act(() => startAddEmail('discover_pregame'));
+    act(() => tree.unmount());
+    act(() => {
+      tree = create(<AddEmailFlow api={api} />);
+    });
+    mounted.push(tree);
+    expect(tree.toJSON()).toBeNull();
   });
 
   it('from a portrait screen, keeps the screen as it is', async () => {

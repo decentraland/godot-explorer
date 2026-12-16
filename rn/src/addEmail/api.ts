@@ -4,14 +4,26 @@ import { ClaimFailure, CoreError, RewardClaim } from '../core/native';
 /** The core's codes for a failed step (`link_email_start` / `link_email_verify`). */
 export type AddEmailError =
   | 'email_invalid'
+  | 'review_account'
   | 'too_many_attempts'
   | 'email_send_failed'
   | 'invalid_code'
   | 'email_in_use'
   | 'link_failed';
 
-/** Only a connection problem reads differently to the player. */
-export type ClaimResult = 'granted' | 'alreadyOwned' | 'network' | 'failed';
+/** `unavailable`: the campaign is off, finished or out of stock, so trying again cannot help. */
+export type ClaimResult =
+  | 'granted'
+  | 'alreadyOwned'
+  | 'unavailable'
+  | 'network'
+  | 'failed';
+
+const UNAVAILABLE = [
+  ClaimFailure.NotAvailable,
+  ClaimFailure.OutOfStock,
+  ClaimFailure.NothingGranted,
+];
 
 /** The campaign 1.x grants for adding an email; its art is `assets/claim-reward.webp`. */
 export const REWARD_CAMPAIGN = 'MobilePet';
@@ -75,9 +87,11 @@ export const coreAddEmailApi: AddEmailApi = {
       if (RewardClaim.AlreadyOwned.instanceOf(result)) {
         return 'alreadyOwned';
       }
-      return result.inner.reason === ClaimFailure.Network
-        ? 'network'
-        : 'failed';
+      const { reason } = result.inner;
+      if (UNAVAILABLE.includes(reason)) {
+        return 'unavailable';
+      }
+      return reason === ClaimFailure.Network ? 'network' : 'failed';
     } catch {
       return 'failed';
     }

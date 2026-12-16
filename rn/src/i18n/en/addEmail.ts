@@ -20,6 +20,9 @@ export const addEmail = {
   REWARD_CLAIMED: 'CLAIMED',
   REWARD_TAP_TO_CONTINUE: 'Tap to continue',
   REWARD_FAILED: 'Reward claim failed. Try again.',
+  REWARD_UNAVAILABLE: 'This reward is not available right now.',
+  ADD_EMAIL_REVIEW_ACCOUNT:
+    'This email signs in from “Continue with email”, not here.',
   REWARD_FAILED_CONNECTION:
     'Reward claim failed. Check your connection and try again.',
 } as const;

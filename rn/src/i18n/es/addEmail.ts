@@ -21,6 +21,9 @@ export const addEmail: Partial<Record<keyof typeof en, string>> = {
   REWARD_CLAIMED: 'RECLAMADA',
   REWARD_TAP_TO_CONTINUE: 'Toca para continuar',
   REWARD_FAILED: 'No se pudo reclamar tu recompensa. Inténtalo de nuevo.',
+  REWARD_UNAVAILABLE: 'Esta recompensa no está disponible ahora.',
+  ADD_EMAIL_REVIEW_ACCOUNT:
+    'Este email inicia sesión desde «Continuar con email», no aquí.',
   REWARD_FAILED_CONNECTION:
     'No se pudo reclamar tu recompensa. Revisa tu conexión e inténtalo de nuevo.',
 };

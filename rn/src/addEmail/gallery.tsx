@@ -1,4 +1,6 @@
+import { StyleSheet, View } from 'react-native';
 import { getPreview, registerPreview } from '../gallery/registry';
+import { behindSheet } from '../discover/SheetShell';
 import { ID } from '../discover/galleryIds';
 import { t } from '../i18n';
 import { AddEmailPreview, AddEmailSteps } from './AddEmailFlow';
@@ -20,8 +22,8 @@ const CODE = '123456';
 // Far enough ahead that the capture shows the countdown's first seconds.
 const resending = () => Date.now() + 2 * 60 * 1000;
 
-/** Every step over the guest's Discover, as the Figma frames draw it (the in-world Settings also
- * turns to portrait with Discover behind the flow). */
+/** Every step over the guest's Discover, blurred as the app blurs what the flow covers and as the
+ * Figma frames draw it (the in-world Settings also turns to portrait with Discover behind). */
 function add(
   id: string,
   title: string,
@@ -35,7 +37,9 @@ function add(
     notes: 'Figma DCl-RL-Discover, HI-FI, section "Guest user".',
     render: state => (
       <>
-        {getPreview(ID[363])?.render(state)}
+        <View style={[StyleSheet.absoluteFill, behindSheet]}>
+          {getPreview(ID[363])?.render(state)}
+        </View>
         <AddEmailSteps
           api={api}
           reward={reward}
@@ -154,6 +158,15 @@ add('extra/add-email__reward-offline', 'reward, connection failed', () => ({
   step: 'claim',
   claimBody: t('REWARD_FAILED_CONNECTION'),
 }));
+add(
+  'extra/add-email__reward-unavailable',
+  'reward, no longer available',
+  () => ({
+    step: 'claim',
+    claimBody: t('REWARD_UNAVAILABLE'),
+    unavailable: true,
+  }),
+);
 add('extra/add-email__reward-failed', 'reward, claim failed', () => ({
   step: 'claim',
   claimBody: t('REWARD_FAILED'),

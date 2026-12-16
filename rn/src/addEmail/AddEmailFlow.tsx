@@ -6,6 +6,7 @@ import { trackClick, trackScreen } from '../analytics';
 import { core } from '../core';
 import { Control } from '../core/native';
 import { DiscoverScreen } from '../discover/DiscoverScreen';
+import { behindSheet } from '../discover/SheetShell';
 import { AuthOtpEntercode } from '../flow/AuthOtpEntercode';
 import { isValidEmail } from '../flow/screens';
 import { t } from '../i18n';
@@ -40,6 +41,7 @@ export type AddEmailPreview = {
   resendAt?: number;
   claim?: ClaimState;
   claimBody?: string;
+  unavailable?: boolean;
 };
 
 const noop = () => {};
@@ -51,6 +53,8 @@ const noop = () => {};
 export function AddEmailFlow({ api = coreAddEmailApi }: { api?: AddEmailApi }) {
   const open = useAddEmailOpen();
   const overWorld = open?.landscape ?? false;
+  // A sign-out unmounts the host: the next account must not find the flow open.
+  useEffect(() => closeAddEmail, []);
   useEffect(() => {
     if (!overWorld) {
       return;
@@ -69,8 +73,8 @@ export function AddEmailFlow({ api = coreAddEmailApi }: { api?: AddEmailApi }) {
   return (
     <>
       {overWorld && (
-        <View style={StyleSheet.absoluteFill}>
-          <DiscoverScreen onJumpIn={noop} />
+        <View style={[StyleSheet.absoluteFill, behindSheet]}>
+          <DiscoverScreen backdrop onJumpIn={noop} />
         </View>
       )}
       <AddEmailSteps
@@ -109,6 +113,8 @@ export function AddEmailSteps({
   const [verifying, setVerifying] = useState(preview?.verifying ?? false);
   const [resendAt, setResendAt] = useState(preview?.resendAt ?? 0);
   const [claim, setClaim] = useState<ClaimState>(preview?.claim ?? 'default');
+  // Nothing left to claim: the button only closes.
+  const [unavailable, setUnavailable] = useState(preview?.unavailable ?? false);
   const [claimBody, setClaimBody] = useState(
     preview?.claimBody ?? t('REWARD_BODY'),
   );
@@ -144,6 +150,8 @@ export function AddEmailSteps({
     setSending(false);
     if (error === 'email_invalid') {
       invalidEmail();
+    } else if (error === 'review_account') {
+      setEmailError(t('ADD_EMAIL_REVIEW_ACCOUNT'));
     } else if (error === 'too_many_attempts') {
       setEmailError(t('ADD_EMAIL_TOO_MANY_ATTEMPTS'));
     } else if (error) {
@@ -218,6 +226,10 @@ export function AddEmailSteps({
         setClaimBody(t('REWARD_ALREADY_OWNED'));
       }
       setClaim('claimed');
+    } else if (result === 'unavailable') {
+      setClaimBody(t('REWARD_UNAVAILABLE'));
+      setUnavailable(true);
+      setClaim('default');
     } else {
       setClaimBody(
         t(result === 'network' ? 'REWARD_FAILED_CONNECTION' : 'REWARD_FAILED'),
@@ -309,16 +321,24 @@ export function AddEmailSteps({
         title={t('ADD_EMAIL_DONE_TITLE')}
         body={claimBody}
         reward={rewardArt}
-        buttonLabel={t(
-          claim === 'default'
-            ? 'REWARD_CLAIM'
-            : claim === 'loading'
-            ? 'REWARD_CLAIMING'
-            : 'REWARD_CLAIMED',
-        )}
+        buttonLabel={
+          unavailable
+            ? t('SETTINGS_OK')
+            : t(
+                claim === 'default'
+                  ? 'REWARD_CLAIM'
+                  : claim === 'loading'
+                  ? 'REWARD_CLAIMING'
+                  : 'REWARD_CLAIMED',
+              )
+        }
         continueLabel={t('REWARD_TAP_TO_CONTINUE')}
         onClaim={() => {
-          claimReward();
+          if (unavailable) {
+            onDone();
+          } else {
+            claimReward();
+          }
         }}
         onRequestClose={() => {
           if (claim !== 'loading') {

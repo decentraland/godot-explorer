@@ -41,6 +41,7 @@ export function DiscoverHome({
   bannerIndex,
   visit = 0,
   startScrolled = false,
+  backdrop = false,
 }: {
   played: Place[];
   now: number;
@@ -51,13 +52,14 @@ export function DiscoverHome({
   /** Changes when the player comes back from a page above Home: the carousels return to their start. */
   visit?: number;
   startScrolled?: boolean;
+  backdrop?: boolean;
 }) {
   const scroll = useRef<ScrollView>(null);
   const api = useApi();
   const open = useOpeners();
   const season = useSeasonalSkin() !== undefined;
   const shownIn = discoverShownIn();
-  const needsEmail = useNeedsEmail(api.needsEmail, shownIn);
+  const needsEmail = useNeedsEmail(api.needsEmail, backdrop ? null : shownIn);
   const banners = useRail(
     single(() => api.banners(season)),
     [api, season],
