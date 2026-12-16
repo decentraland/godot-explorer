@@ -130,7 +130,7 @@ export function OtpDialog({
                 )}
               </View>
               <View style={styles.resendRow}>
-                <AppText style={styles.resend}>{resendPrompt} </AppText>
+                <AppText style={styles.resend}>{resendPrompt}</AppText>
                 <Text
                   accessibilityRole="link"
                   disabled={resendDisabled}
@@ -207,6 +207,7 @@ const styles = StyleSheet.create({
     fontSize: u(12),
     color: colors.snow,
   },
+  /** Figma's auto-width text leaves its trailing space out: the 10 px gap alone separates the link. */
   resendRow: { flexDirection: 'row', alignItems: 'center', gap: u(5) },
   resend: { fontSize: u(12), lineHeight: u(14.5), color: colors.snow },
   link: {
