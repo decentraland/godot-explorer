@@ -12,8 +12,8 @@ extends Node
 ##
 ## Fail-open: on timeout, network error or malformed payload every flag keeps
 ## its default and the feature stays enabled. Exceptions: `sentry-error-events`,
-## `async-shader-compilation` and `tester-wallets` are fail-closed — they activate
-## only when the payload explicitly enables them.
+## `async-shader-compilation`, `tester-wallets` and `ftue-skip-to-discover` are
+## fail-closed — they activate only when the payload explicitly enables them.
 
 signal flags_loaded
 
@@ -52,6 +52,11 @@ const FLAG_FORCE_BACKFACE_CULLING := "alfa-force-backface-culling"
 const FLAG_TESTER_WALLETS := "tester-wallets"
 # The RENDER_READY metric (render_ready_probe.gd). Fail-open kill switch for its Segment volume.
 const FLAG_RENDER_READY_PROBE := "render-ready-probe"
+# A new player with no campaign to boot into goes to Discover instead of the FTUE carousel or
+# its single place (#3589). Fail-closed: absent = today's FTUE. CLI `--ftue-skip-to-discover` /
+# `--no-ftue-skip-to-discover` and the deeplink `ftue-skip-to-discover=true/false` win over the
+# flag, so QA can test both routes without changing it for everyone.
+const FLAG_FTUE_SKIP_TO_DISCOVER := "ftue-skip-to-discover"
 
 var _flags: Dictionary = {}
 var _loaded := false
@@ -120,6 +125,16 @@ func is_force_backface_culling_enabled() -> bool:
 	if not local_override.is_empty():
 		return local_override == "true"
 	return is_enabled(FLAG_FORCE_BACKFACE_CULLING, false)
+
+
+# The remote flag, with the local override on top (see FLAG_FTUE_SKIP_TO_DISCOVER).
+func is_ftue_skip_to_discover_enabled() -> bool:
+	var local_override := _local_override(
+		"--ftue-skip-to-discover", "--no-ftue-skip-to-discover", "ftue-skip-to-discover"
+	)
+	if not local_override.is_empty():
+		return local_override == "true"
+	return is_enabled(FLAG_FTUE_SKIP_TO_DISCOVER, false)
 
 
 # Dev Tools are always on outside production. On production only for a signed-in wallet listed

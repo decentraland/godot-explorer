@@ -827,6 +827,18 @@ impl DclCli {
                 arg_type: ArgType::Flag,
                 category: "Testing".to_string(),
             },
+            ArgDefinition {
+                name: "--ftue-skip-to-discover".to_string(),
+                description: "Send a new player with no campaign to Discover instead of the FTUE, even when the server feature flag is absent or off".to_string(),
+                arg_type: ArgType::Flag,
+                category: "Testing".to_string(),
+            },
+            ArgDefinition {
+                name: "--no-ftue-skip-to-discover".to_string(),
+                description: "Show a new player the FTUE for this run, whatever the server feature flag says".to_string(),
+                arg_type: ArgType::Flag,
+                category: "Testing".to_string(),
+            },
             // Comms
             ArgDefinition {
                 name: "--pulse".to_string(),
