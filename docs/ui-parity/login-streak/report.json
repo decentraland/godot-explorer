@@ -1,0 +1,450 @@
+{
+  "title": {
+    "es": "Racha de login vs Figma",
+    "en": "Login streak vs Figma"
+  },
+  "lede": {
+    "es": "El widget de Discover y los modales de la racha de 7 días (#3511), estado por estado, contra el archivo 7-Day-Streak. Las imágenes del ítem son de ejemplo: la app muestra la miniatura de cada wearable.",
+    "en": "The Discover widget and the 7-day streak modals (#3511), state by state, against the 7-Day-Streak file. The item art is sample art: the app shows each wearable's own thumbnail."
+  },
+  "meta": [
+    "7-Day-Streak `SKoahICmYk21D8GKErKxYK` · HiFi `86:6423`",
+    "Design-System-Mobile `Jis8xv58qaDNy53OCGLeoh` · Streak `1376:3498`",
+    "`feat/login-streak-2x`"
+  ],
+  "groups": {
+    "widget": {
+      "es": "Widget en Discover",
+      "en": "Discover widget"
+    },
+    "progress": {
+      "es": "Bienvenida y progreso",
+      "en": "Welcome and progress"
+    },
+    "claim": {
+      "es": "Reclamar",
+      "en": "Claim"
+    },
+    "lost": {
+      "es": "Racha perdida",
+      "en": "Streak lost"
+    },
+    "guest": {
+      "es": "Invitado",
+      "en": "Guest"
+    }
+  },
+  "screens": {
+    "streak__widget-discover__345-25997": {
+      "group": "widget",
+      "name": "Widget-Discover",
+      "state": "same"
+    },
+    "streak__widget-discover-complete__345-25563": {
+      "group": "widget",
+      "name": "Widget-Discover-Complete",
+      "state": "same"
+    },
+    "streak__widget-discover-d2__87-18896": {
+      "group": "widget",
+      "name": "Widget-Discover",
+      "state": "same"
+    },
+    "streak__widget-discover-d5__349-43222": {
+      "group": "widget",
+      "name": "Widget-Discover",
+      "state": "same"
+    },
+    "streak__widget-discover-d5-complete__349-42777": {
+      "group": "widget",
+      "name": "Widget-Discover",
+      "state": "same"
+    },
+    "streak__widget-discover-d7__349-44891": {
+      "group": "widget",
+      "name": "Widget-Discover",
+      "state": "same"
+    },
+    "streak__widget-discover-d7-claim__349-45984": {
+      "group": "widget",
+      "name": "Widget-Discover",
+      "state": "same",
+      "note": {
+        "es": "Panel a 631 (frame 632), etiqueta CLAIM a 834 (835,5).",
+        "en": "Panel at 631 (frame 632), CLAIM label at 834 (835.5)."
+      }
+    },
+    "streak__widget-discover-completed__349-47178": {
+      "group": "widget",
+      "name": "Widget-Discover-Completed",
+      "state": "same"
+    },
+    "streak__widget-discover-claimpendient__349-49172": {
+      "group": "widget",
+      "name": "Widget-Discover-ClaimPendient",
+      "state": "same",
+      "note": {
+        "es": "Panel a 631 (frame 632), etiqueta CLAIM a 834 (835,5).",
+        "en": "Panel at 631 (frame 632), CLAIM label at 834 (835.5)."
+      }
+    },
+    "streak__widget-discover-claimpendient-claimed__349-48702": {
+      "group": "widget",
+      "name": "Widget-Discover-ClaimPendient",
+      "state": "same"
+    },
+    "streak__d7-streak-discover-2claims__269-21794": {
+      "group": "widget",
+      "name": "D7-Streak-Discover-2Claims",
+      "state": "same"
+    },
+    "streak__completed-claimed__272-23994": {
+      "group": "widget",
+      "name": "Completed-Claimed",
+      "state": "same"
+    },
+    "streak__widget-discover-guest__352-53335": {
+      "group": "guest",
+      "name": "D3-Streak (Discover)",
+      "state": "same",
+      "note": {
+        "es": "Frame no marcado ready for dev: la tarjeta de invitado arriba y el widget con CLAIM.",
+        "en": "Frame not marked ready for dev: the guest card on top and the widget with CLAIM."
+      }
+    },
+    "streak__welcome-streak__345-26433": {
+      "group": "progress",
+      "name": "Welcome-Streak",
+      "state": "same",
+      "note": {
+        "es": "El frame marca D4 como hoy; la app marca D1 (la bienvenida es el primer día). Medido: pedestal, ítem, etiqueta y botón a ≤ 2 px; el borde de 0,5 dp de Modal/Special desplaza el contenido 1–2 px. El subtítulo corta donde cabe (equilibrado en Android) y no donde el frame pone el salto de línea.",
+        "en": "The frame marks D4 as today; the app marks D1 (the welcome is the first day). Measured: pedestal, item, tag and button within 2 px; Modal/Special's 0.5 dp border shifts the content 1–2 px. The subtitle wraps where it fits (balanced on Android), not at the frame's hard break."
+      }
+    },
+    "streak__welcome-streak-guest__345-29662": {
+      "group": "guest",
+      "name": "Welcome-Streak-Guest",
+      "state": "same",
+      "note": {
+        "es": "Frame no marcado ready for dev.",
+        "en": "Frame not marked ready for dev."
+      }
+    },
+    "streak__d2-streak__345-32391": {
+      "group": "guest",
+      "name": "D2-Streak",
+      "state": "same",
+      "note": {
+        "es": "El subtítulo corta donde cabe (equilibrado en Android) y no donde el frame pone el salto de línea.",
+        "en": "The subtitle wraps where it fits (balanced on Android), not at the frame's hard break."
+      }
+    },
+    "streak__d5-streak__349-43670": {
+      "group": "progress",
+      "name": "D5-Streak",
+      "state": "same",
+      "note": {
+        "es": "El subtítulo corta donde cabe (equilibrado en Android) y no donde el frame pone el salto de línea.",
+        "en": "The subtitle wraps where it fits (balanced on Android), not at the frame's hard break."
+      }
+    },
+    "streak__d7-streak__349-44268": {
+      "group": "progress",
+      "name": "D7-Streak",
+      "state": "same",
+      "note": {
+        "es": "“your Final reward” va con minúscula en la app. El subtítulo corta donde cabe (equilibrado en Android) y no donde el frame pone el salto de línea.",
+        "en": "“your Final reward” is lower case in the app. The subtitle wraps where it fits (balanced on Android), not at the frame's hard break."
+      }
+    },
+    "streak__d7-streak-guest__349-47648": {
+      "group": "guest",
+      "name": "D7-Streak",
+      "state": "same"
+    },
+    "streak__d7-streak-claim__349-45336": {
+      "group": "claim",
+      "name": "D7-Streak",
+      "state": "same"
+    },
+    "streak__d7-streak-claimed__349-46435": {
+      "group": "claim",
+      "name": "D7-Streak",
+      "state": "same",
+      "note": {
+        "es": "El panel completo es Streak/Panel State=Completed del DS: D7 se dibuja Completed-Claimed como D3; el frame lo dibuja Claimed.",
+        "en": "The completed panel is the DS Streak/Panel State=Completed: D7 draws Completed-Claimed like D3; the frame draws it Claimed."
+      }
+    },
+    "streak__d3-streak-guest__352-51245": {
+      "group": "guest",
+      "name": "D3-Streak",
+      "state": "same",
+      "note": {
+        "es": "Frame no marcado ready for dev.",
+        "en": "Frame not marked ready for dev."
+      }
+    },
+    "streak__d3-streak-guest-claiming__352-55409": {
+      "group": "guest",
+      "name": "D3-Streak",
+      "state": "same",
+      "note": {
+        "es": "Vuelve después de añadir el email y reclama sola (nota del frame: “claim automatically”).",
+        "en": "Comes back after adding the email and claims on its own (frame note: “claim automatically”)."
+      }
+    },
+    "streak__d3-streak-guest-claimed__352-55864": {
+      "group": "guest",
+      "name": "D3-Streak",
+      "state": "same"
+    },
+    "streak__d3-streak-claiming__352-67181": {
+      "group": "claim",
+      "name": "D3-Streak",
+      "state": "same",
+      "note": {
+        "es": "El título entra en una línea en la captura: el frame lo parte en dos a mano.",
+        "en": "The title fits on one line in the capture: the frame breaks it by hand."
+      }
+    },
+    "streak__d3-streak-claimed__352-68248": {
+      "group": "claim",
+      "name": "D3-Streak",
+      "state": "same",
+      "note": {
+        "es": "El frame cambia el título a “3 days streak!” al reclamar; la app mantiene “Claim your Day 3 reward!” (como el frame de invitado 352:55864).",
+        "en": "The frame switches the title to “3 days streak!” once claimed; the app keeps “Claim your Day 3 reward!” (as the guest frame 352:55864 does)."
+      }
+    },
+    "streak__d3-streak-error__352-69666": {
+      "group": "claim",
+      "name": "D3-Streak-ErrorClaim",
+      "state": "same",
+      "note": {
+        "es": "La alerta va en el lugar del pie, debajo del panel (en el frame lo pisa) y el botón vuelve a CLAIM para reintentar (el frame dice CLAIMING...).",
+        "en": "The alert takes the footer's place under the panel (the frame overlaps it) and the button returns to CLAIM to retry (the frame reads CLAIMING...)."
+      }
+    },
+    "streak__d3-streak-error-connection__352-70294": {
+      "group": "claim",
+      "name": "D3-Streak-ErrorClaim",
+      "state": "same",
+      "note": {
+        "es": "Igual que el anterior, con el texto de conexión.",
+        "en": "As the previous one, with the connection copy."
+      }
+    },
+    "streak__missed-a-day-1-2-3__352-63366": {
+      "group": "lost",
+      "name": "Missed a day-1-2-3",
+      "state": "same",
+      "note": {
+        "es": "El subtítulo corta donde cabe (equilibrado en Android) y no donde el frame pone el salto de línea.",
+        "en": "The subtitle wraps where it fits (balanced on Android), not at the frame's hard break."
+      }
+    },
+    "streak__missed-a-day-4-5-6-7__352-63940": {
+      "group": "lost",
+      "name": "Missed a day-4-5-6-7",
+      "state": "same"
+    },
+    "streak__missed-a-day-1-2-3-guest__352-64560": {
+      "group": "lost",
+      "name": "Missed a day-1-2-3-Guest",
+      "state": "same",
+      "note": {
+        "es": "El subtítulo corta donde cabe (equilibrado en Android) y no donde el frame pone el salto de línea.",
+        "en": "The subtitle wraps where it fits (balanced on Android), not at the frame's hard break."
+      }
+    },
+    "streak__missed-a-day-4-5-6-7-guest__352-66085": {
+      "group": "lost",
+      "name": "Missed a day-4-5-6-7-Guest",
+      "state": "same"
+    },
+    "streak__d7-streak-2claims__352-70929": {
+      "group": "claim",
+      "name": "D7-Streak-2Claims",
+      "state": "same",
+      "note": {
+        "es": "Los dos ítems usan las cajas del frame (el final, detrás y más grande); el grupo del premio va a la misma altura que con un ítem (el frame lo baja 12 px).",
+        "en": "Both items use the frame's boxes (the final one behind and larger); the reward group sits at the single-item height (the frame drops it 12 px)."
+      }
+    },
+    "streak__claiming__352-71653": {
+      "group": "claim",
+      "name": "Claiming",
+      "state": "same"
+    },
+    "streak__claimed__352-72299": {
+      "group": "claim",
+      "name": "Claimed",
+      "state": "same"
+    }
+  },
+  "fixes": [
+    {
+      "sev": "designer",
+      "what": {
+        "es": "Saltos de línea de títulos y subtítulos",
+        "en": "Title and subtitle line breaks"
+      },
+      "figma": {
+        "es": "saltos a mano (“Jump in daily for 7 days⏎to unlock 2 rewards”)",
+        "en": "hard breaks (“Jump in daily for 7 days⏎to unlock 2 rewards”)"
+      },
+      "app": {
+        "es": "corte natural, equilibrado en Android: el catálogo no lleva `\\n` dentro de una frase para que las traducciones no queden desalineadas",
+        "en": "natural wrap, balanced on Android: the catalogue carries no `\\n` inside a sentence so translations do not misalign"
+      },
+      "where": "rn/src/i18n/en/streak.ts"
+    },
+    {
+      "sev": "designer",
+      "what": {
+        "es": "Error al reclamar",
+        "en": "Claim error"
+      },
+      "figma": {
+        "es": "la alerta pisa el borde del panel; el botón dice CLAIMING...",
+        "en": "the alert overlaps the panel's edge; the button reads CLAIMING..."
+      },
+      "app": {
+        "es": "alerta en el lugar del pie; el botón vuelve a CLAIM (reintentar, como 1.x)",
+        "en": "alert in the footer's place; the button returns to CLAIM (retry, as 1.x)"
+      },
+      "where": "rn/packages/ui-native/src/StreakDialog.tsx"
+    },
+    {
+      "sev": "visible",
+      "what": {
+        "es": "“Tap to continue” movía la tarjeta hacia arriba",
+        "en": "“Tap to continue” pushed the card up"
+      },
+      "figma": {
+        "es": "la tarjeta queda centrada; el texto cuelga 11 px debajo",
+        "en": "the card stays centred; the line hangs 11 px under it"
+      },
+      "app": {
+        "es": "corregido: `ModalSpecial` cuelga `below` debajo sin mover la tarjeta",
+        "en": "fixed: `ModalSpecial` hangs `below` under the card without moving it"
+      },
+      "where": "rn/packages/ui-native/src/ModalSpecial.tsx"
+    }
+  ],
+  "sections": [
+    {
+      "tab": "how",
+      "title": {
+        "es": "Cómo leer la página",
+        "en": "How to read this page"
+      },
+      "items": [
+        {
+          "es": "Cada pantalla muestra Figma | app | superposición. El rojo fuera del modal es el Discover de fondo (datos de ejemplo y el desenfoque): no es la racha.",
+          "en": "Each screen shows Figma | app | overlay. The red outside the modal is the Discover behind it (sample data and the blur): it is not the streak."
+        },
+        {
+          "es": "La captura es react-native-web a 360×800 dp (escala 2): un píxel de captura es un píxel del frame.",
+          "en": "The capture is react-native-web at 360×800 dp (scale 2): a capture pixel is a frame pixel."
+        },
+        {
+          "es": "El ítem sobre el pedestal es arte de ejemplo en los dos lados (el frame dibuja un reloj y una campera; la galería, el perro de la recompensa de email). En la app es la miniatura del wearable, pedida al catalyst.",
+          "en": "The item on the pedestal is sample art on both sides (the frame draws a watch and a jacket; the gallery, the email reward's dog). In the app it is the wearable's thumbnail, fetched from the catalyst."
+        }
+      ]
+    },
+    {
+      "tab": "how",
+      "title": {
+        "es": "Qué se hizo en esta ronda",
+        "en": "What was done this round"
+      },
+      "items": [
+        {
+          "es": "Cada frame marcado ready for dev tiene su vista en la galería (`extra/streak__…`), más el flujo de invitado del día 3 (no marcado).",
+          "en": "Every frame marked ready for dev has a gallery preview (`extra/streak__…`), plus the day 3 guest flow (not marked)."
+        },
+        {
+          "es": "Medido sobre el DOM de la captura: widget a ≤ 1,5 px; modal a ≤ 3 px (1–2 px vienen del borde de 0,5 dp de `Modal/Special`, que Chrome dibuja de 1 px css).",
+          "en": "Measured on the capture's DOM: widget within 1.5 px; modal within 3 px (1–2 px come from `Modal/Special`'s 0.5 dp border, which Chrome draws 1 css px)."
+        },
+        {
+          "es": "Nuevo en el DS: `StreakDialog` (el grupo Modal-Welcome), `RewardTag`, `StreakPanel` con `state=\"completed\"` y `width`, el regalo de la etiqueta y la llama.",
+          "en": "New in the DS: `StreakDialog` (the Modal-Welcome group), `RewardTag`, `StreakPanel` with `state=\"completed\"` and `width`, the tag's gift and the flame."
+        }
+      ]
+    },
+    {
+      "tab": "how",
+      "title": {
+        "es": "Qué no puede ver la comparación",
+        "en": "What the comparison cannot see"
+      },
+      "items": [
+        {
+          "es": "El desenfoque de Discover detrás del modal (Android 12+ en el teléfono; en web se ve, en el frame es de Figma).",
+          "en": "The blur of Discover behind the modal (Android 12+ on the phone; visible on web, Figma's own in the frame)."
+        },
+        {
+          "es": "El corte equilibrado de Android: en web el texto corta de forma codiciosa.",
+          "en": "Android's balanced line breaking: on web text wraps greedily."
+        },
+        {
+          "es": "El flujo de invitado completo (email → código → recompensa → la racha vuelve y reclama): es la misma pantalla de #3586 y se prueba en el teléfono.",
+          "en": "The full guest flow (email → code → reward → the streak comes back and claims): it is #3586's screens and is tested on the phone."
+        }
+      ]
+    },
+    {
+      "tab": "design",
+      "title": {
+        "es": "Para decidir en diseño",
+        "en": "For design to decide"
+      },
+      "items": [
+        {
+          "es": "Saltos de línea: los frames parten títulos y subtítulos a mano; la app corta natural (equilibrado en Android) para que el texto traducido no quede mal. ¿Vale así o se quiere otro ancho de caja?",
+          "en": "Line breaks: the frames break titles and subtitles by hand; the app wraps naturally (balanced on Android) so translated copy does not misalign. Is that fine, or should the text box be narrower?"
+        },
+        {
+          "es": "Welcome-Streak (345:26433) marca D4 como hoy; la app marca D1.",
+          "en": "Welcome-Streak (345:26433) marks D4 as today; the app marks D1."
+        },
+        {
+          "es": "D3-Streak reclamado (352:68248) cambia el título a “3 days streak! Keep going to unlock your first reward”; la app mantiene “Claim your Day 3 reward!” como el frame de invitado.",
+          "en": "D3-Streak claimed (352:68248) switches the title to “3 days streak! Keep going to unlock your first reward”; the app keeps “Claim your Day 3 reward!” as the guest frame does."
+        },
+        {
+          "es": "Error al reclamar (352:69666, 352:70294): la alerta pisa el panel y el botón dice CLAIMING...; la app pone la alerta en el lugar del pie y vuelve a CLAIM para reintentar.",
+          "en": "Claim error (352:69666, 352:70294): the alert overlaps the panel and the button reads CLAIMING...; the app puts the alert in the footer's place and returns to CLAIM to retry."
+        },
+        {
+          "es": "D7-Streak (349:44268): “your Final reward” con F mayúscula; la app usa minúscula como en los otros textos.",
+          "en": "D7-Streak (349:44268): “your Final reward” with a capital F; the app uses lower case as the other lines do."
+        },
+        {
+          "es": "Los resaltados: “the day 3 reward” es Semi Bold y “unlock 2 rewards” / “You missed a day,” Bold; la app usa Bold en todos.",
+          "en": "Highlights: “the day 3 reward” is Semi Bold while “unlock 2 rewards” / “You missed a day,” are Bold; the app uses Bold for all."
+        },
+        {
+          "es": "La fila del modal usa una copia local (DaysStreak, etiquetas de 27 px) y un panel de 560 en otro estilo; la app usa Streak/Day y Streak/Panel del DS (26 px) estirado a 560. En el panel completo del DS, D7 es Completed-Claimed; el frame 349:46435 lo dibuja Claimed.",
+          "en": "The modal row uses a local copy (DaysStreak, 27 px labels) and a 560 panel in another style; the app uses the DS Streak/Day and Streak/Panel (26 px) stretched to 560. In the DS completed panel D7 is Completed-Claimed; frame 349:46435 draws it Claimed."
+        },
+        {
+          "es": "La llama está 5 px a la izquierda del centro; la app la centra. Los frames de doble premio bajan el grupo del premio 12 px; la app lo deja a la misma altura.",
+          "en": "The flame sits 5 px left of centre; the app centres it. The double-reward frames drop the reward group 12 px; the app keeps it at the same height."
+        },
+        {
+          "es": "Fuera del DS (proponer subirlos): el modal de la racha (StreakDialog), la etiqueta “Exclusive reward”, el ícono de regalo y la llama.",
+          "en": "Outside the DS (suggest promoting): the streak modal (StreakDialog), the “Exclusive reward” tag, the gift icon and the flame."
+        },
+        {
+          "es": "El scrim: el DS pide Black 40% + desenfoque; la app usa el respaldo de siempre (Black 60%) y desenfoca Discover detrás.",
+          "en": "The scrim: the DS asks for Black 40% + blur; the app uses the usual fallback (Black 60%) and blurs Discover behind."
+        }
+      ]
+    }
+  ]
+}
