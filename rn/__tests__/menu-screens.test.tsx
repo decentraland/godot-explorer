@@ -94,7 +94,7 @@ describe('menu previews', () => {
     expect(await text('menu__social-nearby-empty__931-24777')).toContain(
       'No one nearby',
     );
-    expect(await text('menu__notifications__426-6356')).toContain('READ ALL');
+    expect(await text('menu__notifications__1787-11384')).toContain('READ ALL');
     expect(await text('extra/menu-notifications-guest')).toContain(
       'Sign in to get notifications!',
     );

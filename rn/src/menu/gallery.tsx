@@ -305,17 +305,17 @@ const rows = (order: FrameRow[], read: FrameRow[] = []) =>
   });
 const allRows: FrameRow[] = ['item', 'event', 'accepted', 'request'];
 
-landscape(`${M}notifications__426-6356`, 'Notifications', () =>
+landscape(`${M}notifications__1787-11384`, 'Notifications', () =>
   notifications(rows(allRows)),
 );
 landscape(
-  'extra/menu-notifications-read-all__1650-23123',
-  'Notifications: all read (1650:23123)',
+  `${M}notifications-read-all__1787-11400`,
+  'Notifications-Read-all: all read',
   () => notifications(rows(allRows, allRows)),
 );
 landscape(
-  'extra/menu-notifications-read-some__1650-23303',
-  'Notifications: some read (1650:23303)',
+  `${M}notifications-read-all__1787-11416`,
+  'Notifications-Read-all: some read',
   () =>
     notifications(
       rows(['accepted', 'event', 'item', 'request'], ['item', 'request']),
