@@ -1870,6 +1870,181 @@
     "orientation": "landscape"
   },
   {
+    "id": "extra/streak__widget-discover__345-25997",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__widget-discover-complete__345-25563",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__widget-discover-d2__87-18896",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__widget-discover-d5__349-43222",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__widget-discover-d5-complete__349-42777",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__widget-discover-d7__349-44891",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__widget-discover-d7-claim__349-45984",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__widget-discover-completed__349-47178",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__widget-discover-claimpendient__349-49172",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__widget-discover-claimpendient-claimed__349-48702",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__d7-streak-discover-2claims__269-21794",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__completed-claimed__272-23994",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__widget-discover-guest__352-53335",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__welcome-streak__345-26433",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__welcome-streak-guest__345-29662",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__d2-streak__345-32391",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__d5-streak__349-43670",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__d7-streak__349-44268",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__d7-streak-guest__349-47648",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__d7-streak-claim__349-45336",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__d7-streak-claimed__349-46435",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__d3-streak-guest__352-51245",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__d3-streak-guest-claiming__352-55409",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__d3-streak-guest-claimed__352-55864",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__d3-streak-claiming__352-67181",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__d3-streak-claimed__352-68248",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__d3-streak-error__352-69666",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__d3-streak-error-connection__352-70294",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__missed-a-day-1-2-3__352-63366",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__missed-a-day-4-5-6-7__352-63940",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__missed-a-day-1-2-3-guest__352-64560",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__missed-a-day-4-5-6-7-guest__352-66085",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__d7-streak-2claims__352-70929",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__claiming__352-71653",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__claimed__352-72299",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
     "id": "extra/ds-buttons",
     "source": "extra",
     "orientation": "portrait"
@@ -1981,6 +2156,11 @@
   },
   {
     "id": "extra/ds-credits-purchase",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/ds-streak-dialog",
     "source": "extra",
     "orientation": "portrait"
   },

@@ -15,6 +15,7 @@ import { startApp } from './src/app/startup';
 import { useLocaleSync } from './src/app/useLocaleSync';
 import { useSessionTracking } from './src/app/useSessionTracking';
 import { AddEmailFlow } from './src/addEmail/AddEmailFlow';
+import { StreakFlow } from './src/streak/StreakFlow';
 import { CoreModals } from './src/modals/CoreModals';
 import { ModalProvider } from './src/modals/ModalProvider';
 import { usePushRegistration } from './src/notifications/usePushRegistration';
@@ -117,6 +118,7 @@ function AppBody() {
         />
       )}
       {entered && <AddEmailFlow />}
+      {entered && <StreakFlow />}
     </View>
   );
 }
