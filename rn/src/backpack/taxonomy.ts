@@ -100,9 +100,35 @@ export const PALETTES: Record<ColorTarget, string[]> = {
   eyes: core().avatarPalette(CoreColorTarget.Eyes),
 };
 
+/** Focus per wearable category: the camera frames the body part the section dresses. */
+const FOCUS_BY_CATEGORY: Record<string, CameraFocus> = {
+  hair: CameraFocus.Head,
+  facial_hair: CameraFocus.Head,
+  eyes: CameraFocus.Head,
+  eyebrows: CameraFocus.Head,
+  mouth: CameraFocus.Head,
+  hat: CameraFocus.Head,
+  helmet: CameraFocus.Head,
+  tiara: CameraFocus.Head,
+  eyewear: CameraFocus.Head,
+  mask: CameraFocus.Head,
+  earring: CameraFocus.Head,
+  upper_body: CameraFocus.Torso,
+  lower_body: CameraFocus.Legs,
+  feet: CameraFocus.Feet,
+  hands_wear: CameraFocus.Hands,
+};
+
 /** Face and extras zoom to the head (Figma backpack-a 122-130); the rest shows the whole avatar. */
 export const cameraFocusFor = (tab: TabKey): CameraFocus =>
   tab === 'face' || tab === 'extras' ? CameraFocus.Head : CameraFocus.Overall;
 
-/** ALL frames the whole body in the whole window; every other tab frames above the drawer. */
-export const framesAboveDrawer = (tab: TabKey): boolean => tab !== 'all';
+/** The focus of the section being dressed: its category wins over the tab. */
+export const cameraFocusForSection = (
+  tab: TabKey,
+  category?: string,
+): CameraFocus => (category ? FOCUS_BY_CATEGORY[category] : undefined) ?? cameraFocusFor(tab);
+
+/** ALL and BODY frame the whole avatar in the whole window; the rest frames above the drawer. */
+export const framesAboveDrawer = (tab: TabKey): boolean =>
+  tab !== 'all' && tab !== 'body';
