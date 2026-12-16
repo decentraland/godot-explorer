@@ -211,6 +211,31 @@ impl Backpack {
         }
     }
 
+    /// The sheet's top edge, in window pixels; negative lifts the limit. The window is never cut
+    /// (the sheet is drawn over it) and never resized: the edge only says how much of it is visible,
+    /// so the camera frames the avatar for that strip as the drawer moves.
+    pub fn clip_bottom(&self, bottom: i32) {
+        let Some(mut preview) = self.preview() else {
+            return;
+        };
+        if bottom < 0 {
+            preview.bind_mut().set_visible_height(-1.0);
+            return;
+        }
+        let Some(viewport) = self.host.get_viewport() else {
+            return;
+        };
+        let window_width = DisplayServer::singleton().window_get_size().x;
+        let scale = if window_width > 0 {
+            viewport.get_visible_rect().size.x / window_width as f32
+        } else {
+            1.0
+        };
+        let edge = bottom as f32 * scale;
+        let visible = edge - preview.get_global_position().y;
+        preview.bind_mut().set_visible_height(visible);
+    }
+
     pub fn close(&self) {
         self.pending_profile.borrow_mut().take();
         if let Some(preview) = self.preview() {

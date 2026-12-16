@@ -1,6 +1,7 @@
 import { ComponentRef, useCallback, useMemo, useRef, useState } from 'react';
 import {
   Animated,
+  PixelRatio,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -8,7 +9,9 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheet, colors, snapHeights, u } from '@dcl/ui-native';
 import type { Snap, SnapConfig } from '@dcl/ui-native';
-import { AvatarHole, StageBackground } from './AvatarStage';
+import { core } from '../core';
+import { Control } from '../core/native';
+import { AvatarHole, BackpackStage, StageBackground } from './AvatarStage';
 import {
   BackButton,
   FilterOverlay,
@@ -43,6 +46,13 @@ export function PortraitLayout({
   const [area, setArea] = useState(0);
   const areaRef = useRef<ComponentRef<typeof View>>(null);
   const { state, dispatch, catalog } = controller;
+  // The avatar window is sized for the snap the sheet rests at, not for the one it is heading to:
+  // it keeps its size while the sheet slides over it.
+  const [rest, setRest] = useState(state.sheet);
+  const [slotRow, setSlotRow] = useState(0);
+  const areaTop = useRef(0);
+  const heading = useRef(state.sheet);
+  heading.current = state.sheet;
   const emotes = state.mode === 'emotes';
   const config = emotes ? EMOTES_SNAPS : WEARABLES_SNAPS;
   const heights = snapHeights(area, config);
@@ -63,7 +73,7 @@ export function PortraitLayout({
   // The window covers the stage behind the sheet and is never cut: the sheet, drawn over it, hides
   // the part the camera should ignore. What the drawer leaves visible is what the avatar is framed
   // for, and the slots row is painted over the engine, so it is subtracted here too.
-  // The drawer's position on every frame: the spotlight travels with it.
+  // The drawer's position on every frame: the spotlight and the camera both ride it.
   const clip = useCallback(
     (amount: number) => {
       if (!area) {
@@ -71,8 +81,20 @@ export function PortraitLayout({
       }
       const span = heights.full - heights.peek;
       collapsed.setValue(span > 0 ? (heights.full - amount) / span : 0);
+      const framed = amount - (showSlots ? slotRow + SLOTS_GAP : 0);
+      try {
+        core().control(
+          new Control.PreviewClip({
+            bottom: Math.round(
+              (areaTop.current + area - framed) * PixelRatio.get(),
+            ),
+          }),
+        );
+      } catch {
+        // The window is not open (yet): there is nothing to frame.
+      }
     },
-    [area, heights, collapsed],
+    [area, heights, collapsed, showSlots, slotRow],
   );
 
   return (
@@ -83,7 +105,12 @@ export function PortraitLayout({
         ref={areaRef}
         pointerEvents="box-none"
         style={styles.area}
-        onLayout={event => setArea(event.nativeEvent.layout.height)}
+        onLayout={event => {
+          setArea(event.nativeEvent.layout.height);
+          areaRef.current?.measureInWindow((_x, y) => {
+            areaTop.current = y;
+          });
+        }}
       >
         {tools ? (
           <BackpackStage
@@ -110,15 +137,6 @@ export function PortraitLayout({
             <HeaderRow controller={controller} filterFirst credits={credits} />
           ) : null}
         </View>
-        {/* The window ends at the handle's line: the engine frames the whole avatar above it, so
-            the feet are not behind the drawer when it rests at peek. */}
-        <View
-          style={[
-            styles.holeBox,
-            area > 0 && { height: Math.max(area - heights.peek, 0) },
-          ]}
-          pointerEvents="box-none"
-        >
         <AvatarHole
           style={styles.hole}
           loading={controller.dressing}
@@ -133,11 +151,11 @@ export function PortraitLayout({
             }
           }}
         />
-        </View>
         {showSlots && (
           <View
             pointerEvents="box-none"
             style={[styles.slots, { bottom: heights[state.sheet] + SLOTS_GAP }]}
+            onLayout={event => setSlotRow(event.nativeEvent.layout.height)}
           >
             <EmoteChip
               emote={chipEmote(
@@ -209,7 +227,6 @@ const styles = StyleSheet.create({
   area: { flex: 1, overflow: 'hidden' },
   /** Figma `Header Content`: 48 px from the left edge. */
   header: { paddingHorizontal: space['2xl'], alignItems: 'flex-start' },
-  holeBox: { position: 'absolute', top: 0, left: 0, right: 0 },
   hole: { flex: 1 },
   slots: { position: 'absolute', left: 0, right: 0 },
   unmeasured: { opacity: 0 },
