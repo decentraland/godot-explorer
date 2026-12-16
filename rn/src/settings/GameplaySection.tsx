@@ -7,11 +7,13 @@ import {
   fonts,
   u,
   Alert,
+  SectionTitle,
+  space,
 } from '@dcl/ui-native';
 import { emitIntent } from '../hud/hudSignals';
 import { t } from '../i18n';
 import type { CameraMode } from './keys';
-import { Group, SectionCaption, ToggleRow } from './rows';
+import { Group, ToggleRow } from './rows';
 import type { SettingsModel } from './useSettings';
 
 export function GameplaySection({ m }: { m: SettingsModel }) {
@@ -19,7 +21,10 @@ export function GameplaySection({ m }: { m: SettingsModel }) {
   const masterOff = !values.hide_interface;
   return (
     <View>
-      <SectionCaption title={t('SETTINGS_CHAT_SOCIAL')} />
+      <SectionTitle
+        title={t('SETTINGS_CHAT_SOCIAL')}
+        spaceAfter={space['30']}
+      />
       <Group>
         <ToggleRow
           label={t('SETTINGS_CLOSE_CHAT_AFTER_SENDING')}
@@ -34,7 +39,7 @@ export function GameplaySection({ m }: { m: SettingsModel }) {
       </Group>
       {env.inWorld && (
         <>
-          <SectionCaption title={t('SETTINGS_CAMERA')} />
+          <SectionTitle title={t('SETTINGS_CAMERA')} spaceAfter={space['30']} />
           <Group>
             <Dropdown
               label={t('SETTINGS_CAMERA_MODE')}
@@ -55,7 +60,10 @@ export function GameplaySection({ m }: { m: SettingsModel }) {
           </Group>
         </>
       )}
-      <SectionCaption title={t('SETTINGS_INTERFACE_CAPS')} />
+      <SectionTitle
+        title={t('SETTINGS_INTERFACE_CAPS')}
+        spaceAfter={space['30']}
+      />
       <Group>
         <ToggleRow
           label={t('SETTINGS_HIDE_PLAYER_NAMES')}
@@ -83,7 +91,10 @@ export function GameplaySection({ m }: { m: SettingsModel }) {
       </Group>
       {env.tutorialReplay && (
         <>
-          <SectionCaption title={t('SETTINGS_TUTORIAL')} />
+          <SectionTitle
+            title={t('SETTINGS_TUTORIAL')}
+            spaceAfter={space['30']}
+          />
           <Group>
             <View style={styles.replayRow}>
               <AppText variant="body" style={styles.replayLabel}>

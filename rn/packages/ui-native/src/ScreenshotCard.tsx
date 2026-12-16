@@ -35,12 +35,11 @@ export function ScreenshotCard({
       <Pressable
         accessibilityRole={onPress ? 'button' : 'image'}
         accessibilityLabel={accessibilityLabel}
-        disabled={!onPress}
         onPress={onPress}
         style={({ pressed }) => [
           styles.tile,
           empty ? styles.empty : styles.filled,
-          pressed && styles.pressed,
+          pressed && !!onPress && styles.pressed,
         ]}
       >
         {empty ? (

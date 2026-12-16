@@ -320,6 +320,8 @@ describe('MenuDrawer', () => {
     await settle();
     expect(json(tree)).toContain(t('MENU_BUG_FAILED'));
     expect(json(tree)).toContain('Messages arrive twice');
+    act(() => field.props.onChangeText('Messages arrive twice, always'));
+    expect(json(tree)).not.toContain(t('MENU_BUG_FAILED'));
     setMenuApi(null);
   });
 

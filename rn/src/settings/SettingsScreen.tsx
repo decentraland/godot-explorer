@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   BackHandler,
-  Pressable,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
@@ -9,7 +8,7 @@ import {
 } from 'react-native';
 import { ReactNode } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText, colors, Icon, LinearFill, u, useToast } from '@dcl/ui-native';
+import { BrandBackground, Header, space, u, useToast } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { getSettingsApi, SettingsApi } from './api';
 import { isSplitLayout } from './format';
@@ -18,24 +17,8 @@ import { SectionRows, VersionRow } from './SectionList';
 import { SectionKey, sectionLabel } from './sections';
 import { useSettings } from './useSettings';
 
-const BG_STOPS = [
-  { offset: 0, color: '#6B1FA6' },
-  { offset: 0.4, color: colors.brand },
-  { offset: 1, color: colors.brand },
-];
-
-function BackButton({ onPress }: { onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t('SETTINGS_BACK')}
-      hitSlop={12}
-      onPress={onPress}
-    >
-      <Icon name="back" size={24} />
-    </Pressable>
-  );
-}
+/** Figma `Header` is 176 px tall with the status bar inside it. */
+const HEADER_HEIGHT = u(88);
 
 /**
  * Portrait: root list, tap a row for its detail. Landscape: permanent section column on the left,
@@ -97,12 +80,15 @@ export function SettingsScreen({
   if (split) {
     return (
       <View style={[styles.root, styles.row]}>
-        <LinearFill stops={BG_STOPS} angle={45} />
+        <BrandBackground glow />
         <View
-          style={[styles.column, { paddingTop: Math.max(insets.top, u(12)) }]}
+          style={[
+            styles.column,
+            { paddingTop: Math.max(insets.top, space.lg) },
+          ]}
         >
           <View style={styles.backRow}>
-            <BackButton onPress={() => onClose?.()} />
+            <Header title={t('SETTINGS_SETTINGS')} onBack={() => onClose?.()} />
           </View>
           <SectionRows
             devTools={m.env.devTools}
@@ -126,14 +112,14 @@ export function SettingsScreen({
 
   return (
     <View style={styles.root}>
-      <LinearFill stops={BG_STOPS} angle={45} />
-      <View style={[styles.portrait, { paddingTop: insets.top + u(3) }]}>
-        <View style={[styles.header, !current && styles.headerRoot]}>
-          {current && <BackButton onPress={() => setSection(null)} />}
-          <AppText variant="heading" style={styles.title}>
-            {t(current ? sectionLabel(current) : 'SETTINGS_SETTINGS')}
-          </AppText>
-        </View>
+      <BrandBackground glow />
+      <View style={[styles.header, { paddingTop: insets.top }]}>
+        <Header
+          title={t(current ? sectionLabel(current) : 'SETTINGS_SETTINGS')}
+          onBack={current ? () => setSection(null) : undefined}
+        />
+      </View>
+      <View style={[styles.portrait, current && styles.portraitSection]}>
         {current ? (
           <ScrollView
             style={styles.flex}
@@ -162,28 +148,26 @@ export function SettingsScreen({
 }
 
 const styles = StyleSheet.create({
-  root: { ...StyleSheet.absoluteFill, backgroundColor: colors.purple450 },
+  root: { ...StyleSheet.absoluteFill },
   flex: { flex: 1 },
   spacer: { flex: 1 },
-  portrait: { flex: 1, paddingHorizontal: u(24) },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: u(14),
-    marginBottom: u(30),
-    minHeight: u(34),
-  },
-  headerRoot: { marginBottom: u(6) },
-  title: { fontSize: u(24) },
-  detailContent: { flexGrow: 1, paddingBottom: u(24) },
-  rootVersion: { paddingBottom: u(32), paddingLeft: u(1) },
+  header: { minHeight: HEADER_HEIGHT, justifyContent: 'flex-end' },
+  portrait: { flex: 1, paddingHorizontal: space['2xl'] },
+  /** Figma `Content`: 32 px under the header in a section, none under the root title. */
+  portraitSection: { paddingTop: space.xl },
+  detailContent: { flexGrow: 1, paddingBottom: space['2xl'] },
+  rootVersion: { paddingBottom: space['64'], paddingLeft: u(1) },
   row: { flexDirection: 'row' },
   column: {
     width: u(188),
     marginLeft: u(60),
     paddingBottom: u(26),
   },
-  backRow: { height: u(36), justifyContent: 'center', marginBottom: u(10) },
+  backRow: {
+    height: u(36),
+    justifyContent: 'center',
+    marginBottom: space['20'],
+  },
   pane: { flex: 1, marginLeft: u(72), marginRight: u(55) },
-  paneContent: { flexGrow: 1, paddingTop: u(55), paddingBottom: u(24) },
+  paneContent: { flexGrow: 1, paddingTop: u(55), paddingBottom: space['2xl'] },
 });

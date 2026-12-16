@@ -7,11 +7,13 @@ import {
   fonts,
   ProgressBar,
   u,
+  SectionTitle,
+  space,
 } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { cacheFraction, formatCacheSize, formatMaxCache } from './format';
 import { CACHE_SIZES_GB } from './keys';
-import { Group, SectionCaption } from './rows';
+import { Group } from './rows';
 import type { SettingsModel } from './useSettings';
 
 export function StorageSection({
@@ -24,7 +26,10 @@ export function StorageSection({
   const maxGb = CACHE_SIZES_GB[m.values.max_cache_size] ?? CACHE_SIZES_GB[1];
   return (
     <View>
-      <SectionCaption title={t('SETTINGS_TEMPORARY_FILES')} gap={14} />
+      <SectionTitle
+        title={t('SETTINGS_TEMPORARY_FILES')}
+        spaceAfter={space.lg}
+      />
       <Group>
         <View>
           <View style={styles.sizeRow}>

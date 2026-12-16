@@ -88,9 +88,15 @@ export function BugReportModal({
       labels={bugReportLabels()}
       issueTypes={bugReportIssueTypes()}
       issueType={form.category}
-      onIssueTypeChange={category => setForm(f => ({ ...f, category }))}
+      onIssueTypeChange={category => {
+        setFailed(false);
+        setForm(f => ({ ...f, category }));
+      }}
       description={form.description}
-      onDescriptionChange={text => setForm(f => withDescription(f, text))}
+      onDescriptionChange={text => {
+        setFailed(false);
+        setForm(f => withDescription(f, text));
+      }}
       screenshots={form.screenshots.map(uri => ({ uri }))}
       onAddScreenshot={attach}
       onRemoveScreenshot={index => setForm(f => removeScreenshot(f, index))}

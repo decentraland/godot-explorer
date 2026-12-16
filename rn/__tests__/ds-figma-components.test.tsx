@@ -1,6 +1,6 @@
 import { ReactElement } from 'react';
-import { act, create } from 'react-test-renderer';
-import { StyleSheet, Text } from 'react-native';
+import { act, create, ReactTestRendererJSON } from 'react-test-renderer';
+import { Keyboard, StyleSheet, Text } from 'react-native';
 import {
   BugReportDialog,
   Button,
@@ -13,6 +13,8 @@ import {
   PlaceModalLandscape,
   ScreenshotCard,
   SectionCollapsible,
+  SectionTitle,
+  space,
   Tabs,
 } from '@dcl/ui-native';
 
@@ -126,6 +128,27 @@ describe('Design system components from Figma', () => {
     );
   });
 
+  it('SectionTitle draws the caps caption over a Lavender divider', () => {
+    const tree = render(
+      <SectionTitle title="Support" spaceAfter={space.none} />,
+    );
+    expect(texts(tree)).toEqual(['Support']);
+    const root = StyleSheet.flatten(
+      (tree.toJSON() as ReactTestRendererJSON).props.style,
+    );
+    expect(root).toMatchObject({
+      borderBottomColor: colors.lavenderLight,
+      marginBottom: space.none,
+    });
+    const label = StyleSheet.flatten(
+      tree.root.findAllByType(Text)[0].props.style,
+    );
+    expect(label).toMatchObject({
+      textTransform: 'uppercase',
+      color: colors.lavenderLight,
+    });
+  });
+
   it('ScreenshotCard shows the remove button only with an image', () => {
     const onRemove = jest.fn();
     const remove = (tree: ReturnType<typeof create>) =>
@@ -147,6 +170,13 @@ describe('Design system components from Figma', () => {
       />,
     );
     expect(remove(filled)).toBeGreaterThan(0);
+    const image = render(
+      <ScreenshotCard
+        image={{ uri: 'file://shot.png' }}
+        accessibilityLabel="Shot"
+      />,
+    ).root.findAll(n => n.props.accessibilityRole === 'image')[0];
+    expect(image.props.disabled).toBeUndefined();
   });
 
   it('BugReportDialog keeps Submit disabled until type and description are set', () => {
@@ -239,6 +269,20 @@ describe('Design system components from Figma', () => {
     expect(button(sending, 'Cancel').disabled).toBe(true);
     expect(button(sending, 'Submit').loading).toBe(true);
     expect(texts(sending)).toContain('Failed');
+
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+    const form = render(
+      <BugReportDialog {...props} issueType={null} description="" />,
+    );
+    act(() =>
+      form.root
+        .findAll(
+          n => n.props.accessibilityLabel === 'Issue Type' && !!n.props.onPress,
+        )[0]
+        .props.onPress(),
+    );
+    expect(dismiss).toHaveBeenCalled();
+    dismiss.mockRestore();
 
     const sent = render(
       <BugReportDialog {...props} issueType="crash" description="x" sent />,

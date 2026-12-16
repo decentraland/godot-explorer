@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import { AppText, colors, Icon, MenuNavItem, u } from '@dcl/ui-native';
+import { AppText, colors, Icon, MenuNavItem, space, u } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { sectionsFor, SectionKey } from './sections';
 
@@ -57,9 +57,9 @@ export function VersionRow({
 }
 
 const styles = StyleSheet.create({
-  // Figma: 30px between rows and 80px from the title to the first row's text.
-  listRows: { gap: u(15), paddingTop: u(6.5) },
-  tightRows: { gap: u(4) },
-  version: { flexDirection: 'row', alignItems: 'center', gap: u(8) },
+  /** Figma `Sections`: right under the header, 30 px between rows. */
+  listRows: { gap: space['30'] },
+  tightRows: { gap: space.xs },
+  version: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   versionText: { color: colors.lavenderLight, fontSize: u(12) },
 });

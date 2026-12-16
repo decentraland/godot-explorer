@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
 import { Linking, useWindowDimensions, View } from 'react-native';
-import { Alert, LinkRow } from '@dcl/ui-native';
+import { Alert, LinkRow, SectionTitle, space } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { BugReportModal } from '../menu/BugReportModal';
 import { setOrientation } from '../platform/orientation';
 import { DISCORD_URL, helpUrl, legalLinks } from './links';
-import { Group, SectionCaption } from './rows';
+import { Group } from './rows';
 import type { SettingsModel } from './useSettings';
 
 export function HelpSection({
@@ -47,7 +47,10 @@ export function HelpSection({
           />
         </Group>
       )}
-      <SectionCaption title={t('SETTINGS_SUPPORT_CAPS')} gap={1} />
+      <SectionTitle
+        title={t('SETTINGS_SUPPORT_CAPS')}
+        spaceAfter={space.none}
+      />
       <Group gap={0} after={30}>
         <LinkRow
           height={42}
@@ -74,7 +77,10 @@ export function HelpSection({
           }}
         />
       </Group>
-      <SectionCaption title={t('SETTINGS_COMMUNITY_CAPS')} gap={1} />
+      <SectionTitle
+        title={t('SETTINGS_COMMUNITY_CAPS')}
+        spaceAfter={space.none}
+      />
       <Group gap={0} after={30}>
         <LinkRow
           height={42}
@@ -86,7 +92,7 @@ export function HelpSection({
           }}
         />
       </Group>
-      <SectionCaption title={t('SETTINGS_LEGAL_CAPS')} gap={1} />
+      <SectionTitle title={t('SETTINGS_LEGAL_CAPS')} spaceAfter={space.none} />
       <Group gap={0} after={30}>
         {legalLinks().map(link => (
           <LinkRow

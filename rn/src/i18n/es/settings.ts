@@ -80,7 +80,6 @@ export const settings: Partial<Record<keyof typeof en, string>> = {
   SETTINGS_REPLAY_TUTORIAL: 'Repetir tutorial',
   SETTINGS_REPLAY: 'REPETIR',
   SETTINGS_COPY_VERSION: 'Copiar versión',
-  SETTINGS_BACK: 'Atrás',
   SETTINGS_SELECT: 'Seleccionar',
   SETTINGS_SELECT_ONE: 'Elige uno',
   SETTINGS_SAVE_FAILED: 'No se pudo guardar el ajuste. Inténtalo de nuevo.',

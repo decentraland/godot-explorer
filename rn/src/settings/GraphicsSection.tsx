@@ -1,8 +1,15 @@
 import { StyleSheet, View } from 'react-native';
-import { Dropdown, DropdownOption, LinearFill, u, Alert } from '@dcl/ui-native';
+import {
+  Dropdown,
+  DropdownOption,
+  LinearFill,
+  u,
+  Alert,
+  SectionTitle,
+} from '@dcl/ui-native';
 import { t } from '../i18n';
 import { GRAPHIC_PROFILES, SKYBOX_TIMES } from './keys';
-import { Group, SectionCaption, ToggleRow } from './rows';
+import { Group, ToggleRow } from './rows';
 import type { SettingsModel } from './useSettings';
 
 const PROFILE_LABELS = {
@@ -86,7 +93,7 @@ export function GraphicsSection({
 
   return (
     <View>
-      <SectionCaption title={t('SETTINGS_PERFORMANCE')} />
+      <SectionTitle title={t('SETTINGS_PERFORMANCE')} />
       <Group>
         <ToggleRow
           label={t('SETTINGS_DYNAMIC_GRAPHICS')}
@@ -106,7 +113,7 @@ export function GraphicsSection({
           onChange={v => set('graphic_profile', Number(v))}
         />
       </Group>
-      <SectionCaption title={t('SETTINGS_VISUAL')} />
+      <SectionTitle title={t('SETTINGS_VISUAL')} />
       <Group>
         <ToggleRow
           label={t('SETTINGS_DYNAMIC_SKYBOX')}

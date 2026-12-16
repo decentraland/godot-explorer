@@ -43,6 +43,7 @@ import {
   ProfileAttribute,
   ProfileIconType,
   ScrollFade,
+  SectionTitle,
   SendButton,
   SettingsRow,
   Slider,
@@ -225,6 +226,20 @@ registerPreview('extra/ds-modal-special', {
           onRequestClose={noop}
         />
       )}
+    </View>
+  ),
+});
+
+registerPreview('extra/ds-section-title', {
+  title: 'DS: SectionTitle (not in Figma yet)',
+  orientation: 'portrait',
+  render: () => (
+    <View style={styles.page}>
+      <BrandBackground glow />
+      <View style={styles.content}>
+        <SectionTitle title="Support" />
+        <SectionTitle title="Legal & policies" spaceAfter={space.none} />
+      </View>
     </View>
   ),
 });

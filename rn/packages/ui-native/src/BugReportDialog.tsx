@@ -1,4 +1,4 @@
-import { ImageSourcePropType, StyleSheet, View } from 'react-native';
+import { ImageSourcePropType, Keyboard, StyleSheet, View } from 'react-native';
 import { Alert } from './Alert';
 import { AppText } from './AppText';
 import { Dialog } from './Dialog';
@@ -16,7 +16,7 @@ export const BUG_SCREENSHOTS_MAX = 2;
  * `submitting` it spins and the dialog cannot be closed. Once `sent`, the same dialog shows the
  * success message (one modal, so nothing is presented while another closes). The caller passes
  * every translated string.
- * Figma Modal/BugReport: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=1097-394
+ * Figma Modal/BugReport: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=1437-214
  */
 export function BugReportDialog({
   visible,
@@ -111,6 +111,8 @@ export function BugReportDialog({
             onChange={onIssueTypeChange}
             maxVisibleRows={issueTypes.length}
             defaultOpen={issueTypeOpen}
+            // The whole list only fits in the card once the keyboard is down.
+            onOpenChange={open => open && Keyboard.dismiss()}
           />
           <TextField
             label={labels.description}

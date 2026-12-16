@@ -10,7 +10,6 @@ export const settings = {
   SETTINGS_DEV_TOOLS: 'Dev Tools',
   SETTINGS_VERSION: 'Version {version}',
   SETTINGS_COPY_VERSION: 'Copy version',
-  SETTINGS_BACK: 'Back',
   SETTINGS_SELECT: 'Select',
   SETTINGS_SELECT_ONE: 'Select one',
   SETTINGS_SAVE_FAILED: "Couldn't save that setting. Try again.",
