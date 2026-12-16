@@ -16,7 +16,9 @@ import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.uimanager.ViewManager
+import java.io.File
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 
@@ -59,20 +61,46 @@ object ImageCache {
         .build()
   }
 
+  @Volatile private var walkedBytes = 0L
+  private val walking = AtomicBoolean(false)
+
+  /** Fresco's `size` is -1 until it has counted its files, which it only does on a write (a
+   * process that only hits the cache never does). Until then: the directory size, counted on a
+   * background thread and returned by the next read. */
+  private fun diskBytes(context: Context, fresco: Long): Long {
+    if (fresco >= 0) {
+      return fresco
+    }
+    if (walking.compareAndSet(false, true)) {
+      Thread {
+            try {
+              walkedBytes =
+                  File(context.cacheDir, DISK_DIR).walkTopDown().filter { it.isFile }.sumOf {
+                    it.length()
+                  }
+            } finally {
+              walking.set(false)
+            }
+          }
+          .start()
+    }
+    return walkedBytes
+  }
+
   /** What Settings › Dev Tools shows, to check the caps on a phone. */
   class Module(context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
     override fun getName() = "DclImageCache"
 
     @ReactMethod
     fun stats(promise: Promise) {
-      // The memory cap and the disk size are Fresco's own: a config that was not installed shows
-      // its default memory cap here. Fresco does not expose the disk cap, so that one is ours.
+      // The memory cap is Fresco's own: a config that was not installed shows its default here.
+      // Fresco does not expose the disk cap, so that one is ours.
       val factory = ImagePipelineFactory.getInstance()
       val memory = factory.bitmapCountingMemoryCache
       val disk = factory.diskCachesStoreSupplier.get().mainFileCache
       promise.resolve(
           Arguments.createMap().apply {
-            putDouble("diskBytes", disk.size.toDouble())
+            putDouble("diskBytes", diskBytes(reactApplicationContext, disk.size).toDouble())
             putDouble("diskCapBytes", DISK_BYTES.toDouble())
             putDouble("memoryBytes", memory.sizeInBytes.toDouble())
             putDouble("memoryCapBytes", memory.memoryCacheParams.maxCacheSize.toDouble())

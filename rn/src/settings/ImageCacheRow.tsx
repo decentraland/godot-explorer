@@ -11,7 +11,7 @@ type Stats = {
   memoryImages: number;
 };
 
-const mb = (bytes: number) => (bytes / (1024 * 1024)).toFixed(1);
+const mb = (bytes: number) => (Math.max(0, bytes) / (1024 * 1024)).toFixed(1);
 
 /** Dev Tools: how full the UI image caches are, read every 2 s from the Android host (iOS has no
  * reader, so no row). */

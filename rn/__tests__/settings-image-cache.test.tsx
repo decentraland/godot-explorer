@@ -39,4 +39,19 @@ describe('ImageCacheRow', () => {
     );
     act(() => tree.unmount());
   });
+
+  it('never shows a negative size', async () => {
+    NativeModules.DclImageCache = {
+      stats: jest.fn(async () => ({
+        diskBytes: -1,
+        diskCapBytes: 100 * MB,
+        memoryBytes: 12.5 * MB,
+        memoryCapBytes: 48 * MB,
+        memoryImages: 54,
+      })),
+    };
+    const tree = await mount();
+    expect(JSON.stringify(tree.toJSON())).toContain('0.0 of 100.0 MB on disk');
+    act(() => tree.unmount());
+  });
 });
