@@ -268,7 +268,7 @@ function FittedVideo({
   const videoHeight = Math.min(height, holeWidth / aspect);
   return (
     <View style={[StyleSheet.absoluteFill, styles.backdrop]}>
-      <View style={{ width: holeWidth, alignItems: 'center' }}>
+      <View style={[styles.hole, { width: holeWidth }]}>
         <GodotPlaceholder
           label="Focused video (Godot)"
           style={{ width: videoWidth, height: videoHeight }}
@@ -410,5 +410,6 @@ registerPreview(
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  hole: { alignItems: 'center' },
   backdrop: { backgroundColor: 'black', justifyContent: 'center' },
 });
