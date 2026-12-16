@@ -1262,8 +1262,9 @@ fn leaving_the_world_or_loading_ends_focus_mode() {
         parcel: Some(Parcel::new(5, 5)),
     });
     assert_eq!(engine.take(), vec![focus_rect(None)]);
-    // Only a world shows a video: a tap reported while loading is dropped.
+    // Only a world shows a video: a tap reported while loading is refused, and the engine told.
     app.engine_event(focus(1.5));
+    assert_eq!(engine.take(), vec![focus_rect(None)]);
     app.engine_event(EngineEvent::LoadingFinished {
         realm: "main".into(),
         parcel: Parcel::new(5, 5),

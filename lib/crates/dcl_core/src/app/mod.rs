@@ -519,6 +519,10 @@ impl App {
                 self.focus = Some(video);
                 self.events.focus_mode(Some(video));
             }
+            // Only a world shows a video: the engine drops the screen it held for the tap.
+            (EngineEvent::FocusMode(Some(_)), _) => {
+                self.send(EngineCommand::Control(Control::FocusMode { rect: None }))
+            }
             (EngineEvent::FocusMode(None), _) => self.end_focus(),
             _ => {}
         }
