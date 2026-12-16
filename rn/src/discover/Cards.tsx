@@ -4,6 +4,7 @@ import {
   DiscoverCard,
   EventBadge,
   EventTimeTag,
+  space,
   u,
 } from '@dcl/ui-native';
 import { t } from '../i18n';
@@ -103,5 +104,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
-  badges: { position: 'absolute', top: u(8), left: u(8), right: u(8) },
+  badges: {
+    position: 'absolute',
+    top: space.md,
+    left: space.md,
+    right: space.md,
+  },
 });

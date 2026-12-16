@@ -355,10 +355,16 @@ Collapsed (54 = the handle alone). `Sheet/Footer` 841:1039: 200 tall Purple 500,
 row (the description says 20dp of bottom space; the node has 46 px left over — code: `minHeight u(100)`
 and `max(u(20), bottomInset)`). Examples 841:1058: Profile, Backpack (Fixed), Backpack collapsed, Entry
 flow (Handle=Off + footer: `Button/Secondary` hug + `Button/Primary` fill, Large, gap 18) and Discover
-detail (over `Modal/Scrim`). Code: `Sheet` (static, `handle` / `height` / `footer`) and `SheetFooter`;
+detail (over `Modal/Scrim`). Code: `Sheet` (static, `handle` / `height` / `footer`) and `SheetFooter`
+(lays its children out as the button row, gap 18 px);
 `BottomSheet` (draggable) draws the same body and handle itself, with an optional `footer` pinned to the
 screen's bottom and an `enter` slide-up; its old `background` / `handleWidth` / `handlePadding` props are gone. Backpack peek = 27dp
-(Collapsed), the Discover detail scrim = Black 60% like `Dialog`.
+(Collapsed). `Modal/Scrim` 591:118 is Black 40% with a 12 px background blur → `Scrim` (the screen
+under a Discover sheet blurs itself); `Dialog` uses `Scrim strong`, Black 60%, its no-blur fallback.
+The Discover sheets' own pieces have no Figma component yet: `SheetTitle` ("Name - Fav"), `HeroImage` +
+`DataNotice` ("Image" + "Alets data"), `Description` ("Text"), `Divider` (1 px lines and top strokes:
+Lavender 50, Pearl; White 30 is code's), `EventDateRow` ("Day"), `EventVenueRow` and `FriendHeader`
+("Friend"); `ProfilePicture ring` is `Friend/Card`'s ringed avatar.
 
 ## Tabs page — `Tabs`
 

@@ -1,21 +1,19 @@
 import { useState } from 'react';
 import { Share, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { AppText, Skeleton, TagCategory, u, space } from '@dcl/ui-native';
+import {
+  Description,
+  Divider,
+  SheetTitle,
+  Skeleton,
+  TagCategory,
+  u,
+  space,
+} from '@dcl/ui-native';
 import { t } from '../i18n';
 import { Place } from './api';
 import { placeJumpLink } from './eventTime';
 import { SheetShell, SheetSnap } from './SheetShell';
-import {
-  ActionRow,
-  Byline,
-  Description,
-  Divider,
-  HeartButton,
-  Hero,
-  JumpButton,
-  PlaceActions,
-  StatRow,
-} from './SheetParts';
+import { Byline, Hero, JumpButton, PlaceActions, StatRow } from './SheetParts';
 import { placeStats } from './stats';
 import type { PlaceDetail, VoteState } from './types';
 
@@ -78,33 +76,29 @@ export function PlaceSheet({
       initial={initial}
       onClose={onClose}
       footer={
-        <ActionRow>
+        <>
           <PlaceActions
             vote={detail?.vote ?? null}
             onShare={onShare}
             onVote={onVote}
           />
           <JumpButton onPress={onJumpIn} />
-        </ActionRow>
+        </>
       }
     >
       {snap =>
         place && stats && detail ? (
           <View>
-            <View style={styles.head}>
-              <View
-                style={styles.headText}
-                onLayout={e => setTitleHeight(e.nativeEvent.layout.height)}
-              >
-                <AppText variant="title" numberOfLines={2} style={styles.title}>
-                  {place.title}
-                </AppText>
-              </View>
-              <HeartButton
-                on={detail.favorite}
-                onPress={() => onFavorite(!detail.favorite)}
-              />
-            </View>
+            <SheetTitle
+              title={place.title}
+              numberOfLines={2}
+              onHeight={setTitleHeight}
+              favorite={{
+                on: detail.favorite,
+                label: t('PLACE_FAVORITE'),
+                onPress: () => onFavorite(!detail.favorite),
+              }}
+            />
             <Byline creator={place.creator} />
             <Hero
               image={place.image}
@@ -118,13 +112,16 @@ export function PlaceSheet({
             />
             {snap === 'expanded' ? (
               <View>
-                <Divider />
+                <Divider tone="white30" style={styles.rule} />
                 {place.description ? (
-                  <Description text={place.description} />
+                  <Description
+                    label={t('COMMON_DESCRIPTION')}
+                    text={place.description}
+                  />
                 ) : null}
                 {place.categories?.length ? (
                   <>
-                    <Divider />
+                    <Divider tone="white30" style={styles.rule} />
                     <View style={styles.chips}>
                       {place.categories.map(category => (
                         <TagCategory
@@ -148,15 +145,13 @@ export function PlaceSheet({
 }
 
 const styles = StyleSheet.create({
-  // The heart sits 9 dp after the title and is centred on it, not on the byline.
-  head: { flexDirection: 'row', alignItems: 'center', gap: space['18'] },
-  headText: { flex: 1 },
-  title: { lineHeight: u(25.5) },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space['10'] },
   gap: { marginTop: space['20'] },
   hero: { marginTop: space.xl },
   heroExpanded: { marginTop: space['30'] },
   statsExpanded: { marginTop: space.xl },
+  // 17 dp has no token.
+  rule: { marginTop: space['44'], marginBottom: u(17) },
   statSkeleton: {
     flexDirection: 'row',
     justifyContent: 'space-between',

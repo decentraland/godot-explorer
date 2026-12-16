@@ -11,6 +11,7 @@ import { AppText } from './AppText';
 import { RadialFill } from './Gradient';
 import { Icon } from './Icon';
 import { Button, ButtonTone } from './Button';
+import { Scrim } from './Scrim';
 import { colors, fonts } from './tokens';
 import { u } from './scale';
 import { t } from './i18n';
@@ -79,7 +80,7 @@ export function useKeyboardLift(active: boolean): number {
 
 /** Figma `Modal/Dialog` over `Modal/Scrim`: Portrait card 600 wide, Landscape 720, `surface/modal`
  * with the glow, an optional `Icon/Modal` overlapping the top edge, and a CTA row where every
- * button fills an equal share. The scrim is Black 60% (the no-blur fallback); tapping it closes.
+ * button fills an equal share. The scrim is the `strong` `Scrim` (the no-blur fallback); tapping it closes.
  * Figma Modal/Dialog: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=562-7666
  */
 export function Dialog({
@@ -115,12 +116,12 @@ export function Dialog({
       supportedOrientations={['portrait', 'landscape']}
       onRequestClose={onRequestClose}
     >
-      <View style={[styles.scrim, { paddingBottom: lift }]}>
-        <Pressable
-          accessibilityLabel={t('APP_DISMISS_DIALOG')}
-          style={StyleSheet.absoluteFill}
-          onPress={onRequestClose}
-        />
+      <Scrim
+        strong
+        accessibilityLabel={t('APP_DISMISS_DIALOG')}
+        onPress={onRequestClose}
+        style={[styles.scrim, { paddingBottom: lift }]}
+      >
         <View
           style={[
             styles.card,
@@ -198,18 +199,13 @@ export function Dialog({
             </View>
           )}
         </View>
-      </View>
+      </Scrim>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  scrim: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.black60,
-  },
+  scrim: { alignItems: 'center', justifyContent: 'center' },
   card: {
     borderRadius: u(8),
     backgroundColor: colors.modal,

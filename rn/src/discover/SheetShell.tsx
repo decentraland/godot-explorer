@@ -3,7 +3,6 @@ import {
   NativeScrollEvent,
   NativeSyntheticEvent,
   PanResponder,
-  Pressable,
   ScrollView,
   StyleProp,
   StyleSheet,
@@ -13,8 +12,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   BottomSheet,
-  colors,
-  Icon,
+  Header,
+  Scrim,
   SheetFooter,
   Snap,
   u,
@@ -218,11 +217,7 @@ export function SheetShell({
   return (
     <View style={StyleSheet.absoluteFill}>
       {expanded ? null : (
-        <Pressable
-          accessibilityLabel={t('DISCOVER_CLOSE')}
-          style={styles.scrim}
-          onPress={onClose}
-        />
+        <Scrim accessibilityLabel={t('DISCOVER_CLOSE')} onPress={onClose} />
       )}
       <BottomSheet
         snap={expanded ? 'full' : 'half'}
@@ -240,15 +235,7 @@ export function SheetShell({
       >
         {expanded ? (
           <Dragging style={styles.header}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('DISCOVER_CLOSE')}
-              hitSlop={12}
-              onPress={onClose}
-              style={styles.close}
-            >
-              <Icon name="close" size={30} strokeWidth={2.2} />
-            </Pressable>
+            <Header title="" onClose={onClose} />
           </Dragging>
         ) : null}
         <Content expanded={expanded} footerHeight={footerHeight}>
@@ -260,11 +247,8 @@ export function SheetShell({
 }
 
 const styles = StyleSheet.create({
-  scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.black40 },
-
   // Expanded: the X keeps its own band and the content scrolls below it, never under it.
   header: { height: u(76) },
-  close: { position: 'absolute', top: u(15), left: u(24) },
   scroll: { flex: 1 },
   content: { paddingHorizontal: space['2xl'] },
 });
