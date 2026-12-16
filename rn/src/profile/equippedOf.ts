@@ -61,11 +61,13 @@ async function avatarOf(address: string): Promise<{ wearables: string[]; emotes:
 async function entitiesOf(urns: string[]): Promise<Map<string, Entity>> {
   const byUrn = new Map<string, Entity>();
   for (let at = 0; at < urns.length; at += POINTERS_PER_REQUEST) {
-    const query = urns
-      .slice(at, at + POINTERS_PER_REQUEST)
-      .map(urn => `pointers=${encodeURIComponent(urn)}`)
-      .join('&');
-    const response = await fetch(`${entitiesUrl()}?${query}`).catch(() => null);
+    // `/entities/active` answers a POST with the pointers in the body; a GET is rejected with
+    // "Unrecognized type: active", which left every collected item without its name or picture.
+    const response = await fetch(entitiesUrl(), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ pointers: urns.slice(at, at + POINTERS_PER_REQUEST) }),
+    }).catch(() => null);
     if (!response?.ok) {
       continue;
     }
@@ -88,10 +90,11 @@ async function baseWearables(): Promise<Map<string, Wearable>> {
 
 async function baseEmotes(): Promise<Emote[]> {
   const base = DEFAULT_EMOTES.map(item => ({ ...item, id: emoteIdOf(item.urn) }));
-  const query = base
-    .map(item => `pointers=${encodeURIComponent(item.urn)}`)
-    .join('&');
-  const response = await fetch(`${entitiesUrl()}?${query}`).catch(() => null);
+  const response = await fetch(entitiesUrl(), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ pointers: base.map(item => item.urn) }),
+  }).catch(() => null);
   return response?.ok ? withThumbnails(base, await response.json()) : base;
 }
 

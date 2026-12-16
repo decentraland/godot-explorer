@@ -525,6 +525,7 @@ impl Backpack {
         *self.pending_profile.borrow_mut() = Some(address.to_string());
         // Fetch now, not when the sheet finishes opening: this is the wait the player saw.
         let document = self.fetch_profile(address).await;
+        godot_print!("[PROF] show_profile({address}) doc={} shown={} pending={:?}", document.is_some(), self.is_shown(), self.pending_profile.borrow().clone());
         // The screen moved on (closed, or another card) while this was in flight.
         if self.pending_profile.borrow().as_deref() != Some(address) {
             return;
