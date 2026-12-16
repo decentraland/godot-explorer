@@ -8,6 +8,7 @@ import com.dclrn.push.DclPushPackage
 import com.facebook.react.ReactHost
 import com.facebook.react.ReactNativeApplicationEntryPoint.loadReactNative
 import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
+import com.facebook.react.shell.MainPackageConfig
 
 class MainApplication : Application(), ReactApplication {
 
@@ -15,9 +16,10 @@ class MainApplication : Application(), ReactApplication {
     getDefaultReactHost(
       context = applicationContext,
       packageList =
-          PackageList(this).packages.apply {
+          PackageList(this, MainPackageConfig(ImageCache.pipelineConfig(this))).packages.apply {
             add(DclPushPackage())
             add(DclWalletConnectPackage())
+            add(ImageCache.Package())
           },
     )
   }

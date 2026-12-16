@@ -1,5 +1,6 @@
-import { ReactNode, useEffect, useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { useRemoteImage } from './RemoteImage';
 import { Skeleton } from './Skeleton';
 import { u } from './scale';
 
@@ -26,14 +27,8 @@ export function ProfilePicture({
   /** `light` on a light backdrop. */
   skeletonTheme?: 'dark' | 'light';
 }) {
-  const [loaded, setLoaded] = useState(false);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    setLoaded(false);
-    setFailed(false);
-  }, [uri]);
-  const picture = !!uri && !failed;
-  const pending = picture && !loaded;
+  const picture = useRemoteImage({ uri, style: StyleSheet.absoluteFill });
+  const pending = picture.status === 'loading';
   const corner = radius ?? size / 2;
   return (
     <View
@@ -43,18 +38,8 @@ export function ProfilePicture({
         !pending && !!backdrop && { backgroundColor: backdrop },
       ]}
     >
-      {picture ? (
-        <Image
-          source={{ uri }}
-          style={[StyleSheet.absoluteFill, pending && styles.hidden]}
-          resizeMode="cover"
-          resizeMethod="resize"
-          onLoad={() => setLoaded(true)}
-          onError={() => setFailed(true)}
-        />
-      ) : (
-        fallback
-      )}
+      {picture.image}
+      {picture.status === 'failed' && fallback}
       {pending && (
         <Skeleton
           width="100%"
@@ -71,5 +56,4 @@ export function ProfilePicture({
 // The View clips the picture (`overflow: hidden`); the Image just fills it.
 const styles = StyleSheet.create({
   box: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  hidden: { opacity: 0 },
 });
