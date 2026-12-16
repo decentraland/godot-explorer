@@ -64,9 +64,17 @@ export type StreakDayState =
         | 'completed-claimed';
     };
 
-export type StreakDayProps = StreakDayState & { day: number };
+export type StreakDayProps = StreakDayState & {
+  day: number;
+  /** On a `completed` panel every label is Rare Light. */
+  completed?: boolean;
+};
 
-function labelColor({ reward, state }: StreakDayState): string {
+function labelColor(
+  { reward, state }: StreakDayState,
+  completed: boolean,
+): string {
+  if (completed) return rarityColors.rare.light;
   if (!reward) return colors.snow;
   if (state === 'current-completed') return rarityColors.legendary.light;
   if (state === 'claimed' || state === 'completed-claimed')
@@ -83,7 +91,7 @@ export function StreakDay(props: StreakDayProps) {
       ? (`${props.state}-reward` as const)
       : props.state;
   const [source, x, y, w, h] = art[key];
-  const color = labelColor(props);
+  const color = labelColor(props, props.completed ?? false);
   return (
     <View style={styles.day}>
       <View style={styles.slot}>
@@ -110,18 +118,42 @@ export function StreakDay(props: StreakDayProps) {
   );
 }
 
-/** The 7-day streak bar; day numbers follow the array order.
- * Figma Streak/Panel: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=1382-61
+const panels = {
+  default: [require('../assets/streak-panel.png'), u(92.5)],
+  completed: [require('../assets/streak-panel-completed.png'), u(90)],
+} as const;
+
+/** The panel's art carries its glow: 9 dp past each side, 5 dp above. */
+const PANEL_BLEED = u(9);
+
+/** The 7-day streak bar; day numbers follow the array order. `completed` (all seven days, both
+ * rewards claimed) is the mint panel. `width` defaults to the Discover widget's 312.
+ * Figma Streak/Panel: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=1448-297
  */
-export function StreakPanel({ days }: { days: StreakDayState[] }) {
+export function StreakPanel({
+  days,
+  state = 'default',
+  width = u(312),
+}: {
+  days: StreakDayState[];
+  state?: keyof typeof panels;
+  width?: number;
+}) {
+  const [source, height] = panels[state];
   return (
-    <View style={styles.panel}>
+    <View style={[styles.panel, { width }]}>
       <Image
-        source={require('../assets/streak-panel.png')}
-        style={styles.panelArt}
+        source={source}
+        resizeMode="stretch"
+        style={[styles.panelArt, { width: width + 2 * PANEL_BLEED, height }]}
       />
       {days.map((d, i) => (
-        <StreakDay key={i} {...d} day={i + 1} />
+        <StreakDay
+          key={i}
+          {...d}
+          day={i + 1}
+          completed={state === 'completed'}
+        />
       ))}
     </View>
   );
@@ -154,7 +186,6 @@ const styles = StyleSheet.create({
   art: { position: 'absolute' },
   label: { textAlign: 'center' },
   panel: {
-    width: u(312),
     height: u(74.5),
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -162,11 +193,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: space['30'],
     paddingBottom: space['30'],
   },
-  panelArt: {
-    position: 'absolute',
-    left: u(-9),
-    top: u(-5),
-    width: u(330),
-    height: u(92.5),
-  },
+  panelArt: { position: 'absolute', left: -PANEL_BLEED, top: u(-5) },
 });

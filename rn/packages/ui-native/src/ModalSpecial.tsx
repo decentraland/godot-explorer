@@ -29,6 +29,10 @@ export type ModalSpecialProps = ModalSpecialBase &
         children: ReactNode;
         /** Card height in dp; Figma's frame is 503. */
         height?: number;
+        /** Drawn centred on the card's top edge, outside its clip (a campaign's crest). */
+        above?: ReactNode;
+        /** Under the card ("Tap to continue"). */
+        below?: ReactNode;
       }
   );
 
@@ -56,40 +60,52 @@ export function ModalSpecial(props: ModalSpecialProps) {
           style={StyleSheet.absoluteFill}
           onPress={onRequestClose}
         />
-        <View style={styles.card} accessibilityViewIsModal>
-          <View style={styles.glow} pointerEvents="none">
-            <RadialFill
-              stops={[
-                {
-                  offset: 0,
-                  color: color.surface['modal-special-glow'],
-                  opacity: 0.55,
-                },
-                {
-                  offset: 0.35,
-                  color: color.surface['modal-special-glow'],
-                  opacity: 0.3,
-                },
-                {
-                  offset: 0.7,
-                  color: color.surface['modal-special-glow'],
-                  opacity: 0.08,
-                },
-                {
-                  offset: 1,
-                  color: color.surface['modal-special-glow'],
-                  opacity: 0,
-                },
-              ]}
-            />
-          </View>
-          {props.type === 'custom' ? (
-            <View style={{ height: props.height ?? u(503) }}>
-              {props.children}
+        <View pointerEvents="box-none">
+          <View style={styles.card} accessibilityViewIsModal>
+            <View style={styles.glow} pointerEvents="none">
+              <RadialFill
+                stops={[
+                  {
+                    offset: 0,
+                    color: color.surface['modal-special-glow'],
+                    opacity: 0.55,
+                  },
+                  {
+                    offset: 0.35,
+                    color: color.surface['modal-special-glow'],
+                    opacity: 0.3,
+                  },
+                  {
+                    offset: 0.7,
+                    color: color.surface['modal-special-glow'],
+                    opacity: 0.08,
+                  },
+                  {
+                    offset: 1,
+                    color: color.surface['modal-special-glow'],
+                    opacity: 0,
+                  },
+                ]}
+              />
             </View>
-          ) : (
-            <DefaultContent {...props} />
-          )}
+            {props.type === 'custom' ? (
+              <View style={{ height: props.height ?? u(503) }}>
+                {props.children}
+              </View>
+            ) : (
+              <DefaultContent {...props} />
+            )}
+          </View>
+          {props.type === 'custom' && props.above ? (
+            <View style={styles.above} pointerEvents="none">
+              {props.above}
+            </View>
+          ) : null}
+          {props.type === 'custom' && props.below ? (
+            <View style={styles.below} pointerEvents="none">
+              {props.below}
+            </View>
+          ) : null}
         </View>
       </View>
     </Modal>
@@ -146,6 +162,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.black60,
+  },
+  above: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  /** Hangs under the card without moving it off centre. */
+  below: {
+    position: 'absolute',
+    top: '100%',
+    left: 0,
+    right: 0,
+    marginTop: u(5.5),
+    alignItems: 'center',
   },
   card: {
     width: u(312),

@@ -2,9 +2,13 @@ import { ReactElement } from 'react';
 import { act, create } from 'react-test-renderer';
 import { Image, StyleSheet, Text } from 'react-native';
 import {
+  Alert,
   colors,
+  ModalSpecial,
   rarityColors,
+  RewardTag,
   StreakDay,
+  StreakDialog,
   StreakPanel,
   StreakReward,
 } from '@dcl/ui-native';
@@ -68,5 +72,101 @@ describe('Streak', () => {
       width: 100,
       height: 100,
     });
+  });
+
+  it('draws the completed panel with every label in Rare Light, at any width', () => {
+    const tree = render(
+      <StreakPanel
+        state="completed"
+        width={200}
+        days={[
+          { state: 'completed' },
+          { reward: true, state: 'completed-claimed' },
+        ]}
+      />,
+    );
+    expect(
+      tree.root.findAllByType(StreakDay).map(d => d.props.completed),
+    ).toEqual([true, true]);
+    expect(labelColor(tree)).toBe(rarityColors.rare.light);
+    const art = StyleSheet.flatten(
+      tree.root.findAllByType(Image)[0].props.style,
+    );
+    expect(art.width).toBe(200 - 2 * art.left);
+  });
+});
+
+describe('Streak dialog', () => {
+  const base = {
+    visible: true,
+    title: 'Light up your streak',
+    rewards: [],
+    rewardClaimed: false,
+    tag: 'Exclusive reward',
+    days: [{ state: 'current' as const }],
+    completed: false,
+    footer: 'A day counts when you jump into an experience.',
+    onRequestClose: () => {},
+  };
+
+  it('tints the highlight and adds the lead and the guest note', () => {
+    const tree = render(
+      <StreakDialog
+        {...base}
+        body="Jump in daily for 7 days to {highlight}"
+        highlight="unlock 2 rewards"
+        lead="You made it!"
+        footerNote="Finish setting up your account to claim your rewards."
+        button={{ label: 'Let’s go!', tone: 'primary', onPress: () => {} }}
+      />,
+    );
+    const runs = tree.root.findAllByType(Text);
+    const highlight = runs.find(r => r.props.children === 'unlock 2 rewards')!;
+    expect(StyleSheet.flatten(highlight.props.style).color).toBe(
+      colors.lavenderLight,
+    );
+    const out = JSON.stringify(tree.toJSON());
+    expect(out).toContain('You made it!');
+    expect(out).toContain('Finish setting up your account');
+    expect(out).toContain('Exclusive reward');
+    expect(tree.root.findAllByType(RewardTag)).toHaveLength(1);
+  });
+
+  it('shows the claim error in the footer’s place', () => {
+    const tree = render(
+      <StreakDialog
+        {...base}
+        error={{ lead: 'Reward claim failed.', message: 'Try again.' }}
+        button={{ label: 'Claim', tone: 'claim', onPress: () => {} }}
+      />,
+    );
+    expect(tree.root.findByType(Alert).props.lead).toBe('Reward claim failed.');
+    expect(JSON.stringify(tree.toJSON())).not.toContain('A day counts');
+  });
+
+  it('closes on a tap anywhere once claimed, with the line under the card', () => {
+    const onRequestClose = jest.fn();
+    const tree = render(
+      <StreakDialog
+        {...base}
+        onRequestClose={onRequestClose}
+        rewardClaimed
+        continueLabel="Tap to continue"
+        button={{
+          label: 'Claimed',
+          tone: 'claim',
+          disabled: true,
+          onPress: () => {},
+        }}
+      />,
+    );
+    expect(tree.root.findByType(ModalSpecial).props.below).toBeTruthy();
+    expect(tree.root.findByType(ModalSpecial).props.above).toBeTruthy();
+    act(() =>
+      tree.root
+        .findAll(node => node.props.accessibilityLabel === 'Tap to continue')[0]
+        .props.onPress(),
+    );
+    expect(onRequestClose).toHaveBeenCalled();
   });
 });

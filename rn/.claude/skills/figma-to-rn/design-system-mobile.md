@@ -596,6 +596,18 @@ is the documented fallback. Code: `Spinner` (`size` in dp, stroke keeps 16/150),
 at `motion.duration.slow` (no value defined on the Motion page, still PROPOSAL); `LoadingCover`
 keeps its own `logo.png` until design exports the vector.
 
+## Streak page — `StreakDay`, `StreakPanel`, `StreakReward` (`Streak.tsx`), surveyed 2026-12-16
+
+`Streak/Day` 1376:3515 (Empty / Current / Completed, and with `Reward=True` also Current-Completed / Claimed /
+Completed-Claimed) → `StreakDay`, each slot a PNG export with its glow. `Streak/Panel` is now a set, 1448:297:
+`State=Default` (purple angular stroke) and `State=Completed` (mint stroke and inner glow, every label
+`color/rarity/rare-light`) → `StreakPanel state="completed"`; the Completed art was rasterised from the variant's
+SVG with the day groups removed, since a PNG export bakes the days in. `Streak/Reward` 1382:64 → `StreakReward`.
+The streak modal itself (`Modal-Welcome` in the 7-Day-Streak file) is a local group on `Modal/Special`
+`Type=Custom`, not a DS component: code `StreakDialog`, with its `RewardTag`, the gift glyph and the flame image,
+all outside the design system. Its frames draw the row 560 wide with a local `DaysStreak` copy (27 px labels):
+code stretches the DS panel (`width`).
+
 ## Safe areas page — reference only, not actionable in RN
 
 Documents per-platform/orientation margins (Android vs iOS, portrait vs landscape — status bar,

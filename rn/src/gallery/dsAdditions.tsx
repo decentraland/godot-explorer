@@ -46,7 +46,9 @@ import {
   SendButton,
   SettingsRow,
   Slider,
+  RewardTag,
   StreakDay,
+  StreakDialog,
   StreakPanel,
   StreakReward,
   radius,
@@ -66,6 +68,7 @@ import type {
 import { registerPreview } from './registry';
 
 const media = require('./assets/modal-special-media.jpg');
+const rewardArt = require('../assets/claim-reward.webp');
 const badgeArt = require('./assets/badge-explorer-bronze.png');
 const noop = () => {};
 const PROFILE_TYPES: ProfileIconType[] = [
@@ -660,6 +663,58 @@ const STREAK_DAYS: StreakDayState[] = [
   { reward: true, state: 'completed-claimed' },
 ];
 
+const STREAK_COMPLETED: StreakDayState[] = [1, 2, 3, 4, 5, 6, 7].map(day =>
+  day === 3 || day === 7
+    ? { reward: true, state: 'completed-claimed' }
+    : { state: 'completed' },
+);
+
+registerPreview('extra/ds-streak-dialog', {
+  title: 'DS: Streak dialog',
+  orientation: 'portrait',
+  notes:
+    'state=claimed|error: the claim done (Tap to continue) or failed. Figma 7-Day-Streak, Modal-Welcome.',
+  render: state => (
+    <View style={styles.page}>
+      <BrandBackground />
+      <StreakDialog
+        visible
+        title={state ? 'Claim your Day 3 reward!' : 'Light up your streak'}
+        body={state ? undefined : 'Jump in daily for 7 days to {highlight}'}
+        highlight="unlock 2 rewards"
+        rewards={[rewardArt]}
+        rewardClaimed={state === 'claimed'}
+        tag="Exclusive reward"
+        days={state === 'claimed' ? STREAK_COMPLETED : STREAK_DEFAULT}
+        completed={state === 'claimed'}
+        footer="A day counts when you jump into an experience."
+        footerNote={
+          state
+            ? undefined
+            : 'Finish setting up your account to claim your rewards.'
+        }
+        error={
+          state === 'error'
+            ? { lead: 'Reward claim failed.', message: 'Try again.' }
+            : undefined
+        }
+        button={
+          state
+            ? {
+                label: state === 'claimed' ? 'Claimed' : 'Claim',
+                tone: 'claim',
+                disabled: state === 'claimed',
+                onPress: noop,
+              }
+            : { label: 'Let’s go!', tone: 'primary', onPress: noop }
+        }
+        continueLabel={state === 'claimed' ? 'Tap to continue' : undefined}
+        onRequestClose={noop}
+      />
+    </View>
+  ),
+});
+
 registerPreview('extra/ds-streak', {
   title: 'DS: Streak',
   orientation: 'portrait',
@@ -667,6 +722,9 @@ registerPreview('extra/ds-streak', {
     <ScrollView style={styles.page} contentContainerStyle={styles.streak}>
       <BrandBackground />
       <StreakPanel days={STREAK_DEFAULT} />
+      <StreakPanel days={STREAK_COMPLETED} state="completed" />
+      <StreakPanel days={STREAK_DEFAULT} width={u(280)} />
+      <RewardTag label="Exclusive reward" />
       <View style={styles.streakDays}>
         {STREAK_DAYS.map((d, i) => (
           <StreakDay key={i} {...d} day={i + 1} />
