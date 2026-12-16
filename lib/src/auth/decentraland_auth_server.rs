@@ -102,82 +102,32 @@ impl std::error::Error for IdentityStatusError {}
 /// Returns the full AuthIdentity including ephemeral private key and auth chain.
 pub async fn fetch_identity_by_id(
     identity_id: String,
-    verifier: Option<String>,
+    verifier: String,
 ) -> Result<IdentityResponse, anyhow::Error> {
     let url = format!("{}/identities/{identity_id}", urls::auth_api_base());
-    tracing::debug!(
-        "fetch_identity_by_id: requesting identity_id={}, url={}, with_verifier={}",
-        identity_id,
-        url,
-        verifier.is_some()
-    );
-
-    tracing::debug!("[HTTP] GET {}", url);
-    let mut request = reqwest::Client::builder()
+    let response = reqwest::Client::builder()
         .timeout(AUTH_SERVER_REQUEST_TIMEOUT)
-        .build()
-        .expect("reqwest build error")
-        .get(&url);
-    if let Some(verifier) = verifier {
-        request = request.header(VERIFIER_HEADER, verifier);
-    }
-    let response = request.send().await?;
+        .redirect(reqwest::redirect::Policy::none())
+        .build()?
+        .get(url)
+        .header(VERIFIER_HEADER, verifier)
+        .send()
+        .await
+        .map_err(reqwest::Error::without_url)?;
 
     let status = response.status();
-    tracing::debug!(
-        "fetch_identity_by_id: received response status={} for identity_id={}",
-        status,
-        identity_id
-    );
-
+    tracing::debug!("Mobile identity response status={status}");
     if status.as_u16() == 204 {
-        tracing::debug!(
-            "fetch_identity_by_id: identity not ready yet (204) for identity_id={}",
-            identity_id
-        );
         return Err(anyhow::Error::msg("Identity not ready yet (204)"));
     }
-
-    if status.as_u16() == 401 {
-        tracing::error!(
-            "fetch_identity_by_id: verifier rejected (status 401) for identity_id={}",
-            identity_id
-        );
-        return Err(IdentityStatusError(401).into());
-    }
-
     if !status.is_success() {
-        let status_code = status.as_u16();
-        tracing::error!(
-            "fetch_identity_by_id: error status={} for identity_id={}",
-            status_code,
-            identity_id
-        );
-        return Err(IdentityStatusError(status_code).into());
+        return Err(IdentityStatusError(status.as_u16()).into());
     }
 
-    let result = response.json::<IdentityResponse>().await?;
-    tracing::debug!(
-        "fetch_identity_by_id: successfully parsed identity response for identity_id={}, full response: \
-        address={}, \
-        public_key={}, \
-        private_key_len={}, \
-        expiration={}, \
-        auth_chain_len={}, \
-        auth_chain={:?}",
-        identity_id,
-        result.identity.ephemeral_identity.address,
-        result.identity.ephemeral_identity.public_key,
-        result.identity.ephemeral_identity.private_key.len(),
-        result.identity.expiration,
-        result.identity.auth_chain.len(),
-        result.identity.auth_chain.iter().map(|link| format!(
-            "AuthLink {{ type: {}, payload_len: {}, signature_len: {} }}",
-            link.ty,
-            link.payload.len(),
-            link.signature.len()
-        )).collect::<Vec<_>>()
-    );
+    let result = response
+        .json::<IdentityResponse>()
+        .await
+        .map_err(reqwest::Error::without_url)?;
     Ok(result)
 }
 
@@ -410,33 +360,22 @@ pub async fn do_request_mobile(
     provider: Option<String>,
     user_id: Option<String>,
     session_id: Option<String>,
-    auth_request_id: Option<String>,
+    auth_request_id: String,
 ) -> Result<(), anyhow::Error> {
     tracing::debug!(
         "do_request_mobile: starting mobile auth request, provider={:?}",
         provider
     );
 
-    // Build URL with optional query parameters
-    let mut params = Vec::new();
-    if let Some(auth_request_id) = auth_request_id {
-        params.push(format!("authRequestId={auth_request_id}"));
+    let mut url = url::Url::parse(&urls::auth_mobile_frontend())?;
+    url.query_pairs_mut()
+        .append_pair("authRequestId", &auth_request_id);
+    for (name, value) in [("provider", provider), ("u", user_id), ("s", session_id)] {
+        if let Some(value) = value {
+            url.query_pairs_mut().append_pair(name, &value);
+        }
     }
-    if let Some(provider) = provider {
-        params.push(format!("provider={provider}"));
-    }
-    if let Some(user_id) = user_id {
-        params.push(format!("u={user_id}"));
-    }
-    if let Some(session_id) = session_id {
-        params.push(format!("s={session_id}"));
-    }
-    let url = if params.is_empty() {
-        urls::auth_mobile_frontend()
-    } else {
-        format!("{}?{}", urls::auth_mobile_frontend(), params.join("&"))
-    };
-    tracing::debug!("do_request_mobile: opening auth URL={}", url);
+    let url = url.to_string();
 
     url_reporter
         .send(GodotTokioCall::OpenUrl {
@@ -590,5 +529,43 @@ mod test {
         .await;
 
         tracing::info!("result {:?}", result);
+    }
+}
+
+#[cfg(test)]
+mod mobile_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn mobile_url_preserves_one_request_id_and_encodes_optional_fields() {
+        let (tx, mut rx) = tokio::sync::mpsc::channel(1);
+        do_request_mobile(
+            CreateRequest::from_new_ephemeral(""),
+            tx,
+            Some("google".into()),
+            Some("user&authRequestId=other".into()),
+            Some("session+1".into()),
+            "request".into(),
+        )
+        .await
+        .unwrap();
+        let Some(GodotTokioCall::OpenUrl {
+            url, use_webview, ..
+        }) = rx.recv().await
+        else {
+            panic!("Expected a mobile browser request");
+        };
+        assert!(use_webview);
+        let url = url::Url::parse(&url).unwrap();
+        let pairs: Vec<_> = url.query_pairs().into_owned().collect();
+        assert_eq!(
+            pairs,
+            [
+                ("authRequestId".to_string(), "request".to_string()),
+                ("provider".to_string(), "google".to_string()),
+                ("u".to_string(), "user&authRequestId=other".to_string()),
+                ("s".to_string(), "session+1".to_string()),
+            ]
+        );
     }
 }
