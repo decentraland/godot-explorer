@@ -30,7 +30,6 @@ config/features=PackedStringArray("4.6")
 boot_splash/bg_color=Color(0.411765, 0.121569, 0.662745, 1)
 boot_splash/stretch_mode=0
 boot_splash/image="res://assets/ui/splash-isotype.png"
-boot_splash/show_image=true
 config/icon="res://decentraland_logo_squared.png"
 boot_splash/minimum_display_time=300
 
@@ -229,14 +228,13 @@ pseudolocalization/suffix="»"
 3d_physics/layer_31="CL_AVATAR_MODIFIER_AREA"
 3d_physics/layer_32="CL_CAMERA_MODE_AREA"
 
-[physics]
-
-; #2844: Jolt replaces Godot Physics as the 3D server on all targets.
-3d/physics_engine="Jolt Physics"
-
 [network]
 
 limits/debugger/max_chars_per_second=3276800
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
 
 [rendering]
 
@@ -291,4 +289,3 @@ ambient_color={
 "type": "vec3",
 "value": Vector3(0.35, 0.36, 0.4)
 }
-
