@@ -21,6 +21,7 @@ export const engine: Partial<Record<keyof typeof en, string>> = {
     '[color=#ccc]🟢 Teletransportado para {location}[/color]',
   CHAT_SYSTEM_UNKNOWN_COMMAND: '[color=#ccc]🔴 Comando desconhecido[/color]',
   TOOLTIP_VIEW_PROFILE: 'Ver perfil',
+  TOOLTIP_FOCUS_MODE: 'Modo foco',
   NAMEPLATE_PROFILE_LOADING: 'Carregando perfil…',
   NAMEPLATE_NO_PROFILE: 'Sem perfil',
   NAMEPLATE_PROFILE_UNAVAILABLE: 'Perfil indisponível',

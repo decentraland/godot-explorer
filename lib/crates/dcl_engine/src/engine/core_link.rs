@@ -124,6 +124,16 @@ pub(super) fn control_payload(control: &Control) -> Option<(&'static str, VarDic
             "set_world_secret",
             vdict! { "realm" => realm.clone(), "secret" => secret.clone() },
         ),
+        Control::FocusMode { rect: Some(rect) } => (
+            "focus_mode",
+            vdict! {
+                "x" => rect.x,
+                "y" => rect.y,
+                "w" => rect.width,
+                "h" => rect.height,
+            },
+        ),
+        Control::FocusMode { rect: None } => ("focus_mode", VarDictionary::new()),
         Control::Equip { .. }
         | Control::Unequip { .. }
         | Control::SetBodyShape { .. }

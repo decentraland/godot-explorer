@@ -2,7 +2,7 @@ use std::{rc::Rc, sync::Arc};
 
 use dcl_core::app::{
     AvatarState, ChatLine, ChatProfile, CommandQueue, DisconnectReason, EngineEvent, EngineNotice,
-    EntryRefusal, HudSnapshot, LoadingDetail, NearbyPlayer, Parcel, UiState,
+    EntryRefusal, FocusVideo, HudSnapshot, LoadingDetail, NearbyPlayer, Parcel, UiState,
 };
 
 use godot::classes::{DisplayServer, Engine};
@@ -233,6 +233,10 @@ impl DclEngine {
     #[func]
     pub fn report_open_backpack(&self, emotes: bool) {
         self.report(EngineEvent::OpenBackpack { emotes });
+    }
+
+    pub fn report_focus_mode(&self, video: Option<FocusVideo>) {
+        self.report(EngineEvent::FocusMode(video));
     }
 
     #[func]
