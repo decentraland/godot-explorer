@@ -8,8 +8,14 @@
   "en": "The in-game menu Social panel (landscape): Friends, Requests and Nearby tabs, collapsible sections, requests with accept and decline pressed, empty states and the new player, against HUD-Revamp. Issue #3557."
  },
  "meta": [
-  "HUD-Revamp `nxP78pUCEHj3BY0meiXipe` · `1686:6960`",
-  "`feat/social-landscape-figma`"
+  {
+   "es": "HUD-Revamp `nxP78pUCEHj3BY0meiXipe` · `1686:6960`",
+   "en": "HUD-Revamp `nxP78pUCEHj3BY0meiXipe` · `1686:6960`"
+  },
+  {
+   "es": "`feat/social-landscape-figma`",
+   "en": "`feat/social-landscape-figma`"
+  }
  ],
  "groups": {
   "friends": {
@@ -32,7 +38,10 @@
  "screens": {
   "menu__social__426-5733": {
    "group": "friends",
-   "name": "Social",
+   "name": {
+    "es": "Social",
+    "en": "Social"
+   },
    "state": "same",
    "note": {
     "es": "Cajas medidas en el DOM: encabezado, pestañas, secciones y filas dentro de 2 px. El frame dice ONLINE (0) con dos filas: la app cuenta las filas (2). «Same Place» donde el frame dice «Same Name» (ver Notas para diseño). Los avatares son discos del color del nombre porque los datos de ejemplo no traen foto.",
@@ -41,7 +50,10 @@
   },
   "menu__social-request__889-4540": {
    "group": "requests",
-   "name": "Social-Request",
+   "name": {
+    "es": "Social-Request",
+    "en": "Social-Request"
+   },
    "state": "same",
    "note": {
     "es": "Recibidas y enviadas con el componente `List/Friend`; la última fila queda recortada por el borde del panel, como en el frame. El frame dice SENT (1) con dos filas: la app muestra (2).",
@@ -50,7 +62,10 @@
   },
   "menu__social-request-accept__1648-19338": {
    "group": "requests",
-   "name": "Social-Request-Accept",
+   "name": {
+    "es": "Social-Request-Accept",
+    "en": "Social-Request-Accept"
+   },
    "state": "same",
    "note": {
     "es": "Aceptar presionado: fondo negro 60 %, borde y tilde en Rare Light (#73FFAF), como el frame.",
@@ -59,7 +74,10 @@
   },
   "menu__social-request-decline__1648-19570": {
    "group": "requests",
-   "name": "Social-Request-Decline",
+   "name": {
+    "es": "Social-Request-Decline",
+    "en": "Social-Request-Decline"
+   },
    "state": "same",
    "note": {
     "es": "Rechazar presionado: fondo negro 60 %, borde y cruz en Ruby.",
@@ -68,7 +86,10 @@
   },
   "menu__social-nearby__1648-19802": {
    "group": "nearby",
-   "name": "Social-Nearby",
+   "name": {
+    "es": "Social-Nearby",
+    "en": "Social-Nearby"
+   },
    "state": "same",
    "note": {
     "es": "Filas de 100 px con 14 px entre ellas y el botón ADD FRIEND pequeño del sistema de diseño (213 × 54).",
@@ -77,7 +98,10 @@
   },
   "menu__social-nearby__889-6541": {
    "group": "nearby",
-   "name": "Social-Nearby (jugador nuevo)",
+   "name": {
+    "es": "Social-Nearby (jugador nuevo)",
+    "en": "Social-Nearby (new player)"
+   },
    "state": "same",
    "note": {
     "es": "Sin amigos el panel abre en CERCA, como pide la nota del frame; con amigos abre en AMIGOS.",
@@ -86,7 +110,10 @@
   },
   "menu__social__933-25219": {
    "group": "empty",
-   "name": "Social (sin amigos)",
+   "name": {
+    "es": "Social (sin amigos)",
+    "en": "Social (no friends)"
+   },
    "state": "same",
    "note": {
     "es": "`EmptyState` pequeño del sistema de diseño a 80 px de la lista. El cuerpo corta la línea donde llega a 480 px; el frame la corta a mano (ver Notas para diseño).",
@@ -95,7 +122,10 @@
   },
   "menu__social__1135-16597": {
    "group": "empty",
-   "name": "Social-Request (sin solicitudes)",
+   "name": {
+    "es": "Social-Request (sin solicitudes)",
+    "en": "Social-Request (no requests)"
+   },
    "state": "same",
    "note": {
     "es": "Textos del frame («No requests yet»); sin punto rojo en SOLICITUDES cuando no hay recibidas.",
@@ -104,7 +134,10 @@
   },
   "menu__social-nearby__1653-23929": {
    "group": "empty",
-   "name": "Social-Nearby (nadie cerca)",
+   "name": {
+    "es": "Social-Nearby (nadie cerca)",
+    "en": "Social-Nearby (no one nearby)"
+   },
    "state": "same",
    "note": {
     "es": "El frame muestra NEARBY 0; la app oculta la cifra en cero y las pestañas se reacomodan (decisión a confirmar con diseño).",
@@ -113,7 +146,10 @@
   },
   "menu__social__933-26017": {
    "group": "friends",
-   "name": "Social (secciones plegadas)",
+   "name": {
+    "es": "Social (secciones plegadas)",
+    "en": "Social (folded sections)"
+   },
    "state": "same",
    "note": {
     "es": "Las tres secciones plegadas por el jugador. El frame dibuja la flecha hacia abajo en las plegadas; el componente y los otros frames la dibujan hacia arriba, y la app sigue al componente (ver Notas para diseño). Las cifras son las de los datos de ejemplo.",
@@ -122,7 +158,10 @@
   },
   "menu__social__933-26834": {
    "group": "friends",
-   "name": "Social-CollapesedSection",
+   "name": {
+    "es": "Social-CollapesedSection",
+    "en": "Social-CollapesedSection"
+   },
    "state": "same",
    "note": {
     "es": "Una sección vacía empieza plegada, como pide la nota del frame; el jugador puede abrirla.",
@@ -323,8 +362,8 @@
      "en": "Not checked on a phone this round (the QA pass with the full app is pending): the world blur behind the panel, the real touch areas and real avatars only show there."
     },
     {
-     "es": "Cargando, error e invitado no tienen frame: la galería los tiene (`extra/menu-social-loading`, `-error`, `-guest`) con el mismo `EmptyState` y filas esqueleto. También `extra/menu-social-offline`, las filas desconectadas con el disco del componente.",
-     "en": "Loading, error and guest have no frame: the gallery has them (`extra/menu-social-loading`, `-error`, `-guest`) with the same `EmptyState` and skeleton rows. Also `extra/menu-social-offline`, the offline rows with the component's disc."
+     "es": "Cargando, error e invitado no tienen frame: la galería los tiene (`extra/menu-social-loading`, `-error`, `-guest`) con el mismo `EmptyState` y filas `FriendRowSkeleton` (componente nuevo del sistema de diseño, todavía no está en Figma). También `extra/menu-social-offline`, las filas desconectadas con el disco del componente.",
+     "en": "Loading, error and guest have no frame: the gallery has them (`extra/menu-social-loading`, `-error`, `-guest`) with the same `EmptyState` and `FriendRowSkeleton` rows (a new design-system component, not in Figma yet). Also `extra/menu-social-offline`, the offline rows with the component's disc."
     },
     {
      "es": "El riel (último ícono «salir» en el frame, la foto del jugador en la app) es el del panel Discover y queda fuera de este issue.",
@@ -376,8 +415,8 @@
      "en": "The avatar backdrop is the player's name colour (as Discover's friend cards); the frames use lime with a sample teal name."
     },
     {
-     "es": "Cargando, error (con RETRY) e invitado no tienen frame; usan el mismo `EmptyState` pequeño y filas esqueleto. Invitado conserva el candado que ya tenía.",
-     "en": "Loading, error (with RETRY) and guest have no frame; they use the same small `EmptyState` and skeleton rows. Guest keeps the padlock it already had."
+     "es": "Cargando, error (con RETRY) e invitado no tienen frame; usan el mismo `EmptyState` pequeño y filas `FriendRowSkeleton`, que todavía no están en Figma: ¿agregar un estado de carga a `List/Friend`? Invitado conserva el candado que ya tenía.",
+     "en": "Loading, error (with RETRY) and guest have no frame; they use the same small `EmptyState` and `FriendRowSkeleton` rows, which are not in Figma yet: add a loading state to `List/Friend`? Guest keeps the padlock it already had."
     }
    ]
   }
@@ -539,13 +578,13 @@
   {
    "kind": "sample",
    "why": {
-    "es": "insignia de 120 px: radio 100 en Figma, 60 en la app; los dos son un círculo completo",
-    "en": "120 px badge: radius 100 in Figma, 60 in the app; both are a full circle"
+    "es": "insignia de 120 px: radio 100 en Figma, `radius.pill` en la app; los dos son un círculo completo",
+    "en": "120 px badge: radius 100 in Figma, `radius.pill` in the app; both are a full circle"
    },
    "match": {
     "screen": "social",
     "what": "box",
-    "diff": "^radius 100 -> 60$",
+    "diff": "^radius 100 -> 1998$",
     "region": [450, 290, 590, 420]
    }
   },
