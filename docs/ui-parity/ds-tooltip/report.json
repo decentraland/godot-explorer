@@ -32,8 +32,8 @@
    "name": "Arrow=None, Size=Small",
    "state": "same",
    "note": {
-    "es": "Cajas, relleno, radio y flecha dentro de 2 px de Figma (el diff no lista ninguna). La flecha dibuja 10 px de profundidad y 22,9 de base, igual que el frame. El texto: la caja de línea del DOM es más alta que la tinta de Figma; la tinta medida en el recorte cae a 0–2 px de Figma.",
-    "en": "Boxes, fill, radius and arrow within 2 px of Figma (the diff lists none). The arrow draws 10 px deep and 22.9 wide, like the frame. Text: the DOM line box is taller than Figma's ink; the ink measured on the crop lands 0–2 px from Figma's."
+    "es": "Sin flecha (`Arrow=None`): cajas, relleno, borde de 1 px y radio dentro de 2 px de Figma (el diff no lista ninguna). El texto: la caja de línea del DOM es más alta que la tinta de Figma; la tinta medida en el recorte cae a 0–2 px de Figma.",
+    "en": "No arrow (`Arrow=None`): boxes, fill, 1 px border and radius within 2 px of Figma (the diff lists none). Text: the DOM line box is taller than Figma's ink; the ink measured on the crop lands 0–2 px from Figma's."
    }
   },
   "ds-tooltip__1252-13": {
@@ -41,8 +41,8 @@
    "name": "Arrow=None, Size=Large",
    "state": "same",
    "note": {
-    "es": "Cajas, relleno, radio y flecha dentro de 2 px de Figma (el diff no lista ninguna). La flecha dibuja 10 px de profundidad y 22,9 de base, igual que el frame. El texto: la caja de línea del DOM es más alta que la tinta de Figma; la tinta medida en el recorte cae a 0–2 px de Figma.",
-    "en": "Boxes, fill, radius and arrow within 2 px of Figma (the diff lists none). The arrow draws 10 px deep and 22.9 wide, like the frame. Text: the DOM line box is taller than Figma's ink; the ink measured on the crop lands 0–2 px from Figma's."
+    "es": "Sin flecha (`Arrow=None`): cajas, relleno, borde de 1 px y radio dentro de 2 px de Figma (el diff no lista ninguna). El texto: la caja de línea del DOM es más alta que la tinta de Figma; la tinta medida en el recorte cae a 0–2 px de Figma.",
+    "en": "No arrow (`Arrow=None`): boxes, fill, 1 px border and radius within 2 px of Figma (the diff lists none). Text: the DOM line box is taller than Figma's ink; the ink measured on the crop lands 0–2 px from Figma's."
    }
   },
   "ds-tooltip__1163-6": {
@@ -57,7 +57,7 @@
   "ds-tooltip-before__1163-6": {
    "group": "before",
    "name": "Arrow=Left, Size=Large (antes / before)",
-   "state": "same",
+   "state": "other",
    "note": {
     "es": "Antes de este PR (`origin/main`), capturado igual: la flecha medía 22,9 dp de profundidad por 45,8 de base, el doble del frame (en `1163:6` la base a 8 px del cuerpo mide 40 px contra 20 en Figma). Es el defecto que corrige este PR.",
     "en": "Before this PR (`origin/main`), captured the same way: the arrow was 22.9 dp deep by 45.8 wide, twice the frame (in `1163:6` the base 8 px from the body is 40 px against Figma's 20). This is the defect the PR fixes."
@@ -75,7 +75,7 @@
   "ds-tooltip-before__1163-9": {
    "group": "before",
    "name": "Arrow=Top, Size=Large (antes / before)",
-   "state": "same",
+   "state": "other",
    "note": {
     "es": "Antes de este PR (`origin/main`), capturado igual: la flecha medía 22,9 dp de profundidad por 45,8 de base, el doble del frame (en `1163:6` la base a 8 px del cuerpo mide 40 px contra 20 en Figma). Es el defecto que corrige este PR.",
     "en": "Before this PR (`origin/main`), captured the same way: the arrow was 22.9 dp deep by 45.8 wide, twice the frame (in `1163:6` the base 8 px from the body is 40 px against Figma's 20). This is the defect the PR fixes."
@@ -93,7 +93,7 @@
   "ds-tooltip-before__1163-12": {
    "group": "before",
    "name": "Arrow=Right, Size=Large (antes / before)",
-   "state": "same",
+   "state": "other",
    "note": {
     "es": "Antes de este PR (`origin/main`), capturado igual: la flecha medía 22,9 dp de profundidad por 45,8 de base, el doble del frame (en `1163:6` la base a 8 px del cuerpo mide 40 px contra 20 en Figma). Es el defecto que corrige este PR.",
     "en": "Before this PR (`origin/main`), captured the same way: the arrow was 22.9 dp deep by 45.8 wide, twice the frame (in `1163:6` the base 8 px from the body is 40 px against Figma's 20). This is the defect the PR fixes."
@@ -111,7 +111,7 @@
   "ds-tooltip-before__1163-15": {
    "group": "before",
    "name": "Arrow=Bottom, Size=Large (antes / before)",
-   "state": "same",
+   "state": "other",
    "note": {
     "es": "Antes de este PR (`origin/main`), capturado igual: la flecha medía 22,9 dp de profundidad por 45,8 de base, el doble del frame (en `1163:6` la base a 8 px del cuerpo mide 40 px contra 20 en Figma). Es el defecto que corrige este PR.",
     "en": "Before this PR (`origin/main`), captured the same way: the arrow was 22.9 dp deep by 45.8 wide, twice the frame (in `1163:6` the base 8 px from the body is 40 px against Figma's 20). This is the defect the PR fixes."
@@ -129,7 +129,7 @@
   "ds-tooltip-before__1252-15": {
    "group": "before",
    "name": "Arrow=Left, Size=Small (antes / before)",
-   "state": "same",
+   "state": "other",
    "note": {
     "es": "Antes de este PR (`origin/main`), capturado igual: la flecha medía 22,9 dp de profundidad por 45,8 de base, el doble del frame (en `1163:6` la base a 8 px del cuerpo mide 40 px contra 20 en Figma). Es el defecto que corrige este PR.",
     "en": "Before this PR (`origin/main`), captured the same way: the arrow was 22.9 dp deep by 45.8 wide, twice the frame (in `1163:6` the base 8 px from the body is 40 px against Figma's 20). This is the defect the PR fixes."
@@ -147,7 +147,7 @@
   "ds-tooltip-before__1252-18": {
    "group": "before",
    "name": "Arrow=Top, Size=Small (antes / before)",
-   "state": "same",
+   "state": "other",
    "note": {
     "es": "Antes de este PR (`origin/main`), capturado igual: la flecha medía 22,9 dp de profundidad por 45,8 de base, el doble del frame (en `1163:6` la base a 8 px del cuerpo mide 40 px contra 20 en Figma). Es el defecto que corrige este PR.",
     "en": "Before this PR (`origin/main`), captured the same way: the arrow was 22.9 dp deep by 45.8 wide, twice the frame (in `1163:6` the base 8 px from the body is 40 px against Figma's 20). This is the defect the PR fixes."
@@ -165,7 +165,7 @@
   "ds-tooltip-before__1252-21": {
    "group": "before",
    "name": "Arrow=Right, Size=Small (antes / before)",
-   "state": "same",
+   "state": "other",
    "note": {
     "es": "Antes de este PR (`origin/main`), capturado igual: la flecha medía 22,9 dp de profundidad por 45,8 de base, el doble del frame (en `1163:6` la base a 8 px del cuerpo mide 40 px contra 20 en Figma). Es el defecto que corrige este PR.",
     "en": "Before this PR (`origin/main`), captured the same way: the arrow was 22.9 dp deep by 45.8 wide, twice the frame (in `1163:6` the base 8 px from the body is 40 px against Figma's 20). This is the defect the PR fixes."
@@ -183,7 +183,7 @@
   "ds-tooltip-before__1252-24": {
    "group": "before",
    "name": "Arrow=Bottom, Size=Small (antes / before)",
-   "state": "same",
+   "state": "other",
    "note": {
     "es": "Antes de este PR (`origin/main`), capturado igual: la flecha medía 22,9 dp de profundidad por 45,8 de base, el doble del frame (en `1163:6` la base a 8 px del cuerpo mide 40 px contra 20 en Figma). Es el defecto que corrige este PR.",
     "en": "Before this PR (`origin/main`), captured the same way: the arrow was 22.9 dp deep by 45.8 wide, twice the frame (in `1163:6` the base 8 px from the body is 40 px against Figma's 20). This is the defect the PR fixes."
@@ -244,12 +244,16 @@
      "en": "Each fold shows Figma | app | overlay with red where they differ. A capture pixel is a frame pixel. Variants carry the text \"Text\" like the frame; the app is captured with react-native-web (gallery `extra/ds-tooltip`, one preview per variant)."
     },
     {
-     "es": "El grupo \"Antes\" es `origin/main` capturado de la misma forma: el mismo preview con el `Tooltip.tsx` anterior. La flecha de \"Antes\" mide el doble que la del frame; la de \"Después\" coincide.",
-     "en": "The \"Before\" group is `origin/main` captured the same way: the same preview with the previous `Tooltip.tsx`. The \"Before\" arrow is twice the frame's; the \"After\" one matches."
+     "es": "El grupo \"Antes\" es `origin/main` capturado de la misma forma: el mismo preview con el `Tooltip.tsx` anterior. Su estado es \"otro estado\": la flecha de \"Antes\" mide el doble que la del frame; la de \"Después\" coincide.",
+     "en": "The \"Before\" group is `origin/main` captured the same way: the same preview with the previous `Tooltip.tsx`. Its state is \"another state\": the \"Before\" arrow is twice the frame's; the \"After\" one matches."
     },
     {
      "es": "Medida de la flecha (`Arrow=Left, Size=Large`, píxeles de frame): Figma 10 de profundidad y 20 de base a 8 px del cuerpo; después 9–10 y 20; antes 10 visibles y 40 de base (el vector real: 22,9 de profundidad × 45,8).",
      "en": "Arrow measurement (`Arrow=Left, Size=Large`, frame px): Figma 10 deep and 20 wide at 8 px from the body; after 9–10 and 20; before 10 visible and 40 wide (the real vector: 22.9 deep × 45.8)."
+    },
+    {
+     "es": "Los previews con flecha a la izquierda o arriba dejan 14 px (7 dp) de margen del lado de la flecha; la captura se recorta a la caja del frame (4 px) para que el cuerpo caiga donde cae en Figma.",
+     "en": "Previews with the arrow on the left or top leave 14 px (7 dp) of room on the arrow side; the capture is cropped (4 px) to the frame's box so the body lands where it does in Figma."
     }
    ]
   },
@@ -261,8 +265,8 @@
    },
    "items": [
     {
-     "es": "`Tooltip.tsx`: flecha de 5,73 dp de profundidad por 11,46 de base con radio de punta 1,73 dp, y una franja de 0,5 dp bajo la base para que la unión no muestre línea. Se agregó un preview por variante a la galería.",
-     "en": "`Tooltip.tsx`: arrow 5.73 dp deep by 11.46 wide with a 1.73 dp tip radius, plus a 0.5 dp strip under the base so the join shows no line. One gallery preview per variant was added."
+     "es": "`Tooltip.tsx`: flecha de 5,73 dp de profundidad por 11,46 de base con radio de punta 1,73 dp, y una franja de 0,5 dp bajo la base dentro de la caja del Svg (sin `overflow: visible`) para que la unión no muestre línea. Se agregó un preview por variante a la galería y uno al conjunto de snapshots.",
+     "en": "`Tooltip.tsx`: arrow 5.73 dp deep by 11.46 wide with a 1.73 dp tip radius, plus a 0.5 dp strip under the base inside the Svg box (no `overflow: visible`) so the join shows no line. One gallery preview per variant was added, and one to the snapshot set."
     }
    ]
   },
@@ -308,6 +312,18 @@
     "list": "diffs",
     "what": "^text",
     "screen": "^ds-tooltip(-before)?__"
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "Aceptado, no visible: la caja del Svg ahora incluye la franja de 0,5 dp bajo la base, así que su caja de DOM empieza 1 px antes; la flecha dibujada no se movió.",
+    "en": "Accepted, not visible: the Svg box now includes the 0.5 dp strip under the base, so its DOM box starts 1 px earlier; the drawn arrow did not move."
+   },
+   "match": {
+    "list": "diffs",
+    "what": "^icon",
+    "screen": "^ds-tooltip__1163-12$"
    }
   },
   {

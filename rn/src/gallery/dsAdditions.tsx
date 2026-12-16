@@ -273,10 +273,10 @@ const TOOLTIP_FRAMES: [string, TooltipArrow, TooltipSize, string?][] = [
 ];
 
 const tooltipPad: Record<Exclude<TooltipArrow, 'none'>, ViewStyle> = {
-  left: { paddingLeft: space['10'] },
-  top: { paddingTop: space['10'] },
-  right: { paddingRight: space['10'] },
-  bottom: { paddingBottom: space['10'] },
+  left: { paddingLeft: space['14'] },
+  top: { paddingTop: space['14'] },
+  right: { paddingRight: space['14'] },
+  bottom: { paddingBottom: space['14'] },
 };
 
 // One preview per Figma `Tooltip` variant (1163:18) and the Focus Mode instance (99:1140), at the frame's top-left with room for the arrow.

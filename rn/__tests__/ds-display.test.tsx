@@ -979,14 +979,41 @@ describe('Tooltip', () => {
   it('draws the Figma arrow (11.46 x 22.92 px) in the body fill, sunk into the body', () => {
     const left = render(<Tooltip arrow="left" text="Chat" />);
     const svg = left.root.findByType(Svg);
-    expect(svg.props.width).toBeCloseTo(u(5.73), 2);
+    expect(svg.props.width).toBeCloseTo(u(5.73) + u(0.5), 2);
     expect(svg.props.height).toBeCloseTo(u(11.46), 1);
     const body = StyleSheet.flatten(
       left.root.findAllByType(View)[0].props.style,
     ).backgroundColor;
     expect(left.root.findByType(Path).props.fill).toBe(body);
     expect(left.root.findByType(Rect).props.fill).toBe(body);
+    expect(StyleSheet.flatten(svg.props.style).overflow).toBeUndefined();
     act(() => left.unmount());
+  });
+
+  it('keeps the seam strip on the body side and inside the Svg box', () => {
+    const strip = (arrow: 'left' | 'right' | 'top' | 'bottom') => {
+      const t = render(<Tooltip arrow={arrow} text="Chat" />);
+      const svg = t.root.findByType(Svg).props;
+      const rect = t.root.findByType(Rect).props;
+      act(() => t.unmount());
+      return { svg, rect };
+    };
+    const left = strip('left');
+    expect(left.rect.x).toBeCloseTo(u(5.73), 2);
+    expect(left.rect.width).toBeCloseTo(u(0.5), 2);
+    expect(left.rect.x + left.rect.width).toBeLessThanOrEqual(
+      left.svg.width + 1e-6,
+    );
+    const right = strip('right');
+    expect(right.rect.x).toBeCloseTo(0, 2);
+    expect(right.rect.width).toBeCloseTo(u(0.5), 2);
+    const top = strip('top');
+    expect(top.rect.y).toBeCloseTo(u(5.73), 2);
+    expect(top.rect.height).toBeCloseTo(u(0.5), 2);
+    expect(top.svg.height).toBeCloseTo(u(5.73) + u(0.5), 2);
+    const bottom = strip('bottom');
+    expect(bottom.rect.y).toBeCloseTo(0, 2);
+    expect(bottom.rect.height).toBeCloseTo(u(0.5), 2);
   });
 
   it('takes the font from size: small by default without arrow, large with one', () => {
