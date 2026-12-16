@@ -403,9 +403,12 @@ whenever `onBack && onTicket`.
 ## NavBar page — `BottomNav`
 
 The page was called "Menu" until 2026-11-06; "Menu" is now the floating context menu (next section).
-`NavBar` 635:211 Portrait 720×180 (fixed; the padding sums to 154, the rest is the home-indicator
-area the code adds as `bottomInset`): pt 32, pb 40 (+ safe-area), px 64, gap 56, items `NavBar/Item`
-82 (`u(41)`), background `surface/navbar` rgba(26,9,37,0.9) (`colors.navbar`) with `NavBar/Portrait`
+`NavBar` 635:211 Portrait 720×180 (fixed, the system area included: the padding sums to 154 and the
+26 px left over are for the home indicator): pt 32, pb 40, px 64, gap 56, items `NavBar/Item`
+82 (`u(41)`); code: `minHeight` `layout.navHeight` (90 dp) and `max(space['40'], bottomInset)` under the
+items, so the safe-area inset fills the 33 dp under the icons instead of adding to it (iPhone 34 → 91 dp at
+scale 1, 90 dp × scale on the phone; Android gesture bar 24 → 90 dp). The set's description still says to
+add the inset below the bar; every frame draws it inside the 180 px, and design flagged the taller iOS bar. Background `surface/navbar` rgba(26,9,37,0.9) (`colors.navbar`) with `NavBar/Portrait`
 (blur 16 + shadow 0/-4/4 **Black 25%** = `colors.black25`; since the designer's 2026-11-03 pass the
 Portrait fill is `surface/navbar` as well — `colors.navbar` in both orientations). Active = the gradient `Icon/NavBar` + the "Selected indicator"
 on the bar edge: a 74×2 `#E8B9FF` line whose ends fade (stops 10%/50%/90%) over a 56×103 ellipse
