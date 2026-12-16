@@ -86,6 +86,10 @@ name: Sign in
       - extendedWaitUntil:
           visible: "Cancel"
           timeout: 15000
+      # Android drops a tap sent in the first moments after the app comes back to the front, so Cancel is
+      # tapped after 3 s, as a person would. Without the wait, 4 of 6 runs failed here.
+      - waitForAnimationToEnd:
+          timeout: 3000
       - tapOn: "Cancel"
       - extendedWaitUntil:
           visible: "Continue with email"

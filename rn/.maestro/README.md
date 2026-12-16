@@ -65,12 +65,12 @@ favorites, and cannot be undone; the flows after it start as a new account. It r
 | `08-event-sheet` | Event sheet, its description, calendar, Share, reminder saved and undone (needs an upcoming event) |
 | `09-discover-landscape` | World menu Discover panel (cards, three dots, rail, JUMP IN), Explore More with the home layout, reminder |
 | `10-backpack` | Wearable and emote slots, filters, a change kept after restarting the app |
-| `11-profile` | Edit form, links, dropdowns and text saved, Copy name and address, leaving with changes |
+| `11-profile` | Edit form, links, dropdowns and text saved and kept after a restart, Copy name and address, leaving with changes |
 | `12-world-menu` | Drawer, Backpack / Settings / Profile from the world. Chat is checked by hand |
-| `13-world-backpack` | Backpack from a world: landscape, skin colour (ends on a preset), glasses, an emote slot, the filter, kept after leaving. The world coming back is checked by hand (#3452) |
+| `13-world-backpack` | Backpack from a world: landscape, skin colour (ends on a preset), hair and eye colour (put back), glasses, an emote slot, the filter, kept after leaving. The world coming back is checked by hand (#3452) |
 | `14-world-profile` | Edit Profile from a world: name typed and discarded, description and profession saved and cleared |
 | `15-settings` | Every section's controls, the Help & Support links, Report Bug and Report Content, Copy version |
-| `16-settings-toggles` | Every Gameplay, Graphics, Audio and Storage option and slider, persistence after restart, English/Español/Português, Very Low, Camera Mode in a world (WIP) |
+| `16-settings-toggles` | Every Gameplay, Graphics, Audio and Storage option and slider, persistence after restart, English/Español/Português, Very Low, Camera Mode in a world (WIP), Hide Interface in a world |
 | `17-account` | WIP, pending design: delete and sign-out dialogs, sign out, sign back in |
 | `18-deeplinks` | World and parcel links with the app in the background and closed |
 | `19-delete-account` | **Destructive.** Deletes the phone's guest and returns to the account home |

@@ -204,6 +204,23 @@ name: Profile
       text: "Maestro job"
     centerElement: true
 
+# Kept after restarting the app, the way flow 10 checks the Backpack.
+- tapOn: "CANCEL"
+- runFlow: subflows/restart-from-backpack.yaml
+- waitForAnimationToEnd
+- tapOn:
+    point: "78%,95%"
+- extendedWaitUntil:
+    visible: "EDIT PROFILE"
+    timeout: 60000
+- tapOn: "EDIT PROFILE"
+- assertVisible: "Edit Profile"
+- assertVisible: "Maestro description"
+- scrollUntilVisible:
+    element:
+      text: "Maestro job"
+    centerElement: true
+
 # The text fields are cleared and saved again.
 - tapOn:
     text: "Profession"

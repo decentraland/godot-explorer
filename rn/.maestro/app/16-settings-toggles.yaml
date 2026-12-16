@@ -362,3 +362,35 @@ name: Settings changes
 - assertVisible:
     text: "Camera Mode"
     enabled: true
+
+# Hide Interface hides the world's controls and leaves only the X that shows them again. What the world looks like
+# under it is checked by hand. The option is turned off again at the end.
+- assertVisible:
+    text: "Hide Interface"
+    checked: false
+- tapOn: "Hide Interface"
+- assertVisible:
+    text: "Hide Interface"
+    checked: true
+- runFlow: subflows/back-to-world.yaml
+- assertVisible: "Show interface"
+- assertNotVisible: "Menu"
+- tapOn: "Show interface"
+- assertVisible: "Menu"
+- assertNotVisible: "Show interface"
+- tapOn: "Menu"
+- tapOn: "Settings"
+- extendedWaitUntil:
+    visible: "Graphics"
+    timeout: 60000
+- tapOn: "Gameplay"
+- runFlow:
+    when:
+      visible:
+        text: "Hide Interface"
+        checked: true
+    commands:
+      - tapOn: "Hide Interface"
+- assertVisible:
+    text: "Hide Interface"
+    checked: false
