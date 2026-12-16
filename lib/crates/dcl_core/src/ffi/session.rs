@@ -118,7 +118,7 @@ pub async fn guest_needs_email() -> Result<bool, CoreError> {
 }
 
 /// Sends the code that adds `email` to the guest account. Fails with `email_invalid`,
-/// `too_many_attempts` or `email_send_failed`.
+/// `review_account`, `too_many_attempts` or `email_send_failed`.
 #[uniffi::export]
 pub async fn link_email_start(email: String) -> Result<(), CoreError> {
     let hub = hub()?;

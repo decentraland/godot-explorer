@@ -1472,7 +1472,7 @@ export function jumpRealmUrl(realm: string): string {
 
 /**
  * Sends the code that adds `email` to the guest account. Fails with `email_invalid`,
- * `too_many_attempts` or `email_send_failed`.
+ * `review_account`, `too_many_attempts` or `email_send_failed`.
  */
 export async function linkEmailStart(
   email: string,
@@ -15538,7 +15538,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_func_link_email_start() !==
-    33787
+    43222
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_func_link_email_start',

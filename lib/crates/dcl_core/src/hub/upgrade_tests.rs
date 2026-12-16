@@ -63,6 +63,18 @@ async fn only_a_thirdweb_guest_can_add_an_email() {
 }
 
 #[tokio::test]
+async fn the_app_review_address_is_refused_before_a_code_is_sent() {
+    let s = guest().await;
+    *s.backend.fail_email_send.lock().unwrap() = true;
+    let error = s
+        .hub
+        .link_email_start("appletesting@dclregenesislabs.xyz")
+        .await
+        .unwrap_err();
+    assert_eq!(error.code, "review_account");
+}
+
+#[tokio::test]
 async fn a_failed_step_leaves_the_guest_as_it_was() {
     let s = guest().await;
     *s.backend.fail_email_send.lock().unwrap() = true;

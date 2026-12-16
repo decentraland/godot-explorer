@@ -93,7 +93,7 @@ impl SignInBackend for LiveBackend {
         email: &str,
         code: &str,
     ) -> Result<(), anyhow::Error> {
-        // The App Review account has no guest wallet to merge into and thirdweb never sent its code.
+        // The App Review account has no guest wallet to merge into.
         if review_login::is_review_email(email) {
             anyhow::bail!("This account signs in from the Sign in with Email screen.");
         }

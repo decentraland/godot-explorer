@@ -4,6 +4,7 @@
 use ethers_core::types::H160;
 
 use super::{signin::SignInError, Hub};
+use crate::session::review_login;
 
 impl Hub {
     /// Whether the signed-in account is a guest that has not linked an email yet. Asks thirdweb
@@ -31,9 +32,16 @@ impl Hub {
         }
     }
 
-    /// Sends the one-time code to `email`.
+    /// Sends the one-time code to `email`. The App Review address signs in on its own and has no
+    /// guest to join, so it is refused here, before a code is sent.
     pub async fn link_email_start(&self, email: &str) -> Result<(), SignInError> {
         self.unlinked_guest("link_email_start")?;
+        if review_login::is_review_email(email) {
+            return Err(SignInError::new(
+                "review_account",
+                "the App Review address cannot be linked",
+            ));
+        }
         self.backend.email_send(email).await.map_err(|e| {
             tracing::warn!("add email: sending the code failed: {e}");
             SignInError::new(send_error_code(&e.to_string()), e)
