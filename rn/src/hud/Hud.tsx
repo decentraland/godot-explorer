@@ -8,10 +8,15 @@ import {
 } from 'react';
 import { Linking, PixelRatio, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { HudCircleButton, space, u } from '@dcl/ui-native';
+import { HudCircleButton, Tooltip, space, u } from '@dcl/ui-native';
 import { Control } from '../core/native';
 import { worldRealm } from '../discover/api';
 import { t } from '../i18n';
+import {
+  Orientation,
+  setWorldOrientation,
+  useWorldOrientation,
+} from '../platform/orientation';
 import { getHudApi } from './activeApi';
 import { ChatPanel } from './ChatPanel';
 import { Segment } from './chatModel';
@@ -21,6 +26,7 @@ import { dismissControls, ftueTuning, useFtue } from '../ftue/store';
 import { GESTURE_STEPS } from '../ftue/tutorial';
 import type { HudApi } from './hudApi';
 import {
+  claimFlipTip,
   emitIntent,
   setChatOpen,
   setUiHidden,
@@ -28,7 +34,12 @@ import {
   useUiHidden,
 } from './hudSignals';
 import { HudUiState, hudReducer, initialHud } from './hudState';
-import { HUD_SIZES, hudInsets } from './layout';
+import {
+  HUD_PORTRAIT_BUTTON,
+  HUD_SIZES,
+  hudInsets,
+  hudPortraitInsets,
+} from './layout';
 import { LinkDialogs } from './LinkDialogs';
 import { MenuButton } from './MenuButton';
 import { NotificationList } from './NotificationList';
@@ -37,6 +48,8 @@ import type { ChatProfile } from './types';
 import { fullName, useChatFeed } from './useChatFeed';
 import { useNotificationRows } from './useNotificationRows';
 
+const FLIP_TIP_MS = 10_000;
+
 /** The RN part of the in-world HUD; joystick and gamepad stay native and untouched under it. */
 export function Hud({
   api = getHudApi(),
@@ -44,6 +57,7 @@ export function Hud({
   rowLifetimeMs = ROW_LIFETIME_MS,
   welcome = true,
   animate = true,
+  orientation,
   draft,
   keyboardHeight,
 }: {
@@ -52,11 +66,16 @@ export function Hud({
   rowLifetimeMs?: number;
   welcome?: boolean;
   animate?: boolean;
+  /** Gallery: the orientation to draw; by default the one the player holds the world in. */
+  orientation?: Orientation;
   /** Gallery: the chat's typed text and the keyboard it sits on. */
   draft?: string;
   keyboardHeight?: number;
 }) {
-  const ins = hudInsets(useSafeAreaInsets());
+  const held = useWorldOrientation();
+  const portrait = (orientation ?? held) === 'portrait';
+  const device = useSafeAreaInsets();
+  const ins = portrait ? hudPortraitInsets(device) : hudInsets(device);
   const [ui, dispatch] = useReducer(hudReducer, initialUi);
   const menuOpen = useMenuOpen();
   const hiddenByApp = useUiHidden();
@@ -70,9 +89,14 @@ export function Hud({
   const rows = useNotificationRows(feed.lines, rowLifetimeMs);
   const [nearby, setNearby] = useState<ChatProfile[]>([]);
   const [pending, setPending] = useState<Segment | null>(null);
+  const [flipTip, setFlipTip] = useState(false);
 
   useEffect(() => {
     dispatch({ type: 'menu', open: menuOpen });
+    // The menu is drawn for landscape: whoever opens it from the vertical chat turns the world first.
+    if (menuOpen) {
+      setWorldOrientation('landscape');
+    }
   }, [menuOpen]);
   const seenHidden = useRef(hiddenByApp);
   useEffect(() => {
@@ -91,6 +115,17 @@ export function Hud({
     [api],
   );
   useEffect(() => setChatOpen(ui.chat !== 'closed'), [ui.chat]);
+
+  // The first time the chat opens in landscape, the flip button says what it does for a few seconds.
+  const chatShown = ui.chat !== 'closed';
+  useEffect(() => {
+    if (portrait || !chatShown || !claimFlipTip()) {
+      return undefined;
+    }
+    setFlipTip(true);
+    const timer = setTimeout(() => setFlipTip(false), FLIP_TIP_MS);
+    return () => clearTimeout(timer);
+  }, [portrait, chatShown]);
 
   useEffect(() => {
     if (ui.chat !== 'writing') {
@@ -146,6 +181,10 @@ export function Hud({
 
   const onLink = (segment: Segment) => {
     if (segment.kind === 'mention') {
+      // The profile is drawn for landscape; the vertical chat leaves the mention as text.
+      if (portrait) {
+        return;
+      }
       const target = Object.values(profiles).find(
         p => fullName(p) === segment.value,
       );
@@ -195,68 +234,98 @@ export function Hud({
   }
 
   const chatOpen = ui.chat !== 'closed';
-  // The typing chat starts at the top of the screen, over where the buttons sit.
-  const typing = ui.chat === 'writing';
+  // The typing chat starts at the top of the screen, over where the buttons sit; the vertical one
+  // keeps them above it.
+  const typing = ui.chat === 'writing' && !portrait;
+  const buttonSize = portrait ? HUD_PORTRAIT_BUTTON / 2 : HUD_SIZES.chat / 2;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+      {chatOpen && (
+        <Pressable
+          accessibilityLabel={t('CHAT_CLOSE')}
+          style={StyleSheet.absoluteFill}
+          onPress={() => setChat('closed')}
+        />
+      )}
       <View
-        style={[styles.corner, { top: ins.top, left: ins.left }]}
+        style={[
+          styles.corner,
+          { top: portrait ? ins.top + space['30'] : ins.top, left: ins.left },
+        ]}
         pointerEvents="box-none"
       >
         <View
-          style={[styles.group, (gesture || typing) && styles.gone]}
+          style={[styles.bar, (gesture || typing) && styles.gone]}
           pointerEvents={gesture || typing ? 'none' : 'box-none'}
         >
-          <MenuButton
-            face={own?.face}
-            onPress={() => emitIntent({ type: 'open_menu' })}
-          />
-          <HudCircleButton
-            icon="chat"
-            activeIcon="chatFilled"
-            label={t('HUD_CHAT')}
-            size={HUD_SIZES.chat / 2}
-            active={chatOpen}
-            badge={feed.unread > 0}
-            onPress={() => setChat(chatOpen ? 'closed' : 'open')}
-          />
+          <View style={[styles.group, portrait && styles.groupBig]}>
+            {!portrait && (
+              <MenuButton
+                face={own?.face}
+                onPress={() => emitIntent({ type: 'open_menu' })}
+              />
+            )}
+            <HudCircleButton
+              icon="chat"
+              activeIcon="chatFilled"
+              label={t('HUD_CHAT')}
+              size={buttonSize}
+              active={chatOpen}
+              badge={feed.unread > 0}
+              onPress={() => setChat(chatOpen ? 'closed' : 'open')}
+            />
+          </View>
+          {(portrait || chatOpen) && (
+            <View style={portrait ? styles.flipBig : styles.flip}>
+              <HudCircleButton
+                icon="rotate"
+                label={t(portrait ? 'HUD_FLIP_LANDSCAPE' : 'HUD_FLIP_PORTRAIT')}
+                size={buttonSize}
+                onPress={() =>
+                  setWorldOrientation(portrait ? 'landscape' : 'portrait')
+                }
+              />
+            </View>
+          )}
+          {flipTip && !portrait && (
+            <Tooltip
+              arrow="left"
+              size="small"
+              text={t('HUD_FLIP_PORTRAIT')}
+              style={styles.tip}
+            />
+          )}
         </View>
-        {!chatOpen && (
+        {!chatOpen && !portrait && (
           <NotificationList rows={rows} profiles={profiles} ctx={ctx} />
         )}
       </View>
       {chatOpen && (
-        <>
-          <Pressable
-            accessibilityLabel={t('CHAT_CLOSE')}
-            style={StyleSheet.absoluteFill}
-            onPress={() => setChat('closed')}
-          />
-          <ChatPanel
-            mode={ui.chat as 'open' | 'writing'}
-            lines={feed.lines}
-            profiles={profiles}
-            nearby={nearby}
-            ctx={ctx}
-            insets={ins}
-            draft={draft}
-            keyboardHeight={keyboardHeight}
-            onMode={setChat}
-            onSend={text =>
-              isHelpCommand(text)
-                ? say('help')
-                : api.send(new Control.SendChat({ text }))
-            }
-            onLink={onLink}
-          />
-        </>
+        <ChatPanel
+          mode={ui.chat as 'open' | 'writing'}
+          lines={feed.lines}
+          profiles={profiles}
+          nearby={nearby}
+          ctx={ctx}
+          insets={ins}
+          draft={draft}
+          keyboardHeight={keyboardHeight}
+          portrait={portrait}
+          onMode={setChat}
+          onSend={text =>
+            isHelpCommand(text)
+              ? say('help')
+              : api.send(new Control.SendChat({ text }))
+          }
+          onLink={onLink}
+        />
       )}
       <LinkDialogs
         pending={pending}
         onCancel={() => setPending(null)}
         onConfirm={confirm}
       />
-      {ftue.controls && (
+      {ftue.controls && !portrait && (
         <ControlsOverlay
           elements={ftue.controls}
           insets={ins}
@@ -271,11 +340,15 @@ export function Hud({
 
 const styles = StyleSheet.create({
   corner: { position: 'absolute' },
+  bar: { flexDirection: 'row', alignItems: 'center', marginBottom: space.xs },
   group: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: u(HUD_SIZES.groupGap / 2),
-    marginBottom: space.xs,
   },
+  groupBig: { gap: space['40'] },
+  flip: { marginLeft: space.xl },
+  flipBig: { marginLeft: space['40'] },
   gone: { opacity: 0 },
+  tip: { marginLeft: space.lg, alignSelf: 'center' },
 });

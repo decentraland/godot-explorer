@@ -585,6 +585,36 @@
     "orientation": "landscape"
   },
   {
+    "id": "extra/chat-vertical-open__491-5490",
+    "source": "extra/chat-vertical-open",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/chat-vertical-writing__491-6672",
+    "source": "extra/chat-vertical-writing",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/chat-vertical-help-list__561-3015",
+    "source": "extra/chat-vertical-help-list",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/chat-vertical-writing-help__561-3120",
+    "source": "extra/chat-vertical-writing-help",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/chat-vertical-writing-mention__492-6825",
+    "source": "extra/chat-vertical-writing-mention",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/chat-vertical-writing-commands__543-3082",
+    "source": "extra/chat-vertical-writing-commands",
+    "orientation": "portrait"
+  },
+  {
     "id": "discover__discover__133-5392",
     "source": "discover",
     "orientation": "portrait"

@@ -1,0 +1,170 @@
+import { ReactElement } from 'react';
+import { act, create, ReactTestRenderer } from 'react-test-renderer';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Control } from '../src/core/native';
+import { Hud } from '../src/hud/Hud';
+import { HudApi, coreHudApi } from '../src/hud/hudApi';
+import { hudPortraitInsets, HUD_PORTRAIT_FLOOR } from '../src/hud/layout';
+import { initialHud } from '../src/hud/hudState';
+import { resetFlipTip, setMenuOpen } from '../src/hud/hudSignals';
+import { MOCK_PROFILES } from '../src/hud/mockProfiles';
+import {
+  setWorldOrientation,
+  worldOrientation,
+} from '../src/platform/orientation';
+
+const mockLock = { lockToLandscape: jest.fn(), lockToPortrait: jest.fn() };
+jest.mock('react-native-orientation-locker', () => ({
+  __esModule: true,
+  get default() {
+    return mockLock;
+  },
+}));
+
+const metrics = {
+  frame: { x: 0, y: 0, width: 360, height: 800 },
+  insets: { top: 0, left: 0, right: 0, bottom: 0 },
+};
+const mounted: ReactTestRenderer[] = [];
+const noop = () => {};
+
+async function mount(node: ReactElement): Promise<ReactTestRenderer> {
+  let tree!: ReactTestRenderer;
+  await act(async () => {
+    tree = create(
+      <SafeAreaProvider initialMetrics={metrics}>{node}</SafeAreaProvider>,
+    );
+  });
+  mounted.push(tree);
+  return tree;
+}
+
+const api: HudApi = {
+  ...coreHudApi,
+  subscribe: () => noop,
+  send: noop,
+  enterWorld: noop,
+  ownProfile: async () => MOCK_PROFILES[0],
+  resolveProfile: async () => MOCK_PROFILES[1],
+  nearby: async () => [],
+};
+const hud = (props: Partial<Parameters<typeof Hud>[0]> = {}) => (
+  <Hud api={api} welcome={false} animate={false} {...props} />
+);
+const label = (tree: ReactTestRenderer, accessibilityLabel: string) =>
+  tree.root.findAllByProps({ accessibilityLabel });
+
+beforeEach(() => {
+  resetFlipTip();
+  setWorldOrientation('landscape');
+  jest.clearAllMocks();
+});
+afterEach(() => {
+  act(() => mounted.splice(0).forEach(tree => tree.unmount()));
+  setMenuOpen(false);
+});
+
+describe('world orientation', () => {
+  it('locks the screen to the mode and tells the HUD', async () => {
+    setWorldOrientation('portrait');
+    expect(worldOrientation()).toBe('portrait');
+    expect(mockLock.lockToPortrait).toHaveBeenCalledTimes(1);
+    setWorldOrientation('landscape');
+    expect(worldOrientation()).toBe('landscape');
+    expect(mockLock.lockToLandscape).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('vertical chat', () => {
+  it('has the Chat and flip buttons only: no Menu, joystick area or notifications', async () => {
+    const tree = await mount(hud({ orientation: 'portrait' }));
+    expect(label(tree, 'Chat').length).toBeGreaterThan(0);
+    expect(label(tree, 'Switch to horizontal mode').length).toBeGreaterThan(0);
+    expect(label(tree, 'Menu')).toHaveLength(0);
+  });
+
+  it('keeps the flip button while the chat is closed so the player can turn back', async () => {
+    const tree = await mount(hud({ orientation: 'portrait' }));
+    expect(label(tree, 'Switch to horizontal mode').length).toBeGreaterThan(0);
+  });
+
+  it('keeps the buttons visible and the field mounted while typing', async () => {
+    const tree = await mount(
+      hud({
+        orientation: 'portrait',
+        initialUi: { ...initialHud, chat: 'writing' },
+        draft: 'half typed',
+        keyboardHeight: 300,
+      }),
+    );
+    expect(label(tree, 'Switch to horizontal mode').length).toBeGreaterThan(0);
+    expect(
+      tree.root.findAll(
+        n => n.props.value === 'half typed' && n.props.editable !== false,
+      ).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('flipping turns the world to landscape and back', async () => {
+    setWorldOrientation('portrait');
+    const tree = await mount(hud());
+    act(() => label(tree, 'Switch to horizontal mode')[0].props.onPress());
+    expect(worldOrientation()).toBe('landscape');
+    act(() => label(tree, 'Chat')[0].props.onPress());
+    act(() => label(tree, 'Switch to vertical mode')[0].props.onPress());
+    expect(worldOrientation()).toBe('portrait');
+  });
+
+  it('opening the menu from the vertical chat turns the world to landscape', async () => {
+    setWorldOrientation('portrait');
+    await mount(hud());
+    act(() => setMenuOpen(true));
+    expect(worldOrientation()).toBe('landscape');
+  });
+
+  it('draws the chat panel under the buttons, inside the vertical insets', async () => {
+    const insets = hudPortraitInsets({ top: 0, left: 0, right: 0, bottom: 0 });
+    expect(insets.left).toBeGreaterThan(0);
+    expect(insets.top).toBeGreaterThan(insets.left);
+    expect(HUD_PORTRAIT_FLOOR.bottom).toBe(64);
+    expect(
+      hudPortraitInsets({ top: 80, left: 0, right: 0, bottom: 90 }),
+    ).toMatchObject({
+      top: 80,
+      bottom: 90,
+    });
+  });
+});
+
+describe('landscape flip button', () => {
+  it('shows only while the chat is open, with the tooltip once', async () => {
+    const closed = await mount(hud());
+    expect(label(closed, 'Switch to vertical mode')).toHaveLength(0);
+    const open = await mount(
+      hud({ initialUi: { ...initialHud, chat: 'open' } }),
+    );
+    expect(label(open, 'Switch to vertical mode').length).toBeGreaterThan(0);
+    expect(JSON.stringify(open.toJSON())).toContain('Switch to vertical mode');
+    const again = await mount(
+      hud({ initialUi: { ...initialHud, chat: 'open' } }),
+    );
+    expect(
+      (JSON.stringify(again.toJSON()).match(/Switch to vertical mode/g) ?? [])
+        .length,
+    ).toBe(1);
+  });
+
+  it('tells the engine the chat is up while typing in portrait', async () => {
+    const sent: unknown[] = [];
+    const tree = await mount(
+      hud({
+        api: { ...api, send: c => sent.push(c) },
+        orientation: 'portrait',
+        initialUi: { ...initialHud, chat: 'writing' },
+        keyboardHeight: 300,
+      }),
+    );
+    expect(sent.some(c => c instanceof Control.ChatOpen)).toBe(true);
+    expect(tree).toBeTruthy();
+  });
+});

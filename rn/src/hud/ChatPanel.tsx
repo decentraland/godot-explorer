@@ -28,11 +28,23 @@ import {
 } from './commands';
 import { applyMention, matchProfiles, mentionQuery } from './mentions';
 import type { ChatMode } from './hudState';
-import { HUD_SIZES, Insets } from './layout';
+import {
+  HUD_PORTRAIT_BUTTON,
+  HUD_PORTRAIT_PANEL_GAP,
+  HUD_SIZES,
+  Insets,
+} from './layout';
 import type { ChatLine, ChatProfile } from './types';
 import { fullName } from './useChatFeed';
 
 const noop = () => {};
+
+/** The vertical chat starts under the Chat and flip buttons, which sit a gap below the notch. */
+const portraitTop = (insets: Insets) =>
+  insets.top +
+  space['30'] +
+  u(HUD_PORTRAIT_BUTTON / 2) +
+  HUD_PORTRAIT_PANEL_GAP;
 
 /** Keyboard height in dp; the typing chat sits on top of it. */
 function useKeyboardHeight(onHide: () => void, initial: number): number {
@@ -67,6 +79,7 @@ export function ChatPanel({
   insets,
   draft = '',
   keyboardHeight = 0,
+  portrait = false,
   onMode,
   onSend,
   onLink,
@@ -80,6 +93,8 @@ export function ChatPanel({
   /** Gallery: text already typed, and the keyboard the typing chat sits on. */
   draft?: string;
   keyboardHeight?: number;
+  /** The vertical chat: full width under the buttons, in the big sizes. */
+  portrait?: boolean;
   onMode: (mode: ChatMode) => void;
   onSend: (text: string) => void;
   onLink: (segment: Segment) => void;
@@ -141,11 +156,21 @@ export function ChatPanel({
     setForced({ start: next.caret, end: next.caret });
   };
 
+  const size = portrait ? 'big' : 'small';
   const history = (context: ChatMessageContext) => (
     <ScrollView
       ref={scroll}
-      style={writing ? styles.typingMessages : styles.openMessages}
-      contentContainerStyle={styles.messagesContent}
+      style={
+        portrait
+          ? styles.fill
+          : writing
+          ? styles.typingMessages
+          : styles.openMessages
+      }
+      contentContainerStyle={[
+        styles.messagesContent,
+        portrait && styles.messagesBig,
+      ]}
       scrollEventThrottle={64}
       onContentSizeChange={() => {
         if (atBottom.current) {
@@ -166,7 +191,8 @@ export function ChatPanel({
           line={line}
           profile={profiles[line.address]}
           ctx={ctx}
-          context={context}
+          context={portrait ? 'vertical' : context}
+          size={portrait ? 'big' : 'small'}
           fill={writing}
           onLink={onLink}
         />
@@ -179,24 +205,31 @@ export function ChatPanel({
       <View
         style={[
           styles.typing,
+          portrait && { top: portraitTop(insets), gap: space.xs },
           {
             left: insets.left,
             right: insets.right,
-            bottom: keyboard ? keyboard + space.xs : insets.bottom,
+            bottom: keyboard
+              ? keyboard + (portrait ? space.sm : space.xs)
+              : insets.bottom,
           },
         ]}
       >
         <ChatBox
           typing
-          style={styles.typingBox}
+          big={portrait}
+          title={portrait ? t('CHAT_HEADER_NEARBY') : undefined}
+          style={portrait ? styles.fill : styles.typingBox}
           suggestions={
             commands.length ? (
               <CommandList
                 items={commands}
+                size={size}
                 onSelect={i => fillInput(applyCommand(text, commands[i]))}
               />
             ) : mentions.length ? (
               <MentionList
+                size={size}
                 items={mentions.map(p => ({
                   name: p.name,
                   tag: p.tag,
@@ -219,12 +252,13 @@ export function ChatPanel({
           onSend={submit}
           placeholder={t('CHAT_MESSAGE_NEARBY')}
           sendLabel={t('CHAT_SEND')}
+          size={portrait ? 'large' : 'small'}
           selection={forced}
           onSelectionChange={e => {
             setCaret(e.nativeEvent.selection.start);
             setForced(undefined);
           }}
-          style={styles.typingInput}
+          style={portrait ? undefined : styles.typingInput}
         />
       </View>
     );
@@ -234,15 +268,24 @@ export function ChatPanel({
     <View
       style={[
         styles.open,
-        {
-          top: insets.top + u(HUD_SIZES.menu / 2) + space['10'],
-          left: insets.left,
-        },
+        portrait && styles.openBig,
+        portrait
+          ? {
+              top: portraitTop(insets),
+              left: insets.left,
+              right: insets.right,
+              bottom: insets.bottom,
+            }
+          : {
+              top: insets.top + u(HUD_SIZES.menu / 2) + space['10'],
+              left: insets.left,
+            },
       ]}
     >
       <ChatBox
         title={t('CHAT_HEADER_NEARBY')}
-        style={styles.openBox}
+        big={portrait}
+        style={portrait ? styles.fill : styles.openBox}
         field={
           <Pressable
             accessibilityRole="button"
@@ -251,6 +294,7 @@ export function ChatPanel({
           >
             <View pointerEvents="none">
               <InputChat
+                size={portrait ? 'large' : 'small'}
                 editable={false}
                 value={text}
                 onChangeText={noop}
@@ -265,15 +309,17 @@ export function ChatPanel({
         {history('chatOpen')}
       </ChatBox>
       {away && (
-        <IconButton
-          icon="chevronDown"
-          accessibilityLabel={t('CHAT_JUMP_TO_LATEST')}
-          onPress={() => {
-            scroll.current?.scrollToEnd({ animated: true });
-            atBottom.current = true;
-            setAway(false);
-          }}
-        />
+        <View style={portrait && styles.jumpBig}>
+          <IconButton
+            icon="chevronDown"
+            accessibilityLabel={t('CHAT_JUMP_TO_LATEST')}
+            onPress={() => {
+              scroll.current?.scrollToEnd({ animated: true });
+              atBottom.current = true;
+              setAway(false);
+            }}
+          />
+        </View>
       )}
     </View>
   );
@@ -288,6 +334,10 @@ const styles = StyleSheet.create({
   },
   openBox: { width: u(HUD_SIZES.chatPanelWidth / 2) },
   openMessages: { height: u(HUD_SIZES.chatMessagesHeight / 2) },
+  openBig: { alignItems: 'stretch' },
+  fill: { flex: 1 },
+  messagesBig: { gap: space.sm, paddingHorizontal: space.xs },
+  jumpBig: { position: 'absolute', right: space.md, bottom: u(48) },
   messagesContent: {
     flexGrow: 1,
     justifyContent: 'flex-end',

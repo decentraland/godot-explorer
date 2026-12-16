@@ -1,14 +1,15 @@
 {
  "title": {
-  "es": "Chat (horizontal) contra Figma",
-  "en": "Chat (landscape) vs Figma"
+  "es": "Chat contra Figma",
+  "en": "Chat vs Figma"
  },
  "lede": {
-  "es": "El chat del mundo en horizontal: cerrado (notificaciones), abierto, escribiendo con sugerencias de menciones y comandos, la respuesta a /help y los tres tipos de mensajes del sistema. Issue #3425.",
-  "en": "The in-world chat in landscape: closed (notifications), open, typing with mention and command suggestions, the /help reply and the three system message types. Issue #3425."
+  "es": "El chat del mundo en horizontal (cerrado, abierto, escribiendo, /help y mensajes del sistema) y en vertical (abierto, escribiendo, /help, menciones y comandos), con el botón que gira el mundo. Issue #3425.",
+  "en": "The in-world chat in landscape (closed, open, typing, /help and system messages) and in vertical (open, typing, /help, mentions and commands), with the button that turns the world. Issue #3425."
  },
  "meta": [
   "DCL-RL-ChatPortrait `a2U7k7484MNHxGvsPUV6XQ` · page HiFi - New `472:1451`",
+  "Vertical: frames `491:5490`, `491:6672`, `561:3015`, `561:3120`, `492:6825`, `543:3082` (all Ready for dev)",
   "Design-System-Mobile `Jis8xv58qaDNy53OCGLeoh` · Chat/Message `1227:22` · Chat/Header `1243:135` · Input/Chat `1212:863`",
   "`feat/chat-figma-commands` · PR #3593"
  ],
@@ -24,6 +25,10 @@
   "typing": {
    "es": "Escribiendo",
    "en": "Typing"
+  },
+  "vertical": {
+   "es": "Chat vertical",
+   "en": "Vertical chat"
   }
  },
  "screens": {
@@ -59,8 +64,8 @@
    "name": "Chat-Open",
    "state": "same",
    "note": {
-    "es": "Encabezado Nearby de 48 px, caja Black 40% de 450 px, mensajes de 278 px y campo «Message Nearby…» de 51 px: dentro de 1 px. El botón de modo vertical y su tooltip no están (no hay modo vertical en el mundo).",
-    "en": "48 px Nearby header, 450 px Black 40% box, 278 px of messages and a 51 px «Message Nearby…» field: within 1 px. The vertical-mode button and its tooltip are not there (the world has no vertical mode)."
+    "es": "Encabezado Nearby de 48 px, caja Black 40% de 450 px, mensajes de 278 px y campo «Message Nearby…» de 51 px: dentro de 1 px. Ahora el botón de girar (66 px, a 32 px del Chat) y su tooltip «Switch to vertical mode» (234×48, centrado con el botón) también están; los dos quedan 6 px a la derecha del frame porque el Chat ya estaba 6 px corrido (separación de 40 px en el grupo del HUD, el frame dibuja 32).",
+    "en": "48 px Nearby header, 450 px Black 40% box, 278 px of messages and a 51 px «Message Nearby…» field: within 1 px. The flip button (66 px, 32 px after Chat) and its «Switch to vertical mode» tooltip (234×48, centred on the button) are now there too; both sit 6 px right of the frame because the Chat button already was (the HUD group's 40 px gap, the frame draws 32)."
    }
   },
   "chat-help-command-list__549-1002": {
@@ -106,6 +111,60 @@
    "note": {
     "es": "Con «/help» escrito entero la lista de sugerencias se oculta, como en el frame.",
     "en": "With «/help» typed in full the suggestion list hides, as in the frame."
+   }
+  },
+  "chat-vertical-open__491-5490": {
+   "group": "vertical",
+   "name": "Chat-Vertical-Open",
+   "state": "same",
+   "note": {
+    "es": "Botones Chat y girar de 88 px en (24,122) y (152,122); encabezado de 72 px y caja de 1212 px desde y 252 hasta 64 px del borde inferior: exactos. Mensajes de 624 px centrados (x 48), campo de 87 px (el frame dibuja el placeholder en Bold 32 y 79 px: ver Notas para diseño). Texto de ejemplo: el cuarto mensaje menciona a @You, no a @PlayerName.",
+    "en": "Chat and flip buttons 88 px at (24,122) and (152,122); 72 px header and 1212 px box from y 252 to 64 px above the bottom: exact. 624 px messages centred (x 48), 87 px field (the frame draws the placeholder in Bold 32 at 79 px: see Notes for design). Sample text: the fourth message mentions @You, not @PlayerName."
+   }
+  },
+  "chat-vertical-writing__491-6672": {
+   "group": "vertical",
+   "name": "Chat-Vertical-Writting",
+   "state": "same",
+   "note": {
+    "es": "Encabezado de 72 px a y 252 con el historial hasta el campo; campo de 672 px a 12 px del teclado. La vista previa simula el teclado del frame (682 px); en el teléfono es el real.",
+    "en": "72 px header at y 252 with the history down to the field; 672 px field 12 px above the keyboard. The preview stands in for the frame's 682 px keyboard; on the phone it is the real one."
+   }
+  },
+  "chat-vertical-help-list__561-3015": {
+   "group": "vertical",
+   "name": "Chat-Vertical-/help-Command List",
+   "state": "same",
+   "note": {
+    "es": "La respuesta a /help al final del historial, a todo el ancho de los mensajes. Como en horizontal, la lista trae /goto, /world, /reload.",
+    "en": "The /help reply at the end of the history, at the messages' full width. As in landscape, the list carries /goto, /world, /reload."
+   }
+  },
+  "chat-vertical-writing-help__561-3120": {
+   "group": "vertical",
+   "name": "Chat-Vertical-Writting-/help",
+   "state": "same",
+   "note": {
+    "es": "Escribiendo /help: igual que Writting con el texto escrito y SEND.",
+    "en": "Typing /help: as Writting with the text typed and SEND."
+   }
+  },
+  "chat-vertical-writing-mention__492-6825": {
+   "group": "vertical",
+   "name": "Chat-Vertical-Writting-Mention",
+   "state": "same",
+   "note": {
+    "es": "Chat/MentionList en tamaño Big sobre el final del historial, a todo el ancho de la caja.",
+    "en": "Chat/MentionList in Big over the end of the history, at the box's full width."
+   }
+  },
+  "chat-vertical-writing-commands__543-3082": {
+   "group": "vertical",
+   "name": "Chat-Vertical-Writting-Commands",
+   "state": "same",
+   "note": {
+    "es": "Chat/CommandList en Big a (24,499) de 672×311: dentro de 1 px del frame. La lista trae /goto, /world, /reload y /help; el frame dibuja /reload, /world, /go to, /help (diseño).",
+    "en": "Chat/CommandList in Big at (24,499), 672×311: within 1 px of the frame. The list carries /goto, /world, /reload and /help; the frame draws /reload, /world, /go to, /help (design)."
    }
   }
  },
@@ -172,6 +231,36 @@
     "es": "108 px, el margen del HUD",
     "en": "108 px, the HUD margin"
    }
+  },
+  {
+   "sev": "designer",
+   "what": {
+    "es": "Input/Chat Large en `491:5490`: el placeholder está sobrescrito (Bold 32, 79 px); la variante del sistema de diseño es Medium 38 y 87 px, y es la que dibujan los frames al escribir",
+    "en": "Input/Chat Large in `491:5490`: the placeholder is overridden (Bold 32, 79 px); the design-system variant is Medium 38 and 87 px, which the typing frames draw"
+   },
+   "figma": {
+    "es": "79 px",
+    "en": "79 px"
+   },
+   "app": {
+    "es": "87 px (sistema de diseño)",
+    "en": "87 px (design system)"
+   }
+  },
+  {
+   "sev": "designer",
+   "what": {
+    "es": "Los frames verticales no dibujan el chat cerrado ni el botón para bajar al último mensaje; tampoco la lista de /help comparte comandos con CommandList (`/go to`)",
+    "en": "The vertical frames draw neither the closed chat nor the jump-to-latest button; the command list also shows `/go to` where the app has /goto"
+   },
+   "figma": {
+    "es": "sin frame",
+    "en": "no frame"
+   },
+   "app": {
+    "es": "chat cerrado: solo los botones; botón de bajar: sobre el campo, a la derecha",
+    "en": "closed chat: only the buttons; jump button: above the field, on the right"
+   }
   }
  ],
  "sections": [
@@ -214,6 +303,10 @@
     {
      "es": "Diff nodo a nodo (`spec_diff.py`) en los 9 frames; cada línea corregida o clasificada abajo.",
      "en": "Node-by-node diff (`spec_diff.py`) on the 9 frames; every line fixed or triaged below."
+    },
+    {
+     "es": "Chat vertical: 6 frames Ready for dev. El mismo `ChatBox`, `ChatMessage` y `InputChat` en tamaño Big; el botón de girar (`Button/HUD` Rotate) y su tooltip nuevo en horizontal.",
+     "en": "Vertical chat: 6 Ready-for-dev frames. The same `ChatBox`, `ChatMessage` and `InputChat` in Big; the flip button (`Button/HUD` Rotate) and its tooltip, new in landscape."
     }
    ]
   },
@@ -239,6 +332,10 @@
     {
      "es": "Los frames verticales (`Chat-Vertical-*`): el mundo solo se muestra en horizontal en la app.",
      "en": "The vertical frames (`Chat-Vertical-*`): the app shows the world in landscape only."
+    },
+    {
+     "es": "El giro mismo: la vista previa vertical dibuja el estado ya girado. Que el mundo gire sin reiniciar la escena ni perder el texto, y el teclado al girar, se prueba en el teléfono.",
+     "en": "The turn itself: the vertical preview draws the already-turned state. That the world turns without restarting the scene or losing the typed text, and the keyboard across a turn, are checked on the phone."
     }
    ]
   },

@@ -166,11 +166,12 @@ function hudPreview(
     nearby?: ChatProfile[];
     draft?: string;
     keyboardHeight?: number;
+    portrait?: boolean;
   } = {},
 ) {
   return {
     title,
-    orientation: 'landscape' as const,
+    orientation: opts.portrait ? ('portrait' as const) : ('landscape' as const),
     settleMs: 1500,
     notes: opts.notes ?? 'RN layer only: joystick and gamepad are native Godot',
     render: () => (
@@ -181,6 +182,7 @@ function hudPreview(
           rowLifetimeMs={Infinity}
           welcome={false}
           animate={false}
+          orientation={opts.portrait ? 'portrait' : undefined}
           draft={opts.draft}
           keyboardHeight={opts.keyboardHeight}
         />
@@ -370,6 +372,75 @@ registerPreview(
     known: CHAT_PEOPLE,
     draft: '/help',
     keyboardHeight: KEYBOARD,
+  }),
+);
+
+/** The vertical chat frames: 720x1600 with the keyboard 682 px tall. */
+const KEYBOARD_VERTICAL = u(341);
+const vertical = { known: CHAT_PEOPLE, portrait: true };
+const typingVertical = {
+  ...vertical,
+  ui: writing,
+  keyboardHeight: KEYBOARD_VERTICAL,
+};
+const VERTICAL_LINES: ChatLine[] = [
+  line(1, NAME_PLAYER.address, HEY),
+  line(2, YOU.address, HEY),
+  line(3, NAME_PLAYER.address, HEY),
+  line(
+    4,
+    PLAYER_NAME.address,
+    '@You Hey! Is anyone heading to the Genesis Plaza event tonight? Meet me by the fountain.',
+  ),
+];
+const NEARBY = [
+  PLAYER_NAME,
+  { ...PLAYER_NAME, address: '0xc1c' },
+  { ...PLAYER_NAME, address: '0xc2c' },
+];
+
+registerPreview(
+  'extra/chat-vertical-open__491-5490',
+  hudPreview('Chat vertical: open (491:5490)', VERTICAL_LINES, {
+    ...vertical,
+    ui: open,
+  }),
+);
+registerPreview(
+  'extra/chat-vertical-writing__491-6672',
+  hudPreview('Chat vertical: typing (491:6672)', VERTICAL_LINES, {
+    ...typingVertical,
+    draft: 'Writing a message',
+  }),
+);
+registerPreview(
+  'extra/chat-vertical-help-list__561-3015',
+  hudPreview(
+    'Chat vertical: /help reply (561:3015)',
+    [...VERTICAL_LINES, line(5, 'system', '[help][/help]')],
+    { ...vertical, ui: open },
+  ),
+);
+registerPreview(
+  'extra/chat-vertical-writing-help__561-3120',
+  hudPreview('Chat vertical: typing /help (561:3120)', VERTICAL_LINES, {
+    ...typingVertical,
+    draft: '/help',
+  }),
+);
+registerPreview(
+  'extra/chat-vertical-writing-mention__492-6825',
+  hudPreview('Chat vertical: typing a mention (492:6825)', VERTICAL_LINES, {
+    ...typingVertical,
+    nearby: NEARBY,
+    draft: '@play',
+  }),
+);
+registerPreview(
+  'extra/chat-vertical-writing-commands__543-3082',
+  hudPreview('Chat vertical: typing a command (543:3082)', VERTICAL_LINES, {
+    ...typingVertical,
+    draft: '/',
   }),
 );
 

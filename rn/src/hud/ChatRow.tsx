@@ -43,6 +43,7 @@ export function ChatRow({
   ctx,
   context,
   fill = false,
+  size = 'small',
   reduce = false,
   onLink,
 }: {
@@ -51,6 +52,7 @@ export function ChatRow({
   ctx: TokenizeContext;
   context: ChatMessageContext;
   fill?: boolean;
+  size?: 'small' | 'big';
   /** Notification mode: long messages are cut at 80 characters. */
   reduce?: boolean;
   onLink?: (segment: Segment) => void;
@@ -65,6 +67,7 @@ export function ChatRow({
         message={help ? t('CHAT_HELP_TITLE') : text}
         commands={help ? helpCommands() : undefined}
         context={context}
+        size={size}
         fill={fill}
       />
     );
@@ -100,6 +103,7 @@ export function ChatRow({
       }
       message={parts}
       context={context}
+      size={size}
       fill={fill}
     />
   );

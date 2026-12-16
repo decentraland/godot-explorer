@@ -451,6 +451,12 @@ describe('Chat', () => {
     );
     expect(text(typing)).not.toContain('Nearby');
     expect(text(typing)).toContain('/goto');
+    const big = render(
+      <ChatBox title="Nearby" typing big>
+        <Text>messages</Text>
+      </ChatBox>,
+    );
+    expect(text(big)).toMatch(/Nearby.*messages/s);
   });
 
   it('SendButton is Lavender, and text/disabled when disabled', () => {

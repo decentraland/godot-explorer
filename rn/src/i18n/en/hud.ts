@@ -29,6 +29,8 @@ export const hud = {
   LOADING_FAILED_RETRY: 'TRY AGAIN',
   HUD_MENU: 'Menu',
   HUD_CHAT: 'Chat',
+  HUD_FLIP_PORTRAIT: 'Switch to vertical mode',
+  HUD_FLIP_LANDSCAPE: 'Switch to horizontal mode',
   HUD_SHOW_UI: 'Show interface',
   COMMON_UNKNOWN_USER: 'Unknown user',
   CHAT_SYSTEM_WELCOME: 'Type /help for available commands.',

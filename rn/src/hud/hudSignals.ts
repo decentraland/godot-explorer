@@ -55,3 +55,18 @@ export const useUiHidden = (): boolean =>
 
 export const useChatOpen = (): boolean =>
   useSyncExternalStore(subscribeState, () => chatOpen);
+
+let flipTipShown = false;
+
+/** True once per session: the flip button's tooltip shows the first time the chat opens. */
+export function claimFlipTip(): boolean {
+  if (flipTipShown) {
+    return false;
+  }
+  flipTipShown = true;
+  return true;
+}
+
+export function resetFlipTip(): void {
+  flipTipShown = false;
+}

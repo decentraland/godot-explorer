@@ -544,6 +544,14 @@ registerPreview('extra/ds-chat', {
               context="chatOpen"
             />
           </ChatBox>
+          <ChatBox title="Nearby" big style={styles.chatBox}>
+            <ChatMessage
+              sender={other}
+              message="Hey! Is anyone heading to the Genesis Plaza event tonight?"
+              context="vertical"
+              size="big"
+            />
+          </ChatBox>
           <ChatBox
             typing
             style={styles.chatBoxTyping}

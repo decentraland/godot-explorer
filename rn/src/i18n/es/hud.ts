@@ -40,6 +40,8 @@ export const hud: Partial<Record<keyof typeof en, string>> = {
   LOADING_FAILED_RETRY: 'REINTENTAR',
   HUD_MENU: 'Menú',
   HUD_CHAT: 'Chat',
+  HUD_FLIP_PORTRAIT: 'Cambiar a modo vertical',
+  HUD_FLIP_LANDSCAPE: 'Cambiar a modo horizontal',
   HUD_SHOW_UI: 'Mostrar interfaz',
   CHAT_JUMP_TO_LATEST: 'Ir a los últimos mensajes',
   CHAT_CLOSE: 'Cerrar chat',
