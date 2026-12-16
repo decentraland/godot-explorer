@@ -110,6 +110,15 @@ export function PortraitLayout({
             <HeaderRow controller={controller} filterFirst credits={credits} />
           ) : null}
         </View>
+        {/* The window ends at the handle's line: the engine frames the whole avatar above it, so
+            the feet are not behind the drawer when it rests at peek. */}
+        <View
+          style={[
+            styles.holeBox,
+            area > 0 && { height: Math.max(area - heights.peek, 0) },
+          ]}
+          pointerEvents="box-none"
+        >
         <AvatarHole
           style={styles.hole}
           loading={controller.dressing}
@@ -124,7 +133,8 @@ export function PortraitLayout({
             }
           }}
         />
-        {emotes && catalog.status === 'ready' && (
+        </View>
+        {showSlots && (
           <View
             pointerEvents="box-none"
             style={[styles.slots, { bottom: heights[state.sheet] + SLOTS_GAP }]}
@@ -198,7 +208,8 @@ const styles = StyleSheet.create({
   /** Clipped so the sheet stops at the nav bar instead of running under it. */
   area: { flex: 1, overflow: 'hidden' },
   /** Figma `Header Content`: 48 px from the left edge. */
-  header: { paddingHorizontal: space['2xl'] },
+  header: { paddingHorizontal: space['2xl'], alignItems: 'flex-start' },
+  holeBox: { position: 'absolute', top: 0, left: 0, right: 0 },
   hole: { flex: 1 },
   slots: { position: 'absolute', left: 0, right: 0 },
   unmeasured: { opacity: 0 },
