@@ -16,6 +16,8 @@ export const engine = {
   CHAT_SYSTEM_NO_CAMERA: 'No active camera',
   CHAT_SYSTEM_TELEPORTED: 'You have been teleported to {location}.',
   CHAT_SYSTEM_UNKNOWN_COMMAND: 'Unknown command. Type /help',
+  CHAT_SYSTEM_GOTO_USAGE: 'Add where to go. Example: /goto 0,0',
+  CHAT_SYSTEM_WORLD_USAGE: 'Add a World name. Example: /world world-name',
   TOOLTIP_VIEW_PROFILE: 'View profile',
   NAMEPLATE_PROFILE_LOADING: 'Loading profile…',
   NAMEPLATE_NO_PROFILE: 'No profile',

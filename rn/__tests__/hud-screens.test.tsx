@@ -442,7 +442,9 @@ describe('Hud', () => {
     );
     expect(text(tree)).toContain('Clara');
     act(() =>
-      tree.root.findByProps({ accessibilityLabel: 'Clara' }).props.onPress(),
+      tree.root
+        .findByProps({ accessibilityLabel: 'Clara#1f0a' })
+        .props.onPress(),
     );
     expect(chatInput(tree)[0].props.value).toBe('hi @Clara#1f0a ');
   });

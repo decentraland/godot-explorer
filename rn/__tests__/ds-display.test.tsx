@@ -500,12 +500,12 @@ describe('Chat', () => {
     const onSelect = jest.fn();
     const tree = render(
       <MentionList
-        items={[{ name: 'Ana' }, { name: 'Bob' }]}
+        items={[{ name: 'Ana' }, { name: 'Bob', tag: '#1a2b' }]}
         selected={1}
         onSelect={onSelect}
       />,
     );
-    const bob = tree.root.findByProps({ accessibilityLabel: 'Bob' });
+    const bob = tree.root.findByProps({ accessibilityLabel: 'Bob#1a2b' });
     expect(bob.props.accessibilityState).toEqual({ selected: true });
     act(() => bob.props.onPress());
     expect(onSelect).toHaveBeenCalledWith(1);

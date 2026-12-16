@@ -52,9 +52,13 @@ pub fn submit_message(message: &str) {
 fn run_command(command: &str, params: &[&str]) {
     match command {
         "/go" | "/goto" if params.len() > 1 => go_to(&params[1..].join(" ")),
-        "/world" if params.len() > 1 => {
-            DclNavigator::join_world(world_name(params[1]).as_str().into());
-        }
+        "/go" | "/goto" => chat::say_translated_plain(Kind::Error, "CHAT_SYSTEM_GOTO_USAGE"),
+        "/world" => match params.get(1).copied().filter(|name| is_world_name(name)) {
+            Some(name) => {
+                DclNavigator::join_world(world_name(name).as_str().into());
+            }
+            None => chat::say_translated_plain(Kind::Error, "CHAT_SYSTEM_WORLD_USAGE"),
+        },
         "/changerealm" if params.len() > 1 => change_realm(params[1]),
         "/pos" => say_position(),
         "/clear" => navigate::clear_realm(),
@@ -70,11 +74,16 @@ fn go_to(argument: &str) {
     let argument = argument.trim();
     if let Some(parcel) = parse_coordinates(argument) {
         navigate::go_to_parcel(parcel);
-    } else if dcl_core::realm::is_dcl_ens(argument) || !argument.contains('.') {
+    } else if is_world_name(argument) {
         DclNavigator::join_world(world_name(argument).as_str().into());
     } else {
         navigate::change_realm_with_notice(argument, "on_goto_realm");
     }
+}
+
+/// A World's name, with or without `.dcl.eth`; anything else with a dot is a realm.
+fn is_world_name(name: &str) -> bool {
+    !name.is_empty() && (dcl_core::realm::is_dcl_ens(name) || !name.contains('.'))
 }
 
 /// `name` or `name.dcl.eth` as the world's ENS name.
@@ -282,6 +291,14 @@ mod tests {
         assert_eq!(parse_coordinates("1,x"), None);
         assert_eq!(parse_coordinates("+1,2"), None);
         assert_eq!(parse_coordinates("1.5,2"), None);
+    }
+
+    #[test]
+    fn world_names_are_bare_or_dcl_eth() {
+        assert!(is_world_name("boedo"));
+        assert!(is_world_name("boedo.dcl.eth"));
+        assert!(!is_world_name("foo.bar"));
+        assert!(!is_world_name(""));
     }
 
     #[test]

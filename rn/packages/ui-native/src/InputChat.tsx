@@ -69,7 +69,9 @@ export function InputChat({
         editable={editable}
         selection={selection}
         onSelectionChange={onSelectionChange}
+        // Figma's caret is white: iOS tints caret and handles with selectionColor, Android has cursorColor.
         cursorColor={colors.white}
+        selectionColor={Platform.OS === 'ios' ? colors.white : undefined}
         // Landscape Android otherwise swaps the screen for its full-screen text editor.
         disableFullscreenUI
         returnKeyType="send"

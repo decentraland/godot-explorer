@@ -17,6 +17,9 @@ export const engine: Partial<Record<keyof typeof en, string>> = {
   CHAT_SYSTEM_NO_CAMERA: 'Sem câmera ativa',
   CHAT_SYSTEM_TELEPORTED: 'Você foi teletransportado para {location}.',
   CHAT_SYSTEM_UNKNOWN_COMMAND: 'Comando desconhecido. Digite /help',
+  CHAT_SYSTEM_GOTO_USAGE: 'Adicione para onde ir. Exemplo: /goto 0,0',
+  CHAT_SYSTEM_WORLD_USAGE:
+    'Adicione o nome de um World. Exemplo: /world nome-do-world',
   TOOLTIP_VIEW_PROFILE: 'Ver perfil',
   NAMEPLATE_PROFILE_LOADING: 'Carregando perfil…',
   NAMEPLATE_NO_PROFILE: 'Sem perfil',
