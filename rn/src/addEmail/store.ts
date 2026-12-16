@@ -7,8 +7,8 @@ import { forgetEmailCheck } from './api';
 /** Where the card was tapped, as 1.x's `shown_in`. */
 export type ShownIn = 'discover_pregame' | 'discover_ingame' | 'settings';
 
-/** A flow started by something other than the upgrade card: it titles the dialog and tags the
- * account creation, as 1.x's `SOURCE_LOGIN_STREAK` did. */
+/** A flow started by something other than the upgrade card: it tags the account creation, as 1.x's
+ * `SOURCE_LOGIN_STREAK` did. */
 export type AddEmailSource = 'login_streak';
 
 /** One opening of the flow; `landscape` when it was started from the in-world Settings. */

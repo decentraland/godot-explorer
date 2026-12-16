@@ -1,8 +1,6 @@
 import { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { BottomNav, u } from '@dcl/ui-native';
-import { AddEmailPreview, AddEmailSteps } from '../addEmail/AddEmailFlow';
-import { AddEmailApi, REWARD_CAMPAIGN } from '../addEmail/api';
 import { NavProvider } from '../app/NavProvider';
 import {
   DayState,
@@ -164,14 +162,6 @@ widget(
   'widget, both rewards claimed',
   'xxKxxxK',
 );
-widget(
-  'widget-discover-guest',
-  '352:53335',
-  'widget, guest with day 3 to claim',
-  'xxgeeee',
-  [3],
-  true,
-);
 
 const modal = (
   kind: StreakModalKind,
@@ -219,13 +209,6 @@ dialog(
   modal(W.Welcome, 1, 'ceeeeee'),
 );
 dialog(
-  'welcome-streak-guest',
-  '345:29662',
-  'welcome, guest',
-  modal(W.Welcome, 1, 'ceeeeee'),
-  { guest: true },
-);
-dialog(
   'd2-streak',
   '345:32391',
   'day 2 not played, guest',
@@ -263,27 +246,6 @@ dialog(
   'day 7 claimed',
   modal(W.ClaimFinal, 7, 'xxKxxxK', [7]),
   { claim: 'claimed' },
-);
-dialog(
-  'd3-streak-guest',
-  '352:51245',
-  'day 3 to claim, guest',
-  modal(W.ClaimCheckpoint, 3, 'xxgeeee', [3], [3]),
-  { guest: true },
-);
-dialog(
-  'd3-streak-guest-claiming',
-  '352:55409',
-  'day 3 claiming, guest back from adding an email',
-  modal(W.ClaimCheckpoint, 3, 'xxgeeee', [3], [3]),
-  { claim: 'loading', guest: true },
-);
-dialog(
-  'd3-streak-guest-claimed',
-  '352:55864',
-  'day 3 claimed, guest',
-  modal(W.ClaimCheckpoint, 3, 'xxkeeee', [3], [3]),
-  { claim: 'claimed', guest: true },
 );
 dialog(
   'd3-streak-claiming',
@@ -360,39 +322,19 @@ dialog(
   { claim: 'claimed' },
 );
 
-const addEmailApi: AddEmailApi = {
-  needsEmail: async () => true,
-  sendCode: async () => null,
-  verify: async () => null,
-  claimReward: async () => 'granted',
-};
-
-/** #3586's dialogs as the guest's claim opens them over Discover. */
-const addEmail = (
-  name: string,
-  node: string,
-  title: string,
-  preview: AddEmailPreview,
-) =>
-  add(name, node, title, () => (
-    <>
-      <View style={[StyleSheet.absoluteFill, behindSheet]}>
-        {discover('xxgeeee', [3], true)}
-      </View>
-      <AddEmailSteps
-        api={addEmailApi}
-        reward={REWARD_CAMPAIGN}
-        source="login_streak"
-        onDone={noop}
-        preview={preview}
-      />
-    </>
-  ));
-
-addEmail('d3-streak-add-email', '352:53792', 'guest claim opens add email', {
-  step: 'email',
-});
-addEmail('otp-claimed', '352:54369', 'guest email reward claimed', {
-  step: 'claim',
-  claim: 'claimed',
-});
+// A guest's streak has no Ready-for-dev frame of its own: compared with the player's.
+widget(
+  'widget-discover-claimpendient-guest',
+  '349:49172',
+  'widget, guest with day 3 to claim',
+  'xxgxcee',
+  [3],
+  true,
+);
+dialog(
+  'welcome-streak-guest',
+  '345:26433',
+  'welcome, guest',
+  modal(W.Welcome, 1, 'ceeeeee'),
+  { guest: true },
+);

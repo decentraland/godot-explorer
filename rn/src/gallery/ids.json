@@ -1930,17 +1930,7 @@
     "orientation": "portrait"
   },
   {
-    "id": "extra/streak__widget-discover-guest__352-53335",
-    "source": "extra/streak",
-    "orientation": "portrait"
-  },
-  {
     "id": "extra/streak__welcome-streak__345-26433",
-    "source": "extra/streak",
-    "orientation": "portrait"
-  },
-  {
-    "id": "extra/streak__welcome-streak-guest__345-29662",
     "source": "extra/streak",
     "orientation": "portrait"
   },
@@ -1971,21 +1961,6 @@
   },
   {
     "id": "extra/streak__d7-streak-claimed__349-46435",
-    "source": "extra/streak",
-    "orientation": "portrait"
-  },
-  {
-    "id": "extra/streak__d3-streak-guest__352-51245",
-    "source": "extra/streak",
-    "orientation": "portrait"
-  },
-  {
-    "id": "extra/streak__d3-streak-guest-claiming__352-55409",
-    "source": "extra/streak",
-    "orientation": "portrait"
-  },
-  {
-    "id": "extra/streak__d3-streak-guest-claimed__352-55864",
     "source": "extra/streak",
     "orientation": "portrait"
   },
@@ -2045,12 +2020,12 @@
     "orientation": "portrait"
   },
   {
-    "id": "extra/streak__d3-streak-add-email__352-53792",
+    "id": "extra/streak__widget-discover-claimpendient-guest__349-49172",
     "source": "extra/streak",
     "orientation": "portrait"
   },
   {
-    "id": "extra/streak__otp-claimed__352-54369",
+    "id": "extra/streak__welcome-streak-guest__345-26433",
     "source": "extra/streak",
     "orientation": "portrait"
   },

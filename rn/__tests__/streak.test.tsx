@@ -320,7 +320,7 @@ describe('Streak flow', () => {
 });
 
 describe('Add email from the streak', () => {
-  it('titles the dialog for the reward and tags the account it creates', async () => {
+  it('tags the account it creates with the streak as its source', async () => {
     const api = {
       needsEmail: async () => true,
       sendCode: async () => null,
@@ -337,9 +337,6 @@ describe('Add email from the streak', () => {
           preview={preview}
         />,
       );
-    expect(JSON.stringify(step({ step: 'email' }).toJSON())).toContain(
-      'Finish Account Setup to claim your reward',
-    );
     const code = step({ step: 'code', email: 'name@email.com' }).root.findAll(
       node => typeof node.props.onSubmit === 'function',
     )[0];

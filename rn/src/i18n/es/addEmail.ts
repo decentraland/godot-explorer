@@ -2,7 +2,6 @@ import type { addEmail as en } from '../en/addEmail';
 
 export const addEmail: Partial<Record<keyof typeof en, string>> = {
   ADD_EMAIL_TITLE: 'Añadir mi email',
-  ADD_EMAIL_TITLE_STREAK: 'Configura tu cuenta para reclamar tu recompensa',
   ADD_EMAIL_ADD: 'AÑADIR',
   ADD_EMAIL_TOO_MANY_ATTEMPTS:
     'Demasiados intentos. Espera un momento e inténtalo de nuevo.',
