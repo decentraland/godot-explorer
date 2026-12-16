@@ -3027,6 +3027,145 @@ export function state(): State /*throws*/ {
 }
 
 /**
+ * Claims every reward waiting for the signed-in wallet. Returns why a claim failed, or nothing
+ * when all of them were granted.
+ */
+export async function streakClaim(asyncOpts_?: {
+  signal: AbortSignal;
+}): Promise<ClaimFailure | undefined> /*throws*/ {
+  const __stack = uniffiIsDebug ? new Error().stack : undefined;
+  try {
+    return await uniffiRustCallAsync(
+      /*rustCaller:*/ uniffiCaller,
+      /*rustFutureFunc:*/ () => {
+        return nativeModule().ubrn_uniffi_dcl_core_fn_func_streak_claim();
+      },
+      /*pollFunc:*/ nativeModule()
+        .ubrn_ffi_dcl_core_rust_future_poll_rust_buffer,
+      /*cancelFunc:*/ nativeModule()
+        .ubrn_ffi_dcl_core_rust_future_cancel_rust_buffer,
+      /*completeFunc:*/ nativeModule()
+        .ubrn_ffi_dcl_core_rust_future_complete_rust_buffer,
+      /*freeFunc:*/ nativeModule()
+        .ubrn_ffi_dcl_core_rust_future_free_rust_buffer,
+      // Async returns always go through the JS-side converter: the
+      // FFI symbol returns the future handle (u64), and the user-level
+      // RustBuffer comes back via the shared `rust_future_complete_*`
+      // export. The bytes the runtime hands back must be deserialized
+      // here using the per-callable return-type converter.
+      // Borrowed view over foreign memory: the call site owns the free,
+      // as on the sync paths. Unconditional — a no-op where buffers are
+      // already JS-owned.
+      /*liftFunc:*/ __rb => {
+        try {
+          return FfiConverterOptionalTypeClaimFailure.lift(__rb);
+        } finally {
+          nativeModule().rustbuffer_free(__rb);
+        }
+      },
+      /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+      /*asyncOpts:*/ asyncOpts_,
+      /*errorHandler:*/ FfiConverterTypeCoreError.lift.bind(
+        FfiConverterTypeCoreError,
+      ),
+    );
+  } catch (__error: any) {
+    if (uniffiIsDebug && __error instanceof Error) {
+      __error.stack = __stack;
+    }
+    throw __error;
+  }
+}
+
+/**
+ * Settings › Dev Tools: moves the streak's calendar, or wipes it.
+ */
+export function streakDebug(action: StreakDebugAction): void /*throws*/ {
+  uniffiCaller.rustCallWithError(
+    /*liftError:*/ FfiConverterTypeCoreError.lift.bind(
+      FfiConverterTypeCoreError,
+    ),
+    /*caller:*/ callStatus => {
+      nativeModule().ubrn_uniffi_dcl_core_fn_func_streak_debug(
+        FfiConverterTypeStreakDebugAction.lower(
+          action,
+          nativeModule().rustbuffer_alloc,
+        ),
+        callStatus,
+      );
+    },
+    /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+  );
+}
+
+/**
+ * Asked once per Discover landing: the celebration of a jump-in that counted, else the reminder
+ * of a day not counted yet; each shows once.
+ */
+export function streakLandingModal(): StreakModal | undefined /*throws*/ {
+  const __rb: Uint8Array = uniffiCaller.rustCallWithError(
+    /*liftError:*/ FfiConverterTypeCoreError.lift.bind(
+      FfiConverterTypeCoreError,
+    ),
+    /*caller:*/ callStatus => {
+      return nativeModule().ubrn_uniffi_dcl_core_fn_func_streak_landing_modal(
+        callStatus,
+      );
+    },
+    /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+  );
+  try {
+    return FfiConverterOptionalTypeStreakModal.lift(__rb);
+  } finally {
+    nativeModule().rustbuffer_free(__rb);
+  }
+}
+
+/**
+ * What the modal shows when the widget opens it.
+ */
+export function streakModal(): StreakModal /*throws*/ {
+  const __rb: Uint8Array = uniffiCaller.rustCallWithError(
+    /*liftError:*/ FfiConverterTypeCoreError.lift.bind(
+      FfiConverterTypeCoreError,
+    ),
+    /*caller:*/ callStatus => {
+      return nativeModule().ubrn_uniffi_dcl_core_fn_func_streak_modal(
+        callStatus,
+      );
+    },
+    /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+  );
+  try {
+    return FfiConverterTypeStreakModal.lift(__rb);
+  } finally {
+    nativeModule().rustbuffer_free(__rb);
+  }
+}
+
+/**
+ * The Discover widget of the signed-in account.
+ */
+export function streakView(): StreakView /*throws*/ {
+  const __rb: Uint8Array = uniffiCaller.rustCallWithError(
+    /*liftError:*/ FfiConverterTypeCoreError.lift.bind(
+      FfiConverterTypeCoreError,
+    ),
+    /*caller:*/ callStatus => {
+      return nativeModule().ubrn_uniffi_dcl_core_fn_func_streak_view(
+        callStatus,
+      );
+    },
+    /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+  );
+  try {
+    return FfiConverterTypeStreakView.lift(__rb);
+  } finally {
+    nativeModule().rustbuffer_free(__rb);
+  }
+}
+
+/**
  * Files a bug report as an Intercom ticket and returns its id. `coordinates` is filled in from
  * the world the player is in when the shell leaves it empty.
  */
@@ -10085,6 +10224,389 @@ const FfiConverterTypeSignedHeader = (() => {
 })();
 
 /**
+ * One slot of the 7-day row, as `Streak/Day` draws it.
+ */
+export enum DayState {
+  Empty,
+  /**
+   * The day a jump-in today would count.
+   */
+  Current,
+  Completed,
+  /**
+   * A reward day that counted and is waiting to be claimed.
+   */
+  CurrentCompleted,
+  Claimed,
+  /**
+   * A claimed reward day once both rewards are claimed.
+   */
+  CompletedClaimed,
+}
+
+const FfiConverterTypeDayState = (() => {
+  type TypeName = DayState;
+  class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+    readFromCursor(c: Cursor): TypeName {
+      switch (c.readI32()) {
+        case 1:
+          return DayState.Empty;
+        case 2:
+          return DayState.Current;
+        case 3:
+          return DayState.Completed;
+        case 4:
+          return DayState.CurrentCompleted;
+        case 5:
+          return DayState.Claimed;
+        case 6:
+          return DayState.CompletedClaimed;
+        default:
+          throw new UniffiInternalError.UnexpectedEnumCase();
+      }
+    }
+    writeIntoCursor(value: TypeName, c: Cursor): void {
+      switch (value) {
+        case DayState.Empty:
+          return c.writeI32(1);
+        case DayState.Current:
+          return c.writeI32(2);
+        case DayState.Completed:
+          return c.writeI32(3);
+        case DayState.CurrentCompleted:
+          return c.writeI32(4);
+        case DayState.Claimed:
+          return c.writeI32(5);
+        case DayState.CompletedClaimed:
+          return c.writeI32(6);
+      }
+    }
+    allocationSize(value: TypeName): number {
+      return 4;
+    }
+  }
+  return new FFIConverter();
+})();
+
+export type StreakDay = {
+  reward: boolean;
+  state: DayState;
+};
+
+/**
+ * Generated factory for {@link StreakDay} record objects.
+ */
+export const StreakDay = (() => {
+  const defaults = () => ({});
+  const create = (() => {
+    return uniffiCreateRecord<StreakDay, ReturnType<typeof defaults>>(defaults);
+  })();
+  return Object.freeze({
+    create,
+    new: create,
+    defaults: () => Object.freeze(defaults()) as Partial<StreakDay>,
+  });
+})();
+
+const FfiConverterTypeStreakDay = (() => {
+  type TypeName = StreakDay;
+  class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+    readFromCursor(c: Cursor): TypeName {
+      return {
+        reward: FfiConverterBool.readFromCursor(c),
+        state: FfiConverterTypeDayState.readFromCursor(c),
+      };
+    }
+    writeIntoCursor(value: TypeName, c: Cursor): void {
+      FfiConverterBool.writeIntoCursor(value.reward, c);
+      FfiConverterTypeDayState.writeIntoCursor(value.state, c);
+    }
+    allocationSize(value: TypeName): number {
+      return (
+        FfiConverterBool.allocationSize(value.reward) +
+        FfiConverterTypeDayState.allocationSize(value.state)
+      );
+    }
+  }
+  return new FFIConverter();
+})();
+
+/**
+ * What a streak modal says; each one is one title and subtitle in the shell's catalogue.
+ */
+export enum StreakModalKind {
+  Welcome,
+  /**
+   * Working towards the day 3 reward.
+   */
+  Progress,
+  /**
+   * Day 3 claimed, working towards day 7.
+   */
+  ProgressFinal,
+  /**
+   * Day 7 is the one a jump-in today counts.
+   */
+  LastDay,
+  /**
+   * Missed a day before reaching day 3: back to day 1.
+   */
+  Lost,
+  /**
+   * Missed a day after day 3: back to day 4.
+   */
+  LostAfterCheckpoint,
+  ClaimCheckpoint,
+  ClaimFinal,
+  /**
+   * Both rewards are waiting.
+   */
+  ClaimBoth,
+  /**
+   * Both rewards claimed.
+   */
+  Complete,
+}
+
+const FfiConverterTypeStreakModalKind = (() => {
+  type TypeName = StreakModalKind;
+  class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+    readFromCursor(c: Cursor): TypeName {
+      switch (c.readI32()) {
+        case 1:
+          return StreakModalKind.Welcome;
+        case 2:
+          return StreakModalKind.Progress;
+        case 3:
+          return StreakModalKind.ProgressFinal;
+        case 4:
+          return StreakModalKind.LastDay;
+        case 5:
+          return StreakModalKind.Lost;
+        case 6:
+          return StreakModalKind.LostAfterCheckpoint;
+        case 7:
+          return StreakModalKind.ClaimCheckpoint;
+        case 8:
+          return StreakModalKind.ClaimFinal;
+        case 9:
+          return StreakModalKind.ClaimBoth;
+        case 10:
+          return StreakModalKind.Complete;
+        default:
+          throw new UniffiInternalError.UnexpectedEnumCase();
+      }
+    }
+    writeIntoCursor(value: TypeName, c: Cursor): void {
+      switch (value) {
+        case StreakModalKind.Welcome:
+          return c.writeI32(1);
+        case StreakModalKind.Progress:
+          return c.writeI32(2);
+        case StreakModalKind.ProgressFinal:
+          return c.writeI32(3);
+        case StreakModalKind.LastDay:
+          return c.writeI32(4);
+        case StreakModalKind.Lost:
+          return c.writeI32(5);
+        case StreakModalKind.LostAfterCheckpoint:
+          return c.writeI32(6);
+        case StreakModalKind.ClaimCheckpoint:
+          return c.writeI32(7);
+        case StreakModalKind.ClaimFinal:
+          return c.writeI32(8);
+        case StreakModalKind.ClaimBoth:
+          return c.writeI32(9);
+        case StreakModalKind.Complete:
+          return c.writeI32(10);
+      }
+    }
+    allocationSize(value: TypeName): number {
+      return 4;
+    }
+  }
+  return new FFIConverter();
+})();
+
+export type StreakReward = {
+  day: number;
+  urn: string;
+};
+
+/**
+ * Generated factory for {@link StreakReward} record objects.
+ */
+export const StreakReward = (() => {
+  const defaults = () => ({});
+  const create = (() => {
+    return uniffiCreateRecord<StreakReward, ReturnType<typeof defaults>>(
+      defaults,
+    );
+  })();
+  return Object.freeze({
+    create,
+    new: create,
+    defaults: () => Object.freeze(defaults()) as Partial<StreakReward>,
+  });
+})();
+
+const FfiConverterTypeStreakReward = (() => {
+  type TypeName = StreakReward;
+  class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+    readFromCursor(c: Cursor): TypeName {
+      return {
+        day: FfiConverterUInt32.readFromCursor(c),
+        urn: FfiConverterString.readFromCursor(c),
+      };
+    }
+    writeIntoCursor(value: TypeName, c: Cursor): void {
+      FfiConverterUInt32.writeIntoCursor(value.day, c);
+      FfiConverterString.writeIntoCursor(value.urn, c);
+    }
+    allocationSize(value: TypeName): number {
+      return (
+        FfiConverterUInt32.allocationSize(value.day) +
+        FfiConverterString.allocationSize(value.urn)
+      );
+    }
+  }
+  return new FFIConverter();
+})();
+
+export type StreakModal = {
+  kind: StreakModalKind;
+  /**
+   * The day the title counts (`{day} days streak!`).
+   */
+  day: number;
+  days: Array<StreakDay>;
+  /**
+   * Both rewards claimed: the row draws its completed panel.
+   */
+  completed: boolean;
+  /**
+   * The rewards on the pedestal, the next one or both.
+   */
+  rewards: Array<StreakReward>;
+  /**
+   * Every reward on the pedestal is claimed already.
+   */
+  rewardsClaimed: boolean;
+  claimable: Array<number>;
+};
+
+/**
+ * Generated factory for {@link StreakModal} record objects.
+ */
+export const StreakModal = (() => {
+  const defaults = () => ({});
+  const create = (() => {
+    return uniffiCreateRecord<StreakModal, ReturnType<typeof defaults>>(
+      defaults,
+    );
+  })();
+  return Object.freeze({
+    create,
+    new: create,
+    defaults: () => Object.freeze(defaults()) as Partial<StreakModal>,
+  });
+})();
+
+const FfiConverterTypeStreakModal = (() => {
+  type TypeName = StreakModal;
+  class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+    readFromCursor(c: Cursor): TypeName {
+      return {
+        kind: FfiConverterTypeStreakModalKind.readFromCursor(c),
+        day: FfiConverterUInt32.readFromCursor(c),
+        days: FfiConverterSequenceTypeStreakDay.readFromCursor(c),
+        completed: FfiConverterBool.readFromCursor(c),
+        rewards: FfiConverterSequenceTypeStreakReward.readFromCursor(c),
+        rewardsClaimed: FfiConverterBool.readFromCursor(c),
+        claimable: FfiConverterSequenceUInt32.readFromCursor(c),
+      };
+    }
+    writeIntoCursor(value: TypeName, c: Cursor): void {
+      FfiConverterTypeStreakModalKind.writeIntoCursor(value.kind, c);
+      FfiConverterUInt32.writeIntoCursor(value.day, c);
+      FfiConverterSequenceTypeStreakDay.writeIntoCursor(value.days, c);
+      FfiConverterBool.writeIntoCursor(value.completed, c);
+      FfiConverterSequenceTypeStreakReward.writeIntoCursor(value.rewards, c);
+      FfiConverterBool.writeIntoCursor(value.rewardsClaimed, c);
+      FfiConverterSequenceUInt32.writeIntoCursor(value.claimable, c);
+    }
+    allocationSize(value: TypeName): number {
+      return (
+        FfiConverterTypeStreakModalKind.allocationSize(value.kind) +
+        FfiConverterUInt32.allocationSize(value.day) +
+        FfiConverterSequenceTypeStreakDay.allocationSize(value.days) +
+        FfiConverterBool.allocationSize(value.completed) +
+        FfiConverterSequenceTypeStreakReward.allocationSize(value.rewards) +
+        FfiConverterBool.allocationSize(value.rewardsClaimed) +
+        FfiConverterSequenceUInt32.allocationSize(value.claimable)
+      );
+    }
+  }
+  return new FFIConverter();
+})();
+
+/**
+ * The Discover widget.
+ */
+export type StreakView = {
+  visible: boolean;
+  days: Array<StreakDay>;
+  completed: boolean;
+  claimable: Array<number>;
+};
+
+/**
+ * Generated factory for {@link StreakView} record objects.
+ */
+export const StreakView = (() => {
+  const defaults = () => ({});
+  const create = (() => {
+    return uniffiCreateRecord<StreakView, ReturnType<typeof defaults>>(
+      defaults,
+    );
+  })();
+  return Object.freeze({
+    create,
+    new: create,
+    defaults: () => Object.freeze(defaults()) as Partial<StreakView>,
+  });
+})();
+
+const FfiConverterTypeStreakView = (() => {
+  type TypeName = StreakView;
+  class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+    readFromCursor(c: Cursor): TypeName {
+      return {
+        visible: FfiConverterBool.readFromCursor(c),
+        days: FfiConverterSequenceTypeStreakDay.readFromCursor(c),
+        completed: FfiConverterBool.readFromCursor(c),
+        claimable: FfiConverterSequenceUInt32.readFromCursor(c),
+      };
+    }
+    writeIntoCursor(value: TypeName, c: Cursor): void {
+      FfiConverterBool.writeIntoCursor(value.visible, c);
+      FfiConverterSequenceTypeStreakDay.writeIntoCursor(value.days, c);
+      FfiConverterBool.writeIntoCursor(value.completed, c);
+      FfiConverterSequenceUInt32.writeIntoCursor(value.claimable, c);
+    }
+    allocationSize(value: TypeName): number {
+      return (
+        FfiConverterBool.allocationSize(value.visible) +
+        FfiConverterSequenceTypeStreakDay.allocationSize(value.days) +
+        FfiConverterBool.allocationSize(value.completed) +
+        FfiConverterSequenceUInt32.allocationSize(value.claimable)
+      );
+    }
+  }
+  return new FFIConverter();
+})();
+
+/**
  * Visibility of the engine's own UI, which the shell mirrors.
  */
 export type UiState = {
@@ -13998,6 +14520,55 @@ const FfiConverterTypeState = (() => {
   return new FFIConverter();
 })();
 
+/**
+ * Developer actions from Settings › Dev Tools, to walk through the days without waiting them out.
+ */
+export enum StreakDebugAction {
+  /**
+   * The calendar moves a day on: twice without a jump-in misses one.
+   */
+  AdvanceDay,
+  RewindDay,
+  Reset,
+  SimulateJumpIn,
+}
+
+const FfiConverterTypeStreakDebugAction = (() => {
+  type TypeName = StreakDebugAction;
+  class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+    readFromCursor(c: Cursor): TypeName {
+      switch (c.readI32()) {
+        case 1:
+          return StreakDebugAction.AdvanceDay;
+        case 2:
+          return StreakDebugAction.RewindDay;
+        case 3:
+          return StreakDebugAction.Reset;
+        case 4:
+          return StreakDebugAction.SimulateJumpIn;
+        default:
+          throw new UniffiInternalError.UnexpectedEnumCase();
+      }
+    }
+    writeIntoCursor(value: TypeName, c: Cursor): void {
+      switch (value) {
+        case StreakDebugAction.AdvanceDay:
+          return c.writeI32(1);
+        case StreakDebugAction.RewindDay:
+          return c.writeI32(2);
+        case StreakDebugAction.Reset:
+          return c.writeI32(3);
+        case StreakDebugAction.SimulateJumpIn:
+          return c.writeI32(4);
+      }
+    }
+    allocationSize(value: TypeName): number {
+      return 4;
+    }
+  }
+  return new FFIConverter();
+})();
+
 export enum Trigger {
   Icon,
   Deeplink,
@@ -15062,6 +15633,19 @@ const FfiConverterSequenceTypeEffect = new FfiConverterArray(
   FfiConverterTypeEffect,
 );
 
+// FfiConverter for Array<StreakDay>
+const FfiConverterSequenceTypeStreakDay = new FfiConverterArray(
+  FfiConverterTypeStreakDay,
+);
+
+// FfiConverter for Array<StreakReward>
+const FfiConverterSequenceTypeStreakReward = new FfiConverterArray(
+  FfiConverterTypeStreakReward,
+);
+
+// FfiConverter for Array<number>
+const FfiConverterSequenceUInt32 = new FfiConverterArray(FfiConverterUInt32);
+
 // FfiConverter for Array<ControlsFtueElement>
 const FfiConverterSequenceTypeControlsFtueElement = new FfiConverterArray(
   FfiConverterTypeControlsFtueElement,
@@ -15128,6 +15712,16 @@ const FfiConverterOptionalTypeSettingKey = new FfiConverterOptional(
 // FfiConverter for Array<SignedHeader>
 const FfiConverterSequenceTypeSignedHeader = new FfiConverterArray(
   FfiConverterTypeSignedHeader,
+);
+
+// FfiConverter for ClaimFailure | undefined
+const FfiConverterOptionalTypeClaimFailure = new FfiConverterOptional(
+  FfiConverterTypeClaimFailure,
+);
+
+// FfiConverter for StreakModal | undefined
+const FfiConverterOptionalTypeStreakModal = new FfiConverterOptional(
+  FfiConverterTypeStreakModal,
 );
 
 // FfiConverter for Array<Property>
@@ -15905,6 +16499,42 @@ function uniffiEnsureInitialized() {
     );
   }
   if (
+    nativeModule().ubrn_uniffi_dcl_core_checksum_func_streak_claim() !== 33461
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      'uniffi_dcl_core_checksum_func_streak_claim',
+    );
+  }
+  if (
+    nativeModule().ubrn_uniffi_dcl_core_checksum_func_streak_debug() !== 24197
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      'uniffi_dcl_core_checksum_func_streak_debug',
+    );
+  }
+  if (
+    nativeModule().ubrn_uniffi_dcl_core_checksum_func_streak_landing_modal() !==
+    8074
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      'uniffi_dcl_core_checksum_func_streak_landing_modal',
+    );
+  }
+  if (
+    nativeModule().ubrn_uniffi_dcl_core_checksum_func_streak_modal() !== 29309
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      'uniffi_dcl_core_checksum_func_streak_modal',
+    );
+  }
+  if (
+    nativeModule().ubrn_uniffi_dcl_core_checksum_func_streak_view() !== 26994
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      'uniffi_dcl_core_checksum_func_streak_view',
+    );
+  }
+  if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_func_submit_bug_report() !==
     22569
   ) {
@@ -16210,6 +16840,7 @@ export default Object.freeze({
     FfiConverterTypeCreditsBalance,
     FfiConverterTypeCurrentScene,
     FfiConverterTypeDay1Notification,
+    FfiConverterTypeDayState,
     FfiConverterTypeDecision,
     FfiConverterTypeDestination,
     FfiConverterTypeDestinationKind,
@@ -16274,6 +16905,12 @@ export default Object.freeze({
     FfiConverterTypeSignedHeader,
     FfiConverterTypeStartKind,
     FfiConverterTypeState,
+    FfiConverterTypeStreakDay,
+    FfiConverterTypeStreakDebugAction,
+    FfiConverterTypeStreakModal,
+    FfiConverterTypeStreakModalKind,
+    FfiConverterTypeStreakReward,
+    FfiConverterTypeStreakView,
     FfiConverterTypeSupportModal,
     FfiConverterTypeSupportStatus,
     FfiConverterTypeTrigger,
