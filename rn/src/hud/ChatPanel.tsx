@@ -2,9 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BackHandler,
   Keyboard,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import {
@@ -17,6 +19,7 @@ import {
   space,
   u,
 } from '@dcl/ui-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../i18n';
 import { ChatRow } from './ChatRow';
 import { Segment, TokenizeContext } from './chatModel';
@@ -45,6 +48,26 @@ const portraitTop = (insets: Insets) =>
   space['30'] +
   u(HUD_PORTRAIT_BUTTON / 2) +
   HUD_PORTRAIT_PANEL_GAP;
+
+/** Where the typing chat's bottom edge sits. Android reports the keyboard without the navigation bar
+ * under it (ime minus system bars), so that bar is added back; iOS reports it down to the screen's edge,
+ * home indicator included. */
+export function typingBottom(
+  keyboard: number,
+  deviceBottom: number,
+  gap: number,
+  restingBottom: number,
+  os: string = Platform.OS,
+): number {
+  if (!keyboard) {
+    return restingBottom;
+  }
+  return keyboard + (os === 'android' ? deviceBottom : 0) + gap;
+}
+
+/** Share of the window a landscape keyboard covers on the phones seen (Samsung: 0.55). The typing chat
+ * assumes it while the OS has not reported a height, so the field never starts under the keyboard. */
+const LANDSCAPE_KEYBOARD_GUESS = 0.6;
 
 /** Keyboard height in dp; the typing chat sits on top of it. */
 function useKeyboardHeight(onHide: () => void, initial: number): number {
@@ -104,10 +127,16 @@ export function ChatPanel({
     Keyboard.dismiss();
     onMode('open');
   }, [onMode]);
-  const keyboard = useKeyboardHeight(
+  const device = useSafeAreaInsets();
+  const window = useWindowDimensions();
+  const reported = useKeyboardHeight(
     writing ? closeInput : noop,
     keyboardHeight,
   );
+  const keyboard =
+    writing && !portrait && !reported
+      ? Math.round(window.height * LANDSCAPE_KEYBOARD_GUESS)
+      : reported;
   const scroll = useRef<ScrollView>(null);
   const atBottom = useRef(true);
   const [away, setAway] = useState(false);
@@ -209,9 +238,12 @@ export function ChatPanel({
           {
             left: insets.left,
             right: insets.right,
-            bottom: keyboard
-              ? keyboard + (portrait ? space.sm : space.xs)
-              : insets.bottom,
+            bottom: typingBottom(
+              keyboard,
+              device.bottom,
+              portrait ? space.sm : space.xs,
+              insets.bottom,
+            ),
           },
         ]}
       >

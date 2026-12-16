@@ -71,5 +71,12 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: radius.lg,
     borderBottomRightRadius: radius.lg,
   },
-  suggestions: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  suggestions: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    maxHeight: '100%',
+    overflow: 'hidden',
+  },
 });

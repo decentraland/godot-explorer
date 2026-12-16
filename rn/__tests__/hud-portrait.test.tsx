@@ -137,21 +137,50 @@ describe('vertical chat', () => {
 });
 
 describe('landscape flip button', () => {
-  it('shows only while the chat is open, with the tooltip once', async () => {
+  const tip = (tree: ReactTestRenderer) =>
+    JSON.stringify(tree.toJSON()).includes(
+      '"children":["Switch to vertical mode"]',
+    );
+  const open = (tree: ReactTestRenderer) =>
+    act(() => {
+      tree.root.findByProps({ accessibilityLabel: 'Chat' }).props.onPress();
+    });
+
+  it('shows the button and its tooltip together while the chat is open, and neither when closed', async () => {
     const closed = await mount(hud());
     expect(label(closed, 'Switch to vertical mode')).toHaveLength(0);
-    const open = await mount(
+    expect(tip(closed)).toBe(false);
+    const opened = await mount(
       hud({ initialUi: { ...initialHud, chat: 'open' } }),
     );
-    expect(label(open, 'Switch to vertical mode').length).toBeGreaterThan(0);
-    expect(JSON.stringify(open.toJSON())).toContain('Switch to vertical mode');
-    const again = await mount(
-      hud({ initialUi: { ...initialHud, chat: 'open' } }),
-    );
-    expect(
-      (JSON.stringify(again.toJSON()).match(/Switch to vertical mode/g) ?? [])
-        .length,
-    ).toBe(1);
+    expect(label(opened, 'Switch to vertical mode').length).toBeGreaterThan(0);
+    expect(tip(opened)).toBe(true);
+  });
+
+  it('drops the tooltip with the chat, and shows it again until it has run its time', async () => {
+    jest.useFakeTimers();
+    try {
+      const tree = await mount(hud());
+      await open(tree);
+      expect(tip(tree)).toBe(true);
+      jest.advanceTimersByTime(3000);
+      await open(tree);
+      expect(label(tree, 'Switch to vertical mode')).toHaveLength(0);
+      expect(tip(tree)).toBe(false);
+      await act(async () => jest.advanceTimersByTime(20000));
+      expect(tip(tree)).toBe(false);
+      await open(tree);
+      expect(tip(tree)).toBe(true);
+      expect(label(tree, 'Switch to vertical mode').length).toBeGreaterThan(0);
+      await act(async () => jest.advanceTimersByTime(10000));
+      expect(tip(tree)).toBe(false);
+      expect(label(tree, 'Switch to vertical mode').length).toBeGreaterThan(0);
+      await open(tree);
+      await open(tree);
+      expect(tip(tree)).toBe(false);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('tells the engine the chat is up while typing in portrait', async () => {

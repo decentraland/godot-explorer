@@ -26,7 +26,8 @@ import { dismissControls, ftueTuning, useFtue } from '../ftue/store';
 import { GESTURE_STEPS } from '../ftue/tutorial';
 import type { HudApi } from './hudApi';
 import {
-  claimFlipTip,
+  flipTipSeen,
+  markFlipTipSeen,
   emitIntent,
   setChatOpen,
   setUiHidden,
@@ -116,15 +117,22 @@ export function Hud({
   );
   useEffect(() => setChatOpen(ui.chat !== 'closed'), [ui.chat]);
 
-  // The first time the chat opens in landscape, the flip button says what it does for a few seconds.
+  // While the flip button is on screen in landscape (chat open), it says what it does for a few
+  // seconds, until it has run its full time once.
   const chatShown = ui.chat !== 'closed';
   useEffect(() => {
-    if (portrait || !chatShown || !claimFlipTip()) {
+    if (portrait || !chatShown || flipTipSeen()) {
       return undefined;
     }
     setFlipTip(true);
-    const timer = setTimeout(() => setFlipTip(false), FLIP_TIP_MS);
-    return () => clearTimeout(timer);
+    const timer = setTimeout(() => {
+      markFlipTipSeen();
+      setFlipTip(false);
+    }, FLIP_TIP_MS);
+    return () => {
+      clearTimeout(timer);
+      setFlipTip(false);
+    };
   }, [portrait, chatShown]);
 
   useEffect(() => {

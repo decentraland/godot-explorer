@@ -58,13 +58,11 @@ export const useChatOpen = (): boolean =>
 
 let flipTipShown = false;
 
-/** True once per session: the flip button's tooltip shows the first time the chat opens. */
-export function claimFlipTip(): boolean {
-  if (flipTipShown) {
-    return false;
-  }
+/** True once the flip button's tooltip has run its full time; a tooltip cut short shows again. */
+export const flipTipSeen = (): boolean => flipTipShown;
+
+export function markFlipTipSeen(): void {
   flipTipShown = true;
-  return true;
 }
 
 export function resetFlipTip(): void {
