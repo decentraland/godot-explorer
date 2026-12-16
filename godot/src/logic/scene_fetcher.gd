@@ -1042,7 +1042,7 @@ func async_load_scene(
 			script_promise = Global.content_provider.fetch_file_by_url(
 				script_hash, ADAPTATION_LAYER_URL
 			)
-			local_main_js_path = "user://content/" + script_hash
+			local_main_js_path = Global.content_provider.get_cache_file_path(script_hash)
 
 	var manifest_name: String = "%s-optimized.json" % scene_entity_id
 	var manifest_promise: Promise = null
@@ -1051,9 +1051,7 @@ func async_load_scene(
 		and FileAccess.file_exists("user://content/" + manifest_name)
 	)
 	if not skip_optimized and not manifest_bundled:
-		manifest_promise = Global.content_provider.fetch_file_by_url(
-			manifest_name, "%s/%s" % [opt_base, manifest_name]
-		)
+		manifest_promise = Global.content_provider.fetch_optimized_manifest(scene_entity_id)
 
 	var main_crdt_file_hash := scene_entity_definition.get_main_crdt_hash()
 	var local_main_crdt_path: String = String()
