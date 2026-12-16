@@ -182,8 +182,12 @@
           "en": "Fixes in shared components: the event title colour in `NotificationRow`, the date's line height and a pressed state (`surface/overlay-pressed`); the Outline button's padding; `Header` takes a Small or disabled action and a forced landscape layout."
         },
         {
-          "es": "Tras la revisión del código (v2): la miniatura queda fuera del lector de pantalla (la fila lee sus textos), un ítem o evento sin imagen muestra `Image Not Found`, y el alto de la fila para los `Skeleton` se exporta junto a la fila.",
-          "en": "After the code review (v2): the thumbnail is hidden from screen readers (the row reads its texts), an item or event with no picture shows `Image Not Found`, and the row height for the `Skeleton`s is exported next to the row."
+          "es": "Tras la revisión del código (v2): la miniatura queda fuera del lector de pantalla (la fila lee sus textos) y un ítem o evento sin imagen muestra `Image Not Found`.",
+          "en": "After the code review (v2): the thumbnail is hidden from screen readers (the row reads its texts), and an item or event with no picture shows `Image Not Found`."
+        },
+        {
+          "es": "v3, nada dibujado en el código de la pantalla: `NotificationRow` dibuja la miniatura de cada tipo (como el componente `Notifications` de Figma) y la carga usa `NotificationRowSkeleton`, un componente nuevo que Figma todavía no tiene. Las capturas antes y después de este cambio son iguales salvo el antialiasing de las esquinas de READ ALL.",
+          "en": "v3, nothing drawn in screen code: `NotificationRow` draws each kind's thumbnail (as the Figma `Notifications` component does) and loading uses `NotificationRowSkeleton`, a new component Figma does not have yet. The captures before and after this change match apart from antialiasing at READ ALL's corners."
         },
         {
           "es": "Las capturas `extra/` de la galería se aplanan en la carpeta de trabajo (`extra/x__nodo.png` → `x__nodo.png`) para que el script las empareje con su frame.",
