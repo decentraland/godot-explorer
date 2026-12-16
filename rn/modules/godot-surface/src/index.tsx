@@ -11,3 +11,8 @@ export const GodotSurface = NativeDclGodotSurface;
 export const hasGodotSurface = (): boolean =>
   (Platform.OS === 'ios' || Platform.OS === 'android') && GodotSurface != null;
 
+/**
+ * Whether the engine's window is the surface itself (the borrowed view) instead of a full-screen
+ * window behind React: the preview is then placed relative to the hole, not to the screen.
+ */
+export const engineWindowIsHole = (): boolean => false;
