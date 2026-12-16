@@ -281,6 +281,24 @@
       "group": "claim",
       "name": "Claimed",
       "state": "same"
+    },
+    "streak__d3-streak-add-email__352-53792": {
+      "group": "guest",
+      "name": "D3-Streak (Modal/Dialog)",
+      "state": "same",
+      "note": {
+        "es": "El CLAIM de un invitado abre el diálogo de email de #3586 con el título de la racha (“Finish Account Setup to claim your reward”).",
+        "en": "A guest's CLAIM opens #3586's email dialog with the streak title (“Finish Account Setup to claim your reward”)."
+      }
+    },
+    "streak__otp-claimed__352-54369": {
+      "group": "guest",
+      "name": "OTP-Claimed",
+      "state": "same",
+      "note": {
+        "es": "La recompensa de añadir el email (#3586); al tocar para seguir vuelve la racha y reclama sola.",
+        "en": "The reward for adding the email (#3586); tapping to continue brings the streak back, which claims on its own."
+      }
     }
   },
   "fixes": [
@@ -373,6 +391,10 @@
         {
           "es": "Nuevo en el DS: `StreakDialog` (el grupo Modal-Welcome), `RewardTag`, `StreakPanel` con `state=\"completed\"` y `width`, el regalo de la etiqueta y la llama.",
           "en": "New in the DS: `StreakDialog` (the Modal-Welcome group), `RewardTag`, `StreakPanel` with `state=\"completed\"` and `width`, the tag's gift and the flame."
+        },
+        {
+          "es": "Segunda ronda: el diálogo de email abierto desde la racha lleva el título del frame 352:53792 y etiqueta la cuenta con `source: login_streak`; las dos pantallas del camino de invitado (352:53792, 352:54369) tienen su vista.",
+          "en": "Second round: the email dialog opened from the streak carries frame 352:53792's title and tags the account with `source: login_streak`; the guest path's two screens (352:53792, 352:54369) have their previews."
         }
       ]
     },
@@ -394,6 +416,10 @@
         {
           "es": "El flujo de invitado completo (email → código → recompensa → la racha vuelve y reclama): es la misma pantalla de #3586 y se prueba en el teléfono.",
           "en": "The full guest flow (email → code → reward → the streak comes back and claims): it is #3586's screens and is tested on the phone."
+        },
+        {
+          "es": "El diff nodo a nodo (`spec_diff.py`) no se corrió en esta ronda: el spec de Figma tiene que salir de una salida guardada de la herramienta y `use_figma` la devuelve en línea. Las posiciones se midieron sobre las cajas del DOM de la captura contra las de los nodos del frame (panel, días, pedestal, ítem, etiqueta, pie, botón, título, llama).",
+          "en": "The node-by-node diff (`spec_diff.py`) was not run this round: the Figma spec has to come from a saved tool output and `use_figma` returns it inline. Positions were measured on the capture's DOM boxes against the frame's node boxes (panel, days, pedestal, item, tag, footer, button, title, flame)."
         }
       ]
     },
