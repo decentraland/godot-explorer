@@ -367,6 +367,10 @@
     {
      "es": "Ronda 3 (revisión del usuario): los diálogos cortos con el borde superior a 560 de 1600 (regla en `Dialog`); Discover desenfocado debajo del flujo (Android 12+); sin anillo de foco en los campos ni en los casilleros; el cursor del casillero activo ya parpadeaba (`CodeSlots`).",
      "en": "Round 3 (user review): short dialogs with their top at 560 of 1600 (rule in `Dialog`); Discover blurred under the flow (Android 12+); no focus ring on the fields or the code slots; the active slot's caret already blinked (`CodeSlots`)."
+    },
+    {
+     "es": "Ronda 4 (sin cambios de interfaz del flujo): se recapturó todo y se rehizo la comparación por nodos de los 11 frames sobre el commit actual; el único cambio en `rn` desde la ronda 3 es sacar la propiedad `disabled` de `Notification`, que ninguna pantalla usa ya. El diff por nodos se corta en `Modal/Scrim` en las dos listas (Figma y app): lo de atrás es el Discover de fondo, que no es parte del flujo.",
+     "en": "Round 4 (no flow UI change): everything was recaptured and the node comparison of the 11 frames redone on the current commit; the only `rn` change since round 3 is dropping `Notification`'s `disabled` prop, which no screen uses any more. The node diff is cut at `Modal/Scrim` in both lists (Figma and app): what is behind it is the Discover backdrop, which is not part of the flow."
     }
    ]
   },
