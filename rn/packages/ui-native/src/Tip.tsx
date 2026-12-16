@@ -1,24 +1,17 @@
 import { StyleSheet, View } from 'react-native';
-import {
-  alpha,
-  AppText,
-  color,
-  colors,
-  Icon,
-  radius,
-  space,
-  u,
-} from '@dcl/ui-native';
-import { t } from '../i18n';
-import type { Tip } from './loadingModel';
+import { AppText } from './AppText';
+import { Icon, IconName } from './Icon';
+import { alpha, color, colors, radius, space } from './tokens';
+import { u } from './scale';
 
-/** The loading screen's `Tips` card: the tip's menu icon and its text. */
-export function TipCard({ tip }: { tip: Tip }) {
+/** A tip: its `Icon/Menu` glyph in Lavender Light and the text (B3) on Deep Purple 70 with a
+ * Lavender 70 stroke. The loading screen's `Tips` card; it fills its parent's width. */
+export function Tip({ icon, text }: { icon: IconName; text: string }) {
   return (
     <View style={styles.card}>
-      <Icon name={tip.icon} size={22} color={colors.lavenderLight} />
+      <Icon name={icon} size={22} color={colors.lavenderLight} />
       <AppText variant="B3" style={styles.text}>
-        {t(tip.key)}
+        {text}
       </AppText>
       {/* Figma's stroke is inside the box: as a border it would add to the padding. */}
       <View style={styles.stroke} pointerEvents="none" />

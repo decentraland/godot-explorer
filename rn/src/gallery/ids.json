@@ -1865,6 +1865,11 @@
     "orientation": "landscape"
   },
   {
+    "id": "extra/ds-cover-image",
+    "source": "extra",
+    "orientation": "landscape"
+  },
+  {
     "id": "extra/ds-credits",
     "source": "extra",
     "orientation": "portrait"

@@ -92,14 +92,14 @@ function cover(
   title: string,
   tip: Tip,
   phase: LoadingPhase = 'loading',
-  place: CoverPlace | undefined = PLACE,
+  place: CoverPlace | null = PLACE,
 ) {
   return {
     title,
     orientation: 'landscape' as const,
     render: () => (
       <LoadingCover
-        place={place}
+        place={place ?? undefined}
         phase={phase}
         progress={
           phase === 'loading'
@@ -129,7 +129,7 @@ registerPreview(
 );
 registerPreview(
   'extra/loading-predata',
-  cover('Loading: before place data', tipOf('emotes'), 'loading', undefined),
+  cover('Loading: before place data', tipOf('emotes'), 'loading', null),
 );
 registerPreview(
   'extra/loading-slow',

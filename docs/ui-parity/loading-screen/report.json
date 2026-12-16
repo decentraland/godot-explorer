@@ -8,8 +8,14 @@
   "en": "The React Native loading screen (entering the world and jumping between places) against the three `Loading-Tip01..03` frames of DCL-RL-LoadingScreen. Issue #3447."
  },
  "meta": [
-  "DCL-RL-LoadingScreen `mhmvDVAQ2ZaJbfLuJW1VM4` · HiFi `1:60`",
-  "`feat/loading-screen-figma`"
+  {
+   "es": "DCL-RL-LoadingScreen `mhmvDVAQ2ZaJbfLuJW1VM4` · HiFi `1:60`",
+   "en": "DCL-RL-LoadingScreen `mhmvDVAQ2ZaJbfLuJW1VM4` · HiFi `1:60`"
+  },
+  {
+   "es": "rama `feat/loading-screen-figma` · PR #3583",
+   "en": "branch `feat/loading-screen-figma` · PR #3583"
+  }
  ],
  "groups": {
   "tips": {
@@ -53,7 +59,10 @@
     "es": "Tarjeta del consejo: sin «Tip:», icono `Icon/Menu` del consejo en Lavender Light, texto B3, fondo deep-purple 70 %, borde lavanda 70 % por dentro",
     "en": "Tip card: no “Tip:”, the tip's `Icon/Menu` in Lavender Light, B3 text, deep-purple 70 % fill, lavender 70 % inside stroke"
    },
-   "figma": "600×84, `space/18`, `space.sm`, `radius.sm`",
+   "figma": {
+    "es": "600×84, `space/18`, `space.sm`, `radius.sm`",
+    "en": "600×84, `space/18`, `space.sm`, `radius.sm`"
+   },
    "app": {
     "es": "antes: 300 dp, «Tip:» en negrita, iconos de trazo, borde de 1 dp",
     "en": "before: 300 dp, bold “Tip:”, stroke icons, 1 dp border"
@@ -65,7 +74,10 @@
     "es": "Tres consejos, los de los frames (Emotes, amigos, chat); se quitaron los otros tres",
     "en": "Three tips, the frames' (Emotes, friends, chat); the other three are gone"
    },
-   "figma": "Tip01..03",
+   "figma": {
+    "es": "Tip01..03",
+    "en": "Tip01..03"
+   },
    "app": {
     "es": "antes: seis",
     "en": "before: six"
@@ -77,7 +89,10 @@
     "es": "Título `Loading/Title` en #F2F0F6 con su sombra, máximo dos líneas; «By» Lavender Light B1 y creador B2",
     "en": "Title `Loading/Title` in #F2F0F6 with its shadow, two lines at most; “By” Lavender Light B1 and creator B2"
    },
-   "figma": "68/78 ExtraBold, 26/34",
+   "figma": {
+    "es": "68/78 ExtraBold, 26/34",
+    "en": "68/78 ExtraBold, 26/34"
+   },
    "app": {
     "es": "antes: 64 px, Snow, tres líneas",
     "en": "before: 64 px, Snow, three lines"
@@ -89,7 +104,10 @@
     "es": "Botón cerrar: `Button/Filter` (`IconButton`) con la X de `Icon/Base`",
     "en": "Close button: `Button/Filter` (`IconButton`) with `Icon/Base` Close"
    },
-   "figma": "54×54, negro 40 %, radius 8",
+   "figma": {
+    "es": "54×54, negro 40 %, radio 8",
+    "en": "54×54, black 40 %, radius 8"
+   },
    "app": {
     "es": "antes: 30 dp, negro 50 %, X de 14 dp",
     "en": "before: 30 dp, black 50 %, 14 dp X"
@@ -101,8 +119,14 @@
     "es": "Logo `Icon/NameLogo` (SVG del sistema de diseño) en lugar del PNG redondo",
     "en": "Logo `Icon/NameLogo` (the design system's SVG) instead of the round PNG"
    },
-   "figma": "58×58",
-   "app": "58×58"
+   "figma": {
+    "es": "58×58",
+    "en": "58×58"
+   },
+   "app": {
+    "es": "58×58",
+    "en": "58×58"
+   }
   },
   {
    "sev": "visible",
@@ -110,7 +134,10 @@
     "es": "Fila de progreso: Caption3 y H6 sobre `Loader/Bar` del sistema de diseño, 8 px entre ambos",
     "en": "Progress row: Caption3 and H6 over the design system's `Loader/Bar`, 8 px apart"
    },
-   "figma": "18 / 24 Bold, bar 16 high",
+   "figma": {
+    "es": "18 / 24 Bold, barra de 16 de alto",
+    "en": "18 / 24 Bold, bar 16 high"
+   },
    "app": {
     "es": "antes: 20 px, barra de 14 px propia",
     "en": "before: 20 px, a bespoke 14 px bar"
@@ -119,10 +146,13 @@
   {
    "sev": "visible",
    "what": {
-    "es": "Fondo: imagen del lugar en la caja 16:9 del frame apoyada abajo, desenfoque leve, degradado #2C153D → Purple 350 transparente; sin imagen, Purple 350 (como 1.x) en vez del horizonte dibujado a mano",
-    "en": "Background: the place image in the frame's bottom-anchored 16:9 box, a light blur, #2C153D → transparent Purple 350 gradient; without an image, Purple 350 (as 1.x) instead of the hand-drawn skyline"
+    "es": "Fondo: imagen del lugar en la caja 16:9 del frame apoyada abajo, desenfoque leve, degradado #2C153D → Purple 350 transparente; sin imagen, el `Background` Plain del sistema de diseño (documentado «para carga») en vez del horizonte dibujado a mano",
+    "en": "Background: the place image in the frame's bottom-anchored 16:9 box, a light blur, #2C153D → transparent Purple 350 gradient; without an image, the design system's `Background` Plain (documented “for loading”) instead of the hand-drawn skyline"
    },
-   "figma": "Scene-Image 1624×911 at -12,-191; blur 4",
+   "figma": {
+    "es": "Scene-Image 1624×911 en -12,-191; desenfoque 4",
+    "en": "Scene-Image 1624×911 at -12,-191; blur 4"
+   },
    "app": {
     "es": "antes: imagen centrada con desenfoque 24 y horizonte dibujado",
     "en": "before: centred image with a 24 blur and a drawn skyline"
@@ -134,10 +164,13 @@
     "es": "Márgenes del frame: 64 arriba, 44 abajo, 80 a los lados, o el área segura si es mayor",
     "en": "The frame's padding: 64 top, 44 bottom, 80 each side, or the safe area when larger"
    },
-   "figma": "`space/64`, `space/44`, 80",
+   "figma": {
+    "es": "`space/64`, `space/44`, 80",
+    "en": "`space/64`, `space/44`, 80"
+   },
    "app": {
-    "es": "antes: 48 / 22,5 / 40 dp sumados al área segura",
-    "en": "before: 48 / 22.5 / 40 dp added to the safe area"
+    "es": "antes: 48 / 22,5 / 40 dp sumados al área segura; ahora `space['64']`, `space['44']` y el nuevo `space['80']`",
+    "en": "before: 48 / 22.5 / 40 dp added to the safe area; now `space['64']`, `space['44']` and the new `space['80']`"
    }
   },
   {
@@ -153,6 +186,21 @@
    "app": {
     "es": "antes: sin título, creador ni imagen",
     "en": "before: no title, creator or image"
+   }
+  },
+  {
+   "sev": "small",
+   "what": {
+    "es": "Nada dibujado en la pantalla: la tarjeta del consejo, la línea «Por …», el fondo con imagen y la fila de progreso pasan al sistema de diseño (`Tip`, `ByLine`, `CoverImage`, `LoaderBar` con `caption`/`value`); `ByLine` también dibuja la línea del modal de lugar, sin cambiar un píxel",
+    "en": "Nothing drawn in the screen: the tip card, the “By …” line, the picture background and the progress row move into the design system (`Tip`, `ByLine`, `CoverImage`, `LoaderBar` with `caption`/`value`); `ByLine` also draws the place modal's line, pixel for pixel"
+   },
+   "figma": {
+    "es": "los frames los dibujan como frames sueltos",
+    "en": "the frames draw them as plain frames"
+   },
+   "app": {
+    "es": "componentes de `@dcl/ui-native`",
+    "en": "`@dcl/ui-native` components"
    }
   }
  ],
@@ -244,8 +292,12 @@
      "en": "Background blur on the card (12) and on the gradient (4): React Native does not blur what lies behind a view. The app blurs the place image by 2 px and the card has no blur."
     },
     {
-     "es": "Sin frame para: un lugar sin imagen (la app pone Purple 350 bajo el degradado, como 1.x), el título antes de que lleguen los datos («Enjoy your Experience», de 1.x), títulos o creadores largos (dos líneas y una línea con «…»), cómo cambian los consejos (la app: al azar y cada 5 s, como 1.x) y la versión vertical (solo hay una en Draft; el mundo es horizontal).",
-     "en": "No frame for: a place without an image (the app puts Purple 350 under the gradient, as 1.x), the title before the data arrives (“Enjoy your Experience”, from 1.x), long titles or creators (two lines and one line with “…”), how tips change (the app: random, every 5 s, as 1.x) and a portrait version (there is one only in Draft; the world is landscape)."
+     "es": "Sin frame para: un lugar sin imagen (la app pone el `Background` Plain del sistema de diseño bajo el degradado; 1.x usaba Purple 350), el título antes de que lleguen los datos («Enjoy your Experience», de 1.x), títulos o creadores largos (dos líneas y una línea con «…»), cómo cambian los consejos (la app: al azar y cada 5 s, como 1.x) y la versión vertical (solo hay una en Draft; el mundo es horizontal).",
+     "en": "No frame for: a place without an image (the app puts the design system's `Background` Plain under the gradient; 1.x used Purple 350), the title before the data arrives (“Enjoy your Experience”, from 1.x), long titles or creators (two lines and one line with “…”), how tips change (the app: random, every 5 s, as 1.x) and a portrait version (there is one only in Draft; the world is landscape)."
+    },
+    {
+     "es": "Componentes nuevos del sistema de diseño que no están en Figma: `Tip` (la tarjeta del consejo), `ByLine` (la línea «Por …»: cuerpo, énfasis y píldora), `CoverImage` (el fondo con la imagen del lugar y el degradado) y `LoaderBar` con texto y valor encima. Diseño decide si los suma a Design System Mobile.",
+     "en": "New design-system components that are not in Figma: `Tip` (the tip card), `ByLine` (the “By …” line: body, emphasis and pill), `CoverImage` (the place-picture background with its gradient) and `LoaderBar` with its caption and value. Design decides whether to add them to Design System Mobile."
     }
    ]
   }
