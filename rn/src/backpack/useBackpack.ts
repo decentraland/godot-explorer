@@ -18,7 +18,11 @@ import { Wearable } from './catalog';
 import { Emote, EMOTE_SLOTS } from './emotes';
 import { tapEmote } from './emoteLogic';
 import { wearableCommand } from './selection';
-import { cameraFocusFor, ColorTarget, coreColorTarget } from './taxonomy';
+import {
+  cameraFocusForSection,
+  ColorTarget,
+  coreColorTarget,
+} from './taxonomy';
 import { CatalogState, useCatalog } from './useCatalog';
 import { saveOnLeave } from './saveAvatar';
 import { openCredits } from './credits';
@@ -86,8 +90,11 @@ export function useBackpack(options: BackpackOptions = {}) {
     return undefined;
   }, [api, mode]);
 
+  const dressed = activeSlot(state);
   const focus =
-    state.mode === 'emotes' ? CameraFocus.Overall : cameraFocusFor(state.tab);
+    state.mode === 'emotes'
+      ? CameraFocus.Overall
+      : cameraFocusForSection(state.tab, dressed?.category);
   useEffect(() => {
     api.send(new Control.FocusCamera({ focus }));
   }, [api, focus]);
