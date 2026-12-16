@@ -9,7 +9,7 @@
  },
  "meta": [
   "DCL-RL-ChatPortrait `a2U7k7484MNHxGvsPUV6XQ` · page HiFi - New `472:1451`",
-  "Vertical: frames `491:5490`, `491:6672`, `561:3015`, `561:3120`, `492:6825`, `543:3082` (all Ready for dev); app at `051884ccc`",
+  "Vertical: frames `491:5490`, `491:6672`, `561:3015`, `561:3120`, `492:6825`, `543:3082` (all Ready for dev); app at `53c0eeb09`",
   "Design-System-Mobile `Jis8xv58qaDNy53OCGLeoh` · Chat/Message `1227:22` · Chat/Header `1243:135` · Input/Chat `1212:863`",
   "`feat/chat-figma-commands` · PR #3593"
  ],
@@ -258,8 +258,8 @@
     "en": "no frame"
    },
    "app": {
-    "es": "chat cerrado: solo los botones; botón de bajar: sobre el campo, a la derecha",
-    "en": "closed chat: only the buttons; jump button: above the field, on the right"
+    "es": "cerrar el chat en vertical vuelve el mundo a horizontal; botón de bajar: sobre el campo, a la derecha",
+    "en": "closing the chat in portrait turns the world back to landscape; jump button: above the field, on the right"
    }
   }
  ],
@@ -302,7 +302,7 @@
     },
     {
      "es": "Diff nodo a nodo (`spec_diff.py`) en los 15 frames (9 horizontales y 6 verticales) con la app en `051884ccc`; cada línea corregida o clasificada abajo. Los PNG y la especificación de Figma de los frames horizontales son de la ronda anterior (mismo día); la de los 6 verticales se leyó en esta.",
-     "en": "Node-by-node diff (`spec_diff.py`) on the 15 frames (9 landscape, 6 vertical) with the app at `051884ccc`; every line fixed or triaged below. The Figma PNGs and node spec of the landscape frames are from the previous round (same day); the 6 vertical ones were read this round."
+     "en": "Node-by-node diff (`spec_diff.py`) on the 15 frames (9 landscape, 6 vertical) with the app at `53c0eeb09`; every line fixed or triaged below. The Figma PNGs and node spec of the landscape frames are from the previous round (same day); the 6 vertical ones were read this round."
     },
     {
      "es": "Chat vertical: 6 frames Ready for dev. El mismo `ChatBox`, `ChatMessage` y `InputChat` en tamaño Big; el botón de girar (`Button/HUD` Rotate) y su tooltip nuevo en horizontal.",
@@ -399,8 +399,8 @@
      "en": "/world or /goto with no name: no frame; the app answers with an error («Add a World name. Example: /world world-name» / «Add where to go. Example: /goto 0,0»); the copy needs confirming."
     },
     {
-     "es": "Vertical, sin frame: el chat cerrado muestra solo los dos botones (sin burbujas de notificación); el botón de bajar al último mensaje es cuadrado, a la derecha sobre el campo; tocar una mención no hace nada; el menú, una carga (teleport, /goto, /world) y la pantalla de carga devuelven el mundo a horizontal; el botón de girar queda en vertical con el chat cerrado.",
-     "en": "Vertical, no frame: the closed chat shows only the two buttons (no notification bubbles); the jump-to-latest button is square, at the right above the field; tapping a mention does nothing; the menu, a load (teleport, /goto, /world) and the loading cover turn the world back to landscape; the flip button stays in portrait with the chat closed."
+     "es": "Vertical, sin frame: en vertical el chat está siempre abierto; cerrarlo (tocar afuera, el botón Chat, Atrás) vuelve el mundo a horizontal; el botón de bajar al último mensaje es cuadrado, a la derecha sobre el campo; tocar una mención no hace nada; el menú, una carga (teleport, /goto, /world) y la pantalla de carga devuelven el mundo a horizontal.",
+     "en": "Vertical, no frame: in portrait the chat is always open; closing it (tap outside, the Chat button, Back) turns the world back to landscape; the jump-to-latest button is square, at the right above the field; tapping a mention does nothing; the menu, a load (teleport, /goto, /world) and the loading cover turn the world back to landscape."
     },
     {
      "es": "Los frames verticales no dibujan el botón Menú: se oculta en vertical. La lista de /help vertical dice «/go to»; la app lista /goto.",
