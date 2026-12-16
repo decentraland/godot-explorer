@@ -166,20 +166,23 @@ impl Hub {
         session_id: Option<String>,
     ) -> Result<(), SignInError> {
         self.begin(SignInMethod::Browser)?;
+        let auth_request_id = self
+            .verifiers
+            .add_pending(create_verifier())
+            .ok_or_else(|| {
+                self.fail(
+                    "browser_completion_failed",
+                    "Could not save the sign-in request",
+                )
+            })?;
         self.with_session(|s| {
             s.begin_mobile_auth();
             s.set_pending_mobile_auth();
         });
-        let auth_request_id = self.verifiers.add_pending(create_verifier());
-        if auth_request_id.is_none() {
-            tracing::warn!(
-                "signin_verifier: could not persist the verifier, opening /auth/mobile without authRequestId"
-            );
-        }
         *self
             .browser_request
             .lock()
-            .unwrap_or_else(|e| e.into_inner()) = auth_request_id.clone();
+            .unwrap_or_else(|e| e.into_inner()) = Some(auth_request_id.clone());
         self.events.open_url(&OpenUrlRequest {
             url: mobile_auth_url(provider, user_id, session_id, auth_request_id),
             description: String::new(),
@@ -189,7 +192,7 @@ impl Hub {
     }
 
     /// Finishes a browser sign-in with the identity id from `decentraland://open?signin=<id>` and
-    /// the link's `authRequestId` (empty from an older auth site), which picks the verifier.
+    /// the link's `authRequestId`, which picks the verifier.
     /// Not gated on a pending attempt: the OS may have killed the process during the browser hop,
     /// and the deep link then arrives on a cold start.
     pub async fn complete_browser(
@@ -198,31 +201,32 @@ impl Hub {
         auth_request_id: String,
     ) -> Result<(), SignInError> {
         let state = self.with_app(|app| app.state().clone());
-        if matches!(state, State::SignedOut) {
-            self.begin(SignInMethod::Browser)?;
-        } else if !matches!(
+        if !matches!(
             state,
-            State::SigningIn {
-                method: SignInMethod::Browser,
-                ..
-            }
+            State::SignedOut
+                | State::SigningIn {
+                    method: SignInMethod::Browser,
+                    ..
+                }
         ) {
             return Err(self.invalid_state("complete_browser"));
+        }
+        let Selection::Use(pending) = self.verifiers.select_pending(&auth_request_id) else {
+            return Err(SignInError::new(
+                "sign_in_other_request",
+                "No matching sign-in request",
+            ));
+        };
+        if matches!(state, State::SignedOut) {
+            self.begin(SignInMethod::Browser)?;
         }
         let attempt = self.with_session(|s| {
             s.take_pending_mobile_auth();
             s.mobile_auth_attempt()
         });
-        // A foreign id never gets here (the router drops it); one cancelled since is fetched
-        // without the header and the server decides.
-        let pending = match self.verifiers.select_pending(&auth_request_id) {
-            Selection::Use(pending) => Some(pending),
-            Selection::Foreign => None,
-        };
-        let used_request_id = pending.as_ref().map(|p| p.auth_request_id.clone());
         let result = self
             .backend
-            .browser_identity(identity_id, pending.map(|p| p.verifier))
+            .browser_identity(identity_id, pending.verifier)
             .await;
         let status = result
             .as_ref()
@@ -231,8 +235,8 @@ impl Hub {
             .map(|e| e.0);
         // Transport errors and 5xx keep the verifier: the identity may still be waiting, and the
         // auth page can send the same deep link again.
-        if let Some(id) = used_request_id.filter(|_| result.is_ok() || is_terminal_status(status)) {
-            self.verifiers.remove_pending(&id);
+        if result.is_ok() || is_terminal_status(status) {
+            self.verifiers.remove_pending(&pending.auth_request_id);
         }
         if !self.with_session(|s| s.is_current_mobile_attempt(attempt)) {
             return Err(SignInError::new("cancelled", "the sign-in was cancelled"));

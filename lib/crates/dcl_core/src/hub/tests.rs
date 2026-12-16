@@ -34,7 +34,7 @@ pub(super) struct Fake {
     /// Makes `browser_identity` answer with this HTTP status.
     browser_status: Mutex<Option<u16>>,
     /// The verifier of each `browser_identity` call, in order.
-    pub(super) browser_verifiers: Mutex<Vec<Option<String>>>,
+    pub(super) browser_verifiers: Mutex<Vec<String>>,
     /// Holds `browser_identity` until released, to cancel while it is in flight.
     browser_gate: Mutex<Option<Arc<tokio::sync::Notify>>>,
     browser_entered: Arc<tokio::sync::Notify>,
@@ -80,7 +80,7 @@ impl SignInBackend for Fake {
     async fn browser_identity(
         &self,
         _identity_id: String,
-        verifier: Option<String>,
+        verifier: String,
     ) -> Result<(EphemeralAuthChain, u64), anyhow::Error> {
         self.browser_verifiers.lock().unwrap().push(verifier);
         self.browser_entered.notify_one();
@@ -313,7 +313,7 @@ async fn browser_sign_in_asks_the_shell_to_open_the_page_then_completes_from_the
     assert!(s.hub.with_session(|x| x.has_pending_mobile_auth()));
 
     s.hub
-        .complete_browser("identity-id".into(), String::new())
+        .complete_browser("identity-id".into(), request_id_of(&s))
         .await
         .unwrap();
     assert_eq!(state(&s), State::SignedIn);
@@ -324,8 +324,13 @@ async fn browser_sign_in_asks_the_shell_to_open_the_page_then_completes_from_the
 async fn the_deep_link_can_finish_a_sign_in_on_a_cold_start() {
     let s = setup();
     signed_out(&s);
+    let id = s
+        .hub
+        .verifiers
+        .add_pending(crate::session::signin_verifier::create_verifier())
+        .unwrap();
     s.hub
-        .complete_browser("identity-id".into(), String::new())
+        .complete_browser("identity-id".into(), id)
         .await
         .unwrap();
     assert_eq!(state(&s), State::SignedIn);
@@ -341,7 +346,11 @@ async fn a_cancelled_browser_sign_in_discards_a_late_completion() {
 
     let running = {
         let s = s.clone();
-        tokio::spawn(async move { s.hub.complete_browser("late".into(), String::new()).await })
+        tokio::spawn(async move {
+            s.hub
+                .complete_browser("late".into(), request_id_of(&s))
+                .await
+        })
     };
     s.backend.browser_entered.notified().await;
     s.hub.cancel_sign_in();
@@ -362,7 +371,7 @@ async fn a_failed_browser_completion_returns_to_signed_out() {
     *s.backend.browser_fails.lock().unwrap() = true;
     let error = s
         .hub
-        .complete_browser("x".into(), String::new())
+        .complete_browser("x".into(), request_id_of(&s))
         .await
         .unwrap_err();
     assert_eq!(error.code, "browser_completion_failed");
@@ -397,31 +406,31 @@ async fn a_browser_sign_in_presents_the_verifier_its_page_was_bound_to() {
         .complete_browser("identity-id".into(), id.clone())
         .await
         .unwrap();
-    let sent = s.backend.browser_verifiers.lock().unwrap()[0]
-        .clone()
-        .unwrap();
+    let sent = s.backend.browser_verifiers.lock().unwrap()[0].clone();
     assert_eq!(derive_auth_request_id(&sent), id);
     assert!(pending_requests(&s).is_empty(), "removed on success");
 }
 
 #[tokio::test]
-async fn a_link_without_a_request_id_uses_the_latest_verifier_or_none() {
+async fn missing_or_foreign_request_ids_never_reach_the_backend() {
     let s = setup();
     signed_out(&s);
-    s.hub
-        .complete_browser("a".into(), String::new())
-        .await
-        .unwrap();
-    assert_eq!(s.backend.browser_verifiers.lock().unwrap()[0], None);
-
-    let s = setup();
-    signed_out(&s);
-    s.hub.sign_in_browser(None, None, None).unwrap();
-    s.hub
-        .complete_browser("a".into(), String::new())
-        .await
-        .unwrap();
-    assert!(s.backend.browser_verifiers.lock().unwrap()[0].is_some());
+    for pending in [false, true] {
+        if pending {
+            s.hub.sign_in_browser(None, None, None).unwrap();
+        }
+        let before = state(&s);
+        for id in ["", "foreign"] {
+            let err = s
+                .hub
+                .complete_browser("a".into(), id.into())
+                .await
+                .unwrap_err();
+            assert_eq!(err.code, "sign_in_other_request");
+            assert_eq!(state(&s), before);
+            assert!(s.backend.browser_verifiers.lock().unwrap().is_empty());
+        }
+    }
 }
 
 #[tokio::test]
@@ -619,7 +628,10 @@ async fn a_warm_link_finishes_the_browser_sign_in_that_this_process_started() {
     s.hub.sign_in_browser(None, None, None).unwrap();
 
     let outcome = s.hub.route_deep_link(
-        "decentraland://open?signin=abc123",
+        &format!(
+            "decentraland://open?signin=abc123&authRequestId={}",
+            request_id_of(&s)
+        ),
         StartKind::Warm,
         crate::Platform::Android,
     );
@@ -652,9 +664,9 @@ fn a_cold_link_signs_in_a_signed_out_user_and_is_dropped_for_a_signed_in_one() {
         |s: &Setup| VerifierStore::new(s.dir.path()).add_pending(create_verifier());
     let s = setup();
     signed_out(&s);
-    started_before_a_kill(&s);
+    let id = started_before_a_kill(&s).unwrap();
     let outcome = s.hub.route_deep_link(
-        "decentraland://open?signin=cold1",
+        &format!("decentraland://open?signin=cold1&authRequestId={id}"),
         StartKind::Cold,
         crate::Platform::Android,
     );
@@ -680,9 +692,9 @@ fn a_cold_link_signs_in_a_signed_out_user_and_is_dropped_for_a_signed_in_one() {
     );
 
     let booting = setup();
-    started_before_a_kill(&booting);
+    let id = started_before_a_kill(&booting).unwrap();
     let outcome = booting.hub.route_deep_link(
-        "decentraland://open?signin=early",
+        &format!("decentraland://open?signin=early&authRequestId={id}"),
         StartKind::Cold,
         crate::Platform::Android,
     );
