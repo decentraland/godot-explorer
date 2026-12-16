@@ -35,8 +35,8 @@
    "name": "UPGRADE_OTP_START",
    "state": "same",
    "note": {
-    "es": "`Dialog` del sistema de diseño en su variante Form con `TextField`. Cajas a ≤2 px del frame relativas a la tarjeta; el frame mide 1606 px de alto y la captura 1600, por eso todo queda 3 px más arriba.",
-    "en": "Design-system `Dialog` in its Form variant with a `TextField`. Boxes within 2 px of the frame relative to the card; the frame is 1606 px tall and the capture 1600, so everything sits 3 px higher."
+    "es": "`Dialog` del sistema de diseño en su variante Form con `TextField`. Relativo a la tarjeta, cajas a ≤2 px del frame. La tarjeta queda 11 px más arriba: el sistema de diseño pone el borde superior de un diálogo corto a 560 de 1600, como los demás frames.",
+    "en": "Design-system `Dialog` in its Form variant with a `TextField`. Relative to the card, boxes within 2 px of the frame. The card sits 11 px higher: the design system puts a short dialog's top at 560 of 1600, as the other frames do."
    }
   },
   "add-email__upgrade-otp-start-focus__2492-49590": {
@@ -192,9 +192,77 @@
     "en": "Reward, claim failed"
    },
    "state": "na"
+  },
+  "add-email__reward-unavailable": {
+   "group": "reward",
+   "name": {
+    "es": "Recompensa, ya no disponible",
+    "en": "Reward, no longer available"
+   },
+   "state": "na",
+   "note": {
+    "es": "Campaña apagada, terminada o sin stock: el botón solo cierra.",
+    "en": "Campaign off, finished or out of stock: the button only closes."
+   }
   }
  },
  "fixes": [
+  {
+   "sev": "visible",
+   "what": {
+    "es": "Posición de los diálogos cortos: el borde superior a 560 de 1600 (antes centrados)",
+    "en": "Short dialogs' position: top at 560 of 1600 (they were centred)"
+   },
+   "figma": {
+    "es": "560 en cerrar sesión, borrar, EMAILBUSY, SUCCESS",
+    "en": "560 in sign out, delete, EMAILBUSY, SUCCESS"
+   },
+   "app": {
+    "es": "regla en `Dialog` (corregido)",
+    "en": "rule in `Dialog` (fixed)"
+   },
+   "where": "rn/packages/ui-native/src/Dialog.tsx"
+  },
+  {
+   "sev": "visible",
+   "what": {
+    "es": "Discover detrás del flujo desenfocado, como debajo de las hojas",
+    "en": "Discover behind the flow blurred, as under the sheets"
+   },
+   "figma": "Modal/Scrim + blur",
+   "app": {
+    "es": "`behindSheet` (Android 12+; en iOS y web solo el oscurecido)",
+    "en": "`behindSheet` (Android 12+; iOS and web only dim)"
+   },
+   "where": "rn/src/app/Shell.tsx"
+  },
+  {
+   "sev": "visible",
+   "what": {
+    "es": "Anillo de foco azul en los campos y alrededor de los casilleros del código",
+    "en": "Blue focus ring on the fields and around the code slots"
+   },
+   "figma": {
+    "es": "sin anillo",
+    "en": "no ring"
+   },
+   "app": {
+    "es": "sin anillo (corregido en `TextField`, `CodeSlots`, `InputChat`)",
+    "en": "no ring (fixed in `TextField`, `CodeSlots`, `InputChat`)"
+   }
+  },
+  {
+   "sev": "designer",
+   "what": {
+    "es": "START centra su tarjeta (571) y los demás diálogos cortos van a 560",
+    "en": "START centres its card (571) while the other short dialogs sit at 560"
+   },
+   "figma": "571 / 560",
+   "app": {
+    "es": "560 para todos",
+    "en": "560 for all"
+   }
+  },
   {
    "sev": "small",
    "what": {
@@ -230,21 +298,6 @@
   {
    "sev": "designer",
    "what": {
-    "es": "EMAILBUSY y SUCCESS ubican el diálogo en y≈558; START lo centra",
-    "en": "EMAILBUSY and SUCCESS place the dialog at y≈558; START centres it"
-   },
-   "figma": {
-    "es": "dos posiciones",
-    "en": "two positions"
-   },
-   "app": {
-    "es": "centrado siempre",
-    "en": "always centred"
-   }
-  },
-  {
-   "sev": "designer",
-   "what": {
     "es": "ENTERCODE: «Resend Code» con nota «deshabilitado 2 min»",
     "en": "ENTERCODE: “Resend Code” with a “disabled 2 min” note"
    },
@@ -255,21 +308,6 @@
    "app": {
     "es": "cuenta regresiva (Message-CodeResent Disable)",
     "en": "countdown (Message-CodeResent Disable)"
-   }
-  },
-  {
-   "sev": "designer",
-   "what": {
-    "es": "Fondo desenfocado del scrim",
-    "en": "Blurred scrim background"
-   },
-   "figma": {
-    "es": "Scrim/Blur",
-    "en": "Scrim/Blur"
-   },
-   "app": {
-    "es": "Negro 60% (React Native no desenfoca)",
-    "en": "Black 60% (React Native cannot blur)"
    }
   },
   {
@@ -325,6 +363,10 @@
     {
      "es": "Ronda 2 (decisiones del usuario): el código verificado va directo a la recompensa, que es la pantalla de éxito como en 1.x («You’re all set» solo sin recompensa). El flujo es solo vertical, como los frames: desde Ajustes dentro del mundo el teléfono gira a vertical con Discover detrás y vuelve a horizontal al terminar.",
      "en": "Round 2 (user decisions): a verified code goes straight to the reward, which is the success screen as in 1.x (“You’re all set” only without a reward). The flow is portrait only, as the frames: from Settings inside the world the phone turns to portrait with Discover behind it and back to landscape when it ends."
+    },
+    {
+     "es": "Ronda 3 (revisión del usuario): los diálogos cortos con el borde superior a 560 de 1600 (regla en `Dialog`); Discover desenfocado debajo del flujo (Android 12+); sin anillo de foco en los campos ni en los casilleros; el cursor del casillero activo ya parpadeaba (`CodeSlots`).",
+     "en": "Round 3 (user review): short dialogs with their top at 560 of 1600 (rule in `Dialog`); Discover blurred under the flow (Android 12+); no focus ring on the fields or the code slots; the active slot's caret already blinked (`CodeSlots`)."
     }
    ]
   },
@@ -336,8 +378,8 @@
    },
    "items": [
     {
-     "es": "El teclado, la burbuja de pegar, el desenfoque del scrim y el giro a vertical (con Discover detrás) cuando el flujo se abre desde Ajustes dentro del mundo: se revisan en el teléfono.",
-     "en": "The keyboard, the paste bubble, the scrim blur and the turn to portrait (with Discover behind) when the flow opens from Settings inside the world: checked on the phone."
+     "es": "El teclado, la burbuja de pegar, el desenfoque (`filter: blur` solo dibuja en Android 12+; la captura web y iOS muestran solo el oscurecido), el parpadeo del cursor y el giro a vertical con Discover detrás cuando el flujo se abre desde Ajustes dentro del mundo: se revisan en el teléfono.",
+     "en": "The keyboard, the paste bubble, the blur (`filter: blur` only draws on Android 12+; the web capture and iOS show only the dim), the caret's blink and the turn to portrait with Discover behind when the flow opens from Settings inside the world: checked on the phone."
     },
     {
      "es": "Las respuestas reales de thirdweb y del servidor de recompensas: la galería usa un API simulado.",
@@ -402,17 +444,6 @@
     "list": "missing",
     "screen": "entercode|verify|error",
     "what": "^box$"
-   }
-  },
-  {
-   "kind": "accepted",
-   "why": {
-    "es": "diseño: estos dos frames ubican el diálogo en y≈558 en lugar de centrarlo; la app centra todos los diálogos. El ícono es el `Icon/Modal` de 90×68 del sistema de diseño (el frame lo escala a 98×79) y la caja del cuerpo mide 4 px menos en web con el mismo paso de línea (medido)",
-    "en": "design: these two frames place the dialog at y≈558 instead of centring it; the app centres every dialog. The icon is the design system's 90×68 `Icon/Modal` (the frame scales it to 98×79) and the body box is 4 px shorter on web with the same line pitch (measured)"
-   },
-   "match": {
-    "list": "diffs",
-    "screen": "emailbusy|account-upgrade-success"
    }
   },
   {
@@ -513,12 +544,48 @@
   {
    "kind": "sample",
    "why": {
-    "es": "el frame mide 1606 px y la captura 1600: la tarjeta centrada queda 2,5–3,5 px más arriba; relativo a la tarjeta, cada línea está a ≤2 px",
-    "en": "the frame is 1606 px tall and the capture 1600: the centred card sits 2.5–3.5 px higher; relative to the card every line is within 2 px"
+    "es": "el ícono es el `Icon/Modal` de 90×68 del sistema de diseño en su caja de 90; el frame escala la instancia a 98×79. El glifo queda en el mismo lugar",
+    "en": "the icon is the design system's 90×68 `Icon/Modal` in its 90 box; the frame scales the instance to 98×79. The glyph lands in the same place"
    },
    "match": {
     "list": "diffs",
-    "diff": "^(center x [\\d.]+ -> [\\d.]+ \\([+-][0-3]\\.\\d\\); )?(x [\\d.]+ -> [\\d.]+ \\([+-][0-4]\\.\\d\\); )?y [\\d.]+ -> [\\d.]+ \\(-[2-5]\\.\\d\\)$"
+    "screen": "emailbusy",
+    "what": "^icon$"
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "la caja del cuerpo mide 4 px menos en web con el mismo paso de línea (medido); el ancho es el del texto",
+    "en": "the body box is 4 px shorter on web with the same line pitch (measured); the width is the text's"
+   },
+   "match": {
+    "list": "diffs",
+    "screen": "emailbusy|account-upgrade-success",
+    "diff": "h (108 -> 104|72 -> 68)"
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "diseño: START centra su tarjeta (arriba en 571) y los otros diálogos cortos van con el borde superior a 560 de 1600 (cerrar sesión, borrar cuenta, EMAILBUSY, SUCCESS). El sistema de diseño aplica esa regla a todos, así que START queda 8–11 px más arriba",
+    "en": "design: START centres its card (top at 571) while the other short dialogs put their top at 560 of 1600 (sign out, delete account, EMAILBUSY, SUCCESS). The design system applies that rule to all, so START sits 8–11 px higher"
+   },
+   "match": {
+    "list": "diffs",
+    "screen": "otp-start__|otp-submit__|emailinvalid",
+    "diff": "y [\\d.]+ -> [\\d.]+ \\(-(1[0-3]|[7-9])\\.\\d\\)"
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "el frame mide 1606 px y la captura 1600: la tarjeta queda 2,5–3,5 px corrida; relativo a la tarjeta, cada línea está a ≤2 px",
+    "en": "the frame is 1606 px tall and the capture 1600: the card sits 2.5–3.5 px off; relative to the card every line is within 2 px"
+   },
+   "match": {
+    "list": "diffs",
+    "diff": "^(center x [\\d.]+ -> [\\d.]+ \\([+-][0-3]\\.\\d\\); )?(x [\\d.]+ -> [\\d.]+ \\([+-][0-4]\\.\\d\\); )?y [\\d.]+ -> [\\d.]+ \\([+-][2-5]\\.\\d\\)(; h [\\d.]+ -> [\\d.]+ \\(-4\\.0\\))?$"
    }
   }
  ]
