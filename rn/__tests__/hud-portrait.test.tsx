@@ -78,15 +78,66 @@ describe('world orientation', () => {
 
 describe('vertical chat', () => {
   it('has the Chat and flip buttons only: no Menu, joystick area or notifications', async () => {
-    const tree = await mount(hud({ orientation: 'portrait' }));
+    const tree = await mount(
+      hud({
+        orientation: 'portrait',
+        initialUi: { ...initialHud, chat: 'open' },
+      }),
+    );
     expect(label(tree, 'Chat').length).toBeGreaterThan(0);
     expect(label(tree, 'Switch to horizontal mode').length).toBeGreaterThan(0);
     expect(label(tree, 'Menu')).toHaveLength(0);
   });
 
-  it('keeps the flip button while the chat is closed so the player can turn back', async () => {
-    const tree = await mount(hud({ orientation: 'portrait' }));
-    expect(label(tree, 'Switch to horizontal mode').length).toBeGreaterThan(0);
+  it('turns the world back to landscape when the chat closes, however it is closed', async () => {
+    for (const close of ['Chat', 'Close chat']) {
+      setWorldOrientation('portrait');
+      const tree = await mount(
+        hud({ initialUi: { ...initialHud, chat: 'open' } }),
+      );
+      act(() => label(tree, close)[0].props.onPress());
+      expect(worldOrientation()).toBe('landscape');
+      expect(label(tree, 'Switch to horizontal mode')).toHaveLength(0);
+    }
+  });
+
+  it('lowers the keyboard first and turns on its hide when closing from typing in portrait', async () => {
+    jest.useFakeTimers();
+    try {
+      setWorldOrientation('portrait');
+      jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true);
+      const dismiss = jest.spyOn(Keyboard, 'dismiss');
+      let hidden: (() => void) | undefined;
+      jest.spyOn(Keyboard, 'addListener').mockImplementation(((
+        name: string,
+        fn: () => void,
+      ) => {
+        if (name === 'keyboardDidHide') {
+          hidden = fn;
+        }
+        return { remove: () => {} };
+      }) as never);
+      const tree = await mount(
+        hud({ initialUi: { ...initialHud, chat: 'writing' } }),
+      );
+      act(() => label(tree, 'Close chat')[0].props.onPress());
+      expect(dismiss).toHaveBeenCalled();
+      expect(worldOrientation()).toBe('portrait');
+      act(() => hidden?.());
+      expect(worldOrientation()).toBe('landscape');
+    } finally {
+      jest.useRealTimers();
+      jest.restoreAllMocks();
+    }
+  });
+
+  it('leaves the orientation alone when the chat closes in landscape', async () => {
+    const tree = await mount(
+      hud({ initialUi: { ...initialHud, chat: 'open' } }),
+    );
+    act(() => label(tree, 'Close chat')[0].props.onPress());
+    expect(worldOrientation()).toBe('landscape');
+    expect(mockLock.lockToLandscape).not.toHaveBeenCalled();
   });
 
   it('keeps the buttons visible and the field mounted while typing', async () => {
@@ -106,12 +157,13 @@ describe('vertical chat', () => {
     ).toBeGreaterThan(0);
   });
 
-  it('flipping turns the world to landscape and back', async () => {
+  it('flipping turns the world to landscape and back with the chat open', async () => {
     setWorldOrientation('portrait');
-    const tree = await mount(hud());
+    const tree = await mount(
+      hud({ initialUi: { ...initialHud, chat: 'open' } }),
+    );
     act(() => label(tree, 'Switch to horizontal mode')[0].props.onPress());
     expect(worldOrientation()).toBe('landscape');
-    act(() => label(tree, 'Chat')[0].props.onPress());
     act(() => label(tree, 'Switch to vertical mode')[0].props.onPress());
     expect(worldOrientation()).toBe('portrait');
   });
