@@ -57,6 +57,8 @@ import { fullName, useChatFeed } from './useChatFeed';
 import { useNotificationRows } from './useNotificationRows';
 
 const FLIP_TIP_MS = 10_000;
+/** The longest the turn waits for the keyboard to hide. */
+const FLIP_KEYBOARD_MS = 400;
 
 /** The RN part of the in-world HUD; joystick and gamepad stay native and untouched under it. */
 export function Hud({
@@ -98,8 +100,15 @@ export function Hud({
   const [nearby, setNearby] = useState<ChatProfile[]>([]);
   const [pending, setPending] = useState<Segment | null>(null);
   const [flipTip, setFlipTip] = useState(false);
+  // Android keeps the keyboard up over a removed focused input, so it goes down while the field is
+  // still mounted.
+  const writingRef = useRef(false);
+  writingRef.current = ui.chat === 'writing';
 
   useEffect(() => {
+    if (menuOpen && writingRef.current) {
+      Keyboard.dismiss();
+    }
     dispatch({ type: 'menu', open: menuOpen });
     // The menu is drawn for landscape: whoever opens it from the vertical chat turns the world first.
     if (menuOpen) {
@@ -110,6 +119,9 @@ export function Hud({
   useEffect(() => {
     if (seenHidden.current !== hiddenByApp) {
       seenHidden.current = hiddenByApp;
+      if (hiddenByApp && writingRef.current) {
+        Keyboard.dismiss();
+      }
       dispatch({ type: 'hidden', hidden: hiddenByApp });
     }
   }, [hiddenByApp]);
@@ -186,6 +198,9 @@ export function Hud({
 
   const setChat = useCallback(
     (mode: HudUiState['chat']) => {
+      if (mode === 'closed' && writingRef.current) {
+        Keyboard.dismiss();
+      }
       dispatch({ type: 'chat', mode });
       if (mode !== 'closed') {
         markRead();
@@ -225,6 +240,27 @@ export function Hud({
       api.enterWorld({ realm: worldRealm(value), parcel: { x: 0, y: 0 } });
     }
     setChat('closed');
+  };
+
+  // Turning with the keyboard up leaves the right-hand controls on the margin taken meanwhile, so
+  // the turn waits for the keyboard to go down (the draft stays in the chat).
+  const turnWorld = (mode: Orientation) => {
+    if (!Keyboard.isVisible()) {
+      setWorldOrientation(mode);
+      return;
+    }
+    let turned = false;
+    const turn = () => {
+      if (!turned) {
+        turned = true;
+        hide.remove();
+        clearTimeout(timer);
+        setWorldOrientation(mode);
+      }
+    };
+    const hide = Keyboard.addListener('keyboardDidHide', turn);
+    const timer = setTimeout(turn, FLIP_KEYBOARD_MS);
+    Keyboard.dismiss();
   };
 
   const gesture = ftue.run !== null && GESTURE_STEPS.includes(ftue.run.step);
@@ -296,11 +332,7 @@ export function Hud({
                 icon="rotate"
                 label={t(portrait ? 'HUD_FLIP_LANDSCAPE' : 'HUD_FLIP_PORTRAIT')}
                 size={buttonSize}
-                onPress={() => {
-                  // The keyboard would still be up during the turn; the draft stays in the chat.
-                  Keyboard.dismiss();
-                  setWorldOrientation(portrait ? 'landscape' : 'portrait');
-                }}
+                onPress={() => turnWorld(portrait ? 'landscape' : 'portrait')}
               />
             </View>
           )}

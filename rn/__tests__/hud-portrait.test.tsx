@@ -184,18 +184,83 @@ describe('landscape flip button', () => {
     }
   });
 
-  it('closes the keyboard when the flip button turns the world', async () => {
-    const dismiss = jest.spyOn(Keyboard, 'dismiss');
-    const tree = await mount(
-      hud({ initialUi: { ...initialHud, chat: 'writing' } }),
-    );
+  const flip = (tree: ReactTestRenderer) =>
     act(() => {
       tree.root
         .findAllByProps({ accessibilityLabel: 'Switch to vertical mode' })[0]
         .props.onPress();
     });
-    expect(dismiss).toHaveBeenCalled();
+
+  it('turns at once when the keyboard is down', async () => {
+    jest.spyOn(Keyboard, 'isVisible').mockReturnValue(false);
+    const tree = await mount(
+      hud({ initialUi: { ...initialHud, chat: 'open' } }),
+    );
+    flip(tree);
     expect(worldOrientation()).toBe('portrait');
+  });
+
+  it('closes the keyboard first and turns when it is down, or after 400 ms', async () => {
+    jest.useFakeTimers();
+    try {
+      jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true);
+      const dismiss = jest.spyOn(Keyboard, 'dismiss');
+      let hidden: (() => void) | undefined;
+      jest.spyOn(Keyboard, 'addListener').mockImplementation(((
+        name: string,
+        fn: () => void,
+      ) => {
+        if (name === 'keyboardDidHide') {
+          hidden = fn;
+        }
+        return { remove: () => {} };
+      }) as never);
+      const tree = await mount(
+        hud({ initialUi: { ...initialHud, chat: 'open' } }),
+      );
+      flip(tree);
+      expect(dismiss).toHaveBeenCalled();
+      expect(worldOrientation()).toBe('landscape');
+      act(() => hidden?.());
+      expect(worldOrientation()).toBe('portrait');
+
+      act(() => setWorldOrientation('landscape'));
+      hidden = undefined;
+      flip(tree);
+      expect(worldOrientation()).toBe('landscape');
+      act(() => {
+        jest.advanceTimersByTime(400);
+      });
+      expect(worldOrientation()).toBe('portrait');
+    } finally {
+      jest.useRealTimers();
+      jest.restoreAllMocks();
+    }
+  });
+
+  it('dismisses the keyboard before the chat closes from typing, not from open', async () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+    const writing = await mount(
+      hud({ initialUi: { ...initialHud, chat: 'writing' } }),
+    );
+    dismiss.mockClear();
+    act(() => {
+      writing.root
+        .findAllByProps({ accessibilityLabel: 'Close chat' })[0]
+        .props.onPress();
+    });
+    expect(dismiss).toHaveBeenCalled();
+    const opened = await mount(
+      hud({ initialUi: { ...initialHud, chat: 'open' } }),
+    );
+    dismiss.mockClear();
+    act(() => {
+      opened.root
+        .findAllByProps({ accessibilityLabel: 'Close chat' })[0]
+        .props.onPress();
+    });
+    expect(dismiss).not.toHaveBeenCalled();
+    jest.restoreAllMocks();
   });
 
   it('tells the engine the chat is up while typing in portrait', async () => {
