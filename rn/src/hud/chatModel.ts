@@ -1,4 +1,5 @@
-import type { ChatLine, ChatProfile } from './types';
+import { parseBbcode } from './bbcode';
+import type { ChatLine, ChatProfile, SystemKind } from './types';
 
 export const MAX_REDUCED_CHARS = 80;
 const WORLD_LIMIT = 150;
@@ -32,18 +33,6 @@ const NICK_COLORS = [
   '#F6C1FF',
   '#73FFAF',
 ] as const;
-
-export function splitName(full: string): {
-  nickname: string;
-  tag: string;
-  claimed: boolean;
-} {
-  const parts = full.split('#').filter(Boolean);
-  if (parts.length > 1) {
-    return { nickname: parts[0], tag: `#${parts[1]}`, claimed: false };
-  }
-  return { nickname: full, tag: '', claimed: true };
-}
 
 /** Stand-in for `DclAvatar.get_nickname_color` until Godot sends the colour with the profile. */
 export function nameColor(name: string): string {
@@ -237,13 +226,35 @@ export function tokenize(text: string, ctx: TokenizeContext): Segment[] {
   return out.length ? out : [{ kind: 'text', text }];
 }
 
+export const SYSTEM_ADDRESS = 'system';
+
+const SYSTEM_TAG = /^\[(info|error|success|help)\]([\s\S]*)\[\/\1\]$/;
+
+/** An engine system line, `[error]Unknown command[/error]`, as its kind and plain text (`[help]` is the
+ * command list); an untagged line is info. Leftover BBCode is dropped: the chat draws each kind in
+ * one colour. */
+export function systemLine(message: string): {
+  kind: SystemKind;
+  message: string;
+} {
+  const tagged = SYSTEM_TAG.exec(message);
+  const kind = (tagged?.[1] ?? 'info') as SystemKind;
+  const body = tagged ? tagged[2] : message;
+  return {
+    kind,
+    message: parseBbcode(body)
+      .map(run => run.text)
+      .join(''),
+  };
+}
+
 export type RowKind = 'system' | 'own' | 'other';
 
 export function rowKind(
   line: ChatLine,
   profile: ChatProfile | undefined,
 ): RowKind {
-  if (line.address === 'system') {
+  if (line.address === SYSTEM_ADDRESS) {
     return 'system';
   }
   return profile?.own ? 'own' : 'other';

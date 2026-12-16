@@ -103,6 +103,10 @@ export const colors = {
   success300: '#34CE77',
   /** Figma `color/warning/300`. */
   warning300: '#FE9C2A',
+  /** Figma `color/warning/200`: the chat's info replies. */
+  warning200: '#FFB95B',
+  /** Figma `color/error/200`: the chat's error replies. */
+  error200: '#E97177',
   /** Figma `color/mint` (end of the Trending tag gradient). */
   mint: '#34C070',
   /** Figma `color/orchid`: the NavBar selected-item glow. */

@@ -39,8 +39,11 @@ export const HUD_SIZES = {
   hideUi: 64,
   /** Figma `space/40` between the Menu and Chat buttons. */
   groupGap: 40,
-  listGap: 14,
-  chatPanelWidth: 420,
+  chatPanelWidth: 450,
+  chatMessagesHeight: 278,
+  /** The chat while typing: messages column and the input above the keyboard. */
+  chatTypingWidth: 720,
+  chatTypingInputHeight: 60,
   notificationsWidth: 337,
 } as const;
 

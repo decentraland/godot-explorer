@@ -1,5 +1,6 @@
 import { ReactElement } from 'react';
-import { Keyboard } from 'react-native';
+import { Keyboard, TextInput } from 'react-native';
+import { ChatMessage, CommandList } from '@dcl/ui-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { setCoreForTests } from '../src/core';
@@ -47,6 +48,9 @@ function mount(node: ReactElement): ReactTestRenderer {
 
 const text = (tree: ReactTestRenderer) => JSON.stringify(tree.toJSON());
 const noop = () => {};
+/** The typing chat's input (the open chat's field is a read-only button). */
+const chatInput = (tree: ReactTestRenderer) =>
+  tree.root.findAll(n => n.type === TextInput && n.props.editable !== false);
 
 /** Presses the nearest pressable ancestor of the node showing `label`. */
 function pressText(tree: ReactTestRenderer, label: string) {
@@ -202,6 +206,7 @@ describe('ChatRow', () => {
         line={line}
         profile={MOCK_PROFILES[1]}
         ctx={ctx}
+        context="chatOpen"
         onLink={onLink}
       />,
     );
@@ -216,21 +221,70 @@ describe('ChatRow', () => {
     );
   });
 
-  it('shortens long text in notification mode and renders system BBCode', () => {
+  it('shortens long text in notification mode', () => {
     const long = { ...line, message: 'a'.repeat(120) };
-    expect(text(mount(<ChatRow line={long} ctx={ctx} reduce />))).toContain(
-      `${'a'.repeat(80)}...`,
+    expect(
+      text(mount(<ChatRow line={long} ctx={ctx} context="inGame" reduce />)),
+    ).toContain(`${'a'.repeat(80)}...`);
+  });
+
+  it('draws each system kind as its Chat/Message type, without a sender', () => {
+    const types = (['info', 'error', 'success'] as const).map(kind => {
+      const tree = mount(
+        <ChatRow
+          line={{
+            id: kind,
+            address: 'system',
+            message: kind,
+            timestamp: 1,
+            kind,
+          }}
+          ctx={ctx}
+          context="chatOpen"
+        />,
+      );
+      expect(text(tree)).not.toContain('System');
+      return tree.root.findByType(ChatMessage).props.type;
+    });
+    expect(types).toEqual(['systemInfo', 'systemAlert', 'systemSuccess']);
+  });
+
+  it('lists the commands with their examples for the /help reply', () => {
+    const tree = mount(
+      <ChatRow
+        line={{
+          id: 'h',
+          address: 'system',
+          message: '',
+          timestamp: 1,
+          kind: 'help',
+        }}
+        ctx={ctx}
+        context="chatOpen"
+      />,
     );
-    const system = {
-      id: 's',
-      address: 'system',
-      message: '[color=#cfc][b]Welcome[/b][/color]',
-      timestamp: 1,
-    };
-    const out = text(mount(<ChatRow line={system} ctx={ctx} />));
-    expect(out).toContain('System');
-    expect(out).toContain('Welcome');
-    expect(out).not.toContain('[b]');
+    expect(text(tree)).toMatch(
+      /Available commands.*\/goto.*Travel to a location\..*Example: \/goto 0,0.*\/world.*Travel to a World\..*Example: \/world world-name.*\/reload.*Reload your current scene\./s,
+    );
+    expect(text(tree)).not.toContain('/help');
+  });
+
+  it('marks a message that mentions me and styles every link', () => {
+    const tree = mount(
+      <ChatRow
+        line={{ ...line, message: '@Mateo see 12,45' }}
+        profile={MOCK_PROFILES[1]}
+        ctx={ctx}
+        context="chatOpen"
+      />,
+    );
+    const message = tree.root.findByType(ChatMessage);
+    expect(message.props.type).toBe('mention');
+    expect(message.props.message).toEqual([
+      { text: '@Mateo', kind: 'mention', onPress: undefined },
+      { text: ' see ' },
+      { text: '12,45', kind: 'link', onPress: undefined },
+    ]);
   });
 });
 
@@ -252,6 +306,19 @@ describe('Hud', () => {
     jest.useRealTimers();
   });
 
+  const openTyping = async (tree: ReactTestRenderer) => {
+    act(() =>
+      tree.root.findByProps({ accessibilityLabel: 'Chat' }).props.onPress(),
+    );
+    act(() =>
+      tree.root
+        .findByProps({ accessibilityLabel: 'Message Nearby…' })
+        .props.onPress(),
+    );
+    await act(async () => {});
+    return chatInput(tree)[0];
+  };
+
   it('opens the chat panel, sends a message and closes with a slash command', async () => {
     const { api, sent, emit } = fakeApi();
     const tree = mount(<Hud api={api} welcome={false} />);
@@ -261,20 +328,21 @@ describe('Hud', () => {
       tree.root.findByProps({ accessibilityLabel: 'Chat' }).props.onPress(),
     );
     expect(text(tree)).toContain('Nearby');
-    expect(text(tree)).toContain('Write a message');
+    expect(text(tree)).toContain('Message Nearby…');
     act(() =>
       tree.root
-        .findByProps({ accessibilityLabel: 'Write a message' })
+        .findByProps({ accessibilityLabel: 'Message Nearby…' })
         .props.onPress(),
     );
     await act(async () => {});
-    const input = tree.root.findByProps({ placeholder: 'Write a message...' });
+    const input = chatInput(tree)[0];
     act(() => input.props.onChangeText('hola'));
     act(() => input.props.onSubmitEditing());
     expect(sent).toContainEqual(new Control.SendChat({ text: 'hola' }));
     expect(sent).toContainEqual(new Control.ChatOpen({ open: true }));
-    act(() => input.props.onChangeText('/help'));
+    act(() => input.props.onChangeText('/goto 0,0'));
     act(() => input.props.onSubmitEditing());
+    expect(sent).toContainEqual(new Control.SendChat({ text: '/goto 0,0' }));
     expect(text(tree)).not.toContain('Nearby');
   });
 
@@ -282,21 +350,10 @@ describe('Hud', () => {
     const { api } = fakeApi();
     const tree = mount(<Hud api={api} welcome={false} />);
     await act(async () => {});
-    act(() =>
-      tree.root.findByProps({ accessibilityLabel: 'Chat' }).props.onPress(),
-    );
-    act(() =>
-      tree.root
-        .findByProps({ accessibilityLabel: 'Write a message' })
-        .props.onPress(),
-    );
-    await act(async () => {});
-    const input = tree.root.findByProps({ placeholder: 'Write a message...' });
+    const input = await openTyping(tree);
     let inputMounted = false;
     const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {
-      inputMounted =
-        tree.root.findAllByProps({ placeholder: 'Write a message...' }).length >
-        0;
+      inputMounted = chatInput(tree).length > 0;
     });
     act(() => input.props.onChangeText('/goto 52,-52'));
     act(() => input.props.onSubmitEditing());
@@ -304,6 +361,62 @@ describe('Hud', () => {
     expect(inputMounted).toBe(true);
     expect(text(tree)).not.toContain('Nearby');
     dismiss.mockRestore();
+  });
+
+  it('answers /help itself with the command list and leaves the chat open', async () => {
+    const { api, sent } = fakeApi();
+    const tree = mount(<Hud api={api} welcome={false} />);
+    await act(async () => {});
+    const input = await openTyping(tree);
+    const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(noop);
+    act(() => input.props.onChangeText('/HELP'));
+    act(() => input.props.onSubmitEditing());
+    expect(dismiss).toHaveBeenCalled();
+    dismiss.mockRestore();
+    expect(sent.some(c => c instanceof Control.SendChat)).toBe(false);
+    expect(chatInput(tree)).toHaveLength(0);
+    expect(text(tree)).toContain('Nearby');
+    expect(text(tree)).toContain('Available commands');
+    expect(text(tree)).toContain('Example: /world world-name');
+  });
+
+  it('suggests the commands while typing a / and fills the picked one', async () => {
+    const { api } = fakeApi();
+    const tree = mount(
+      <Hud
+        api={api}
+        welcome={false}
+        initialUi={{ chat: 'writing', hidden: false, menu: false }}
+      />,
+    );
+    await act(async () => {});
+    const type = (value: string) => {
+      act(() => chatInput(tree)[0].props.onChangeText(value));
+      act(() =>
+        chatInput(tree)[0].props.onSelectionChange({
+          nativeEvent: {
+            selection: { start: value.length, end: value.length },
+          },
+        }),
+      );
+    };
+    type('/');
+    expect(tree.root.findByType(CommandList).props.items).toEqual([
+      '/goto',
+      '/world',
+      '/reload',
+      '/help',
+    ]);
+    type('/W');
+    expect(tree.root.findByType(CommandList).props.items).toEqual(['/world']);
+    act(() =>
+      tree.root.findByProps({ accessibilityLabel: '/world' }).props.onPress(),
+    );
+    expect(chatInput(tree)[0].props.value).toBe('/world ');
+    type('/world genesis');
+    expect(tree.root.findAllByType(CommandList)).toHaveLength(0);
+    type('hello');
+    expect(tree.root.findAllByType(CommandList)).toHaveLength(0);
   });
 
   it('suggests mentions while typing an @', async () => {
@@ -320,7 +433,7 @@ describe('Hud', () => {
       />,
     );
     await act(async () => {});
-    const input = tree.root.findByProps({ placeholder: 'Write a message...' });
+    const input = chatInput(tree)[0];
     act(() => input.props.onChangeText('hi @cl'));
     act(() =>
       input.props.onSelectionChange({
@@ -329,13 +442,9 @@ describe('Hud', () => {
     );
     expect(text(tree)).toContain('Clara');
     act(() =>
-      tree.root
-        .findByProps({ accessibilityLabel: 'Clara#1f0a' })
-        .props.onPress(),
+      tree.root.findByProps({ accessibilityLabel: 'Clara' }).props.onPress(),
     );
-    expect(
-      tree.root.findByProps({ placeholder: 'Write a message...' }).props.value,
-    ).toBe('hi @Clara#1f0a ');
+    expect(chatInput(tree)[0].props.value).toBe('hi @Clara#1f0a ');
   });
 
   it('asks before opening a tapped link', async () => {

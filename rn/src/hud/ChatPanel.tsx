@@ -1,31 +1,42 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BackHandler,
-  Image,
   Keyboard,
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
-import { colors, fonts, Icon, u } from '@dcl/ui-native';
+import {
+  ChatBox,
+  ChatMessageContext,
+  CommandList,
+  IconButton,
+  InputChat,
+  MentionList,
+  space,
+  u,
+} from '@dcl/ui-native';
 import { t } from '../i18n';
 import { ChatRow } from './ChatRow';
 import { Segment, TokenizeContext } from './chatModel';
+import {
+  applyCommand,
+  commandQuery,
+  isHelpCommand,
+  matchCommands,
+} from './commands';
 import { applyMention, matchProfiles, mentionQuery } from './mentions';
-import { MentionList } from './MentionList';
 import type { ChatMode } from './hudState';
-import { HUD_SIZES } from './layout';
+import { HUD_SIZES, Insets } from './layout';
 import type { ChatLine, ChatProfile } from './types';
+import { fullName } from './useChatFeed';
 
-const logo = require('../assets/logo.png');
 const noop = () => {};
 
-/** Keyboard height in dp; the panel lifts by it so the input stays visible in landscape. */
-function useKeyboardHeight(onHide: () => void): number {
-  const [height, setHeight] = useState(0);
+/** Keyboard height in dp; the typing chat sits on top of it. */
+function useKeyboardHeight(onHide: () => void, initial: number): number {
+  const [height, setHeight] = useState(initial);
   const hideRef = useRef(onHide);
   hideRef.current = onHide;
   useEffect(() => {
@@ -44,16 +55,18 @@ function useKeyboardHeight(onHide: () => void): number {
   return height;
 }
 
-/** Open chat: header, scrolling history, and a "Write a message" field that expands into the input. */
+/** Open chat: the Nearby history under the HUD buttons with a field that starts typing. Typing: the
+ * history from the top of the screen down to an input as wide as the screen above the keyboard,
+ * with the command (`/`) and mention (`@`) suggestions over the history's bottom. */
 export function ChatPanel({
   mode,
   lines,
   profiles,
   nearby,
   ctx,
-  top,
-  left,
-  bottom,
+  insets,
+  draft = '',
+  keyboardHeight = 0,
   onMode,
   onSend,
   onLink,
@@ -63,9 +76,10 @@ export function ChatPanel({
   profiles: Record<string, ChatProfile>;
   nearby: ChatProfile[];
   ctx: TokenizeContext;
-  top: number;
-  left: number;
-  bottom: number;
+  insets: Insets;
+  /** Gallery: text already typed, and the keyboard the typing chat sits on. */
+  draft?: string;
+  keyboardHeight?: number;
   onMode: (mode: ChatMode) => void;
   onSend: (text: string) => void;
   onLink: (segment: Segment) => void;
@@ -75,12 +89,15 @@ export function ChatPanel({
     Keyboard.dismiss();
     onMode('open');
   }, [onMode]);
-  const keyboard = useKeyboardHeight(writing ? closeInput : noop);
+  const keyboard = useKeyboardHeight(
+    writing ? closeInput : noop,
+    keyboardHeight,
+  );
   const scroll = useRef<ScrollView>(null);
   const atBottom = useRef(true);
-  const [behind, setBehind] = useState(false);
-  const [text, setText] = useState('');
-  const [caret, setCaret] = useState(0);
+  const [away, setAway] = useState(false);
+  const [text, setText] = useState(draft);
+  const [caret, setCaret] = useState(draft.length);
   const [forced, setForced] = useState<
     { start: number; end: number } | undefined
   >();
@@ -93,16 +110,17 @@ export function ChatPanel({
     return () => sub.remove();
   }, [writing, onMode]);
 
+  // Each mode mounts its own history, which starts at the latest line.
   useEffect(() => {
-    if (atBottom.current) {
-      scroll.current?.scrollToEnd({ animated: false });
-    } else {
-      setBehind(true);
-    }
-  }, [lines.length]);
+    atBottom.current = true;
+    setAway(false);
+  }, [writing]);
 
-  const query = writing ? mentionQuery(text, caret) : null;
-  const suggestions = query === null ? [] : matchProfiles(query, nearby);
+  const command = writing ? commandQuery(text, caret) : null;
+  const commands = command === null ? [] : matchCommands(command);
+  const mention =
+    writing && command === null ? mentionQuery(text, caret) : null;
+  const mentions = mention === null ? [] : matchProfiles(mention, nearby);
 
   const submit = () => {
     const message = text.trim();
@@ -114,216 +132,169 @@ export function ChatPanel({
     if (message.startsWith('/')) {
       // While the input is mounted: Android leaves the keyboard up over a removed input.
       Keyboard.dismiss();
-      onMode('closed');
+      onMode(isHelpCommand(message) ? 'open' : 'closed');
     }
   };
 
-  const pick = (name: string) => {
-    const next = applyMention(text, caret, name);
+  const fillInput = (next: { text: string; caret: number }) => {
     setText(next.text);
     setForced({ start: next.caret, end: next.caret });
   };
 
+  const history = (context: ChatMessageContext) => (
+    <ScrollView
+      ref={scroll}
+      style={writing ? styles.typingMessages : styles.openMessages}
+      contentContainerStyle={styles.messagesContent}
+      scrollEventThrottle={64}
+      onContentSizeChange={() => {
+        if (atBottom.current) {
+          scroll.current?.scrollToEnd({ animated: false });
+        }
+      }}
+      onScroll={e => {
+        const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+        atBottom.current =
+          contentOffset.y + layoutMeasurement.height >=
+          contentSize.height - space.md;
+        setAway(!atBottom.current);
+      }}
+    >
+      {lines.map(line => (
+        <ChatRow
+          key={line.id}
+          line={line}
+          profile={profiles[line.address]}
+          ctx={ctx}
+          context={context}
+          fill={writing}
+          onLink={onLink}
+        />
+      ))}
+    </ScrollView>
+  );
+
+  if (writing) {
+    return (
+      <View
+        style={[
+          styles.typing,
+          {
+            left: insets.left,
+            right: insets.right,
+            bottom: keyboard ? keyboard + space.xs : insets.bottom,
+          },
+        ]}
+      >
+        <ChatBox
+          typing
+          style={styles.typingBox}
+          suggestions={
+            commands.length ? (
+              <CommandList
+                items={commands}
+                onSelect={i => fillInput(applyCommand(text, commands[i]))}
+              />
+            ) : mentions.length ? (
+              <MentionList
+                items={mentions.map(p => ({
+                  name: p.name,
+                  tag: p.tag,
+                  type: p.claimed ? 'claimed' : 'unclaimed',
+                  nameColor: p.color,
+                }))}
+                onSelect={i =>
+                  fillInput(applyMention(text, caret, fullName(mentions[i])))
+                }
+              />
+            ) : undefined
+          }
+        >
+          {history('typing')}
+        </ChatBox>
+        <InputChat
+          autoFocus
+          value={text}
+          onChangeText={setText}
+          onSend={submit}
+          placeholder={t('CHAT_MESSAGE_NEARBY')}
+          sendLabel={t('CHAT_SEND')}
+          selection={forced}
+          onSelectionChange={e => {
+            setCaret(e.nativeEvent.selection.start);
+            setForced(undefined);
+          }}
+          style={styles.typingInput}
+        />
+      </View>
+    );
+  }
+
   return (
     <View
       style={[
-        styles.panel,
+        styles.open,
         {
-          top,
-          left,
-          bottom: bottom + (writing ? keyboard : 0),
-          width: u(HUD_SIZES.chatPanelWidth / 2),
+          top: insets.top + u(HUD_SIZES.menu / 2) + space['10'],
+          left: insets.left,
         },
       ]}
     >
-      {!writing && (
-        <View style={styles.header}>
-          <Image source={logo} style={styles.headerLogo} />
-          <Text style={styles.headerText}>{t('CHAT_HEADER_NEARBY')}</Text>
+      <ChatBox
+        title={t('CHAT_HEADER_NEARBY')}
+        style={styles.openBox}
+        field={
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={t('CHAT_CLOSE')}
-            onPress={() => onMode('closed')}
-            hitSlop={u(6)}
+            accessibilityLabel={t('CHAT_MESSAGE_NEARBY')}
+            onPress={() => onMode('writing')}
           >
-            <Icon name="close" size={10} color={colors.snow} />
+            <View pointerEvents="none">
+              <InputChat
+                editable={false}
+                value={text}
+                onChangeText={noop}
+                onSend={noop}
+                placeholder={t('CHAT_MESSAGE_NEARBY')}
+                sendLabel={t('CHAT_SEND')}
+              />
+            </View>
           </Pressable>
-        </View>
-      )}
-      <ScrollView
-        ref={scroll}
-        style={styles.messages}
-        contentContainerStyle={styles.messagesContent}
-        scrollEventThrottle={64}
-        onScroll={e => {
-          const { contentOffset, contentSize, layoutMeasurement } =
-            e.nativeEvent;
-          atBottom.current =
-            contentOffset.y + layoutMeasurement.height >=
-            contentSize.height - u(8);
-          if (atBottom.current) {
-            setBehind(false);
-          }
-        }}
+        }
       >
-        {lines.map(line => (
-          <ChatRow
-            key={line.id}
-            line={line}
-            profile={profiles[line.address]}
-            ctx={ctx}
-            onLink={onLink}
-          />
-        ))}
-      </ScrollView>
-      {behind && (
-        <Pressable
-          accessibilityRole="button"
+        {history('chatOpen')}
+      </ChatBox>
+      {away && (
+        <IconButton
+          icon="chevronDown"
+          accessibilityLabel={t('CHAT_JUMP_TO_LATEST')}
           onPress={() => {
             scroll.current?.scrollToEnd({ animated: true });
-            setBehind(false);
+            atBottom.current = true;
+            setAway(false);
           }}
-          style={styles.newMessages}
-        >
-          <Text style={styles.newMessagesText}>{t('CHAT_NEW_MESSAGES')}</Text>
-        </Pressable>
+        />
       )}
-      <View style={styles.footer}>
-        <MentionList profiles={suggestions} onPick={pick} />
-        {writing ? (
-          <View style={styles.inputRow}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('CHAT_CLOSE_INPUT')}
-              onPress={closeInput}
-              style={styles.closeInput}
-            >
-              <Icon name="close" size={10} color={colors.snow} />
-            </Pressable>
-            <TextInput
-              autoFocus
-              disableFullscreenUI
-              value={text}
-              onChangeText={setText}
-              onSelectionChange={e => {
-                setCaret(e.nativeEvent.selection.start);
-                setForced(undefined);
-              }}
-              selection={forced}
-              onSubmitEditing={submit}
-              placeholder={t('CHAT_WRITE_A_MESSAGE_ELLIPSIS')}
-              placeholderTextColor={colors.silver}
-              returnKeyType="send"
-              blurOnSubmit={false}
-              style={styles.input}
-            />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('CHAT_SEND')}
-              disabled={!text.trim()}
-              onPress={submit}
-              style={[styles.send, !text.trim() && styles.sendOff]}
-            >
-              <Icon name="arrowRight" size={11} color={colors.snow} />
-            </Pressable>
-          </View>
-        ) : (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('CHAT_WRITE_A_MESSAGE')}
-            onPress={() => onMode('writing')}
-            style={styles.write}
-          >
-            <Text style={styles.writeText}>{t('CHAT_WRITE_A_MESSAGE')}</Text>
-          </Pressable>
-        )}
-      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  panel: {
+  open: {
     position: 'absolute',
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    borderRadius: u(4),
-  },
-  header: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: u(4),
-    height: u(26.5),
-    paddingHorizontal: u(5),
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    alignItems: 'flex-end',
+    gap: space.xs,
   },
-  headerLogo: { width: u(9), height: u(9), borderRadius: u(4.5) },
-  headerText: {
-    flex: 1,
-    fontFamily: fonts.semibold,
-    fontSize: u(8.5),
-    color: colors.snow,
-    textTransform: 'uppercase',
+  openBox: { width: u(HUD_SIZES.chatPanelWidth / 2) },
+  openMessages: { height: u(HUD_SIZES.chatMessagesHeight / 2) },
+  messagesContent: {
+    flexGrow: 1,
+    justifyContent: 'flex-end',
+    gap: space.xs,
   },
-  messages: { flex: 1 },
-  messagesContent: { gap: u(2.3), padding: u(5) },
-  newMessages: {
-    position: 'absolute',
-    alignSelf: 'center',
-    bottom: u(46),
-    paddingHorizontal: u(8),
-    paddingVertical: u(3),
-    borderRadius: 100,
-    backgroundColor: colors.purple350,
-  },
-  newMessagesText: {
-    fontFamily: fonts.semibold,
-    fontSize: u(8),
-    color: colors.snow,
-  },
-  footer: { padding: u(5) },
-  write: {
-    height: u(24),
-    justifyContent: 'center',
-    paddingHorizontal: u(6),
-    borderRadius: u(3),
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.3)',
-    backgroundColor: 'rgba(0,0,0,0.3)',
-  },
-  writeText: {
-    fontFamily: fonts.medium,
-    fontSize: u(9.5),
-    color: colors.silver,
-  },
-  inputRow: { flexDirection: 'row', alignItems: 'center', gap: u(4) },
-  input: {
-    flex: 1,
-    height: u(24),
-    paddingVertical: 0,
-    paddingHorizontal: u(6),
-    borderRadius: u(3),
-    borderWidth: 1,
-    borderColor: colors.lavender70,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-    fontFamily: fonts.medium,
-    fontSize: u(9.5),
-    color: colors.snow,
-  },
-  closeInput: {
-    width: u(24),
-    height: u(24),
-    borderRadius: u(12),
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.15)',
-  },
-  send: {
-    width: u(24),
-    height: u(24),
-    borderRadius: u(12),
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.ruby,
-  },
-  sendOff: { opacity: 0.4 },
+  typing: { position: 'absolute', top: 0, gap: space['2xs'] },
+  typingBox: { flex: 1, width: u(HUD_SIZES.chatTypingWidth / 2) },
+  typingMessages: { flex: 1 },
+  typingInput: { height: u(HUD_SIZES.chatTypingInputHeight / 2) },
 });

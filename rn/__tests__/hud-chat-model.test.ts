@@ -4,10 +4,16 @@ import {
   isSafeUrl,
   nameColor,
   rowKind,
-  splitName,
+  systemLine,
   tokenize,
   truncateReduced,
 } from '../src/hud/chatModel';
+import {
+  applyCommand,
+  commandQuery,
+  isHelpCommand,
+  matchCommands,
+} from '../src/hud/commands';
 
 describe('parseBbcode', () => {
   it('turns color and bold tags into styled runs', () => {
@@ -27,20 +33,58 @@ describe('parseBbcode', () => {
   });
 });
 
-describe('splitName', () => {
-  it('splits unclaimed names into nickname and tag', () => {
-    expect(splitName('Clara#1f0a')).toEqual({
-      nickname: 'Clara',
-      tag: '#1f0a',
-      claimed: false,
+describe('systemLine', () => {
+  it('reads the kind the engine wraps the line in', () => {
+    expect(systemLine('[error]Unknown command. Type /help[/error]')).toEqual({
+      kind: 'error',
+      message: 'Unknown command. Type /help',
+    });
+    expect(systemLine('[success]You have been teleported.[/success]')).toEqual({
+      kind: 'success',
+      message: 'You have been teleported.',
     });
   });
-  it('treats a name without tag as claimed', () => {
-    expect(splitName('Clara')).toEqual({
-      nickname: 'Clara',
-      tag: '',
-      claimed: true,
+
+  it('treats an untagged line as info and drops its BBCode', () => {
+    expect(
+      systemLine('[color=#cfc][b]Position (DCL)[/b][/color]\nRealm: main'),
+    ).toEqual({ kind: 'info', message: 'Position (DCL)\nRealm: main' });
+    expect(systemLine('[error]unbalanced[/info]').kind).toBe('info');
+  });
+});
+
+describe('commands', () => {
+  it('queries only while the caret is in a first word that starts with /', () => {
+    expect(commandQuery('/', 1)).toBe('/');
+    expect(commandQuery('/GO', 3)).toBe('/go');
+    expect(commandQuery('/goto 0,0', 9)).toBeNull();
+    expect(commandQuery('/goto 0,0', 2)).toBe('/goto');
+    expect(commandQuery('hi /go', 6)).toBeNull();
+  });
+
+  it('matches command names by prefix', () => {
+    expect(matchCommands('/')).toEqual(['/goto', '/world', '/reload', '/help']);
+    expect(matchCommands('/r')).toEqual(['/reload']);
+    expect(matchCommands('/x')).toEqual([]);
+    expect(matchCommands('/help')).toEqual([]);
+  });
+
+  it('fills the picked command and keeps the arguments', () => {
+    expect(applyCommand('/wo', '/world')).toEqual({
+      text: '/world ',
+      caret: 7,
     });
+    expect(applyCommand('/g 0,0', '/goto')).toEqual({
+      text: '/goto 0,0',
+      caret: 6,
+    });
+  });
+
+  it('recognises /help in any case, alone or with words after it', () => {
+    expect(isHelpCommand('/help')).toBe(true);
+    expect(isHelpCommand('/HELP me')).toBe(true);
+    expect(isHelpCommand('/helpme')).toBe(false);
+    expect(isHelpCommand('help')).toBe(false);
   });
 });
 

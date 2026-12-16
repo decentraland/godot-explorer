@@ -8,13 +8,14 @@ import {
 } from 'react';
 import { Linking, PixelRatio, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { HudCircleButton, u } from '@dcl/ui-native';
+import { HudCircleButton, space, u } from '@dcl/ui-native';
 import { Control } from '../core/native';
 import { worldRealm } from '../discover/api';
 import { t } from '../i18n';
 import { getHudApi } from './activeApi';
 import { ChatPanel } from './ChatPanel';
 import { Segment } from './chatModel';
+import { isHelpCommand } from './commands';
 import { ControlsOverlay } from '../ftue/ControlsOverlay';
 import { dismissControls, ftueTuning, useFtue } from '../ftue/store';
 import { GESTURE_STEPS } from '../ftue/tutorial';
@@ -43,12 +44,17 @@ export function Hud({
   rowLifetimeMs = ROW_LIFETIME_MS,
   welcome = true,
   animate = true,
+  draft,
+  keyboardHeight,
 }: {
   api?: HudApi;
   initialUi?: HudUiState;
   rowLifetimeMs?: number;
   welcome?: boolean;
   animate?: boolean;
+  /** Gallery: the chat's typed text and the keyboard it sits on. */
+  draft?: string;
+  keyboardHeight?: number;
 }) {
   const ins = hudInsets(useSafeAreaInsets());
   const [ui, dispatch] = useReducer(hudReducer, initialUi);
@@ -56,7 +62,7 @@ export function Hud({
   const hiddenByApp = useUiHidden();
   const ftue = useFtue();
   // The welcome line would land under the controls overlay's labels.
-  const { feed, profiles, own, markRead } = useChatFeed(
+  const { feed, profiles, own, say, markRead } = useChatFeed(
     api,
     ui.chat !== 'closed',
     welcome && ftue.decided && !ftue.controls,
@@ -188,8 +194,9 @@ export function Hud({
     return null;
   }
 
-  const below = u(HUD_SIZES.menu / 2 + HUD_SIZES.listGap / 2);
   const chatOpen = ui.chat !== 'closed';
+  // The typing chat starts at the top of the screen, over where the buttons sit.
+  const typing = ui.chat === 'writing';
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <View
@@ -197,8 +204,8 @@ export function Hud({
         pointerEvents="box-none"
       >
         <View
-          style={[styles.group, gesture && styles.gone]}
-          pointerEvents={gesture ? 'none' : 'box-none'}
+          style={[styles.group, (gesture || typing) && styles.gone]}
+          pointerEvents={gesture || typing ? 'none' : 'box-none'}
         >
           <MenuButton
             face={own?.face}
@@ -231,11 +238,15 @@ export function Hud({
             profiles={profiles}
             nearby={nearby}
             ctx={ctx}
-            top={ins.top + below}
-            left={ins.left}
-            bottom={ins.bottom}
+            insets={ins}
+            draft={draft}
+            keyboardHeight={keyboardHeight}
             onMode={setChat}
-            onSend={text => api.send(new Control.SendChat({ text }))}
+            onSend={text =>
+              isHelpCommand(text)
+                ? say('help')
+                : api.send(new Control.SendChat({ text }))
+            }
             onLink={onLink}
           />
         </>
@@ -264,7 +275,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: u(HUD_SIZES.groupGap / 2),
-    marginBottom: u(HUD_SIZES.listGap / 2),
+    marginBottom: space.xs,
   },
   gone: { opacity: 0 },
 });
