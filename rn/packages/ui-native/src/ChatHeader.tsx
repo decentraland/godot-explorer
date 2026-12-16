@@ -94,14 +94,17 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-start',
     backgroundColor: colors.black,
   },
+  // Each side on its own: the bar's `paddingLeft` would win over a `paddingHorizontal`.
   focusPortrait: {
-    paddingHorizontal: space.lg,
+    paddingLeft: space.lg,
+    paddingRight: space.lg,
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
     backgroundColor: colors.black,
   },
   focusPortraitCollapsed: {
-    paddingHorizontal: space.lg,
+    paddingLeft: space.lg,
+    paddingRight: space.lg,
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
     backgroundColor: colors.black,
