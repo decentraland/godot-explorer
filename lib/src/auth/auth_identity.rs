@@ -79,7 +79,7 @@ pub async fn start_mobile_auth(
     provider: Option<String>,
     user_id: Option<String>,
     session_id: Option<String>,
-    auth_request_id: Option<String>,
+    auth_request_id: String,
 ) -> Result<(), anyhow::Error> {
     // For mobile auth, we use an empty request since the server will generate everything
     let request = CreateRequest::from_new_ephemeral("");
@@ -100,7 +100,7 @@ pub async fn start_mobile_auth(
 /// The server provides the full ephemeral identity (including private key) and auth chain.
 pub async fn complete_mobile_auth(
     identity_id: String,
-    verifier: Option<String>,
+    verifier: String,
 ) -> Result<(EphemeralAuthChain, u64), anyhow::Error> {
     let response = fetch_identity_by_id(identity_id, verifier).await?;
     ephemeral_from_auth_identity(response.identity)
