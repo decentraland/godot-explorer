@@ -3407,8 +3407,7 @@ impl SceneManager {
             super::components::particle_system::reconcile_user_presence(scene, false);
 
             // Stop any wind/impulse the player just walked out of.
-            scene.active_external_force = Vector3::ZERO;
-            scene.pending_impulses.clear();
+            scene.player_pushes = Default::default();
 
             scene
                 .avatar_scene_updates
@@ -3534,24 +3533,45 @@ impl SceneManager {
             .unwrap_or_default()
     }
 
-    /// Current parcel scene's external force on the player (Godot axes), or
+    /// Current parcel scene's legacy force on the player (`vector`, Godot axes), or
     /// zero if no scene is driving one.
     #[func]
     pub fn get_active_external_force(&self) -> Vector3 {
         self.scenes
             .get(&self.current_parcel_scene_id)
-            .map(|x| x.active_external_force)
+            .map(|x| x.player_pushes.legacy_force)
             .unwrap_or(Vector3::ZERO)
     }
 
-    /// Drain pending impulse vectors (Godot axes) from the current parcel
+    /// Current parcel scene's physics force on the player (`physics_vector`, Godot axes), or
+    /// zero if no scene is driving one.
+    #[func]
+    pub fn get_active_physics_force(&self) -> Vector3 {
+        self.scenes
+            .get(&self.current_parcel_scene_id)
+            .map(|x| x.player_pushes.physics_force)
+            .unwrap_or(Vector3::ZERO)
+    }
+
+    /// Drain pending legacy impulse vectors (Godot axes) from the current parcel
     /// scene. The player controller calls this once per physics tick.
     #[func]
     pub fn consume_pending_impulses(&mut self) -> PackedVector3Array {
         let Some(scene) = self.scenes.get_mut(&self.current_parcel_scene_id) else {
             return PackedVector3Array::new();
         };
-        let drained: Vec<Vector3> = scene.pending_impulses.drain(..).collect();
+        let drained = std::mem::take(&mut scene.player_pushes.legacy_impulses);
+        PackedVector3Array::from(drained.as_slice())
+    }
+
+    /// Drain pending physics impulse vectors (Godot axes) from the current parcel
+    /// scene. The player controller calls this once per physics tick.
+    #[func]
+    pub fn consume_pending_physics_impulses(&mut self) -> PackedVector3Array {
+        let Some(scene) = self.scenes.get_mut(&self.current_parcel_scene_id) else {
+            return PackedVector3Array::new();
+        };
+        let drained = std::mem::take(&mut scene.player_pushes.physics_impulses);
         PackedVector3Array::from(drained.as_slice())
     }
 
