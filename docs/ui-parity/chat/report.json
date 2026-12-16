@@ -9,7 +9,7 @@
  },
  "meta": [
   "DCL-RL-ChatPortrait `a2U7k7484MNHxGvsPUV6XQ` · page HiFi - New `472:1451`",
-  "Vertical: frames `491:5490`, `491:6672`, `561:3015`, `561:3120`, `492:6825`, `543:3082` (all Ready for dev)",
+  "Vertical: frames `491:5490`, `491:6672`, `561:3015`, `561:3120`, `492:6825`, `543:3082` (all Ready for dev); app at `051884ccc`",
   "Design-System-Mobile `Jis8xv58qaDNy53OCGLeoh` · Chat/Message `1227:22` · Chat/Header `1243:135` · Input/Chat `1212:863`",
   "`feat/chat-figma-commands` · PR #3593"
  ],
@@ -301,12 +301,16 @@
      "en": "Design-system fixes found while measuring: bubble inner gap 4 px (was 5.3), mention fill Modal 80% (was Purple 450), Input/Chat 1 px stroke inside the box (it measured 55 px, now 51), info and error colours on warning/200 and error/200, Chat/Header Default without its button and with an 8 px radius."
     },
     {
-     "es": "Diff nodo a nodo (`spec_diff.py`) en los 9 frames; cada línea corregida o clasificada abajo.",
-     "en": "Node-by-node diff (`spec_diff.py`) on the 9 frames; every line fixed or triaged below."
+     "es": "Diff nodo a nodo (`spec_diff.py`) en los 15 frames (9 horizontales y 6 verticales) con la app en `051884ccc`; cada línea corregida o clasificada abajo. Los PNG y la especificación de Figma de los frames horizontales son de la ronda anterior (mismo día); la de los 6 verticales se leyó en esta.",
+     "en": "Node-by-node diff (`spec_diff.py`) on the 15 frames (9 landscape, 6 vertical) with the app at `051884ccc`; every line fixed or triaged below. The Figma PNGs and node spec of the landscape frames are from the previous round (same day); the 6 vertical ones were read this round."
     },
     {
      "es": "Chat vertical: 6 frames Ready for dev. El mismo `ChatBox`, `ChatMessage` y `InputChat` en tamaño Big; el botón de girar (`Button/HUD` Rotate) y su tooltip nuevo en horizontal.",
      "en": "Vertical chat: 6 Ready-for-dev frames. The same `ChatBox`, `ChatMessage` and `InputChat` in Big; the flip button (`Button/HUD` Rotate) and its tooltip, new in landscape."
+    },
+    {
+     "es": "Desde la ronda anterior: el botón de girar y su tooltip se dibujan con el chat abierto (solo mientras se ve el botón); el chat al escribir sube sobre el teclado en las dos orientaciones; cerrar el chat con el teclado arriba lo baja; girar con el teclado arriba lo baja primero. Se probó en un Galaxy S25 (ver el demo).",
+     "en": "Since the previous round: the flip button and its tooltip are drawn while the chat is open (only while the button shows); the typing chat sits above the keyboard in both orientations; closing the chat with the keyboard up lowers it; turning with the keyboard up lowers it first. Tried on a Galaxy S25 (see the demo)."
     }
    ]
   },
@@ -377,11 +381,244 @@
     {
      "es": "`ChatBox` (la ventana del chat: encabezado y caja Black 40%) no es un componente en el sistema de diseño; vive como frame en este archivo.",
      "en": "`ChatBox` (the chat window: header and Black 40% box) is not a design-system component; it lives as a frame in this file."
+    },
+    {
+     "es": "El tooltip «Switch to vertical mode»: la flecha de la app es más grande que la del Figma (empuja la caja 6 px). La corrección de la flecha del `Tooltip` del sistema de diseño está en la rama Focus Mode (#3595, `4b49b8eb9`) y entra con ella o en su propio PR; no se copió aquí.",
+     "en": "The «Switch to vertical mode» tooltip: the app's arrow is larger than the Figma's (it pushes the box 6 px). The DS `Tooltip` arrow fix lives on the Focus Mode branch (#3595, `4b49b8eb9`) and goes in with it or in its own PR; it was not cherry-picked here."
+    },
+    {
+     "es": "Conocido: al volver a horizontal con el teclado arriba, los controles de la derecha (E, mano, salto) pueden quedar unos 25 dp hacia adentro hasta el próximo giro. El botón de girar baja el teclado y gira al ocultarse, lo que lo evita en la prueba del teléfono; si reaparece, es del margen seguro del motor, no del Figma.",
+     "en": "Known: turning back to landscape with the keyboard up can leave the right-hand controls (E, hand, jump) about 25 dp inward until the next turn. The flip button lowers the keyboard and turns once it is hidden, which avoided it on the phone pass; if it returns it comes from the engine's safe margin, not from the Figma."
+    },
+    {
+     "es": "La línea de bienvenida «Type /help for available commands.» reemplaza «Welcome to Decentraland! Respect others and have fun.».",
+     "en": "The welcome line «Type /help for available commands.» replaces «Welcome to Decentraland! Respect others and have fun.»."
+    },
+    {
+     "es": "/world o /goto sin nombre: no hay frame; la app responde con un error («Add a World name. Example: /world world-name» / «Add where to go. Example: /goto 0,0»); falta confirmar el texto.",
+     "en": "/world or /goto with no name: no frame; the app answers with an error («Add a World name. Example: /world world-name» / «Add where to go. Example: /goto 0,0»); the copy needs confirming."
+    },
+    {
+     "es": "Vertical, sin frame: el chat cerrado muestra solo los dos botones (sin burbujas de notificación); el botón de bajar al último mensaje es cuadrado, a la derecha sobre el campo; tocar una mención no hace nada; el menú, una carga (teleport, /goto, /world) y la pantalla de carga devuelven el mundo a horizontal; el botón de girar queda en vertical con el chat cerrado.",
+     "en": "Vertical, no frame: the closed chat shows only the two buttons (no notification bubbles); the jump-to-latest button is square, at the right above the field; tapping a mention does nothing; the menu, a load (teleport, /goto, /world) and the loading cover turn the world back to landscape; the flip button stays in portrait with the chat closed."
+    },
+    {
+     "es": "Los frames verticales no dibujan el botón Menú: se oculta en vertical. La lista de /help vertical dice «/go to»; la app lista /goto.",
+     "en": "The vertical frames draw no Menu button: it is hidden in portrait. The vertical /help list reads «/go to»; the app lists /goto."
+    },
+    {
+     "es": "El teleport mantiene el destino: «You have been teleported to (x, y).» (el ejemplo dice «You have been teleported.»); los enlaces del chat usan `text/link`, sin estilo en el Figma; las burbujas al escribir se estiran al ancho de la columna como dibujan los frames.",
+     "en": "The teleport keeps the destination: «You have been teleported to (x, y).» (the sample reads «You have been teleported.»); links in chat use `text/link`, which the Figma has no style for; typing bubbles stretch to the column width as the frames draw them."
     }
    ]
   }
  ],
  "triage": [
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "el ícono de girar: el frame lo dibuja de 60 px, el botón compartido `Button/HUD` lo dibuja a 46/66 del botón (66 px); el componente no es de este cambio",
+    "en": "the rotate glyph: the frame draws it at 60 px, the shared `Button/HUD` draws it at 46/66 of the button (66 px); the component is not part of this change"
+   },
+   "match": {
+    "list": "diffs",
+    "screen": "chat-(open|help-command-list)",
+    "what": "^icon$",
+    "region": [
+     320,
+     35,
+     395,
+     110
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "el botón de girar se dibuja como caja más ícono; el frame lo cuenta como un solo ícono",
+    "en": "the flip button is drawn as a box plus a glyph; the frame counts it as one icon"
+   },
+   "match": {
+    "list": "extra",
+    "screen": "chat-(open|help-command-list)",
+    "what": "^icon$",
+    "region": [
+     320,
+     35,
+     400,
+     110
+    ]
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "la flecha del tooltip de la app es más grande que la del Figma y empuja la caja 6 px a la derecha; la corrección de la flecha del `Tooltip` está en la rama Focus Mode (#3595, `4b49b8eb9`) y entra con ella o en su propio PR (ver notas)",
+    "en": "the app's tooltip arrow is larger than the Figma's and pushes the box 6 px right; the DS `Tooltip` arrow fix lives on the Focus Mode branch (#3595, `4b49b8eb9`) and goes in with it or in its own PR (see notes)"
+   },
+   "match": {
+    "screen": "chat-(open|help-command-list)",
+    "region": [
+     380,
+     40,
+     660,
+     110
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "botones Chat y girar del HUD: componente compartido `Button/HUD` (opacidad del fondo por estado), punto de no leídos según los datos y mundo plano en la galería; el emparejado de nodos se corre por el punto",
+    "en": "Chat and flip HUD buttons: the shared `Button/HUD` (back opacity by state), the unread dot comes from the data and the gallery's world is flat; node pairing shifts because of the dot"
+   },
+   "match": {
+    "screen": "chat-vertical",
+    "region": [
+     24,
+     115,
+     250,
+     215
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "el logo de Nearby es un solo SVG; Figma cuenta sus piezas",
+    "en": "the Nearby logo is one SVG; Figma counts its pieces"
+   },
+   "match": {
+    "list": "missing",
+    "screen": "chat-vertical",
+    "what": "^icon$",
+    "region": [
+     40,
+     270,
+     70,
+     282
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "el mundo de la galería (marcador de posición de Godot) y el teclado simulado: la capa del sistema operativo",
+    "en": "the gallery's world (Godot placeholder) and the simulated keyboard: an OS layer"
+   },
+   "match": {
+    "screen": "chat-vertical",
+    "what": "^box$|World \\(Godot\\)|Godot engine not linked|^image$",
+    "region": [
+     0,
+     700,
+     720,
+     1600
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "la captura web no desplaza el historial hasta el final cuando desborda (aparece el botón de bajar): se ven otras burbujas que en el frame, y el desfase vertical sale de eso. En el teléfono el historial empieza en el último mensaje (la respuesta a /help se vio completa)",
+    "en": "the web capture does not scroll an overflowing history to its end (the jump button shows): other bubbles are visible than in the frame, and the vertical offsets come from that. On the phone the history starts at the latest line (the /help reply showed whole)"
+   },
+   "match": {
+    "screen": "chat-vertical-help-list",
+    "region": [
+     40,
+     150,
+     690,
+     1430
+    ]
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "el campo mide 87 px (variante del sistema de diseño) donde el frame `491:5490` lo sobrescribe a 79 px (decisión, ver notas): el historial anclado abajo sube 10 px",
+    "en": "the field is 87 px (the design-system variant) where frame `491:5490` overrides it to 79 px (decision, see notes): the bottom-anchored history moves up 10 px"
+   },
+   "match": {
+    "screen": "chat-vertical-(open|help-list)",
+    "region": [
+     40,
+     600,
+     690,
+     1535
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "el cursor del campo (capa del sistema operativo)",
+    "en": "the field's caret (an OS layer)"
+   },
+   "match": {
+    "list": "missing",
+    "screen": "chat-vertical-writing",
+    "what": "^box$",
+    "region": [
+     60,
+     835,
+     400,
+     890
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "el texto escrito: la app mide el campo entero, Figma solo el texto",
+    "en": "the typed text: the app measures the whole field, Figma only the text"
+   },
+   "match": {
+    "screen": "chat-vertical-writing",
+    "what": "text \"(Writing a message|@play|/help|/)\"",
+    "diff": "^w ",
+    "region": [
+     40,
+     830,
+     690,
+     900
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "orden y texto de ejemplo de los comandos (/reload primero, «/go to»)",
+    "en": "sample order and text of the commands (/reload first, «/go to»)"
+   },
+   "match": {
+    "screen": "chat-vertical-writing-commands",
+    "list": "diffs",
+    "what": "/reload",
+    "region": [
+     40,
+     500,
+     200,
+     570
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "el historial desborda su caja: la captura muestra otras burbujas y no las desplaza igual; texto de la mención («@You#edea» por «@PlayerName») y su borde degradado (SVG) son de ejemplo",
+    "en": "the history overflows its box: the capture shows other bubbles and does not scroll them the same; the mention's text («@You#edea» for «@PlayerName») and its gradient border (SVG) are sample"
+   },
+   "match": {
+    "screen": "chat-vertical-writing",
+    "region": [
+     40,
+     180,
+     690,
+     815
+    ]
+   }
+  },
   {
    "kind": "sample",
    "why": {
