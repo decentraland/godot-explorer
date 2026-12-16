@@ -145,6 +145,7 @@ export function AvatarHole({
   onSwipe,
   profile,
   loading = false,
+  clip,
   children,
 }: {
   style?: StyleProp<ViewStyle>;
@@ -169,6 +170,12 @@ export function AvatarHole({
   onSwipe?: (direction: number) => void;
   /** Whose avatar to show; empty is the player's own. */
   profile?: string;
+  /**
+   * How much of the window a drawer over it leaves visible, in device pixels from its top edge:
+   * a focused category is framed inside that strip, so the camera follows the drawer. Left out,
+   * nothing occludes the window.
+   */
+  clip?: number;
   children?: ReactNode;
 }) {
   const ref = useRef<ComponentRef<typeof View>>(null);
@@ -209,6 +216,10 @@ export function AvatarHole({
       }
     });
   }, [focus, inset]);
+
+  useEffect(() => {
+    core().control(new Control.PreviewClip({ bottom: clip ?? -1 }));
+  }, [clip]);
 
   // Whose avatar to draw: sent whenever it changes, not only when the hole lays out (the profile
   // of another player arrives after the first layout).

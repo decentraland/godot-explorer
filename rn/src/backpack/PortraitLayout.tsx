@@ -1,6 +1,7 @@
 import { ComponentRef, useCallback, useMemo, useRef, useState } from 'react';
 import {
   Animated,
+  PixelRatio,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -8,6 +9,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheet, colors, snapHeights, u } from '@dcl/ui-native';
 import type { Snap, SnapConfig } from '@dcl/ui-native';
+import { core } from '../core';
+import { Control } from '../core/native';
 import { AvatarHole, BackpackStage, StageBackground } from './AvatarStage';
 import {
   BackButton,
@@ -65,9 +68,14 @@ export function PortraitLayout({
   // spotlight and the camera both ride it instead of switching states when the sheet lands.
   const collapsed = useRef(new Animated.Value(state.sheet === 'peek' ? 1 : 0)).current;
 
-  // The window covers the stage behind the sheet and is never cut or resized: the avatar is framed
-  // for the whole area and the sheet, drawn over it, covers what it covers. The drawer's position
-  // only drives the spotlight, on every frame.
+  // The window covers the stage behind the sheet and is never cut or resized: the full body is
+  // framed for the whole area and the sheet, drawn over it, covers what it covers. A category is
+  // framed inside the strip the drawer leaves visible, so the camera rides the drawer.
+  const visible = useCallback(
+    (amount: number) =>
+      Math.round(Math.max(0, area - amount - headerBottom) * PixelRatio.get()),
+    [area, headerBottom],
+  );
   const clip = useCallback(
     (amount: number) => {
       if (!area) {
@@ -75,8 +83,13 @@ export function PortraitLayout({
       }
       const span = heights.full - heights.peek;
       collapsed.setValue(span > 0 ? (heights.full - amount) / span : 0);
+      try {
+        core().control(new Control.PreviewClip({ bottom: visible(amount) }));
+      } catch {
+        // The window is not open (yet): there is nothing to frame.
+      }
     },
-    [area, heights, collapsed],
+    [area, heights, collapsed, visible],
   );
 
   return (
@@ -118,6 +131,7 @@ export function PortraitLayout({
           ready={area > 0}
           loading={controller.dressing}
           style={styles.hole}
+          clip={area > 0 ? visible(heights[state.sheet]) : undefined}
           // A vertical swipe on the avatar moves the drawer, one snap, as it does in the profile:
           // the window is above every RN view, so the gesture has to come from the native side.
           // Sideways stays with the engine, which rotates the avatar.
