@@ -17,8 +17,8 @@ use rand::{rngs::StdRng, SeedableRng};
 use crate::avatar::{self, item_urn, Catalog, TokenUrns};
 
 pub use control::{
-    AvatarState, CameraFocus, CameraMode, ChatLine, ChatProfile, ColorTarget, Control, HudInsets,
-    HudSnapshot, LoadingDetail, NearbyPlayer, UiState, Vec3,
+    AvatarState, CameraFocus, CameraMode, ChatLine, ChatProfile, ColorTarget, Control, FocusVideo,
+    HudInsets, HudSnapshot, LoadingDetail, NearbyPlayer, UiState, Vec3,
 };
 pub use policy::EngineStartPolicy;
 pub use shared::{CommandQueue, HostEvents};
@@ -52,6 +52,8 @@ pub struct App {
     surface_on_top: bool,
     /// A shell page covers the whole world (`Control::WorldCovered`).
     world_covered: bool,
+    /// The video the shell shows in Focus Mode.
+    focus: Option<FocusVideo>,
     catalog: Catalog,
     /// Token URNs of the collectibles the engine reported worn; the avatar keeps item URNs.
     worn_tokens: TokenUrns,
@@ -77,6 +79,7 @@ impl App {
             preview_still: false,
             surface_on_top: false,
             world_covered: false,
+            focus: None,
             catalog: Catalog::default(),
             worn_tokens: TokenUrns::new(),
             rng: StdRng::from_entropy(),
@@ -184,6 +187,14 @@ impl App {
                 engine.send(EngineCommand::Control(control));
             }
             return;
+        }
+        if let Control::FocusMode { rect } = control {
+            match rect {
+                None => self.focus = None,
+                // A layout that lands after the screen went away must not bring the video back.
+                Some(_) if self.focus.is_none() => return,
+                Some(_) => {}
+            }
         }
         let whole_look = matches!(control, Control::SetLook { .. });
         if let Some(edit) = self.edit_avatar(&control) {
@@ -504,6 +515,11 @@ impl App {
             (EngineEvent::SceneRequest { id, request }, _) => {
                 self.events.scene_request(id, &request)
             }
+            (EngineEvent::FocusMode(Some(video)), State::InWorld { .. }) => {
+                self.focus = Some(video);
+                self.events.focus_mode(Some(video));
+            }
+            (EngineEvent::FocusMode(None), _) => self.end_focus(),
             _ => {}
         }
     }
@@ -521,6 +537,10 @@ impl App {
             return;
         }
         self.state = next;
+        if !matches!(self.state, State::InWorld { .. }) && self.focus.is_some() {
+            self.send(EngineCommand::Control(Control::FocusMode { rect: None }));
+            self.end_focus();
+        }
         self.sync_surface();
         if !self.state.in_world_flow() && self.world_covered {
             self.world_covered = false;
@@ -530,6 +550,12 @@ impl App {
         }
         self.events.state_changed(&self.state);
         self.sync_rendering();
+    }
+
+    fn end_focus(&mut self) {
+        if self.focus.take().is_some() {
+            self.events.focus_mode(None);
+        }
     }
 
     /// Rendering is on only while a state shows the engine and no shell page covers it (D-42).

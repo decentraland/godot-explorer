@@ -624,6 +624,12 @@ impl AppEvents for Facts {
             .unwrap()
             .push(format!("nearby {}", players.len()));
     }
+    fn focus_mode(&self, video: Option<FocusVideo>) {
+        self.seen.lock().unwrap().push(match video {
+            Some(video) => format!("focus {}", video.aspect),
+            None => "focus off".into(),
+        });
+    }
 }
 
 fn in_a_world(facts: &Arc<Facts>) -> (App, Arc<FakeEngine>) {
@@ -1198,4 +1204,75 @@ fn nearby_players_last_as_long_as_the_world() {
     assert!(app.nearby().is_empty());
     app.engine_event(EngineEvent::Nearby(vec![]));
     assert_eq!(*facts.seen.lock().unwrap(), vec!["nearby 1", "nearby 0"]);
+}
+
+const SCREEN: Rect = Rect {
+    x: 0,
+    y: 0,
+    width: 1150,
+    height: 720,
+};
+
+fn focus(aspect: f32) -> EngineEvent {
+    EngineEvent::FocusMode(Some(FocusVideo { aspect }))
+}
+
+fn focus_rect(rect: Option<Rect>) -> EngineCommand {
+    EngineCommand::Control(Control::FocusMode { rect })
+}
+
+#[test]
+fn focus_mode_opens_on_a_tapped_screen_and_ends_when_it_goes_away() {
+    let facts = Arc::new(Facts::default());
+    let (mut app, engine) = in_a_world(&facts);
+    app.engine_event(focus(1.5));
+    app.engine_event(focus(2.0));
+    app.control(Control::FocusMode { rect: Some(SCREEN) });
+    assert_eq!(engine.take(), vec![focus_rect(Some(SCREEN))]);
+
+    app.engine_event(EngineEvent::FocusMode(None));
+    app.engine_event(EngineEvent::FocusMode(None));
+    // A layout the shell sends after the screen went away never reaches the engine.
+    app.control(Control::FocusMode { rect: Some(SCREEN) });
+    assert!(engine.take().is_empty());
+    assert_eq!(
+        *facts.seen.lock().unwrap(),
+        vec!["focus 1.5", "focus 2", "focus off"]
+    );
+}
+
+#[test]
+fn the_shell_leaving_focus_mode_is_not_echoed_back() {
+    let facts = Arc::new(Facts::default());
+    let (mut app, engine) = in_a_world(&facts);
+    app.engine_event(focus(1.5));
+    app.control(Control::FocusMode { rect: None });
+    app.engine_event(EngineEvent::FocusMode(None));
+    assert_eq!(engine.take(), vec![focus_rect(None)]);
+    assert_eq!(*facts.seen.lock().unwrap(), vec!["focus 1.5"]);
+}
+
+#[test]
+fn leaving_the_world_or_loading_ends_focus_mode() {
+    let facts = Arc::new(Facts::default());
+    let (mut app, engine) = in_a_world(&facts);
+    app.engine_event(focus(1.5));
+    app.engine_event(EngineEvent::LoadingStarted {
+        realm: "main".into(),
+        parcel: Some(Parcel::new(5, 5)),
+    });
+    assert_eq!(engine.take(), vec![focus_rect(None)]);
+    // Only a world shows a video: a tap reported while loading is dropped.
+    app.engine_event(focus(1.5));
+    app.engine_event(EngineEvent::LoadingFinished {
+        realm: "main".into(),
+        parcel: Parcel::new(5, 5),
+    });
+    app.engine_event(focus(1.5));
+    app.exit_world().unwrap();
+    assert!(engine.take().contains(&focus_rect(None)));
+    assert_eq!(
+        *facts.seen.lock().unwrap(),
+        vec!["focus 1.5", "focus off", "focus 1.5", "focus off"]
+    );
 }

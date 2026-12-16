@@ -5,6 +5,7 @@ import type {
   AvatarStill,
   ChatLine,
   EngineNotice,
+  FocusVideo,
   HudSnapshot,
   LoadingDetail,
   NearbyPlayer,
@@ -53,6 +54,8 @@ function ensureRegistered() {
       handlers.forEach(h => h.sceneRequest?.(id, request)),
     engineNotice: (notice: EngineNotice) =>
       handlers.forEach(h => h.engineNotice?.(notice)),
+    focusMode: (video: FocusVideo | undefined) =>
+      handlers.forEach(h => h.focusMode?.(video)),
     report: (payload: ReportPayload) =>
       handlers.forEach(h => h.report?.(payload)),
     reportTag: (key: string, value: string | undefined) =>

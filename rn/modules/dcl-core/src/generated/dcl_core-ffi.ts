@@ -610,6 +610,11 @@ interface NativeModuleInterface {
     notice: Uint8Array,
     uniffi_out_err: UniffiRustCallStatus,
   ): void;
+  ubrn_uniffi_dcl_core_fn_method_applistener_focus_mode(
+    uniffiSelf: bigint,
+    video: Uint8Array,
+    uniffi_out_err: UniffiRustCallStatus,
+  ): void;
   ubrn_uniffi_dcl_core_fn_method_applistener_report(
     uniffiSelf: bigint,
     payload: Uint8Array,
@@ -755,6 +760,7 @@ interface NativeModuleInterface {
   ubrn_uniffi_dcl_core_checksum_method_applistener_nearby(): number;
   ubrn_uniffi_dcl_core_checksum_method_applistener_scene_request(): number;
   ubrn_uniffi_dcl_core_checksum_method_applistener_engine_notice(): number;
+  ubrn_uniffi_dcl_core_checksum_method_applistener_focus_mode(): number;
   ubrn_uniffi_dcl_core_checksum_method_applistener_report(): number;
   ubrn_uniffi_dcl_core_checksum_method_applistener_report_tag(): number;
   ubrn_uniffi_dcl_core_checksum_method_applistener_flags_loaded(): number;
@@ -850,14 +856,18 @@ type UniffiCallbackInterfaceDclCoreAppListenerMethod15 = (
 ) => UniffiResult<void>;
 type UniffiCallbackInterfaceDclCoreAppListenerMethod16 = (
   uniffiHandle: bigint,
-  payload: Uint8Array,
+  video: Uint8Array,
 ) => UniffiResult<void>;
 type UniffiCallbackInterfaceDclCoreAppListenerMethod17 = (
+  uniffiHandle: bigint,
+  payload: Uint8Array,
+) => UniffiResult<void>;
+type UniffiCallbackInterfaceDclCoreAppListenerMethod18 = (
   uniffiHandle: bigint,
   key: Uint8Array,
   value: Uint8Array,
 ) => UniffiResult<void>;
-type UniffiCallbackInterfaceDclCoreAppListenerMethod18 = (
+type UniffiCallbackInterfaceDclCoreAppListenerMethod19 = (
   uniffiHandle: bigint,
 ) => UniffiResult<void>;
 type UniffiCallbackInterfaceCloneDclCoreAppListener = (
@@ -883,9 +893,10 @@ export type UniffiVTableCallbackInterfaceDclCoreAppListener = {
   nearby: UniffiCallbackInterfaceDclCoreAppListenerMethod13;
   scene_request: UniffiCallbackInterfaceDclCoreAppListenerMethod14;
   engine_notice: UniffiCallbackInterfaceDclCoreAppListenerMethod15;
-  report: UniffiCallbackInterfaceDclCoreAppListenerMethod16;
-  report_tag: UniffiCallbackInterfaceDclCoreAppListenerMethod17;
-  flags_loaded: UniffiCallbackInterfaceDclCoreAppListenerMethod18;
+  focus_mode: UniffiCallbackInterfaceDclCoreAppListenerMethod16;
+  report: UniffiCallbackInterfaceDclCoreAppListenerMethod17;
+  report_tag: UniffiCallbackInterfaceDclCoreAppListenerMethod18;
+  flags_loaded: UniffiCallbackInterfaceDclCoreAppListenerMethod19;
 };
 
 // UniffiRustFutureContinuationCallback is generated as part of the component interface's

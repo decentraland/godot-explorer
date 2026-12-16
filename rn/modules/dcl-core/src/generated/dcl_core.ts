@@ -4597,6 +4597,51 @@ const FfiConverterTypeDiscoverCarousel = (() => {
 })();
 
 /**
+ * The playing video screen the player tapped, which the shell shows in Focus Mode.
+ */
+export type FocusVideo = {
+  /**
+   * Width over height of the stream: 16:9 until its first frame, then the real one.
+   */
+  aspect: number;
+};
+
+/**
+ * Generated factory for {@link FocusVideo} record objects.
+ */
+export const FocusVideo = (() => {
+  const defaults = () => ({});
+  const create = (() => {
+    return uniffiCreateRecord<FocusVideo, ReturnType<typeof defaults>>(
+      defaults,
+    );
+  })();
+  return Object.freeze({
+    create,
+    new: create,
+    defaults: () => Object.freeze(defaults()) as Partial<FocusVideo>,
+  });
+})();
+
+const FfiConverterTypeFocusVideo = (() => {
+  type TypeName = FocusVideo;
+  class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+    readFromCursor(c: Cursor): TypeName {
+      return {
+        aspect: FfiConverterFloat32.readFromCursor(c),
+      };
+    }
+    writeIntoCursor(value: TypeName, c: Cursor): void {
+      FfiConverterFloat32.writeIntoCursor(value.aspect, c);
+    }
+    allocationSize(value: TypeName): number {
+      return FfiConverterFloat32.allocationSize(value.aspect);
+    }
+  }
+  return new FFIConverter();
+})();
+
+/**
  * The remote tunables of both, already clamped to what 1.x accepted.
  */
 export type FtueTuning = {
@@ -6500,7 +6545,7 @@ const FfiConverterTypePushRegistration = (() => {
 })();
 
 /**
- * Pixels in the host's surface, where the avatar preview should render.
+ * Pixels in the host's surface, where the avatar preview or the focused video should render.
  */
 export type Rect = {
   x: number;
@@ -10470,6 +10515,7 @@ export enum Control_Tags {
   SetWorldSecret = 'SetWorldSecret',
   AnswerSceneRequest = 'AnswerSceneRequest',
   WorldCovered = 'WorldCovered',
+  FocusMode = 'FocusMode',
 }
 /**
  * What the shell asks of the engine once a world or the avatar preview is up. All of them are
@@ -11230,6 +11276,36 @@ export const Control = (() => {
     }
   }
 
+  type FocusMode__interface = {
+    tag: Control_Tags.FocusMode;
+    inner: Readonly<{ rect?: Rect }>;
+  };
+  /**
+   * Focus Mode: where the shell leaves room for the video the player tapped, in physical
+   * pixels; the engine draws the video there over the world. `None` leaves Focus Mode.
+   */
+  class FocusMode_ extends UniffiEnum implements FocusMode__interface {
+    /**
+     * @private
+     * This field is private and should not be used, use `tag` instead.
+     */
+    readonly [uniffiTypeNameSymbol] = 'Control';
+    readonly tag = Control_Tags.FocusMode;
+    readonly inner: Readonly<{ rect?: Rect }>;
+    constructor(inner: { rect?: Rect }) {
+      super('Control', 'FocusMode');
+
+      this.inner = Object.freeze(inner);
+    }
+    static new(inner: { rect?: Rect }): FocusMode_ {
+      return new FocusMode_(inner);
+    }
+
+    static instanceOf(obj: any): obj is FocusMode_ {
+      return obj.tag === Control_Tags.FocusMode;
+    }
+  }
+
   function instanceOf(obj: any): obj is Control {
     return obj[uniffiTypeNameSymbol] === 'Control';
   }
@@ -11262,6 +11338,7 @@ export const Control = (() => {
     SetWorldSecret: SetWorldSecret_,
     AnswerSceneRequest: AnswerSceneRequest_,
     WorldCovered: WorldCovered_,
+    FocusMode: FocusMode_,
   });
 })();
 /**
@@ -11296,7 +11373,8 @@ export type Control = InstanceType<
     | 'ReloadScene'
     | 'SetWorldSecret'
     | 'AnswerSceneRequest'
-    | 'WorldCovered']
+    | 'WorldCovered'
+    | 'FocusMode']
 >;
 
 // FfiConverter for enum Control
@@ -11408,6 +11486,10 @@ const FfiConverterTypeControl = (() => {
         case 26:
           return new Control.WorldCovered({
             covered: FfiConverterBool.readFromCursor(c),
+          });
+        case 27:
+          return new Control.FocusMode({
+            rect: FfiConverterOptionalTypeRect.readFromCursor(c),
           });
         default:
           throw new UniffiInternalError.UnexpectedEnumCase();
@@ -11571,6 +11653,12 @@ const FfiConverterTypeControl = (() => {
           FfiConverterBool.writeIntoCursor(inner.covered, c);
           return;
         }
+        case Control_Tags.FocusMode: {
+          c.writeI32(27);
+          const inner = value.inner;
+          FfiConverterOptionalTypeRect.writeIntoCursor(inner.rect, c);
+          return;
+        }
         default:
           // Throwing from here means that Control_Tags hasn't matched an ordinal.
           throw new UniffiInternalError.UnexpectedEnumCase();
@@ -11728,6 +11816,12 @@ const FfiConverterTypeControl = (() => {
           const inner = value.inner;
           let size = 4;
           size += FfiConverterBool.allocationSize(inner.covered);
+          return size;
+        }
+        case Control_Tags.FocusMode: {
+          const inner = value.inner;
+          let size = 4;
+          size += FfiConverterOptionalTypeRect.allocationSize(inner.rect);
           return size;
         }
         default:
@@ -13733,6 +13827,11 @@ export interface AppListener {
    */
   engineNotice(notice: EngineNotice): void;
   /**
+   * Focus Mode opens on the video the player tapped, or its aspect changed (`Some`); it ended
+   * because the screen went away or the player left the world (`None`).
+   */
+  focusMode(video: FocusVideo | undefined): void;
+  /**
    * A panic or error to send to the crash reporter, already past the keep/drop policy.
    */
   report(payload: ReportPayload): void;
@@ -14010,6 +14109,26 @@ export class AppListenerImpl
           uniffiTypeAppListenerImplObjectFactory.clonePointer(this),
           FfiConverterTypeEngineNotice.lower(
             notice,
+            nativeModule().rustbuffer_alloc,
+          ),
+          callStatus,
+        );
+      },
+      /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+    );
+  }
+
+  /**
+   * Focus Mode opens on the video the player tapped, or its aspect changed (`Some`); it ended
+   * because the screen went away or the player left the world (`None`).
+   */
+  focusMode(video: FocusVideo | undefined): void {
+    uniffiCaller.rustCall(
+      /*caller:*/ callStatus => {
+        nativeModule().ubrn_uniffi_dcl_core_fn_method_applistener_focus_mode(
+          uniffiTypeAppListenerImplObjectFactory.clonePointer(this),
+          FfiConverterOptionalTypeFocusVideo.lower(
+            video,
             nativeModule().rustbuffer_alloc,
           ),
           callStatus,
@@ -14483,6 +14602,27 @@ const uniffiCallbackInterfaceAppListener: {
       );
       return uniffiResult;
     },
+    focus_mode: (uniffiHandle: bigint, video: Uint8Array) => {
+      const uniffiMakeCall = (): void => {
+        const jsCallback = FfiConverterTypeAppListener.lift(uniffiHandle);
+        return jsCallback.focusMode(
+          FfiConverterOptionalTypeFocusVideo.lift(video),
+        );
+      };
+      const uniffiResult = UniffiResult.ready<void>();
+      const uniffiHandleSuccess = (obj: any) => {};
+      const uniffiHandleError = (code: number, errBuf: UniffiByteArray) => {
+        UniffiResult.writeError(uniffiResult, code, errBuf);
+      };
+      uniffiTraitInterfaceCall(
+        /*makeCall:*/ uniffiMakeCall,
+        /*handleSuccess:*/ uniffiHandleSuccess,
+        /*handleError:*/ uniffiHandleError,
+        /*lowerString:*/ FfiConverterString.lower.bind(FfiConverterString),
+        /*alloc:*/ nativeModule().rustbuffer_alloc,
+      );
+      return uniffiResult;
+    },
     report: (uniffiHandle: bigint, payload: Uint8Array) => {
       const uniffiMakeCall = (): void => {
         const jsCallback = FfiConverterTypeAppListener.lift(uniffiHandle);
@@ -14655,6 +14795,11 @@ const FfiConverterSequenceTypeEffect = new FfiConverterArray(
   FfiConverterTypeEffect,
 );
 
+// FfiConverter for Rect | undefined
+const FfiConverterOptionalTypeRect = new FfiConverterOptional(
+  FfiConverterTypeRect,
+);
+
 // FfiConverter for Array<ControlsFtueElement>
 const FfiConverterSequenceTypeControlsFtueElement = new FfiConverterArray(
   FfiConverterTypeControlsFtueElement,
@@ -14663,6 +14808,11 @@ const FfiConverterSequenceTypeControlsFtueElement = new FfiConverterArray(
 // FfiConverter for Array<NearbyPlayer>
 const FfiConverterSequenceTypeNearbyPlayer = new FfiConverterArray(
   FfiConverterTypeNearbyPlayer,
+);
+
+// FfiConverter for FocusVideo | undefined
+const FfiConverterOptionalTypeFocusVideo = new FfiConverterOptional(
+  FfiConverterTypeFocusVideo,
 );
 
 // FfiConverter for AvatarState | undefined
@@ -15714,8 +15864,16 @@ function uniffiEnsureInitialized() {
     );
   }
   if (
+    nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_focus_mode() !==
+    21955
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      'uniffi_dcl_core_checksum_method_applistener_focus_mode',
+    );
+  }
+  if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_report() !==
-    42721
+    28286
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_report',
@@ -15723,7 +15881,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_report_tag() !==
-    60986
+    54929
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_report_tag',
@@ -15731,7 +15889,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_flags_loaded() !==
-    52581
+    63266
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_flags_loaded',
@@ -15783,6 +15941,7 @@ export default Object.freeze({
     FfiConverterTypeEngineNotice,
     FfiConverterTypeEntryRefusal,
     FfiConverterTypeEnvironment,
+    FfiConverterTypeFocusVideo,
     FfiConverterTypeFtueTuning,
     FfiConverterTypeHudInsets,
     FfiConverterTypeHudSnapshot,

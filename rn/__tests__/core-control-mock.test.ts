@@ -22,6 +22,7 @@ const silent: AppListener = {
   nearby: nothing,
   sceneRequest: nothing,
   engineNotice: nothing,
+  focusMode: nothing,
   report: nothing,
   reportTag: nothing,
   flagsLoaded: nothing,

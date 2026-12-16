@@ -112,6 +112,9 @@ impl AppEvents for HostEvents {
     fn engine_notice(&self, notice: &super::EngineNotice) {
         self.each(|l| l.engine_notice(notice));
     }
+    fn focus_mode(&self, video: Option<super::FocusVideo>) {
+        self.each(|l| l.focus_mode(video));
+    }
     fn report(&self, payload: &crate::hub::ReportPayload) {
         self.each(|l| l.report(payload));
     }

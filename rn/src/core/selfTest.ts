@@ -54,6 +54,7 @@ export async function runCoreSelfTest(): Promise<void> {
         nearby: () => {},
         sceneRequest: () => {},
         engineNotice: () => {},
+        focusMode: () => {},
         report: () => {},
         reportTag: () => {},
         flagsLoaded: () => {},
