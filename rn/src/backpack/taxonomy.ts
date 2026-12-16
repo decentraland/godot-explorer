@@ -100,6 +100,9 @@ export const PALETTES: Record<ColorTarget, string[]> = {
   eyes: core().avatarPalette(CoreColorTarget.Eyes),
 };
 
-/** Face slots zoom to the head (Figma backpack-a 122-130); everything else shows the whole avatar. */
+/** Face and extras zoom to the head (Figma backpack-a 122-130); the rest shows the whole avatar. */
 export const cameraFocusFor = (tab: TabKey): CameraFocus =>
-  tab === 'face' ? CameraFocus.Head : CameraFocus.Overall;
+  tab === 'face' || tab === 'extras' ? CameraFocus.Head : CameraFocus.Overall;
+
+/** ALL frames the whole body in the whole window; every other tab frames above the drawer. */
+export const framesAboveDrawer = (tab: TabKey): boolean => tab !== 'all';
