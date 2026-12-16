@@ -27,6 +27,8 @@ class MainActivity : ReactActivity(), GodotHost {
 
   private var godotFragment: GodotFragment? = null
   private var gestureGoesToGodot = false
+  /** The engine's view while a hole in the React tree hosts it. */
+  private var borrowedEngineView: View? = null
 
   override fun getMainComponentName(): String = "DclRn"
 
@@ -100,7 +102,44 @@ class MainActivity : ReactActivity(), GodotHost {
 
   /** The Godot surface goes above the RN view while the avatar preview shows. */
   fun setSurfaceOnTop(onTop: Boolean) {
-    runOnUiThread { godotFragment?.godot?.renderView?.view?.setZOrderOnTop(onTop) }
+    // While a hole hosts the engine's view React orders it: putting it on top would draw the
+    // avatar over the sheet it has to sit behind.
+    if (borrowedEngineView != null) return
+    runOnUiThread {
+      (godotFragment?.godot?.renderView?.view as? android.view.SurfaceView)?.setZOrderOnTop(onTop)
+    }
+  }
+
+  /**
+   * Hands the engine's view to [host], which from then on lays it out and orders it like any other
+   * view: what React draws before it is under the avatar and what it draws after is over it. False
+   * while the engine has no view yet. Main thread.
+   */
+  fun borrowEngineViewInto(host: ViewGroup): Boolean {
+    if (borrowedEngineView != null) return false
+    val engine = godotFragment?.godot?.renderView?.view ?: return false
+    (engine.parent as? ViewGroup)?.removeView(engine)
+    engine.layoutParams =
+        FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+    host.addView(engine)
+    borrowedEngineView = engine
+    return true
+  }
+
+  /** Takes the engine's view back under the React root, filling the window again. */
+  fun returnEngineView() {
+    val engine = borrowedEngineView ?: return
+    borrowedEngineView = null
+    android.util.Log.d("DclBorrow", "return")
+    runOnUiThread {
+      (engine.parent as? ViewGroup)?.removeView(engine)
+      val container = findViewById<ViewGroup>(GODOT_CONTAINER_ID) ?: return@runOnUiThread
+      container.addView(
+          engine,
+          FrameLayout.LayoutParams(
+              ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+    }
   }
 
   // Warm deep links reach JS through RN's Linking, which routes them to the core.
@@ -113,6 +152,9 @@ class MainActivity : ReactActivity(), GodotHost {
   // (joystick, gamepad, camera look) would never see one. Route each gesture by its first
   // pointer: RN when a real RN view is under it, Godot otherwise. Later pointers follow it.
   override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+    // A hole hosting the engine's view puts it in the React hierarchy: Android's own dispatch
+    // reaches it, so there is nothing to route by hand while it is borrowed.
+    if (borrowedEngineView != null) return super.dispatchTouchEvent(ev)
     val godotContainer = findViewById<View>(GODOT_CONTAINER_ID)
     val rnRoot = (godotContainer?.parent as? ViewGroup)?.let { it.getChildAt(it.childCount - 1) }
     if (godotContainer == null || rnRoot !is ViewGroup || rnRoot === godotContainer) {
@@ -137,8 +179,11 @@ class MainActivity : ReactActivity(), GodotHost {
   companion object {
     private const val GODOT_CONTAINER_ID = 0x00D0D0
 
+    // The preview is placed inside the React hierarchy, so the engine renders through a TextureView
+    // (which composes with the other views) instead of a SurfaceView (its own layer above them).
     private val BOOT_ARGS =
-        if (BuildConfig.DEBUG) listOf("--perf-log") else emptyList()
+        if (BuildConfig.DEBUG) listOf("--dcl-texture-render-view", "--perf-log")
+        else listOf("--dcl-texture-render-view")
 
     @Volatile var instance: MainActivity? = null
   }

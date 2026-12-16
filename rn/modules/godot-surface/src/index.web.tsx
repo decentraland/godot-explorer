@@ -4,3 +4,4 @@ import { View } from 'react-native';
 export const GodotSurface = View;
 
 export const hasGodotSurface = (): boolean => false;
+

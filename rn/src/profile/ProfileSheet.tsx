@@ -1,6 +1,5 @@
-import { ReactNode, useRef, useState } from 'react';
+import { ReactNode, useState } from 'react';
 import {
-  PixelRatio,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -8,8 +7,6 @@ import {
   View,
 } from 'react-native';
 import { AvatarHole } from '../backpack/AvatarStage';
-import { core } from '../core';
-import { Control } from '../core/native';
 import {
   AppText,
   BottomSheet,
@@ -67,8 +64,6 @@ export function ProfileSheet({
 }: ProfileSheetProps) {
   const { height } = useWindowDimensions();
   const [area, setArea] = useState(height);
-  const areaTop = useRef(0);
-  const areaRef = useRef<View>(null);
   const hasAbout = profile ? aboutMode(profile) !== 'none' : true;
   const screen = snapHeights(height, {
     peek: u(PEEK_DP),
@@ -83,18 +78,15 @@ export function ProfileSheet({
     half: (screen.half - covered) / area,
     full: 1,
   };
+  // Fixed, as in 1.x: the sheet slides over the avatar instead of shrinking its area, which would
+  // make the engine re-fit the camera on every snap (the avatar appeared to stretch).
+  const holeHeight = height - screen.peek;
   return (
     <View style={styles.root}>
       <ProfileBackdrop variant={backdrop} />
       <View
-        ref={areaRef}
         style={styles.area}
-        onLayout={event => {
-          setArea(event.nativeEvent.layout.height);
-          areaRef.current?.measureInWindow((_x, y) => {
-            areaTop.current = y;
-          });
-        }}
+        onLayout={event => setArea(event.nativeEvent.layout.height)}
       >
         {/* Not gated on the snap: unmounting on the way to `full` killed the avatar before the
             sheet finished covering it. At `full` the sheet hides it. */}
@@ -103,7 +95,7 @@ export function ProfileSheet({
         {avatarVisible && (
           <AvatarHole
             inset={0.05}
-            style={styles.hole}
+              style={[styles.hole, { height: holeHeight }]}
           />
         )}
         <BottomSheet
@@ -111,21 +103,6 @@ export function ProfileSheet({
           onSnapChange={onSnapChange}
           config={config}
           containerHeight={area}
-          // The avatar window reaches down to `peek`: whatever the sheet covers above it is cut in
-          // the engine, which on Android draws over the shell and would show the avatar on the card.
-          onVisibleChange={visible => {
-            try {
-              core().control(
-                new Control.PreviewClip({
-                  bottom: Math.round(
-                    (areaTop.current + area - visible) * PixelRatio.get(),
-                  ),
-                }),
-              );
-            } catch {
-              // The window is not open yet: there is nothing to cut.
-            }
-          }}
         >
           <ScrollView
             contentContainerStyle={styles.content}
@@ -232,9 +209,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 const styles = StyleSheet.create({
   root: { ...StyleSheet.absoluteFill, backgroundColor: colors.purple500 },
-  // Full screen behind the sheet, as the Backpack's: the window is never resized, the engine cuts
-  // it at the sheet's edge and frames the avatar for the strip left visible.
-  hole: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  hole: { position: 'absolute', top: 0, left: 0, right: 0 },
   /** Clipped so the sheet stops at the nav bar instead of running under it. */
   area: { flex: 1, overflow: 'hidden' },
   content: { paddingHorizontal: u(24), paddingBottom: u(24) },

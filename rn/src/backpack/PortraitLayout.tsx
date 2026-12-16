@@ -1,7 +1,6 @@
 import { ComponentRef, useCallback, useMemo, useRef, useState } from 'react';
 import {
   Animated,
-  PixelRatio,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -20,9 +19,6 @@ import { EmoteChip } from './EmoteChip';
 import { EmoteSlots } from './EmoteSlots';
 import { chipEmote } from './emoteLogic';
 import { SheetContent } from './SheetContent';
-import { core } from '../core';
-import { CameraFocus, Control } from '../core/native';
-import { cameraFocusFor } from './taxonomy';
 
 /** Sheet heights as fractions of the area above the footer (Figma 720x1600 frames). */
 /** `peek` is Figma `Sheet` Height=Collapsed: 54 px, the handle alone. */
@@ -45,9 +41,7 @@ export function PortraitLayout({
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [area, setArea] = useState(0);
-  const [slotRow, setSlotRow] = useState(0);
   const areaRef = useRef<ComponentRef<typeof View>>(null);
-  const areaTop = useRef(0);
   const { state, dispatch, catalog } = controller;
   const emotes = state.mode === 'emotes';
   const config = emotes ? EMOTES_SNAPS : WEARABLES_SNAPS;
@@ -66,29 +60,19 @@ export function PortraitLayout({
   // spotlight and the camera both ride it instead of switching states when the sheet lands.
   const collapsed = useRef(new Animated.Value(state.sheet === 'peek' ? 1 : 0)).current;
 
-  // The window is full screen behind the sheet, which covers it: nothing is ever cut. The drawer's
-  // height reaches the engine on every frame it moves, and the engine reframes the camera instead.
-  const follow = useCallback(
-    (visible: number) => {
+  // The window covers the stage behind the sheet and is never cut: the sheet, drawn over it, hides
+  // the part the camera should ignore. What the drawer leaves visible is what the avatar is framed
+  // for, and the slots row is painted over the engine, so it is subtracted here too.
+  // The drawer's position on every frame: the spotlight travels with it.
+  const clip = useCallback(
+    (amount: number) => {
       if (!area) {
         return;
       }
       const span = heights.full - heights.peek;
-      collapsed.setValue(span > 0 ? (heights.full - visible) / span : 0);
-      const framed = visible - (showSlots ? slotRow + SLOTS_GAP : 0);
-      try {
-        core().control(
-          new Control.PreviewClip({
-            bottom: Math.round(
-              (areaTop.current + area - visible) * PixelRatio.get(),
-            ),
-          }),
-        );
-      } catch {
-        // The window is not open (yet): there is nothing to frame.
-      }
+      collapsed.setValue(span > 0 ? (heights.full - amount) / span : 0);
     },
-    [area, heights, collapsed, showSlots, slotRow],
+    [area, heights, collapsed],
   );
 
   return (
@@ -99,12 +83,7 @@ export function PortraitLayout({
         ref={areaRef}
         pointerEvents="box-none"
         style={styles.area}
-        onLayout={event => {
-          setArea(event.nativeEvent.layout.height);
-          areaRef.current?.measureInWindow((_x, y) => {
-            areaTop.current = y;
-          });
-        }}
+        onLayout={event => setArea(event.nativeEvent.layout.height)}
       >
         {tools ? (
           <BackpackStage
@@ -149,7 +128,6 @@ export function PortraitLayout({
           <View
             pointerEvents="box-none"
             style={[styles.slots, { bottom: heights[state.sheet] + SLOTS_GAP }]}
-            onLayout={event => setSlotRow(event.nativeEvent.layout.height)}
           >
             <EmoteChip
               emote={chipEmote(

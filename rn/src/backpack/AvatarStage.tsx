@@ -13,7 +13,7 @@ import { core } from '../core';
 import { CameraFocus, Control } from '../core/native';
 import { AvatarStill } from './AvatarStill';
 
-const REPORT_INTERVAL_MS = 50;
+export const REPORT_INTERVAL_MS = 50;
 /** Avatar windows on screen: a screen that replaces another one with its own window takes the
  * preview over instead of closing and reopening it (the engine takes ~0.5 s to show it again). */
 let mountedHoles = 0;
@@ -196,7 +196,6 @@ export function AvatarHole({
       // a category's framing from the backpack used to survive into the profile, which frames the
       // whole avatar and cuts nothing.
       if (first) {
-        core().control(new Control.PreviewClip({ bottom: -1 }));
         core().control(
           new Control.FocusCamera({ focus: focus ?? CameraFocus.Overall }),
         );
