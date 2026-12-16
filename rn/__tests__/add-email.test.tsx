@@ -216,6 +216,30 @@ describe('Add email', () => {
     expect(text(tree)).toMatch(/"0(2:00|1:59)"/);
   });
 
+  it('sends one code per resend and checks one code at a time', async () => {
+    let release!: () => void;
+    const { api, calls } = scripted();
+    const verify = api.verify;
+    api.verify = (email, code) =>
+      new Promise(resolve => {
+        release = () => resolve(verify(email, code));
+      });
+    const { tree } = mount(api, { step: 'code', email: 'a@b.co' });
+    const link = tree.root.find(
+      n => n.props.children === 'Resend Code' && !!n.props.onPress,
+    );
+    await act(async () => {
+      link.props.onPress();
+      link.props.onPress();
+    });
+    expect(calls).toEqual(['send:a@b.co']);
+
+    await type(tree, 'Enter verification code', '123456');
+    await type(tree, 'Enter verification code', '123457');
+    await act(async () => release());
+    expect(calls).toEqual(['send:a@b.co', 'verify:a@b.co:123456']);
+  });
+
   it('cancels from the email and the code steps', async () => {
     const email = mount(scripted().api);
     await press(email.tree, 'CANCEL');

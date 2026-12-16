@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Dimensions, Keyboard, Platform } from 'react-native';
 import { ClaimDialog, Dialog, TextField } from '@dcl/ui-native';
 import type { ClaimState } from '@dcl/ui-native';
@@ -69,6 +69,9 @@ export function AddEmailSteps({
   const [email, setEmail] = useState(preview?.email ?? '');
   const [emailError, setEmailError] = useState(preview?.emailError);
   const [sending, setSending] = useState(false);
+  // Refs, not state: a second tap in the same frame must already see the first one.
+  const resending = useRef(false);
+  const checking = useRef(false);
   const [codeError, setCodeError] = useState(preview?.codeError ?? null);
   const [verifying, setVerifying] = useState(preview?.verifying ?? false);
   const [resendAt, setResendAt] = useState(preview?.resendAt ?? 0);
@@ -125,9 +128,14 @@ export function AddEmailSteps({
   };
 
   const resend = async () => {
+    if (resending.current) {
+      return;
+    }
     trackClick('RESEND_OTP', 'UPGRADE_OTP_ENTERCODE');
     setCodeError(null);
+    resending.current = true;
     const error = await api.sendCode(address);
+    resending.current = false;
     if (error) {
       setCodeError(
         error === 'too_many_attempts'
@@ -140,10 +148,15 @@ export function AddEmailSteps({
   };
 
   const submitCode = async (code: string) => {
+    if (checking.current) {
+      return;
+    }
     trackScreen('UPGRADE_OTP_VERIFY');
     setCodeError(null);
     setVerifying(true);
+    checking.current = true;
     const error = await api.verify(address, code);
+    checking.current = false;
     setVerifying(false);
     if (!error) {
       trackScreen('ACCOUNT_UPGRADE_SUCCESS', { method: 'otp' });
