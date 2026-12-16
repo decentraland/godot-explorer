@@ -120,7 +120,7 @@ export { FriendCard } from './FriendCard';
 export { FriendRow } from './FriendRow';
 export type { FriendAction } from './FriendRow';
 export { MenuDrawer } from './MenuDrawer';
-export { NOTIFICATION_ROW_HEIGHT, NotificationRow } from './NotificationRow';
+export { NotificationRow, NotificationRowSkeleton } from './NotificationRow';
 export type { NotificationKind } from './NotificationRow';
 export { PlaceModalLandscape } from './PlaceModalLandscape';
 export type { PlaceModalAction } from './PlaceModalLandscape';

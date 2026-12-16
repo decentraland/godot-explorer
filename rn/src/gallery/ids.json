@@ -1850,6 +1850,11 @@
     "orientation": "portrait"
   },
   {
+    "id": "extra/ds-notifications",
+    "source": "extra",
+    "orientation": "landscape"
+  },
+  {
     "id": "extra/ds-badges",
     "source": "extra",
     "orientation": "landscape"

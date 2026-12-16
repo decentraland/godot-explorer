@@ -2,9 +2,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import {
   EmptyState,
   Header,
-  NOTIFICATION_ROW_HEIGHT,
-  radius,
-  Skeleton,
+  NotificationRowSkeleton,
   space,
 } from '@dcl/ui-native';
 import { t } from '../i18n';
@@ -38,12 +36,7 @@ export function NotificationsPanel({
       return (
         <View style={styles.list}>
           {[0, 1, 2].map(i => (
-            <Skeleton
-              key={i}
-              width="100%"
-              height={NOTIFICATION_ROW_HEIGHT}
-              radius={radius.xl}
-            />
+            <NotificationRowSkeleton key={i} />
           ))}
         </View>
       );
