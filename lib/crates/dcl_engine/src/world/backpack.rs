@@ -464,6 +464,12 @@ impl Backpack {
                 viewport.set_canvas_cull_mask(self.canvas_cull_mask.get());
             }
             world.ui_root.clone().set_visible(!on);
+            if !on {
+                // Hiding it took the focus away, and a world tap only opens a profile while the
+                // world's UI has it: without this the first avatar clicked after closing a card
+                // was ignored until something else grabbed the focus.
+                crate::godot_classes::dcl_global::DclGlobal::explorer_grab_focus();
+            }
         }
     }
 
