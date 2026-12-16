@@ -19,6 +19,9 @@ import { t } from './i18n';
 
 const rays = require('../assets/claim-rays.webp');
 
+/** The reward's art box in `Modal/Claim` 871:701: 314.64×239.72 px. */
+const ART_BOX = { width: u(157.32), height: u(119.86) };
+
 export type ClaimState = 'default' | 'loading' | 'claimed';
 
 /** Claimed: the rays spin (one 51.4° step every 2 s, the glyph's own symmetry, so the loop is seamless)
@@ -232,8 +235,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  /** The art box of the reward (the dog of `Modal/Claim`). */
-  art: { width: u(157.32), height: u(119.86) },
+  art: ART_BOX,
   /** The `Rays` node is 280×277 dp; the export keeps its blur margin (6% each side). */
   rays: { position: 'absolute', width: u(313.66), height: u(310.6) },
   /** The slot pads the spinner 35 top / 45 bottom: it sits 5 dp above centre. */

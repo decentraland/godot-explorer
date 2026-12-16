@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import {
+  Platform,
   StyleProp,
   StyleSheet,
   TextInput,
+  TextStyle,
   View,
   ViewStyle,
 } from 'react-native';
@@ -94,6 +96,10 @@ const styles = StyleSheet.create({
     fontSize: u(11),
     lineHeight: u(13.5),
     color: colors.snow,
+    // The field's own border marks focus: no browser focus ring on web (RN types no 'none').
+    ...Platform.select({
+      web: { outlineStyle: 'none' } as unknown as TextStyle,
+    }),
   },
   inputLarge: { fontSize: u(19), lineHeight: u(23.5) },
 });

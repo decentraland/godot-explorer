@@ -1,10 +1,20 @@
 import { ReactNode, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  TextStyle,
+  View,
+} from 'react-native';
 import { AppText } from './AppText';
 import { Icon } from './Icon';
 import { colors, fonts } from './tokens';
 import { u } from './scale';
 import { t } from './i18n';
+
+/** The hint and error line under the box; `reserveHint` keeps this much room while it is empty. */
+const HINT_LINE = u(12);
 
 export const counterLabel = (length: number, max: number): string =>
   `${length}/${max}`;
@@ -233,6 +243,10 @@ const styles = StyleSheet.create({
     fontFamily: fonts.medium,
     fontSize: u(15),
     color: colors.snow,
+    // The field's own border marks focus: no browser focus ring on web (RN types no 'none').
+    ...Platform.select({
+      web: { outlineStyle: 'none' } as unknown as TextStyle,
+    }),
   },
   textDisabled: { color: colors.white20 },
   inputMultiline: { alignSelf: 'stretch', textAlignVertical: 'top' },
@@ -256,10 +270,10 @@ const styles = StyleSheet.create({
     marginTop: u(4),
     fontFamily: fonts.regular,
     fontSize: u(10),
-    lineHeight: u(12),
+    lineHeight: HINT_LINE,
     color: colors.pearl,
   },
   hintInRow: { marginTop: 0, flexShrink: 1 },
-  hintReserved: { minHeight: u(12) },
+  hintReserved: { minHeight: HINT_LINE },
   errorText: { color: colors.danger },
 });
