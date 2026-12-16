@@ -25,8 +25,8 @@
    "en": "Errors and success"
   },
   "reward": {
-   "es": "Recompensa (sin frame en este archivo)",
-   "en": "Reward (no frame in this file)"
+   "es": "Recompensa: la pantalla de éxito (sin frame en este archivo)",
+   "en": "Reward: the success screen (no frame in this file)"
   }
  },
  "screens": {
@@ -135,7 +135,11 @@
   "add-email__account-upgrade-success__2492-50472": {
    "group": "outcome",
    "name": "ACCOUNT_UPGRADE_SUCCESS",
-   "state": "same"
+   "state": "same",
+   "note": {
+    "es": "Solo cuando no hay recompensa que entregar (ninguna campaña configurada). Con la MobilePet, el código verificado va directo a la recompensa, que es la pantalla de éxito, como en 1.x.",
+    "en": "Only when there is no reward to grant (no campaign configured). With the MobilePet, a verified code goes straight to the reward, which is the success screen, as in 1.x."
+   }
   },
   "add-email__reward": {
    "group": "reward",
@@ -145,8 +149,8 @@
    },
    "state": "na",
    "note": {
-    "es": "`ClaimDialog` del sistema de diseño (`Modal/Claim` 871:701). Textos de 1.x.",
-    "en": "Design-system `ClaimDialog` (`Modal/Claim` 871:701). Copy from 1.x."
+    "es": "La pantalla de éxito: `ClaimDialog` del sistema de diseño (`Modal/Claim` 871:701) con el texto de 1.x, «Your email has been verified. Enjoy the free Wearable!».",
+    "en": "The success screen: design-system `ClaimDialog` (`Modal/Claim` 871:701) with 1.x's copy, “Your email has been verified. Enjoy the free Wearable!”."
    }
   },
   "add-email__reward-claiming": {
@@ -317,6 +321,10 @@
     {
      "es": "Dos correcciones del sistema de diseño que también cambian el código del inicio de sesión: la dirección en Semi Bold y el espacio antes de «Resend Code».",
      "en": "Two design-system fixes that also change the sign-in code dialog: the address in Semi Bold and the space before “Resend Code”."
+    },
+    {
+     "es": "Ronda 2 (decisiones del usuario): el código verificado va directo a la recompensa, que es la pantalla de éxito como en 1.x («You’re all set» solo sin recompensa). El flujo es solo vertical, como los frames: desde Ajustes dentro del mundo el teléfono gira a vertical con Discover detrás y vuelve a horizontal al terminar.",
+     "en": "Round 2 (user decisions): a verified code goes straight to the reward, which is the success screen as in 1.x (“You’re all set” only without a reward). The flow is portrait only, as the frames: from Settings inside the world the phone turns to portrait with Discover behind it and back to landscape when it ends."
     }
    ]
   },
@@ -328,8 +336,8 @@
    },
    "items": [
     {
-     "es": "El teclado, la burbuja de pegar, el desenfoque del scrim y la rotación a vertical cuando el flujo se abre desde Ajustes dentro del mundo (horizontal): se revisan en el teléfono.",
-     "en": "The keyboard, the paste bubble, the scrim blur and the turn to portrait when the flow opens from Settings inside the world (landscape): checked on the phone."
+     "es": "El teclado, la burbuja de pegar, el desenfoque del scrim y el giro a vertical (con Discover detrás) cuando el flujo se abre desde Ajustes dentro del mundo: se revisan en el teléfono.",
+     "en": "The keyboard, the paste bubble, the scrim blur and the turn to portrait (with Discover behind) when the flow opens from Settings inside the world: checked on the phone."
     },
     {
      "es": "Las respuestas reales de thirdweb y del servidor de recompensas: la galería usa un API simulado.",
@@ -345,20 +353,20 @@
    },
    "items": [
     {
-     "es": "No hay frames para: demasiados intentos, no se pudo enviar el código, falla del servidor en el paso del código, la recompensa después de «Todo listo», ni para Ajustes dentro del mundo (horizontal). La app usa los componentes del sistema de diseño y el texto de 1.x; en horizontal gira a vertical mientras dura el flujo (el `OtpDialog` no tiene variante horizontal).",
-     "en": "No frames for: too many attempts, the code could not be sent, server failure on the code step, the reward after “You’re all set”, or Settings inside the world (landscape). The app uses the design-system components and 1.x's copy; in landscape it turns to portrait while the flow is open (`OtpDialog` has no landscape variant)."
+     "es": "No hay frames para: demasiados intentos, no se pudo enviar el código, falla del servidor en el paso del código y la recompensa. La app usa los componentes del sistema de diseño y el texto de 1.x.",
+     "en": "No frames for: too many attempts, the code could not be sent, server failure on the code step, and the reward. The app uses the design-system components and 1.x's copy."
     },
     {
-     "es": "Orden: «Todo listo» y después la recompensa. El diálogo de la recompensa repite el título «Todo listo» de 1.x.",
-     "en": "Order: “You’re all set”, then the reward. The reward dialog repeats 1.x's “You’re all set” title."
+     "es": "Éxito: con una recompensa que entregar, el código verificado va directo al diálogo de la recompensa (como en 1.x); «You’re all set / GOT IT» (2492:50472) solo aparece sin recompensa.",
+     "en": "Success: with a reward to grant, a verified code goes straight to the reward dialog (as in 1.x); “You’re all set / GOT IT” (2492:50472) only shows without one."
+    },
+    {
+     "es": "Cambio respecto de 1.x: OK en «Email ya en uso» y en «No se pudo enviar» vuelve al paso del email (1.x cerraba el flujo).",
+     "en": "Change from 1.x: OK on “Email already in use” and “could not be sent” goes back to the email step (1.x closed the flow)."
     },
     {
      "es": "La tarjeta de Discover promete «un Wearable exclusivo»: ahora se entrega (MobilePet).",
      "en": "The Discover card promises “an exclusive Wearable”: it is now granted (MobilePet)."
-    },
-    {
-     "es": "OK en «Email ya en uso» y en «No se pudo enviar» vuelve al paso del email (1.x cerraba el flujo).",
-     "en": "OK on “Email already in use” and “could not be sent” goes back to the email step (1.x closed the flow)."
     }
    ]
   }
