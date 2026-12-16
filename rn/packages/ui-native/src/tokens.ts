@@ -306,6 +306,7 @@ export const space = {
   lg: u(12),
   xl: u(16),
   '2xl': u(24),
+  '2': u(1),
   '10': u(5),
   '14': u(7),
   '18': u(9),
@@ -319,6 +320,7 @@ export const space = {
   '56': u(28),
   '60': u(30),
   '64': u(32),
+  '80': u(40),
 } as const;
 export const radius = {
   xs: u(2),

@@ -4,7 +4,7 @@ import { Badge } from './Badge';
 import { Icon, IconName } from './Icon';
 import { PressableBase } from './internal/PressableBase';
 import { NotificationBadge } from './NotificationBadge';
-import { colors } from './tokens';
+import { colors, radius, space } from './tokens';
 import { u } from './scale';
 
 export type TabItem<K extends string> = {
@@ -94,21 +94,21 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between' },
   hug: { justifyContent: 'flex-start' },
   tab: {
-    paddingBottom: u(8),
-    paddingHorizontal: u(2),
-    gap: u(2),
+    paddingBottom: space.md,
+    paddingHorizontal: space['3xs'],
+    gap: space['3xs'],
     flexDirection: 'row',
     alignItems: 'center',
   },
   pressed: { opacity: 0.7 },
-  count: { marginLeft: u(2) },
+  count: { marginLeft: space['3xs'] },
   dot: {
     position: 'absolute',
     top: -u(0.5),
     right: -u(3),
     width: u(8),
     height: u(8),
-    borderRadius: u(4),
+    borderRadius: radius.sm,
   },
   underline: {
     position: 'absolute',

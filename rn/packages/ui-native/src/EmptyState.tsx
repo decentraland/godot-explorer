@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
 import { Icon, IconName } from './Icon';
 import { Button } from './Button';
-import { colors, fonts, space } from './tokens';
+import { colors, fonts, radius, space } from './tokens';
 import { u } from './scale';
 
 /** Figma `EmptyState` 2330:18604: an optional `purple/100` icon in a round badge filled with
@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
     height: u(60),
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: u(30),
+    borderRadius: radius.pill,
     backgroundColor: colors.snow10,
   },
   text: { alignSelf: 'stretch', gap: space['10'] },
