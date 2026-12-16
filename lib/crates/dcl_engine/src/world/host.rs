@@ -220,6 +220,7 @@ impl Host {
                     spawn_local(self.backpack.open(rect, still));
                 }
             }
+            "preview_clip" => self.backpack.clip_bottom(int("bottom")),
             "hide_avatar_preview" => self.backpack.close(),
             "preview_profile" => {
                 let address = text("address");

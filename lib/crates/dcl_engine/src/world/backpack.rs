@@ -227,8 +227,33 @@ impl Backpack {
         }
     }
 
+    /// How much of the window the drawer leaves visible, in device pixels: a focused category is
+    /// framed inside that strip. The window itself is never cut nor resized.
+    pub fn clip_bottom(&self, visible: i32) {
+        let Some(mut preview) = self.preview() else {
+            return;
+        };
+        if visible < 0 {
+            preview.bind_mut().set_visible_height(-1.0);
+            return;
+        }
+        let Some(viewport) = self.host.get_viewport() else {
+            return;
+        };
+        let window_width = DisplayServer::singleton().window_get_size().x;
+        let scale = if window_width > 0 {
+            viewport.get_visible_rect().size.x / window_width as f32
+        } else {
+            1.0
+        };
+        preview
+            .bind_mut()
+            .set_visible_height(visible as f32 * scale);
+    }
+
     pub fn close(&self) {
         self.pending_profile.borrow_mut().take();
+        self.clip_bottom(-1);
         if let Some(preview) = self.preview() {
             self.show_preview(&preview, false);
         }
