@@ -1,7 +1,13 @@
 import { ReactElement } from 'react';
 import { StyleSheet } from 'react-native';
 import { act, create, ReactTestInstance } from 'react-test-renderer';
-import { color, HudCircleButton, minTouchTarget, u } from '@dcl/ui-native';
+import {
+  color,
+  colors,
+  HudCircleButton,
+  minTouchTarget,
+  u,
+} from '@dcl/ui-native';
 
 function render(element: ReactElement) {
   let tree!: ReturnType<typeof create>;
@@ -78,7 +84,7 @@ describe('HudCircleButton', () => {
     const [svg] = tree.root.findAll(n => typeof n.props.xml === 'string');
     expect(svg.props.xml).toContain(`color="${color.icon.hud}"`);
     expect(svg.props.xml).toContain('fill="currentColor"');
-    expect(svg.props.xml).toContain('fill="#FCFCFC"');
+    expect(svg.props.xml).toContain(`fill="${colors.snow}"`);
   });
 
   // Figma Button/HUD: Chat and Close draw a 46 px glyph in the 66 px button, Rotate a 60 px one.
