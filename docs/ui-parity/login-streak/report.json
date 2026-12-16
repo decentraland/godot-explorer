@@ -103,15 +103,6 @@
       "name": "Completed-Claimed",
       "state": "same"
     },
-    "streak__widget-discover-guest__352-53335": {
-      "group": "guest",
-      "name": "D3-Streak (Discover)",
-      "state": "same",
-      "note": {
-        "es": "Frame no marcado ready for dev: la tarjeta de invitado arriba y el widget con CLAIM.",
-        "en": "Frame not marked ready for dev: the guest card on top and the widget with CLAIM."
-      }
-    },
     "streak__welcome-streak__345-26433": {
       "group": "progress",
       "name": "Welcome-Streak",
@@ -119,15 +110,6 @@
       "note": {
         "es": "El frame marca D4 como hoy; la app marca D1 (la bienvenida es el primer día). Medido: pedestal, ítem, etiqueta y botón a ≤ 2 px; el borde de 0,5 dp de Modal/Special desplaza el contenido 1–2 px. El subtítulo corta donde cabe (equilibrado en Android) y no donde el frame pone el salto de línea.",
         "en": "The frame marks D4 as today; the app marks D1 (the welcome is the first day). Measured: pedestal, item, tag and button within 2 px; Modal/Special's 0.5 dp border shifts the content 1–2 px. The subtitle wraps where it fits (balanced on Android), not at the frame's hard break."
-      }
-    },
-    "streak__welcome-streak-guest__345-29662": {
-      "group": "guest",
-      "name": "Welcome-Streak-Guest",
-      "state": "same",
-      "note": {
-        "es": "Frame no marcado ready for dev.",
-        "en": "Frame not marked ready for dev."
       }
     },
     "streak__d2-streak__345-32391": {
@@ -175,29 +157,6 @@
         "es": "El panel completo es Streak/Panel State=Completed del DS: D7 se dibuja Completed-Claimed como D3; el frame lo dibuja Claimed.",
         "en": "The completed panel is the DS Streak/Panel State=Completed: D7 draws Completed-Claimed like D3; the frame draws it Claimed."
       }
-    },
-    "streak__d3-streak-guest__352-51245": {
-      "group": "guest",
-      "name": "D3-Streak",
-      "state": "same",
-      "note": {
-        "es": "Frame no marcado ready for dev.",
-        "en": "Frame not marked ready for dev."
-      }
-    },
-    "streak__d3-streak-guest-claiming__352-55409": {
-      "group": "guest",
-      "name": "D3-Streak",
-      "state": "same",
-      "note": {
-        "es": "Vuelve después de añadir el email y reclama sola (nota del frame: “claim automatically”).",
-        "en": "Comes back after adding the email and claims on its own (frame note: “claim automatically”)."
-      }
-    },
-    "streak__d3-streak-guest-claimed__352-55864": {
-      "group": "guest",
-      "name": "D3-Streak",
-      "state": "same"
     },
     "streak__d3-streak-claiming__352-67181": {
       "group": "claim",
@@ -282,22 +241,22 @@
       "name": "Claimed",
       "state": "same"
     },
-    "streak__d3-streak-add-email__352-53792": {
+    "streak__widget-discover-claimpendient-guest__349-49172": {
       "group": "guest",
-      "name": "D3-Streak (Modal/Dialog)",
-      "state": "same",
+      "name": "Widget-Discover-ClaimPendient (referencia: jugador)",
+      "state": "other",
       "note": {
-        "es": "El CLAIM de un invitado abre el diálogo de email de #3586 con el título de la racha (“Finish Account Setup to claim your reward”).",
-        "en": "A guest's CLAIM opens #3586's email dialog with the streak title (“Finish Account Setup to claim your reward”)."
+        "es": "Invitado contra el frame del jugador: la tarjeta “Unlock the full experience” de #3586 va arriba y baja el widget. El widget es igual.",
+        "en": "A guest against the player's frame: #3586's “Unlock the full experience” card sits on top and pushes the widget down. The widget is the same."
       }
     },
-    "streak__otp-claimed__352-54369": {
+    "streak__welcome-streak-guest__345-26433": {
       "group": "guest",
-      "name": "OTP-Claimed",
-      "state": "same",
+      "name": "Welcome-Streak (referencia: jugador)",
+      "state": "other",
       "note": {
-        "es": "La recompensa de añadir el email (#3586); al tocar para seguir vuelve la racha y reclama sola.",
-        "en": "The reward for adding the email (#3586); tapping to continue brings the streak back, which claims on its own."
+        "es": "Invitado contra el frame del jugador: el pie suma la línea en negrita “Finish setting up your account to claim your rewards.”, como la dibujan los frames de invitado listos (345:32391, 349:47648, 352:64560, 352:66085).",
+        "en": "A guest against the player's frame: the footer adds the bold line “Finish setting up your account to claim your rewards.”, as the ready guest frames draw it (345:32391, 349:47648, 352:64560, 352:66085)."
       }
     }
   },
@@ -393,8 +352,8 @@
           "en": "New in the DS: `StreakDialog` (the Modal-Welcome group), `RewardTag`, `StreakPanel` with `state=\"completed\"` and `width`, the tag's gift and the flame."
         },
         {
-          "es": "Segunda ronda: el diálogo de email abierto desde la racha lleva el título del frame 352:53792 y etiqueta la cuenta con `source: login_streak`; las dos pantallas del camino de invitado (352:53792, 352:54369) tienen su vista.",
-          "en": "Second round: the email dialog opened from the streak carries frame 352:53792's title and tags the account with `source: login_streak`; the guest path's two screens (352:53792, 352:54369) have their previews."
+          "es": "Tercera ronda: el camino de invitado usa el flujo de añadir email de #3586 tal cual (sin título propio de la racha). Los 7 frames de ese flujo dibujados en el archivo de la racha (352:53335, 345:29662, 352:51245, 352:53792, 352:54369, 352:55409, 352:55864) no están listos para desarrollo y salen de la página; los estados de invitado de la racha se comparan con los frames del jugador.",
+          "en": "Third round: the guest path uses #3586's add-email flow as it is (no streak title of its own). The 7 frames of that flow drawn in the streak file (352:53335, 345:29662, 352:51245, 352:53792, 352:54369, 352:55409, 352:55864) are not ready for dev and leave the page; the streak's guest states are compared with the player's frames."
         }
       ]
     },
@@ -469,6 +428,10 @@
         {
           "es": "El scrim: el DS pide Black 40% + desenfoque; la app usa el respaldo de siempre (Black 60%) y desenfoca Discover detrás.",
           "en": "The scrim: the DS asks for Black 40% + blur; the app uses the usual fallback (Black 60%) and blurs Discover behind."
+        },
+        {
+          "es": "Invitado: no hay frames listos de la bienvenida ni del widget para un invitado. La app suma al pie la línea en negrita de los frames de invitado listos y Discover muestra arriba la tarjeta de #3586. Al reclamar, un invitado pasa por el flujo de añadir email de #3586 y la racha vuelve y reclama sola (como 1.x) hasta que diseño marque listos los frames 352:53335, 345:29662, 352:51245, 352:53792, 352:54369, 352:55409 y 352:55864.",
+          "en": "Guest: there are no ready frames of the welcome or the widget for a guest. The app adds the ready guest frames' bold footer line, and Discover shows #3586's card on top. When claiming, a guest goes through #3586's add-email flow and the streak comes back and claims on its own (as 1.x) until design marks frames 352:53335, 345:29662, 352:51245, 352:53792, 352:54369, 352:55409 and 352:55864 ready."
         }
       ]
     }
