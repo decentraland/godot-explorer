@@ -21,6 +21,7 @@ import {
 import { EmoteChip } from './EmoteChip';
 import { EmoteSlots } from './EmoteSlots';
 import { chipEmote } from './emoteLogic';
+import { framesAboveDrawer } from './taxonomy';
 import { SheetContent } from './SheetContent';
 
 /** Sheet heights as fractions of the area above the footer (Figma 720x1600 frames). */
@@ -76,6 +77,7 @@ export function PortraitLayout({
       Math.round(Math.max(0, area - amount - headerBottom) * PixelRatio.get()),
     [area, headerBottom],
   );
+  const above = framesAboveDrawer(state.tab);
   const clip = useCallback(
     (amount: number) => {
       if (!area) {
@@ -84,12 +86,14 @@ export function PortraitLayout({
       const span = heights.full - heights.peek;
       collapsed.setValue(span > 0 ? (heights.full - amount) / span : 0);
       try {
-        core().control(new Control.PreviewClip({ bottom: visible(amount) }));
+        core().control(
+          new Control.PreviewClip({ bottom: above ? visible(amount) : -1 }),
+        );
       } catch {
         // The window is not open (yet): there is nothing to frame.
       }
     },
-    [area, heights, collapsed, visible],
+    [area, heights, collapsed, visible, above],
   );
 
   return (
@@ -131,7 +135,9 @@ export function PortraitLayout({
           ready={area > 0}
           loading={controller.dressing}
           style={styles.hole}
-          clip={area > 0 ? visible(heights[state.sheet]) : undefined}
+          clip={
+            area > 0 && above ? visible(heights[state.sheet]) : undefined
+          }
           // A vertical swipe on the avatar moves the drawer, one snap, as it does in the profile:
           // the window is above every RN view, so the gesture has to come from the native side.
           // Sideways stays with the engine, which rotates the avatar.

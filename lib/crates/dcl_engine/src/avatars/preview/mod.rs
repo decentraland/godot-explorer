@@ -483,38 +483,21 @@ impl AvatarPreview {
     }
 
     fn view(&self) -> FitView {
-        let mut view = self.view_without_occluder();
-        // The sheet is an occluder on the bottom edge: a region is framed against what the drawer
-        // leaves visible, so the camera follows it instead of framing under the sheet.
+        let size = self.base().get_size();
+        let (top, mut bottom) = (self.effective_margin_top(), self.effective_margin_bottom());
+        // The sheet is an occluder on the bottom edge: what it leaves visible is what the avatar is
+        // framed for, so the camera follows the drawer. No occluder leaves the whole window.
         if self.visible_height >= 0.0 {
-            view.bottom += (view.size.y - self.visible_height).max(0.0);
+            bottom += (size.y - self.visible_height).max(0.0);
         }
-        self.with_focus_space(view)
-    }
-
-    /// The window as the layout alone defines it: no sheet, no card.
-    fn view_without_occluder(&self) -> FitView {
+        let available = (size.y - top - bottom).max(0.0);
         FitView {
-            size: self.base().get_size(),
+            size,
             margin_left: self.preview_margin_left as f32,
             margin_right: self.preview_margin_right as f32,
-            top: self.effective_margin_top(),
-            bottom: self.effective_margin_bottom(),
+            top: top + available * focus_top_space(&self.camera_focus),
+            bottom,
         }
-    }
-
-    fn with_focus_space(&self, mut view: FitView) -> FitView {
-        let size = view.size;
-        let (top, bottom) = (view.top, view.bottom);
-        let available = (size.y - top - bottom).max(0.0);
-        view.top = top + available * focus_top_space(&self.camera_focus);
-        view
-    }
-
-    /// The view the full-body frame uses: the drawer covers it, it never shrinks the avatar.
-    fn view_overall(&self) -> FitView {
-        let view = self.view_without_occluder();
-        self.with_focus_space(view)
     }
 
     fn avatar_transform(&self) -> Transform3D {
@@ -555,14 +538,9 @@ impl AvatarPreview {
     }
 
     fn pan_limits(&self) -> (f32, f32) {
-        let view = if self.camera_focus == "overall" {
-            self.view_overall()
-        } else {
-            self.view()
-        };
         pan_limits(
             &self.cached_aabbs,
-            view,
+            self.view(),
             self.avatar_transform(),
             self.target_camera_size,
         )
@@ -570,11 +548,7 @@ impl AvatarPreview {
 
     fn clamp_camera_center(&mut self) {
         if !self.user_has_panned {
-            let view = if self.camera_focus == "overall" {
-                self.view_overall()
-            } else {
-                self.view()
-            };
+            let view = self.view();
             self.target_camera_center_y = self.fitted_aabb_center_y
                 + (view.top - view.bottom) * self.target_camera_size / (2.0 * view.size.y);
         }
@@ -609,11 +583,7 @@ impl AvatarPreview {
         if !self.base().is_inside_tree() {
             return;
         }
-        match fit_to_overall(
-            &self.cached_aabbs,
-            self.view_overall(),
-            self.avatar_transform(),
-        ) {
+        match fit_to_overall(&self.cached_aabbs, self.view(), self.avatar_transform()) {
             OverallFit::NoBody => {}
             OverallFit::Deferred => self.pending_fit_overall = true,
             OverallFit::Fit(target) => {
