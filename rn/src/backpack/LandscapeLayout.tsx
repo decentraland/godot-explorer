@@ -71,8 +71,15 @@ export function LandscapeLayout({
     stageWidth / 2 + PILL_WIDTH + space['20'] / 2 + FILTER_GAP + control.sm;
 
   return (
-    <View style={styles.root}>
-      <StageBackground />
+    // `box-none`: the panel and the chrome claim their touches, the avatar area falls through to the
+    // engine on Android (no React view under the finger).
+    <View style={styles.root} pointerEvents="box-none">
+      {tools ? (
+        <BackpackStage center={stageWidth / 2} top={SPOTLIGHT_TOP} />
+      ) : (
+        <StageBackground />
+      )}
+      {/* The engine draws over RN here, so the avatar must end above the emote toast. */}
       <AvatarHole
         style={[styles.hole, { marginTop: top + u(48) }]}
         loading={controller.dressing}

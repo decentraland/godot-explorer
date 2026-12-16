@@ -15,6 +15,28 @@ use crate::godot_classes::dcl_hashing::hash_v1;
 const AVATAR_PREVIEW_SCENE: &str = "res://src/ui/pages/backpack/avatar_preview.tscn";
 const FACE_SIZE: Vector2i = Vector2i::new(256, 256);
 const FACE_ORTHO_SIZE: f32 = 0.55;
+/// Frames spent waiting for the look to be drawn into the off-screen preview.
+const CAPTURE_ATTEMPTS: u32 = 40;
+
+/// Whether anything was drawn: an empty capture is transparent everywhere, and it is what the
+/// shell showed as a blank circle.
+fn has_content(image: Gd<Image>) -> bool {
+    let size = image.get_size();
+    if size.x <= 0 || size.y <= 0 {
+        return false;
+    }
+    let steps = 16;
+    for row in 0..steps {
+        for column in 0..steps {
+            let x = size.x * column / steps;
+            let y = size.y * row / steps;
+            if image.get_pixel(x, y).a > 0.02 {
+                return true;
+            }
+        }
+    }
+    false
+}
 
 /// A Node (child of the world root), not a RefCounted: the off-screen preview it renders is its own
 /// child, so the preview cannot outlive it and the engine drops this task with the node.
@@ -94,19 +116,32 @@ async fn generate(
         return;
     };
     update_from_profile(avatar, profile, None).await;
-    // The capture reads the viewport: a frame has to be drawn with the look on it first, or the
-    // PNG comes out empty and the shell shows a blank circle.
-    next_frame().await;
-    next_frame().await;
-    if !this.is_instance_valid() {
-        return;
+    // The capture reads the viewport, which has to have drawn the look: until the models are on
+    // screen the PNG is empty, and the shell shows a blank circle for it. Retried for a while
+    // rather than reported: a blank face is worse than a late one.
+    let mut face = None;
+    for _ in 0..CAPTURE_ATTEMPTS {
+        next_frame().await;
+        if !this.is_instance_valid() {
+            return;
+        }
+        let capture =
+            preview
+                .bind_mut()
+                .async_get_viewport_image(true, FACE_SIZE, FACE_ORTHO_SIZE, 1);
+        let result = await_promise(capture).await;
+        let Ok(image) = result.try_to::<Gd<Image>>() else {
+            godot_error!("Snapshot: the face capture failed");
+            preview.queue_free();
+            return;
+        };
+        if has_content(image.clone()) {
+            face = Some(image);
+            break;
+        }
     }
-    let capture = preview
-        .bind_mut()
-        .async_get_viewport_image(true, FACE_SIZE, FACE_ORTHO_SIZE, 1);
-    let result = await_promise(capture).await;
-    let Ok(face) = result.try_to::<Gd<Image>>() else {
-        godot_error!("Snapshot: the face capture failed");
+    let Some(face) = face else {
+        godot_warn!("Snapshot: the face came out blank");
         preview.queue_free();
         return;
     };

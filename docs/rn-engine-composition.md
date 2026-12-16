@@ -1,44 +1,60 @@
 # RN ⇄ Godot composition
 
-How the React Native app and the engine surface share the screen today, why every engine "hole" is a
-fake composite, and what it would take to put the engine inside the React tree.
+How the React Native app and the engine surface share the screen, per platform, and what each way of
+putting the engine inside the React tree costs.
 
 ## Today
 
-Two sibling subviews, one of them always above the other.
+The engine renders the whole window. React draws on top of it, except in preview mode, where the
+avatar has to be *behind* React's sheets.
 
-- `rn/ios/DclRn/GodotHost.mm:85-100` — `attachGodotView` instantiates `GDTViewController` and
-  `insertSubview:godot.view belowSubview:reactView`; `layoutSubviews` stretches both to the host's
-  bounds.
-- `rn/ios/DclRn/GodotHost.mm:37-46` — `setGodotOnTop:` only reorders those two subviews.
-- `rn/ios/DclRn/AppDelegate.swift:109-110` — the core's `avatarPreviewMode(on:)` event is what calls
-  `setGodotOnTop(on)`: **in preview mode the engine sits above every React view.**
-- `rn/ios/Godot/override.cfg` — `window/per_pixel_transparency/allowed=true`, so above React the
-  engine window is transparent except for what it draws (the avatar).
+**iOS — the engine view is borrowed into the React tree.** The hole mounts a `GodotSurface` Fabric
+view (`rn/modules/godot-surface/ios/DclGodotSurfaceView.mm`) which takes the engine's view from the
+window's host view (`GodotHost.mm` `borrowEngineViewInto:`, `returnEngineView` on unmount) and adds
+it as its own subview. The hole is a real React view, so React's stacking, its size and its clipping
+all apply: the sheet drawn after it in the tree covers the avatar, and the avatar is never cut by a
+rectangle the shell has to compute. While borrowed the host stops laying the engine out and stops
+routing touches to it; the hole's `UIPanGestureRecognizer` reports vertical swipes to React through
+Fabric (`onSwipe`), and the engine still gets every touch (`cancelsTouchesInView = NO`), so a drag
+turns the avatar as well. (`GodotHost.mm` `setGodotOnTop:`, driven by `avatarPreviewMode(on:)`, still
+reorders the two subviews for the case where no hole has borrowed the view.)
 
-RN decides where the avatar may appear by reporting a rectangle to the core
-(`core().showAvatarPreview({x,y,width,height})` in device pixels, from `rn/src/backpack/AvatarStage.tsx`),
-and the engine only draws inside it: `lib/crates/dcl_engine/src/world/backpack.rs` `place()`
-(`preview.set_position`/`set_size`) with the camera refit on `resized`
-(`lib/crates/dcl_engine/src/avatars/preview/mod.rs`). In a world the preview is an overlay and the app
-state stays `InWorld` (`lib/crates/dcl_core/src/app/mod.rs`, `show_avatar_preview`/`set_overlay`).
+**Android — the engine surface stays above React.** `MainActivity.kt` hosts a `GodotFragment` under
+the React root and `setSurfaceOnTop(on)` (`CoreHost.kt` → `avatarPreviewMode`) calls
+`setZOrderOnTop(true)` on the `SurfaceView`. A `SurfaceView` with `setZOrderOnTop` lives in its own
+window layer: nothing React draws can cover it. So the engine draws only the preview
+(`viewport.set_transparent_background(true)`, `set_disable_3d(true)`, canvas culled to the overlay
+layer, `world/backpack.rs` `show_preview`) over a transparent surface, and it **cuts the preview
+itself** to the part the sheet leaves visible (`clip_bottom` → the clipper's size). The area below the
+sheet edge is simply not drawn, so the sheet shows. Touches are routed by `MainActivity.dispatchTouchEvent`:
+a touch that lands on a real React view goes to React, anything else to the engine — which is why the
+avatar hole must not mount a React view on Android (`hasGodotSurface()` is false there), or a drag
+over the avatar would never reach the engine.
+
+**Both** — the shell reports the hole's rectangle in device pixels
+(`core().showAvatarPreview({x,y,width,height})`, `rn/src/backpack/AvatarStage.tsx`) and, on every
+frame the sheet moves, how much of the window is visible (`Core control PreviewClip { bottom }`,
+`rn/src/backpack/PortraitLayout.tsx` `follow()`). The engine never resizes the preview for it: the
+window's size and position are its own (`world/backpack.rs` `place()`), the reported height only
+tells the camera how much of the window is not covered so the framing follows the sheet, with the
+clipper cutting the drawing. The loading ring is the design system's `Spinner` over a hole whose
+surface is `opacity: 0` (the engine's own ring, `show_spinner`, keeps `z_index(1)` so it is never
+behind the frozen still). In a world the preview is an overlay and the app state stays `InWorld`
+(`lib/crates/dcl_core/src/app/mod.rs`, `show_avatar_preview`/`set_overlay`).
 
 ### Consequences
 
-1. **No interleaving.** React content is either entirely under or entirely over the engine. "Avatar
-   behind the sheet but in front of the backdrop" is not expressible when the backdrop is React too.
-2. **The rectangle clips.** Anything the avatar draws outside the reported rect is cut with a straight
-   edge; the sheet edge and the rect edge are the same hard line.
-3. **The rect lags the gesture.** The sheets animate with `translateY` on the native driver and only
-   report the settled snap on release (`rn/packages/ui-native/src/BottomSheet.tsx`,
-   `onPanResponderRelease` at `BottomSheet.tsx:87` → `onSnapChange`); the hole's height is derived from that snap
-   (`rn/src/profile/ProfileSheet.tsx:82`, `holeHeight = height - screen[snap]`) and re-measured on
-   `onLayout` only. While dragging, the engine keeps drawing into the old rect, so the cut stays put
-   and then jumps when the sheet settles.
-4. **Nothing can be clipped by a React shape.** A rounded sheet, a circular avatar frame or a mask
-   cannot clip the engine surface; only the rectangle can.
+1. **No interleaving on Android.** React content is either under or over the engine surface; the
+   avatar can only be occluded by cutting what the engine draws.
+2. **The sheet's edge is the frame.** Only the reported height crosses to the engine, so the avatar
+   is framed for the visible strip, not clipped to a rectangle that lags the gesture.
+3. **Two gesture paths.** On iOS the hole is a React view and the engine is inside it; on Android the
+   hole is absent and the engine reads the touches directly. Anything that decides who gets a touch
+   needs both cases.
+4. **`override.cfg`** (`rn/ios/Godot/override.cfg`) sets `window/per_pixel_transparency/allowed=true`,
+   so above React the iOS window is transparent except for what it draws.
 
-## Options
+## Options (the spike that led to the iOS path above)
 
 ### A. Host the engine view inside a React component
 
