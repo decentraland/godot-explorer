@@ -286,6 +286,10 @@
         {
           "es": "Las tarjetas de lugar no muestran jugadores ni likes en 0; la búsqueda no corrige ni pone mayúsculas (el teclado no se ve en la captura).",
           "en": "Place cards show no 0 players or likes; search does not autocorrect or capitalise (the keyboard is not in the capture)."
+        },
+        {
+          "es": "La barra de navegación vertical mide los 180 px del frame (bar en 1420, íconos en 1452): el área segura del teléfono ocupa el espacio bajo los íconos y ya no se suma. Las vistas previas dejaron de simular ese margen, así que la captura web mide lo mismo que el frame; con margen 0, 24 y 34 se ve en `extra/nav-bar-insets` de la galería.",
+          "en": "The portrait NavBar is the frame's 180 px (bar at 1420, icons at 1452): the phone's safe-area inset fills the room under the icons and no longer adds to it. The previews no longer simulate that margin, so the web capture measures the same as the frame; with insets 0, 24 and 34 it is in the gallery's `extra/nav-bar-insets`."
         }
       ]
     },
