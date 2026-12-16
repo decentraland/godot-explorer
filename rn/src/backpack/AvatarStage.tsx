@@ -256,18 +256,18 @@ export function AvatarHole({
 
   return (
     <View ref={ref} style={style} pointerEvents="box-none" onLayout={schedule}>
-      <View
-        testID="avatar-surface"
-        pointerEvents={loading ? 'none' : 'auto'}
-        style={[StyleSheet.absoluteFill, loading && styles.hidden]}
-      >
-        {hasGodotSurface() && (
+      {hasGodotSurface() && (
+        <View
+          testID="avatar-surface"
+          pointerEvents={loading ? 'none' : 'auto'}
+          style={[StyleSheet.absoluteFill, loading && styles.hidden]}
+        >
           <GodotSurface
             style={StyleSheet.absoluteFill}
             onSwipe={event => onSwipe?.(event.nativeEvent.direction)}
           />
-        )}
-      </View>
+        </View>
+      )}
       {loading && (
         <View style={styles.loading} pointerEvents="none">
           <Spinner />

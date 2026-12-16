@@ -58,6 +58,14 @@ thread_local! {
     static HOST: RefCell<Option<Rc<Host>>> = const { RefCell::new(None) };
 }
 
+/// Rebuilds the avatar on the preview when the connected account's profile arrives or changes.
+pub fn refresh_identity_avatar() {
+    let Some(host) = host() else {
+        return;
+    };
+    spawn_local(async move { host.backpack.on_identity_changed().await });
+}
+
 fn host() -> Option<Rc<Host>> {
     HOST.with(|host| host.borrow().clone())
 }

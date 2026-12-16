@@ -72,6 +72,8 @@ impl DclPlayerIdentity {
         }
         // ADR-290: the deployment carries no snapshots, so the face is rendered here.
         crate::app::snapshot::request_face(new_profile);
+        // A preview already on screen belongs to the account that just changed.
+        crate::world::refresh_identity_avatar();
     }
 
     /// Forgets the previous account's profile and avatar, so the next account's avatar editor

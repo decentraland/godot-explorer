@@ -1,7 +1,9 @@
 import { core } from '../core';
 import type { Rarity } from '@dcl/ui-native';
-import { contentsUrl, entitiesUrl } from '../backpack/catalog';
-import { DEFAULT_EMOTES, emoteIdOf } from '../backpack/emotes';
+import { contentsUrl, entitiesUrl, loadWearables } from '../backpack/catalog';
+import type { Wearable } from '../backpack/catalog';
+import { DEFAULT_EMOTES, emoteIdOf, withThumbnails } from '../backpack/emotes';
+import type { Emote } from '../backpack/emotes';
 import type { EquippedItem } from './types';
 
 type Document = {
@@ -14,6 +16,9 @@ type Entity = {
   content?: { file: string; hash: string }[];
 };
 
+/** How many pointers one `/entities/active` call takes: a full look is ~50 urns. */
+const POINTERS_PER_REQUEST = 20;
+
 const emoteUrn = (raw: unknown): string => {
   const urn = typeof raw === 'string' ? raw : (raw as { urn?: string })?.urn;
   if (!urn) {
@@ -22,15 +27,19 @@ const emoteUrn = (raw: unknown): string => {
   return urn.startsWith('urn') ? urn : `urn:decentraland:off-chain:base-emotes:${emoteIdOf(urn)}`;
 };
 
-const thumbnailUrl = (entity: Entity): string | undefined => {
+const thumbnailUrl = (thumbnail?: string): string | undefined => {
+  if (!thumbnail) {
+    return undefined;
+  }
+  return thumbnail.startsWith('http') ? thumbnail : `${contentsUrl()}${thumbnail}`;
+};
+
+const entityThumbnail = (entity: Entity): string | undefined => {
   const file = entity.metadata?.thumbnail;
   const hash = entity.content?.find(entry => entry.file === file)?.hash;
-  if (!hash) {
-    return entity.metadata?.thumbnail?.startsWith('http')
-      ? entity.metadata.thumbnail
-      : undefined;
-  }
-  return `${contentsUrl()}${hash}`;
+  return hash
+    ? `${contentsUrl()}${hash}`
+    : thumbnailUrl(entity.metadata?.thumbnail);
 };
 
 async function avatarOf(address: string): Promise<{ wearables: string[]; emotes: string[] }> {
@@ -51,52 +60,83 @@ async function avatarOf(address: string): Promise<{ wearables: string[]; emotes:
 /** The catalog entries of `urns`, as the engine's `fetch_wearables` resolves them. */
 async function entitiesOf(urns: string[]): Promise<Map<string, Entity>> {
   const byUrn = new Map<string, Entity>();
-  if (urns.length === 0) {
-    return byUrn;
-  }
-  const query = urns.map(urn => `pointers=${encodeURIComponent(urn)}`).join('&');
-  const response = await fetch(`${entitiesUrl()}?${query}`);
-  if (!response.ok) {
-    return byUrn;
-  }
-  for (const entity of (await response.json()) as Entity[]) {
-    const pointer = entity.pointers?.[0];
-    if (pointer) {
-      byUrn.set(pointer, entity);
+  for (let at = 0; at < urns.length; at += POINTERS_PER_REQUEST) {
+    const query = urns
+      .slice(at, at + POINTERS_PER_REQUEST)
+      .map(urn => `pointers=${encodeURIComponent(urn)}`)
+      .join('&');
+    const response = await fetch(`${entitiesUrl()}?${query}`).catch(() => null);
+    if (!response?.ok) {
+      continue;
+    }
+    for (const entity of (await response.json()) as Entity[]) {
+      const pointer = entity.pointers?.[0];
+      if (pointer) {
+        byUrn.set(pointer.toLowerCase(), entity);
+      }
     }
   }
   return byUrn;
 }
 
+/** The base wearables and emotes the core knows: they are not entities, so the server has no
+ * entry for them, and dropping them left the card with only the collected items on. */
+async function baseWearables(): Promise<Map<string, Wearable>> {
+  const catalog = await loadWearables().catch(() => [] as Wearable[]);
+  return new Map(catalog.map(item => [item.id.toLowerCase(), item]));
+}
+
+async function baseEmotes(): Promise<Emote[]> {
+  const base = DEFAULT_EMOTES.map(item => ({ ...item, id: emoteIdOf(item.urn) }));
+  const query = base
+    .map(item => `pointers=${encodeURIComponent(item.urn)}`)
+    .join('&');
+  const response = await fetch(`${entitiesUrl()}?${query}`).catch(() => null);
+  return response?.ok ? withThumbnails(base, await response.json()) : base;
+}
+
 /**
  * What another player has on, resolved like 1.x did: the profile document's `avatar.wearables`
- * and `avatar.emotes` through the content server's entity definitions.
+ * and `avatar.emotes` through the content server's entity definitions, with the base items the
+ * core's catalog knows filling the gaps.
  */
 export async function equippedOf(address: string): Promise<EquippedItem[]> {
   const { wearables, emotes } = await avatarOf(address);
-  const entities = await entitiesOf([...wearables, ...emotes]);
+  const [byWearable, byEmote] = await Promise.all([baseWearables(), baseEmotes()]);
+  const baseUrns = new Set([
+    ...byWearable.keys(),
+    ...DEFAULT_EMOTES.map(item => item.urn.toLowerCase()),
+  ]);
+  const collected = [...wearables, ...emotes].filter(
+    urn => !baseUrns.has(urn.toLowerCase()),
+  );
+  const entities = await entitiesOf(collected);
   const items: EquippedItem[] = [];
   for (const urn of wearables) {
-    const entity = entities.get(urn);
-    if (entity) {
-      items.push({
-        id: urn,
-        name: entity.metadata?.name ?? urn,
-        rarity: (entity.metadata?.rarity ?? 'base') as Rarity,
-        thumbnail: thumbnailUrl(entity),
-        category: entity.metadata?.data?.category,
-        isEmote: false,
-      });
+    const key = urn.toLowerCase();
+    const base = byWearable.get(key);
+    const entity = entities.get(key);
+    if (!base && !entity) {
+      continue;
     }
+    items.push({
+      id: urn,
+      name: base?.name ?? entity?.metadata?.name ?? urn,
+      rarity: ((base?.rarity ?? entity?.metadata?.rarity) ?? 'base') as Rarity,
+      thumbnail: base ? thumbnailUrl(base.thumbnail) : entityThumbnail(entity!),
+      category: base?.category ?? entity?.metadata?.data?.category,
+      isEmote: false,
+    });
   }
   for (const urn of emotes) {
-    const entity = entities.get(urn);
-    const base = DEFAULT_EMOTES.find(item => item.urn === urn);
+    const key = urn.toLowerCase();
+    const base = byEmote.find(item => item.urn.toLowerCase() === key);
+    const entity = entities.get(key);
     items.push({
       id: urn,
       name: entity?.metadata?.name ?? base?.name ?? urn,
-      rarity: (entity?.metadata?.rarity ?? base?.rarity ?? 'base') as Rarity,
-      thumbnail: entity ? thumbnailUrl(entity) : base?.thumbnail,
+      rarity: ((entity?.metadata?.rarity ?? base?.rarity) ?? 'base') as Rarity,
+      thumbnail: entity ? entityThumbnail(entity) : base?.thumbnail,
       category: 'emote',
       isEmote: true,
     });

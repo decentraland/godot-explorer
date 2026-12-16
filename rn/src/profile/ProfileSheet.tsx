@@ -1,6 +1,5 @@
-import { ReactNode, useMemo, useRef, useState } from 'react';
+import { ReactNode, useState } from 'react';
 import {
-  PanResponder,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -30,7 +29,6 @@ import { ProfileSkeleton } from './ProfileSkeleton';
 import type { EquippedItem, Profile } from './types';
 
 const PEEK_DP = 124;
-const SNAPS: Snap[] = ['peek', 'half', 'full'];
 // Half is 584px from the top of the 1600px frame with About me, 718px without it.
 const HALF_WITH_ABOUT = 0.635;
 const HALF_NO_ABOUT = 0.551;
@@ -84,28 +82,8 @@ export function ProfileSheet({
   // Fixed, as in 1.x: the sheet slides over the avatar instead of shrinking its area, which would
   // make the engine re-fit the camera on every snap (the avatar appeared to stretch).
   const holeHeight = height - screen.peek;
-  // 1.x let the whole screen swipe the sheet (`DraggableBottomSheet._input`): a vertical drag of
-  // more than 50px outside the sheet moves one snap on release, which is also what makes the area
-  // over the avatar work. Thinner gestures stay with the content or with the avatar's rotation.
-  const swipe = useMemo(() => {
-    const sheetTop = height - screen[snap];
-    return PanResponder.create({
-      // `dy` restarts when the responder is granted after the threshold, so the direction comes from
-      // the touch positions themselves.
-      onMoveShouldSetPanResponderCapture: (_, g) =>
-        g.y0 < sheetTop - u(8) &&
-        Math.abs(g.moveY - g.y0) > u(50) &&
-        Math.abs(g.moveY - g.y0) > Math.abs(g.moveX - g.x0),
-      onPanResponderRelease: (_, g) => {
-        const next = SNAPS[SNAPS.indexOf(snap) + (g.moveY > g.y0 ? -1 : 1)];
-        if (next) {
-          onSnapChange(next);
-        }
-      },
-    });
-  }, [height, screen, snap, onSnapChange]);
   return (
-    <View style={styles.root} {...swipe.panHandlers}>
+    <View style={styles.root}>
       <ProfileBackdrop variant={backdrop} />
       <View
         style={styles.area}
@@ -113,17 +91,12 @@ export function ProfileSheet({
       >
         {/* Not gated on the snap: unmounting on the way to `full` killed the avatar before the
             sheet finished covering it. At `full` the sheet hides it. */}
+        {/* No swipe on the avatar: a drag over the character turns it. The sheet moves by its
+            handle, as the design system's sheet does everywhere else. */}
         {avatarVisible && (
           <AvatarHole
             inset={0.05}
             style={[styles.hole, { height: holeHeight }]}
-            onSwipe={direction => {
-              const next =
-                SNAPS[SNAPS.indexOf(snap) + (direction > 0 ? 1 : -1)];
-              if (next) {
-                onSnapChange(next);
-              }
-            }}
           />
         )}
         <BottomSheet
