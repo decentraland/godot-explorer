@@ -235,7 +235,9 @@ export function SheetShell({
       >
         {expanded ? (
           <Dragging style={styles.header}>
-            <Header title="" onClose={onClose} />
+            <View style={styles.close}>
+              <Header title="" onClose={onClose} />
+            </View>
           </Dragging>
         ) : null}
         <Content expanded={expanded} footerHeight={footerHeight}>
@@ -249,6 +251,9 @@ export function SheetShell({
 const styles = StyleSheet.create({
   // Expanded: the X keeps its own band and the content scrolls below it, never under it.
   header: { height: u(76) },
+  // The hidden handle strip above stands for the frame's 28 dp status bar and is 4 dp taller: without
+  // this the X sits 4 dp under Figma's.
+  close: { marginTop: -space.xs },
   scroll: { flex: 1 },
   content: { paddingHorizontal: space['2xl'] },
 });

@@ -11,7 +11,7 @@ import { SheetShell } from './SheetShell';
 import { Byline, Hero, JumpButton, PlaceActions } from './SheetParts';
 import type { Friend, VoteState } from './types';
 
-const FRACTION = 0.605;
+const FRACTION = 0.6025;
 
 /** A friend and the place they are in, with that place's actions. */
 export function FriendSheet({
@@ -54,7 +54,6 @@ export function FriendSheet({
             tag={friend.tag}
             avatarUri={friend.picture}
             avatarBackdrop={friend.color}
-            style={styles.who}
           />
           {place ? (
             <>
@@ -78,7 +77,6 @@ export function FriendSheet({
 }
 
 const styles = StyleSheet.create({
-  who: { marginTop: space['3xs'] },
   title: { marginTop: space['40'] },
   offline: { marginTop: space['40'], color: colors.white70 },
 });

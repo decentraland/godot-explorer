@@ -34,12 +34,16 @@ export function FriendHeader({
           </AppText>
         }
       />
-      <AppText variant="Account/Name" style={styles.name}>
-        {name}
+      <View style={styles.names}>
+        <AppText variant="Account/Name" style={styles.name}>
+          {name}
+        </AppText>
         {tag ? (
-          <AppText variant="Caption1" style={styles.tag}>{` ${tag}`}</AppText>
+          <AppText variant="Caption1" style={styles.tag}>
+            {tag}
+          </AppText>
         ) : null}
-      </AppText>
+      </View>
     </View>
   );
 }
@@ -52,6 +56,7 @@ const styles = StyleSheet.create({
     gap: space.lg,
   },
   initial: { color: colors.purple450 },
+  names: { flexDirection: 'row', alignItems: 'baseline', gap: space['14'] },
   name: { fontSize: u(17) },
   tag: { color: colors.white70 },
 });

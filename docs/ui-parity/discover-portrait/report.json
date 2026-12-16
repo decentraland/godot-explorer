@@ -1,0 +1,999 @@
+{
+  "title": {
+    "es": "Discover vs Figma",
+    "en": "Discover vs Figma"
+  },
+  "lede": {
+    "es": "Discover en vertical contra el Figma `DCl-RL-Discover`, en los frames que toca #3582: búsqueda, tarjetas de lugar y las hojas de lugar, evento y amigo, cerradas y abiertas.",
+    "en": "Portrait Discover against the `DCl-RL-Discover` Figma, on the frames #3582 touches: search, place cards and the place, event and friend sheets, collapsed and expanded."
+  },
+  "meta": [
+    "DCl-RL-Discover `Tz8ekjVNmv2OpkmfZb8KwU` · HI-FI",
+    "`fix/discover-portrait-polish` · #3582"
+  ],
+  "groups": {
+    "search": {
+      "es": "Búsqueda",
+      "en": "Search"
+    },
+    "cards": {
+      "es": "Tarjetas en el inicio",
+      "en": "Cards on the home screen"
+    },
+    "place": {
+      "es": "Hojas de lugar y mundo",
+      "en": "Place and world sheets"
+    },
+    "event": {
+      "es": "Hojas de evento",
+      "en": "Event sheets"
+    },
+    "friend": {
+      "es": "Hoja de amigo",
+      "en": "Friend sheet"
+    }
+  },
+  "screens": {
+    "discover__02-search__1061-17760": {
+      "group": "search",
+      "name": "02-Search",
+      "state": "other",
+      "note": {
+        "es": "La vista previa abre el campo con el foco (borde Lavender Light, el estado Typing del `Input/Search`); el frame lo muestra en reposo. Detrás, el inicio con otros datos de ejemplo.",
+        "en": "The preview opens the field focused (Lavender Light border, `Input/Search`'s Typing state); the frame shows it idle. Behind it, the home screen with other sample data."
+      }
+    },
+    "discover__03-searching__1061-17854": {
+      "group": "search",
+      "name": "03-Searching",
+      "state": "other",
+      "note": {
+        "es": "La vista previa dibuja el campo con la consulta y sin la lista de sugerencias del frame.",
+        "en": "The preview draws the field with the query and without the frame's suggestion list."
+      }
+    },
+    "discover__05-results__1061-17716": {
+      "group": "search",
+      "name": "05-Results",
+      "state": "same",
+      "note": {
+        "es": "Resultados con tarjetas de lugar; la columna empieza 3–6 px más abajo que en el frame (medido en cajas, sin cambios en este PR).",
+        "en": "Results with place cards; the column starts 3–6 px lower than the frame (measured on boxes, unchanged in this PR)."
+      }
+    },
+    "discover__category-search__2159-27663": {
+      "group": "search",
+      "name": "Category-Search",
+      "state": "other",
+      "note": {
+        "es": "Campo con el foco en la vista previa, en reposo en el frame. La grilla de tarjetas queda 3 px más abajo (sin cambios en este PR).",
+        "en": "Field focused in the preview, idle in the frame. The card grid sits 3 px lower (unchanged in this PR)."
+      }
+    },
+    "discover__discover-01__1061-17624": {
+      "group": "cards",
+      "name": "Discover-01",
+      "state": "same",
+      "note": {
+        "es": "Las tarjetas de lugar ya no muestran jugadores ni likes en 0 (este PR); la fila de datos conserva su alto. El texto de las tarjetas queda 3 px más arriba (cajas, sin cambios en este PR).",
+        "en": "Place cards no longer show 0 players or likes (this PR); the stats row keeps its height. The cards' text sits 3 px higher (boxes, unchanged in this PR)."
+      }
+    },
+    "discover__02-detail-place__168-5039": {
+      "group": "place",
+      "name": "02-Detail-Place",
+      "state": "same",
+      "note": {
+        "es": "Hoja cerrada. Título, autor, imagen, aviso de descarga y botones coinciden; la fila de datos queda 2–3 px más arriba (tinta medida) y suma la celda de jugadores porque el lugar de ejemplo tiene 12.",
+        "en": "Collapsed sheet. Title, byline, image, download notice and buttons match; the stats row sits 2–3 px higher (ink measured) and adds the players cell because the sample place has 12."
+      }
+    },
+    "discover__02-detail-world__1520-25203": {
+      "group": "place",
+      "name": "02-Detail-world",
+      "state": "same",
+      "note": {
+        "es": "Como la hoja de lugar, con el mundo en lugar de las coordenadas.",
+        "en": "As the place sheet, with the world instead of the coordinates."
+      }
+    },
+    "discover__04-detail-place-fav__319-4672": {
+      "group": "place",
+      "name": "04-Detail-Place-Fav",
+      "state": "same",
+      "note": {
+        "es": "El corazón lleno en Lavender Light, ahora con el `IconButton` del sistema de diseño.",
+        "en": "The filled heart in Lavender Light, now the design system's `IconButton`."
+      }
+    },
+    "discover__03-detail-place-more__168-10160": {
+      "group": "place",
+      "name": "03-Detail-Place-More",
+      "state": "same",
+      "note": {
+        "es": "Hoja abierta: la X es el `Header` (Type=Close) del sistema de diseño, en el lugar del frame. La regla bajo los datos es White 30 en la app y Lavender 50 en el frame (ver Notas para diseño).",
+        "en": "Expanded sheet: the X is the design system's `Header` (Type=Close), where the frame draws it. The rule under the stats is White 30 in the app and Lavender 50 in the frame (see Notes for design)."
+      }
+    },
+    "discover__04-detail-place-more-fav__313-2460": {
+      "group": "place",
+      "name": "04-Detail-Place-More-Fav",
+      "state": "same",
+      "note": {
+        "es": "Como la hoja abierta, con el favorito marcado.",
+        "en": "As the expanded sheet, with the favourite on."
+      }
+    },
+    "discover__02-detail-event__376-5429": {
+      "group": "event",
+      "name": "02-Detail-Event",
+      "state": "same",
+      "note": {
+        "es": "Evento por empezar: etiquetas sobre la imagen, fecha y duración, Recordarme.",
+        "en": "Upcoming event: tags on the image, date and duration, Remind me."
+      }
+    },
+    "discover__02-detail-event-rimind-off__388-9300": {
+      "group": "event",
+      "name": "02-Detail-Event-Rimind-Off",
+      "state": "same"
+    },
+    "discover__03-detail-event-rimind-on__399-12413": {
+      "group": "event",
+      "name": "03-Detail-Event-Rimind-On",
+      "state": "same"
+    },
+    "discover__03-detail-event-more__376-7236": {
+      "group": "event",
+      "name": "03-Detail-Event-More",
+      "state": "same",
+      "note": {
+        "es": "Evento en vivo abierto: el evento de ejemplo está en vivo y es tendencia (etiquetas que el frame no tiene).",
+        "en": "Live event, expanded: the sample event is live and trending (tags the frame does not have)."
+      }
+    },
+    "discover__sheet-event-full__2330-32990": {
+      "group": "event",
+      "name": "Sheet",
+      "state": "na",
+      "note": {
+        "es": "El frame es el contenido de la hoja solo, desde su borde superior (720×2345); la vista previa es la hoja abierta en la pantalla, con la banda de la X y los botones, así que todo queda desplazado. Comparado a ojo: bloques, reglas, filas de fechas cada 97 px y fila del lugar coinciden.",
+        "en": "The frame is the sheet's content alone, from its top edge (720×2345); the preview is the expanded sheet on the screen, with the X band and the buttons, so everything is offset. Compared by eye: blocks, rules, date rows every 97 px and the venue row match."
+      }
+    },
+    "discover__01-alert-data-events__1539-20007": {
+      "group": "friend",
+      "name": "01-Friend Detail",
+      "state": "same",
+      "note": {
+        "es": "La hoja tiene ahora el alto del frame (60,25 % de la pantalla, era 60,5 %) y el `#tag` va 7 dp después del nombre, como en el frame.",
+        "en": "The sheet now has the frame's height (60.25 % of the screen, it was 60.5 %) and the `#tag` sits 7 dp after the name, as in the frame."
+      }
+    }
+  },
+  "fixes": [
+    {
+      "sev": "designer",
+      "what": {
+        "es": "Reglas de la hoja de lugar abierta",
+        "en": "Rules of the expanded place sheet"
+      },
+      "figma": {
+        "es": "trazo superior Lavender 50 de 1 px en cada bloque y 20 dp de margen, como la hoja de evento",
+        "en": "1 px Lavender 50 top stroke on each block and 20 dp padding, as the event sheet"
+      },
+      "app": {
+        "es": "regla White 30 22 dp bajo los datos y 17 dp sobre el texto (~3 dp más abajo); se dejó como estaba",
+        "en": "White 30 rule 22 dp under the stats and 17 dp above the text (~3 dp lower); left as it was"
+      },
+      "where": "rn/src/discover/PlaceSheet.tsx"
+    },
+    {
+      "sev": "designer",
+      "what": {
+        "es": "Botones de la hoja de evento abierta",
+        "en": "Buttons of the expanded event sheet"
+      },
+      "figma": {
+        "es": "los de la hoja de lugar (compartir, like, dislike, JUMP IN); la hoja de evento cerrada tiene compartir y calendario",
+        "en": "the place sheet's (share, like, dislike, JUMP IN); the collapsed event sheet has share and calendar"
+      },
+      "app": {
+        "es": "compartir y calendario en las dos",
+        "en": "share and calendar in both"
+      }
+    },
+    {
+      "sev": "designer",
+      "what": {
+        "es": "Color del texto de `Detail`",
+        "en": "`Detail` text colour"
+      },
+      "figma": {
+        "es": "Snow `#FCFCFC` en Fecha, Duración y Mundo; Pearl `#ECEBED` en Coordenadas y Likes",
+        "en": "Snow `#FCFCFC` on Date, Duration and World; Pearl `#ECEBED` on Coords and Likes"
+      },
+      "app": {
+        "es": "Pearl en todos (`DetailRow`)",
+        "en": "Pearl on all (`DetailRow`)"
+      }
+    },
+    {
+      "sev": "designer",
+      "what": {
+        "es": "Etiquetas sobre la imagen del evento",
+        "en": "Tags on the event image"
+      },
+      "figma": {
+        "es": "`Tag/EventTime` y `Tag/Event` escalados al 107 % (texto de 21,3 px)",
+        "en": "`Tag/EventTime` and `Tag/Event` scaled to 107 % (21.3 px text)"
+      },
+      "app": {
+        "es": "las etiquetas del sistema de diseño a su tamaño (20 px)",
+        "en": "the design system's tags at their own size (20 px)"
+      }
+    },
+    {
+      "sev": "small",
+      "what": {
+        "es": "Fila de datos de la hoja (`DetailRow`)",
+        "en": "Sheet stats row (`DetailRow`)"
+      },
+      "figma": {
+        "es": "íconos y texto en su lugar",
+        "en": "icons and text in place"
+      },
+      "app": {
+        "es": "2–3 px más arriba (tinta medida); sin cambios en este PR",
+        "en": "2–3 px higher (ink measured); unchanged in this PR"
+      },
+      "where": "rn/packages/ui-native/src/DiscoverCard.tsx"
+    }
+  ],
+  "sections": [
+    {
+      "tab": "how",
+      "title": {
+        "es": "Cómo leer la página",
+        "en": "How to read this page"
+      },
+      "items": [
+        {
+          "es": "Cada pantalla muestra Figma | app | superposición, con rojo donde difieren. En las hojas, el inicio atenuado detrás es la pantalla estándar: se compara solo la hoja.",
+          "en": "Each screen shows Figma | app | overlay, red where they differ. In the sheets, the dimmed home behind is the standard screen: only the sheet is compared."
+        },
+        {
+          "es": "La captura es react-native-web a 360×800 dp (escala 2): un píxel de captura es un píxel del frame. Las cajas se juzgan por las medidas; el texto se midió por la tinta donde la caja difería.",
+          "en": "The capture is react-native-web at 360×800 dp (scale 2): a capture pixel is a frame pixel. Boxes are judged by the numbers; text was measured by its ink where the box differed."
+        }
+      ]
+    },
+    {
+      "tab": "how",
+      "title": {
+        "es": "Qué se hizo en esta ronda (#3582)",
+        "en": "What was done this round (#3582)"
+      },
+      "items": [
+        {
+          "es": "Las hojas solo maquetan: el título con el favorito, la imagen con el aviso de descarga, la descripción, las reglas, las filas de fecha y lugar y la cabecera del amigo son componentes del sistema de diseño; la X es el `Header` (Type=Close), el fondo el `Scrim` y los botones la fila de `SheetFooter`.",
+          "en": "The sheets only lay out: the title with the favourite, the image with the download notice, the description, the rules, the date and venue rows and the friend header are design-system components; the X is the `Header` (Type=Close), the backdrop the `Scrim` and the buttons `SheetFooter`'s row."
+        },
+        {
+          "es": "Arreglos de esta comparación: el aviso de descarga separa ícono y texto 5 dp (eran 6), el `#tag` del amigo va 7 dp después del nombre, la hoja de amigo tiene el alto del frame y la X queda donde la dibuja el frame.",
+          "en": "Fixes from this comparison: the download notice spaces icon and text 5 dp (it was 6), the friend's `#tag` sits 7 dp after the name, the friend sheet has the frame's height and the X stays where the frame draws it."
+        },
+        {
+          "es": "Las tarjetas de lugar no muestran jugadores ni likes en 0; la búsqueda no corrige ni pone mayúsculas (el teclado no se ve en la captura).",
+          "en": "Place cards show no 0 players or likes; search does not autocorrect or capitalise (the keyboard is not in the capture)."
+        }
+      ]
+    },
+    {
+      "tab": "how",
+      "title": {
+        "es": "Lo que la comparación no ve",
+        "en": "What the comparison cannot see"
+      },
+      "items": [
+        {
+          "es": "El diff nodo por nodo (`spec_diff`) se corrió en los 16 frames y cada línea se clasificó. Las que vienen de datos de ejemplo o de ruido de la comparación (un nodo dibujado como un SVG, una caja recortada, la barra de navegación del shell) están ocultas: marcá la casilla de arriba para verlas, cada una con su motivo.",
+          "en": "The node diff (`spec_diff`) ran on the 16 frames and every line was classified. Lines from sample data or comparison noise (a node drawn as one SVG, a clipped box, the shell's navigation bar) are hidden: tick the box at the top to see them, each with its reason."
+        },
+        {
+          "es": "No se ven: el teclado (sin autocorrección ni sugerencias), el arrastre y la entrada de las hojas, el desenfoque detrás de la hoja (React Native solo lo dibuja en Android 12+) ni el área segura de un teléfono. Eso se prueba en el teléfono (plan de pruebas del PR).",
+          "en": "Not visible: the keyboard (no autocorrect or suggestions), the sheets' drag and entry, the blur behind the sheet (React Native draws it on Android 12+ only) and a phone's safe areas. Those are tested on the phone (the PR's test plan)."
+        },
+        {
+          "es": "El frame `546:14740` (la tarjeta \"My Places\" sin datos) ya no existe en el Figma.",
+          "en": "Frame `546:14740` (the \"My Places\" card without stats) no longer exists in the Figma."
+        }
+      ]
+    },
+    {
+      "tab": "design",
+      "title": {
+        "es": "Para decidir o corregir en el archivo",
+        "en": "To decide or fix in the file"
+      },
+      "items": [
+        {
+          "es": "Reglas de la hoja de lugar abierta: el frame usa el trazo Lavender 50 de la hoja de evento; la app mantiene su regla White 30 hasta que diseño confirme cuál va.",
+          "en": "Rules of the expanded place sheet: the frame uses the event sheet's Lavender 50 stroke; the app keeps its White 30 rule until design confirms which one is right."
+        },
+        {
+          "es": "La hoja de evento abierta (`376:7236`) tiene los botones de la hoja de lugar; la cerrada tiene compartir y calendario. La app usa compartir y calendario en las dos.",
+          "en": "The expanded event sheet (`376:7236`) has the place sheet's buttons; the collapsed one has share and calendar. The app uses share and calendar in both."
+        },
+        {
+          "es": "El texto de `Detail` es Snow en Fecha, Duración y Mundo y Pearl en Coordenadas y Likes; la app usa Pearl en todos.",
+          "en": "`Detail` text is Snow on Date, Duration and World and Pearl on Coords and Likes; the app uses Pearl on all."
+        },
+        {
+          "es": "Las etiquetas sobre la imagen del evento están escaladas al 107 %; la app usa las del sistema de diseño a su tamaño.",
+          "en": "The tags on the event image are scaled to 107 %; the app uses the design system's at their own size."
+        },
+        {
+          "es": "Piezas nuevas del sistema de diseño que el archivo no tiene como componente: `SheetTitle` (\"Name - Fav\"), `HeroImage` + `DataNotice` (\"Image\" + \"Alets data\"), `Description` (\"Text\"), `Divider`, `EventDateRow` (\"Day\"), `EventVenueRow` y `FriendHeader` (\"Friend\").",
+          "en": "New design-system pieces the file has no component for: `SheetTitle` (\"Name - Fav\"), `HeroImage` + `DataNotice` (\"Image\" + \"Alets data\"), `Description` (\"Text\"), `Divider`, `EventDateRow` (\"Day\"), `EventVenueRow` and `FriendHeader` (\"Friend\")."
+        }
+      ]
+    }
+  ],
+  "triage": [
+    {
+      "kind": "sample",
+      "why": {
+        "es": "el frame es el contenido de la hoja solo; la vista previa es la hoja abierta en la pantalla, desplazada por la banda de la X y los botones: se comparó a ojo (ver la nota de la pantalla)",
+        "en": "the frame is the sheet's content alone; the preview is the expanded sheet on the screen, offset by the X band and the buttons: compared by eye (see the screen's note)"
+      },
+      "match": {
+        "screen": "sheet-event-full"
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "el frame muestra el teclado del sistema como una imagen; la captura no tiene teclado",
+        "en": "the frame shows the system keyboard as an image; the capture has no keyboard"
+      },
+      "match": {
+        "screen": "02-search|03-searching|category-search",
+        "list": "missing",
+        "what": "^image$",
+        "region": [
+          0,
+          900,
+          720,
+          1600
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "el brillo de la hoja está recortado por las esquinas redondeadas de la hoja; su propia caja no tiene radio",
+        "en": "the sheet's glow is clipped by the sheet's rounded corners; its own box has no radius"
+      },
+      "match": {
+        "screen": "detail-|alert-data-events__1539",
+        "what": "^box$",
+        "diff": "radius \\[24, 24, 0, 0\\] -> 0"
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "la hoja sigue debajo de sus botones fijos hasta el borde de la pantalla; el frame la corta donde empiezan los botones, que tapan el resto",
+        "en": "the sheet runs under its pinned buttons to the screen's edge; the frame ends it where the buttons start, and they cover the rest"
+      },
+      "match": {
+        "screen": "detail-|alert-data-events__1539",
+        "what": "^box$",
+        "diff": "^h (724|671|764) -> "
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "recorte de líneas en la web: la caja del título conserva la tercera línea oculta; se dibujan dos líneas, como en el frame (revisado en la captura)",
+        "en": "web line clamp: the title's box keeps the hidden third line; it draws two lines, as the frame (checked on the capture)"
+      },
+      "match": {
+        "screen": "detail-|alert-data-events__1539",
+        "what": "^text",
+        "diff": "^h 102 -> 152"
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "la franja del aviso está recortada por las esquinas redondeadas de la imagen; su propia caja no tiene radio",
+        "en": "the notice strip is clipped by the image's rounded corners; its own box has no radius"
+      },
+      "match": {
+        "screen": "detail-|alert-data-events__1539",
+        "what": "^box$",
+        "diff": "radius \\[0, 0, 16, 16\\] -> 0"
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "el aviso está centrado y su texto de ejemplo es más ancho (\"120 MB\" contra \"XX MB\"), así que el ícono empieza más a la izquierda",
+        "en": "the notice is centred and its sample text is wider (\"120 MB\" against \"XX MB\"), so the icon starts further left"
+      },
+      "match": {
+        "screen": "detail-|alert-data-events__1539",
+        "what": "^icon$",
+        "region": [
+          100,
+          1230,
+          200,
+          1380
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "caja de texto contra tinta: la tinta del aviso queda a 1–2 px de la del frame (medido)",
+        "en": "text box against ink: the notice's ink sits 1–2 px from the frame's (measured)"
+      },
+      "match": {
+        "screen": "detail-|alert-data-events__1539",
+        "what": "^text \"May download",
+        "diff": "^y "
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "el glifo JumpIn y su caja de 32 px son un solo SVG en la app; el frame los tiene como dos nodos",
+        "en": "the JumpIn glyph and its 32 px box are one SVG in the app; the frame has them as two nodes"
+      },
+      "match": {
+        "screen": "detail-|alert-data-events__1539",
+        "what": "^(icon|box)$",
+        "region": [
+          570,
+          1440,
+          620,
+          1490
+        ]
+      }
+    },
+    {
+      "kind": "accepted",
+      "why": {
+        "es": "diseño: la hoja de evento abierta tiene en el frame los botones de la hoja de lugar; la app usa compartir y calendario, como la hoja de evento cerrada (ver Notas para diseño)",
+        "en": "design: the expanded event frame has the place sheet's buttons; the app uses share and calendar, as the collapsed event sheet (see Notes for design)"
+      },
+      "match": {
+        "screen": "03-detail-event-more",
+        "region": [
+          260,
+          1410,
+          690,
+          1520
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "el arte de ejemplo de la imagen es una caja dentro del marco con borde (la imagen del frame es una foto)",
+        "en": "the image's sample art is a box inside the rimmed frame (the frame's picture is a photo)"
+      },
+      "match": {
+        "screen": "detail-|alert-data-events__1539",
+        "list": "extra",
+        "what": "^box$",
+        "region": [
+          350,
+          520,
+          370,
+          1200
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "el lugar de ejemplo tiene 12 jugadores, así que la fila suma esa celda y sus dos reglas; el lugar del frame no tiene",
+        "en": "the sample place has 12 players, so the row adds that cell and its two rules; the frame's place has none"
+      },
+      "match": {
+        "screen": "detail-place|detail-world",
+        "list": "extra",
+        "region": [
+          250,
+          790,
+          490,
+          1370
+        ]
+      }
+    },
+    {
+      "kind": "accepted",
+      "why": {
+        "es": "diseño: el texto de `Detail` es Snow aquí y Pearl en Coordenadas y Likes; la app usa Pearl en todos (ver Notas para diseño). El desfase de 2–3 px es el de la fila (medido)",
+        "en": "design: `Detail` text is Snow here and Pearl on Coords and Likes; the app uses Pearl on all (see Notes for design). The 2–3 px offset is the row's (measured)"
+      },
+      "match": {
+        "screen": "detail-|alert-data-events__1539",
+        "what": "^text",
+        "diff": "colour \\['#fcfcfc'\\] -> \\['#ecebed'\\]"
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "el texto \"Mmmm…\" del frame ocupa 442 px; la app corta el nombre del mundo a 148 dp, así que el ícono siguiente se empareja con otro nodo",
+        "en": "the frame's \"Mmmm…\" text is 442 px wide; the app truncates the world name at 148 dp, so the next icon pairs with another node"
+      },
+      "match": {
+        "screen": "detail-world",
+        "what": "^icon$",
+        "diff": "^gap after text \"Mmmm"
+      }
+    },
+    {
+      "kind": "accepted",
+      "why": {
+        "es": "el ícono de Mundo mide 26 px de ancho en la app y 32 en el frame; `DetailRow` no cambia en este PR",
+        "en": "the World icon is 26 px wide in the app and 32 px in the frame; `DetailRow` is not changed in this PR"
+      },
+      "match": {
+        "screen": "detail-world",
+        "what": "^icon$",
+        "diff": "^w 32 -> 26"
+      }
+    },
+    {
+      "kind": "accepted",
+      "why": {
+        "es": "la fila de datos queda 2–3 px corrida respecto de los `Detail` del frame (tinta medida en 02-Detail-Place); `DetailRow` y su margen no cambian en este PR",
+        "en": "the stats row sits 2–3 px off the frame's `Detail` instances (ink measured on 02-Detail-Place); `DetailRow` and its margin are not changed in this PR"
+      },
+      "match": {
+        "screen": "detail-|alert-data-events__1539",
+        "what": "^(text|icon)",
+        "region": [
+          40,
+          740,
+          680,
+          850
+        ]
+      }
+    },
+    {
+      "kind": "accepted",
+      "why": {
+        "es": "la fila de datos queda 2–3 px corrida respecto de los `Detail` del frame (tinta medida en 02-Detail-Place); `DetailRow` y su margen no cambian en este PR",
+        "en": "the stats row sits 2–3 px off the frame's `Detail` instances (ink measured on 02-Detail-Place); `DetailRow` and its margin are not changed in this PR"
+      },
+      "match": {
+        "screen": "detail-|alert-data-events__1539",
+        "what": "^(text|icon)",
+        "region": [
+          40,
+          1310,
+          680,
+          1370
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "el frame pinta la banda de la X como una caja propia; en la app la hoja empieza arriba y la banda es parte de ella (la caja de 250 px es el brillo de la hoja)",
+        "en": "the frame paints the X band as its own box; in the app the sheet starts at the top and the band is part of it (the 250 px box is the sheet's glow)"
+      },
+      "match": {
+        "screen": "detail-|alert-data-events__1539",
+        "what": "^box$",
+        "diff": "^h 176 -> 250"
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "el nodo de la app es la caja de 60 px del `Icon/Base` en 48,96; el del frame es el glifo dentro de ella: mismo lugar",
+        "en": "the app's node is the `Icon/Base`'s 60 px box at 48,96; the frame's is the glyph inside it: same place"
+      },
+      "match": {
+        "screen": "detail-|alert-data-events__1539",
+        "what": "^icon$",
+        "region": [
+          40,
+          90,
+          110,
+          160
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "el cuerpo de la hoja del frame bajo su banda; la hoja de la app es una sola caja desde arriba",
+        "en": "the frame's sheet body under its band; the app's sheet is one box from the top"
+      },
+      "match": {
+        "screen": "detail-|alert-data-events__1539",
+        "list": "missing",
+        "what": "^box$",
+        "region": [
+          300,
+          700,
+          420,
+          900
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "descripción de ejemplo: otro texto, con enlaces; el color del frame es mixto",
+        "en": "sample description: other text, with links; the frame's colour is mixed"
+      },
+      "match": {
+        "screen": "detail-|alert-data-events__1539",
+        "what": "^text \"(Meta Residence Tower - The|🧉|https)"
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "el frame cuenta cada `Tag/Category` como un nodo; la app dibuja caja y etiqueta",
+        "en": "the frame counts each `Tag/Category` as one node; the app draws box and label"
+      },
+      "match": {
+        "screen": "detail-place-more",
+        "region": [
+          40,
+          1315,
+          330,
+          1370
+        ]
+      }
+    },
+    {
+      "kind": "accepted",
+      "why": {
+        "es": "diseño: la hoja de lugar abierta tiene en el frame el trazo Lavender 50 y 20 dp de margen por bloque; la app mantiene su regla White 30, unos 3 dp más abajo (ver Notas para diseño)",
+        "en": "design: the expanded place frame has a Lavender 50 stroke and 20 dp padding per block; the app keeps its White 30 rule, about 3 dp lower (see Notes for design)"
+      },
+      "match": {
+        "screen": "detail-place-more",
+        "what": "^box$",
+        "region": [
+          300,
+          880,
+          420,
+          1350
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "el frame dibuja la regla como el trazo superior del bloque y la app como un `Divider`: en el mismo lugar",
+        "en": "the frame draws the rule as the block's top stroke, the app as a `Divider`: same place"
+      },
+      "match": {
+        "screen": "03-detail-event-more",
+        "what": "^box$",
+        "region": [
+          300,
+          830,
+          420,
+          1260
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "el evento de ejemplo está en vivo y es tendencia; el del frame no tiene etiquetas",
+        "en": "the sample event is live and trending; the frame's has no tags"
+      },
+      "match": {
+        "screen": "03-detail-event-more",
+        "list": "extra",
+        "region": [
+          40,
+          340,
+          680,
+          460
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "el frame reparte `Detail` de ancho fijo (SPACE_BETWEEN); en la app las celdas se ajustan a su texto de ejemplo, así que las reglas caen en otro lugar",
+        "en": "the frame spreads fixed-width `Detail` cells (SPACE_BETWEEN); in the app the cells hug their sample text, so the rules land elsewhere"
+      },
+      "match": {
+        "screen": "03-detail-event-more",
+        "what": "^(box|icon)$",
+        "diff": "^gap after"
+      }
+    },
+    {
+      "kind": "accepted",
+      "why": {
+        "es": "diseño: las etiquetas del frame están escaladas al 107 % (texto de 21,3 px); la app usa las del sistema de diseño a su tamaño (ver Notas para diseño)",
+        "en": "design: the frame's tags are scaled to 107 % (21.3 px text); the app uses the design system's at their own size (see Notes for design)"
+      },
+      "match": {
+        "screen": "detail-event",
+        "diff": "font-size 21\\.3|^w 117 -> 114"
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "el degradado de Featured es un solo SVG en la app",
+        "en": "Featured's gradient is one SVG in the app"
+      },
+      "match": {
+        "screen": "detail-event",
+        "what": "^(box|icon)$",
+        "region": [
+          540,
+          930,
+          660,
+          975
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "el frame dibuja la foto con un anillo de dos elipses con trazo; la app dibuja un anillo de 2 dp alrededor de la foto y, sin foto en el ejemplo, la inicial",
+        "en": "the frame draws the picture with a ring of two stroked ellipses; the app draws a 2 dp ring around the picture and, with no picture in the sample, the initial"
+      },
+      "match": {
+        "screen": "alert-data-events__1539",
+        "region": [
+          150,
+          690,
+          250,
+          790
+        ]
+      }
+    },
+    {
+      "kind": "accepted",
+      "why": {
+        "es": "caja de texto 2 px más arriba; el `#tag` va sobre la línea base del nombre, como en el frame",
+        "en": "text box 2 px higher; the `#tag` sits on the name's baseline, as in the frame"
+      },
+      "match": {
+        "screen": "alert-data-events__1539",
+        "what": "^text \"#1234"
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "la barra de navegación es del shell de la app; las vistas previas de pantalla no la tienen, así que su contenido sigue por debajo",
+        "en": "the NavBar belongs to the app's shell; the screen previews have none, so their content runs on under it"
+      },
+      "match": {
+        "screen": "02-search|03-searching|05-results|category-search|discover-01",
+        "region": [
+          0,
+          1364,
+          720,
+          1600
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "vecinos del carrusel: el frame los deja enteros fuera del frame; la app los recorta en el borde de la pantalla",
+        "en": "carousel neighbours: the frame keeps them whole outside the frame; the app clips them at the screen's edge"
+      },
+      "match": {
+        "screen": "02-search|03-searching|05-results|category-search|discover-01",
+        "region": [
+          -600,
+          230,
+          40,
+          560
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "vecinos del carrusel: el frame los deja enteros fuera del frame; la app los recorta en el borde de la pantalla",
+        "en": "carousel neighbours: the frame keeps them whole outside the frame; the app clips them at the screen's edge"
+      },
+      "match": {
+        "screen": "02-search|03-searching|05-results|category-search|discover-01",
+        "region": [
+          680,
+          230,
+          1300,
+          560
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "el borde del `Feature` es una caja aparte sobre la imagen en la app (revisado en la captura)",
+        "en": "the `Feature` rim is a separate box over the image in the app (checked on the capture)"
+      },
+      "match": {
+        "screen": "02-search|03-searching|05-results|category-search|discover-01",
+        "what": "^image$",
+        "diff": "^stroke width 1 -> 0"
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "el glifo JumpIn y su caja son un solo SVG en la app",
+        "en": "the JumpIn glyph and its box are one SVG in the app"
+      },
+      "match": {
+        "screen": "02-search|03-searching|05-results|category-search|discover-01",
+        "region": [
+          595,
+          485,
+          635,
+          520
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "la app dibuja el arte de cada tarjeta de categoría como una imagen; el frame tiene el círculo de brillo y la imagen como nodos aparte (se ven iguales en la superposición)",
+        "en": "the app draws each category card's art as one image; the frame has the glow circle and the picture as separate nodes (they look the same in the overlay)"
+      },
+      "match": {
+        "screen": "02-search|03-searching|05-results|category-search|discover-01",
+        "what": "^box$",
+        "region": [
+          40,
+          640,
+          680,
+          770
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "lugares de ejemplo distintos en Jump back in (dos lugares en la app) y recorte de líneas en la web",
+        "en": "different sample places in Jump back in (two places in the app) and the web line clamp"
+      },
+      "match": {
+        "screen": "02-search|03-searching|05-results|category-search|discover-01",
+        "region": [
+          180,
+          900,
+          720,
+          1040
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "la tercera tarjeta queda cortada por el borde de la pantalla en la app; el frame la dibuja entera más allá del frame",
+        "en": "the third card is cut by the screen's edge in the app; the frame draws it whole past the frame"
+      },
+      "match": {
+        "screen": "02-search|03-searching|05-results|category-search|discover-01",
+        "diff": "^w (294 -> 20|28 -> 20)"
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "el ícono de like sigue al número de jugadores, un dato de ejemplo (\"000\" en el frame, un número real o ninguno en la app)",
+        "en": "the like icon follows the players count, a sample value (\"000\" in the frame, a real count or none in the app)"
+      },
+      "match": {
+        "screen": "02-search|03-searching|05-results|category-search|discover-01",
+        "what": "^icon$",
+        "diff": "^x \\S+ -> \\S+ \\(-(1[5-9]|[23]\\d)\\."
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "nombres de ejemplo: \"Butterfly Prawn Farming Game\" del frame es más largo que el de la app",
+        "en": "sample names: the frame's \"Butterfly Prawn Farming Game\" is longer than the app's"
+      },
+      "match": {
+        "screen": "02-search|03-searching|05-results|category-search|discover-01",
+        "diff": "^gap after text \"Butterfly"
+      }
+    },
+    {
+      "kind": "accepted",
+      "why": {
+        "es": "medido: los rieles y la grilla quedan 3–6 px corridos respecto del frame (cajas); sin cambios en este PR",
+        "en": "measured: the rails and the grid sit 3–6 px off the frame (boxes); unchanged in this PR"
+      },
+      "match": {
+        "screen": "05-results|category-search|discover-01",
+        "diff": "^(y|gap after)"
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "la vista previa enfoca el campo (borde del estado Typing y cursor; el borde de 1 dp corre el contenido 1 dp); el DOM lee el color del texto del campo, no el del placeholder White 50, y la caja de texto es el ancho del campo",
+        "en": "the preview focuses the field (Typing state border and caret; the 1 dp border moves its contents by 1 dp); the DOM reads the input's text colour, not the White 50 placeholder, and the text box is the input's width"
+      },
+      "match": {
+        "screen": "02-search|03-searching|05-results|category-search|discover-01",
+        "region": [
+          120,
+          80,
+          680,
+          160
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "la vista previa no tiene la lista de sugerencias (otro estado, ver la nota de la pantalla)",
+        "en": "the preview has no suggestion list (another state, see the screen note)"
+      },
+      "match": {
+        "screen": "03-searching",
+        "region": [
+          40,
+          170,
+          680,
+          660
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "el nodo de la app es la caja de 60 px del ícono, el del frame el glifo; el punto de notificación es el estado del ejemplo",
+        "en": "the app's node is the icon's 60 px box, the frame's the glyph; the notification dot is the sample's state"
+      },
+      "match": {
+        "screen": "discover-01",
+        "region": [
+          600,
+          80,
+          680,
+          160
+        ]
+      }
+    },
+    {
+      "kind": "accepted",
+      "why": {
+        "es": "medido: el título del `Feature` queda 4 px más arriba (caja); sin cambios en este PR",
+        "en": "measured: the `Feature` title sits 4 px higher (box); unchanged in this PR"
+      },
+      "match": {
+        "screen": "02-search|03-searching|05-results|category-search|discover-01",
+        "what": "^text \"Experience Name 2",
+        "region": [
+          70,
+          460,
+          560,
+          540
+        ]
+      }
+    }
+  ]
+}

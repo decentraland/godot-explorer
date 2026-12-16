@@ -249,7 +249,7 @@ describe('FriendHeader and the ringed ProfilePicture', () => {
     const tree = render(<FriendHeader name="kuruk" tag="#1234" />);
     const out = text(tree);
     expect(out).toContain('"kuruk"');
-    expect(out).toContain(' #1234');
+    expect(out).toContain('"#1234"');
     expect(out).toContain('"K"');
     expect(tree.root.findByType(ProfilePicture).props.ring).toBe(true);
   });
