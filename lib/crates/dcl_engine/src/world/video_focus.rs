@@ -30,8 +30,9 @@ pub struct VideoFocus {
     layer: RefCell<Option<Gd<CanvasLayer>>>,
     video: RefCell<Option<Gd<TextureRect>>>,
     aspect: Cell<f32>,
-    /// What the viewport drew before Focus Mode culled it; `None` while the video is not shown.
-    culled: Cell<Option<u32>>,
+    /// The viewport's canvas cull mask and `disable_3d` before Focus Mode changed them; `None`
+    /// while the video is not shown.
+    culled: Cell<Option<(u32, bool)>>,
 }
 
 impl VideoFocus {
@@ -166,7 +167,10 @@ impl VideoFocus {
         let Some(mut viewport) = self.host.get_viewport() else {
             return;
         };
-        self.culled.set(Some(viewport.get_canvas_cull_mask()));
+        self.culled.set(Some((
+            viewport.get_canvas_cull_mask(),
+            viewport.is_3d_disabled(),
+        )));
         viewport.set_canvas_cull_mask(FOCUS_CANVAS_LAYER);
         viewport.set_disable_3d(true);
         if let Some(world) = state::current() {
@@ -175,12 +179,12 @@ impl VideoFocus {
     }
 
     fn uncull_world(&self) {
-        let Some(mask) = self.culled.take() else {
+        let Some((mask, disabled_3d)) = self.culled.take() else {
             return;
         };
         if let Some(mut viewport) = self.host.get_viewport() {
             viewport.set_canvas_cull_mask(mask);
-            viewport.set_disable_3d(false);
+            viewport.set_disable_3d(disabled_3d);
         }
         if let Some(world) = state::current() {
             world.ui_root.clone().set_visible(true);
