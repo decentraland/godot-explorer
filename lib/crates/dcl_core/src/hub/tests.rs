@@ -27,8 +27,12 @@ pub(super) struct Fake {
     pub(super) upgraded: Mutex<Option<bool>>,
     /// The unlinks the hub asked for, in order.
     pub(super) unlinks: Mutex<Vec<&'static str>>,
+    /// Makes `link_email` fail with this message.
+    pub(super) link_error: Mutex<Option<String>>,
+    /// How many times the upgrade query ran.
+    pub(super) upgrade_checks: Mutex<u32>,
     fail_guest: Mutex<Option<&'static str>>,
-    fail_email_send: Mutex<bool>,
+    pub(super) fail_email_send: Mutex<bool>,
     good_code: Mutex<String>,
     browser_fails: Mutex<bool>,
     /// Makes `browser_identity` answer with this HTTP status.
@@ -98,7 +102,20 @@ impl SignInBackend for Fake {
     }
 
     async fn guest_upgraded(&self, _anchor: String) -> Result<bool, anyhow::Error> {
+        *self.upgrade_checks.lock().unwrap() += 1;
         (*self.upgraded.lock().unwrap()).ok_or_else(|| anyhow::anyhow!("offline"))
+    }
+
+    async fn link_email(
+        &self,
+        _anchor: String,
+        _email: &str,
+        _code: &str,
+    ) -> Result<(), anyhow::Error> {
+        match self.link_error.lock().unwrap().clone() {
+            Some(message) => Err(anyhow::anyhow!(message)),
+            None => Ok(()),
+        }
     }
 
     async fn unlink_guest(&self, _anchor: String) -> Result<(), anyhow::Error> {

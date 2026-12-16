@@ -109,6 +109,30 @@ pub fn counts_as_guest() -> Result<bool, CoreError> {
     Ok(hub()?.with_session(|s| s.counts_as_guest()))
 }
 
+/// Whether the signed-in account is a guest that can still add an email; asks thirdweb until the
+/// session knows the guest linked one.
+#[uniffi::export]
+pub async fn guest_needs_email() -> Result<bool, CoreError> {
+    let hub = hub()?;
+    on_core(async move { Ok(hub.guest_needs_email().await) }).await
+}
+
+/// Sends the code that adds `email` to the guest account. Fails with `email_invalid`,
+/// `too_many_attempts` or `email_send_failed`.
+#[uniffi::export]
+pub async fn link_email_start(email: String) -> Result<(), CoreError> {
+    let hub = hub()?;
+    on_core(async move { hub.link_email_start(&email).await }).await
+}
+
+/// Verifies the code and adds the email to the guest's wallet. Fails with `invalid_code`,
+/// `too_many_attempts`, `email_in_use` or `link_failed`; the guest stays as it was.
+#[uniffi::export]
+pub async fn link_email_verify(email: String, code: String) -> Result<(), CoreError> {
+    let hub = hub()?;
+    on_core(async move { hub.link_email_verify(&email, &code).await }).await
+}
+
 /// Routes a deep link. A browser sign-in it carries is finished here; the shell gets the
 /// navigation, the settings the engine owns and the analytics to record.
 #[uniffi::export]

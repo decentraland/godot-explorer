@@ -81,7 +81,7 @@ impl Hub {
         self.sign_out()
     }
 
-    fn anchor(&self) -> String {
+    pub(super) fn anchor(&self) -> String {
         self.device_anchor
             .lock()
             .unwrap_or_else(|e| e.into_inner())
