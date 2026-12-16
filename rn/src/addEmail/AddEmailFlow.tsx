@@ -14,6 +14,7 @@ import { setOrientation } from '../platform/orientation';
 import { AddEmailApi, coreAddEmailApi, REWARD_CAMPAIGN } from './api';
 import type { AddEmailError } from './api';
 import { closeAddEmail, emailLinked, useAddEmailOpen } from './store';
+import type { AddEmailSource } from './store';
 
 const rewardArt = require('../assets/claim-reward.webp');
 
@@ -81,6 +82,7 @@ export function AddEmailFlow({ api = coreAddEmailApi }: { api?: AddEmailApi }) {
         key={open.id}
         api={api}
         reward={REWARD_CAMPAIGN}
+        source={open.source}
         onDone={closeAddEmail}
       />
     </>
@@ -94,11 +96,13 @@ export function AddEmailFlow({ api = coreAddEmailApi }: { api?: AddEmailApi }) {
 export function AddEmailSteps({
   api,
   reward,
+  source,
   onDone,
   preview,
 }: {
   api: AddEmailApi;
   reward: string | null;
+  source?: AddEmailSource;
   onDone: () => void;
   preview?: AddEmailPreview;
 }) {
@@ -201,7 +205,10 @@ export function AddEmailSteps({
     setVerifying(false);
     if (!error) {
       trackScreen('ACCOUNT_UPGRADE_SUCCESS', { method: 'otp' });
-      trackScreen('AUTH_SUCCESS', { login_type: 'fully_registered' });
+      trackScreen('AUTH_SUCCESS', {
+        login_type: 'fully_registered',
+        ...(source && { source }),
+      });
       Keyboard.dismiss();
       emailLinked(address);
       setStep(reward ? 'claim' : 'done');
@@ -248,7 +255,7 @@ export function AddEmailSteps({
       <Dialog
         visible={step === 'email'}
         form
-        title={t('ADD_EMAIL_TITLE')}
+        title={t(source ? 'ADD_EMAIL_TITLE_STREAK' : 'ADD_EMAIL_TITLE')}
         onRequestClose={onDone}
         buttons={[
           { label: t('COMMON_CANCEL'), tone: 'secondary', onPress: onDone },

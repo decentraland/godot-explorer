@@ -1,6 +1,8 @@
 import { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { BottomNav, u } from '@dcl/ui-native';
+import { AddEmailPreview, AddEmailSteps } from '../addEmail/AddEmailFlow';
+import { AddEmailApi, REWARD_CAMPAIGN } from '../addEmail/api';
 import { NavProvider } from '../app/NavProvider';
 import {
   DayState,
@@ -357,3 +359,40 @@ dialog(
   modal(W.ClaimBoth, 7, 'xxKxxxK', [3, 7], [3, 7]),
   { claim: 'claimed' },
 );
+
+const addEmailApi: AddEmailApi = {
+  needsEmail: async () => true,
+  sendCode: async () => null,
+  verify: async () => null,
+  claimReward: async () => 'granted',
+};
+
+/** #3586's dialogs as the guest's claim opens them over Discover. */
+const addEmail = (
+  name: string,
+  node: string,
+  title: string,
+  preview: AddEmailPreview,
+) =>
+  add(name, node, title, () => (
+    <>
+      <View style={[StyleSheet.absoluteFill, behindSheet]}>
+        {discover('xxgeeee', [3], true)}
+      </View>
+      <AddEmailSteps
+        api={addEmailApi}
+        reward={REWARD_CAMPAIGN}
+        source="login_streak"
+        onDone={noop}
+        preview={preview}
+      />
+    </>
+  ));
+
+addEmail('d3-streak-add-email', '352:53792', 'guest claim opens add email', {
+  step: 'email',
+});
+addEmail('otp-claimed', '352:54369', 'guest email reward claimed', {
+  step: 'claim',
+  claim: 'claimed',
+});

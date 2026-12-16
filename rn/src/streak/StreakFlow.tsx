@@ -116,7 +116,7 @@ export function StreakFlow({ api = coreStreakApi }: { api?: StreakApi }) {
       onUpgrade={() => {
         closeStreak();
         setUpgrading(true);
-        startAddEmail(discoverShownIn());
+        startAddEmail(discoverShownIn(), 'login_streak');
       }}
       onDone={closeStreak}
     />

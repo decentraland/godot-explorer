@@ -1,6 +1,8 @@
 import { ReactElement } from 'react';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { Alert, Button, StreakDialog, StreakPanel } from '@dcl/ui-native';
+import { AddEmailSteps } from '../src/addEmail/AddEmailFlow';
+import type { AddEmailPreview } from '../src/addEmail/AddEmailFlow';
 import { closeAddEmail, emailLinked } from '../src/addEmail/store';
 import { setCoreForTests } from '../src/core';
 import { createMockCore } from '../src/core/mock';
@@ -283,6 +285,11 @@ describe('Streak flow', () => {
     act(() => openStreak(CLAIM));
     await flush();
     await act(async () => tree.root.findByType(Button).props.onPress());
+    expect(trackClick).not.toHaveBeenCalledWith(
+      'UPGRADE_NOTICE_TAP',
+      expect.anything(),
+      expect.anything(),
+    );
     act(() => closeAddEmail());
     await flush();
     expect(isStreakOpen()).toBe(true);
@@ -308,6 +315,38 @@ describe('Streak flow', () => {
     expect(calls).toContain('claim');
     expect(tree.root.findByType(StreakDialog).props.button.label).toBe(
       'CLAIMED',
+    );
+  });
+});
+
+describe('Add email from the streak', () => {
+  it('titles the dialog for the reward and tags the account it creates', async () => {
+    const api = {
+      needsEmail: async () => true,
+      sendCode: async () => null,
+      verify: async () => null,
+      claimReward: async () => 'granted' as const,
+    };
+    const step = (preview: AddEmailPreview) =>
+      mount(
+        <AddEmailSteps
+          api={api}
+          reward={null}
+          source="login_streak"
+          onDone={jest.fn()}
+          preview={preview}
+        />,
+      );
+    expect(JSON.stringify(step({ step: 'email' }).toJSON())).toContain(
+      'Finish Account Setup to claim your reward',
+    );
+    const code = step({ step: 'code', email: 'name@email.com' }).root.findAll(
+      node => typeof node.props.onSubmit === 'function',
+    )[0];
+    await act(async () => code.props.onSubmit('123456'));
+    expect(trackScreen).toHaveBeenCalledWith(
+      'AUTH_SUCCESS',
+      expect.arrayContaining([expect.objectContaining({ key: 'source' })]),
     );
   });
 });

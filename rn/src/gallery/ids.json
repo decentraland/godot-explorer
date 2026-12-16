@@ -2045,6 +2045,16 @@
     "orientation": "portrait"
   },
   {
+    "id": "extra/streak__d3-streak-add-email__352-53792",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__otp-claimed__352-54369",
+    "source": "extra/streak",
+    "orientation": "portrait"
+  },
+  {
     "id": "extra/ds-buttons",
     "source": "extra",
     "orientation": "portrait"
