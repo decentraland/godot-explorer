@@ -1,5 +1,5 @@
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Path, Rect } from 'react-native-svg';
 import { AppText } from './AppText';
 import { colors, radius, space } from './tokens';
 import { u } from './scale';
@@ -7,10 +7,12 @@ import { u } from './scale';
 export type TooltipArrow = 'none' | 'left' | 'top' | 'right' | 'bottom';
 export type TooltipSize = 'small' | 'large';
 
-// The outer half of an 18 px rounded diamond (3.46 corner), in dp.
-const DEPTH = u(11.46);
+// Figma Arrow vector: 11.46 x 22.92 px with a 3.46 px tip radius (the tangent length), in dp.
+const DEPTH = u(5.73);
 const BASE = 2 * DEPTH;
 const TIP_RADIUS = u(1.73);
+// The arrow sinks this far into the body so the join has no anti-aliasing seam.
+const OVERLAP = u(0.5);
 
 type Point = [number, number];
 
@@ -61,6 +63,19 @@ const ARROW_POSITION: Record<Exclude<TooltipArrow, 'none'>, ViewStyle> = {
   bottom: { bottom: -DEPTH, left: '50%', marginLeft: -BASE / 2 },
 };
 
+// A strip under the arrow's base, on the body side.
+function baseStrip(side: Exclude<TooltipArrow, 'none'>) {
+  const [w, h] =
+    side === 'left' || side === 'right' ? [DEPTH, BASE] : [BASE, DEPTH];
+  const rect = {
+    left: { x: w, y: 0, width: OVERLAP, height: h },
+    right: { x: -OVERLAP, y: 0, width: OVERLAP, height: h },
+    top: { x: 0, y: h, width: w, height: OVERLAP },
+    bottom: { x: 0, y: -OVERLAP, width: w, height: OVERLAP },
+  };
+  return rect[side];
+}
+
 /** Figma `Tooltip`: `arrow="none"` is the plain style (1px border; the Figma background blur is
  * not drawn): it hugs the text, is at least 48 high, grows with lines and wraps at 340. The other
  * arrows point at a control and take one line, cut with an ellipsis at 340. `size` picks the font:
@@ -84,7 +99,11 @@ export function Tooltip({
   const shape =
     arrow === 'none'
       ? null
-      : { ...arrowPath(arrow), position: ARROW_POSITION[arrow] };
+      : {
+          ...arrowPath(arrow),
+          position: ARROW_POSITION[arrow],
+          strip: baseStrip(arrow),
+        };
   return (
     <View
       style={[
@@ -101,6 +120,7 @@ export function Tooltip({
           style={[styles.arrow, shape.position]}
         >
           <Path d={shape.d} fill={colors.purple350} />
+          <Rect {...shape.strip} fill={colors.purple350} />
         </Svg>
       )}
       <AppText
@@ -126,6 +146,6 @@ const styles = StyleSheet.create({
   small: { paddingVertical: space.sm, paddingHorizontal: space['14'] },
   large: { paddingVertical: space.xs, paddingHorizontal: space.lg },
   plain: { borderWidth: u(0.5), borderColor: colors.purple350 },
-  arrow: { position: 'absolute' },
+  arrow: { position: 'absolute', overflow: 'visible' },
   centred: { textAlign: 'center' },
 });
