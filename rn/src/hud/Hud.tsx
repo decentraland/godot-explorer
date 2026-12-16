@@ -32,9 +32,12 @@ import { LinkDialogs } from './LinkDialogs';
 import { MenuButton } from './MenuButton';
 import { NotificationList } from './NotificationList';
 import { ROW_LIFETIME_MS } from './notifications';
+import { TOAST_SHOW_MS } from './notificationToasts';
+import { NotificationToast } from './NotificationToast';
 import type { ChatProfile } from './types';
 import { fullName, useChatFeed } from './useChatFeed';
 import { useNotificationRows } from './useNotificationRows';
+import { useNotificationToasts } from './useNotificationToasts';
 
 /** The RN part of the in-world HUD; joystick and gamepad stay native and untouched under it. */
 export function Hud({
@@ -43,12 +46,17 @@ export function Hud({
   rowLifetimeMs = ROW_LIFETIME_MS,
   welcome = true,
   animate = true,
+  covered = false,
+  toastMs = TOAST_SHOW_MS,
 }: {
   api?: HudApi;
   initialUi?: HudUiState;
   rowLifetimeMs?: number;
   welcome?: boolean;
   animate?: boolean;
+  toastMs?: number;
+  /** Under the loading cover: notification toasts wait, as in 1.x. */
+  covered?: boolean;
 }) {
   const ins = hudInsets(useSafeAreaInsets());
   const [ui, dispatch] = useReducer(hudReducer, initialUi);
@@ -62,6 +70,7 @@ export function Hud({
     welcome && ftue.decided && !ftue.controls,
   );
   const rows = useNotificationRows(feed.lines, rowLifetimeMs);
+  const toasts = useNotificationToasts(api.notifications);
   const [nearby, setNearby] = useState<ChatProfile[]>([]);
   const [pending, setPending] = useState<Segment | null>(null);
 
@@ -239,6 +248,23 @@ export function Hud({
             onLink={onLink}
           />
         </>
+      )}
+      {toasts.current && !covered && (
+        <NotificationToast
+          key={toasts.current.id}
+          item={toasts.current}
+          top={ins.top}
+          now={Date.now()}
+          onOpen={notification =>
+            emitIntent({ type: 'open_notification', notification })
+          }
+          onDismiss={item =>
+            api.markNotificationRead(item.id).catch(() => {})
+          }
+          onDone={toasts.done}
+          showMs={toastMs}
+          animate={animate}
+        />
       )}
       <LinkDialogs
         pending={pending}

@@ -10,10 +10,12 @@ import {
   withDescription,
 } from '../src/menu/bugReport';
 import {
+  clearPending,
   closeMenu,
   closeZones,
   DrawerState,
   openMenu,
+  openNotification,
   resetDrawerForTests,
   selectSection,
   useDrawerState,
@@ -272,6 +274,38 @@ describe('drawer state and close zones', () => {
     act(() => closeMenu());
     act(() => openMenu());
     expect(seen?.section).toBe('discover');
+  });
+
+  it("opens a toast's notification where it leads, and closing forgets it", () => {
+    let seen: DrawerState | undefined;
+    function Probe() {
+      seen = useDrawerState();
+      return null;
+    }
+    act(() => {
+      create(createElement(Probe));
+    });
+    const request = mockNotifications.find(
+      n => n.type === 'friendship_request',
+    )!;
+    act(() => openNotification(request));
+    expect(seen).toEqual(
+      expect.objectContaining({
+        open: true,
+        section: 'social',
+        socialTab: 'requests',
+        pending: request,
+      }),
+    );
+    act(() => closeMenu());
+    expect(seen?.pending).toBeUndefined();
+    const reward = mockNotifications.find(n => n.type === 'reward')!;
+    act(() => openNotification(reward));
+    expect(seen?.section).toBe('notifications');
+    act(() => clearPending());
+    expect(seen).toEqual(
+      expect.objectContaining({ open: true, pending: undefined }),
+    );
   });
 
   it('leaves the panel and the gamepad out of the close zones', () => {

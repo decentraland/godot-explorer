@@ -28,6 +28,7 @@ import { GuestError } from './coreNotificationsApi';
 import { BugReportModal } from './BugReportModal';
 import { DiscoverPanel } from './DiscoverPanel';
 import {
+  clearPending,
   closeMenu,
   MenuSection,
   selectSection,
@@ -45,7 +46,7 @@ import { ModalTarget, PlaceModal } from './PlaceModal';
 import { REPORT_CONTENT_URL, shareScene } from './share';
 import { showsEdit, socialReducer, type SocialEdit } from './social';
 import { SocialPanel } from './SocialPanel';
-import type { SceneInfo } from './types';
+import type { MenuNotification, SceneInfo } from './types';
 import { useLoad } from './useLoad';
 
 type Overlay =
@@ -106,7 +107,11 @@ function openInPortrait(url: string): void {
 function OpenDrawer({ navigate }: { navigate: Navigate }) {
   const api = getMenuApi();
   const toast = useToast();
-  const { section, socialTab } = useDrawerState();
+  const {
+    section,
+    socialTab,
+    pending: pendingNotification,
+  } = useDrawerState();
   const now = useMemo(() => Date.now(), []);
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [, refresh] = useReducer((n: number) => n + 1, 0);
@@ -255,17 +260,13 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
     selectSection(next);
   };
 
-  const openNotification = (id: string) => {
-    const item = items.find(n => n.id === id);
-    if (!item) {
-      return;
-    }
+  const openNotification = (item: MenuNotification) => {
     notes.mutate(data =>
       data.status === 'ok'
-        ? { status: 'ok', items: markRead(data.items, id) }
+        ? { status: 'ok', items: markRead(data.items, item.id) }
         : data,
     );
-    api.markRead(id).catch(() => {
+    api.markRead(item.id).catch(() => {
       notes.reload();
       toast(t('MENU_ACTION_FAILED'));
     });
@@ -281,6 +282,26 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
       select('backpack');
     }
   };
+  const openLatest = useRef(openNotification);
+  openLatest.current = openNotification;
+  // The HUD toast's notification waits for the list, so the read mark sticks, and an event's for the
+  // feed that holds the event.
+  const pendingTarget = pendingNotification
+    ? notificationTarget(pendingNotification)
+    : null;
+  const pendingReady =
+    notes.state.status !== 'loading' &&
+    !(
+      pendingTarget &&
+      'eventId' in pendingTarget &&
+      feed.state.status === 'loading'
+    );
+  useEffect(() => {
+    if (pendingNotification && pendingReady) {
+      clearPending();
+      openLatest.current(pendingNotification);
+    }
+  }, [pendingNotification, pendingReady]);
 
   const social$ =
     (
@@ -325,7 +346,12 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
           <NotificationsPanel
             result={notes.state}
             now={now}
-            onOpen={openNotification}
+            onOpen={id => {
+              const item = items.find(n => n.id === id);
+              if (item) {
+                openNotification(item);
+              }
+            }}
             onRetry={notes.reload}
             onReadAll={() => {
               notes.mutate(data =>

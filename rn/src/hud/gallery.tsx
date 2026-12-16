@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { registerPreview } from '../gallery/registry';
 import { GodotPlaceholder } from '../godot/GodotPlaceholder';
 import { LoadingCover, CoverPlace } from '../world/LoadingCover';
+import type { MenuNotification } from '../menu/types';
 import { LoadingPhase, TIPS } from '../world/loadingModel';
 import type { Tip } from '../world/loadingModel';
 import { Hud } from './Hud';
@@ -157,8 +158,12 @@ function hudPreview(
   opts: {
     ui?: HudUiState;
     notes?: string;
+    /** What the toast's first poll finds. */
+    toast?: Omit<MenuNotification, 'timestamp'>;
   } = {},
 ) {
+  const { toast } = opts;
+  const api = staticApi(lines, [CLARA, ME, SALLY]);
   return {
     title,
     orientation: 'landscape' as const,
@@ -167,9 +172,20 @@ function hudPreview(
     render: () => (
       <World>
         <Hud
-          api={staticApi(lines, [CLARA, ME, SALLY])}
+          api={
+            toast
+              ? {
+                  ...api,
+                  notifications: async () => ({
+                    status: 'ok',
+                    items: [{ ...toast, timestamp: Date.now() }],
+                  }),
+                }
+              : api
+          }
           initialUi={opts.ui}
           rowLifetimeMs={Infinity}
+          toastMs={Infinity}
           welcome={false}
           animate={false}
         />
@@ -212,6 +228,19 @@ registerPreview('menu__hud__367-4161', hudPreview('HUD with chat'));
 registerPreview(
   'extra/hud-chat-open',
   hudPreview('Chat open', FIVE_LINES, { ui: { ...initialHud, chat: 'open' } }),
+);
+registerPreview(
+  'menu__notifications-ingame__1787-11432',
+  hudPreview('Notifications-InGame', [], {
+    notes: 'The toast from a just-arrived notification; joystick and gamepad are native Godot',
+    toast: {
+      id: 'toast',
+      type: 'friendship_accepted',
+      read: false,
+      subject: 'PlayerName',
+      image: '',
+    },
+  }),
 );
 registerPreview(
   'extra/hud-chat-writing',

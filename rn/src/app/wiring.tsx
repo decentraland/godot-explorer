@@ -6,7 +6,7 @@ import { replayTutorial, useFtue } from '../ftue/store';
 import { EquipHint } from '../ftue/TutorialLayer';
 import { onIntent } from '../hud/hudSignals';
 import { t } from '../i18n';
-import { openMenu } from '../menu';
+import { openMenu, openNotification } from '../menu';
 import { modalApi } from '../modals/bridge';
 import { useNav } from './NavProvider';
 import { registerScreen } from './registry';
@@ -66,6 +66,8 @@ export function useAppWiring(onLeave: () => void) {
       onIntent(intent => {
         if (intent.type === 'open_menu') {
           openMenu();
+        } else if (intent.type === 'open_notification') {
+          openNotification(intent.notification);
         } else if (intent.type === 'open_profile') {
           push({ name: 'profile' });
         } else if (intent.type === 'replay_tutorial') {

@@ -5,10 +5,13 @@ import type { MenuNotification } from './types';
 export function NotificationCard({
   item,
   now,
+  inGame,
   onPress,
 }: {
   item: MenuNotification;
   now: number;
+  /** The HUD toast's `State=InGame`. */
+  inGame?: boolean;
   onPress: () => void;
 }) {
   const view = notificationView(item);
@@ -21,6 +24,7 @@ export function NotificationCard({
       body={view.body}
       date={relativeTime(item.timestamp, now)}
       read={item.read}
+      inGame={inGame}
       onPress={onPress}
     />
   );

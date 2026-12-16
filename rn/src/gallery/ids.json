@@ -545,6 +545,11 @@
     "orientation": "landscape"
   },
   {
+    "id": "menu__notifications-ingame__1787-11432",
+    "source": "menu",
+    "orientation": "landscape"
+  },
+  {
     "id": "extra/hud-chat-writing",
     "source": "extra",
     "orientation": "landscape"
@@ -1485,18 +1490,18 @@
     "orientation": "landscape"
   },
   {
-    "id": "menu__notifications__426-6356",
+    "id": "menu__notifications__1787-11384",
     "source": "menu",
     "orientation": "landscape"
   },
   {
-    "id": "extra/menu-notifications-read-all__1650-23123",
-    "source": "extra",
+    "id": "menu__notifications-read-all__1787-11400",
+    "source": "menu",
     "orientation": "landscape"
   },
   {
-    "id": "extra/menu-notifications-read-some__1650-23303",
-    "source": "extra",
+    "id": "menu__notifications-read-all__1787-11416",
+    "source": "menu",
     "orientation": "landscape"
   },
   {
@@ -1851,6 +1856,11 @@
   },
   {
     "id": "extra/ds-notifications",
+    "source": "extra",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/ds-notifications-ingame",
     "source": "extra",
     "orientation": "landscape"
   },

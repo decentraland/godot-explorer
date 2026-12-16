@@ -17,6 +17,8 @@ const CARD = 96;
 const MISSING_ICON = THUMB * 0.245;
 /** A titled row with a one-line body, in design units: 133 px (22 + title 34 + 6 + body 27 + 4 + date 18 + 22). */
 const ROW_HEIGHT = 66.5;
+/** `State=InGame` is fixed at 500 px wide. */
+const IN_GAME_WIDTH = 250;
 
 const TITLE_COLOR: Record<NotificationKind, string> = {
   player: colors.periwinkle,
@@ -27,7 +29,9 @@ const TITLE_COLOR: Record<NotificationKind, string> = {
 /** Notifications panel row: an 80 px thumbnail (the player's avatar, the event image or the item
  * card), title in the kind's colour, body and date. `read` is Figma's `State=Old` (70% opacity); no
  * `title` is NoTitle. A missing `image` shows `Image Not Found` (the avatar keeps its backdrop).
- * Pressed has no Figma variant: it takes `surface/overlay-pressed`, as the secondary buttons do.
+ * `inGame` is `State=InGame`, the HUD toast: a solid Deep Plum card 500 px wide.
+ * Pressed has no Figma variant: it takes `surface/overlay-pressed`, as the secondary buttons do; the
+ * solid in-game card dims instead, as the other cards do.
  * Figma Notifications: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=1090-6609
  */
 export function NotificationRow({
@@ -38,6 +42,7 @@ export function NotificationRow({
   body,
   date,
   read = false,
+  inGame = false,
   onPress,
 }: {
   kind?: NotificationKind;
@@ -48,6 +53,7 @@ export function NotificationRow({
   body: string;
   date: string;
   read?: boolean;
+  inGame?: boolean;
   onPress?: () => void;
 }) {
   return (
@@ -58,7 +64,8 @@ export function NotificationRow({
       style={({ pressed }) => [
         styles.card,
         read && styles.read,
-        pressed && styles.pressed,
+        inGame && styles.inGame,
+        pressed && (inGame ? styles.inGamePressed : styles.pressed),
       ]}
     >
       <View
@@ -150,6 +157,8 @@ const styles = StyleSheet.create({
   },
   read: { opacity: 0.7 },
   pressed: { backgroundColor: color.surface['overlay-pressed'] },
+  inGame: { width: u(IN_GAME_WIDTH), backgroundColor: colors.deepPlum },
+  inGamePressed: { opacity: 0.85 },
   thumb: { width: u(THUMB), height: u(THUMB) },
   item: { width: u(THUMB) },
   event: { borderRadius: radius.sm, overflow: 'hidden' },

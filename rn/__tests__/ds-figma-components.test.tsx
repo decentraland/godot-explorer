@@ -21,6 +21,7 @@ import {
   SectionCollapsible,
   Skeleton,
   Tabs,
+  u,
 } from '@dcl/ui-native';
 import type { NotificationKind } from '@dcl/ui-native';
 
@@ -164,6 +165,27 @@ describe('Design system components from Figma', () => {
       colors.periwinkle,
     );
     expect(player.findAllByType(ImageNotFound)).toHaveLength(0);
+  });
+
+  it('NotificationRow InGame is the 500 px Deep Plum card and dims when pressed', () => {
+    const tree = render(
+      <NotificationRow body="b" date="d" inGame onPress={() => {}} />,
+    );
+    const row = tree.root.find(
+      node => node.props.accessibilityRole === 'button' && !!node.props.onPress,
+    );
+    expect(StyleSheet.flatten(row.props.style({ pressed: false }))).toEqual(
+      expect.objectContaining({
+        width: u(250),
+        backgroundColor: colors.deepPlum,
+      }),
+    );
+    expect(StyleSheet.flatten(row.props.style({ pressed: true }))).toEqual(
+      expect.objectContaining({
+        opacity: 0.85,
+        backgroundColor: colors.deepPlum,
+      }),
+    );
   });
 
   it('NotificationRowSkeleton is a row-high block clipped to the row corner', () => {
