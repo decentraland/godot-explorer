@@ -1,6 +1,5 @@
-import { ReactNode, useRef, useState } from 'react';
+import { ReactNode, useState } from 'react';
 import {
-  PixelRatio,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -8,8 +7,6 @@ import {
   View,
 } from 'react-native';
 import { AvatarHole } from '../backpack/AvatarStage';
-import { core } from '../core';
-import { Control } from '../core/native';
 import {
   AppText,
   BottomSheet,
@@ -67,8 +64,6 @@ export function ProfileSheet({
 }: ProfileSheetProps) {
   const { height } = useWindowDimensions();
   const [area, setArea] = useState(height);
-  const areaRef = useRef<View>(null);
-  const areaTop = useRef(0);
   const hasAbout = profile ? aboutMode(profile) !== 'none' : true;
   const screen = snapHeights(height, {
     peek: u(PEEK_DP),
@@ -87,14 +82,8 @@ export function ProfileSheet({
     <View style={styles.root}>
       <ProfileBackdrop variant={backdrop} />
       <View
-        ref={areaRef}
         style={styles.area}
-        onLayout={event => {
-          setArea(event.nativeEvent.layout.height);
-          areaRef.current?.measureInWindow((_x, y) => {
-            areaTop.current = y;
-          });
-        }}
+        onLayout={event => setArea(event.nativeEvent.layout.height)}
       >
         {/* Not gated on the snap: unmounting on the way to `full` killed the avatar before the
             sheet finished covering it. At `full` the sheet hides it. */}
@@ -111,20 +100,6 @@ export function ProfileSheet({
           onSnapChange={onSnapChange}
           config={config}
           containerHeight={area}
-          // What the sheet leaves visible is what the camera frames the avatar for.
-          onVisibleChange={amount => {
-            try {
-              core().control(
-                new Control.PreviewClip({
-                  bottom: Math.round(
-                    (areaTop.current + area - amount) * PixelRatio.get(),
-                  ),
-                }),
-              );
-            } catch {
-              // The window is not open (yet): there is nothing to frame.
-            }
-          }}
         >
           <ScrollView
             contentContainerStyle={styles.content}

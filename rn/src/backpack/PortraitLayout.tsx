@@ -117,8 +117,7 @@ export function PortraitLayout({
         <AvatarHole
           ready={area > 0}
           loading={controller.dressing}
-          // Stops at the handle's line, so the avatar framed in it rests above the drawer at peek.
-          style={[styles.hole, { marginBottom: heights.peek }]}
+          style={styles.hole}
           // A vertical swipe on the avatar moves the drawer, one snap, as it does in the profile:
           // the window is above every RN view, so the gesture has to come from the native side.
           // Sideways stays with the engine, which rotates the avatar.

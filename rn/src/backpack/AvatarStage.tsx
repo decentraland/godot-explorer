@@ -192,11 +192,9 @@ export function AvatarHole({
         width: (w - padX * 2) * scale,
         height: (h - padY * 2) * scale,
       });
-      // A hole that opens owns the preview, whatever the last screen left on it: a sheet's cut and
-      // a category's framing from the backpack used to survive into the profile, which frames the
-      // whole avatar and cuts nothing.
+      // A hole that opens owns the preview, whatever the last screen left on it: a category's
+      // framing from the backpack used to survive into the profile, which frames the whole avatar.
       if (first) {
-        core().control(new Control.PreviewClip({ bottom: -1 }));
         core().control(
           new Control.FocusCamera({ focus: focus ?? CameraFocus.Overall }),
         );
