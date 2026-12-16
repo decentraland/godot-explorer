@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { Dimensions } from 'react-native';
 import { trackClick, trackScreen } from '../analytics';
 import { core } from '../core';
 import { forgetEmailCheck } from './api';
@@ -6,7 +7,10 @@ import { forgetEmailCheck } from './api';
 /** Where the card was tapped, as 1.x's `shown_in`. */
 export type ShownIn = 'discover_pregame' | 'discover_ingame' | 'settings';
 
-let open = 0;
+/** One opening of the flow; `landscape` when it was started from the in-world Settings. */
+export type AddEmailOpening = { id: number; landscape: boolean };
+
+let open: AddEmailOpening | null = null;
 let opened = 0;
 let linked: { address: string | undefined; email: string } | null = null;
 const listeners = new Set<() => void>();
@@ -25,18 +29,19 @@ export function startAddEmail(shownIn: ShownIn): void {
     shown_in: shownIn,
   });
   if (!open) {
-    open = ++opened;
+    const { width, height } = Dimensions.get('window');
+    open = { id: ++opened, landscape: width > height };
     notify();
   }
 }
 
 export function closeAddEmail(): void {
-  open = 0;
+  open = null;
   notify();
 }
 
-/** Which opening of the flow is on screen, 0 when none: each one starts from the email step. */
-export function useAddEmailOpen(): number {
+/** The opening of the flow on screen, if any: each one starts from the email step. */
+export function useAddEmailOpen(): AddEmailOpening | null {
   return useSyncExternalStore(subscribeAddEmail, () => open);
 }
 

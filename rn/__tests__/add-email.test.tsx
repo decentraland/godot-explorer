@@ -1,3 +1,4 @@
+import { Dimensions } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import {
   AddEmailFlow,
@@ -17,8 +18,15 @@ import {
 import { setCoreForTests } from '../src/core';
 import { createMockCore } from '../src/core/mock';
 
+jest.mock('../src/platform/orientation', () => ({ setOrientation: jest.fn() }));
+jest.mock('../src/discover/DiscoverScreen', () => ({
+  DiscoverScreen: () => 'Discover behind',
+}));
+const { setOrientation } = jest.requireMock('../src/platform/orientation');
+
 const trackScreen = jest.fn();
 const trackClick = jest.fn();
+const control = jest.fn();
 
 type Script = {
   send?: (AddEmailError | null)[];
@@ -38,8 +46,8 @@ function scripted(script: Script = {}) {
       calls.push(`verify:${email}:${code}`);
       return script.verify?.shift() ?? null;
     },
-    claimReward: async () => {
-      calls.push('claim');
+    claimReward: async campaign => {
+      calls.push(`claim:${campaign}`);
       return script.claim?.shift() ?? 'granted';
     },
   };
@@ -49,12 +57,21 @@ function scripted(script: Script = {}) {
 const text = (tree: ReactTestRenderer) => JSON.stringify(tree.toJSON());
 const mounted: ReactTestRenderer[] = [];
 
-function mount(api: AddEmailApi, preview?: AddEmailPreview) {
+function mount(
+  api: AddEmailApi,
+  preview?: AddEmailPreview,
+  reward: string | null = 'MobilePet',
+) {
   const onDone = jest.fn();
   let tree!: ReactTestRenderer;
   act(() => {
     tree = create(
-      <AddEmailSteps api={api} onDone={onDone} preview={preview} />,
+      <AddEmailSteps
+        api={api}
+        reward={reward}
+        onDone={onDone}
+        preview={preview}
+      />,
     );
   });
   mounted.push(tree);
@@ -93,7 +110,10 @@ beforeEach(() => {
     ...createMockCore({ signedIn: true }),
     trackScreen,
     trackClick,
+    control,
   });
+  setOrientation.mockClear();
+  control.mockClear();
 });
 
 afterEach(() => {
@@ -104,7 +124,7 @@ afterEach(() => {
 });
 
 describe('Add email', () => {
-  it('adds the email, says so, then claims the Wearable', async () => {
+  it('adds the email and goes straight to claiming the Wearable', async () => {
     const { api, calls } = scripted();
     const { tree, onDone } = mount(api);
     expect(text(tree)).toContain('Add my email');
@@ -115,13 +135,12 @@ describe('Add email', () => {
 
     await type(tree, 'Enter verification code', '12 34-56');
     expect(calls).toEqual(['send:a@b.co', 'verify:a@b.co:123456']);
-    expect(text(tree)).toContain('Your email has been added to your account.');
     expect(linkedEmail()).toBe('a@b.co');
+    expect(text(tree)).toContain('Your email has been verified.');
+    expect(text(tree)).not.toContain('GOT IT');
 
-    await press(tree, 'GOT IT');
-    expect(text(tree)).toContain('Enjoy the free Wearable!');
     await press(tree, 'CLAIM REWARD');
-    expect(calls).toContain('claim');
+    expect(calls).toContain('claim:MobilePet');
     expect(text(tree)).toContain('Tap to continue');
     await press(tree, 'Tap to continue');
     expect(onDone).toHaveBeenCalled();
@@ -135,6 +154,20 @@ describe('Add email', () => {
       'AUTH_SUCCESS',
       'ACCOUNT_UPGRADE_REWARD_SHOW',
     ]);
+  });
+
+  it('without a reward to grant, says the email was added and ends', async () => {
+    const { api, calls } = scripted();
+    const { tree, onDone } = mount(
+      api,
+      { step: 'code', email: 'a@b.co' },
+      null,
+    );
+    await type(tree, 'Enter verification code', '123456');
+    expect(text(tree)).toContain('Your email has been added to your account.');
+    await press(tree, 'GOT IT');
+    expect(onDone).toHaveBeenCalled();
+    expect(calls).not.toContain('claim:MobilePet');
   });
 
   it('keeps ADD off until something is typed and refuses a malformed address', async () => {
@@ -279,5 +312,39 @@ describe('Add email', () => {
     expect(text(tree)).toContain('Add my email');
     await press(tree, 'CANCEL');
     expect(tree.toJSON()).toBeNull();
+  });
+
+  it('from the in-world Settings, turns to portrait over Discover and back', async () => {
+    const { api } = scripted();
+    const window = jest
+      .spyOn(Dimensions, 'get')
+      .mockReturnValue({ width: 800, height: 360, scale: 2, fontScale: 1 });
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(<AddEmailFlow api={api} />);
+    });
+    mounted.push(tree);
+    act(() => startAddEmail('settings'));
+    window.mockRestore();
+    expect(text(tree)).toContain('Discover behind');
+    expect(setOrientation).toHaveBeenLastCalledWith('portrait');
+    expect(control).toHaveBeenCalledTimes(1);
+
+    await press(tree, 'CANCEL');
+    expect(tree.toJSON()).toBeNull();
+    expect(setOrientation).toHaveBeenLastCalledWith('landscape');
+    expect(control).toHaveBeenCalledTimes(2);
+  });
+
+  it('from a portrait screen, keeps the screen as it is', async () => {
+    const { api } = scripted();
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(<AddEmailFlow api={api} />);
+    });
+    mounted.push(tree);
+    act(() => startAddEmail('discover_pregame'));
+    expect(text(tree)).not.toContain('Discover behind');
+    expect(setOrientation).not.toHaveBeenCalled();
   });
 });

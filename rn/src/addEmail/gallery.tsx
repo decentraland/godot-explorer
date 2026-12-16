@@ -2,6 +2,7 @@ import { getPreview, registerPreview } from '../gallery/registry';
 import { ID } from '../discover/galleryIds';
 import { t } from '../i18n';
 import { AddEmailPreview, AddEmailSteps } from './AddEmailFlow';
+import { REWARD_CAMPAIGN } from './api';
 import type { AddEmailApi } from './api';
 
 const noop = () => {};
@@ -19,8 +20,14 @@ const CODE = '123456';
 // Far enough ahead that the capture shows the countdown's first seconds.
 const resending = () => Date.now() + 2 * 60 * 1000;
 
-/** Every step over the guest's Discover, as the Figma frames draw them. */
-function add(id: string, title: string, preview: () => AddEmailPreview) {
+/** Every step over the guest's Discover, as the Figma frames draw it (the in-world Settings also
+ * turns to portrait with Discover behind the flow). */
+function add(
+  id: string,
+  title: string,
+  preview: () => AddEmailPreview,
+  reward: string | null = REWARD_CAMPAIGN,
+) {
   registerPreview(id, {
     title: `Add email: ${title}`,
     orientation: 'portrait',
@@ -29,7 +36,12 @@ function add(id: string, title: string, preview: () => AddEmailPreview) {
     render: state => (
       <>
         {getPreview(ID[363])?.render(state)}
-        <AddEmailSteps api={api} onDone={noop} preview={preview()} />
+        <AddEmailSteps
+          api={api}
+          reward={reward}
+          onDone={noop}
+          preview={preview()}
+        />
       </>
     ),
   });
@@ -120,8 +132,9 @@ add(
 );
 add(
   'extra/add-email__account-upgrade-success__2492-50472',
-  'you are all set',
+  'you are all set (no reward to grant)',
   () => ({ step: 'done', email: EMAIL }),
+  null,
 );
 add('extra/add-email__reward', 'reward, to claim', () => ({ step: 'claim' }));
 add('extra/add-email__reward-claiming', 'reward, claiming', () => ({

@@ -104,7 +104,6 @@ function AppBody() {
   return (
     <View style={inWorld ? styles.transparent : styles.root}>
       <CoreModals key={locale} ready={entered} />
-      {entered && <AddEmailFlow />}
       {entered ? (
         <Shell locale={locale} onJumpIn={jumpIn} onLeave={leave} />
       ) : (
@@ -117,6 +116,7 @@ function AppBody() {
           }}
         />
       )}
+      {entered && <AddEmailFlow />}
     </View>
   );
 }

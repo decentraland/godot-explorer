@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
-import { Dimensions, Keyboard, Platform } from 'react-native';
+import { Keyboard, Platform, StyleSheet, View } from 'react-native';
 import { ClaimDialog, Dialog, TextField } from '@dcl/ui-native';
 import type { ClaimState } from '@dcl/ui-native';
 import { trackClick, trackScreen } from '../analytics';
+import { core } from '../core';
+import { Control } from '../core/native';
+import { DiscoverScreen } from '../discover/DiscoverScreen';
 import { AuthOtpEntercode } from '../flow/AuthOtpEntercode';
 import { isValidEmail } from '../flow/screens';
 import { t } from '../i18n';
 import { setOrientation } from '../platform/orientation';
-import { AddEmailApi, coreAddEmailApi } from './api';
+import { AddEmailApi, coreAddEmailApi, REWARD_CAMPAIGN } from './api';
 import type { AddEmailError } from './api';
 import { closeAddEmail, emailLinked, useAddEmailOpen } from './store';
 
-const reward = require('../assets/claim-reward.webp');
+const rewardArt = require('../assets/claim-reward.webp');
 
 /** Figma: the resend link turns on 2 minutes after each code. */
 const RESEND_WAIT_MS = 2 * 60 * 1000;
@@ -39,29 +42,59 @@ export type AddEmailPreview = {
   claimBody?: string;
 };
 
-/** The flow over whatever screen opened it; portrait only, so a landscape world turns for it. */
+const noop = () => {};
+
+/**
+ * The flow over the screen that opened it. It is portrait only: from the in-world Settings the phone
+ * turns to portrait with Discover behind it, as the frames draw it, and back when it ends.
+ */
 export function AddEmailFlow({ api = coreAddEmailApi }: { api?: AddEmailApi }) {
   const open = useAddEmailOpen();
+  const overWorld = open?.landscape ?? false;
   useEffect(() => {
-    const { width, height } = Dimensions.get('window');
-    if (!open || width <= height) {
+    if (!overWorld) {
       return;
     }
     setOrientation('portrait');
-    return () => setOrientation('landscape');
-  }, [open]);
-  return open ? (
-    <AddEmailSteps key={open} api={api} onDone={closeAddEmail} />
-  ) : null;
+    // Discover hides the whole world: the engine stops drawing it meanwhile.
+    core().control(new Control.WorldCovered({ covered: true }));
+    return () => {
+      core().control(new Control.WorldCovered({ covered: false }));
+      setOrientation('landscape');
+    };
+  }, [overWorld]);
+  if (!open) {
+    return null;
+  }
+  return (
+    <>
+      {overWorld && (
+        <View style={StyleSheet.absoluteFill}>
+          <DiscoverScreen onJumpIn={noop} />
+        </View>
+      )}
+      <AddEmailSteps
+        key={open.id}
+        api={api}
+        reward={REWARD_CAMPAIGN}
+        onDone={closeAddEmail}
+      />
+    </>
+  );
 }
 
-/** Email → code → "You're all set" → the reward. Cancel anywhere ends it with the guest as it was. */
+/**
+ * Email → code → the reward, which is the success screen as in 1.x; without a `reward` campaign,
+ * "You're all set" is. Cancel anywhere ends it with the guest as it was.
+ */
 export function AddEmailSteps({
   api,
+  reward,
   onDone,
   preview,
 }: {
   api: AddEmailApi;
+  reward: string | null;
   onDone: () => void;
   preview?: AddEmailPreview;
 }) {
@@ -163,7 +196,7 @@ export function AddEmailSteps({
       trackScreen('AUTH_SUCCESS', { login_type: 'fully_registered' });
       Keyboard.dismiss();
       emailLinked(address);
-      setStep('done');
+      setStep(reward ? 'claim' : 'done');
     } else if (error === 'email_in_use') {
       trackScreen('UPGRADE_OTP_EMAIL_BUSY');
       Keyboard.dismiss();
@@ -175,8 +208,11 @@ export function AddEmailSteps({
   };
 
   const claimReward = async () => {
+    if (!reward) {
+      return;
+    }
     setClaim('loading');
-    const result = await api.claimReward();
+    const result = await api.claimReward(reward);
     if (result === 'granted' || result === 'alreadyOwned') {
       if (result === 'alreadyOwned') {
         setClaimBody(t('REWARD_ALREADY_OWNED'));
@@ -194,7 +230,6 @@ export function AddEmailSteps({
     setEmailError(undefined);
     setStep('email');
   };
-  const toReward = () => setStep('claim');
 
   return (
     <>
@@ -265,15 +300,15 @@ export function AddEmailSteps({
         visible={step === 'done'}
         title={t('ADD_EMAIL_DONE_TITLE')}
         body={t('ADD_EMAIL_DONE_BODY')}
-        onRequestClose={toReward}
-        buttons={[{ label: t('ADD_EMAIL_GOT_IT'), onPress: toReward }]}
+        onRequestClose={onDone}
+        buttons={[{ label: t('ADD_EMAIL_GOT_IT'), onPress: onDone }]}
       />
       <ClaimDialog
         visible={step === 'claim'}
         state={claim}
         title={t('ADD_EMAIL_DONE_TITLE')}
         body={claimBody}
-        reward={reward}
+        reward={rewardArt}
         buttonLabel={t(
           claim === 'default'
             ? 'REWARD_CLAIM'

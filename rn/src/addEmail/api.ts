@@ -13,7 +13,7 @@ export type AddEmailError =
 /** Only a connection problem reads differently to the player. */
 export type ClaimResult = 'granted' | 'alreadyOwned' | 'network' | 'failed';
 
-/** The campaign 1.x grants for adding an email. */
+/** The campaign 1.x grants for adding an email; its art is `assets/claim-reward.webp`. */
 export const REWARD_CAMPAIGN = 'MobilePet';
 
 export interface AddEmailApi {
@@ -23,7 +23,7 @@ export interface AddEmailApi {
   sendCode(email: string): Promise<AddEmailError | null>;
   /** `null` once the email is part of the account. */
   verify(email: string, code: string): Promise<AddEmailError | null>;
-  claimReward(): Promise<ClaimResult>;
+  claimReward(campaign: string): Promise<ClaimResult>;
 }
 
 const codeOf = (error: unknown, fallback: AddEmailError): AddEmailError =>
@@ -66,9 +66,9 @@ export const coreAddEmailApi: AddEmailApi = {
         () => null,
         e => codeOf(e, 'link_failed'),
       ),
-  claimReward: async () => {
+  claimReward: async campaign => {
     try {
-      const result = await core().claimReward(REWARD_CAMPAIGN);
+      const result = await core().claimReward(campaign);
       if (RewardClaim.Granted.instanceOf(result)) {
         return 'granted';
       }
