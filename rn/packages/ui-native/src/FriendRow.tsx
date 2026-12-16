@@ -4,7 +4,16 @@ import { Button } from './Button';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { ProfilePicture } from './ProfilePicture';
-import { alpha, border, color, colors, rarityColors, space } from './tokens';
+import { Skeleton } from './Skeleton';
+import {
+  alpha,
+  border,
+  color,
+  colors,
+  radius,
+  rarityColors,
+  space,
+} from './tokens';
 import { u } from './scale';
 
 export type FriendAction =
@@ -137,7 +146,24 @@ export function FriendRow({
   );
 }
 
-const AVATAR = u(30);
+/** A `FriendRow` while the list loads: the avatar disc and the name and place lines, in the row's
+ * box. Not in Figma yet; built from `Skeleton`, like `DiscoverCardSkeleton`. */
+export function FriendRowSkeleton() {
+  return (
+    <View style={styles.row}>
+      <View style={styles.player}>
+        <Skeleton width={AVATAR} height={AVATAR_SIZE} radius={radius.pill} />
+        <View style={styles.skeletonText}>
+          <Skeleton width={u(70)} height={12} />
+          <Skeleton width={u(50)} height={9} />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const AVATAR_SIZE = 30;
+const AVATAR = u(AVATAR_SIZE);
 // Figma's `Offline` disc: 42.857 px centred on the 60 px avatar box, so the picture's edge stays undimmed.
 const OFFLINE = u(21.43);
 
@@ -187,7 +213,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.danger,
     transform: [{ rotate: '45deg' }],
   },
-  text: { gap: u(1), flexShrink: 1 },
+  text: { gap: space['2'], flexShrink: 1 },
+  skeletonText: { gap: space.xs },
   name: { flexDirection: 'row', alignItems: 'center', gap: space['2xs'] },
   nameText: { flexShrink: 1 },
   place: { color: color.text.secondary },

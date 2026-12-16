@@ -6,9 +6,9 @@ import {
   EmptyState,
   FriendAction,
   FriendRow,
+  FriendRowSkeleton,
   IconName,
   SectionCollapsible,
-  Skeleton,
   space,
   Tabs,
   u,
@@ -98,13 +98,7 @@ function Loading() {
   return (
     <>
       {[0, 1, 2, 3].map(i => (
-        <View key={i} style={styles.skeletonRow}>
-          <Skeleton width={u(30)} height={30} radius={15} />
-          <View style={styles.skeletonText}>
-            <Skeleton width={u(70)} height={12} radius={4} />
-            <Skeleton width={u(50)} height={9} radius={4} />
-          </View>
-        </View>
+        <FriendRowSkeleton key={i} />
       ))}
     </>
   );
@@ -346,13 +340,5 @@ const styles = StyleSheet.create({
   title: { color: colors.snow },
   // The frames space sections and Nearby rows 14 px apart but stack a section's rows flush.
   list: { gap: space['14'], paddingBottom: space.xl },
-  // Figma pads the empty list 80 px (a literal, no variable).
-  message: { paddingTop: u(40) },
-  skeletonRow: {
-    height: u(50),
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-  },
-  skeletonText: { gap: space.xs },
+  message: { paddingTop: space['80'] },
 });

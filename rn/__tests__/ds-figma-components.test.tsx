@@ -6,6 +6,7 @@ import {
   Button,
   colors,
   FriendRow,
+  FriendRowSkeleton,
   IconButton,
   Menu,
   MenuDrawer,
@@ -13,6 +14,7 @@ import {
   PlaceModalLandscape,
   ScreenshotCard,
   SectionCollapsible,
+  Skeleton,
   Tabs,
 } from '@dcl/ui-native';
 
@@ -101,6 +103,12 @@ describe('Design system components from Figma', () => {
     expect(buttons).toHaveLength(2);
     act(() => buttons[0].props.onPress());
     expect(onAccept).toHaveBeenCalled();
+  });
+
+  it('FriendRowSkeleton draws the avatar and the name and place lines', () => {
+    const tree = render(<FriendRowSkeleton />);
+    expect(tree.root.findAllByType(Skeleton)).toHaveLength(3);
+    expect(texts(tree)).toEqual([]);
   });
 
   it('NotificationRow hides the title for NoTitle and dims read rows', () => {

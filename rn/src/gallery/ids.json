@@ -1790,6 +1790,11 @@
     "orientation": "portrait"
   },
   {
+    "id": "extra/ds-friend-row",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
     "id": "extra/ds-empty-state",
     "source": "extra",
     "orientation": "portrait"
