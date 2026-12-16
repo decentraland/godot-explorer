@@ -17,6 +17,8 @@ function render(element: ReactElement) {
   return tree;
 }
 
+const noop = () => {};
+
 const flat = (node: ReactTestInstance) =>
   StyleSheet.flatten(node.props.style) ?? {};
 
@@ -37,6 +39,29 @@ const glows = (tree: ReturnType<typeof create>) =>
   views(tree).filter(n => Array.isArray(flat(n).boxShadow));
 
 describe('HudCircleButton', () => {
+  it.each([33, 40, 44, 66])(
+    'is a circle at size %i: width, height, radius',
+    size => {
+      const tree = render(
+        <HudCircleButton
+          icon="focusExit"
+          label="Exit"
+          size={size}
+          onPress={noop}
+        />,
+      );
+      const [button] = tree.root.findAll(
+        n => n.props.accessibilityLabel === 'Exit' && n.props.style,
+      );
+      const style = flat(button);
+      expect(style.width).toBe(u(size));
+      expect(style.height).toBe(style.width);
+      expect(style.borderRadius).toBe(u(size / 2));
+      expect(style.flexShrink ?? 0).toBe(0);
+      act(() => tree.unmount());
+    },
+  );
+
   const chat = (active: boolean) =>
     render(
       <HudCircleButton

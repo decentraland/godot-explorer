@@ -3,6 +3,7 @@ import { LayoutChangeEvent, LogBox, StyleSheet, View } from 'react-native';
 import { signedInMockCoreForPreviews } from '../core';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { colors } from '@dcl/ui-native';
+import type { Insets } from './registry';
 import { Orientation, setOrientation } from '../platform/orientation';
 
 // The dev warning toast would sit in the corner of every capture.
@@ -27,6 +28,7 @@ export function PreviewFrame({
   scrollTo,
   frameHeight,
   scrollEnd,
+  insets,
   children,
 }: {
   id: string;
@@ -35,6 +37,7 @@ export function PreviewFrame({
   scrollTo?: { text: string; y: number };
   frameHeight?: number;
   scrollEnd?: string;
+  insets?: Insets;
   children: ReactNode;
 }) {
   const size = useRef<{ width: number; height: number } | null>(null);
@@ -81,7 +84,10 @@ export function PreviewFrame({
 
   return (
     <SafeAreaInsetsContext.Provider
-      value={orientation === 'landscape' ? LANDSCAPE_INSETS : PORTRAIT_INSETS}
+      value={
+        insets ??
+        (orientation === 'landscape' ? LANDSCAPE_INSETS : PORTRAIT_INSETS)
+      }
     >
       <View style={styles.root} testID="gallery-host" onLayout={onLayout}>
         {children}

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { registerPreview } from '../gallery/registry';
+import { Insets, registerPreview } from '../gallery/registry';
 import { GodotPlaceholder } from '../godot/GodotPlaceholder';
 import { LoadingCover, CoverPlace } from '../world/LoadingCover';
 import { LoadingPhase, TIPS } from '../world/loadingModel';
@@ -253,10 +253,12 @@ function focusPreview(
   node: string,
   orientation: 'landscape' | 'portrait',
   focus: Partial<FocusPreview> = {},
+  insets?: Insets,
 ) {
   return {
     title,
     orientation,
+    insets,
     settleMs: 1500,
     notes: `Figma Focus-Mode---Strems ${node}. The video is the engine's, drawn where RN leaves room.`,
     render: () => (
@@ -320,6 +322,40 @@ registerPreview(
   focusPreview('Focus Mode: portrait, chat collapsed', '102:2614', 'portrait', {
     collapsed: true,
   }),
+);
+
+// An iPhone with a notch and the home indicator, in dp.
+const NOTCH_LANDSCAPE = { top: 0, left: 59, right: 59, bottom: 21 };
+const NOTCH_PORTRAIT = { top: 59, left: 0, right: 0, bottom: 34 };
+registerPreview(
+  'extra/focus-mode-notch__landscape-hint',
+  focusPreview(
+    'Focus Mode: notch, exit hint',
+    '99:1140',
+    'landscape',
+    { hint: true },
+    NOTCH_LANDSCAPE,
+  ),
+);
+registerPreview(
+  'extra/focus-mode-notch__landscape-collapsed',
+  focusPreview(
+    'Focus Mode: notch, chat collapsed',
+    '102:2164',
+    'landscape',
+    { collapsed: true },
+    NOTCH_LANDSCAPE,
+  ),
+);
+registerPreview(
+  'extra/focus-mode-notch__portrait-hint',
+  focusPreview(
+    'Focus Mode: notch, portrait',
+    '102:2250',
+    'portrait',
+    { hint: true },
+    NOTCH_PORTRAIT,
+  ),
 );
 
 const styles = StyleSheet.create({ fill: { flex: 1 } });

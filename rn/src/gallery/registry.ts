@@ -1,6 +1,13 @@
 import type { ReactElement } from 'react';
 import type { Orientation } from '../platform/orientation';
 
+export type Insets = {
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
+};
+
 export type PreviewEntry = {
   title: string;
   orientation: Orientation;
@@ -9,6 +16,8 @@ export type PreviewEntry = {
   /** Time to wait after layout before the capture marker (async content). */
   settleMs?: number;
   notes?: string;
+  /** Safe-area insets in dp for a device with a notch; the default is a plain phone's. */
+  insets?: Insets;
   /** The frame is scrolled: the web capture scrolls until this text's top is at `y` (frame px). */
   scrollTo?: { text: string; y: number };
   /** The frame shows this rail (its title) scrolled horizontally to its end: the web capture scrolls it there. */

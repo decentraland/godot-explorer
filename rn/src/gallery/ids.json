@@ -585,6 +585,21 @@
     "orientation": "portrait"
   },
   {
+    "id": "extra/focus-mode-notch__landscape-hint",
+    "source": "extra/focus-mode-notch",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/focus-mode-notch__landscape-collapsed",
+    "source": "extra/focus-mode-notch",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/focus-mode-notch__portrait-hint",
+    "source": "extra/focus-mode-notch",
+    "orientation": "portrait"
+  },
+  {
     "id": "discover__discover__133-5392",
     "source": "discover",
     "orientation": "portrait"
