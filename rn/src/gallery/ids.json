@@ -1905,6 +1905,11 @@
     "orientation": "portrait"
   },
   {
+    "id": "extra/nav-bar-insets",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
     "id": "extra/menu",
     "source": "extra",
     "orientation": "portrait"

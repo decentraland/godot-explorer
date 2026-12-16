@@ -10,7 +10,7 @@ import '../menu/gallery';
 import '../profile/gallery';
 import '../settings/gallery';
 import { StyleSheet, View } from 'react-native';
-import { BottomNav, colors, Menu } from '@dcl/ui-native';
+import { AppText, BottomNav, colors, Menu, space } from '@dcl/ui-native';
 import './dsButtons';
 import './dsCards';
 import './dsAdditions';
@@ -39,6 +39,25 @@ registerPreview('extra/nav-bar', {
         bottomInset={0}
         onChange={noop}
       />
+    </View>
+  ),
+});
+// The bar on a phone: the system inset fills Figma's room under the items, so it stays 90 dp tall.
+registerPreview('extra/nav-bar-insets', {
+  title: 'NavBar: portrait bar over safe-area insets 0, 24 and 34',
+  orientation: 'portrait',
+  render: () => (
+    <View style={styles.navInsets}>
+      {[
+        { inset: 0, label: 'Inset 0' },
+        { inset: 24, label: 'Inset 24: Android gesture bar' },
+        { inset: 34, label: 'Inset 34: iPhone home indicator' },
+      ].map(({ inset, label }) => (
+        <View key={inset}>
+          <AppText style={styles.navInsetLabel}>{label}</AppText>
+          <BottomNav active="explore" bottomInset={inset} onChange={noop} />
+        </View>
+      ))}
     </View>
   ),
 });
@@ -74,6 +93,13 @@ registerPreview('extra/nav-rail', {
 });
 
 const styles = StyleSheet.create({
+  navInsets: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    gap: space.xl,
+    backgroundColor: colors.modal,
+  },
+  navInsetLabel: { color: colors.snow, paddingHorizontal: space.xl },
   navBar: {
     flex: 1,
     justifyContent: 'flex-end',
