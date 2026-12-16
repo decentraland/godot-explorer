@@ -83,9 +83,6 @@ export function ProfileSheet({
     half: (screen.half - covered) / area,
     full: 1,
   };
-  // Fixed, as in 1.x: the sheet slides over the avatar instead of shrinking its area, which would
-  // make the engine re-fit the camera on every snap (the avatar appeared to stretch).
-  const holeHeight = height - screen.peek;
   return (
     <View style={styles.root}>
       <ProfileBackdrop variant={backdrop} />
@@ -106,7 +103,7 @@ export function ProfileSheet({
         {avatarVisible && (
           <AvatarHole
             inset={0.05}
-              style={[styles.hole, { height: holeHeight }]}
+              style={styles.hole}
           />
         )}
         <BottomSheet
@@ -234,7 +231,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 const styles = StyleSheet.create({
   root: { ...StyleSheet.absoluteFill, backgroundColor: colors.purple500 },
-  hole: { position: 'absolute', top: 0, left: 0, right: 0 },
+  hole: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   /** Clipped so the sheet stops at the nav bar instead of running under it. */
   area: { flex: 1, overflow: 'hidden' },
   content: { paddingHorizontal: u(24), paddingBottom: u(24) },

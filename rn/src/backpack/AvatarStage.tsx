@@ -196,6 +196,7 @@ export function AvatarHole({
       // a category's framing from the backpack used to survive into the profile, which frames the
       // whole avatar and cuts nothing.
       if (first) {
+        core().control(new Control.PreviewClip({ bottom: -1 }));
         core().control(
           new Control.FocusCamera({ focus: focus ?? CameraFocus.Overall }),
         );

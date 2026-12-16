@@ -219,6 +219,9 @@ impl Backpack {
             return;
         };
         if bottom < 0 {
+            if let Some(mut clipper) = self.clipper.borrow().clone() {
+                clipper.set_anchors_and_offsets_preset(LayoutPreset::FULL_RECT);
+            }
             preview.bind_mut().set_visible_height(-1.0);
             return;
         }
@@ -234,10 +237,16 @@ impl Backpack {
         let edge = bottom as f32 * scale;
         let visible = edge - preview.get_global_position().y;
         preview.bind_mut().set_visible_height(visible);
+        if let Some(mut clipper) = self.clipper.borrow().clone() {
+            let size = viewport.get_visible_rect().size;
+            clipper.set_anchors_preset(LayoutPreset::TOP_LEFT);
+            clipper.set_size(Vector2::new(size.x, visible.max(0.0)));
+        }
     }
 
     pub fn close(&self) {
         self.pending_profile.borrow_mut().take();
+        self.clip_bottom(-1);
         if let Some(preview) = self.preview() {
             self.show_preview(&preview, false);
         }
