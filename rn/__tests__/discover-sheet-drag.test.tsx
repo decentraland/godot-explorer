@@ -122,7 +122,7 @@ const closeX = () =>
   tree.root.findAll(
     node =>
       node.props.accessibilityRole === 'button' &&
-      node.props.accessibilityLabel === t('DISCOVER_CLOSE'),
+      node.props.accessibilityLabel === t('APP_CLOSE'),
   );
 
 beforeEach(() => jest.useFakeTimers());
