@@ -156,7 +156,9 @@ describe('Design system components from Figma', () => {
     expect(row('item').findAllByType(ImageNotFound)).toHaveLength(1);
     const event = row('event');
     expect(event.findByType(ProfilePicture).props.radius).toBe(0);
-    expect(event.findAllByType(ImageNotFound)).toHaveLength(1);
+    expect(event.findByType(ImageNotFound).props.style).toBe(
+      StyleSheet.absoluteFill,
+    );
     const player = row();
     expect(player.findByType(ProfilePicture).props.backdrop).toBe(
       colors.periwinkle,

@@ -8,9 +8,18 @@
     "en": "The in-game menu's notifications panel (rail item `Alerts`) against HUD-Revamp's Notifications section, frame by frame: all unread, all read and a mix. Compared on the gallery's web capture (react-native-web, 1600×720, one capture pixel is one frame pixel)."
   },
   "meta": [
-    "HUD-Revamp `nxP78pUCEHj3BY0meiXipe` · `1686:6961`",
-    "Design-System-Mobile `Jis8xv58qaDNy53OCGLeoh` · `Notifications` `1090:6609`, `Header` `624:57`",
-    "`feat/notifications-landscape-figma` · #3556"
+    {
+      "es": "Pantallas: HUD-Revamp `nxP78pUCEHj3BY0meiXipe` · sección `1686:6961`",
+      "en": "Screens: HUD-Revamp `nxP78pUCEHj3BY0meiXipe` · section `1686:6961`"
+    },
+    {
+      "es": "Componentes: Design-System-Mobile `Jis8xv58qaDNy53OCGLeoh` · `Notifications` `1090:6609`, `Header` `624:57`",
+      "en": "Components: Design-System-Mobile `Jis8xv58qaDNy53OCGLeoh` · `Notifications` `1090:6609`, `Header` `624:57`"
+    },
+    {
+      "es": "Rama `feat/notifications-landscape-figma` · issue #3556 · PR #3579",
+      "en": "Branch `feat/notifications-landscape-figma` · issue #3556 · PR #3579"
+    }
   ],
   "groups": {
     "panel": { "es": "Panel", "en": "Panel" }
@@ -36,7 +45,7 @@
     },
     "menu-notifications-read-some__1650-23303": {
       "group": "panel",
-      "name": "Notifications-Read-all (some read)",
+      "name": "Notifications-Read-all",
       "state": "same",
       "note": {
         "es": "Mezcla: amistad aceptada y evento sin leer, ítem y solicitud leídos; `READ ALL` habilitado porque queda algo sin leer. Mismo desfase de filas que el frame principal.",
@@ -56,6 +65,16 @@
     "menu-notifications-loading"
   ],
   "fixes": [
+    {
+      "sev": "visible",
+      "what": {
+        "es": "Evento sin imagen: `Image Not Found` era una franja angosta en el centro de la imagen",
+        "en": "Event with no picture: `Image Not Found` was a narrow strip in the middle of the image"
+      },
+      "figma": { "es": "La imagen del evento ocupa los 80 px", "en": "The event image fills its 80 px" },
+      "app": { "es": "`Image Not Found` llena los 80 px dentro del borde lavanda", "en": "`Image Not Found` fills the 80 px inside the lavender rim" },
+      "where": "rn/packages/ui-native/src/NotificationRow.tsx"
+    },
     {
       "sev": "bug",
       "what": {
@@ -186,8 +205,8 @@
           "en": "After the code review (v2): the thumbnail is hidden from screen readers (the row reads its texts), and an item or event with no picture shows `Image Not Found`."
         },
         {
-          "es": "v3, nada dibujado en el código de la pantalla: `NotificationRow` dibuja la miniatura de cada tipo (como el componente `Notifications` de Figma) y la carga usa `NotificationRowSkeleton`, un componente nuevo que Figma todavía no tiene. Las capturas antes y después de este cambio son iguales salvo el antialiasing de las esquinas de READ ALL.",
-          "en": "v3, nothing drawn in screen code: `NotificationRow` draws each kind's thumbnail (as the Figma `Notifications` component does) and loading uses `NotificationRowSkeleton`, a new component Figma does not have yet. The captures before and after this change match apart from antialiasing at READ ALL's corners."
+          "es": "v3, nada dibujado en el código de la pantalla: `NotificationRow` dibuja la miniatura de cada tipo (como el componente `Notifications` de Figma) y la carga usa `NotificationRowSkeleton`, un componente nuevo que Figma todavía no tiene. Las capturas antes y después de este cambio son iguales salvo el antialiasing de las esquinas de READ ALL. La galería nueva del sistema de diseño (`extra/ds-notifications`) mostró que `Image Not Found` del evento era una franja angosta: ahora llena la imagen.",
+          "en": "v3, nothing drawn in screen code: `NotificationRow` draws each kind's thumbnail (as the Figma `Notifications` component does) and loading uses `NotificationRowSkeleton`, a new component Figma does not have yet. The captures before and after this change match apart from antialiasing at READ ALL's corners. The new design-system gallery entry (`extra/ds-notifications`) showed that the event's `Image Not Found` was a narrow strip: it now fills the image."
         },
         {
           "es": "Las capturas `extra/` de la galería se aplanan en la carpeta de trabajo (`extra/x__nodo.png` → `x__nodo.png`) para que el script las empareje con su frame.",

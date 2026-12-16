@@ -108,12 +108,11 @@ function Thumbnail({
   image?: string;
   avatarColor: string;
 }) {
-  const missing = <ImageNotFound iconSize={MISSING_ICON} />;
   if (kind === 'item') {
     return (
       <ItemCard
         thumbnail={image}
-        art={missing}
+        art={<ImageNotFound iconSize={MISSING_ICON} />}
         scale={THUMB / CARD}
         style={styles.item}
       />
@@ -122,7 +121,17 @@ function Thumbnail({
   if (kind === 'event') {
     return (
       <View style={styles.event}>
-        <ProfilePicture uri={image} size={THUMB} radius={0} fallback={missing} />
+        <ProfilePicture
+          uri={image}
+          size={THUMB}
+          radius={0}
+          fallback={
+            <ImageNotFound
+              iconSize={MISSING_ICON}
+              style={StyleSheet.absoluteFill}
+            />
+          }
+        />
         <View style={styles.rim} />
       </View>
     );
