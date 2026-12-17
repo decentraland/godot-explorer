@@ -572,6 +572,14 @@ impl SceneManager {
         }
     }
 
+    /// The network came back: models whose load failed meanwhile are loaded again.
+    #[func]
+    pub fn retry_failed_gltfs(&mut self) {
+        for scene in self.scenes.values_mut() {
+            super::components::gltf_container::retry_failed_gltfs(scene);
+        }
+    }
+
     // ============== Loading Session API ==============
 
     /// Start a new loading session for the given scene entity IDs.
@@ -637,6 +645,16 @@ impl SceneManager {
     pub fn report_scene_fetched(&mut self, scene_entity_id: GString) {
         if let Some(session) = &mut self.current_loading_session {
             session.report_scene_fetched(&scene_entity_id.to_string());
+            self.check_loading_phase_transition();
+            self.emit_loading_progress();
+        }
+    }
+
+    /// Report that a scene entity's boot files could not be fetched
+    #[func]
+    pub fn report_scene_fetch_failed(&mut self, scene_entity_id: GString) {
+        if let Some(session) = &mut self.current_loading_session {
+            session.report_scene_fetch_failed(&scene_entity_id.to_string());
             self.check_loading_phase_transition();
             self.emit_loading_progress();
         }
