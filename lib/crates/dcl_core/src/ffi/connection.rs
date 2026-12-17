@@ -48,10 +48,10 @@ pub async fn probe_connection() -> Result<Report, CoreError> {
                 Ok(Ok(_)) => Sample::Ok {
                     latency_secs: started.elapsed().as_secs_f64(),
                 },
-                // Downloads kept receiving bytes meanwhile: the link is slow, not gone.
-                _ if connection::traffic_since(started_ms) => Sample::Slow,
-                Err(_) => Sample::TimedOut,
                 Ok(Err(_)) => Sample::Failed,
+                // Downloads kept receiving bytes meanwhile: the link is slow, not gone.
+                Err(_) if connection::traffic_since(started_ms) => Sample::Slow,
+                Err(_) => Sample::TimedOut,
             }
         })
         .await

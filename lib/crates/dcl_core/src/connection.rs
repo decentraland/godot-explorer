@@ -28,6 +28,12 @@ const BAND_POOR_ENTER: f64 = 0.55;
 const BAND_POOR_EXIT: f64 = 0.65;
 const BAND_LOST_ENTER: f64 = 0.25;
 const BAND_LOST_EXIT: f64 = 0.45;
+/// Where bytes arriving hold the score: poor, and more than one timed-out probe above lost.
+const SLOW_FLOOR: f64 = 0.53;
+const _: () = assert!(
+    BAND_LOST_ENTER + HEALTH_W_TIMEOUT < SLOW_FLOOR && SLOW_FLOOR < BAND_POOR_ENTER,
+    "one timeout from the slow floor must not reach lost"
+);
 
 const SNOOZE_BASE: f64 = 10.0;
 const SNOOZE_GROWTH: f64 = 2.0;
@@ -161,7 +167,7 @@ impl Monitor {
             Sample::Failed => inner.health -= HEALTH_W_FAIL,
             Sample::TimedOut => inner.health -= HEALTH_W_TIMEOUT,
             // Bytes are arriving: at worst poor, and out of lost.
-            Sample::Slow => inner.health = (inner.health - HEALTH_W_TIMEOUT).max(BAND_LOST_EXIT),
+            Sample::Slow => inner.health = (inner.health - HEALTH_W_TIMEOUT).max(SLOW_FLOOR),
             Sample::Ok { latency_secs } => {
                 let factor = (1.0 - latency_secs / REQUEST_TIMEOUT_SECS).clamp(0.0, 1.0);
                 inner.health += HEALTH_W_OK * factor;
@@ -260,6 +266,26 @@ mod tests {
         let slow = monitor.observe(Sample::Slow, 10.0);
         assert_eq!(slow.quality, Quality::Poor);
         assert!(slow.restored && !slow.alarm && !slow.toast);
+    }
+
+    #[test]
+    fn a_link_alternating_slow_and_timed_out_does_not_flap_the_dialog() {
+        let monitor = Monitor::default();
+        assert!(fail(&monitor, 5).alarm);
+        let reports: Vec<Report> = (0..20)
+            .map(|t| {
+                let sample = if t % 2 == 0 {
+                    Sample::Slow
+                } else {
+                    Sample::TimedOut
+                };
+                monitor.observe(sample, 10.0 + t as f64)
+            })
+            .collect();
+        assert!(reports
+            .iter()
+            .all(|r| r.quality == Quality::Poor && !r.alarm));
+        assert_eq!(reports.iter().filter(|r| r.restored).count(), 1);
     }
 
     #[test]

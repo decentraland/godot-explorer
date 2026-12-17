@@ -695,13 +695,13 @@ impl PulseRoom {
         );
     }
 
-    /// The network came back: a room waiting out its cooldown tries again now, and its backoff
-    /// starts over. A client-fault kick keeps its backoff: the network was never the problem.
+    /// The network came back: a room waiting out its cooldown tries again now. The backoff keeps
+    /// growing until a handshake succeeds, so a link that keeps flapping cannot hold it short. A
+    /// client-fault kick keeps its wait: the network was never the problem.
     pub fn retry_now(&mut self, now: Instant) {
         if self.client_fault_backoff {
             return;
         }
-        self.retry_cooldown = RETRY_COOLDOWN;
         match &mut self.state {
             Connection::Down { respawn_at } => *respawn_at = (*respawn_at).min(now),
             Connection::Idle { retry_after } => *retry_after = (*retry_after).min(now),
@@ -973,7 +973,10 @@ mod tests {
         };
         room.retry_now(now);
         assert!(matches!(room.state, Connection::Down { respawn_at } if respawn_at == now));
-        assert_eq!(room.retry_cooldown, RETRY_COOLDOWN);
+        assert_eq!(
+            room.retry_cooldown, MAX_RETRY_COOLDOWN,
+            "a failed retry still backs off"
+        );
 
         room.client_fault_backoff = true;
         room.state = Connection::Idle {
