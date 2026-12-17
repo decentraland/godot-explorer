@@ -2,6 +2,7 @@ package com.dclrn
 
 import android.app.ActivityManager
 import android.content.Context
+import android.os.SystemClock
 import com.facebook.cache.disk.DiskCacheConfig
 import com.facebook.imagepipeline.backends.okhttp3.OkHttpImagePipelineConfigFactory
 import com.facebook.imagepipeline.cache.MemoryCacheParams
@@ -29,6 +30,7 @@ object ImageCache {
   private const val MB = 1024 * 1024
   private const val DISK_DIR = "image_cache"
   private const val DISK_BYTES = 100L * MB
+  private const val WALK_MS = 10_000L
 
   fun pipelineConfig(context: Context): ImagePipelineConfig {
     val memoryClass =
@@ -62,14 +64,19 @@ object ImageCache {
   }
 
   @Volatile private var walkedBytes = 0L
+  @Volatile private var walkedAt = 0L
   private val walking = AtomicBoolean(false)
 
   /** Fresco's `size` is -1 until it has counted its files, which it only does on a write (a
    * process that only hits the cache never does). Until then: the directory size, counted on a
-   * background thread and returned by the next read. */
+   * background thread, at most once per `WALK_MS`, and returned by the next read. */
   private fun diskBytes(context: Context, fresco: Long): Long {
     if (fresco >= 0) {
       return fresco
+    }
+    val now = SystemClock.elapsedRealtime()
+    if (walkedAt != 0L && now - walkedAt < WALK_MS) {
+      return walkedBytes
     }
     if (walking.compareAndSet(false, true)) {
       Thread {
@@ -78,6 +85,7 @@ object ImageCache {
                   File(context.cacheDir, DISK_DIR).walkTopDown().filter { it.isFile }.sumOf {
                     it.length()
                   }
+              walkedAt = SystemClock.elapsedRealtime()
             } finally {
               walking.set(false)
             }

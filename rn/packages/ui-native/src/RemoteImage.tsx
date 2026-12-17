@@ -178,7 +178,7 @@ export function useRemoteImage({
       patch({ gaveUp: true });
     }
     const timer = setTimeout(
-      () => patch({ retries: view.retries + 1, gaveUp: false }),
+      () => patch({ retries: view.retries + 1 }),
       wait ?? RECHECK_MS,
     );
     return () => clearTimeout(timer);

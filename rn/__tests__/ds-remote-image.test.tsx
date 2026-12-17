@@ -167,6 +167,13 @@ describe('RemoteImage', () => {
     const gaveUp = images(tree)[1];
     act(() => jest.advanceTimersByTime(30_000));
     expect(images(tree)[1]).not.toBe(gaveUp);
+    expect(shown(tree)).toContain('not found');
+    expect(shown(tree)).not.toContain('loading');
+    fail(tree, 1);
+    expect(shown(tree)).toContain('not found');
+    expect(shown(tree)).not.toContain('loading');
+    act(() => jest.advanceTimersByTime(30_000));
+    expect(shown(tree)).not.toContain('loading');
     load(tree, 1);
     expect(shown(tree)).not.toContain('not found');
     act(() => tree.unmount());
