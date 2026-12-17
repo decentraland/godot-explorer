@@ -6,6 +6,7 @@ import math
 import re
 import statistics
 import sys
+import uuid
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -164,29 +165,83 @@ def compare(a, b):
 
 def report(a, b):
     rows = compare(a, b)
-    aa = a['sha'] == b['sha'] and a['build'] == b['build']
+    same_build = a['sha'] == b['sha'] and a['build'] == b['build']
     c = a['conditions']
-    print(f"{a['kind'].upper()} | {'A/A' if aa else 'A/B'} | {c['model']} | FIXED {c['content'][:12]}")
+    title = 'Same build: repeatability check' if same_build else 'Saved reference vs current build'
+    print(f"{a['kind'].upper()} | {title} | {c['model']} | FIXED {c['content'][:12]}")
     print(f"{c['pose']} | High | fixed 15:00 | {c['window_s']}s | {c['power']} | nominal")
-    for record in (a, b):
-        print(f"{record['build']}  {record['sha']}  discarded: {len(record['discarded'])}")
+    current = 'repeat' if same_build else 'current'
+    for label, record in [('reference', a), (current, b)]:
+        print(f"{label}: {record['build']}  {record['sha']}  discarded: {len(record['discarded'])}")
         if not all(positive(r.get('texture_mib')) and r['texture_mib'] < 65536 for r in record['runs']):
             print('  texture memory unavailable (not scored)')
         for reason in record['discarded']:
             print('  -', reason)
-    print(f"{'metric':17} {'reference':>10} {'candidate':>10} {'delta':>9} {'noise':>8}  verdict")
+    print(f"{'metric':17} {'reference':>10} {current:>10} {'delta':>9} {'noise':>8}  verdict")
     for key, base, value, delta, noise, verdict in rows:
         print(f'{key:17} {base:10.2f} {value:10.2f} {delta:+8.2f}% {noise:7.2f}%  {verdict}')
-    if aa:
-        require(all(row[-1] == 'no change' for row in rows), 'A/A outside noise; no baseline')
+    if same_build:
+        require(all(row[-1] == 'no change' for row in rows), 'repeat outside noise; no baseline')
     return rows
 
 
-def check_baseline(record):
-    require(record['kind'] == 'device' and 'repeat' in record, 'need A/A checked device baseline')
+def check_baseline(record, kind='device'):
+    require(record['kind'] == kind and 'repeat' in record, f'need a verified {kind} baseline')
     repeat = record['repeat']
-    require((repeat['sha'], repeat['build']) == (record['sha'], record['build']), 'not A/A')
-    require(all(row[-1] == 'no change' for row in compare(record, repeat)), 'reference failed A/A')
+    require((repeat['sha'], repeat['build']) == (record['sha'], record['build']), 'different builds in repeat')
+    require(all(row[-1] == 'no change' for row in compare(record, repeat)), 'reference failed repeat')
+
+
+def save(path, record):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open('x') as out:
+        json.dump(record, out, indent=2, allow_nan=False)
+        out.write('\n')
+    print(f'Saved: {path}')
+
+
+def compare_commits(base, current, device, folder, measure, *, kind='device'):
+    # A checked-in reference takes precedence over scratch data on another workstation.
+    reference = folder / base / 'baseline.json'
+    if kind == 'device':
+        reviewed = ROOT / 'docs/bench/references' / device / base / 'baseline.json'
+        if reviewed.is_file():
+            reference = reviewed
+    if reference.exists():
+        baseline = json.loads(reference.read_text())
+        check_baseline(baseline, kind)
+        require(baseline['sha'] == base and baseline['conditions']['device'] == device,
+                'cached baseline is for another commit or phone')
+        print(f'Using saved reference: {reference} (skipping reference build)', flush=True)
+    else:
+        print('No saved reference: measuring two blocks of three scored launches', flush=True)
+        baseline = measure(base, True)
+        require(baseline['sha'] == base and baseline['conditions']['device'] == device,
+                'wrong reference commit or phone')
+        report(baseline, baseline['repeat'])
+        check_baseline(baseline, kind)
+        save(reference, baseline)
+        if base == current:
+            return
+    print('Measuring current build: three scored launches', flush=True)
+    result = measure(current, False)
+    require(result['sha'] == current, 'wrong current commit')
+    if base == current:
+        require(result['build'] == baseline['build'], 'same commit but different build number')
+    report(baseline, result)
+    save(folder / current / f'run-{uuid.uuid4().hex[:12]}.json', result)
+
+
+def demo(folder):
+    from test_reference import record
+
+    def example(sha, reference):
+        if reference:
+            return dict(record('reference'), repeat=record('repeat'))
+        return record('candidate')
+
+    print('FIXTURE ONLY: no phone or release measurements')
+    compare_commits('1' * 40, '2' * 40, 'synthetic', folder, example, kind='fixture')
 
 
 def main():
@@ -196,13 +251,24 @@ def main():
     diff = cmds.add_parser('compare')
     diff.add_argument('reference', type=Path)
     diff.add_argument('candidate', type=Path)
-    run = cmds.add_parser('run')
+    example = cmds.add_parser('demo', help='exercise baseline creation and reuse with synthetic samples')
+    example.add_argument('--out', type=Path, default=Path('bench-results/demo'))
+    pair = cmds.add_parser('commits', help='measure two commits; reuse a verified reference on this phone')
+    pair.add_argument('base', help='reference commit SHA')
+    pair.add_argument('current', help='current commit SHA')
+    pair.add_argument('--device', required=True, help='USB serial or hardware UDID of a dedicated lab phone')
+    pair.add_argument('--platform', choices=['Android', 'iOS'], help='override hardware ID detection')
+    pair.add_argument('--host', help='LAN IPv4 if the default route is not the phone network')
+    source = pair.add_mutually_exclusive_group()
+    source.add_argument('--builds', type=Path, help='directory of <full-sha>.apk or signed <full-sha>.app')
+    source.add_argument('--installed', action='store_true', help='use existing app with cached reference or two identical SHAs')
+    run = cmds.add_parser('run', help='explicit single-build capture')
     run.add_argument('--platform', required=True, choices=['Android', 'iOS'])
-    run.add_argument('--device', required=True, help='dedicated adb serial or iPhone UDID')
+    run.add_argument('--device', required=True, help='dedicated adb serial or iOS hardware UDID')
     run.add_argument('--host', required=True, help='reachable LAN IPv4 of this computer')
     run.add_argument('--sha', required=True, help='full CI commit')
     mode = run.add_mutually_exclusive_group(required=True)
-    mode.add_argument('--baseline', action='store_true', help='require an independent A/A pass')
+    mode.add_argument('--baseline', action='store_true', help='require an independent repeat')
     mode.add_argument('--against', type=Path)
     app = run.add_mutually_exclusive_group(required=True)
     app.add_argument('--install', type=Path, help='CI APK or signed .app; refuses replacement')
@@ -214,6 +280,8 @@ def main():
         if baseline['kind'] == 'device':
             check_baseline(baseline)
         report(baseline, json.loads(args.candidate.read_text()))
+    elif args.command == 'demo':
+        demo(args.out)
     elif args.command == 'check-content':
         from mobile_reference import check_content
         check_content()

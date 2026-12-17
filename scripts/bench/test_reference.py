@@ -3,13 +3,14 @@ import contextlib
 import io
 import json
 from pathlib import Path
+from types import SimpleNamespace
 import tempfile
 import unittest
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
 import mobile_reference as mobile
-from reference import PIN, check_baseline, compare, reduce_run, report
+from reference import PIN, check_baseline, compare, compare_commits, demo, reduce_run, report
 
 URL = 'http://192.168.1.2:4567'
 CONTENT = ('b' * 64, 'c' * 64)
@@ -110,7 +111,7 @@ class ReferenceTests(unittest.TestCase):
         self.assertTrue(all(r[-1] == 'no change' for r in compare(a, repeat)))
         for run in repeat['runs']:
             run['metrics']['cold_ms'] *= .75
-        with contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(ValueError, 'A/A'):
+        with contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(ValueError, 'outside noise'):
             report(a, repeat)
         b['runs'][0]['metrics']['rss_peak_mib'] *= 2
         with self.assertRaisesRegex(ValueError, 'unstable'):
@@ -126,6 +127,90 @@ class ReferenceTests(unittest.TestCase):
         b['runs'][0]['metrics'].pop('fps_p1')
         with self.assertRaisesRegex(ValueError, 'unavailable'):
             compare(a, b)
+
+    def test_first_comparison_builds_reference_then_only_current_is_measured(self):
+        base, current = '1' * 40, '2' * 40
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+            folder = Path(tmp)
+            with patch('test_reference.record', wraps=record) as generate:
+                demo(folder)
+                self.assertEqual([c.args[0] for c in generate.call_args_list],
+                                 ['reference', 'repeat', 'candidate'])
+                path = folder / base / 'baseline.json'
+                data = path.read_bytes()
+                check_baseline(json.loads(data), 'fixture')
+                generate.reset_mock()
+                demo(folder)
+                generate.assert_called_once_with('candidate')
+                self.assertEqual(path.read_bytes(), data)
+                self.assertEqual(len(list((folder / current).glob('run-*.json'))), 2)
+                generate.reset_mock()
+                with self.assertRaisesRegex(ValueError, 'device baseline'):
+                    compare_commits(base, current, 'synthetic', folder, generate)
+                generate.assert_not_called()
+
+    def test_failed_repeat_is_not_cached_and_corrupt_cache_is_not_replaced(self):
+        base, current = '1' * 40, '2' * 40
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+            folder = Path(tmp)
+            path = folder / base / 'baseline.json'
+            bad = dict(record('reference'), repeat=record('repeat'))
+            for run in bad['repeat']['runs']:
+                run['metrics']['fps_median'] *= 2
+            with self.assertRaisesRegex(ValueError, 'outside noise'):
+                compare_commits(base, current, 'synthetic', folder, lambda *_: bad, kind='fixture')
+            self.assertFalse(path.exists())
+            path.parent.mkdir()
+            path.write_text(json.dumps(bad))
+            with self.assertRaisesRegex(ValueError, 'failed repeat'):
+                demo(folder)
+            self.assertEqual(json.loads(path.read_text()), bad)
+
+    def test_commits_skips_provision_and_all_launches_of_cached_build(self):
+        base, current = '1' * 40, '2' * 40
+        args = SimpleNamespace(command='commits', device='usb-test', platform=None, host='192.168.1.2',
+                               base=base, current=current, builds=None, installed=False)
+        calls = []
+
+        def sample(phone, url, content, sha):
+            calls.append(sha)
+            raw, params = fixture(f'{sha[:7]}-launch-{len(calls)}', candidate=sha == current)
+            params.update(device=phone.key, content=content)
+            return reduce_run(raw, **params)
+
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+            root = Path(tmp)
+            with (patch.object(mobile, 'ROOT', root), patch.object(mobile, 'LOCK_DIR', root),
+                  patch.object(mobile, 'preview_server', side_effect=lambda *_: contextlib.nullcontext(
+                      (URL, (CONTENT[0], mobile.FIXED)))),
+                  patch.object(mobile.Phone, 'provision') as install,
+                  patch.object(mobile.Phone, 'measure', sample)):
+                mobile.capture(args)
+                self.assertEqual(calls, [base] * 7 + [current] * 4)
+                self.assertEqual([c.args[0] for c in install.call_args_list], [base, current])
+                calls.clear()
+                install.reset_mock()
+                mobile.capture(args)
+                self.assertEqual(calls, [current] * 4)
+                self.assertEqual([c.args[0] for c in install.call_args_list], [current])
+                self.assertFalse(list(root.glob('*.lock')))
+
+    def test_managed_install_can_advance_but_not_replace_a_changed_install(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            phone = mobile.Phone('Android', 'USB-test', root)
+            for sha in ('1' * 40, '2' * 40):
+                (root / f'{sha}.apk').touch()
+            with patch.object(phone, 'installation', side_effect=[None, None, 'first', 'first',
+                              'first', 'first', 'second', 'foreign']), patch.object(phone, 'adb', return_value='Success') as adb, \
+                    patch.object(mobile, 'command', return_value=mobile.APP):
+                phone.provision('1' * 40, root, root)
+                phone.provision('1' * 40, root, root)
+                phone.provision('2' * 40, root, root)
+                with self.assertRaisesRegex(ValueError, 'unmanaged'):
+                    phone.provision('1' * 40, root, root)
+                self.assertEqual([c.args[:2] for c in adb.call_args_list],
+                                 [('install', '-R'), ('install', '-r')])
 
     def test_fixture_is_never_a_baseline(self):
         a = record('reference')
@@ -180,7 +265,8 @@ class ReferenceTests(unittest.TestCase):
         with patch.object(phone, 'adb', side_effect=readings), patch.object(mobile.time, 'sleep') as wait:
             self.assertEqual(phone.wait_cool()['celsius'], 32.8)
             wait.assert_called_once_with(30)
-        with patch.object(phone, 'adb', side_effect=['device', '0', 'package:' + mobile.APP]), \
+        with patch.object(phone, 'adb', side_effect=['device', '0', 'package:' + mobile.APP,
+                                                     'package:/app/base.apk', 'lastUpdateTime=1']), \
                 self.assertRaisesRegex(ValueError, 'replace'):
             phone.prepare(Path('unused.apk'))
 
