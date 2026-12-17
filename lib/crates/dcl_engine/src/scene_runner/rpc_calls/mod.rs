@@ -48,14 +48,15 @@ pub fn process_rpcs(scene: &mut Scene, current_parcel_scene_id: &SceneId, rpc_ca
                 position_target,
                 camera_target,
                 avatar_target,
+                response,
             } => {
-                move_player_to(
+                response.send(move_player_to(
                     scene,
                     current_parcel_scene_id,
                     &position_target,
                     &camera_target,
                     &avatar_target,
-                );
+                ));
             }
             RpcCall::TeleportTo {
                 world_coordinates,
@@ -75,7 +76,15 @@ pub fn process_rpcs(scene: &mut Scene, current_parcel_scene_id: &SceneId, rpc_ca
                 emote_src,
                 looping,
                 mask,
-            } => trigger_scene_emote(scene, current_parcel_scene_id, &emote_src, &looping, mask),
+                response,
+            } => trigger_scene_emote(
+                scene,
+                current_parcel_scene_id,
+                &emote_src,
+                &looping,
+                mask,
+                response,
+            ),
             RpcCall::StopEmote => stop_emote(scene, current_parcel_scene_id),
             // Portable Experiences
             RpcCall::SpawnPortable { location, response } => {

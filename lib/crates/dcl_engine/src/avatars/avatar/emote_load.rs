@@ -6,12 +6,14 @@ use std::collections::HashMap;
 use godot::classes::{Animation, AudioStream};
 use godot::prelude::*;
 
-use super::emote::{EmoteItemData, EmoteRequest, EMOTE_COOLDOWN_SECONDS};
+use super::emote::{EmoteItemData, EMOTE_COOLDOWN_SECONDS};
+use super::PendingEmote;
 use crate::avatars::emotes::{self, SceneEmoteUrn};
 use crate::avatars::loaders::fetch_emote_definition;
 use crate::avatars::wearables;
 use crate::content::content_mapping::DclContentMappingAndUrl;
 use crate::content::gltf::emote::DclEmoteGltf;
+use crate::dcl::scene_apis::RpcResultSender;
 use crate::engine::local_task::{await_all, next_frame, spawn_local};
 use crate::fetcher::globals;
 use crate::godot_classes::dcl_avatar::DclAvatar;
@@ -197,12 +199,10 @@ impl DclAvatar {
                 this.emote.is_modifying = false;
                 this.emote.queued_play.take()
             };
-            if let Some(queued) = queued {
+            if let Some((queued, seq)) = queued {
                 next_frame().await;
-                if avatar.is_instance_valid() {
-                    avatar
-                        .bind_mut()
-                        .play_emote(&queued.urn, queued.mask, queued.scene_id);
+                if alive(&avatar) && queued.can_resume(seq, &avatar.bind()) {
+                    avatar.bind_mut().play_emote(queued);
                 }
             }
         });
@@ -342,18 +342,18 @@ fn merge_animations(avatar_anim: &Gd<Animation>, prop_anim: &Gd<Animation>) -> G
 
 /// Loads (if needed) and plays an emote id or urn; wearable and scene emotes alike. While one
 /// load is in flight only the newest request waits for the next one.
-pub async fn async_play_emote(avatar: Gd<DclAvatar>, id: String, mask: i64, owner: i32) {
-    if id.is_empty() {
+pub(super) async fn async_play_emote(avatar: Gd<DclAvatar>, mut request: PendingEmote) {
+    if request.urn.is_empty() {
         return;
     }
     // Other clients spell built-in emotes differently (#2986): Bevy sends
     // `...:base-scene-emotes:throw` where Unity and this client send `throw`.
-    let id = emotes::normalize_emote_id(&id);
+    let id = emotes::normalize_emote_id(&request.urn);
     let first;
     {
         let mut this = avatar.clone();
         let mut this = this.bind_mut();
-        if this.is_loop_reannounce(&id, mask) {
+        if this.is_loop_reannounce(&id, request.mask) {
             return;
         }
         let now = now_seconds();
@@ -361,36 +361,27 @@ pub async fn async_play_emote(avatar: Gd<DclAvatar>, id: String, mask: i64, owne
             return;
         }
         this.emote.last_emote_time = now;
-        let urn = if id.starts_with("urn") {
-            id.clone()
-        } else if emotes::is_emote_utility(&id) {
-            this.emote.play_seq += 1;
-            this.emote.next_load = None;
-            this.play_emote(&id, mask, owner);
-            return;
+        let utility = emotes::is_emote_utility(&id);
+        request.urn = if id.starts_with("urn") || utility {
+            id
         } else if emotes::is_emote_default(&id) {
             emotes::base_emote_urn(&id)
         } else {
             godot_error!("Unknown emote: {id}");
             return;
         };
-        this.emote.play_seq += 1;
-        if this.emote.loaded.contains_key(&urn) {
+        let seq = this.emote.next_play_seq();
+        if utility || this.emote.loaded.contains_key(&request.urn) {
             this.emote.next_load = None;
-            this.play_emote(&urn, mask, owner);
+            this.play_emote(request);
             return;
         }
-        let request = EmoteRequest {
-            urn,
-            mask,
-            scene_id: owner,
-        };
         if this.emote.is_loading {
-            this.emote.next_load = Some((request, this.emote.play_seq));
+            this.emote.next_load = Some((request, seq));
             return;
         }
         this.emote.is_loading = true;
-        first = (request, this.emote.play_seq);
+        first = (request, seq);
     }
 
     let mut next = Some(first);
@@ -411,15 +402,8 @@ pub async fn async_play_emote(avatar: Gd<DclAvatar>, id: String, mask: i64, owne
 
 /// Loads the emote, then plays it unless a newer play or a stop arrived meanwhile. False when the
 /// avatar left the tree during the load.
-async fn load_and_play(avatar: &Gd<DclAvatar>, request: EmoteRequest, seq: u64) -> bool {
-    let (stop_generation, loaded) = {
-        let this = avatar.bind();
-        (
-            this.emote.stop_generation,
-            this.emote.loaded.contains_key(&request.urn),
-        )
-    };
-    if !loaded {
+async fn load_and_play(avatar: &Gd<DclAvatar>, request: PendingEmote, seq: u64) -> bool {
+    if !avatar.bind().emote.loaded.contains_key(&request.urn) {
         async_load_emote(avatar.clone(), &request.urn).await;
     }
     if !alive(avatar) {
@@ -433,10 +417,10 @@ async fn load_and_play(avatar: &Gd<DclAvatar>, request: EmoteRequest, seq: u64) 
     let mut this = handle.bind_mut();
     // Superseded by a newer play, or stopped while downloading: starting it now would resurrect
     // a cancelled emote (loops: forever).
-    if seq != this.emote.play_seq || stop_generation != this.emote.stop_generation {
+    if seq != this.emote.play_seq.get() {
         return true;
     }
-    this.play_emote(&request.urn, request.mask, request.scene_id);
+    this.play_emote(request);
     true
 }
 
@@ -739,7 +723,16 @@ pub async fn async_play_expression_trigger(avatar: Gd<DclAvatar>, id: String) {
     if id.starts_with("urn:") {
         async_play_emote_or_stash(avatar, id, -1, -1).await;
     } else {
-        async_play_emote(avatar, id, -1, -1).await;
+        async_play_emote(
+            avatar,
+            PendingEmote {
+                urn: id,
+                mask: -1,
+                scene_id: -1,
+                response: None,
+            },
+        )
+        .await;
     }
 }
 
@@ -751,17 +744,32 @@ pub async fn async_play_emote_or_stash(
     mask: i64,
     scene_id: i32,
 ) {
+    play_or_stash(avatar, urn, mask, scene_id, None).await;
+}
+
+pub async fn play_or_stash(
+    avatar: Gd<DclAvatar>,
+    urn: String,
+    mask: i64,
+    scene_id: i32,
+    response: Option<RpcResultSender<bool>>,
+) {
+    if !avatar.is_instance_valid() {
+        return;
+    }
+    let request = PendingEmote {
+        urn,
+        mask,
+        scene_id,
+        response,
+    };
     {
         let mut handle = avatar.clone();
         let mut this = handle.bind_mut();
         if !this.avatar_ready {
-            this.pending_emote = Some(super::PendingEmote {
-                urn,
-                mask,
-                scene_id,
-            });
+            this.pending_emote = Some(request);
             return;
         }
     }
-    async_play_emote(avatar, urn, mask, scene_id).await;
+    async_play_emote(avatar, request).await;
 }

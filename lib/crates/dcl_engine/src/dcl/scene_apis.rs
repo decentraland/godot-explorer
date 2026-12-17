@@ -124,6 +124,7 @@ pub enum RpcCall {
         position_target: [f32; 3],
         camera_target: Option<[f32; 3]>,
         avatar_target: Option<[f32; 3]>,
+        response: RpcResultSender<bool>,
     },
     TeleportTo {
         /// Absent = the realm's default spawn (only meaningful together with `realm`).
@@ -149,6 +150,7 @@ pub enum RpcCall {
         emote_src: String,
         looping: bool,
         mask: i64,
+        response: RpcResultSender<bool>,
     },
     /// `stopEmote` — ends whatever the local player is playing right now. Carries no
     /// payload (`StopEmoteRequest` is empty upstream) and is *permanent*: it also drops

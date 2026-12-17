@@ -1,7 +1,7 @@
 //! Emote playback: full-body emotes through the locomotion state machine, upper-body (masked)
 //! emotes on a OneShot layer above it, and the exactly-once started/finished reporting.
 
-use std::collections::HashMap;
+use std::{cell::Cell, collections::HashMap, rc::Rc};
 
 use godot::classes::animation::LoopMode;
 use godot::classes::{
@@ -10,9 +10,12 @@ use godot::classes::{
 };
 use godot::prelude::*;
 
+use super::PendingEmote;
 use crate::app::analytics_controller;
 use crate::avatars::emotes;
 use crate::avatars::loaders::EmoteLoader;
+use crate::dcl::scene_apis::RpcResultSender;
+use crate::engine::local_task::{next_frame, spawn_local};
 use crate::fetcher::globals;
 use crate::godot_classes::dcl_avatar::DclAvatar;
 
@@ -74,12 +77,12 @@ pub struct EmoteNodes {
     pub library: Gd<AnimationLibrary>,
 }
 
-/// An emote to play: id or urn, mask (-1 full body, 0 upper body) and owning scene (-1 none).
-#[derive(Clone)]
-pub struct EmoteRequest {
-    pub urn: String,
-    pub mask: i64,
-    pub scene_id: i32,
+impl PendingEmote {
+    /// A newer play or stop cancels an SDK call still waiting to start. Other sources keep
+    /// their existing replay behavior.
+    pub(super) fn can_resume(&self, seq: u64, avatar: &DclAvatar) -> bool {
+        self.response.is_none() || seq == avatar.emote.play_seq.get()
+    }
 }
 
 #[derive(Default)]
@@ -107,23 +110,26 @@ pub struct EmoteState {
     pub masked_filter_paths: Vec<NodePath>,
 
     pub is_modifying: bool,
-    /// A play that arrived while the library was being modified.
-    pub queued_play: Option<EmoteRequest>,
+    /// A play that arrived while the library was being modified, with its sequence.
+    pub queued_play: Option<(PendingEmote, u64)>,
     pub last_emote_time: f64,
     pub grace_until: f64,
     pub is_loading: bool,
-    /// Bumped by `stop_emote`: a load that finished after a stop must not start playing.
-    pub stop_generation: u64,
-    /// Bumped by every play request: a load that finishes after a newer request does not play
-    /// (latest wins).
-    pub play_seq: u64,
+    /// Bumped by an accepted play or a stop so an older load or deferred start is discarded.
+    pub play_seq: Rc<Cell<u64>>,
     /// The newest request that needs loading while another load is in flight, with its seq.
-    pub next_load: Option<(EmoteRequest, u64)>,
+    pub next_load: Option<(PendingEmote, u64)>,
     pub prop_armature_names: Vec<String>,
     pub deferred_retry_count: u32,
 }
 
 impl EmoteState {
+    pub(super) fn next_play_seq(&self) -> u64 {
+        let seq = self.play_seq.get() + 1;
+        self.play_seq.set(seq);
+        seq
+    }
+
     pub fn new() -> Self {
         Self {
             current_mask: -1,
@@ -279,7 +285,7 @@ impl DclAvatar {
         self.emote.playing_single = false;
         self.emote.playing_mixed = false;
         self.emote.playing_loop = false;
-        self.emote.stop_generation += 1;
+        self.emote.next_play_seq();
         self.emote.next_load = None;
     }
 
@@ -319,41 +325,26 @@ impl DclAvatar {
         });
     }
 
-    /// Plays an emote by id or urn that is already loaded.
-    /// `mask`: -1 full body, 0 upper body. `owner_scene_id`: -1 when nobody owns it.
-    pub fn play_emote(&mut self, id: &str, mask: i64, owner_scene_id: i32) {
-        if id.is_empty() {
-            return;
-        }
-        let id = emotes::normalize_emote_id(id);
-        let id = id.as_str();
+    /// Plays the utility id or loaded URN resolved by `async_play_emote`.
+    pub(super) fn play_emote(&mut self, request: PendingEmote) {
         if self.emote.is_modifying {
-            self.emote.queued_play = Some(EmoteRequest {
-                urn: id.to_string(),
-                mask,
-                scene_id: owner_scene_id,
-            });
+            self.emote.queued_play = Some((request, self.emote.play_seq.get()));
             return;
         }
+        let id = request.urn.clone();
+        let mut mask = request.mask;
+        let owner_scene_id = request.scene_id;
         if let Some(nodes) = self.nodes.as_mut() {
             if !nodes.animation_tree.is_active() {
                 nodes.animation_tree.set_active(true);
             }
         }
 
-        let mut mask = mask;
-        let triggered = if !id.starts_with("urn") {
-            if emotes::is_emote_utility(id) {
-                mask = -1;
-                self.play_utility_emote(id)
-            } else if emotes::is_emote_default(id) {
-                self.play_loaded_emote(&emotes::base_emote_urn(id), mask, owner_scene_id)
-            } else {
-                godot_error!("Unknown emote: {id}");
-                false
-            }
+        let triggered = if emotes::is_emote_utility(&id) {
+            mask = -1;
+            self.play_utility_emote(&id)
         } else {
-            self.play_loaded_emote(id, mask, owner_scene_id)
+            self.play_loaded_emote(request, false)
         };
         if !triggered {
             return;
@@ -361,15 +352,14 @@ impl DclAvatar {
 
         // A still-playing emote is superseded: report its interruption first.
         self.emit_emote_finished(true);
-        self.emote.current_urn = id.to_string();
+        self.emote.current_urn = id.clone();
         self.emote.current_mask = mask;
         self.emote.current_scene_id = owner_scene_id;
         self.emote.masked_suspended = false;
         if self.is_local_player {
-            self.track_emote(id, owner_scene_id);
+            self.track_emote(&id, owner_scene_id);
         }
         let looping = self.emote.playing_loop;
-        let id = id.to_string();
         self.run_deferred(move |this| this.signals().emote_triggered().emit(&id, looping, mask));
     }
 
@@ -568,7 +558,10 @@ impl DclAvatar {
         self.hide_all_props();
     }
 
-    fn play_loaded_emote(&mut self, urn: &str, mask: i64, owner_scene_id: i32) -> bool {
+    /// The return value drives the existing avatar notifications, including initialization
+    /// retries. The SDK reply follows the request until the animation layer starts the clip.
+    fn play_loaded_emote(&mut self, request: PendingEmote, force_start: bool) -> bool {
+        let urn = request.urn.as_str();
         let Some(item) = self.emote.loaded.get(urn) else {
             godot_error!("Emote {urn} not found from player '{}'", self.avatar_name);
             return false;
@@ -580,7 +573,9 @@ impl DclAvatar {
         let anim_path = format!("emotes/{}", item.default_anim_name);
         let (from_scene, scene_loop, item_urn) = (item.from_scene, item.looping, item.urn.clone());
 
-        self.emote.playing_loop = if from_scene {
+        self.emote.playing_loop = if force_start {
+            false
+        } else if from_scene {
             scene_loop
         } else {
             let wearable = globals::content_provider()
@@ -600,8 +595,12 @@ impl DclAvatar {
             godot_error!("Animation not found in player: {anim_path}");
             return false;
         }
-        if mask == MASK_UPPER_BODY {
-            return self.play_masked_emote(&anim_path);
+        if request.mask == MASK_UPPER_BODY {
+            let started = self.play_masked_emote(&anim_path);
+            if started {
+                self.confirm_emote_start(request.response, None);
+            }
+            return started;
         }
 
         // A full-body emote supersedes a masked one still on the OneShot layer.
@@ -624,17 +623,17 @@ impl DclAvatar {
             return true;
         };
         // A state machine that has not started needs a frame: start it and retry deferred.
-        if playback.get_current_node().is_empty() {
+        if !force_start && playback.get_current_node().is_empty() {
             playback.start_ex("Grounded").reset(true).done();
-            let avatar = self.to_gd();
-            let urn = urn.to_string();
+            let mut avatar = self.to_gd();
+            let seq = self.emote.play_seq.get();
             crate::engine::local_task::spawn_local(async move {
                 crate::engine::local_task::next_frame().await;
-                if avatar.is_instance_valid() {
-                    avatar
-                        .clone()
-                        .bind_mut()
-                        .deferred_play_emote(&urn, mask, owner_scene_id);
+                if avatar.is_instance_valid() && avatar.is_inside_tree() {
+                    let mut this = avatar.bind_mut();
+                    if request.can_resume(seq, &this) {
+                        this.deferred_play_emote(request);
+                    }
                 }
             });
             return true;
@@ -647,7 +646,10 @@ impl DclAvatar {
             "parameters/Locomotion/conditions/nemote",
             false.to_variant(),
         );
-        if playback.get_current_node() == "Emote" {
+        if self.emote.nodes.is_some() {
+            self.confirm_emote_start(request.response, Some(playback.clone()));
+        }
+        if force_start || playback.get_current_node() == "Emote" {
             playback.start_ex("Emote").reset(true).done();
         } else {
             playback.travel("Emote");
@@ -656,49 +658,102 @@ impl DclAvatar {
         true
     }
 
-    pub(crate) fn deferred_play_emote(&mut self, urn: &str, mask: i64, owner_scene_id: i32) {
+    /// Observe the animation graph itself. The avatar's own signals also announce deferred plays.
+    fn confirm_emote_start(
+        &self,
+        response: Option<RpcResultSender<bool>>,
+        playback: Option<Gd<AnimationNodeStateMachinePlayback>>,
+    ) {
+        let (Some(response), Some(nodes)) = (response, self.nodes.as_ref()) else {
+            return;
+        };
+        let tree = nodes.animation_tree.clone();
+        if !tree.is_active() || !tree.can_process() {
+            return;
+        }
+        let generation = self.emote.play_seq.clone();
+        let seq = generation.get();
+        let started = Rc::new(Cell::new(false));
+        // Mixer signals may fire inside a mutable avatar borrow. Record the outcome at the
+        // instant of playback so a later stop cannot turn an actual start into a rejection.
+        let mark_started = {
+            let started = started.clone();
+            let generation = generation.clone();
+            move || {
+                if generation.get() == seq {
+                    started.set(true);
+                }
+            }
+        };
+        // This signal also fires on a restart and cannot miss clips that end within one tick.
+        let state_started = playback.as_ref().map(|controller| {
+            let mark_started = mark_started.clone();
+            controller.signals().state_started().connect(move |state| {
+                if state == "Emote" {
+                    mark_started();
+                }
+            })
+        });
+        let mixed = Rc::new(Cell::new(false));
+        let mixer_applied = tree.signals().mixer_applied().connect({
+            let tree = tree.clone();
+            let playback = playback.clone();
+            let mixed = mixed.clone();
+            move || {
+                mixed.set(true);
+                let playing = match &playback {
+                    Some(original) => tree
+                        .get(LOCOMOTION_PLAYBACK)
+                        .try_to::<Gd<AnimationNodeStateMachinePlayback>>()
+                        .is_ok_and(|current| {
+                            current != *original
+                                && current.is_playing()
+                                && current.get_current_node() == "Emote"
+                        }),
+                    None => {
+                        tree.get(MASKED_ACTIVE_PARAM).booleanize()
+                            && tree.get(MASKED_REQUEST_PARAM).try_to::<i32>().ok() == Some(0)
+                    }
+                };
+                if playing {
+                    mark_started();
+                }
+            }
+        });
+        spawn_local(async move {
+            // process_frame precedes idle animation processing. Allow a complete local-avatar
+            // mixer tick, and keep waiting for a travel that still has Emote on its native path.
+            next_frame().await;
+            next_frame().await;
+            while !started.get()
+                && generation.get() == seq
+                && tree.is_instance_valid()
+                && tree.is_inside_tree()
+                && mixed.replace(false)
+                && playback
+                    .as_ref()
+                    .is_some_and(|c| c.get_travel_path().contains(&StringName::from("Emote")))
+            {
+                next_frame().await;
+            }
+            response.send(started.get());
+            for connection in state_started.into_iter().chain(Some(mixer_applied)) {
+                if connection.is_connected() {
+                    connection.disconnect();
+                }
+            }
+        });
+    }
+
+    fn deferred_play_emote(&mut self, request: PendingEmote) {
         self.emote.deferred_retry_count += 1;
         if self.emote.deferred_retry_count > MAX_DEFERRED_RETRIES {
             self.emote.deferred_retry_count = 0;
-            self.force_play_emote(urn);
+            // An avatar hidden in the backpack may never initialize its state machine.
+            self.play_loaded_emote(request, true);
             return;
         }
-        self.play_emote(urn, mask, owner_scene_id);
-    }
-
-    /// Plays straight through the state machine when it will not initialize (an avatar hidden
-    /// in the backpack).
-    fn force_play_emote(&mut self, urn: &str) {
-        let Some(item) = self.emote.loaded.get(urn) else {
-            return;
-        };
-        if item.default_anim_name.is_empty() {
-            return;
-        }
-        let anim_path = format!("emotes/{}", item.default_anim_name);
-        let known = self
-            .nodes
-            .as_ref()
-            .is_some_and(|n| n.animation_player.has_animation(anim_path.as_str()));
-        if !known {
-            return;
-        }
-        self.hide_all_props();
-        self.reset_skeleton_to_rest_pose();
-        if let Some(nodes) = self.emote.nodes.as_mut() {
-            nodes.single.set_animation(anim_path.as_str());
-        }
-        self.tree_set("parameters/Locomotion/conditions/emote", true.to_variant());
-        self.tree_set(
-            "parameters/Locomotion/conditions/nemote",
-            false.to_variant(),
-        );
-        if let Some(mut playback) = self.locomotion_playback() {
-            playback.start_ex("Emote").reset(true).done();
-        }
-        self.emote.playing_single = true;
-        self.emote.playing_mixed = false;
-        self.emote.playing_loop = false;
+        self.play_emote(request);
     }
 
     pub(crate) fn hide_all_props(&mut self) {
