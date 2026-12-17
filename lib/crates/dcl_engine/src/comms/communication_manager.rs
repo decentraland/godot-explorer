@@ -1012,6 +1012,7 @@ impl CommunicationManager {
         };
         let realm = DclGlobal::singleton().bind().get_realm();
         let realm_name = realm.bind().get_realm_name().to_string();
+        let world_secret = crate::comms::world_scene_adapter::world_secret(&realm);
         let http_requester: Arc<HttpQueueRequester> = DclGlobal::singleton()
             .bind()
             .get_http_requester()
@@ -1025,6 +1026,7 @@ impl CommunicationManager {
                 http_requester,
                 &scene_entity_id,
                 &realm_name,
+                world_secret,
                 &ephemeral_auth_chain,
             )
             .await
@@ -2645,6 +2647,7 @@ impl CommunicationManager {
         let scene_entity_id = scene_entity_id.to_string();
         let realm = DclGlobal::singleton().bind().get_realm();
         let realm_name = realm.bind().get_realm_name().to_string();
+        let world_secret = crate::comms::world_scene_adapter::world_secret(&realm);
         let http_requester: Arc<HttpQueueRequester> = DclGlobal::singleton()
             .bind()
             .get_http_requester()
@@ -2663,6 +2666,7 @@ impl CommunicationManager {
                 http_requester,
                 &scene_entity_id,
                 &realm_name,
+                world_secret,
                 &ephemeral_auth_chain,
             )
             .await
@@ -3067,8 +3071,22 @@ async fn get_scene_adapter(
     http_requester: Arc<HttpQueueRequester>,
     scene_id: &str,
     realm_name: &str,
+    world_secret: Option<(String, String)>,
     ephemeral_auth_chain: &crate::auth::ephemeral_auth_chain::EphemeralAuthChain,
 ) -> Result<String, SceneAdapterError> {
+    if let Some((realm_url, secret)) = world_secret {
+        return crate::comms::world_scene_adapter::get_world_scene_adapter(
+            http_requester,
+            &realm_url,
+            realm_name,
+            scene_id,
+            secret,
+            ephemeral_auth_chain,
+        )
+        .await
+        .map_err(SceneAdapterError::Other);
+    }
+
     // Create the request body
 
     use crate::{
