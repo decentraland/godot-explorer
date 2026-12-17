@@ -1,6 +1,22 @@
 import type { profile as en } from '../en/profile';
 
 export const profile: Partial<Record<keyof typeof en, string>> = {
+  BADGES_OVERVIEW: 'RESUMEN',
+  BADGES_TAB: 'INSIGNIAS',
+  BADGES_ALL: 'Todas',
+  BADGES_EXPLORER: 'Explorador',
+  BADGES_COLLECTOR: 'Coleccionista',
+  BADGES_CREATOR: 'Creador',
+  BADGES_SOCIALIZER: 'Social',
+  BADGES_BUILDER: 'Constructor',
+  BADGES_SCENE: 'Insignias de escenas',
+  BADGES_FAILED: 'No se pudieron cargar las insignias',
+  BADGES_EMPTY: 'Todavía no hay insignias en esta categoría',
+  BADGES_UNLOCKED: 'Desbloqueada en {month}',
+  BADGES_LOCKED: 'Bloqueada',
+  BADGES_NEXT: 'Siguiente: {name}',
+  BADGES_EARNED: 'Obtenidas: {earned} de {total}',
+  BADGES_ACTIONS: 'Acciones del perfil',
   PROFILE_ABOUT_ME: 'Sobre mí',
   PROFILE_EDIT_PROFILE: 'Editar perfil',
   PROFILE_EDIT_PROFILE_CAPS: 'EDITAR PERFIL',

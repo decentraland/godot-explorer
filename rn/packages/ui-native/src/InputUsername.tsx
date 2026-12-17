@@ -26,6 +26,7 @@ export function InputUsername({
   suffix,
   placeholder,
   maxLength,
+  showCounter = true,
   error,
   disabled = false,
   defaultOpen = false,
@@ -46,6 +47,7 @@ export function InputUsername({
   suffix?: string;
   placeholder?: string;
   maxLength?: number;
+  showCounter?: boolean;
   error?: string;
   disabled?: boolean;
   /** The unique-name list starts open; `onOpenChange` reports it opening and closing. */
@@ -91,7 +93,7 @@ export function InputUsername({
             onChangeText={onChangeText}
             placeholder={placeholder}
             maxLength={maxLength}
-            showCounter={maxLength !== undefined}
+            showCounter={showCounter && maxLength !== undefined}
             counterBelow
             error={error}
             disabled={disabled}

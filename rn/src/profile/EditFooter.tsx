@@ -15,7 +15,7 @@ export function EditFooter({
   onSave: () => void;
 }) {
   return (
-    <View style={[styles.bar, { paddingBottom: Math.max(bottomInset, u(20)) }]}>
+    <View style={[styles.bar, { paddingBottom: Math.max(bottomInset, u(43)) }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('COMMON_CANCEL')}

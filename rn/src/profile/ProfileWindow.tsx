@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { EmptyState, Spinner, u } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { ProfileLandscape } from './ProfileLandscape';
+import type { Place } from '../discover/api';
 import type { EquippedItem, Profile } from './types';
 
 /**
@@ -15,6 +16,7 @@ export function ProfileWindow({
   avatarProfile = '',
   status,
   onRetry,
+  onJump,
   onClose,
   onEdit,
   onCopyAddress,
@@ -27,6 +29,7 @@ export function ProfileWindow({
   /** The profile asked for by address is still on its way, or it failed to load. */
   status?: 'loading' | 'error';
   onRetry?: () => void;
+  onJump?: (place: Place) => void;
   onClose: () => void;
   /** Absent for someone else's profile. */
   onEdit?: () => void;
@@ -42,7 +45,10 @@ export function ProfileWindow({
         onPress={onClose}
         style={styles.scrim}
       />
-      <View style={landscape ? styles.cardWide : styles.cardTall} pointerEvents="box-none">
+      <View
+        style={landscape ? styles.cardWide : styles.cardTall}
+        pointerEvents="box-none"
+      >
         {status ? (
           <View style={styles.centered}>
             {status === 'loading' ? (
@@ -58,7 +64,9 @@ export function ProfileWindow({
           </View>
         ) : (
           <ProfileLandscape
+            key={profile?.address}
             profile={profile}
+            onJump={onJump}
             fullscreen={false}
             avatarVisible={landscape && avatarVisible}
             avatarProfile={avatarProfile}

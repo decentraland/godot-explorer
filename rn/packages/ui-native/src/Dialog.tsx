@@ -147,8 +147,9 @@ export function Dialog({
   onShow,
   onDismiss,
   children,
-  form = false,
-  autoKeyboard = false,
+  scrimColor = colors.black60,
+  portraitBottomInset = 0,
+  formGap,
 }: {
   visible: boolean;
   title: string;
@@ -163,11 +164,11 @@ export function Dialog({
   /** The Modal finished dismissing (iOS only). */
   onDismiss?: () => void;
   children?: ReactNode;
-  /** Figma `Form=True`: the `children` fields sit 24 px under the title. */
-  form?: boolean;
-  /** The card's field takes the keyboard when it shows: the card starts at the last lift seen
-   * for this window width instead of jumping when the keyboard arrives. */
-  autoKeyboard?: boolean;
+  scrimColor?: string;
+  /** Reserve space for a footer when centring the card above it. */
+  portraitBottomInset?: number;
+  /** Space between the title and form, in scaled units. */
+  formGap?: number;
 }) {
   const lift = useKeyboardLift(visible, autoKeyboard);
   const { width, height } = useWindowDimensions();
@@ -184,13 +185,20 @@ export function Dialog({
       onShow={onShow}
       onDismiss={onDismiss}
     >
-      <Scrim
-        strong
-        accessibilityLabel={t('APP_DISMISS_DIALOG')}
-        onPress={onRequestClose}
-        style={[styles.scrim, { paddingBottom: lift }]}
+      <View
+        style={[
+          styles.scrim,
+          {
+            backgroundColor: scrimColor,
+            paddingBottom: Math.max(lift, landscape ? 0 : portraitBottomInset),
+          },
+        ]}
       >
-        <View style={[styles.space, above]} pointerEvents="none" />
+        <Pressable
+          accessibilityLabel={t('APP_DISMISS_DIALOG')}
+          style={StyleSheet.absoluteFill}
+          onPress={onRequestClose}
+        />
         <View
           style={[
             styles.card,
@@ -225,7 +233,7 @@ export function Dialog({
               style={[
                 styles.content,
                 landscape && styles.contentLandscape,
-                form && styles.contentForm,
+                formGap !== undefined && { gap: formGap },
               ]}
             >
               <View style={styles.text}>
@@ -279,9 +287,11 @@ export function Dialog({
 }
 
 const styles = StyleSheet.create({
-  scrim: { alignItems: 'center' },
-  /** The free room above and below the card, split evenly until the top one reaches `TOP_MAX`. */
-  space: { flex: 1 },
+  scrim: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   card: {
     borderRadius: u(8),
     backgroundColor: colors.modal,

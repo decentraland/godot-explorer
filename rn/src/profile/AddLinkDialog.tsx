@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Dialog, TextField, u } from '@dcl/ui-native';
+import { colors, Dialog, TextField, u } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { canSaveLink, LIMITS, validateText } from './logic';
 import type { ProfileLink } from './types';
@@ -45,6 +45,8 @@ function Form({
     <Dialog
       visible
       title={t('PROFILE_ADD_LINK')}
+      scrimColor={colors.black40}
+      formGap={u(10)}
       onRequestClose={onCancel}
       buttons={[
         { label: t('COMMON_CANCEL'), tone: 'dark', onPress: onCancel },
@@ -83,4 +85,4 @@ function Form({
   );
 }
 
-const styles = StyleSheet.create({ fields: { marginTop: u(14), gap: u(14) } });
+const styles = StyleSheet.create({ fields: { gap: u(14) } });
