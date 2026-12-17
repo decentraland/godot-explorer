@@ -62,6 +62,18 @@ impl DclPlayerIdentity {
         }
     }
 
+    pub(crate) fn has_current_profile(&self) -> bool {
+        let address = self.get_address_str().to_string();
+        !address.is_empty()
+            && self
+                .mutable_profile
+                .bind()
+                .inner
+                .content
+                .eth_address
+                .eq_ignore_ascii_case(&address)
+    }
+
     fn on_profile_changed(&mut self, new_profile: Gd<DclUserProfile>) {
         // A deferred change can arrive after sign-out or after the next wallet connected.
         if !new_profile
