@@ -35,6 +35,17 @@ mod tests {
     }
 
     #[test]
+    fn the_same_hole_stays_centered_after_the_surface_takes_over_the_window() {
+        let hole = rect(0.0, 0.0, 1080.0, 1901.0);
+        let initial = placement(Vector2::ZERO, hole, 1600.0 / 2340.0);
+        let scale = 1600.0 / 1901.0;
+        let settled = placement(initial.size.unwrap(), hole, scale);
+        let size = settled.size.unwrap();
+        assert!((size.x / scale * 0.5 - 540.0).abs() < 0.01);
+        assert_eq!(placement(size, hole, scale).size, None);
+    }
+
+    #[test]
     fn a_new_size_asks_for_the_render_target() {
         let current = Vector2::new(1170.0, 900.0);
         let placed = placement(current, rect(0.0, 300.0, 1170.0, 1400.0), 1.0);

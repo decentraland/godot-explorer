@@ -128,6 +128,15 @@ impl INode for EngineHost {
                         .report_open_profile(address.as_str().into());
                 }
             });
+        if let Some(window) = me.get_window() {
+            window.signals().size_changed().connect(|| {
+                crate::engine::local_task::defer(|| {
+                    if let Some(host) = host_rc() {
+                        host.backpack.reposition();
+                    }
+                });
+            });
+        }
         host.hud.connect(&me);
         host.watch.connect(&me);
         spawn_local(first_launch_benchmark());
