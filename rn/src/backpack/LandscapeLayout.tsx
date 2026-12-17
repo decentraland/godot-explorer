@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   AppText,
   colors,
+  control,
   CreditsBadge,
   layout,
   space,
@@ -10,6 +11,7 @@ import {
 } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { AvatarHole, BackpackStage, StageBackground } from './AvatarStage';
+import { PILL_WIDTH } from './BackpackHeader';
 import { useStillAvatarPreview } from './stillPreview';
 import {
   BackButton,
@@ -25,9 +27,10 @@ import { cameraFocusFor } from './taxonomy';
 import { CameraFocus } from '../core/native';
 
 const PANEL_WIDTH = u(312 + 48);
-const FILTER_RIGHT = 347;
 /** Figma `Frame 1`: from the Emotes pill to the filter button (no token). */
-const FILTER_GAP = u(21);
+const FILTER_GAP = u(48);
+/** Figma `Filter-Menu`: the menu's width, its right edge under the filter button's. */
+const MENU_WIDTH = u(164);
 /** Figma `Avatar`: the space above and below it. */
 const AVATAR_TOP = u(74.5);
 const AVATAR_BOTTOM = u(34);
@@ -63,6 +66,9 @@ export function LandscapeLayout({
   const marginBottom = zoomed ? 0 : belowBody;
   const right = Math.max(insets.right, u(30));
   const stageWidth = window.width - PANEL_WIDTH - right;
+  // Figma `Frame 1`: the pills centred over the avatar, the filter button after them.
+  const filterRight =
+    stageWidth / 2 + PILL_WIDTH + space['20'] / 2 + FILTER_GAP + control.sm;
 
   return (
     <View style={styles.root}>
@@ -110,7 +116,7 @@ export function LandscapeLayout({
       )}
       <View
         pointerEvents="box-none"
-        style={[styles.header, { top, left: u(109) }]}
+        style={[styles.header, { top, width: stageWidth }]}
       >
         {tools ? (
           <HeaderRow
@@ -163,7 +169,7 @@ export function LandscapeLayout({
       {tools ? (
         <FilterOverlay
           controller={controller}
-          position={{ top: top + u(33), left: u(FILTER_RIGHT) - u(164) }}
+          position={{ top: top + u(33), left: filterRight - MENU_WIDTH }}
         />
       ) : null}
     </View>
@@ -178,7 +184,7 @@ const styles = StyleSheet.create({
   },
   hole: { flex: 1 },
   toast: { position: 'absolute', left: 0, bottom: TOAST_BOTTOM },
-  header: { position: 'absolute' },
+  header: { position: 'absolute', left: 0 },
   credits: { position: 'absolute' },
   panel: { width: PANEL_WIDTH },
   /** Figma `EmoteWheel`: 44 px above the cards, part of it the row's own ring padding. */
