@@ -55,6 +55,7 @@ export function createMockStreak(): StreakApi {
       claimable: claimable(),
     }),
     streakLandingModal: () => undefined,
+    streakRequeueLanding: () => {},
     streakClaim: async () => {
       claimed = true;
       return undefined;

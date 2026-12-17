@@ -50,6 +50,7 @@ const api = (days: string, claimable: number[] = []): StreakApi => ({
     claimable,
   }),
   modal: () => null,
+  requeueLanding: () => {},
   landing: () => null,
   claim: async () => 'granted',
   needsEmail: async () => false,

@@ -10,13 +10,16 @@ import {
   useAddEmailOpen,
 } from '../addEmail/store';
 import { StreakModalKind, type StreakModal } from '../core/native';
+import { useCoreState } from '../core/useCoreState';
 import { I18nKey, t } from '../i18n';
 import { coreStreakApi, StreakApi } from './api';
 import { isClaimKind, streakCopy, streakDays, streakScreen } from './copy';
 import { useModalShowing } from '../modals/bridge';
 import {
   closeStreak,
+  currentStreak,
   openStreak,
+  streakShown,
   takeLanding,
   useStreakLanded,
   useStreakOpen,
@@ -78,6 +81,18 @@ export function StreakFlow({ api = coreStreakApi }: { api?: StreakApi }) {
   const landed = useStreakLanded();
   const modalShowing = useModalShowing();
   const [upgrading, setUpgrading] = useState(false);
+  const tag = useCoreState().tag;
+  const inWorld = tag === 'Loading' || tag === 'InWorld';
+  const apiRef = useRef(api);
+  apiRef.current = api;
+  // A landing's modal that never rendered stays for the next one.
+  const release = () => {
+    const opening = currentStreak();
+    if (opening?.landing && !opening.shown) {
+      apiRef.current.requeueLanding();
+    }
+    closeStreak();
+  };
   // A landing's celebration or reminder waits for whatever else is up to close.
   useEffect(() => {
     if (!landed || open || addingEmail || modalShowing || upgrading) {
@@ -87,13 +102,21 @@ export function StreakFlow({ api = coreStreakApi }: { api?: StreakApi }) {
       takeLanding();
       const modal = api.landing();
       if (modal) {
-        openStreak(modal);
+        openStreak(modal, false, true);
       }
     });
     return () => cancelAnimationFrame(frame);
   }, [landed, open, addingEmail, modalShowing, upgrading, api]);
   // A sign-out unmounts the host: the next account must not find the modal open.
-  useEffect(() => closeStreak, []);
+   
+  useEffect(() => release, []);
+  // A world entry (a deeplink, a push) leaves no modal over the world.
+  useEffect(() => {
+    if (inWorld && open) {
+      release();
+    }
+     
+  }, [inWorld, open]);
   useEffect(() => {
     if (!upgrading || addingEmail) {
       return;
@@ -110,6 +133,7 @@ export function StreakFlow({ api = coreStreakApi }: { api?: StreakApi }) {
   return (
     <StreakModalView
       key={open.id}
+      id={open.id}
       api={api}
       modal={open.modal}
       claimNow={open.claim}
@@ -124,6 +148,7 @@ export function StreakFlow({ api = coreStreakApi }: { api?: StreakApi }) {
 }
 
 export function StreakModalView({
+  id = 0,
   api,
   modal,
   claimNow = false,
@@ -131,6 +156,7 @@ export function StreakModalView({
   onDone,
   preview,
 }: {
+  id?: number;
   api: StreakApi;
   modal: StreakModal;
   claimNow?: boolean;
@@ -183,6 +209,7 @@ export function StreakModalView({
     if (preview) {
       return;
     }
+    streakShown(id);
     trackScreen(screen);
     let live = true;
     api.needsEmail().then(
@@ -207,9 +234,9 @@ export function StreakModalView({
   const claimed = claim === 'claimed';
   const items =
     preview?.art ??
-    (modal.rewards.every(reward => art[reward.urn])
-      ? modal.rewards.map(reward => ({ uri: art[reward.urn] }))
-      : []);
+    modal.rewards
+      .filter(reward => art[reward.urn])
+      .map(reward => ({ uri: art[reward.urn] }));
   const cta = CTA[modal.kind];
   const button: StreakDialogButton =
     cta && !isClaimKind(modal.kind)

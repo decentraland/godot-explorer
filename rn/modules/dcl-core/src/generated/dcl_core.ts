@@ -3144,6 +3144,23 @@ export function streakModal(): StreakModal /*throws*/ {
 }
 
 /**
+ * Gives the landing modal back when it never reached the screen, so the next landing shows it.
+ */
+export function streakRequeueLanding(): void /*throws*/ {
+  uniffiCaller.rustCallWithError(
+    /*liftError:*/ FfiConverterTypeCoreError.lift.bind(
+      FfiConverterTypeCoreError,
+    ),
+    /*caller:*/ callStatus => {
+      nativeModule().ubrn_uniffi_dcl_core_fn_func_streak_requeue_landing(
+        callStatus,
+      );
+    },
+    /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+  );
+}
+
+/**
  * The Discover widget of the signed-in account.
  */
 export function streakView(): StreakView /*throws*/ {
@@ -16525,6 +16542,14 @@ function uniffiEnsureInitialized() {
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_func_streak_modal',
+    );
+  }
+  if (
+    nativeModule().ubrn_uniffi_dcl_core_checksum_func_streak_requeue_landing() !==
+    61531
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      'uniffi_dcl_core_checksum_func_streak_requeue_landing',
     );
   }
   if (

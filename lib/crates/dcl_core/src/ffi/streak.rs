@@ -46,6 +46,14 @@ pub fn streak_landing_modal() -> Result<Option<StreakModal>, CoreError> {
     Ok(streak::global(core()?).take_landing_modal(&wallet, today()))
 }
 
+/// Gives the landing modal back when it never reached the screen, so the next landing shows it.
+#[uniffi::export]
+pub fn streak_requeue_landing() -> Result<(), CoreError> {
+    let wallet = signed_in_wallet()?;
+    streak::global(core()?).requeue_landing(&wallet);
+    Ok(())
+}
+
 /// Claims every reward waiting for the signed-in wallet. Returns why a claim failed, or nothing
 /// when all of them were granted.
 #[uniffi::export]

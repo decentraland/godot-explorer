@@ -138,6 +138,9 @@ pub struct WalletStreak {
     pub pending: Option<Celebration>,
     /// The not-yet-counted day whose reminder Discover already showed.
     pub reminder_day: u32,
+    /// What the last landing modal took, to give back if it never reached the screen.
+    #[serde(skip)]
+    taken: Option<(Option<Celebration>, u32)>,
 }
 
 impl WalletStreak {
@@ -179,6 +182,7 @@ impl WalletStreak {
             }
         }
         self.last_credit_day = Some(today);
+        self.taken = None;
         Some(self.progress_day)
     }
 
@@ -372,6 +376,23 @@ impl WalletStreak {
     /// The modal for a Discover landing, shown once: a fresh credit's celebration, else a
     /// reminder for a day not counted yet.
     pub fn take_landing_modal(&mut self, today: i64) -> Option<StreakModal> {
+        let before = (self.pending, self.reminder_day);
+        let modal = self.take_landing(today);
+        if modal.is_some() {
+            self.taken = Some(before);
+        }
+        modal
+    }
+
+    /// Gives back what the last landing modal took when it never reached the screen.
+    pub fn requeue_landing(&mut self) {
+        if let Some((pending, reminder_day)) = self.taken.take() {
+            self.pending = pending;
+            self.reminder_day = reminder_day;
+        }
+    }
+
+    fn take_landing(&mut self, today: i64) -> Option<StreakModal> {
         if let Some(celebration) = self.pending.take() {
             let claimed_since = matches!(celebration, Celebration::D3 | Celebration::D7)
                 && self.claimable().is_empty();
@@ -493,6 +514,10 @@ impl LoginStreak {
 
     pub fn take_landing_modal(&self, wallet: &str, today: i64) -> Option<StreakModal> {
         self.with(wallet, |s| s.take_landing_modal(today))
+    }
+
+    pub fn requeue_landing(&self, wallet: &str) {
+        self.with(wallet, |s| s.requeue_landing());
     }
 
     pub fn claimable(&self, wallet: &str) -> Vec<u32> {

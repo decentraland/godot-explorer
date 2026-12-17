@@ -18,6 +18,8 @@ export interface StreakApi {
   modal(): StreakModal | null;
   /** A Discover landing's celebration or reminder; each shows once. */
   landing(): StreakModal | null;
+  /** Gives the landing modal back when it never reached the screen. */
+  requeueLanding(): void;
   claim(): Promise<StreakClaimResult>;
   /** A guest has to add an email before claiming. */
   needsEmail(): Promise<boolean>;
@@ -75,6 +77,9 @@ export const coreStreakApi: StreakApi = {
   view: () => attempt(() => core().streakView()),
   modal: () => attempt(() => core().streakModal()),
   landing: () => attempt(() => core().streakLandingModal()) ?? null,
+  requeueLanding: () => {
+    attempt(() => core().streakRequeueLanding());
+  },
   claim: async () => {
     try {
       const failure = await core().streakClaim();

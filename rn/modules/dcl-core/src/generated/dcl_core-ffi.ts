@@ -483,6 +483,9 @@ interface NativeModuleInterface {
   ubrn_uniffi_dcl_core_fn_func_streak_modal(
     uniffi_out_err: UniffiRustCallStatus,
   ): Uint8Array;
+  ubrn_uniffi_dcl_core_fn_func_streak_requeue_landing(
+    uniffi_out_err: UniffiRustCallStatus,
+  ): void;
   ubrn_uniffi_dcl_core_fn_func_streak_view(
     uniffi_out_err: UniffiRustCallStatus,
   ): Uint8Array;
@@ -751,6 +754,7 @@ interface NativeModuleInterface {
   ubrn_uniffi_dcl_core_checksum_func_streak_debug(): number;
   ubrn_uniffi_dcl_core_checksum_func_streak_landing_modal(): number;
   ubrn_uniffi_dcl_core_checksum_func_streak_modal(): number;
+  ubrn_uniffi_dcl_core_checksum_func_streak_requeue_landing(): number;
   ubrn_uniffi_dcl_core_checksum_func_streak_view(): number;
   ubrn_uniffi_dcl_core_checksum_func_submit_bug_report(): number;
   ubrn_uniffi_dcl_core_checksum_func_terms_accepted_version(): number;

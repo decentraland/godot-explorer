@@ -6,6 +6,7 @@ export type StreakApi = Pick<
   | 'streakView'
   | 'streakModal'
   | 'streakLandingModal'
+  | 'streakRequeueLanding'
   | 'streakClaim'
   | 'streakDebug'
 >;

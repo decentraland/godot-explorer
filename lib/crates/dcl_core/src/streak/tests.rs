@@ -122,6 +122,22 @@ fn a_queued_celebration_is_dropped_once_its_reward_is_claimed() {
 }
 
 #[test]
+fn a_landing_modal_that_never_showed_comes_back() {
+    let mut streak = WalletStreak::default();
+    days(&mut streak, MONDAY, 1);
+    assert!(streak.take_landing_modal(MONDAY).is_some());
+    assert_eq!(streak.take_landing_modal(MONDAY), None);
+    streak.requeue_landing();
+    assert_eq!(streak.pending, Some(Celebration::Welcome));
+    assert!(streak.take_landing_modal(MONDAY).is_some());
+
+    assert!(streak.take_landing_modal(MONDAY + 1).is_some());
+    streak.requeue_landing();
+    assert_eq!(streak.reminder_day, 0);
+    assert!(streak.take_landing_modal(MONDAY + 1).is_some());
+}
+
+#[test]
 fn skipping_the_day_three_claim_until_day_seven_claims_both() {
     let mut streak = WalletStreak::default();
     days(&mut streak, MONDAY, 7);

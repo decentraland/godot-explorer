@@ -1,6 +1,13 @@
 import { ReactElement } from 'react';
+import { AppState } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
-import { Alert, Button, StreakDialog, StreakPanel } from '@dcl/ui-native';
+import {
+  Alert,
+  Button,
+  Dialog,
+  StreakDialog,
+  StreakPanel,
+} from '@dcl/ui-native';
 import { AddEmailSteps } from '../src/addEmail/AddEmailFlow';
 import type { AddEmailPreview } from '../src/addEmail/AddEmailFlow';
 import { closeAddEmail, emailLinked } from '../src/addEmail/store';
@@ -75,6 +82,9 @@ function fakeApi(
       calls.push('landing');
       return over.landing ?? null;
     },
+    requeueLanding: () => {
+      calls.push('requeue');
+    },
     claim: async () => {
       calls.push('claim');
       return over.claims?.shift() ?? 'granted';
@@ -108,7 +118,16 @@ const press = (tree: ReactTestRenderer, label: string) =>
       .props.onPress();
   });
 
+let foreground: (state: string) => void = () => {};
+
 beforeEach(() => {
+  jest.spyOn(AppState, 'addEventListener').mockImplementation(((
+    _type: string,
+    handler: (state: string) => void,
+  ) => {
+    foreground = handler;
+    return { remove: jest.fn() };
+  }) as never);
   trackScreen.mockClear();
   trackClick.mockClear();
   setCoreForTests({
@@ -119,6 +138,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  jest.restoreAllMocks();
   mounted.splice(0).forEach(tree => act(() => tree.unmount()));
   takeLanding();
   closeStreak();
@@ -149,6 +169,20 @@ describe('Streak widget', () => {
     act(() => closeStreak());
     press(tree, '7-day streak');
     expect(isStreakOpen()).toBe(true);
+  });
+
+  it('reads the streak again when the app comes back to the foreground', () => {
+    const { api } = fakeApi();
+    const view = jest.spyOn(api, 'view');
+    const tree = mount(
+      <StreakApiProvider value={api}>
+        <StreakWidget active visit={0} />
+      </StreakApiProvider>,
+    );
+    const before = view.mock.calls.length;
+    act(() => foreground('active'));
+    expect(view.mock.calls.length).toBeGreaterThan(before);
+    act(() => tree.unmount());
   });
 
   it('is gone once the streak ended', () => {
@@ -319,7 +353,84 @@ describe('Streak flow', () => {
   });
 });
 
+describe('Streak landing', () => {
+  it('goes back to the core when the host unmounts before it rendered', () => {
+    const { api, calls } = fakeApi();
+    const tree = mount(<StreakFlow api={api} />);
+    act(() => {
+      openStreak(CLAIM, false, true);
+      tree.unmount();
+    });
+    expect(calls).toContain('requeue');
+  });
+
+  it('stays consumed once it rendered', async () => {
+    const { api, calls } = fakeApi();
+    const tree = mount(<StreakFlow api={api} />);
+    act(() => openStreak(CLAIM, false, true));
+    await flush();
+    act(() => tree.unmount());
+    expect(calls).not.toContain('requeue');
+  });
+
+  it('closes when the app enters a world', async () => {
+    const { api } = fakeApi();
+    setCoreForTests({
+      ...createMockCore({ signedIn: true }),
+      state: () => ({ tag: 'InWorld' }),
+    } as never);
+    mount(<StreakFlow api={api} />);
+    act(() => openStreak(CLAIM));
+    await flush();
+    expect(isStreakOpen()).toBe(false);
+  });
+});
+
+describe('Streak rewards', () => {
+  it('keeps the thumbnail that resolved when the other one is missing', async () => {
+    const { api } = fakeApi();
+    const both = {
+      ...CLAIM,
+      rewards: [
+        { day: 3, urn: 'urn:jacket' },
+        { day: 7, urn: 'urn:missing' },
+      ],
+    };
+    const { tree } = dialog(api, both);
+    await flush();
+    expect(tree.root.findByType(StreakDialog).props.rewards).toEqual([
+      { uri: 'https://peer/jacket.png' },
+    ]);
+  });
+});
+
 describe('Add email from the streak', () => {
+  it('titles the email step for the streak', () => {
+    const api = {
+      needsEmail: async () => true,
+      sendCode: async () => null,
+      verify: async () => null,
+      claimReward: async () => 'granted' as const,
+    };
+    const titleOf = (source?: 'login_streak') =>
+      mount(
+        <AddEmailSteps
+          api={api}
+          reward={null}
+          source={source}
+          onDone={jest.fn()}
+          preview={{ step: 'email', email: '' }}
+        />,
+      )
+        .root.findAllByType(Dialog)
+        .map(node => node.props.title)
+        .find(title => title.includes('email') || title.includes('Account'));
+    expect(titleOf()).toBe('Add my email');
+    expect(titleOf('login_streak')).toBe(
+      'Finish Account Setup to claim your reward',
+    );
+  });
+
   it('tags the account it creates with the streak as its source', async () => {
     const api = {
       needsEmail: async () => true,
