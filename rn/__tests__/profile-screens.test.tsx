@@ -1,5 +1,5 @@
 import { ReactElement } from 'react';
-import { Image, ScrollView, Text, TextInput } from 'react-native';
+import { Image, Keyboard, ScrollView, Text, TextInput } from 'react-native';
 import { BottomSheet } from '@dcl/ui-native';
 import { MenuButton } from '../src/hud/MenuButton';
 import {
@@ -272,6 +272,52 @@ describe('EditProfile', () => {
       press(tree, 'Clear');
       expect(input.props.value).toBe('');
       act(() => input.props.onBlur());
+    }
+  });
+
+  it('reveals a focused field above the IME using its window position and current scroll', () => {
+    jest.useFakeTimers();
+    const keys = jest.spyOn(Keyboard, 'addListener');
+    const scroll = jest
+      .spyOn(ScrollView.prototype, 'scrollTo')
+      .mockImplementation(() => {});
+    const field = {
+      measureInWindow: (
+        receive: (x: number, y: number, width: number, height: number) => void,
+      ) => receive(10, 500, 320, 40),
+    };
+    jest
+      .spyOn(TextInput.State, 'currentlyFocusedInput')
+      .mockReturnValue(field as never);
+    try {
+      const tree = mount(
+        <EditProfile
+          profile={profile}
+          names={[]}
+          onClose={noop}
+          onSave={noop}
+        />,
+      );
+      const form = tree.root
+        .findAllByType(ScrollView)
+        .find(n => n.props.keyboardShouldPersistTaps === 'handled')!;
+      act(() =>
+        form.props.onScroll({ nativeEvent: { contentOffset: { y: 100 } } }),
+      );
+      const show = keys.mock.calls.find(
+        ([name]) => name === 'keyboardDidShow',
+      )![1];
+      act(() => show({ endCoordinates: { screenY: 450 } } as never));
+      act(() => {
+        jest.advanceTimersByTime(40);
+      });
+      expect(scroll).toHaveBeenCalled();
+      expect(
+        (scroll.mock.calls.at(-1)?.[0] as { y: number }).y,
+      ).toBeGreaterThan(190);
+    } finally {
+      jest.restoreAllMocks();
+      jest.useRealTimers();
     }
   });
 
