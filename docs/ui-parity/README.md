@@ -9,7 +9,7 @@ Artifacts open with a work email (`@decentraland.org`, `@dclregenesislabs.xyz`);
 
 | Area | Figma (file · frames) | Previews (gallery source) | Page | Last round | PR / issue |
 |---|---|---|---|---|---|
-| Discover (portrait) | `DCl-RL-Discover` (`Tz8ekjVNmv2OpkmfZb8KwU`), HI-FI | `discover` | [Discover vs Figma](https://artifacts.dclregenesislabs.xyz/7beb71f3-4949-4d1f-855e-8d41f8dd5e81) (v47; v45 was `Discover contra Figma`) · `docs/ui-parity/discover-portrait/report.json` | 2026-12-16 (16 frames re-captured at `03d8018`: search, cards, place, event and friend sheets, NavBar at 180 px) | #3479, #3582 |
+| Discover (portrait) | `DCl-RL-Discover` (`Tz8ekjVNmv2OpkmfZb8KwU`), HI-FI | `discover` | [Discover vs Figma](https://artifacts.dclregenesislabs.xyz/7beb71f3-4949-4d1f-855e-8d41f8dd5e81) (v48; v45 was `Discover contra Figma`) · `docs/ui-parity/discover-portrait/report.json` | 2026-12-17 (16 frames re-captured at `811703c`: search, cards, place, event and friend sheets, NavBar at 180 px) | #3479, #3582 |
 | Discover (in-game landscape) | `HUD-Revamp` (`nxP78pUCEHj3BY0meiXipe`), `1686:6962`; the same frames are in `DCl-RL-Discover` `125:2915` | `menu` | [Discover landscape vs Figma](https://artifacts.dclregenesislabs.xyz/51461536-c1c2-4d55-949a-915e8532c059) (v2) · `docs/ui-parity/discover-landscape/report.json` | 2026-12-14 | #3542, #3561 · issues #3324, #3552, #3558 |
 
 ## Found on the host, not yet reconciled
