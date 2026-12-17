@@ -1,6 +1,11 @@
 import { ReactElement } from 'react';
 import { act, create, ReactTestInstance } from 'react-test-renderer';
-import { AccessibilityInfo, Pressable, StyleSheet } from 'react-native';
+import {
+  AccessibilityInfo,
+  Animated,
+  Pressable,
+  StyleSheet,
+} from 'react-native';
 import {
   BottomSheet,
   ClaimDialog,
@@ -305,6 +310,30 @@ describe('swipedSnap', () => {
 });
 
 describe('BottomSheet', () => {
+  it('settles on a spring that rests on the target, not in its sub-pixel tail', () => {
+    jest.useFakeTimers();
+    const spring = jest.spyOn(Animated, 'spring');
+    try {
+      const sheet = (snap: 'half' | 'full') => (
+        <BottomSheet snap={snap} containerHeight={800} onSnapChange={() => {}}>
+          <Pressable />
+        </BottomSheet>
+      );
+      const tree = render(sheet('half'));
+      act(() => tree.update(sheet('full')));
+      expect(spring).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          restDisplacementThreshold: 0.5,
+          restSpeedThreshold: 0.5,
+        }),
+      );
+    } finally {
+      spring.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+
   it('renders children and the handle toggles the snap', () => {
     const onSnapChange = jest.fn();
     const tree = render(
