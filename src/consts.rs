@@ -26,7 +26,7 @@ pub const GODOT_CURRENT_VERSION: &str = "4.6.2";
 /// (e.g. `4.6.2.stable.gh.6ddcadb64 - Protocol Squad`) and the SHA-tagged release path published
 /// by the godot-engine-releases pipeline. Bump it in lockstep with a new fork publish: it busts the
 /// local download cache (keys embed it) and pins the immutable per-SHA release URLs below.
-pub const GODOT_BUILD_SHA: &str = "80061eff1";
+pub const GODOT_BUILD_SHA: &str = "063d2c9c0";
 
 /// TEMPORARY per-checkout override to pull the Godot editor + export templates from a specific
 /// fork *branch* build (published by CI under `/branches/<slug>/`) instead of the pinned stable
@@ -36,7 +36,8 @@ pub const GODOT_BUILD_SHA: &str = "80061eff1";
 /// branch's CI build. An explicit `--branch` on the CLI still takes precedence over this.
 ///
 /// Keep `None` on release branches: a branch pinned here makes every dev/CI pull an unmerged
-/// engine build. Merge the engine PR into `4.6.2` and bump `GODOT_BUILD_SHA` instead.
+/// engine build. Merge the engine PR into `4.6.2-1x` (the 1.x engine line) and bump
+/// `GODOT_BUILD_SHA` instead.
 pub const GODOT_USE_BRANCH: Option<&str> = None;
 
 /// Release tag identifying a specific fork build — `<version>.stable.gh.<sha>`, mirroring the
