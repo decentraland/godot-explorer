@@ -93,9 +93,7 @@ impl IControl for MobileCameraInput {
         self.run_deferred(|this| this.resolve_player());
     }
 
-    /// Backgrounding the app or an OS gesture-cancel can drop the touch-release events, leaving
-    /// stale entries that would seed a bogus finger-spread on the next pinch: all touch state is
-    /// cleared on focus loss so the next gesture starts clean.
+    /// Focus loss can drop touch releases. Release the scene pointer and clear stale gestures.
     fn on_notification(&mut self, what: ControlNotification) {
         if matches!(
             what,
@@ -123,6 +121,16 @@ impl IControl for MobileCameraInput {
     /// everything else falls through untouched.
     fn input(&mut self, event: Gd<InputEvent>) {
         let touch = event.clone().try_cast::<InputEventScreenTouch>().ok();
+
+        // GUI capture can be lost before release. A new press reusing the index also ends the old touch.
+        if let Some(touch) = &touch {
+            if self.cinematic_finger == Some(touch.get_index()) {
+                if !touch.is_pressed() {
+                    crate::world::set_cursor_position(touch.get_position());
+                }
+                self.release_cinematic_pointer();
+            }
+        }
 
         // A safety net: an adopted scene-UI finger is drag-captured by its control, which
         // normally forwards the release; end the gesture here too in case that control was
@@ -566,9 +574,6 @@ impl MobileCameraInput {
                 self.cinematic_finger = Some(index);
                 crate::world::set_cursor_position(touch.get_position());
                 Input::singleton().action_press("ia_pointer");
-            } else if !touch.is_pressed() && self.cinematic_finger == Some(index) {
-                crate::world::set_cursor_position(touch.get_position());
-                self.release_cinematic_pointer();
             }
         } else if let Ok(drag) = event.clone().try_cast::<InputEventScreenDrag>() {
             if self.cinematic_finger == Some(drag.get_index()) {
