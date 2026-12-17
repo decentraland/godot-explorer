@@ -16,7 +16,7 @@ pub const GUEST_DEVICE_STORAGE_FILES: [&str; 3] = [
 /// Increase when the local assets cache format changes, which invalidates the cache.
 /// v5: emote scenes baked before the case-insensitive prop lookup lack prop geometry.
 /// v7: optimized assets are raw `{hash}.opt.scn`/`.opt.res` files from the /v6 bucket.
-pub const LOCAL_ASSETS_CACHE_VERSION: i64 = 7;
+pub const LOCAL_ASSETS_CACHE_VERSION: i64 = 8;
 
 /// Opens a URL with the system handler.
 pub fn open_url(url: &str) {

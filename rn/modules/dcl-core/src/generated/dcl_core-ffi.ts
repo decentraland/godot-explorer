@@ -212,7 +212,10 @@ interface NativeModuleInterface {
   ): number;
   ubrn_uniffi_dcl_core_fn_func_capture_screenshot(): bigint;
   ubrn_uniffi_dcl_core_fn_func_clear_cache(): bigint;
-  ubrn_uniffi_dcl_core_fn_func_complete_browser(identityId: Uint8Array): bigint;
+  ubrn_uniffi_dcl_core_fn_func_complete_browser(
+    identityId: Uint8Array,
+    authRequestId: Uint8Array,
+  ): bigint;
   ubrn_uniffi_dcl_core_fn_func_connection_healthy(
     uniffi_out_err: UniffiRustCallStatus,
   ): number;

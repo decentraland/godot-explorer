@@ -267,6 +267,23 @@ describe('engine notices', () => {
     expect(gone?.key).toBe('invalid-destination');
   });
 
+  it('keep the player in the world when a teleport there is refused', () => {
+    const a = actions();
+    const gone = noticeModal(
+      new EngineNotice.EntryRefused({
+        reason: EntryRefusal.NotFound,
+        realm: 'https://realm/main',
+      }),
+      a,
+      true,
+    );
+    expect(gone?.key).toBe('invalid-destination');
+    expect(gone?.title).toBe(t('MODAL_INVALID_DESTINATION_TITLE'));
+    expect(gone?.buttons).toHaveLength(1);
+    gone?.buttons[0].onPress?.();
+    expect(a.home).not.toHaveBeenCalled();
+  });
+
   it('asks for the password instead of showing a modal', () => {
     const a = actions();
     const modal = noticeModal(
@@ -332,6 +349,45 @@ describe('engine notices', () => {
     );
     expect(closed?.key).toBe('disconnected');
     expect(noticeModal(new EngineNotice.DisconnectRecovered(), a)).toBeNull();
+  });
+
+  it('report which disconnect button the player pressed, with the reason', () => {
+    const trackClick = jest.fn();
+    setCoreForTests({ ...createMockCore(), trackClick });
+    try {
+      const a = actions();
+      for (const reason of [
+        DisconnectReason.Other,
+        DisconnectReason.RoomClosed,
+        DisconnectReason.DuplicateSession,
+        DisconnectReason.PlatformBan,
+      ]) {
+        const modal = noticeModal(new EngineNotice.Disconnected({ reason }), a);
+        modal?.buttons.forEach(button => button.onPress?.());
+      }
+      expect(a.home).toHaveBeenCalledTimes(4);
+      expect(a.reconnect).toHaveBeenCalledTimes(2);
+      expect(a.signOut).toHaveBeenCalledTimes(2);
+      expect(
+        trackClick.mock.calls.map(([button, screen, props]) => [
+          button,
+          screen,
+          props[0].key,
+          props[0].value.inner.value,
+        ]),
+      ).toEqual([
+        ['exit', 'DISCONNECTED_MODAL', 'reason', 'Other'],
+        ['reconnect', 'DISCONNECTED_MODAL', 'reason', 'Other'],
+        ['exit', 'DISCONNECTED_MODAL', 'reason', 'RoomClosed'],
+        ['reconnect', 'DISCONNECTED_MODAL', 'reason', 'RoomClosed'],
+        ['exit', 'DISCONNECTED_MODAL', 'reason', 'DuplicateSession'],
+        ['sign_in', 'DISCONNECTED_MODAL', 'reason', 'DuplicateSession'],
+        ['exit', 'DISCONNECTED_MODAL', 'reason', 'PlatformBan'],
+        ['sign_in', 'DISCONNECTED_MODAL', 'reason', 'PlatformBan'],
+      ]);
+    } finally {
+      setCoreForTests(undefined);
+    }
   });
 
   it('keep a ban modal until the player leaves', () => {

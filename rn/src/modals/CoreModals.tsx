@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Linking } from 'react-native';
+import { trackClick } from '../analytics';
 import { useNav } from '../app/NavProvider';
 import { core } from '../core';
 import { onCoreEvents } from '../core/events';
@@ -131,6 +132,7 @@ export function noticeModal(
     signOut: () => void;
     askPassword: (realm: string) => void;
   },
+  inWorld = false,
 ): ModalSpec | null {
   const back = (primary: string) => [{ label: primary, onPress: actions.home }];
   switch (notice.tag) {
@@ -152,7 +154,10 @@ export function noticeModal(
         key: 'invalid-destination',
         title: t('MODAL_INVALID_DESTINATION_TITLE'),
         body: t('MODAL_INVALID_DESTINATION_BODY'),
-        buttons: back(t('MODAL_INVALID_DESTINATION_PRIMARY')),
+        // A refused teleport leaves the player where they stand.
+        buttons: inWorld
+          ? [{ label: t('MODAL_INVALID_DESTINATION_PRIMARY') }]
+          : back(t('MODAL_INVALID_DESTINATION_PRIMARY')),
       };
     }
     case EngineNotice_Tags.Banned:
@@ -182,6 +187,12 @@ export function noticeModal(
       };
     case EngineNotice_Tags.Disconnected: {
       const { reason } = notice.inner;
+      const tracked = (button: string, action: () => void) => () => {
+        trackClick(button, 'DISCONNECTED_MODAL', {
+          reason: DisconnectReason[reason],
+        });
+        action();
+      };
       if (
         reason === DisconnectReason.DuplicateSession ||
         reason === DisconnectReason.PlatformBan
@@ -201,11 +212,11 @@ export function noticeModal(
             {
               label: t('MODAL_SESSION_ENDED_SECONDARY'),
               tone: 'secondary',
-              onPress: actions.home,
+              onPress: tracked('exit', actions.home),
             },
             {
               label: t('MODAL_SESSION_ENDED_SIGN_IN_PRIMARY'),
-              onPress: actions.signOut,
+              onPress: tracked('sign_in', actions.signOut),
             },
           ],
         };
@@ -226,11 +237,11 @@ export function noticeModal(
           {
             label: t('MODAL_SESSION_ENDED_SECONDARY'),
             tone: 'secondary',
-            onPress: actions.home,
+            onPress: tracked('exit', actions.home),
           },
           {
             label: t('MODAL_SESSION_ENDED_RETRY_PRIMARY'),
-            onPress: actions.reconnect,
+            onPress: tracked('reconnect', actions.reconnect),
           },
         ],
       };
@@ -280,19 +291,26 @@ export function CoreModals({ ready }: { ready: boolean }) {
           ),
         engineNotice: notice => {
           const leave = () => leaveWorld(reset);
-          if (notice.tag === EngineNotice_Tags.EntryRefused) {
+          // A refusal inside the world (a teleport) leaves the core `InWorld` and the player where
+          // they stand; a refused entry already put the core back on the menus.
+          const inWorld = core().state().tag === 'InWorld';
+          if (notice.tag === EngineNotice_Tags.EntryRefused && !inWorld) {
             reset({ name: 'home' });
           }
           if (notice.tag === EngineNotice_Tags.DisconnectRecovered) {
             modals.dismiss(RECOVERABLE_KEY);
             return;
           }
-          const modal = noticeModal(notice, {
-            home: leave,
-            reconnect: () => core().control(new Control.Reconnect()),
-            signOut: () => core().signOut(),
-            askPassword: realm => askWorldPassword(modals, realm),
-          });
+          const modal = noticeModal(
+            notice,
+            {
+              home: leave,
+              reconnect: () => core().control(new Control.Reconnect()),
+              signOut: () => core().signOut(),
+              askPassword: realm => askWorldPassword(modals, realm),
+            },
+            inWorld,
+          );
           if (modal) {
             modals.show(modal);
           }

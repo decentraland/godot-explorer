@@ -774,6 +774,15 @@ impl SceneEntityCoordinator {
         &self.empty_parcels
     }
 
+    /// No scene holds the player's parcel, so nothing will load there: the realm answered so, or
+    /// a world's listing has no scene on it.
+    pub fn is_on_empty_parcel(&self) -> bool {
+        match self.cache_city_pointers.get(&self.current_position) {
+            Some(hash) => hash.is_empty(),
+            None => self.fixed_scenes_by_position,
+        }
+    }
+
     pub fn _get_version(&self) -> u32 {
         self.version
     }
@@ -781,15 +790,6 @@ impl SceneEntityCoordinator {
     /// How many scenes the realm names: a world's whole listing, even while one scene loads.
     pub fn fixed_scene_count(&self) -> usize {
         self.fixed_desired_entities.len()
-    }
-
-    /// The world's listing puts no scene on the player's parcel, so nothing is fetched for it:
-    /// where Genesis City waits for a pointer request, this answer is already final.
-    pub fn is_on_empty_world_parcel(&self) -> bool {
-        self.fixed_scenes_by_position
-            && !self
-                .cache_city_pointers
-                .contains_key(&self.current_position)
     }
 
     #[allow(dead_code)]
@@ -1095,10 +1095,10 @@ mod world_tests {
         assert!(coordinator.get_loadable_scenes().is_empty());
         assert!(coordinator.get_empty_parcels().contains("10,10"));
         assert!(coordinator.requested_city_pointers.is_empty());
-        assert!(coordinator.is_on_empty_world_parcel());
+        assert!(coordinator.is_on_empty_parcel());
 
         coordinator.current_position = Coord(1, 1);
-        assert!(!coordinator.is_on_empty_world_parcel());
+        assert!(!coordinator.is_on_empty_parcel());
     }
 
     #[test]
@@ -1218,3 +1218,52 @@ fn some() {
     tracing::debug!("this is a itest");
 }
 */
+
+#[cfg(test)]
+mod empty_parcel_tests {
+    use super::*;
+
+    /// A coordinator standing on `(x, y)` that asked the realm for that parcel.
+    fn asking_at(x: i16, y: i16) -> SceneEntityCoordinator {
+        let mut coordinator = SceneEntityCoordinator::new(
+            "https://peer.example.com/content/entities/active".into(),
+            "https://peer.example.com/content/".into(),
+            false,
+            None,
+            None,
+        );
+        coordinator.current_position = Coord(x, y);
+        coordinator
+            .requested_city_pointers
+            .insert(1, HashSet::from([Coord(x, y)]));
+        coordinator
+    }
+
+    #[test]
+    fn a_parcel_the_realm_holds_no_scene_for_is_empty_once_it_answered() {
+        let mut coordinator = asking_at(-9, -9);
+        assert!(!coordinator.is_on_empty_parcel());
+
+        coordinator.handle_entity_pointers(1, serde_json::json!([]));
+        assert!(!coordinator.is_busy());
+        assert!(coordinator.is_on_empty_parcel());
+    }
+
+    #[test]
+    fn a_parcel_with_a_scene_is_not_empty() {
+        let mut coordinator = asking_at(52, -52);
+        coordinator
+            .cache_city_pointers
+            .insert(Coord(52, -52), "bafkscene".into());
+        assert!(!coordinator.is_on_empty_parcel());
+    }
+
+    #[test]
+    fn a_new_realm_has_not_answered_for_the_parcel_yet() {
+        let mut coordinator = asking_at(-9, -9);
+        coordinator.handle_entity_pointers(1, serde_json::json!([]));
+        coordinator._config(String::new(), String::new(), false);
+        coordinator.current_position = Coord(-9, -9);
+        assert!(!coordinator.is_on_empty_parcel());
+    }
+}

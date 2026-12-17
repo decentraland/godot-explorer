@@ -1337,13 +1337,14 @@ async fn async_on_desired_scene_changed(mut this: Gd<SceneFetcher>) {
 
         regenerate_floating_islands(&mut this);
 
-        // No session started in islands mode (e.g. a teleport to an empty parcel): end the
-        // loading screen now, unless a realm change is still on its way.
+        // No session started in islands mode (e.g. landing on an empty parcel): end the loading
+        // screen now, unless a realm change is still on its way. The realm's "no scene here" is
+        // final even when the run that saw it being fetched was superseded by its answer.
         if !loading_session_started
             && !runner.bind().has_active_loading_session()
             && (coordinator_was_busy
                 || !is_reloading_now
-                || coordinator.bind().is_on_empty_world_parcel())
+                || coordinator.bind().is_on_empty_parcel())
         {
             runner.signals().loading_complete().emit(-1_i64);
         }
@@ -1507,16 +1508,12 @@ async fn load_scene(
                 .bind_mut()
                 .fetch_file_by_url(name.into(), ADAPTATION_LAYER_URL.into()),
         );
-        local_main_js_path = format!("user://content/{name}");
+        local_main_js_path = cache_path(&provider, name);
     }
 
     let manifest_bundled = have_boot_files && file_exists(&manifest_path);
-    let manifest_promise = (!skip_optimized && !manifest_bundled).then(|| {
-        provider.bind_mut().fetch_file_by_url(
-            manifest_name.as_str().into(),
-            gs(&format!("{opt_base}/{manifest_name}")),
-        )
-    });
+    let manifest_promise = (!skip_optimized && !manifest_bundled)
+        .then(|| provider.bind_mut().fetch_optimized_manifest(gs(&scene_id)));
 
     let mut local_main_crdt_path = String::new();
     let mut crdt_promise = None;
