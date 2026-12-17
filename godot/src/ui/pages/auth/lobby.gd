@@ -1269,6 +1269,10 @@ func _get_device_anchor_id() -> String:
 func _on_button_play_as_guest_pressed():
 	Global.metrics.track_click_button("PLAY_GUEST", "ACCOUNT_HOME", "")
 	_accept_eula()
+	await _async_start_guest_login()
+
+
+func _async_start_guest_login() -> void:
 	show_account_home_loading_screen()
 
 	waiting_for_new_wallet = true
@@ -1333,14 +1337,16 @@ func _fail_guest_login(attempt: int, reason: String) -> void:
 	# Recoverable — just triggers the retry modal, so keep it out of Sentry.
 	push_warning("Guest login failed: " + reason)
 	show_account_home_screen()
-	await _async_show_guest_login_error()
+	if await _async_show_guest_login_error():
+		await _async_start_guest_login()
 
 
+## True once the player pressed TRY AGAIN.
 # gdlint:ignore = async-function-name
-func _async_show_guest_login_error() -> void:
+func _async_show_guest_login_error() -> bool:
 	var modal = await Global.modal_manager._async_create_modal()
 	if not modal:
-		return
+		return false
 	modal.set_title(TranslationKey.new("LOBBY_SOMETHING_WENT_WRONG"))
 	modal.set_body(TranslationKey.new("LOBBY_GUEST_SESSION_FAILED"))
 	modal.set_primary_button_text(TranslationKey.new("COMMON_TRY_AGAIN"))
@@ -1351,6 +1357,7 @@ func _async_show_guest_login_error() -> void:
 	modal.show()
 	await modal.button_primary.pressed
 	Global.modal_manager.close_current_modal()
+	return true
 
 
 ## Preview deeplink on an install with no session to recover: sign in silently as the
