@@ -1,4 +1,14 @@
-import { CameraMode, CameraType, Entity, MainCamera, Transform, VirtualCamera, engine } from '@dcl/sdk/ecs'
+import {
+  CameraMode,
+  CameraType,
+  type Entity,
+  MainCamera,
+  PrimaryPointerInfo,
+  TouchScreenControls,
+  Transform,
+  VirtualCamera,
+  engine
+} from '@dcl/sdk/ecs'
 import { movePlayerTo } from '~system/RestrictedActions'
 import { Vector3 } from '@dcl/sdk/math'
 import { test } from 'testing-library/src/testing'
@@ -69,6 +79,33 @@ async function expectLookTurns(context: TestFunctionContext, what: string): Prom
   const turned = cameraHeading() - before
   assert(turned > 10, `${what}: the camera turned ${turned} degrees, expected more than 10 to the right`)
 }
+
+test('touch controls: a scene camera tracks the first finger throughout a drag', async function (context) {
+  await restart(context)
+  const camera = sceneCamera()
+  TouchScreenControls.hideJoystick()
+  MainCamera.createOrReplace(engine.CameraEntity, { virtualCameraEntity: camera })
+  await context.helpers.waitNTicks(30)
+  const center = PrimaryPointerInfo.get(engine.RootEntity).screenCoordinates?.x
+  const positions = new Set<number>()
+  const sample = (): void => {
+    const x = PrimaryPointerInfo.get(engine.RootEntity).screenCoordinates?.x
+    if (x !== undefined) positions.add(x)
+  }
+  engine.addSystem(sample)
+  try {
+    // The first finger moves left, the second moves right.
+    await pinch(context, 160, 20)
+    assert(positions.size > 3, `expected intermediate drag positions, got ${positions.size}`)
+    assert(center !== undefined && Math.max(...positions) <= center, 'the second finger took over the pointer')
+  } finally {
+    engine.removeSystem(sample)
+    MainCamera.deleteFrom(engine.CameraEntity)
+    TouchScreenControls.deleteFrom(engine.RootEntity)
+    await context.helpers.waitNTicks(30)
+    engine.removeEntity(camera)
+  }
+})
 
 test('touch controls: dragging turns the camera after a scene camera is released', async function (context) {
   await restart(context)
