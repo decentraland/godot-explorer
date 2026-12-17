@@ -130,12 +130,18 @@ describe('portrait master-detail', () => {
     expect(tree.root.findAllByType(MenuNavItem)).toHaveLength(7);
   });
 
-  it('opens a detail, shows its title, and goes back', async () => {
-    const { tree } = await mount();
+  it('goes back from a detail before closing Settings from the root', async () => {
+    const onClose = jest.fn();
+    const { tree } = await mount({}, null, { onClose });
+    const menu = tree.root.findByType(ScrollView);
     await press(tree, 'Audio');
+    expect(tree.root.findByType(ScrollView)).not.toBe(menu);
     expect(text(tree)).toContain('VOLUME');
     await press(tree, 'Back');
     expect(text(tree)).toContain('Version 1.14.0');
+    expect(onClose).not.toHaveBeenCalled();
+    await press(tree, 'Back');
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('handles the hardware back button inside a detail', async () => {
@@ -259,6 +265,17 @@ describe('Audio and Gameplay', () => {
       });
     });
     expect(api.calls).toContain('set:audio_general_volume=99:live');
+  });
+
+  it('puts the own nametag first under Interface and persists its switch', async () => {
+    const { api, tree } = await mount({}, 'gameplay');
+    const out = text(tree);
+    const name = out.indexOf(en.SETTINGS_SHOW_OWN_NAMETAG);
+    expect(out.indexOf(en.SETTINGS_INTERFACE_CAPS)).toBeGreaterThan(-1);
+    expect(name).toBeGreaterThan(out.indexOf(en.SETTINGS_INTERFACE_CAPS));
+    expect(name).toBeLessThan(out.indexOf(en.SETTINGS_HIDE_PLAYER_NAMES));
+    await press(tree, en.SETTINGS_SHOW_OWN_NAMETAG);
+    expect(api.calls).toContain('set:show_own_nametag=true');
   });
 
   it('disables the interface children until Hide Interface is on', async () => {

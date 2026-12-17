@@ -10,18 +10,13 @@ export function GameplaySection({ m }: { m: SettingsModel }) {
   const { values, env, set } = m;
   const masterOff = !values.hide_interface;
   return (
-    <View>
+    <View style={styles.root}>
       <SectionCaption title={t('SETTINGS_CHAT_SOCIAL')} />
-      <Group>
+      <Group after={42}>
         <ToggleRow
           label={t('SETTINGS_CLOSE_CHAT_AFTER_SENDING')}
           value={values.submit_message_closes_chat}
           onChange={v => set('submit_message_closes_chat', v)}
-        />
-        <ToggleRow
-          label={t('SETTINGS_SHOW_OWN_NAMETAG')}
-          value={values.show_own_nametag}
-          onChange={v => set('show_own_nametag', v)}
         />
       </Group>
       {env.inWorld && (
@@ -49,6 +44,11 @@ export function GameplaySection({ m }: { m: SettingsModel }) {
       )}
       <SectionCaption title={t('SETTINGS_INTERFACE_CAPS')} />
       <Group>
+        <ToggleRow
+          label={t('SETTINGS_SHOW_OWN_NAMETAG')}
+          value={values.show_own_nametag}
+          onChange={v => set('show_own_nametag', v)}
+        />
         <ToggleRow
           label={t('SETTINGS_HIDE_PLAYER_NAMES')}
           value={values.hide_player_names}
@@ -96,6 +96,7 @@ export function GameplaySection({ m }: { m: SettingsModel }) {
 }
 
 const styles = StyleSheet.create({
+  root: { paddingTop: u(5) },
   replayRow: {
     flexDirection: 'row',
     alignItems: 'center',
