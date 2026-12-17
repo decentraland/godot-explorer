@@ -237,7 +237,8 @@ func rebind_skin_by_name(mesh: MeshInstance3D, wearable_skel: Skeleton3D) -> voi
 	mesh.skin = skin
 
 
-func apply_toon_material(node_to_apply: Node) -> void:
+## `authored_emission`: emote props glow as their glTF says, not with the wearables' 5× tuning.
+func apply_toon_material(node_to_apply: Node, authored_emission := false) -> void:
 	if not (node_to_apply is MeshInstance3D) or node_to_apply.mesh == null:
 		return
 	for surface_idx in range(node_to_apply.mesh.get_surface_count()):
@@ -247,7 +248,7 @@ func apply_toon_material(node_to_apply: Node) -> void:
 		var key: int = mat.get_instance_id()
 		var cached = _toon_material_cache.get(key)
 		if cached == null or not is_instance_valid(cached):
-			cached = _convert_to_toon(mat)
+			cached = _convert_to_toon(mat, authored_emission)
 			_toon_material_cache[key] = cached
 		node_to_apply.set_surface_override_material(surface_idx, cached)
 
@@ -267,13 +268,13 @@ func hide_skin_and_hair() -> void:
 				child.set_surface_override_material(i, _hidden_surface_material)
 
 
-func apply_toon_material_recursive(node: Node) -> void:
-	apply_toon_material(node)
+func apply_toon_material_recursive(node: Node, authored_emission := false) -> void:
+	apply_toon_material(node, authored_emission)
 	for child in node.get_children():
-		apply_toon_material_recursive(child)
+		apply_toon_material_recursive(child, authored_emission)
 
 
-func _convert_to_toon(base_mat: BaseMaterial3D) -> ShaderMaterial:
+func _convert_to_toon(base_mat: BaseMaterial3D, authored_emission := false) -> ShaderMaterial:
 	var is_alpha_scissor = base_mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	var is_alpha_blend = (
 		base_mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -298,7 +299,12 @@ func _convert_to_toon(base_mat: BaseMaterial3D) -> ShaderMaterial:
 	if base_mat.albedo_texture:
 		toon_mat.set_shader_parameter("albedo_texture", base_mat.albedo_texture)
 	if base_mat.emission_enabled:
-		toon_mat.set_shader_parameter("emission_color", base_mat.emission)
+		var emission := base_mat.emission
+		if authored_emission:
+			# The glTF importer stores emissiveFactor as sRGB; the shader reads it as linear.
+			emission = emission.srgb_to_linear()
+			toon_mat.set_shader_parameter("emission_energy", base_mat.emission_energy_multiplier)
+		toon_mat.set_shader_parameter("emission_color", emission)
 		if base_mat.emission_texture:
 			toon_mat.set_shader_parameter("emission_texture", base_mat.emission_texture)
 	if is_alpha_scissor:
