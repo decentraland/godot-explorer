@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BackHandler,
   Image,
@@ -6,6 +6,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,13 +17,13 @@ import {
   fonts,
   Icon,
   minTouchTarget,
+  space,
   TextField,
   u,
 } from '@dcl/ui-native';
 import type { I18nKey } from '../i18n';
 import { t } from '../i18n';
 import { AddLinkDialog } from './AddLinkDialog';
-import { COUNTRIES } from './countries';
 import { EditFooter } from './EditFooter';
 import { useFacePicture } from './facePicture';
 import { FieldDropdown } from './FieldDropdown';
@@ -53,7 +54,6 @@ import { UsernameField, usernameError, usernameVariant } from './UsernameField';
 
 type DropdownKey =
   | 'username'
-  | 'country'
   | 'pronouns'
   | 'gender'
   | 'sexualOrientation'
@@ -80,8 +80,6 @@ export type EditProfileProps = {
 
 const optionList = (options: OptionId[]) =>
   options.map(o => ({ value: o.id, label: t(o.label) }));
-
-const countryOptions = COUNTRIES.map(c => ({ value: c, label: c }));
 
 const ADD_LINK_HEIGHT = u(34);
 const TEXT_FIELDS = [
@@ -144,6 +142,28 @@ export function EditProfile({
   const [scrollY, setScrollY] = useState(initial?.scrollY ?? 0);
   const [viewport, setViewport] = useState(0);
 
+  const revealInput = useCallback(
+    (focused: boolean) => {
+      if (!focused || !keyboard || dialog) return;
+      requestAnimationFrame(() => {
+        const input = TextInput.State.currentlyFocusedInput();
+        if (input) {
+          scroller.current
+            ?.getScrollResponder()
+            ?.scrollResponderScrollNativeHandleToKeyboard(
+              input,
+              space.xl,
+              true,
+            );
+        }
+      });
+    },
+    [keyboard, dialog],
+  );
+  useEffect(() => {
+    revealInput(keyboard);
+  }, [keyboard, revealInput]);
+
   const set = <K extends keyof EditDraft>(key: K, value: EditDraft[K]) =>
     setDraft(current => ({ ...current, [key]: value }));
   const variant = usernameVariant(names, profile.hasClaimedName);
@@ -186,8 +206,18 @@ export function EditProfile({
   );
 
   return (
-    <View style={styles.root}>
-      <View style={[styles.header, { paddingTop: Math.max(insets.top + u(10), u(41)) }]}>
+    <View
+      style={[
+        styles.root,
+        { paddingLeft: insets.left, paddingRight: insets.right },
+      ]}
+    >
+      <View
+        style={[
+          styles.header,
+          { paddingTop: Math.max(insets.top + u(10), u(41)) },
+        ]}
+      >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('PROFILE_BACK')}
@@ -205,6 +235,7 @@ export function EditProfile({
         style={styles.flex}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
         scrollEventThrottle={100}
         onScroll={e => setScrollY(e.nativeEvent.contentOffset.y)}
         onLayout={e => {
@@ -230,6 +261,7 @@ export function EditProfile({
             variant={variant}
             value={draft.name}
             onChange={name => set('name', name)}
+            onFocusChange={revealInput}
             tag={profile.tag}
             names={names}
             tab={tab}
@@ -248,6 +280,9 @@ export function EditProfile({
           autoFocus={initial?.focus === 'description'}
           value={draft.description}
           onChangeText={text => set('description', text)}
+          placeholder={t('PROFILE_TEXT_HINT')}
+          onFocusChange={revealInput}
+          onClear={() => set('description', '')}
           multiline
           multilineHeight={108}
           maxLength={LIMITS.description}
@@ -255,9 +290,7 @@ export function EditProfile({
           counterBelow
         />
         <View>
-          <AppText variant="H5">
-            {t('PROFILE_LINKS')}
-          </AppText>
+          <AppText variant="H5">{t('PROFILE_LINKS')}</AppText>
           <AppText variant="caption" style={styles.helper}>
             {t('PROFILE_ADD_UP_TO_5_LINKS_TO')}
           </AppText>
@@ -288,7 +321,15 @@ export function EditProfile({
             </Pressable>
           )}
         </View>
-        {dropdown('country', 'PROFILE_COUNTRY', countryOptions)}
+        <TextField
+          label={t('PROFILE_COUNTRY')}
+          value={draft.country}
+          placeholder={t('PROFILE_TEXT_HINT')}
+          onChangeText={value => set('country', value)}
+          onFocusChange={revealInput}
+          onClear={() => set('country', '')}
+          maxLength={LIMITS.field}
+        />
         {dropdown('pronouns', 'PROFILE_PRONOUNS', optionList(PRONOUNS))}
         {dropdown('gender', 'PROFILE_GENDER', optionList(GENDERS))}
         {dropdown(
@@ -305,6 +346,8 @@ export function EditProfile({
           <TextField
             key={key}
             label={t(label)}
+            placeholder={t('PROFILE_TEXT_HINT')}
+            onFocusChange={revealInput}
             value={draft[key]}
             onChangeText={text => set(key, text)}
             onClear={() => set(key, '')}
@@ -365,7 +408,12 @@ const styles = StyleSheet.create({
     paddingBottom: u(8),
   },
   title: { fontSize: u(24) },
-  content: { paddingHorizontal: u(24), paddingTop: u(25), paddingBottom: u(16), gap: u(30) },
+  content: {
+    paddingHorizontal: u(24),
+    paddingTop: u(25),
+    paddingBottom: u(16),
+    gap: u(30),
+  },
   avatar: {
     alignSelf: 'center',
     width: u(88),

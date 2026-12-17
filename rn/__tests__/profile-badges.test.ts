@@ -100,6 +100,33 @@ it('groups by owner, deduplicates earned badges, and resolves the parcel using D
   ]);
 });
 
+it('keeps earned NAME badges when the catalog fails and never jumps to an unrelated world', async () => {
+  const entry = {
+    id: 'won',
+    name: 'Won',
+    description: '',
+    category: 'Scene',
+    image: 'won.png',
+    earned: true,
+    steps: 1,
+    date: 100,
+    tiers: [],
+    owner: { kind: 'name' as const, key: 'Plaza.dcl.eth' },
+  };
+  jest
+    .spyOn(globalThis, 'fetch')
+    .mockRejectedValueOnce(new Error('unavailable'))
+    .mockResolvedValueOnce(
+      response([
+        { id: 'bad', world: true, title: 'Bad', world_name: 'other.dcl.eth' },
+      ]),
+    );
+  const [group] = await loadScenes([entry, entry], signal);
+  expect(group.incomplete).toBe(true);
+  expect(group.place).toBeUndefined();
+  expect(group.badges).toEqual([entry]);
+});
+
 it('distinguishes an empty category from an unavailable service', async () => {
   expect(await loadScenes([], signal)).toEqual([]);
   jest

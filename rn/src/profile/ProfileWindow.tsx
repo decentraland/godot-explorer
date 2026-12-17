@@ -21,6 +21,7 @@ export function ProfileWindow({
   onEdit,
   onCopyAddress,
   onEquippedPress,
+  onRetryEquipped,
 }: {
   profile: Profile | null;
   avatarVisible: boolean;
@@ -35,6 +36,7 @@ export function ProfileWindow({
   onEdit?: () => void;
   onCopyAddress: () => void;
   onEquippedPress?: (item: EquippedItem) => void;
+  onRetryEquipped?: () => void;
 }) {
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
@@ -74,6 +76,7 @@ export function ProfileWindow({
             onEdit={onEdit}
             onCopyAddress={onCopyAddress}
             onEquippedPress={onEquippedPress}
+            onRetryEquipped={onRetryEquipped}
           />
         )}
       </View>

@@ -2,8 +2,7 @@ import { core } from '../core';
 import type { Rarity } from '@dcl/ui-native';
 import { contentsUrl, entitiesUrl, loadWearables } from '../backpack/catalog';
 import type { Wearable } from '../backpack/catalog';
-import { DEFAULT_EMOTES, emoteIdOf, withThumbnails } from '../backpack/emotes';
-import type { Emote } from '../backpack/emotes';
+import { BASE_EMOTE_PREFIX, DEFAULT_EMOTES } from '../backpack/emotes';
 import type { EquippedItem } from './types';
 
 type Document = {
@@ -12,7 +11,12 @@ type Document = {
 
 type Entity = {
   pointers?: string[];
-  metadata?: { name?: string; rarity?: string; thumbnail?: string; data?: { category?: string } };
+  metadata?: {
+    name?: string;
+    rarity?: string;
+    thumbnail?: string;
+    data?: { category?: string };
+  };
   content?: { file: string; hash: string }[];
 };
 
@@ -24,14 +28,16 @@ const emoteUrn = (raw: unknown): string => {
   if (!urn) {
     return '';
   }
-  return urn.startsWith('urn') ? urn : `urn:decentraland:off-chain:base-emotes:${emoteIdOf(urn)}`;
+  return urn.startsWith('urn') ? urn : `${BASE_EMOTE_PREFIX}${urn}`;
 };
 
 const thumbnailUrl = (thumbnail?: string): string | undefined => {
   if (!thumbnail) {
     return undefined;
   }
-  return thumbnail.startsWith('http') ? thumbnail : `${contentsUrl()}${thumbnail}`;
+  return thumbnail.startsWith('http')
+    ? thumbnail
+    : `${contentsUrl()}${thumbnail}`;
 };
 
 const entityThumbnail = (entity: Entity): string | undefined => {
@@ -42,17 +48,20 @@ const entityThumbnail = (entity: Entity): string | undefined => {
     : thumbnailUrl(entity.metadata?.thumbnail);
 };
 
-async function avatarOf(address: string): Promise<{ wearables: string[]; emotes: string[] }> {
+export async function avatarOf(
+  address: string,
+): Promise<{ wearables: string[]; emotes: string[] }> {
   const response = await fetch(
     `${core().urls().peerLambdas}profiles/${encodeURIComponent(address)}`,
   );
   if (!response.ok) {
-    return { wearables: [], emotes: [] };
+    throw new Error(`Profile equipment: HTTP ${response.status}`);
   }
   const document = (await response.json()) as Document;
   const avatar = document.avatars?.[0]?.avatar;
+  if (!avatar) throw new Error('Missing profile avatar');
   return {
-    wearables: avatar?.wearables ?? [],
+    wearables: avatar.wearables ?? [],
     emotes: (avatar?.emotes ?? []).map(emoteUrn).filter(Boolean),
   };
 }
@@ -70,14 +79,17 @@ async function entitiesOf(urns: string[]): Promise<Map<string, Entity>> {
     const response = await fetch(entitiesUrl(), {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ pointers: urns.slice(at, at + POINTERS_PER_REQUEST) }),
+      body: JSON.stringify({
+        pointers: urns.slice(at, at + POINTERS_PER_REQUEST),
+      }),
     }).catch(() => null);
     if (!response?.ok) {
       continue;
     }
-    for (const entity of (await response.json()) as Entity[]) {
-      const pointer = entity.pointers?.[0];
-      if (pointer) {
+    const entities: Entity[] = await response.json().catch(() => []);
+    if (!Array.isArray(entities)) continue;
+    for (const entity of entities) {
+      for (const pointer of entity.pointers ?? []) {
         byUrn.set(pointer.toLowerCase(), entity);
       }
     }
@@ -85,39 +97,26 @@ async function entitiesOf(urns: string[]): Promise<Map<string, Entity>> {
   return byUrn;
 }
 
-/** The base wearables and emotes the core knows: they are not entities, so the server has no
- * entry for them, and dropping them left the card with only the collected items on. */
+/** Base wearables come from the core catalog, not Catalyst entities. */
 async function baseWearables(): Promise<Map<string, Wearable>> {
   const catalog = await loadWearables().catch(() => [] as Wearable[]);
   return new Map(catalog.map(item => [item.id.toLowerCase(), item]));
 }
 
-async function baseEmotes(): Promise<Emote[]> {
-  const base = DEFAULT_EMOTES.map(item => ({ ...item, id: emoteIdOf(item.urn) }));
-  const response = await fetch(entitiesUrl(), {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ pointers: base.map(item => item.urn) }),
-  }).catch(() => null);
-  return response?.ok ? withThumbnails(base, await response.json()) : base;
-}
-
-/**
- * What another player has on, resolved like 1.x did: the profile document's `avatar.wearables`
- * and `avatar.emotes` through the content server's entity definitions, with the base items the
- * core's catalog knows filling the gaps.
- */
-export async function equippedOf(address: string): Promise<EquippedItem[]> {
-  const { wearables, emotes } = await avatarOf(address);
-  const [byWearable, byEmote] = await Promise.all([baseWearables(), baseEmotes()]);
-  const baseUrns = new Set([
-    ...byWearable.keys(),
-    ...DEFAULT_EMOTES.map(item => item.urn.toLowerCase()),
-  ]);
-  const collected = [...wearables, ...emotes].filter(
-    urn => !baseUrns.has(urn.toLowerCase()),
-  );
-  const entities = await entitiesOf([...new Set(collected.map(itemPointer))]);
+export async function resolveEquipment({
+  wearables,
+  emotes,
+}: {
+  wearables: string[];
+  emotes: string[];
+}): Promise<{ items: EquippedItem[]; partial: boolean }> {
+  const byWearable = wearables.length
+    ? await baseWearables()
+    : new Map<string, Wearable>();
+  const normalized = emotes.map(emoteUrn).filter(Boolean);
+  const collected = wearables.filter(urn => !byWearable.has(urn.toLowerCase()));
+  const pointers = [...new Set([...collected, ...normalized].map(itemPointer))];
+  const entities = await entitiesOf(pointers);
   const items: EquippedItem[] = [];
   for (const urn of wearables) {
     const key = urn.toLowerCase();
@@ -129,15 +128,15 @@ export async function equippedOf(address: string): Promise<EquippedItem[]> {
     items.push({
       id: urn,
       name: base?.name ?? entity?.metadata?.name ?? urn,
-      rarity: ((base?.rarity ?? entity?.metadata?.rarity) ?? 'base') as Rarity,
+      rarity: (base?.rarity ?? entity?.metadata?.rarity ?? 'base') as Rarity,
       thumbnail: base ? thumbnailUrl(base.thumbnail) : entityThumbnail(entity!),
       category: base?.category ?? entity?.metadata?.data?.category,
       isEmote: false,
     });
   }
-  for (const urn of emotes) {
+  for (const urn of normalized) {
     const key = urn.toLowerCase();
-    const base = byEmote.find(item => item.urn.toLowerCase() === key);
+    const base = DEFAULT_EMOTES.find(item => item.urn.toLowerCase() === key);
     const entity = entities.get(itemPointer(key));
     if (!base && !entity) {
       continue;
@@ -145,11 +144,16 @@ export async function equippedOf(address: string): Promise<EquippedItem[]> {
     items.push({
       id: urn,
       name: entity?.metadata?.name ?? base?.name ?? urn,
-      rarity: ((entity?.metadata?.rarity ?? base?.rarity) ?? 'base') as Rarity,
+      rarity: (entity?.metadata?.rarity ?? base?.rarity ?? 'base') as Rarity,
       thumbnail: entity ? entityThumbnail(entity) : base?.thumbnail,
       category: 'emote',
       isEmote: true,
     });
   }
-  return items;
+  return {
+    items,
+    partial:
+      items.length < wearables.length + normalized.length ||
+      items.some(item => !item.thumbnail),
+  };
 }
