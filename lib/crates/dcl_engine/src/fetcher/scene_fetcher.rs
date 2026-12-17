@@ -1320,11 +1320,14 @@ async fn async_on_desired_scene_changed(mut this: Gd<SceneFetcher>) {
 
         regenerate_floating_islands(&mut this);
 
-        // No session started in islands mode (e.g. a teleport to an empty parcel): end the
-        // loading screen now, unless a realm change is still on its way.
+        // No session started in islands mode (e.g. landing on an empty parcel): end the loading
+        // screen now, unless a realm change is still on its way. The realm's "no scene here" is
+        // final even when the run that saw it being fetched was superseded by its answer.
         if !loading_session_started
             && !runner.bind().has_active_loading_session()
-            && (coordinator_was_busy || !is_reloading_now)
+            && (coordinator_was_busy
+                || !is_reloading_now
+                || coordinator.bind().is_on_empty_parcel())
         {
             runner.signals().loading_complete().emit(-1_i64);
         }
