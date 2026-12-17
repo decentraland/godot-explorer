@@ -128,6 +128,8 @@ function Preview({ badge }: { badge: Achievement }) {
   const reached = tiers.filter(tier => tier.criteria.steps <= steps);
   const [index, setIndex] = useState(Math.max(0, reached.length - 1));
   const tier = tiers[index];
+  const locked =
+    !badge.earned || (tier !== undefined && tier.criteria.steps > steps);
   const month = badge.date
     ? new Date(badge.date).toLocaleDateString(getLocale().replace('_', '-'), {
         month: 'short',
@@ -143,13 +145,13 @@ function Preview({ badge }: { badge: Achievement }) {
     >
       <Image
         source={{ uri: tier?.assets['2d'].normal ?? badge.image }}
-        style={[styles.art, !badge.earned && styles.locked]}
+        style={[styles.art, locked && styles.locked]}
       />
       <AppText variant="H4" style={styles.center}>
         {badge.name}
       </AppText>
       <AppText variant="Tags" style={styles.muted}>
-        {badge.earned ? t('BADGES_UNLOCKED', { month }) : t('BADGES_LOCKED')}
+        {!locked ? t('BADGES_UNLOCKED', { month }) : t('BADGES_LOCKED')}
       </AppText>
       {!!tiers.length && (
         <View style={styles.tiers}>
@@ -157,13 +159,8 @@ function Preview({ badge }: { badge: Achievement }) {
             <BadgeSmall
               key={item.tierName}
               image={{ uri: item.assets['2d'].normal }}
-              state={
-                index === i
-                  ? 'selected'
-                  : item.criteria.steps <= steps
-                  ? 'default'
-                  : 'disabled'
-              }
+              state={index === i ? 'selected' : 'default'}
+              locked={item.criteria.steps > steps}
               onPress={() => {
                 setIndex(i);
                 trackEvent('badge_ui_click', {
@@ -245,13 +242,8 @@ export function BadgePanel({
           <BadgeDCL
             image={{ uri: b.image }}
             name={b.name}
-            state={
-              selected?.id === b.id
-                ? 'selected'
-                : b.earned
-                ? 'default'
-                : 'disabled'
-            }
+            state={selected?.id === b.id ? 'selected' : 'default'}
+            locked={!b.earned}
             progress={b.next ? b.steps / b.next.criteria.steps : undefined}
             onPress={() => select(b.id)}
             style={styles.tile}
@@ -311,16 +303,25 @@ export function BadgePanel({
                     <AppText variant="H5">
                       {group.place?.title ?? group.owner.key}
                     </AppText>
-                    <AppText variant="B4">
-                      {t('BADGES_EARNED', {
-                        earned: group.badges.filter(b => b.earned).length,
-                        total: group.badges.length,
-                      })}
-                    </AppText>
+                    {!group.incomplete && (
+                      <AppText variant="B4">
+                        {t('BADGES_EARNED', {
+                          earned: group.badges.filter(b => b.earned).length,
+                          total: group.badges.length,
+                        })}
+                      </AppText>
+                    )}
+                    {group.incomplete && (
+                      <PillButton
+                        label={t('COMMON_TRY_AGAIN')}
+                        onPress={() => retry(n => n + 1)}
+                      />
+                    )}
                   </View>
                   {group.place && onJump && (
                     <Pressable
                       accessibilityRole="button"
+                      accessibilityLabel={t('COMMON_JUMP_IN')}
                       style={styles.jump}
                       onPress={() => {
                         if (group.place) {

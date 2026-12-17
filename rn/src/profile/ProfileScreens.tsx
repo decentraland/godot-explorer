@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useWindowDimensions } from 'react-native';
+import { Dimensions, useWindowDimensions } from 'react-native';
+import { setOrientation } from '../platform/orientation';
 import { useNav } from '../app/NavProvider';
 import type { ScreenProps } from '../app/registry';
 import { EmptyState, Snap, useToast } from '@dcl/ui-native';
@@ -13,7 +14,6 @@ import { recordPlayed } from '../discover/history';
 import type { Place } from '../discover/api';
 import { ProfileLandscape } from './ProfileLandscape';
 import { ProfileWindow } from './ProfileWindow';
-import { equippedOf } from './equippedOf';
 import { ProfileSheet } from './ProfileSheet';
 import { loadProfile, saveProfile, useProfile } from './store';
 import { useEquipped } from './useEquipped';
@@ -39,16 +39,15 @@ export function ProfileTab({ footer, params }: ScreenProps<'profile'>) {
   const toast = useToast();
   const { width, height } = useWindowDimensions();
   const [snap, setSnap] = useState<Snap>('half');
-  // The core reports the equipped avatar only once the engine has one, so this fills in after the
-  // preview opens.
-  const equipped = useEquipped();
 
   // Someone else's profile: the HUD hands us an address and the screen is read-only.
   const wanted = params?.address;
   const ownAddress = state.profile?.address;
   // Keyed on the addresses, not on when ours lands: own loading must not refetch theirs.
-  const isOwn = wanted !== undefined && wanted === ownAddress;
+  const isOwn =
+    wanted !== undefined && wanted.toLowerCase() === ownAddress?.toLowerCase();
   const viewingOther = wanted !== undefined && !isOwn;
+  const equipped = useEquipped(viewingOther ? wanted : undefined);
   const [other, setOther] = useState<OtherProfile>({ status: 'idle' });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -60,12 +59,13 @@ export function ProfileTab({ footer, params }: ScreenProps<'profile'>) {
     setOther({ status: 'loading' });
     getProfileApi()
       .getProfile(wanted)
-      .then(async found => {
-        // Their equipped items come from their document, as 1.x did (`profile_equipped.gd`).
-        const items = await equippedOf(wanted).catch(() => []);
-        if (live) {
-          setOther({ status: 'ready', profile: { ...found, equipped: items } });
-        }
+      .then(found => {
+        if (!live) return;
+        setOther(
+          found.address.toLowerCase() === wanted.toLowerCase()
+            ? { status: 'ready', profile: found }
+            : { status: 'error' },
+        );
       })
       .catch(() => live && setOther({ status: 'error' }));
     return () => {
@@ -79,7 +79,13 @@ export function ProfileTab({ footer, params }: ScreenProps<'profile'>) {
 
   // A profile that was asked for by address never falls back to ours: that would show the local
   // player's name and items under someone else's avatar.
-  if (viewingOther && other.status !== 'ready') {
+  const remote =
+    viewingOther &&
+    other.status === 'ready' &&
+    other.profile.address.toLowerCase() === wanted.toLowerCase()
+      ? other.profile
+      : null;
+  if (viewingOther && !remote) {
     return (
       <ProfileWindow
         profile={null}
@@ -101,14 +107,11 @@ export function ProfileTab({ footer, params }: ScreenProps<'profile'>) {
       />
     );
   }
-  const own = state.profile
-    ? {
-        ...state.profile,
-        equipped: equipped.length > 0 ? equipped : state.profile.equipped,
-      }
-    : null;
-  const profile =
-    other.status === 'ready' ? other.profile : viewingOther ? null : own;
+  const viewed = viewingOther ? remote : state.profile;
+  const profile = viewed && {
+    ...viewed,
+    equipped: equipped.items.length ? equipped.items : viewed.equipped,
+  };
   const copy = (text: string, message: string) => {
     getProfileApi().copyText(text);
     toast(message, { icon: 'check' });
@@ -128,20 +131,22 @@ export function ProfileTab({ footer, params }: ScreenProps<'profile'>) {
     profile,
     onEdit: viewingOther ? undefined : () => nav.push({ name: 'profileEdit' }),
     onEquippedPress: playEmote,
+    onRetryEquipped: equipped.retry,
   };
   const address = () => copy(profile?.address ?? '', t('TOAST_ADDRESS_COPIED'));
   // Opened from the world the profile is a window over the blurred game, not the tab's sheet.
-  if (nav.route.name === 'profile') {
+  if (params !== undefined || (nav.route.name === 'profile' && !footer)) {
     return (
       <ProfileWindow
         profile={profile}
-        avatarVisible
-        avatarProfile={other.status === 'ready' ? other.profile.address : ''}
+        avatarVisible={nav.route.name === 'profile'}
+        avatarProfile={remote?.address ?? ''}
         onClose={nav.pop}
         onJump={jumpToScene}
         onEdit={common.onEdit}
         onCopyAddress={address}
         onEquippedPress={playEmote}
+        onRetryEquipped={equipped.retry}
       />
     );
   }
@@ -181,6 +186,13 @@ export function ProfileEditRoute() {
   const nav = useNav();
   const toast = useToast();
   const [names, setNames] = useState<string[]>([]);
+
+  useEffect(() => {
+    const { width, height } = Dimensions.get('window');
+    if (width <= height) return;
+    setOrientation('portrait');
+    return () => setOrientation('landscape');
+  }, []);
 
   useEffect(() => {
     let live = true;

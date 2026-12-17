@@ -68,6 +68,8 @@ export function BottomSheet({
   onMovingChange,
   onVisibleChange,
   hideHandleWhenFull = false,
+  edgeToEdgeWhenFull = false,
+  contentAtTop,
   children,
 }: {
   snap: Snap;
@@ -83,21 +85,28 @@ export function BottomSheet({
   onVisibleChange?: (visible: number) => void;
   /** Keeps the drag strip but draws no handle at full height (the screen-sized variant has none). */
   hideHandleWhenFull?: boolean;
+  edgeToEdgeWhenFull?: boolean;
+  /** Enables panel dragging; at full height only a downward drag started at the top collapses it. */
+  contentAtTop?: () => boolean;
   children?: ReactNode;
 }) {
   const window = useWindowDimensions();
   const height = containerHeight ?? window.height;
   const heights = useMemo(() => snapHeights(height, config), [height, config]);
   // translateY = how far the sheet is pushed below its full-height position.
-  const start = heights.full - (enter ? 0 : heights[snap]);
-  const offset = useRef(new Animated.Value(start)).current;
-  const current = useRef(start);
+  const offset = useRef(
+    new Animated.Value(heights.full - heights[snap]),
+  ).current;
+  const dragStart = useRef(0);
+  const startedAtTop = useRef(false);
+  const current = useRef(heights.full - heights[snap]);
   const latest = useRef({
     heights,
     onSnapChange,
     onMovingChange,
     onVisibleChange,
     snap,
+    contentAtTop,
   });
   latest.current = {
     heights,
@@ -105,6 +114,7 @@ export function BottomSheet({
     onMovingChange,
     onVisibleChange,
     snap,
+    contentAtTop,
   };
 
   // The value is read back synchronously: a move that starts mid-move departs from where the sheet
@@ -204,9 +214,22 @@ export function BottomSheet({
     // protect); `area` waits for a vertical move, so what is inside it still gets its taps.
     const make = (onTouch: boolean) =>
       PanResponder.create({
-        onStartShouldSetPanResponderCapture: () => onTouch,
+        onStartShouldSetPanResponderCapture: () => {
+          if (!onTouch)
+            startedAtTop.current = latest.current.contentAtTop?.() ?? false;
+          return onTouch;
+        },
+        onMoveShouldSetPanResponderCapture: (_, g) =>
+          !onTouch &&
+          !!latest.current.contentAtTop &&
+          Math.abs(g.dy) > 4 &&
+          Math.abs(g.dy) > Math.abs(g.dx) &&
+          (latest.current.snap !== 'full' ||
+            (startedAtTop.current && g.dy > 0)),
         onMoveShouldSetPanResponder: (_, g) =>
-          Math.abs(g.dy) > 4 && Math.abs(g.dy) > Math.abs(g.dx),
+          !latest.current.contentAtTop &&
+          Math.abs(g.dy) > 4 &&
+          Math.abs(g.dy) > Math.abs(g.dx),
         // Once the sheet is being dragged nothing else (a scroll view) takes it.
         onPanResponderTerminationRequest: () => false,
         onPanResponderGrant: () => {
@@ -231,6 +254,7 @@ export function BottomSheet({
 
   const index = ORDER.indexOf(snap);
   const expanded = snap === 'full';
+  const flat = expanded && edgeToEdgeWhenFull;
   const target = expanded ? 'half' : ORDER[index + 1];
   const hidden = hideHandleWhenFull && expanded;
 
@@ -238,16 +262,23 @@ export function BottomSheet({
     <Animated.View
       style={[
         styles.sheet,
+        flat && styles.flat,
         { height: heights.full, transform: [{ translateY: offset }] },
       ]}
     >
-      <View style={styles.clip}>
-        <SheetGlow />
-      </View>
+      {!flat && (
+        <View style={styles.clip}>
+          <SheetGlow />
+        </View>
+      )}
       <View
-        {...(handle && !(hideHandleWhenFull && expanded) ? grab : undefined)}
+        {...(handle && !flat && !(hideHandleWhenFull && expanded)
+          ? grab
+          : undefined)}
       >
-        {handle ? (
+        {flat ? (
+          <View style={styles.fullInset} />
+        ) : handle ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={expanded ? 'Collapse sheet' : 'Expand sheet'}
@@ -267,17 +298,12 @@ export function BottomSheet({
         )}
         {header}
       </View>
-      <SheetDrag.Provider value={handle ? area : NO_DRAG}>
-        <SheetPullContext.Provider value={handle ? pull : null}>
-          <View style={styles.body}>{children}</View>
-          {footer ? (
-            <Animated.View
-              style={[styles.footer, { transform: [{ translateY: pinned }] }]}
-            >
-              {footer}
-            </Animated.View>
-          ) : null}
-        </SheetPullContext.Provider>
+      <SheetDrag.Provider
+        value={handle && !(hideHandleWhenFull && expanded) ? area : NO_DRAG}
+      >
+        <View style={styles.body} {...(contentAtTop ? area : undefined)}>
+          {children}
+        </View>
       </SheetDrag.Provider>
     </Animated.View>
   );
@@ -300,6 +326,8 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radius['2xl'],
     overflow: 'hidden',
   },
+  flat: { borderTopLeftRadius: 0, borderTopRightRadius: 0 },
+  fullInset: { height: SHEET_HANDLE_HEIGHT },
   handleArea: {
     alignItems: 'center',
     paddingTop: space.md,

@@ -54,7 +54,12 @@ export type Achievement = {
   next?: Tier;
   owner?: Owner;
 };
-export type SceneGroup = { owner: Owner; place?: Place; badges: Achievement[] };
+export type SceneGroup = {
+  owner: Owner;
+  place?: Place;
+  badges: Achievement[];
+  incomplete?: boolean;
+};
 
 async function get<T>(url: string, signal: AbortSignal): Promise<T> {
   const response = await fetch(url, { signal });
@@ -115,10 +120,12 @@ export async function loadScenes(
     if (!owner) continue;
     const id = `${owner.kind}:${owner.key}`;
     const group = groups.get(id) ?? { owner, badges: [] as Achievement[] };
-    group.badges.push(badge);
+    if (!group.badges.some(item => item.id === badge.id))
+      group.badges.push(badge);
     groups.set(id, group);
   }
   for (const group of groups.values()) {
+    if (signal.aborted) return [];
     const { kind, key } = group.owner;
     const param = encodeURIComponent(key);
     const query =
@@ -129,25 +136,32 @@ export async function loadScenes(
       get<{ data: { badges: Definition[] } }>(
         `${badgesApi()}/owners/${kind}/${param}/badges`,
         signal,
-      ),
+      ).catch(() => null),
       get<unknown>(destinationsUrl(query), signal).catch(() => null),
     ]);
-    group.place = parsePlaces(places)[0];
+    group.place = parsePlaces(places).find(place =>
+      kind === 'land'
+        ? !place.world
+        : place.world && place.location.toLowerCase() === key.toLowerCase(),
+    );
+    if (!catalog || !places) group.incomplete = true;
+    if (!catalog) continue;
     const known = new Set(group.badges.map(b => b.id));
     for (const def of catalog.data.badges) {
-      if (!known.has(def.id))
-        group.badges.push({
-          id: def.id,
-          name: def.name,
-          description: def.description,
-          image: def.imageUrl,
-          category: 'Scene',
-          owner: group.owner,
-          earned: false,
-          steps: 0,
-          date: 0,
-          tiers: [],
-        });
+      if (known.has(def.id)) continue;
+      known.add(def.id);
+      group.badges.push({
+        id: def.id,
+        name: def.name,
+        description: def.description,
+        image: def.imageUrl,
+        category: 'Scene',
+        owner: group.owner,
+        earned: false,
+        steps: 0,
+        date: 0,
+        tiers: [],
+      });
     }
   }
   return Array.from(groups.values());

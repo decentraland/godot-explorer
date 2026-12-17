@@ -10,7 +10,7 @@ import { t } from '../i18n';
 import { openMenu } from '../menu';
 import { modalApi } from '../modals/bridge';
 import { setFacePicture } from '../profile/facePicture';
-import { setProfileFace } from '../profile/store';
+import { clearProfile, setProfileFace } from '../profile/store';
 import { useNav } from './NavProvider';
 import { registerScreen } from './registry';
 import '../discover/routes';
@@ -77,7 +77,7 @@ export function useAppWiring(onLeave: () => void) {
         stateChanged: state => {
           if (state.tag === 'SignedOut') {
             setFacePicture(undefined);
-            setProfileFace(undefined);
+            clearProfile();
           }
         },
       }),

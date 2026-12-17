@@ -49,6 +49,7 @@ export type ProfileLandscapeProps = {
   onEdit?: () => void;
   onCopyAddress: () => void;
   onEquippedPress?: (item: EquippedItem) => void;
+  onRetryEquipped?: () => void;
 };
 
 /** Landscape profile: avatar hole on the left, header, About me (see more / less) and Equipped on the right. */
@@ -63,6 +64,7 @@ export function ProfileLandscape({
   onEdit,
   onCopyAddress,
   onEquippedPress,
+  onRetryEquipped,
 }: ProfileLandscapeProps) {
   const [expanded, setExpanded] = useState(initialExpanded);
   const about = profile ? landscapeAbout(profile, expanded) : null;
@@ -246,7 +248,7 @@ export function ProfileLandscape({
                     )}
                   </View>
                 )}
-                {profile.equipped.length > 0 && (
+                {(profile.equipped.length > 0 || onRetryEquipped) && (
                   <View style={styles.equipped}>
                     <AppText variant="label" style={styles.title}>
                       {t('PROFILE_EQUIPPED')}
@@ -254,6 +256,7 @@ export function ProfileLandscape({
                     <EquippedRow
                       items={profile.equipped}
                       onPress={onEquippedPress}
+                      onRetry={onRetryEquipped}
                     />
                   </View>
                 )}

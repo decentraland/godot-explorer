@@ -24,6 +24,7 @@ export const profile = {
   PROFILE_LINKS_CAPS: 'LINKS',
   PROFILE_SEE_MORE: 'SEE MORE',
   PROFILE_SEE_LESS: 'SEE LESS',
+  PROFILE_TEXT_HINT: 'text',
   PROFILE_COUNTRY: 'Country',
   PROFILE_LANGUAGE: 'Language',
   PROFILE_PRONOUNS: 'Pronouns',

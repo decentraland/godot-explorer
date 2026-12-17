@@ -1,4 +1,4 @@
-import { ReactNode, useState } from 'react';
+import { ReactNode, useRef, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -15,6 +15,7 @@ import {
   Icon,
   Snap,
   snapHeights,
+  space,
   u,
 } from '@dcl/ui-native';
 import { t } from '../i18n';
@@ -47,6 +48,7 @@ export type ProfileSheetProps = {
   onCopyName: () => void;
   onCopyAddress: () => void;
   onEquippedPress?: (item: EquippedItem) => void;
+  onRetryEquipped?: () => void;
 };
 
 /** Own profile over the avatar: bottom sheet that rests at peek, half or full. */
@@ -61,7 +63,9 @@ export function ProfileSheet({
   onCopyName,
   onCopyAddress,
   onEquippedPress,
+  onRetryEquipped,
 }: ProfileSheetProps) {
+  const atTop = useRef(true);
   const { height } = useWindowDimensions();
   const [area, setArea] = useState(height);
   const hasAbout = profile ? aboutMode(profile) !== 'none' : true;
@@ -87,19 +91,26 @@ export function ProfileSheet({
       >
         {/* Not gated on the snap: unmounting on the way to `full` killed the avatar before the
             sheet finished covering it. At `full` the sheet hides it. */}
-        {/* No swipe on the avatar: a drag over the character turns it. The sheet moves by its
-            handle, as the design system's sheet does everywhere else. */}
+        {/* Keep sheet gestures inside the panel so a drag on the avatar only rotates it. */}
         {avatarVisible && (
-          <AvatarHole inset={0.05} style={styles.hole} />
+          <AvatarHole profile="" inset={0.05} style={styles.hole} />
         )}
         <BottomSheet
           snap={snap}
           onSnapChange={onSnapChange}
           config={config}
           containerHeight={area}
+          edgeToEdgeWhenFull
+          contentAtTop={() => atTop.current}
         >
           <ScrollView
             contentContainerStyle={styles.content}
+            scrollEnabled={snap === 'full'}
+            bounces={false}
+            scrollEventThrottle={16}
+            onScroll={event => {
+              atTop.current = event.nativeEvent.contentOffset.y <= 0;
+            }}
             showsVerticalScrollIndicator={false}
           >
             {snap === 'full' && (
@@ -125,6 +136,7 @@ export function ProfileSheet({
                 onCopyName={onCopyName}
                 onCopyAddress={onCopyAddress}
                 onEquippedPress={onEquippedPress}
+                onRetryEquipped={onRetryEquipped}
               />
             ) : (
               <ProfileSkeleton />
@@ -143,9 +155,14 @@ function Content({
   onCopyName,
   onCopyAddress,
   onEquippedPress,
+  onRetryEquipped,
 }: Pick<
   ProfileSheetProps,
-  'onEdit' | 'onCopyName' | 'onCopyAddress' | 'onEquippedPress'
+  | 'onEdit'
+  | 'onCopyName'
+  | 'onCopyAddress'
+  | 'onEquippedPress'
+  | 'onRetryEquipped'
 > & { profile: Profile }) {
   const keys = filledAboutKeys(profile);
   const hasDescription = profile.description.trim().length > 0;
@@ -160,17 +177,17 @@ function Content({
       <View style={styles.edit}>
         {onEdit ? <EditButton onPress={onEdit} /> : null}
       </View>
-      {(hasDescription || keys.length > 0) && (
+      {hasDescription && (
         <Section title={t('PROFILE_ABOUT_ME')}>
-          {hasDescription && (
-            <AppText variant="body" style={styles.description}>
-              {profile.description}
-            </AppText>
-          )}
-          <View style={styles.fields}>
-            <AboutFields profile={profile} keys={keys} columns={2} />
-          </View>
+          <AppText variant="body" style={styles.description}>
+            {profile.description}
+          </AppText>
         </Section>
+      )}
+      {keys.length > 0 && (
+        <View style={styles.fields}>
+          <AboutFields profile={profile} keys={keys} columns={2} />
+        </View>
       )}
       {profile.links.length > 0 && (
         <Section title={t('PROFILE_LINKS_CAPS')}>
@@ -179,9 +196,13 @@ function Content({
           </View>
         </Section>
       )}
-      {profile.equipped.length > 0 && (
+      {(profile.equipped.length > 0 || onRetryEquipped) && (
         <Section title={t('PROFILE_EQUIPPED')}>
-          <EquippedRow items={profile.equipped} onPress={onEquippedPress} />
+          <EquippedRow
+            items={profile.equipped}
+            onPress={onEquippedPress}
+            onRetry={onRetryEquipped}
+          />
         </Section>
       )}
     </>
@@ -219,7 +240,7 @@ const styles = StyleSheet.create({
     fontSize: u(11),
     fontFamily: fonts.bold,
     color: colors.lavenderLight,
-    marginBottom: u(3),
+    marginBottom: space['3xs'],
   },
   description: { fontSize: u(13), lineHeight: u(17), color: colors.snow },
   fields: { marginTop: u(20) },

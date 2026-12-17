@@ -47,8 +47,16 @@ const press = async (tree: ReactTestRenderer, label: string) => {
   await act(async () => nodes[nodes.length - 1].props.onPress());
 };
 
+beforeEach(() => {
+  jest.useFakeTimers();
+});
+
 afterEach(() => {
   act(() => mounted.splice(0).forEach(tree => tree.unmount()));
+  act(() => {
+    jest.runOnlyPendingTimers();
+  });
+  jest.useRealTimers();
   setProfileApi(mockApi);
   resetProfileStore();
 });
@@ -110,9 +118,11 @@ describe('ProfileTab', () => {
     act(() => nav.push({ name: 'profile', params: {} }));
     await press(tree, 'Close');
     expect(nav.route.name).toBe('world');
-    Dimensions.set({
-      window: { width: 400, height: 900, scale: 1, fontScale: 1 },
-    });
+    act(() =>
+      Dimensions.set({
+        window: { width: 400, height: 900, scale: 1, fontScale: 1 },
+      }),
+    );
   });
 
   it('offers a retry when the load fails', async () => {
@@ -211,6 +221,14 @@ describe("someone else's profile", () => {
     const text = JSON.stringify(tree.toJSON());
     expect(text).not.toContain(MOCK_PROFILE.name);
     expect(text).not.toContain('ABOUT ME');
+  });
+
+  it('rejects a mismatched remote response rather than presenting it as the requested player', async () => {
+    setProfileApi(createMockApi());
+    const tree = await mount(<ProfileTab params={{ address: OTHER }} />);
+    await flush();
+    expect(JSON.stringify(tree.toJSON())).not.toContain(MOCK_PROFILE.name);
+    expect(JSON.stringify(tree.toJSON())).toContain('TRY AGAIN');
   });
 
   it('offers a retry instead of falling back to ours', async () => {

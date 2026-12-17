@@ -23,6 +23,8 @@ export function InputUsername({
   onPick,
   value,
   onChangeText,
+  onFocusChange,
+  onClear,
   suffix,
   placeholder,
   maxLength,
@@ -43,6 +45,8 @@ export function InputUsername({
   onPick: (name: string) => void;
   value: string;
   onChangeText: (text: string) => void;
+  onFocusChange?: (focused: boolean) => void;
+  onClear?: () => void;
   /** `#1234` of an unclaimed name, in Input/Suffix. */
   suffix?: string;
   placeholder?: string;
@@ -91,6 +95,8 @@ export function InputUsername({
             accessibilityLabel={label}
             value={value}
             onChangeText={onChangeText}
+          onFocusChange={onFocusChange}
+          onClear={onClear}
             placeholder={placeholder}
             maxLength={maxLength}
             showCounter={showCounter && maxLength !== undefined}

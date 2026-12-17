@@ -1,5 +1,7 @@
 import { ReactElement } from 'react';
-import { Image, Text, TextInput } from 'react-native';
+import { Image, ScrollView, Text, TextInput } from 'react-native';
+import { BottomSheet } from '@dcl/ui-native';
+import { MenuButton } from '../src/hud/MenuButton';
 import {
   act,
   create,
@@ -61,6 +63,18 @@ const pressTab = (tree: ReactTestRenderer, label: string) => {
 const inputs = (tree: ReactTestRenderer) => tree.root.findAllByType(TextInput);
 const noop = () => {};
 
+it('uses the rendered HUD face and restores a fallback if its URL fails', () => {
+  resetFacePictureForTests();
+  const tree = mount(<MenuButton face="old.png" onPress={noop} />);
+  act(() => tree.root.findByType(Image).props.onError());
+  expect(tree.root.findAllByType(Image)).toHaveLength(0);
+  act(() => setFacePicture('data:image/png;base64,new'));
+  expect(tree.root.findByType(Image).props.source.uri).toBe(
+    'data:image/png;base64,new',
+  );
+  act(() => resetFacePictureForTests());
+});
+
 describe('ProfileSheet', () => {
   const base = {
     profile: MOCK_PROFILE as Profile | null,
@@ -70,6 +84,34 @@ describe('ProfileSheet', () => {
     onCopyName: noop,
     onCopyAddress: noop,
   };
+
+  it('keeps attributes but no dangling description title in portrait', () => {
+    const out = text(
+      mount(
+        <ProfileSheet
+          {...base}
+          profile={{ ...MOCK_PROFILE, description: '  ' }}
+        />,
+      ),
+    );
+    expect(out).not.toMatch(/about me/i);
+    expect(out).toContain('Argentina');
+  });
+
+  it('drops the full handle and hands scrolling to the content away from the top', () => {
+    const tree = mount(<ProfileSheet {...base} snap="full" />);
+    const sheet = tree.root.findByType(BottomSheet);
+    expect(
+      tree.root.findAllByProps({ accessibilityLabel: 'Collapse sheet' }),
+    ).toHaveLength(0);
+    const content = tree.root
+      .findAllByType(ScrollView)
+      .find(n => n.props.onScroll)!;
+    expect(content.props.scrollEnabled).toBe(true);
+    expect(sheet.props.contentAtTop()).toBe(true);
+    content.props.onScroll({ nativeEvent: { contentOffset: { y: 40 } } });
+    expect(sheet.props.contentAtTop()).toBe(false);
+  });
 
   it('shows header, about, fields, links and equipped', () => {
     const out = text(mount(<ProfileSheet {...base} />));
@@ -214,6 +256,25 @@ describe('EditProfile', () => {
     expect(text(tree).includes('6/15')).toBe(!claimed);
   });
 
+  it('lets the user type and clear Country, Description and Username', () => {
+    const tree = mount(
+      <EditProfile profile={profile} names={[]} onClose={noop} onSave={noop} />,
+    );
+    for (const label of ['Country', 'Description', 'Username']) {
+      const input = inputs(tree).find(
+        n => n.props.accessibilityLabel === label,
+      )!;
+      expect(input.props.placeholder).toBeTruthy();
+      act(() => {
+        input.props.onFocus();
+        input.props.onChangeText('Hello');
+      });
+      press(tree, 'Clear');
+      expect(input.props.value).toBe('');
+      act(() => input.props.onBlur());
+    }
+  });
+
   it('starts clean with SAVE disabled and leaves without asking', () => {
     const onClose = jest.fn();
     const tree = mount(
@@ -235,12 +296,7 @@ describe('EditProfile', () => {
   it('shows the face the engine rendered when the profile carries none', () => {
     setFacePicture('data:image/png;base64,AQID');
     const tree = mount(
-      <EditProfile
-        profile={profile}
-        names={[]}
-        onClose={noop}
-        onSave={noop}
-      />,
+      <EditProfile profile={profile} names={[]} onClose={noop} onSave={noop} />,
     );
     const image = tree.root
       .findAllByType(Image)

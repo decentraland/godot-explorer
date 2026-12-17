@@ -283,14 +283,14 @@ edit('profile__edit-profile__144-2750', 'Edit: keyboard', guest, {
 edit('profile__edit-profile__144-2195', 'Edit: keyboard, scrolled', guest, {
   initial: { draft: text, focus: 'description', scrollY: 128 },
 });
-edit('profile__edit-profile__144-2419', 'Edit: keyboard, country list', guest, {
-  initial: { draft: text, focus: 'description', open: 'country', scrollY: 360 },
+edit('profile__edit-profile__144-2419', 'Edit: keyboard, country text', guest, {
+  initial: { draft: text, focus: 'description', scrollY: 360 },
 });
 edit('profile__edit-profile__54-2414', 'Edit: list opens up', guest, {
   initial: { draft: text, open: 'gender', scrollY: 230 },
 });
 edit('profile__edit-profile__86-2087', 'Edit: list opens down', guest, {
-  initial: { draft: text, open: 'country', scrollY: 360 },
+  initial: { draft: text, open: 'pronouns', scrollY: 360 },
 });
 
 const fragment = (
