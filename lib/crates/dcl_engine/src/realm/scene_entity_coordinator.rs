@@ -448,7 +448,13 @@ impl SceneEntityCoordinator {
             self.request_scene_data(entity_base);
         }
         let mut pointers = std::mem::take(&mut self.failed_pointers);
-        pointers.retain(|coord| !self.cache_city_pointers.contains_key(coord));
+        pointers.retain(|coord| {
+            !self.cache_city_pointers.contains_key(coord)
+                && !self
+                    .requested_city_pointers
+                    .values()
+                    .any(|asked| asked.contains(coord))
+        });
         self.request_pointers(pointers);
     }
 
