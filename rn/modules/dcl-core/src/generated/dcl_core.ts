@@ -1816,7 +1816,7 @@ export async function placeUserState(
 }
 
 /**
- * One HEAD to the health url, scored. `in_world` follows the state the core is in.
+ * One HEAD to the health url, scored.
  */
 export async function probeConnection(asyncOpts_?: {
   signal: AbortSignal;
@@ -6602,15 +6602,16 @@ const FfiConverterTypeQuality = (() => {
 export type Report = {
   quality: Quality;
   /**
-   * Degrading from good to poor while in a world: the toast.
+   * Degrading from good to poor: the toast.
    */
   toast: boolean;
   /**
-   * Lost (or poor with no world to toast in) and not snoozed: the dialog.
+   * Lost and not snoozed: the dialog.
    */
   alarm: boolean;
   /**
-   * Back to good from poor or lost: the dialog goes away for good.
+   * Out of lost, or back to good from poor: the dialog goes away for good and what failed
+   * meanwhile is fetched again.
    */
   restored: boolean;
   nextPollMs: bigint;
@@ -12343,6 +12344,11 @@ export enum EntryRefusal {
   PrivateWorld,
   NeedsPassword,
   NotFound,
+  /**
+   * The place could not be asked about: the network failed or was too slow. Entering is still
+   * pending, so retrying it is entering the same destination again.
+   */
+  Unreachable,
 }
 
 const FfiConverterTypeEntryRefusal = (() => {
@@ -12356,6 +12362,8 @@ const FfiConverterTypeEntryRefusal = (() => {
           return EntryRefusal.NeedsPassword;
         case 3:
           return EntryRefusal.NotFound;
+        case 4:
+          return EntryRefusal.Unreachable;
         default:
           throw new UniffiInternalError.UnexpectedEnumCase();
       }
@@ -12368,6 +12376,8 @@ const FfiConverterTypeEntryRefusal = (() => {
           return c.writeI32(2);
         case EntryRefusal.NotFound:
           return c.writeI32(3);
+        case EntryRefusal.Unreachable:
+          return c.writeI32(4);
       }
     }
     allocationSize(value: TypeName): number {
@@ -13390,7 +13400,11 @@ export const State = (() => {
 
   type Loading__interface = {
     tag: State_Tags.Loading;
-    inner: Readonly<{ destination: Destination; progress: number }>;
+    inner: Readonly<{
+      destination: Destination;
+      progress: number;
+      unreachable: boolean;
+    }>;
   };
   class Loading_ extends UniffiEnum implements Loading__interface {
     /**
@@ -13399,8 +13413,16 @@ export const State = (() => {
      */
     readonly [uniffiTypeNameSymbol] = 'State';
     readonly tag = State_Tags.Loading;
-    readonly inner: Readonly<{ destination: Destination; progress: number }>;
-    constructor(inner: { destination: Destination; progress: number }) {
+    readonly inner: Readonly<{
+      destination: Destination;
+      progress: number;
+      unreachable: boolean;
+    }>;
+    constructor(inner: {
+      destination: Destination;
+      progress: number;
+      unreachable: boolean;
+    }) {
       super('State', 'Loading');
 
       this.inner = Object.freeze(inner);
@@ -13408,6 +13430,7 @@ export const State = (() => {
     static new(inner: {
       destination: Destination;
       progress: number;
+      unreachable: boolean;
     }): Loading_ {
       return new Loading_(inner);
     }
@@ -13494,6 +13517,7 @@ const FfiConverterTypeState = (() => {
           return new State.Loading({
             destination: FfiConverterTypeDestination.readFromCursor(c),
             progress: FfiConverterFloat32.readFromCursor(c),
+            unreachable: FfiConverterBool.readFromCursor(c),
           });
         case 7:
           return new State.InWorld({
@@ -13536,6 +13560,7 @@ const FfiConverterTypeState = (() => {
           const inner = value.inner;
           FfiConverterTypeDestination.writeIntoCursor(inner.destination, c);
           FfiConverterFloat32.writeIntoCursor(inner.progress, c);
+          FfiConverterBool.writeIntoCursor(inner.unreachable, c);
           return;
         }
         case State_Tags.InWorld: {
@@ -13579,6 +13604,7 @@ const FfiConverterTypeState = (() => {
           let size = 4;
           size += FfiConverterTypeDestination.allocationSize(inner.destination);
           size += FfiConverterFloat32.allocationSize(inner.progress);
+          size += FfiConverterBool.allocationSize(inner.unreachable);
           return size;
         }
         case State_Tags.InWorld: {
@@ -15198,7 +15224,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_func_probe_connection() !==
-    23905
+    3455
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_func_probe_connection',
