@@ -11,7 +11,14 @@ import {
 } from 'react-native';
 import { ReactNode } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText, colors, Icon, LinearFill, u, useToast } from '@dcl/ui-native';
+import {
+  AppText,
+  BrandBackground,
+  colors,
+  Icon,
+  u,
+  useToast,
+} from '@dcl/ui-native';
 import { t } from '../i18n';
 import { getSettingsApi, SettingsApi } from './api';
 import { isSplitLayout } from './format';
@@ -19,12 +26,6 @@ import { SectionBody, PreviewState } from './SectionBody';
 import { SectionRows, VersionRow } from './SectionList';
 import { SectionKey, sectionLabel } from './sections';
 import { useSettings } from './useSettings';
-
-const BG_STOPS = [
-  { offset: 0, color: '#6B1FA6' },
-  { offset: 0.4, color: colors.brand },
-  { offset: 1, color: colors.brand },
-];
 
 function BackButton({ onPress }: { onPress: () => void }) {
   return (
@@ -105,7 +106,7 @@ export function SettingsScreen({
         enabled={avoidKeyboard}
         style={[styles.root, styles.row]}
       >
-        <LinearFill stops={BG_STOPS} angle={45} />
+        <BrandBackground glow />
         <View
           style={[styles.column, { paddingTop: Math.max(insets.top, u(12)) }]}
         >
@@ -140,22 +141,24 @@ export function SettingsScreen({
     );
   }
 
+  const goBack = current ? () => setSection(null) : onClose;
   return (
     <KeyboardAvoidingView
       behavior="padding"
       enabled={avoidKeyboard}
       style={styles.root}
     >
-      <LinearFill stops={BG_STOPS} angle={45} />
-      <View style={[styles.portrait, { paddingTop: insets.top + u(3) }]}>
+      <BrandBackground glow />
+      <View style={[styles.portrait, { paddingTop: insets.top + u(15) }]}>
         <View style={[styles.header, !current && styles.headerRoot]}>
-          {current && <BackButton onPress={() => setSection(null)} />}
+          {goBack && <BackButton onPress={goBack} />}
           <AppText variant="heading" style={styles.title}>
             {t(current ? sectionLabel(current) : 'SETTINGS_SETTINGS')}
           </AppText>
         </View>
         {current ? (
           <ScrollView
+            key={current}
             style={styles.flex}
             automaticallyAdjustKeyboardInsets
             keyboardShouldPersistTaps="handled"
@@ -165,17 +168,20 @@ export function SettingsScreen({
             {body}
           </ScrollView>
         ) : (
-          <View style={styles.flex}>
+          <ScrollView
+            style={styles.flex}
+            contentContainerStyle={styles.sectionMenu}
+            showsVerticalScrollIndicator={false}
+          >
             <SectionRows
               devTools={m.env.devTools}
               size="Large"
               onSelect={setSection}
             />
-            <View style={styles.spacer} />
             <View style={styles.rootVersion}>
               <VersionRow version={versionText} onCopy={copyVersion} />
             </View>
-          </View>
+          </ScrollView>
         )}
       </View>
       {footer}
@@ -186,7 +192,6 @@ export function SettingsScreen({
 const styles = StyleSheet.create({
   root: { ...StyleSheet.absoluteFill, backgroundColor: colors.purple450 },
   flex: { flex: 1 },
-  spacer: { flex: 1 },
   portrait: { flex: 1, paddingHorizontal: u(24) },
   header: {
     flexDirection: 'row',
@@ -195,10 +200,10 @@ const styles = StyleSheet.create({
     marginBottom: u(30),
     minHeight: u(34),
   },
-  headerRoot: { marginBottom: u(6) },
+  headerRoot: { marginBottom: u(9) },
   title: { fontSize: u(24) },
   detailContent: { flexGrow: 1, paddingBottom: u(24) },
-  rootVersion: { paddingBottom: u(19), paddingLeft: u(1) },
+  rootVersion: { paddingBottom: u(12), paddingLeft: u(1) },
   sectionMenu: { flexGrow: 1, justifyContent: 'space-between' },
   row: { flexDirection: 'row' },
   column: {

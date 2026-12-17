@@ -22,8 +22,8 @@ export function StorageSection({
 }) {
   const maxGb = CACHE_SIZES_GB[m.values.max_cache_size] ?? CACHE_SIZES_GB[1];
   return (
-    <View>
-      <SectionCaption title={t('SETTINGS_TEMPORARY_FILES')} gap={14} />
+    <View style={styles.root}>
+      <SectionCaption title={t('SETTINGS_TEMPORARY_FILES')} gap={18} />
       <Group>
         <View>
           <View style={styles.sizeRow}>
@@ -55,14 +55,14 @@ export function StorageSection({
         <View>
           <Button
             big
-            tone="secondary"
+            tone="outline"
             label={t('SETTINGS_CLEAN_CACHE')}
             disabled={m.cacheBytes === 0}
             onPress={() => {
               m.clearCache();
             }}
           />
-          <AppText variant="Caption2" style={styles.helper}>
+          <AppText variant="B3" style={styles.helper}>
             {t('SETTINGS_CLEARS_DOWNLOADED_FILES_USED_TO_SPEED')}
           </AppText>
         </View>
@@ -72,11 +72,12 @@ export function StorageSection({
 }
 
 const styles = StyleSheet.create({
+  root: { paddingTop: u(5) },
   sizeRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: u(12),
+    marginBottom: u(14),
   },
   label: { flexShrink: 1, marginRight: u(8) },
-  helper: { marginTop: u(6), color: colors.lavender70 },
+  helper: { marginTop: u(12), color: colors.pearl },
 });

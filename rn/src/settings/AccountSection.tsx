@@ -55,7 +55,7 @@ export function AccountSection({
 
   return (
     <View style={styles.root}>
-      <View style={styles.top}>
+      <View>
         <View style={styles.identity}>
           <AppText variant="Title/Screen" numberOfLines={1} style={styles.name}>
             {account.name}
@@ -95,7 +95,7 @@ export function AccountSection({
       <View style={styles.bottom}>
         <Button
           big
-          tone="secondary"
+          tone="outline"
           icon="logout"
           label={t('CUSTOM_BUTTON_SIGN_OUT')}
           onPress={() => setDialog('signOut')}
@@ -163,7 +163,6 @@ export function AccountSection({
 
 const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: 'space-between' },
-  top: { marginTop: -u(4) },
   identity: {
     flexDirection: 'row',
     alignItems: 'baseline',
@@ -177,9 +176,9 @@ const styles = StyleSheet.create({
     color: colors.lavenderLight,
     marginTop: u(4),
   },
-  gap: { marginTop: u(26) },
-  bottom: { gap: u(18), paddingTop: u(32) },
+  gap: { marginTop: u(24) },
+  bottom: { gap: u(16), paddingTop: u(32) },
   deleteTarget: { minHeight: minTouchTarget, justifyContent: 'center' },
   delete: { textAlign: 'center' },
-  deleteLink: { color: colors.ruby200, textDecorationLine: 'underline' },
+  deleteLink: { color: colors.ruby200 },
 });

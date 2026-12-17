@@ -87,7 +87,7 @@ export function GraphicsSection({
   return (
     <View>
       <SectionCaption title={t('SETTINGS_PERFORMANCE')} />
-      <Group>
+      <Group after={28}>
         <ToggleRow
           label={t('SETTINGS_DYNAMIC_GRAPHICS')}
           description={t(

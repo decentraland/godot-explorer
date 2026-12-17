@@ -1,5 +1,6 @@
 import '../hud/gallery';
 import { useMemo } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomNav } from '@dcl/ui-native';
 import { registerAlias, registerPreview } from '../gallery/registry';
 import { createMockApi, MockSeed } from './mockApi';
@@ -21,6 +22,7 @@ const OLD_VERSION = { short: '1.10.0', full: '1.10.0' };
 const noop = () => {};
 
 function Preview({ cfg }: { cfg: Cfg }) {
+  const insets = useSafeAreaInsets();
   const api = useMemo(
     () =>
       createMockApi({
@@ -32,11 +34,16 @@ function Preview({ cfg }: { cfg: Cfg }) {
   return (
     <SettingsScreen
       api={api}
+      onClose={noop}
       initialSection={cfg.section}
       preview={cfg.preview}
       footer={
         cfg.noNav ? undefined : (
-          <BottomNav active="settings" bottomInset={0} onChange={noop} />
+          <BottomNav
+            active="settings"
+            bottomInset={insets.bottom}
+            onChange={noop}
+          />
         )
       }
     />

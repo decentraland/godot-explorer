@@ -125,7 +125,7 @@ export function Dropdown({
           {label}
         </AppText>
       )}
-      <View>
+      <View style={isOpen && styles.fieldLayer}>
         {direction === 'up' && list}
         <Field
           accessible
@@ -207,6 +207,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'transparent',
   },
+  fieldLayer: { zIndex: 1 },
   fieldOpen: { borderColor: colors.lavenderLight },
   fieldError: { borderColor: colors.danger },
   fieldDisabled: { backgroundColor: colors.black30 },
