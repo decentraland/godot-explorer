@@ -23,7 +23,7 @@ The reviewer has one job: read the diff and the code around it, and say what is 
 
 **Out of scope — do not check, do not report, do not hold a verdict on**
 
-- CI: passing, failing, pending or skipped checks, missing iOS/Android builds, artifacts, the mobile build card. Required checks are enforced by branch protection.
+- CI: passing, failing, pending or skipped checks, missing iOS/Android builds, artifacts, the mobile build card. Which checks must be green to merge is set in the branch rulesets, and a red check belongs to the author and to whoever merges.
 - Branch state: behind the base, merge conflicts, mergeability.
 - Labels, assignees, linked issues, draft state.
 - Who approved, who reviewed, whether a promoted PR had a review.
@@ -32,6 +32,8 @@ The reviewer has one job: read the diff and the code around it, and say what is 
 The generic review skill has slots for some of these (CI status, review status). Leave them out for this repo, in the GitHub review and in the Slack brief.
 
 **The verdict comes from code findings only**, ranked by Section 3. Never withhold a code review, or an approval, over an item in the out-of-scope list.
+
+**A draft gets the same review.** Post it as a comment and state the verdict it would carry once the PR is ready.
 
 **A review covers one commit.** Name the head SHA you read in the first line. Commits pushed after it are not reviewed: on a re-review, read `git diff <reviewed sha>..<head>` as code before anything else.
 
@@ -161,10 +163,12 @@ A `Release Candidate X.Y.Z` (base `release`, head `release-X.Y.Z`) and a `chore:
 
 1. List the range: `git log --oneline origin/<base>..<head>`.
 2. Split it: `git cherry -v origin/<development line> <head>` (`1.x` for a 1.x release, `main` otherwise). A `-` line is a commit whose patch is already on the development line, where its own PR was reviewed: no line-by-line pass and no nits on it.
-3. **Every `+` line gets a full code review, as if it were its own PR** — a hotfix committed straight on the release branch, a cherry-pick that needed changes, a revert. Those have had no review anywhere, and a fix made under release pressure is where an incomplete fix or a second bug hides. Skip only a commit you already reviewed at that same SHA on another PR.
+3. **Every `+` line gets a full code review, as if it were its own PR** — a hotfix committed straight on the release branch, a cherry-pick that needed changes, a revert. Those have had no review anywhere, and a fix made under release pressure is where an incomplete fix or a second bug hides. Skip a `+` commit only when you already reviewed that same SHA on another PR.
 4. Merge commits in the range: read what the merge itself changed (`git show --remerge-diff <merge>`). A conflict resolution is unreviewed code.
 5. Read the net diff of the range (`git diff origin/<base>...<head>`) on trust-boundary code (Section 5) even when every commit came from a PR.
 6. A new commit on the release branch after your review is a new review of that commit (Section 0).
+
+Without a clone, steps 1–3 work from the API: `gh api repos/{o}/{r}/compare/{base}...{head} --jq '.commits[].sha'`, then `gh api repos/{o}/{r}/commits/{sha}/pulls` per commit. A commit whose only pull request is the one under review landed straight on the branch: review it in full.
 
 The changelog, the QA sheet, the version line and commit accounting are the author's (`pr-description` skill §3) and are not reviewed.
 
