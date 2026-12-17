@@ -255,7 +255,11 @@ export function AddEmailSteps({
       <Dialog
         visible={step === 'email'}
         form
-        title={t('ADD_EMAIL_TITLE')}
+        title={t(
+          source === 'login_streak'
+            ? 'ADD_EMAIL_TITLE_STREAK'
+            : 'ADD_EMAIL_TITLE',
+        )}
         onRequestClose={onDone}
         buttons={[
           { label: t('COMMON_CANCEL'), tone: 'secondary', onPress: onDone },
