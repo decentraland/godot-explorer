@@ -34,13 +34,17 @@ pub struct Backpack {
     layer: RefCell<Option<Gd<CanvasLayer>>>,
     clipper: RefCell<Option<Gd<Control>>>,
     preview: RefCell<Option<Gd<AvatarPreview>>>,
+    preview_rect_px: Cell<Option<Rect2>>,
+    visible_px: Cell<i32>,
     canvas_cull_mask: Cell<u32>,
     preload_pending: Cell<bool>,
     preloaded_for: RefCell<String>,
-    /// Address asked for before the preview existed; applied once `open` has placed it.
-    pending_profile: RefCell<Option<String>>,
-    /// The profile fetched ahead of time for `pending_profile`, so opening does not wait for it.
-    pending_document: RefCell<Option<Gd<DclUserProfile>>>,
+    applying: Cell<bool>,
+    pending_apply: RefCell<Option<VarDictionary>>,
+    still: RefCell<Option<Gd<TextureRect>>>,
+    spinner: RefCell<Option<Gd<PreviewSpinner>>>,
+    /// The card owns the preview until close, including while its avatar is loading.
+    remote_profile: RefCell<Option<String>>,
 }
 
 impl Backpack {
@@ -50,11 +54,16 @@ impl Backpack {
             layer: RefCell::new(None),
             clipper: RefCell::new(None),
             preview: RefCell::new(None),
+            preview_rect_px: Cell::new(None),
+            visible_px: Cell::new(-1),
             canvas_cull_mask: Cell::new(0),
             preload_pending: Cell::new(false),
             preloaded_for: RefCell::new(String::new()),
-            pending_profile: RefCell::new(None),
-            pending_document: RefCell::new(None),
+            applying: Cell::new(false),
+            pending_apply: RefCell::new(None),
+            still: RefCell::new(None),
+            spinner: RefCell::new(None),
+            remote_profile: RefCell::new(None),
         }
     }
 
@@ -109,28 +118,17 @@ impl Backpack {
         while self.preload_pending.get() {
             next_frame().await;
         }
-        // Nobody's avatar until we know whose: building the player's own first and replacing it
-        // right after is the delay the other profile used to have.
-        let pending = self.pending_profile.borrow_mut().take();
-        match pending.as_deref() {
-            Some(address) if !address.is_empty() => {
-                let document = self.pending_document.borrow_mut().take();
-                self.apply_document(Some(address), document).await;
-            }
-            other => {
-                if other.is_some() {
-                    self.pending_document.borrow_mut().take();
-                }
-                // Always rebuilt for the owner: a look can change while the window is closed (the
-                // login flow dresses the first one), and the preload's look is then stale.
-                self.preloaded_for.borrow_mut().clear();
-                self.refresh_avatar().await;
-            }
-        }
-        if self.closes.get() != closes {
+        if !self.is_shown() {
             return;
         }
-        self.place(rect);
+        let remote = self.remote_profile.borrow().clone();
+        if let Some(address) = remote {
+            self.load_remote(&address).await;
+        } else {
+            self.preloaded_for.borrow_mut().clear();
+            self.refresh_avatar().await;
+        }
+        self.reposition();
         self.emit_avatar();
         self.opening.set(false);
         self.request_still();
@@ -193,14 +191,21 @@ impl Backpack {
 
     /// RN reports device pixels; Godot positions UI in its scaled viewport units.
     pub fn place(&self, rect: Rect2) {
+        self.preview_rect_px.set(Some(rect));
+        self.reposition();
+    }
+
+    // Reparenting the render view can change Godot's scale after React has reported its final rect.
+    pub fn reposition(&self) {
+        let Some(rect) = self.preview_rect_px.get() else {
+            return;
+        };
         let Some(mut preview) = self.preview() else {
             return;
         };
         preview.set_anchors_preset(LayoutPreset::TOP_LEFT);
-        let window_width = DisplayServer::singleton().window_get_size().x;
-        let scale = match self.host.get_viewport() {
-            Some(v) if window_width > 0 => v.get_visible_rect().size.x / window_width as f32,
-            _ => 1.0,
+        let Some(scale) = self.viewport_scale() else {
+            return;
         };
         let placed = super::preview_place::placement(preview.get_size(), rect, scale);
         preview.set_position(placed.position);
@@ -209,11 +214,19 @@ impl Backpack {
         if let Some(size) = placed.size {
             preview.set_size(size);
         }
+        self.clip_bottom(self.visible_px.get());
+    }
+
+    fn viewport_scale(&self) -> Option<f32> {
+        let width = DisplayServer::singleton().window_get_size().x;
+        let units = self.host.get_viewport()?.get_visible_rect().size.x;
+        (width > 0 && units > 0.0).then(|| units / width as f32)
     }
 
     /// How much of the window the drawer leaves visible, in device pixels: a focused category is
     /// framed inside that strip. The window itself is never cut nor resized.
     pub fn clip_bottom(&self, visible: i32) {
+        self.visible_px.set(visible);
         let Some(mut preview) = self.preview() else {
             return;
         };
@@ -221,14 +234,8 @@ impl Backpack {
             preview.bind_mut().set_visible_height(-1.0);
             return;
         }
-        let Some(viewport) = self.host.get_viewport() else {
+        let Some(scale) = self.viewport_scale() else {
             return;
-        };
-        let window_width = DisplayServer::singleton().window_get_size().x;
-        let scale = if window_width > 0 {
-            viewport.get_visible_rect().size.x / window_width as f32
-        } else {
-            1.0
         };
         preview
             .bind_mut()
@@ -236,7 +243,11 @@ impl Backpack {
     }
 
     pub fn close(&self) {
-        self.pending_profile.borrow_mut().take();
+        self.preview_rect_px.set(None);
+        if self.remote_profile.borrow_mut().take().is_some() {
+            self.thaw();
+            self.set_avatar_visible(true);
+        }
         self.clip_bottom(-1);
         if let Some(preview) = self.preview() {
             self.show_preview(&preview, false);
@@ -502,7 +513,7 @@ impl Backpack {
     /// for the new look, and a card showing someone else is left alone. Without this the preview
     /// kept the previous account's avatar until the screen was opened again.
     pub async fn on_identity_changed(&self) {
-        if !self.is_shown() || self.pending_profile.borrow().is_some() || self.applying.get() {
+        if !self.is_shown() || self.remote_profile.borrow().is_some() || self.applying.get() {
             return;
         }
         if self.refresh_avatar().await {
@@ -531,69 +542,47 @@ impl Backpack {
         true
     }
 
-    /// Shows someone else's avatar (an empty `address` goes back to the player's own). The profile
-    /// comes from the content provider, as the in-world avatars do.
     pub async fn show_profile(&self, address: &str) {
-        if address.is_empty() {
-            *self.pending_profile.borrow_mut() = None;
-            self.pending_document.borrow_mut().take();
-            // The shell shows the owner's face; rendering it needs this avatar, not the default one.
-            crate::app::snapshot::request_face(
-                globals::player_identity().bind().get_mutable_profile(),
-            );
-            if self.is_shown() {
-                self.refresh_avatar().await;
-                self.emit_avatar();
-            }
+        let remote = (!address.is_empty()).then(|| address.to_string());
+        if self.remote_profile.replace(remote.clone()) == remote {
             return;
         }
-        *self.pending_profile.borrow_mut() = Some(address.to_string());
-        // Fetch now, not when the sheet finishes opening: this is the wait the player saw.
-        let document = self.fetch_profile(address).await;
-        // The screen moved on (closed, or another card) while this was in flight.
-        if self.pending_profile.borrow().as_deref() != Some(address) {
+        // If the window is not ready, open() will load the requested address after preload.
+        if !self.is_shown() || self.preload_pending.get() {
             return;
         }
-        if !self.is_shown() || self.preview().is_none() {
-            *self.pending_document.borrow_mut() = document;
-            return;
+        if let Some(address) = remote {
+            self.load_remote(&address).await;
+        } else {
+            self.thaw();
+            self.set_avatar_visible(true);
+            self.refresh_avatar().await;
+            self.emit_avatar();
         }
-        self.apply_document(Some(address), document).await;
-        self.emit_avatar();
     }
 
-    async fn fetch_profile(&self, address: &str) -> Option<Gd<DclUserProfile>> {
+    async fn load_remote(&self, address: &str) {
+        self.set_avatar_visible(false);
+        self.show_spinner(false);
         let promise = globals::content_provider()
             .bind_mut()
             .fetch_profile(address.into());
         let fetched = await_promise(promise).await;
-        fetched.try_to::<Gd<DclUserProfile>>().ok()
-    }
-
-    /// Paints `document` (or the player's own avatar when the address is empty) on the preview.
-    async fn apply_document(&self, address: Option<&str>, document: Option<Gd<DclUserProfile>>) {
-        let Some(preview) = self.preview() else {
+        if self.remote_profile.borrow().as_deref() != Some(address) {
+            return;
+        }
+        let Ok(profile) = fetched.try_to::<Gd<DclUserProfile>>() else {
+            self.thaw();
+            tracing::warn!("Could not load the requested avatar preview");
             return;
         };
-        let Some(preview_avatar) = preview.bind().avatar.clone() else {
+        let Some(avatar) = self.preview().and_then(|p| p.bind().avatar.clone()) else {
             return;
         };
-        match (address, document) {
-            // Someone else's card whose document did not arrive keeps what is up: showing the
-            // owner's avatar there made the local player stand in for the other one.
-            (Some(_), None) => {}
-            (Some(_), Some(profile)) => {
-                let Some(preview) = self.preview() else {
-                    return;
-                };
-                let Some(preview_avatar) = preview.bind().avatar.clone() else {
-                    return;
-                };
-                update_from_profile(preview_avatar, profile, None).await;
-            }
-            _ => {
-                self.refresh_avatar().await;
-            }
+        update_from_profile(avatar, profile, None).await;
+        if self.remote_profile.borrow().as_deref() == Some(address) {
+            self.thaw();
+            self.set_avatar_visible(true);
         }
     }
 
