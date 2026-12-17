@@ -7,10 +7,8 @@
 //! 255-byte per-component filename limit of ext4/f2fs (Android), APFS and NTFS. `File::create`
 //! then fails with ENAMETOOLONG ("File name too long") and the asset never loads.
 //!
-//! Names that don't fit — or that contain a path separator, which base64 can emit — are folded
-//! into a short deterministic digest of the hash. The mapping is pure and stable across runs,
-//! so cache hits keep working; short hashes are returned untouched, so existing caches and the
-//! `-mobile.zip` / `.scn` naming built on top of them are unaffected.
+//! Raw downloads must never have extensions. Only the client and optimized
+//! bundles assign extensions to processed assets. Fold all other names to a CID.
 
 use std::borrow::Cow;
 
@@ -25,7 +23,7 @@ const MAX_FILE_NAME_BYTES: usize = 255;
 /// suffixes callers add, and it keeps the *whole* path short on platforms that bound the
 /// full path too (Windows `MAX_PATH` is 260 for the entire string). Everything we hash
 /// legitimately is far below it — catalyst CIDs are 59 bytes and url-texture
-/// `hashed_{hex}_q{N}` names ~74 — so in practice only oversized preview hashes fold.
+/// `hashed_{hex}_q{N}` names ~74.
 const MAX_HASH_BYTES: usize = 128;
 
 const _: () = assert!(MAX_HASH_BYTES < MAX_FILE_NAME_BYTES);
@@ -35,7 +33,12 @@ const _: () = assert!(MAX_HASH_BYTES < MAX_FILE_NAME_BYTES);
 /// Only the on-disk name is folded — the hash itself stays the identity used for URLs,
 /// content mappings and in-flight bookkeeping.
 pub fn cache_file_name(hash: &str) -> Cow<'_, str> {
-    if hash.len() <= MAX_HASH_BYTES && !hash.contains(['/', '\\']) {
+    if !hash.is_empty()
+        && hash.len() <= MAX_HASH_BYTES
+        && hash
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'=' | b'+' | b'-'))
+    {
         return Cow::Borrowed(hash);
     }
     Cow::Owned(format!("long-{}", hash_v1(hash.as_bytes())))
@@ -54,6 +57,28 @@ mod tests {
     /// any filesystem allows, which is what made every asset of such a scene fail to download.
     fn long_preview_hash() -> String {
         format!("b64-{}", "QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVo=".repeat(8))
+    }
+
+    #[test]
+    fn raw_files_cannot_claim_derived_names() {
+        for name in [
+            "",
+            ".",
+            "..",
+            "model.scn",
+            "model.mobile.scn",
+            "model-mobile.zip",
+            "model.opt.res",
+            "model.tmp",
+            "mask.tres",
+            "model:stream",
+            "model ",
+        ] {
+            let folded = cache_file_name(name);
+            assert!(folded.starts_with("long-"), "{name}");
+            assert!(!folded.contains('.'));
+        }
+        assert_eq!(cache_file_name("b64-Ab_+=="), "b64-Ab_+==");
     }
 
     #[test]

@@ -386,7 +386,8 @@ int8_t uniffi_dcl_core_fn_func_seasonal_skin_take_fetch_attempt(
 RustBuffer uniffi_dcl_core_fn_func_address(RustCallStatus *uniffi_out_err);
 void uniffi_dcl_core_fn_func_cancel_sign_in(RustCallStatus *uniffi_out_err);
 /*handle*/ uint64_t
-uniffi_dcl_core_fn_func_complete_browser(RustBuffer identity_id);
+uniffi_dcl_core_fn_func_complete_browser(RustBuffer identity_id,
+                                         RustBuffer auth_request_id);
 int8_t uniffi_dcl_core_fn_func_counts_as_guest(RustCallStatus *uniffi_out_err);
 RustBuffer
 uniffi_dcl_core_fn_func_handle_deep_link(RustBuffer url, RustBuffer start,
@@ -6162,7 +6163,7 @@ NativeDclCore::NativeDclCore(
           rt,
           jsi::PropNameID::forAscii(
               rt, "ubrn_uniffi_dcl_core_fn_func_complete_browser"),
-          1,
+          2,
           [this](jsi::Runtime &rt, const jsi::Value &thisVal,
                  const jsi::Value *args, size_t count) -> jsi::Value {
             return this->cpp_uniffi_dcl_core_fn_func_complete_browser(
@@ -10025,7 +10026,8 @@ jsi::Value NativeDclCore::cpp_uniffi_dcl_core_fn_func_complete_browser(
     jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
     size_t count) {
   auto value = uniffi_dcl_core_fn_func_complete_browser(
-      uniffi::dcl_core::Bridging<RustBuffer>::fromJs(rt, callInvoker, args[0]));
+      uniffi::dcl_core::Bridging<RustBuffer>::fromJs(rt, callInvoker, args[0]),
+      uniffi::dcl_core::Bridging<RustBuffer>::fromJs(rt, callInvoker, args[1]));
 
   return uniffi_jsi::Bridging</*handle*/ uint64_t>::toJs(rt, callInvoker,
                                                          value);

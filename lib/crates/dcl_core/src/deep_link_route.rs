@@ -243,7 +243,7 @@ struct Parked {
     at_ms: u64,
 }
 
-/// A `?signin=` token and the `authRequestId` it came with (empty from an older auth site).
+/// A `?signin=` token and the `authRequestId` it came with.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PendingSignIn {
     pub identity_id: String,
@@ -319,8 +319,8 @@ impl DeepLinkRouter {
         let auth = ctx.auth;
         if auth.sign_in_cancelled {
             // The user cancelled; a late token must not sign them in.
-        } else if !auth_request_id.is_empty()
-            && !ctx
+        } else if auth_request_id.is_empty()
+            || !ctx
                 .pending_auth_requests
                 .iter()
                 .any(|pending| pending.eq_ignore_ascii_case(auth_request_id))
@@ -328,11 +328,7 @@ impl DeepLinkRouter {
             // Bound to a sign-in this install didn't start (or already settled): the server
             // would reject it without the matching verifier anyway.
         } else if auth.pending_mobile_auth {
-            // An empty id is still this process's attempt: an auth site that predates
-            // authRequestId, or a verifier that could not be persisted.
             effects.push(Effect::CompleteMobileSignIn { identity_id: id });
-        } else if auth_request_id.is_empty() && ctx.pending_auth_requests.is_empty() {
-            // No sign-in was started from this install: nothing to complete.
         } else if auth.wallet_connected {
             // Parking would sign the user back in as the link's owner after a sign-out.
         } else {
@@ -1211,14 +1207,23 @@ mod tests {
     }
 
     #[test]
-    fn a_signin_without_a_request_id_uses_a_pending_request() {
-        let (mut r, _) = router();
-        r.handle(
-            "decentraland://open?signin=id1",
-            StartKind::Cold,
-            &parkable(),
-        );
-        assert_eq!(pending_id(&mut r), Some("id1".into()));
+    fn a_signin_without_a_request_id_is_rejected_even_when_pending() {
+        for pending_mobile_auth in [true, false] {
+            let (mut r, _) = router();
+            let ctx = ctx_with_requests(
+                AuthSnapshot {
+                    pending_mobile_auth,
+                    ..Default::default()
+                },
+                &[REQUEST],
+            );
+            let routed = r.handle("decentraland://open?signin=id1", StartKind::Warm, &ctx);
+            assert!(!routed.effects.iter().any(|e| matches!(
+                e,
+                Effect::CompleteMobileSignIn { .. } | Effect::SignInParked
+            )));
+            assert_eq!(pending_id(&mut r), None);
+        }
     }
 
     #[test]
@@ -1244,11 +1249,18 @@ mod tests {
     #[test]
     fn signin_with_pending_auth_completes_right_away() {
         let (mut r, _) = router();
-        let ctx = signin_ctx(AuthSnapshot {
-            pending_mobile_auth: true,
-            ..Default::default()
-        });
-        let routed = r.handle("decentraland://open?signin=id1", StartKind::Warm, &ctx);
+        let ctx = ctx_with_requests(
+            AuthSnapshot {
+                pending_mobile_auth: true,
+                ..Default::default()
+            },
+            &[REQUEST],
+        );
+        let routed = r.handle(
+            &format!("decentraland://open?signin=id1&authRequestId={REQUEST}"),
+            StartKind::Warm,
+            &ctx,
+        );
         assert_eq!(routed.navigation, None);
         assert!(routed.effects.contains(&Effect::CompleteMobileSignIn {
             identity_id: "id1".into()
@@ -1259,12 +1271,19 @@ mod tests {
     #[test]
     fn cancelled_signin_is_dropped_even_with_pending_auth() {
         let (mut r, _) = router();
-        let ctx = signin_ctx(AuthSnapshot {
-            sign_in_cancelled: true,
-            pending_mobile_auth: true,
-            wallet_connected: false,
-        });
-        let routed = r.handle("decentraland://open?signin=id1", StartKind::Warm, &ctx);
+        let ctx = ctx_with_requests(
+            AuthSnapshot {
+                sign_in_cancelled: true,
+                pending_mobile_auth: true,
+                wallet_connected: false,
+            },
+            &[REQUEST],
+        );
+        let routed = r.handle(
+            &format!("decentraland://open?signin=id1&authRequestId={REQUEST}"),
+            StartKind::Warm,
+            &ctx,
+        );
         assert!(!routed.effects.iter().any(|e| matches!(
             e,
             Effect::CompleteMobileSignIn { .. } | Effect::SignInParked
@@ -1282,7 +1301,11 @@ mod tests {
             },
             &[REQUEST],
         );
-        let routed = r.handle("decentraland://open?signin=id1", StartKind::Warm, &ctx);
+        let routed = r.handle(
+            &format!("decentraland://open?signin=id1&authRequestId={REQUEST}"),
+            StartKind::Warm,
+            &ctx,
+        );
         assert!(!routed.effects.contains(&Effect::SignInParked));
         assert_eq!(pending_id(&mut r), None);
     }
@@ -1291,7 +1314,7 @@ mod tests {
     fn cold_start_signin_is_parked_and_never_navigates() {
         let (mut r, _) = router();
         let routed = r.handle(
-            "decentraland://open?signin=id1&location=1,2",
+            &format!("decentraland://open?signin=id1&authRequestId={REQUEST}&location=1,2"),
             StartKind::Cold,
             &parkable(),
         );
@@ -1304,7 +1327,7 @@ mod tests {
     fn parked_token_is_single_shot() {
         let (mut r, _) = router();
         r.handle(
-            "decentraland://open?signin=id1",
+            &format!("decentraland://open?signin=id1&authRequestId={REQUEST}"),
             StartKind::Cold,
             &parkable(),
         );
@@ -1323,7 +1346,7 @@ mod tests {
         for (age, redeemable) in cases {
             let (mut r, clock) = router();
             r.handle(
-                "decentraland://open?signin=id1",
+                &format!("decentraland://open?signin=id1&authRequestId={REQUEST}"),
                 StartKind::Cold,
                 &parkable(),
             );
@@ -1337,7 +1360,7 @@ mod tests {
     fn stale_token_is_cleared_by_the_failed_take() {
         let (mut r, clock) = router();
         r.handle(
-            "decentraland://open?signin=id1",
+            &format!("decentraland://open?signin=id1&authRequestId={REQUEST}"),
             StartKind::Cold,
             &parkable(),
         );
@@ -1353,7 +1376,7 @@ mod tests {
     fn a_later_token_replaces_the_parked_one() {
         let (mut r, clock) = router();
         r.handle(
-            "decentraland://open?signin=old",
+            &format!("decentraland://open?signin=old&authRequestId={REQUEST}"),
             StartKind::Cold,
             &parkable(),
         );
@@ -1361,7 +1384,7 @@ mod tests {
             .0
             .fetch_add(PENDING_SIGNIN_MAX_AGE_MS, Ordering::SeqCst);
         r.handle(
-            "decentraland://open?signin=new",
+            &format!("decentraland://open?signin=new&authRequestId={REQUEST}"),
             StartKind::Cold,
             &parkable(),
         );
