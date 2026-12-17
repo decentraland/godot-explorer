@@ -352,8 +352,8 @@
           "en": "New in the DS: `StreakDialog` (the Modal-Welcome group), `RewardTag`, `StreakPanel` with `state=\"completed\"` and `width`, the tag's gift and the flame."
         },
         {
-          "es": "Tercera ronda: el camino de invitado usa el flujo de añadir email de #3586 tal cual (sin título propio de la racha). Los 7 frames de ese flujo dibujados en el archivo de la racha (352:53335, 345:29662, 352:51245, 352:53792, 352:54369, 352:55409, 352:55864) no están listos para desarrollo y salen de la página; los estados de invitado de la racha se comparan con los frames del jugador.",
-          "en": "Third round: the guest path uses #3586's add-email flow as it is (no streak title of its own). The 7 frames of that flow drawn in the streak file (352:53335, 345:29662, 352:51245, 352:53792, 352:54369, 352:55409, 352:55864) are not ready for dev and leave the page; the streak's guest states are compared with the player's frames."
+          "es": "Tercera ronda: el camino de invitado usa el flujo de añadir email de #3586, con el título propio de la racha de 1.x («Configura tu cuenta para reclamar tu recompensa»). Los 7 frames de ese flujo dibujados en el archivo de la racha (352:53335, 345:29662, 352:51245, 352:53792, 352:54369, 352:55409, 352:55864) no están listos para desarrollo y salen de la página; los estados de invitado de la racha se comparan con los frames del jugador.",
+          "en": "Third round: the guest path uses #3586's add-email flow, with 1.x's own streak title (\"Finish Account Setup to claim your reward\"). The 7 frames of that flow drawn in the streak file (352:53335, 345:29662, 352:51245, 352:53792, 352:54369, 352:55409, 352:55864) are not ready for dev and leave the page; the streak's guest states are compared with the player's frames."
         }
       ]
     },
