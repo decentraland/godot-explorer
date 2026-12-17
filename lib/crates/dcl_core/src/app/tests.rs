@@ -915,6 +915,17 @@ fn reported(app: &mut App) {
 }
 
 #[test]
+fn signing_out_discards_the_look_and_ignores_late_avatar_events() {
+    let (mut app, _) = signed_in();
+    reported(&mut app);
+    let previous = app.avatar().unwrap().clone();
+    app.sign_out().unwrap();
+    assert!(app.avatar().is_none());
+    app.engine_event(EngineEvent::Avatar(previous));
+    assert!(app.avatar().is_none());
+}
+
+#[test]
 fn an_avatar_edit_is_computed_here_and_the_engine_only_renders_it() {
     let facts = Arc::new(Facts::default());
     let (mut app, engine) = in_a_world(&facts);

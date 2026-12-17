@@ -156,11 +156,11 @@ impl Backpack {
         let remote = self.remote_profile.borrow().clone();
         if let Some(address) = remote {
             self.load_remote(&address).await;
-        } else {
-            self.refresh_avatar().await;
-            if self.closes.get() == closes && self.remote_profile.borrow().is_none() {
-                self.set_avatar_visible(true);
-            }
+        } else if self.refresh_avatar().await
+            && self.closes.get() == closes
+            && self.remote_profile.borrow().is_none()
+        {
+            self.set_avatar_visible(true);
         }
         if self.closes.get() != closes {
             return;
@@ -593,7 +593,9 @@ impl Backpack {
             }
             self.try_on.borrow_mut().take();
         }
-        if self.refresh_avatar().await {
+        if self.refresh_avatar().await && self.is_shown() && self.remote_profile.borrow().is_none()
+        {
+            self.set_avatar_visible(true);
             self.emit_avatar();
             self.request_still();
         }
@@ -604,6 +606,10 @@ impl Backpack {
         let identity = globals::player_identity();
         let (mut profile, avatar) = {
             let identity = identity.bind();
+            // The initial mutable profile is a factory look, not the connected wallet's.
+            if !identity.has_current_profile() {
+                return false;
+            }
             (
                 identity.get_mutable_profile(),
                 identity.get_mutable_avatar(),
@@ -638,9 +644,11 @@ impl Backpack {
             self.load_remote(&address).await;
         } else {
             self.thaw();
-            self.set_avatar_visible(true);
-            self.refresh_avatar().await;
-            self.emit_avatar();
+            self.set_avatar_visible(false);
+            if self.refresh_avatar().await && self.remote_profile.borrow().is_none() {
+                self.set_avatar_visible(true);
+                self.emit_avatar();
+            }
         }
     }
 
@@ -746,7 +754,11 @@ impl Backpack {
     }
 
     fn emit_avatar(&self) {
-        let avatar = globals::player_identity().bind().get_mutable_avatar();
+        let identity = globals::player_identity();
+        if !identity.bind().has_current_profile() {
+            return;
+        }
+        let avatar = identity.bind().get_mutable_avatar();
         let avatar = avatar.bind();
         let hex = |color: Color| format!("#{}", color.to_html_without_alpha());
         globals::engine().bind().report_avatar(
