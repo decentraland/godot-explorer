@@ -13395,7 +13395,11 @@ export const State = (() => {
 
   type Loading__interface = {
     tag: State_Tags.Loading;
-    inner: Readonly<{ destination: Destination; progress: number }>;
+    inner: Readonly<{
+      destination: Destination;
+      progress: number;
+      unreachable: boolean;
+    }>;
   };
   class Loading_ extends UniffiEnum implements Loading__interface {
     /**
@@ -13404,8 +13408,16 @@ export const State = (() => {
      */
     readonly [uniffiTypeNameSymbol] = 'State';
     readonly tag = State_Tags.Loading;
-    readonly inner: Readonly<{ destination: Destination; progress: number }>;
-    constructor(inner: { destination: Destination; progress: number }) {
+    readonly inner: Readonly<{
+      destination: Destination;
+      progress: number;
+      unreachable: boolean;
+    }>;
+    constructor(inner: {
+      destination: Destination;
+      progress: number;
+      unreachable: boolean;
+    }) {
       super('State', 'Loading');
 
       this.inner = Object.freeze(inner);
@@ -13413,6 +13425,7 @@ export const State = (() => {
     static new(inner: {
       destination: Destination;
       progress: number;
+      unreachable: boolean;
     }): Loading_ {
       return new Loading_(inner);
     }
@@ -13499,6 +13512,7 @@ const FfiConverterTypeState = (() => {
           return new State.Loading({
             destination: FfiConverterTypeDestination.readFromCursor(c),
             progress: FfiConverterFloat32.readFromCursor(c),
+            unreachable: FfiConverterBool.readFromCursor(c),
           });
         case 7:
           return new State.InWorld({
@@ -13541,6 +13555,7 @@ const FfiConverterTypeState = (() => {
           const inner = value.inner;
           FfiConverterTypeDestination.writeIntoCursor(inner.destination, c);
           FfiConverterFloat32.writeIntoCursor(inner.progress, c);
+          FfiConverterBool.writeIntoCursor(inner.unreachable, c);
           return;
         }
         case State_Tags.InWorld: {
@@ -13584,6 +13599,7 @@ const FfiConverterTypeState = (() => {
           let size = 4;
           size += FfiConverterTypeDestination.allocationSize(inner.destination);
           size += FfiConverterFloat32.allocationSize(inner.progress);
+          size += FfiConverterBool.allocationSize(inner.unreachable);
           return size;
         }
         case State_Tags.InWorld: {

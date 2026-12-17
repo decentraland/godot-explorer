@@ -147,7 +147,7 @@ export function noticeModal(
           key: 'entry-unreachable',
           title: t('LOADING_FAILED_TITLE'),
           body: t('LOADING_FAILED_BODY'),
-          buttons: [{ label: t('MODAL_INVALID_DESTINATION_PRIMARY') }],
+          buttons: [{ label: t('MODAL_ENTRY_UNREACHABLE_PRIMARY') }],
         };
       }
       if (reason === EntryRefusal.PrivateWorld) {

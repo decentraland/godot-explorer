@@ -446,6 +446,7 @@ describe('WorldScreen', () => {
   const loading = new State.Loading({
     destination: { realm: undefined, parcel: { x: 0, y: 0 } },
     progress: 0,
+    unreachable: false,
   });
   const bus = createMockBus(loading);
 
@@ -511,6 +512,7 @@ describe('WorldScreen', () => {
         new State.Loading({
           destination: { realm: 'r', parcel: { x: 52, y: -52 } },
           progress: 0,
+          unreachable: false,
         }),
       ),
     );
@@ -546,7 +548,13 @@ describe('WorldScreen', () => {
     );
     const away = { realm: 'r', parcel: { x: 52, y: -52 } };
     await act(async () =>
-      bus.setState(new State.Loading({ destination: away, progress: 0 })),
+      bus.setState(
+        new State.Loading({
+          destination: away,
+          progress: 0,
+          unreachable: false,
+        }),
+      ),
     );
     act(() => {
       jest.advanceTimersByTime(90_000);
@@ -554,6 +562,31 @@ describe('WorldScreen', () => {
     await act(async () => pressText(tree, 'RELOAD'));
     expect(enterWorld).toHaveBeenCalledWith(away);
     jest.useRealTimers();
+  });
+
+  it('offers TRY AGAIN when the place could not be reached, even before the screen was there', async () => {
+    const enterWorld = jest.fn();
+    setCoreForTests({
+      ...createMockCore(),
+      state: bus.state,
+      addListener: bus.add,
+      removeListener: bus.remove,
+      enterWorld,
+    });
+    bus.setState(
+      new State.Loading({
+        destination: { realm: 'r', parcel: { x: 0, y: 0 } },
+        progress: 0,
+        unreachable: true,
+      }),
+    );
+    const { api } = fakeApi();
+    setHudApi(api);
+    const tree = mount(<WorldScreen place={place} onLeave={noop} />);
+    await act(async () => {});
+    expect(text(tree)).toContain("We couldn't load this place");
+    await act(async () => pressText(tree, 'TRY AGAIN'));
+    expect(enterWorld).toHaveBeenCalledTimes(1);
   });
 
   it('offers START ANYWAY after 90 seconds', async () => {

@@ -90,6 +90,8 @@ pub enum State {
     Loading {
         destination: Destination,
         progress: f32,
+        /// The place could not be reached: the entry waits for the player to retry or leave.
+        unreachable: bool,
     },
     InWorld {
         realm: String,
