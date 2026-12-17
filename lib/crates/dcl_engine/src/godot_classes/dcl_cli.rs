@@ -159,6 +159,8 @@ pub struct DclCli {
     #[var(no_set, pub)]
     pub dcl_env: GString,
     #[var(no_set, pub)]
+    pub gateway: GString,
+    #[var(no_set, pub)]
     pub saved_profile: GString,
     /// `--dev-intent` / `--dev-intent-file`: what the agent that launched this client expects the
     /// human to test (docs/dev-intent.md). Empty when neither flag was passed.
@@ -680,6 +682,12 @@ impl DclCli {
                 category: "Environment".to_string(),
             },
             ArgDefinition {
+                name: "--gateway".to_string(),
+                description: "Resolve every service the gateway deployment serves against its origin instead of the environment. Only allow-listed origins are accepted, e.g. \"https://dcl.dev\". Wins over a deeplink-supplied value when both are present.".to_string(),
+                arg_type: ArgType::Value("<url>".to_string()),
+                category: "Environment".to_string(),
+            },
+            ArgDefinition {
                 name: "--no-pipe-logging".to_string(),
                 description: "Disable piping Rust logs to Godot console (use platform default: stdout/logcat/oslog)".to_string(),
                 arg_type: ArgType::Flag,
@@ -997,6 +1005,11 @@ impl INode for DclCli {
             .and_then(|v| v.as_ref())
             .map(GString::from)
             .unwrap_or_default();
+        let gateway = args_map
+            .get("--gateway")
+            .and_then(|v| v.as_ref())
+            .map(GString::from)
+            .unwrap_or_default();
         let saved_profile = args_map
             .get("--saved-profile")
             .and_then(|v| v.as_ref())
@@ -1088,6 +1101,7 @@ impl INode for DclCli {
             snapshot_folder,
             fake_deeplink,
             dcl_env,
+            gateway,
             saved_profile,
             dev_intent,
             pulse,
