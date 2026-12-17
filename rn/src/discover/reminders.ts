@@ -1,4 +1,5 @@
 import { syncEventReminder } from '../notifications/push';
+import { notificationWallet } from '../notifications/settings';
 import type { DiscoverEvent } from './api';
 import { setReminded } from './catalog';
 import { eventJumpLink } from './eventTime';
@@ -10,7 +11,11 @@ export async function toggleEventReminder(
   event: Pick<DiscoverEvent, 'id' | 'title' | 'startsAt'>,
   on: boolean,
 ): Promise<void> {
+  const wallet = notificationWallet();
   await api.setReminder(event.id, on);
+  if (wallet !== notificationWallet()) {
+    return;
+  }
   setReminded(event.id, on);
   await syncEventReminder(event, on, eventJumpLink(event.id)).catch(() => {});
 }

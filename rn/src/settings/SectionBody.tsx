@@ -5,6 +5,7 @@ import { GameplaySection } from './GameplaySection';
 import { GraphicsSection } from './GraphicsSection';
 import { HelpSection } from './HelpSection';
 import { LanguageSection } from './LanguageSection';
+import { NotificationsSection } from './NotificationsSection';
 import type { SectionKey } from './sections';
 import { StorageSection } from './StorageSection';
 import type { SettingsModel } from './useSettings';
@@ -36,6 +37,8 @@ export function SectionBody({
       return <GameplaySection m={m} />;
     case 'language':
       return <LanguageSection m={m} defaultOpen={preview?.open === 'list'} />;
+    case 'notifications':
+      return <NotificationsSection />;
     case 'account':
       return (
         <AccountSection

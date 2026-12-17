@@ -35,6 +35,24 @@ class DclPushModule(private val context: ReactApplicationContext) :
 
   override fun getName() = "DclPush"
 
+  private val preferences = NotificationPreferences(context)
+
+  @ReactMethod
+  fun setActiveWallet(wallet: String?) {
+    preferences.setActiveWallet(wallet)
+  }
+
+  @ReactMethod
+  fun readPreferences(wallet: String, promise: Promise) {
+    promise.resolve(preferences.read(wallet))
+  }
+
+  @ReactMethod
+  fun savePreferences(wallet: String, json: String, promise: Promise) {
+    if (preferences.save(wallet, json)) promise.resolve(null)
+    else promise.reject("save_failed", "Could not persist notification settings")
+  }
+
   private val review by lazy { InAppReview(TAG) }
 
   /** Launches the store's review card; resolves true when the flow ran (not when the player rated). */
@@ -141,7 +159,7 @@ class DclPushModule(private val context: ReactApplicationContext) :
       }
       promise.resolve(true)
     } catch (e: Exception) {
-      Log.e(TAG, "Could not schedule $id: ${e.message}")
+      Log.e(TAG, "Could not schedule reminder: ${e.message}")
       promise.resolve(false)
     }
   }

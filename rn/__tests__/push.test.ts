@@ -87,18 +87,19 @@ describe('with the Android module', () => {
   });
 
   it('schedules the reminder of an event and cancels it when switched off', async () => {
+    setCoreForTests({ ...createMockCore(), address: () => '0xAB' });
     const now = 20_000_000;
     const event = { id: 'e1', title: 'Party', startsAt: now + 30 * 60_000 };
     await syncEventReminder(event, true, 'https://x/e1', now);
     expect(module.schedule).toHaveBeenCalledWith(
-      'event-e1',
+      'event-0xab:e1',
       expect.stringContaining('Party'),
       expect.any(String),
       30 * 60 - REMINDER_LEAD_SECONDS,
       'https://x/e1',
     );
     await syncEventReminder(event, false, 'https://x/e1', now);
-    expect(module.cancel).toHaveBeenCalledWith('event-e1');
+    expect(module.cancel).toHaveBeenCalledWith('event-0xab:e1');
   });
 
   it('schedules nothing for an event that already started', async () => {

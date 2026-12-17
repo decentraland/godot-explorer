@@ -1,6 +1,17 @@
 import type { push as en } from '../en/push';
 
 export const push: Partial<Record<keyof typeof en, string>> = {
+  SETTINGS_NOTIFICATIONS: 'Notificaciones',
+  NOTIF_DISABLED: 'Notificaciones push desactivadas',
+  NOTIF_ENABLE_BODY:
+    'Para recibir novedades de Decentraland, activa las notificaciones push en los ajustes de tu dispositivo.',
+  NOTIF_ENABLE: 'ACTIVAR',
+  NOTIF_ALL: 'Todas las notificaciones',
+  NOTIF_TOP_EVENTS: 'Eventos destacados',
+  NOTIF_SCENE_REMINDERS: 'Recordatorios de escenas',
+  NOTIF_SOCIAL: 'Social',
+  NOTIF_LOAD_FAILED: 'No se pudieron cargar los ajustes de notificaciones.',
+  NOTIF_SETTINGS_FAILED: 'No se pudieron abrir los ajustes del dispositivo.',
   NOTIF_LOCAL_BODY_DONT_MISS_ACTION: '¡No te pierdas la acción!',
   NOTIF_LOCAL_BODY_DRESS_UP: 'Arréglate y sé el alma de la fiesta',
   NOTIF_LOCAL_BODY_GANG_AWAITS: '¡Tu gente te espera, entra y a disfrutar!',

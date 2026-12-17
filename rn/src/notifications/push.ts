@@ -1,5 +1,6 @@
 import { NativeModules, Platform } from 'react-native';
 import { core } from '../core';
+import { notificationSettings, notificationWallet } from './settings';
 import { Day1Notification_Tags, PushPlatform } from '../core/native';
 import { t } from '../i18n';
 import type { I18nKey } from '../i18n';
@@ -8,7 +9,6 @@ import type { I18nKey } from '../i18n';
 type PushNative = {
   getToken(): Promise<string>;
   hasPermission(): Promise<boolean>;
-  requestPermission(): Promise<boolean>;
   deviceInfo(): Promise<{
     appVersion: string;
     locale: string;
@@ -31,7 +31,7 @@ const native = (): PushNative | undefined =>
 
 /** Reads the token and the permission and registers them with the core, which decides when the
  * identify goes out (after the `push-enabled` flag, once per token and permission). */
-export async function registerPush(): Promise<void> {
+export async function registerPush(isCurrent = () => true): Promise<void> {
   const push = native();
   if (!push) {
     return;
@@ -41,6 +41,9 @@ export async function registerPush(): Promise<void> {
     push.hasPermission(),
     push.deviceInfo(),
   ]);
+  if (!isCurrent()) {
+    return;
+  }
   core().setPushRegistration({
     platform: PushPlatform.Android,
     token,
@@ -59,7 +62,7 @@ let lastPrompt = 0;
 export async function askNotificationPermission(
   now: number = Date.now(),
 ): Promise<boolean> {
-  const push = native();
+  const push = notificationSettings();
   if (!push) {
     return false;
   }
@@ -111,8 +114,6 @@ export function reminderText(
   };
 }
 
-const reminderId = (eventId: string) => `event-${eventId}`;
-
 /** Schedules (or cancels) the OS reminder of an event whose reminder was just switched. */
 export async function syncEventReminder(
   event: { id: string; title: string; startsAt: number },
@@ -121,20 +122,27 @@ export async function syncEventReminder(
   now: number = Date.now(),
 ): Promise<void> {
   const push = native();
-  if (!push) {
+  const wallet = notificationWallet();
+  if (!push || !wallet) {
     return;
   }
+  const id = `event-${wallet}:${event.id}`;
   if (!on) {
-    await push.cancel(reminderId(event.id));
+    await push.cancel(id);
     return;
   }
   const delay = reminderDelay(event.startsAt, now);
   if (delay === null) {
     return;
   }
-  await askNotificationPermission(now);
+  if (
+    !(await askNotificationPermission(now)) ||
+    wallet !== notificationWallet()
+  ) {
+    return;
+  }
   const { title, body } = reminderText(event.title);
-  await push.schedule(reminderId(event.id), title, body, delay, link);
+  await push.schedule(id, title, body, delay, link);
 }
 
 /** Arms, re-arms or disarms the Day 1 welcome as the core decides. Called whenever the permission

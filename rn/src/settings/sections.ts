@@ -5,6 +5,7 @@ export type SectionKey =
   | 'audio'
   | 'gameplay'
   | 'language'
+  | 'notifications'
   | 'account'
   | 'help'
   | 'storage'
@@ -15,15 +16,18 @@ const SECTIONS: { key: SectionKey; label: I18nKey }[] = [
   { key: 'audio', label: 'SETTINGS_AUDIO' },
   { key: 'gameplay', label: 'SETTINGS_GAMEPLAY' },
   { key: 'language', label: 'SETTINGS_LANGUAGE' },
+  { key: 'notifications', label: 'SETTINGS_NOTIFICATIONS' },
   { key: 'account', label: 'SETTINGS_ACCOUNT' },
   { key: 'help', label: 'SETTINGS_HELP_SUPPORT' },
   { key: 'storage', label: 'SETTINGS_STORAGE' },
   { key: 'dev', label: 'SETTINGS_DEV_TOOLS' },
 ];
 
-/** The seven sections, plus Dev Tools when `devTools`. */
-export const sectionsFor = (devTools: boolean) =>
-  SECTIONS.filter(s => s.key !== 'dev' || devTools);
+export const sectionsFor = (devTools: boolean, portrait: boolean) =>
+  SECTIONS.filter(
+    s =>
+      (s.key !== 'dev' || devTools) && (s.key !== 'notifications' || portrait),
+  );
 
 export const sectionLabel = (key: SectionKey): I18nKey =>
   SECTIONS.find(s => s.key === key)!.label;
