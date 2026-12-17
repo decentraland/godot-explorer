@@ -262,7 +262,9 @@ describe('place sheet, collapsed', () => {
   it('Android back slides it down before it leaves', async () => {
     const listen = jest.spyOn(BackHandler, 'addEventListener');
     const onClose = await open('collapsed');
-    const back = listen.mock.calls[listen.mock.calls.length - 1][1];
+    const back = listen.mock.calls[
+      listen.mock.calls.length - 1
+    ][1] as () => boolean;
     leavesBySliding(onClose, () => expect(back()).toBe(true));
     listen.mockRestore();
   });
