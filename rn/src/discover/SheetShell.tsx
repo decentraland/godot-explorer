@@ -1,5 +1,6 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  BackHandler,
   NativeScrollEvent,
   NativeSyntheticEvent,
   PanResponder,
@@ -202,11 +203,25 @@ export function SheetShell({
   const insets = useSafeAreaInsets();
   const [snap, setSnap] = useState<SheetSnap>(initial);
   const [footerHeight, setFooterHeight] = useState(0);
+  const [closing, setClosing] = useState(false);
+  const left = useRef(false);
   const expanded = snap === 'expanded';
+
+  // Every way out slides the sheet down first; it leaves when the slide ends.
+  const close = () => setClosing(true);
+  const closeRef = useRef(close);
+  closeRef.current = close;
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      closeRef.current();
+      return true;
+    });
+    return () => sub.remove();
+  }, []);
 
   const change = (next: Snap) => {
     if (next === 'peek') {
-      onClose();
+      close();
       return;
     }
     const target: SheetSnap =
@@ -218,11 +233,17 @@ export function SheetShell({
   return (
     <View style={StyleSheet.absoluteFill}>
       {expanded ? null : (
-        <Scrim accessibilityLabel={t('DISCOVER_CLOSE')} onPress={onClose} />
+        <Scrim accessibilityLabel={t('DISCOVER_CLOSE')} onPress={close} />
       )}
       <BottomSheet
-        snap={expanded ? 'full' : 'half'}
+        snap={closing ? 'peek' : expanded ? 'full' : 'half'}
         onSnapChange={change}
+        onMovingChange={moving => {
+          if (!moving && closing && !left.current) {
+            left.current = true;
+            onClose();
+          }
+        }}
         hideHandleWhenFull
         enter
         follow={false}
@@ -238,7 +259,7 @@ export function SheetShell({
         {expanded ? (
           <Dragging style={styles.header}>
             <View style={styles.close}>
-              <Header title="" onClose={onClose} />
+              <Header title="" onClose={close} />
             </View>
           </Dragging>
         ) : null}

@@ -1,4 +1,4 @@
-import { ScrollView, StyleSheet } from 'react-native';
+import { Animated, BackHandler, ScrollView, StyleSheet } from 'react-native';
 import {
   act,
   create,
@@ -131,6 +131,32 @@ const closeX = () =>
       node.props.accessibilityLabel === t('APP_CLOSE'),
   );
 
+/** The sheet stays mounted past `trigger`, slides down through in-between positions, and only then calls `onClose`. */
+function leavesBySliding(onClose: jest.Mock, trigger: () => void) {
+  const rest = sheetY();
+  const spring = jest.spyOn(Animated, 'spring');
+  act(trigger);
+  expect(onClose).not.toHaveBeenCalled();
+  const seen = new Set<number>();
+  spring.mock.calls.forEach(([value]) =>
+    (value as Animated.Value).addListener(({ value: y }) => seen.add(y)),
+  );
+  for (let i = 0; i < 200 && !onClose.mock.calls.length; i++) {
+    act(() => jest.advanceTimersByTime(16));
+  }
+  spring.mockRestore();
+  const between = [...seen].filter(y => y > rest && y < 800);
+  expect(between.length).toBeGreaterThan(5);
+  expect(onClose).toHaveBeenCalledTimes(1);
+  expect(sheetY()).toBeGreaterThanOrEqual(790);
+}
+const scrim = () =>
+  tree.root.findAll(
+    node =>
+      node.props.accessibilityLabel === t('DISCOVER_CLOSE') &&
+      typeof node.props.onPress === 'function',
+  )[0];
+
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => {
   act(() => tree.unmount());
@@ -138,6 +164,11 @@ afterEach(() => {
 });
 
 describe('place sheet, expanded', () => {
+  it('the X slides it down before it leaves', async () => {
+    const onClose = await open('expanded');
+    leavesBySliding(onClose, () => closeX()[0].props.onPress());
+  });
+
   it('a swipe down at the top of its scroll collapses it, one step, however long', async () => {
     const onClose = await open('expanded');
     expect(closeX().length).toBeGreaterThan(0);
@@ -218,8 +249,22 @@ describe('place sheet, collapsed', () => {
 
   it('a swipe down on its content closes it', async () => {
     const onClose = await open('collapsed');
-    expect(drag(content(), 400, [420, 700, 800])).toBe(true);
-    expect(onClose).toHaveBeenCalled();
+    leavesBySliding(onClose, () => {
+      expect(drag(content(), 400, [420, 700, 800])).toBe(true);
+    });
+  });
+
+  it('a tap on the backdrop slides it down before it leaves', async () => {
+    const onClose = await open('collapsed');
+    leavesBySliding(onClose, () => scrim().props.onPress());
+  });
+
+  it('Android back slides it down before it leaves', async () => {
+    const listen = jest.spyOn(BackHandler, 'addEventListener');
+    const onClose = await open('collapsed');
+    const back = listen.mock.calls[listen.mock.calls.length - 1][1];
+    leavesBySliding(onClose, () => expect(back()).toBe(true));
+    listen.mockRestore();
   });
 
   it('a short drag moves nothing and neither expands nor collapses it', async () => {
@@ -264,7 +309,8 @@ describe('place sheet, collapsed', () => {
     expect(footer[0].props.onStartShouldSetResponderCapture(touch(400))).toBe(
       false,
     );
-    expect(drag(footer[0], 400, [420, 1000, 1200])).toBe(true);
-    expect(onClose).toHaveBeenCalled();
+    leavesBySliding(onClose, () => {
+      expect(drag(footer[0], 400, [420, 1000, 1200])).toBe(true);
+    });
   });
 });
