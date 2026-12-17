@@ -13,7 +13,7 @@
 
     <application
       android:name=".MainApplication"
-      android:label="@string/app_name"
+      android:label="${appLabel}"
       android:icon="@mipmap/ic_launcher"
       android:allowBackup="false"
       android:appCategory="game"
@@ -25,7 +25,7 @@
       tools:ignore="GoogleAppIndexingWarning">
       <activity
         android:name=".MainActivity"
-        android:label="@string/app_name"
+        android:label="${appLabel}"
         android:configChanges="layoutDirection|locale|orientation|keyboardHidden|screenSize|smallestScreenSize|density|keyboard|navigation|screenLayout|uiMode"
         android:screenOrientation="${screenOrientation}"
         android:launchMode="singleTask"

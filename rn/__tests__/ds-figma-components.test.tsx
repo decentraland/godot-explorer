@@ -1,11 +1,13 @@
 import { ReactElement } from 'react';
 import { act, create } from 'react-test-renderer';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import {
   BugReportDialog,
   Button,
+  colors,
   FriendRow,
   IconButton,
+  Menu,
   MenuDrawer,
   NotificationRow,
   PlaceModalLandscape,
@@ -194,7 +196,8 @@ describe('Design system components from Figma', () => {
   it('PlaceModalLandscape switches the action button', () => {
     const base = {
       title: 'Name event',
-      creator: 'By Creator',
+      byLabel: 'By',
+      creator: 'Creator',
       onClose: jest.fn(),
     };
     const live = render(
@@ -217,6 +220,75 @@ describe('Design system components from Figma', () => {
     expect(set.root.findByType(Button).props).toMatchObject({
       tone: 'reminder',
       selected: true,
+      medium: true,
     });
+  });
+
+  it('PlaceModalLandscape shows Trending in the badge slot and can disable the action', () => {
+    const tree = render(
+      <PlaceModalLandscape
+        title="Name event"
+        byLabel="By"
+        creator="Creator"
+        trending="Trending"
+        action={{
+          kind: 'remindMe',
+          label: 'Sign in',
+          onPress: jest.fn(),
+          disabled: true,
+        }}
+        onClose={jest.fn()}
+      />,
+    );
+    expect(JSON.stringify(tree.toJSON())).toContain('Trending');
+    expect(tree.root.findByType(Button).props.disabled).toBe(true);
+  });
+  it('PlaceModalLandscape draws "By" in Lavender Light before the creator', () => {
+    const tree = render(
+      <PlaceModalLandscape
+        title="Name event"
+        byLabel="By"
+        creator="Creator"
+        action={{ kind: 'jumpIn', label: 'Jump in', onPress: jest.fn() }}
+        onClose={jest.fn()}
+      />,
+    );
+    const by = tree.root
+      .findAllByType(Text)
+      .find(node => String(node.props.children).startsWith('By'));
+    expect(StyleSheet.flatten(by?.props.style).color).toBe(
+      colors.lavenderLight,
+    );
+  });
+
+  it('Menu tints a pressed row Lavender Light and darkens it', () => {
+    const tree = render(
+      <Menu items={[{ key: 'share', label: 'Share' }]} onSelect={jest.fn()} />,
+    );
+    const row = tree.root.findAll(
+      node =>
+        node.props.accessibilityRole === 'menuitem' &&
+        typeof node.props.children === 'function',
+    )[0];
+    const content = row.props.children({ pressed: true });
+    const label = (
+      Array.isArray(content.props.children)
+        ? content.props.children
+        : [content.props.children]
+    ).find(
+      (child: { props?: { variant?: string } }) =>
+        child?.props?.variant === 'menuItem',
+    );
+    expect(StyleSheet.flatten(label.props.style).color).toBe(
+      colors.lavenderLight,
+    );
+    expect(
+      StyleSheet.flatten(row.props.style({ pressed: true })),
+    ).toMatchObject({
+      backgroundColor: colors.black40,
+    });
+    expect(
+      StyleSheet.flatten(row.props.style({ pressed: false })).backgroundColor,
+    ).toBeUndefined();
   });
 });

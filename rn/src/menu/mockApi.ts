@@ -103,6 +103,7 @@ export function createMockApi(options: MockOptions = {}): MenuApi {
       }),
     jumpToFriend: () => later(() => undefined),
     setReminder: () => later(() => undefined),
+    eventReminder: () => later(() => false),
     captureScreenshot: () => later(() => 'mock://world-capture.jpg'),
     submitBugReport: () => later(() => undefined),
   };

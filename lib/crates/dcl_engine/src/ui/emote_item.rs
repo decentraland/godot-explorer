@@ -124,11 +124,13 @@ impl ITextureButton for EmoteItemUi {
             .signals()
             .toggled()
             .connect_other(&me, |this: &mut Self, on| this.set_selected(on));
-        // The thumbnail stays upright whatever the wheel rotates the slot by.
+        // The thumbnail stays upright whatever the wheel rotates the slot by. Also applied now: a
+        // slot rotated before entering the tree got its first item_rect_changed before ready().
         self.base()
             .signals()
             .item_rect_changed()
             .connect_other(&me, |this: &mut Self| this.keep_upright());
+        self.keep_upright();
         crate::ui::ui_sounds::install_audio_recursive(&me.upcast::<Node>());
         self.refresh_look();
     }

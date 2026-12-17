@@ -3,13 +3,16 @@ import { StyleSheet, View } from 'react-native';
 import {
   AppText,
   colors,
+  DISCOVER_CARD,
   DiscoverCard,
   DiscoverCardSkeleton,
+  ProfilePicture,
   u,
 } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { Place } from './api';
 import { mockArt } from './Thumb';
+import { thumbnail } from './thumbs';
 import type { Friend } from './types';
 
 export type SkeletonType = ComponentProps<typeof DiscoverCardSkeleton>['type'];
@@ -26,14 +29,19 @@ export function CompactRow({
     <DiscoverCard
       type="backIn"
       title={place.title}
-      image={place.image}
+      image={thumbnail(
+        place.image,
+        DISCOVER_CARD.backIn.image,
+        DISCOVER_CARD.backIn.image,
+      )}
+      fallbackImage={place.image}
       art={mockArt(place.image)}
       onPress={onPress}
     />
   );
 }
 
-/** Round avatar in the Mythic Light ring; the engine thumbnail replaces the initial in wave 3. */
+/** Round avatar on the friend's pastel backdrop, as in the rail card. */
 export function FriendAvatar({
   friend,
   size,
@@ -44,18 +52,20 @@ export function FriendAvatar({
   return (
     <View
       style={[
-        styles.avatar,
-        {
-          width: u(size),
-          height: u(size),
-          borderRadius: u(size / 2),
-          backgroundColor: friend.color,
-        },
+        styles.ring,
+        { width: u(size), height: u(size), borderRadius: u(size / 2) },
       ]}
     >
-      <AppText variant={size >= 60 ? 'H1' : 'H4'} style={styles.initial}>
-        {friend.name.charAt(0).toUpperCase()}
-      </AppText>
+      <ProfilePicture
+        uri={friend.picture}
+        size={size - 4}
+        backdrop={friend.color}
+        fallback={
+          <AppText variant={size >= 60 ? 'H1' : 'H4'} style={styles.initial}>
+            {friend.name.charAt(0).toUpperCase()}
+          </AppText>
+        }
+      />
     </View>
   );
 }
@@ -74,11 +84,6 @@ export function PlaceSkeleton({ wide = false }: { wide?: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  avatar: {
-    borderWidth: 2,
-    borderColor: colors.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  ring: { borderWidth: u(2), borderColor: colors.white, overflow: 'hidden' },
   initial: { color: colors.purple450 },
 });

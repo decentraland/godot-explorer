@@ -76,6 +76,7 @@ describe('mock core', () => {
       openBackpack: () => {},
       loadingDetail: () => {},
       avatarChanged: () => {},
+      avatarStill: () => {},
       nearby: () => {},
       sceneRequest: () => {},
       engineNotice: () => {},

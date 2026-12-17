@@ -924,7 +924,10 @@ fn reload_scene(this: &mut Gd<SceneFetcher>, scene_id: &str) {
     // preview hot reload is meant to be seamless.
     if !hot {
         if let Some(loading) = explorer_loading() {
-            loading.bind().begin("".into(), "on_reload".into(), true);
+            let here = this.bind().current_position;
+            loading
+                .bind()
+                .begin("".into(), Some(here), "on_reload".into(), true);
         }
     }
     let mut fetcher = this.bind_mut();
@@ -1488,16 +1491,12 @@ async fn load_scene(
                 .bind_mut()
                 .fetch_file_by_url(name.into(), ADAPTATION_LAYER_URL.into()),
         );
-        local_main_js_path = format!("user://content/{name}");
+        local_main_js_path = cache_path(&provider, name);
     }
 
     let manifest_bundled = have_boot_files && file_exists(&manifest_path);
-    let manifest_promise = (!skip_optimized && !manifest_bundled).then(|| {
-        provider.bind_mut().fetch_file_by_url(
-            manifest_name.as_str().into(),
-            gs(&format!("{opt_base}/{manifest_name}")),
-        )
-    });
+    let manifest_promise = (!skip_optimized && !manifest_bundled)
+        .then(|| provider.bind_mut().fetch_optimized_manifest(gs(&scene_id)));
 
     let mut local_main_crdt_path = String::new();
     let mut crdt_promise = None;

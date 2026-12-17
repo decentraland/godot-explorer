@@ -35,8 +35,8 @@ function set(next: DrawerState) {
   }
 }
 
-/** The HUD avatar button calls this. */
-export function openMenu(section: MenuSection = state.section): void {
+/** The HUD avatar button calls this: the menu always opens on Discover, as 1.x did. */
+export function openMenu(section: MenuSection = 'discover'): void {
   set({ open: true, section, socialTab: 'friends' });
 }
 

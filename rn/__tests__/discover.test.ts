@@ -75,7 +75,7 @@ describe('parseEvents', () => {
     expect(event).toMatchObject({ live: true, trending: true, attendees: 4 });
     expect(event.place).toMatchObject({
       location: '5,-6',
-      users: 4,
+      users: 0,
       likeRate: null,
       realm: mainRealm(),
       x: 5,

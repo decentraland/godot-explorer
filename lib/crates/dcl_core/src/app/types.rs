@@ -53,6 +53,19 @@ pub struct Rect {
     pub height: i32,
 }
 
+/// A full-body image of the avatar for the shell to frame, and where its head is in it.
+#[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ffi", derive(uniffi::Record))]
+pub struct AvatarStill {
+    /// Absolute path of a PNG.
+    pub path: String,
+    /// The head (hair and hats included), as fractions of the image's width and height.
+    pub head_x: f32,
+    pub head_y: f32,
+    pub head_width: f32,
+    pub head_height: f32,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ffi", derive(uniffi::Record))]
 pub struct Destination {
@@ -149,7 +162,12 @@ pub enum DisconnectReason {
 pub enum EngineCommand {
     EnterWorld(Destination),
     ExitWorld,
-    ShowAvatarPreview(Rect),
+    /// `still`: the engine renders the avatar off-screen and reports images of it
+    /// (`EngineEvent::AvatarStill`) instead of drawing over the shell.
+    ShowAvatarPreview {
+        rect: Rect,
+        still: bool,
+    },
     HideAvatarPreview,
     SetRendering(bool),
     /// The avatar the core computed from an edit; the engine renders it.
@@ -167,11 +185,20 @@ pub enum EngineCommand {
     },
     /// Everyone the user blocked or was blocked by: the engine hides their avatars and chat.
     SetBlocked(Vec<String>),
+    /// The network came back after the connection monitor lost it: the engine loads again what
+    /// failed to download meanwhile.
+    RetryFailedDownloads,
 }
 
 /// Engine → core.
 #[derive(Clone, Debug, PartialEq)]
 pub enum EngineEvent {
+    /// The engine started loading, entering or again inside the world, toward this place; no
+    /// parcel when the realm's spawn point decides where the player lands.
+    LoadingStarted {
+        realm: String,
+        parcel: Option<Parcel>,
+    },
     LoadingProgress(f32),
     LoadingFinished {
         realm: String,
@@ -187,6 +214,8 @@ pub enum EngineEvent {
     },
     LoadingDetail(super::LoadingDetail),
     Avatar(super::AvatarState),
+    /// A new image of the still preview.
+    AvatarStill(AvatarStill),
     /// The remote players in the world changed (someone came, left or their profile loaded).
     Nearby(Vec<super::NearbyPlayer>),
     /// The player has to hear about this; see `EngineNotice`.
@@ -223,6 +252,8 @@ pub trait AppEvents: Send + Sync {
     fn open_backpack(&self, _emotes: bool) {}
     fn loading_detail(&self, _detail: &super::LoadingDetail) {}
     fn avatar_changed(&self, _avatar: &super::AvatarState) {}
+    /// A new image of the still avatar preview.
+    fn avatar_still(&self, _still: &AvatarStill) {}
     fn nearby(&self, _players: &[super::NearbyPlayer]) {}
     fn scene_request(
         &self,

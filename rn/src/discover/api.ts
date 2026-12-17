@@ -50,6 +50,7 @@ export type DiscoverEvent = {
   image: string;
   live: boolean;
   trending: boolean;
+  /** Reminders set on the event, not the users there now. */
   attendees: number;
   startsAt: number;
   place: Place;
@@ -165,9 +166,17 @@ export function parseEvents(payload: unknown): DiscoverEvent[] {
     }
     const attendees = num(raw.total_attendees);
     const world = raw.world === true;
-    const startsAt = Date.parse(str(raw.start_at)) || 0;
-    const endsAt = Date.parse(str(raw.finish_at)) || undefined;
-    const duration = num(raw.duration) || (endsAt ? endsAt - startsAt : 0);
+    // A recurring event's `start_at` is its first edition; `next_start_at` is the one to come.
+    const next = Date.parse(str(raw.next_start_at));
+    const startsAt = next || Date.parse(str(raw.start_at)) || 0;
+    // `finish_at` of a recurring event closes its last edition, so the length of one is `duration`.
+    const length = num(raw.duration);
+    const endsAt =
+      length > 0 && startsAt
+        ? startsAt + length
+        : Date.parse(str(next ? raw.next_finish_at : raw.finish_at)) ||
+          undefined;
+    const duration = length || (endsAt ? endsAt - startsAt : 0);
     const dates = Array.isArray(raw.recurrent_dates) ? raw.recurrent_dates : [];
     const schedule = dates
       .map(date => Date.parse(str(date)))
@@ -193,7 +202,7 @@ export function parseEvents(payload: unknown): DiscoverEvent[] {
           title,
           creator: str(raw.user_name),
           image: str(raw.image),
-          users: attendees,
+          users: 0,
           likeRate: null,
           location: world ? str(raw.server) : `${num(raw.x)},${num(raw.y)}`,
           realm:

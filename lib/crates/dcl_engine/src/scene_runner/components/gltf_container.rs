@@ -184,6 +184,9 @@ pub fn sync_gltf_loading_state(
             && scene.gltf_loading.remove(entity)
         {
             scene.gltf_loading_finished_count += 1;
+            if current_state_godot == GltfContainerLoadingState::FinishedWithError {
+                scene.gltf_failed.entry(*entity).or_insert(0);
+            }
 
             // When GLTF finishes loading, mark entity for GltfNodeModifiers re-application
             // (modifiers need to be applied to newly loaded nodes)
@@ -216,4 +219,35 @@ pub fn sync_gltf_loading_state(
     }
 
     true
+}
+
+/// A model that keeps failing (a 404, a corrupt file) is left alone after this many network
+/// returns instead of being downloaded again on every one.
+const MAX_GLTF_RETRIES: u8 = 3;
+
+/// Loads again the models whose load failed: a download cut by a lost connection otherwise
+/// leaves them missing until the scene reloads.
+pub fn retry_failed_gltfs(scene: &mut Scene) {
+    scene.gltf_failed.retain(|entity, retries| {
+        let Some(mut container) = scene
+            .godot_dcl_scene
+            .get_node_or_null_3d(entity)
+            .and_then(|node| node.try_get_node_as::<DclGltfContainer>("GltfContainer"))
+        else {
+            return false;
+        };
+        match container.bind().get_dcl_gltf_loading_state() {
+            GltfContainerLoadingState::FinishedWithError => {}
+            GltfContainerLoadingState::Loading => return true,
+            _ => return false,
+        }
+        if *retries < MAX_GLTF_RETRIES {
+            *retries += 1;
+            container.bind_mut().retry_load();
+            if scene.gltf_loading.insert(*entity) {
+                scene.gltf_loading_started_count += 1;
+            }
+        }
+        true
+    });
 }

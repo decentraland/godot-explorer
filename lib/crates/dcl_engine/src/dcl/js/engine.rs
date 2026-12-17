@@ -150,7 +150,20 @@ pub fn ops() -> Vec<OpDecl> {
         op_crdt_send_to_renderer(),
         op_crdt_recv_wait(),
         op_crdt_recv_drain(),
+        op_native_tween_sequence(),
     ]
+}
+
+/// Called when the scene's SDK reads `ENABLE_SDK_TWEEN_SEQUENCE`: it will leave `TweenSequence`
+/// to the engine.
+#[op2(fast)]
+fn op_native_tween_sequence(op_state: &mut OpState) {
+    let scene_crdt_state = op_state.borrow::<SharedSceneCrdtState>();
+    let mut scene_crdt_state = scene_crdt_state.lock().unwrap_or_else(|e| e.into_inner());
+    if !scene_crdt_state.native_tween_sequence {
+        scene_crdt_state.native_tween_sequence = true;
+        scene_crdt_state.native_tween_sequence_pending = true;
+    }
 }
 
 /// Framed recv buffer produced by `op_crdt_recv_wait`, drained into a

@@ -74,6 +74,7 @@
 		<string>fonts/Inter-Bold.ttf</string>
 		<string>fonts/Inter-ExtraBold.ttf</string>
 		<string>fonts/Inter-Black.ttf</string>
+		<string>fonts/Inter28pt-Italic.ttf</string>
 	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>

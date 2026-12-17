@@ -17,7 +17,8 @@ export const engine: Partial<Record<keyof typeof en, string>> = {
   CHAT_SYSTEM_CHANGING_WORLD:
     '[color=#ccc]Tentando ir para o World {world}…[/color]',
   CHAT_SYSTEM_NO_CAMERA: '[color=#ccc]🔴 Sem câmera ativa[/color]',
-  CHAT_SYSTEM_TELEPORTED: '[color=#ccc]🟢 Teleportado a {location}[/color]',
+  CHAT_SYSTEM_TELEPORTED:
+    '[color=#ccc]🟢 Teletransportado para {location}[/color]',
   CHAT_SYSTEM_UNKNOWN_COMMAND: '[color=#ccc]🔴 Comando desconhecido[/color]',
   TOOLTIP_VIEW_PROFILE: 'Ver perfil',
   NAMEPLATE_PROFILE_LOADING: 'Carregando perfil…',

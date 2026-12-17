@@ -2,11 +2,26 @@ import { ComponentProps } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { AppText } from './AppText';
 import { LinearFill } from './Gradient';
+import { Icon, IconName } from './Icon';
 import { NameChat } from './NameChat';
 import { color, colors, fonts, radius, space } from './tokens';
 import { u } from './scale';
 
-export type ChatMessageType = 'default' | 'own' | 'mention';
+export type ChatMessageType =
+  | 'default'
+  | 'own'
+  | 'mention'
+  | 'systemInfo'
+  | 'systemAlert'
+  | 'systemSuccess'
+  | 'commandList';
+/** One command of a `commandList` message. */
+export type ChatCommand = {
+  /** As typed, e.g. `/goto`. */
+  name: string;
+  description: string;
+  example?: string;
+};
 /** Where the chat is: the bubble's max width follows it; `vertical` fills its container. */
 export type ChatMessageContext = 'inGame' | 'chatOpen' | 'typing' | 'vertical';
 
@@ -16,6 +31,15 @@ const MAX_WIDTH: Record<Exclude<ChatMessageContext, 'vertical'>, number> = {
   typing: u(352),
 };
 
+/** The client's own replies (command help, errors, confirmations): icon and italic text, no sender. */
+const SYSTEM: Partial<
+  Record<ChatMessageType, { icon: IconName; color: string }>
+> = {
+  systemInfo: { icon: 'info', color: color.status.warning },
+  systemAlert: { icon: 'alert', color: color.status.danger },
+  systemSuccess: { icon: 'success', color: color.status.success },
+};
+
 /** Figma's 2 px `Mention` border, Ruby into Magenta, with the stroke's own handles. */
 const MENTION_BORDER = [
   { offset: 0, color: colors.ruby },
@@ -23,34 +47,107 @@ const MENTION_BORDER = [
 ];
 
 /** A chat bubble: `NameChat` over the message. `mention` (a message that mentions you) starts with
- * the `@name` in bold `text/link` and the text wraps under it. `big` (32 px text) is for vertical.
+ * the `@name` in bold `text/link` and the text wraps under it. `system*` types are one row, icon and
+ * italic message, with no sender. `commandList` is the reply to `/help`: `message` is its title and
+ * `commands` go under it, at the context's full width. `big` (32 px text) is for vertical.
  * Figma Chat/Message: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=1227-22
  */
 export function ChatMessage({
   sender,
   message,
   mention,
+  commands = [],
   type = 'default',
   context = 'inGame',
   size = 'small',
 }: {
-  sender: Omit<ComponentProps<typeof NameChat>, 'size'>;
+  /** Required except for the `system*` and `commandList` types, which have no sender. */
+  sender?: Omit<ComponentProps<typeof NameChat>, 'size'>;
   message: string;
   /** The `@name` a `mention` message starts with. */
   mention?: string;
+  /** The commands a `commandList` message lists. */
+  commands?: ChatCommand[];
   type?: ChatMessageType;
   context?: ChatMessageContext;
   size?: 'small' | 'big';
 }) {
   const big = size === 'big';
   const corner = big ? radius.lg : radius.sm;
+  const width =
+    context === 'vertical' ? styles.fill : { maxWidth: MAX_WIDTH[context] };
+  const system = SYSTEM[type];
+  if (system) {
+    return (
+      <View
+        style={[
+          styles.bubble,
+          styles.system,
+          big && styles.systemBig,
+          styles.default,
+          width,
+        ]}
+      >
+        <Icon name={system.icon} size={big ? 27 : 16} color={system.color} />
+        <AppText
+          variant={big ? 'Body/Large' : 'Caption3'}
+          style={[styles.systemText, { color: system.color }]}
+        >
+          {message}
+        </AppText>
+      </View>
+    );
+  }
+  if (type === 'commandList') {
+    const strong = big ? 'Badge/Title' : 'Tooltip/Long';
+    const body = big ? 'Body/Large' : 'Caption3';
+    return (
+      <View
+        style={[
+          styles.bubble,
+          styles.commandList,
+          big && styles.commandListBig,
+          styles.default,
+          width,
+          context !== 'vertical' && styles.fullWidth,
+        ]}
+      >
+        <View style={[styles.commandTitle, big && styles.commandTitleBig]}>
+          <Icon name="info" size={big ? 27 : 16} color={color.text.primary} />
+          <AppText variant={strong} style={[styles.command, styles.shrink]}>
+            {message}
+          </AppText>
+        </View>
+        <View style={[styles.commands, big && styles.commandsBig]}>
+          {commands.map(command => (
+            <View key={command.name}>
+              <AppText variant={strong} style={styles.command}>
+                {command.name}
+              </AppText>
+              <AppText variant={body} style={styles.command}>
+                {command.description}
+              </AppText>
+              {!!command.example && (
+                <AppText
+                  variant={body}
+                  style={[styles.command, styles.commandExample]}
+                >
+                  {command.example}
+                </AppText>
+              )}
+            </View>
+          ))}
+        </View>
+      </View>
+    );
+  }
   return (
     <View
       style={[
         styles.bubble,
         big && styles.bubbleBig,
-        styles[type],
-        context === 'vertical' ? styles.fill : { maxWidth: MAX_WIDTH[context] },
+        styles[type as 'default' | 'own' | 'mention'],
+        width,
       ]}
     >
       {type === 'mention' && (
@@ -62,7 +159,7 @@ export function ChatMessage({
           radius={corner}
         />
       )}
-      <NameChat {...sender} size={size} />
+      {sender && <NameChat {...sender} size={size} />}
       <AppText variant={big ? 'Body/Large' : 'Caption3'} style={styles.message}>
         {type === 'mention' && !!mention && (
           <Text style={styles.atName}>{`${mention} `}</Text>
@@ -88,6 +185,44 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
   },
   fill: { alignSelf: 'stretch' },
+  system: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space['3xs'],
+    paddingVertical: space['3xs'],
+  },
+  systemBig: {
+    gap: space.xs,
+    paddingVertical: space.xs,
+    paddingHorizontal: space['20'],
+    borderRadius: radius.lg,
+  },
+  // Figma sets these in Inter Italic 400 with no text style.
+  systemText: { flexShrink: 1, fontFamily: fonts.italic },
+  commandList: {
+    gap: space['3xs'],
+    paddingTop: space['3xs'],
+    paddingBottom: space.xs,
+  },
+  commandListBig: {
+    gap: space.xs,
+    paddingTop: space.xs,
+    paddingBottom: space['14'],
+    paddingHorizontal: space['20'],
+    borderRadius: radius.lg,
+  },
+  fullWidth: { width: '100%' },
+  commandTitle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space['3xs'],
+  },
+  commandTitleBig: { gap: space.xs },
+  shrink: { flexShrink: 1 },
+  commands: { gap: space.sm, paddingLeft: space.xl },
+  commandsBig: { gap: space['20'], paddingLeft: space['54'] },
+  command: { color: color.text.primary },
+  commandExample: { fontFamily: fonts.italic },
   // Shadow at 50% and Purple 450 at 80%: raw opacities in Figma, no token.
   default: { backgroundColor: `${colors.shadow}80` },
   own: { backgroundColor: color.surface.navbar },

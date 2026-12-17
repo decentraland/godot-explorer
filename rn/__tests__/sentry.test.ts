@@ -154,9 +154,7 @@ describe('scrub', () => {
 
   it('redacts room tokens, JWTs and wallets from event text', () => {
     expect(
-      scrubText(
-        `wss://livekit.decentraland.org?access_token=${JWT}&x=1`,
-      ),
+      scrubText(`wss://livekit.decentraland.org?access_token=${JWT}&x=1`),
     ).toBe('wss://livekit.decentraland.org?access_token=[redacted]&x=1');
     expect(scrubText(`token ${JWT} in text`)).toBe('token [jwt] in text');
     expect(scrubText(`profile for ${WALLET} failed`)).toBe(

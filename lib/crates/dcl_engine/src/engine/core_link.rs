@@ -31,13 +31,14 @@ fn signal_payload(command: &EngineCommand) -> Option<(&'static str, VarDictionar
             Some(("enter_world", destination_args(destination)))
         }
         EngineCommand::ExitWorld => Some(("exit_world", VarDictionary::new())),
-        EngineCommand::ShowAvatarPreview(rect) => Some((
+        EngineCommand::ShowAvatarPreview { rect, still } => Some((
             "show_avatar_preview",
             vdict! {
                 "x" => rect.x,
                 "y" => rect.y,
                 "w" => rect.width,
                 "h" => rect.height,
+                "still" => *still,
             },
         )),
         EngineCommand::HideAvatarPreview => Some(("hide_avatar_preview", VarDictionary::new())),
@@ -52,7 +53,9 @@ fn signal_payload(command: &EngineCommand) -> Option<(&'static str, VarDictionar
             Some(("apply_avatar", args))
         }
         EngineCommand::Control(control) => control_payload(control),
-        EngineCommand::ApplyLink { .. } | EngineCommand::SetBlocked(_) => None,
+        EngineCommand::ApplyLink { .. }
+        | EngineCommand::SetBlocked(_)
+        | EngineCommand::RetryFailedDownloads => None,
     }
 }
 
@@ -229,6 +232,11 @@ impl DclEngine {
                     crate::fetcher::globals::social_blacklist()
                         .bind_mut()
                         .init_from_blocking_status(blocked);
+                }
+                EngineCommand::RetryFailedDownloads => {
+                    crate::fetcher::globals::scene_runner()
+                        .bind_mut()
+                        .retry_failed_gltfs();
                 }
                 _ => {}
             }

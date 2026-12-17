@@ -1,6 +1,6 @@
 import { ReactElement } from 'react';
 import { act, create, ReactTestInstance } from 'react-test-renderer';
-import { StyleSheet, Text, TextInput } from 'react-native';
+import { Image, StyleSheet, Text, TextInput } from 'react-native';
 import { Path } from 'react-native-svg';
 import {
   ActionSquareButton,
@@ -17,6 +17,7 @@ import {
   CreditsPack,
   EMOTE_NAME_MAX,
   MentionList,
+  CommandList,
   SendButton,
   InputChat,
   NameChat,
@@ -149,6 +150,25 @@ describe('Cards_Discover and Cards_Backpack', () => {
     expect(event.root.findAllByProps({ name: 'imageOff' }).length).toBe(0);
   });
 
+  it('DiscoverCard tries fallbackImage once before ImageNotFound', () => {
+    const tree = render(
+      <DiscoverCard
+        type="place"
+        title="Genesis Plaza"
+        image="https://thumbs.example/a.webp"
+        fallbackImage="https://example.com/a.png"
+        users="12"
+        likeRate="90%"
+      />,
+    );
+    const image = () => tree.root.findByType(Image);
+    act(() => image().props.onError());
+    expect(image().props.source).toEqual({ uri: 'https://example.com/a.png' });
+    act(() => image().props.onError());
+    expect(tree.root.findAllByType(Image).length).toBe(0);
+    expect(tree.root.findAllByProps({ name: 'imageOff' }).length).toBe(1);
+  });
+
   it('DiscoverCard BackIn shows the title beside the image, or ImageNotFound', () => {
     const tree = render(
       <DiscoverCard type="backIn" title="Genesis Plaza" image="" />,
@@ -156,6 +176,23 @@ describe('Cards_Discover and Cards_Backpack', () => {
     expect(text(tree)).toContain('Genesis Plaza');
     expect(tree.root.findAllByType(ImageNotFound).length).toBe(1);
     act(() => tree.unmount());
+  });
+
+  it('Feature tries fallbackImage once before ImageNotFound', () => {
+    const tree = render(
+      <Feature
+        title="Genesis Plaza"
+        image="https://thumbs.example/a.webp"
+        fallbackImage="https://example.com/a.png"
+        jumpLabel="Jump in"
+        onPress={() => {}}
+      />,
+    );
+    const image = () => tree.root.findByType(Image);
+    act(() => image().props.onError());
+    expect(image().props.source).toEqual({ uri: 'https://example.com/a.png' });
+    act(() => image().props.onError());
+    expect(tree.root.findAllByType(ImageNotFound).length).toBe(1);
   });
 
   it('Feature: the JumpIn square presses, Default is not pressable inside, no image is ImageNotFound', () => {
@@ -298,6 +335,33 @@ describe('Chat', () => {
     expect(text(tree)).toMatch(/@Bob .*hi/);
   });
 
+  it('ChatMessage system types show the message without a sender', () => {
+    const tree = render(
+      <ChatMessage message="Unknown command. Type /help" type="systemAlert" />,
+    );
+    expect(text(tree)).toContain('Unknown command. Type /help');
+  });
+
+  it('ChatMessage commandList lists each command under the title', () => {
+    const tree = render(
+      <ChatMessage
+        message="Available commands"
+        type="commandList"
+        commands={[
+          {
+            name: '/goto',
+            description: 'Travel to a location.',
+            example: 'Example: /goto 0,0',
+          },
+          { name: '/reload', description: 'Reload your current scene.' },
+        ]}
+      />,
+    );
+    expect(text(tree)).toMatch(
+      /Available commands.*\/goto.*Travel to a location\..*Example: \/goto 0,0.*\/reload.*Reload your current scene\./s,
+    );
+  });
+
   it('InputChat shows SEND only while focused', () => {
     const tree = render(
       <InputChat
@@ -367,6 +431,21 @@ describe('Chat', () => {
     const bob = tree.root.findByProps({ accessibilityLabel: 'Bob' });
     expect(bob.props.accessibilityState).toEqual({ selected: true });
     act(() => bob.props.onPress());
+    expect(onSelect).toHaveBeenCalledWith(1);
+  });
+
+  it('CommandList marks the selected row and reports the picked index', () => {
+    const onSelect = jest.fn();
+    const tree = render(
+      <CommandList
+        items={['/goto', '/help']}
+        selected={1}
+        onSelect={onSelect}
+      />,
+    );
+    const help = tree.root.findByProps({ accessibilityLabel: '/help' });
+    expect(help.props.accessibilityState).toEqual({ selected: true });
+    act(() => help.props.onPress());
     expect(onSelect).toHaveBeenCalledWith(1);
   });
 
@@ -617,6 +696,12 @@ describe('LinkRow, Alert and Notification', () => {
   });
 });
 
+// `onScroll` is an Animated.event: its handler runs the listener with the scroll offset.
+const liveScroll = (scroller: ReactTestInstance) => {
+  const { onScroll } = scroller.props;
+  return typeof onScroll === 'function' ? onScroll : onScroll.__getHandler();
+};
+
 describe('PageDots and SnapCarousel', () => {
   it('PageDots marks the active dot', () => {
     const tree = render(<PageDots count={3} index={1} />);
@@ -669,6 +754,68 @@ describe('PageDots and SnapCarousel', () => {
       }),
     );
     expect(onIndexChange).toHaveBeenCalledWith(1);
+  });
+
+  it('SnapCarousel reports the scroll index while scrolling, before it settles', () => {
+    const onIndexChange = jest.fn();
+    const onScrollIndex = jest.fn();
+    const tree = render(
+      <SnapCarousel
+        data={['a', 'b', 'c']}
+        itemWidth={100}
+        gap={u(10)}
+        keyOf={x => x}
+        renderItem={x => <Text>{`item-${x}`}</Text>}
+        onIndexChange={onIndexChange}
+        onScrollIndex={onScrollIndex}
+      />,
+    );
+    const scroller = tree.root.findAll(
+      n => typeof n.props.snapToInterval === 'number',
+    )[0];
+    const scrollTo = (x: number) =>
+      act(() =>
+        liveScroll(scroller)({
+          nativeEvent: { contentOffset: { x: x * SCALE } },
+        }),
+      );
+    scrollTo(40);
+    expect(onScrollIndex).not.toHaveBeenCalled();
+    scrollTo(60);
+    expect(onScrollIndex).toHaveBeenLastCalledWith(1);
+    scrollTo(70);
+    expect(onScrollIndex).toHaveBeenCalledTimes(1);
+    scrollTo(10);
+    expect(onScrollIndex).toHaveBeenLastCalledWith(0);
+    expect(onIndexChange).not.toHaveBeenCalled();
+  });
+
+  it('a looped SnapCarousel follows the scroll with the logical index', () => {
+    const onIndexChange = jest.fn();
+    const onScrollIndex = jest.fn();
+    const tree = render(
+      <SnapCarousel
+        loop
+        data={['a', 'b', 'c']}
+        itemWidth={100}
+        gap={u(10)}
+        keyOf={x => x}
+        renderItem={x => <Text>{`item-${x}`}</Text>}
+        onIndexChange={onIndexChange}
+        onScrollIndex={onScrollIndex}
+      />,
+    );
+    const scroller = tree.root.findAll(
+      n => typeof n.props.snapToInterval === 'number',
+    )[0];
+    // On the middle copy the first item rests at 3 steps; a bit past half a step goes to the next.
+    act(() =>
+      liveScroll(scroller)({
+        nativeEvent: { contentOffset: { x: (3 * 110 + 60) * SCALE } },
+      }),
+    );
+    expect(onScrollIndex).toHaveBeenLastCalledWith(1);
+    expect(onIndexChange).not.toHaveBeenCalled();
   });
 
   it('SnapCarousel loops over three copies and reports the logical index', () => {
@@ -759,6 +906,7 @@ describe('demo props', () => {
       'ChatMessage',
       'ChatHeader',
       'MentionList',
+      'CommandList',
       'SendButton',
       'EmoteName',
       'LoaderBar',

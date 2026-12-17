@@ -10,6 +10,7 @@ export type PlacesApi = Pick<
   | 'setFavorite'
   | 'vote'
   | 'setEventReminder'
+  | 'eventAttending'
   | 'creditsBalance'
   | 'submitBugReport'
   | 'bugReportIssueTypes'

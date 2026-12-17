@@ -97,6 +97,8 @@ export interface MenuApi {
   unblock(address: string): Promise<void>;
   jumpToFriend(address: string): Promise<void>;
   setReminder(eventId: string, on: boolean): Promise<void>;
+  /** Whether the signed user has a reminder on the event, as the events service has it. */
+  eventReminder(eventId: string): Promise<boolean>;
   /** A world JPEG as a file or data URI. */
   captureScreenshot(): Promise<string>;
   submitBugReport(report: BugReport): Promise<void>;

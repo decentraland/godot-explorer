@@ -89,6 +89,7 @@ export function createMockPlacesWithoutNotifications(): MockPlacesApi {
       }
       reminders = next;
     },
+    eventAttending: async eventId => reminders.has(eventId),
     creditsBalance: async () => ({ credits: CREDITS }),
     submitBugReport: async () => 'mock-ticket',
     bugReportIssueTypes: () =>

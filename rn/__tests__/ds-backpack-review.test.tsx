@@ -33,7 +33,8 @@ const left = (node: ReactTestInstance) =>
 const layoutTracks = (tree: ReactTestRenderer, width: number) => {
   const tracks = tree.root.findAll(
     node =>
-      typeof node.type === 'string' && typeof node.props.onLayout === 'function',
+      typeof node.type === 'string' &&
+      typeof node.props.onLayout === 'function',
   );
   act(() =>
     tracks.forEach(track =>
@@ -56,9 +57,7 @@ describe('HsvSliders (Figma Control/ColorSliderLabeled)', () => {
     const tree = render(<HsvSliders value="#000000" onChange={() => {}} />);
     layoutTracks(tree, 300);
     const before = thumbs(tree).map(left);
-    act(() =>
-      tree.update(<HsvSliders value="#ff0000" onChange={() => {}} />),
-    );
+    act(() => tree.update(<HsvSliders value="#ff0000" onChange={() => {}} />));
     layoutTracks(tree, 300);
     const after = thumbs(tree).map(left);
     // Red: saturation and brightness at the end.

@@ -1335,12 +1335,17 @@
     "orientation": "landscape"
   },
   {
-    "id": "menu__discover-menu-open__609-3721",
+    "id": "menu__discover__1351-15367",
     "source": "menu",
     "orientation": "landscape"
   },
   {
     "id": "menu__discover__888-16872",
+    "source": "menu",
+    "orientation": "landscape"
+  },
+  {
+    "id": "menu__discover-menu-open__609-3721",
     "source": "menu",
     "orientation": "landscape"
   },
@@ -1362,6 +1367,16 @@
   {
     "id": "menu__discover-menu-open__894-17477",
     "source": "menu",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/menu-discover-respawn",
+    "source": "extra",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/menu-reload-confirmation",
+    "source": "extra",
     "orientation": "landscape"
   },
   {

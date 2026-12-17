@@ -1,6 +1,6 @@
 # Discover: Figma vs app
 
-Rama `feat/discover-parity` (desde `origin/main`). Figma: `DCl-RL-Discover` (`Tz8ekjVNmv2OpkmfZb8KwU`, página HI-FI). Panel landscape (`HUD-Revamp`, `1686:6962`): fuera de esta ronda.
+Rama `feat/discover-parity` (desde `origin/main`). Figma: `DCl-RL-Discover` (`Tz8ekjVNmv2OpkmfZb8KwU`, página HI-FI). Panel landscape (`HUD-Revamp`, `1686:6962`): ver `LANDSCAPE-FIGMA-DIFFS.md`.
 
 **Estado:** el Discover vertical está alineado con el Figma salvo lo listado abajo. Comparado en Android (Galaxy S25 y emulador) a 720×1600 @ 320 dpi, 1 px de captura = 1 px del frame, con datos de prueba. Tests, `tsc` y eslint pasan. **No probado:** iOS, Android ≤ 11 y la app con engine.
 

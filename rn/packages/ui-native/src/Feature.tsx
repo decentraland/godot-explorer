@@ -23,6 +23,7 @@ const SCRIM = [
 export function Feature({
   title,
   image,
+  fallbackImage,
   art,
   state = 'Selected',
   progress,
@@ -34,6 +35,8 @@ export function Feature({
   title: string;
   /** Image URL; empty or failing shows `ImageNotFound`. */
   image?: string;
+  /** Tried once when `image` fails, before `ImageNotFound`. */
+  fallbackImage?: string;
   /** Drawn in place of `image` (mock art). */
   art?: ReactNode;
   /** Only the Selected card takes presses on its content. */
@@ -47,6 +50,7 @@ export function Feature({
   action?: ReactNode;
 }) {
   const [failed, setFailed] = useState(false);
+  const [retried, setRetried] = useState(false);
   const selected = state === 'Selected';
   const shown = progress ?? (selected ? 1 : 0);
   const scale =
@@ -67,11 +71,13 @@ export function Feature({
         ) : (
           art ?? (
             <Image
-              source={{ uri: image }}
+              source={{ uri: retried ? fallbackImage : image }}
               style={styles.fill}
               resizeMode="cover"
               resizeMethod="resize"
-              onError={() => setFailed(true)}
+              onError={() =>
+                fallbackImage && !retried ? setRetried(true) : setFailed(true)
+              }
             />
           )
         )}

@@ -2,15 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNav } from '../app/NavProvider';
 import { useToast } from '@dcl/ui-native';
 import { t } from '../i18n';
-import { syncEventReminder } from '../notifications/push';
 import { maybeAskForReview } from '../notifications/review';
 import { enterPlaceChecked } from '../modals/destination';
 import { closeMenu } from '../menu/drawerState';
 import { setOrientation } from '../platform/orientation';
 import { Place } from './api';
 import { useApi } from './ApiContext';
-import { eventJumpLink } from './eventTime';
 import { recordPlayed } from './history';
+import { toggleEventReminder } from './reminders';
 import type { EventDetail, Friend, PlaceDetail, VoteState } from './types';
 
 /** Enters the world at `place` from a sheet route (the Discover tab gets the same via its onJumpIn
@@ -131,19 +130,12 @@ export function useEventDetail(eventId: string) {
         return;
       }
       setValue({ ...value, reminder: on });
-      api
-        .setReminder(eventId, on)
-        .then(() =>
-          syncEventReminder(value.event, on, eventJumpLink(eventId)).catch(
-            () => {},
-          ),
-        )
-        .catch(() => {
-          setValue(value);
-          toast(t('DISCOVER_ACTION_FAILED'));
-        });
+      toggleEventReminder(api, value.event, on).catch(() => {
+        setValue(value);
+        toast(t('DISCOVER_ACTION_FAILED'));
+      });
     },
-    [api, eventId, value, setValue, toast],
+    [api, value, setValue, toast],
   );
   return { detail: value, failed, setReminder };
 }

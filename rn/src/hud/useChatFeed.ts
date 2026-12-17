@@ -13,6 +13,7 @@ export function useChatFeed(api: HudApi, chatOpen: boolean, welcome = true) {
   const [own, setOwn] = useState<ChatProfile | null>(null);
   const open = useRef(chatOpen);
   const seq = useRef(0);
+  const welcomed = useRef(false);
   open.current = chatOpen;
 
   useEffect(() => {
@@ -31,7 +32,9 @@ export function useChatFeed(api: HudApi, chatOpen: boolean, welcome = true) {
         }
       })
       .catch(() => {});
-    if (welcome) {
+    // `welcome` goes false and back on every load inside the world; the line shows once.
+    if (welcome && !welcomed.current) {
+      welcomed.current = true;
       dispatch({
         type: 'line',
         chatOpen: false,

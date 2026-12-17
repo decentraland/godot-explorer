@@ -1,5 +1,5 @@
 import type { IconName } from '@dcl/ui-native';
-import type { I18nKey } from '../i18n';
+import { t, type I18nKey } from '../i18n';
 import type { LoadingProgress } from '../hud/types';
 
 export const SLOW_AFTER_MS = 90_000;
@@ -60,8 +60,9 @@ export function progressLabel(p: LoadingProgress): {
 
 const clampPercent = (percent: number) => Math.min(100, Math.max(0, percent));
 
+/** Floored, so 100% only shows once the load is done; spacing follows the locale (`50 %`). */
 export const percentLabel = (percent: number): string =>
-  `${Math.round(clampPercent(percent))}%`;
+  t('LOADING_PERCENT', { value: Math.floor(clampPercent(percent)) });
 
 export const progressValue = (percent: number): number =>
   clampPercent(percent) / 100;

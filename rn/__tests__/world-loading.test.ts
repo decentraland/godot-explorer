@@ -8,6 +8,7 @@ import {
   progressValue,
   tipAt,
 } from '../src/world/loadingModel';
+import { setLocale } from '../src/i18n';
 
 const progress = { loaded: 3, total: 584, mbps: 0.1, percent: 10 };
 
@@ -73,8 +74,18 @@ describe('labels', () => {
 
   it('formats and clamps the percent', () => {
     expect(percentLabel(10.4)).toBe('10%');
+    expect(percentLabel(99.6)).toBe('99%');
     expect(percentLabel(140)).toBe('100%');
     expect(percentLabel(-3)).toBe('0%');
+  });
+
+  it('spaces the percent as the locale does', () => {
+    setLocale('es');
+    try {
+      expect(percentLabel(50)).toBe('50 %');
+    } finally {
+      setLocale('en');
+    }
   });
 
   it('turns percent into a 0..1 bar value', () => {

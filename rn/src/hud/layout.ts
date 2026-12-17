@@ -37,7 +37,8 @@ export const HUD_SIZES = {
   chat: 66,
   emote: 80,
   hideUi: 64,
-  groupGap: 32,
+  /** Figma `space/40` between the Menu and Chat buttons. */
+  groupGap: 40,
   listGap: 14,
   chatPanelWidth: 420,
   notificationsWidth: 337,

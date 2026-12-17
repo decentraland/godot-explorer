@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from 'react';
 import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { trackClick } from '../analytics';
 import { core } from '../core';
@@ -7,10 +14,13 @@ import type { DiscoverEvent, Place } from '../discover/api';
 import { useOptionalNav } from '../app/NavProvider';
 import { DiscoverScreen } from '../discover/DiscoverScreen';
 import { behindSheet, SHEET_ROUTES } from '../discover/SheetShell';
+import { isReminded, setReminded } from '../discover/catalog';
 import { recordPlayed } from '../discover/history';
+import { toggleEventReminder } from '../discover/reminders';
 import { useToast } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { setOrientation } from '../platform/orientation';
+import { useOwnPicture } from '../profile/useOwnPicture';
 import { modalApi } from '../modals/bridge';
 import { enterPlaceChecked } from '../modals/destination';
 import { getMenuApi } from './api';
@@ -33,7 +43,7 @@ import {
 } from './notifications';
 import { ModalTarget, PlaceModal } from './PlaceModal';
 import { REPORT_CONTENT_URL, shareScene } from './share';
-import { socialReducer } from './social';
+import { showsEdit, socialReducer, type SocialEdit } from './social';
 import { SocialPanel } from './SocialPanel';
 import type { SceneInfo } from './types';
 import { useLoad } from './useLoad';
@@ -99,12 +109,42 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
   const { section, socialTab } = useDrawerState();
   const now = useMemo(() => Date.now(), []);
   const [overlay, setOverlay] = useState<Overlay>(null);
-  const [reminders, setReminders] = useState<ReadonlySet<string>>(new Set());
+  const [, refresh] = useReducer((n: number) => n + 1, 0);
+  const edits = useRef(0);
+  // The modal of an event asks the service whether the player has its reminder, as 1.x did.
+  const modalEventId =
+    overlay?.kind === 'modal' && overlay.target.kind === 'event'
+      ? overlay.target.event.id
+      : '';
+  useEffect(() => {
+    if (!modalEventId) {
+      return;
+    }
+    const seen = edits.current;
+    let current = true;
+    api
+      .eventReminder(modalEventId)
+      .then(on => {
+        // A toggle made while the answer was on its way is newer than it.
+        if (current && edits.current === seen) {
+          setReminded(modalEventId, on);
+          refresh();
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [api, modalEventId]);
 
   const scene = useLoad<SceneInfo>(api.scene);
   const feed = useLoad(api.discover);
   const notes = useLoad(api.notifications);
+  const ownPicture = useOwnPicture();
   const [social, dispatch] = useReducer(socialReducer, { status: 'loading' });
+  // Edits not yet in the lists the service returns: a reload after one write, read before the next
+  // write landed, would otherwise bring that row back for a moment.
+  const pending = useRef<SocialEdit[]>([]);
 
   const loadSocial = useCallback(
     (silent = false) => {
@@ -113,7 +153,12 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
       }
       api
         .social()
-        .then(data => dispatch({ type: 'loaded', data }))
+        .then(data => {
+          pending.current = pending.current.filter(
+            edit => !showsEdit(data, edit),
+          );
+          dispatch({ type: 'loaded', data, pending: pending.current });
+        })
         .catch(error => {
           if (silent) {
             return;
@@ -133,7 +178,9 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
         }
         api
           .socialNearby()
-          .then(nearby => dispatch({ type: 'nearby', nearby }))
+          .then(nearby =>
+            dispatch({ type: 'nearby', nearby, pending: pending.current }),
+          )
           .catch(() => undefined);
       }),
     [api, loadSocial],
@@ -195,6 +242,11 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
   }, [inDiscover, backClosesMenu]);
 
   const select = (next: MenuSection) => {
+    // The icon of the panel that is open closes the menu, like a tap outside it.
+    if (next === section) {
+      closeMenu();
+      return;
+    }
     if (next === 'backpack' || next === 'settings' || next === 'profile') {
       closeMenu();
       navigate(next);
@@ -236,8 +288,11 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
       action: 'accepted' | 'removed' | 'requested' | 'unblocked',
     ) =>
     (address: string) => {
-      dispatch({ type: action, address });
+      const edit: SocialEdit = { type: action, address };
+      pending.current = [...pending.current, edit];
+      dispatch(edit);
       run(address).catch(() => {
+        pending.current = pending.current.filter(e => e !== edit);
         loadSocial();
         toast(t('MENU_ACTION_FAILED'));
       });
@@ -352,7 +407,7 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
     if (overlay?.kind === 'modal') {
       const target = overlay.target;
       const id = target.kind === 'event' ? target.event.id : '';
-      const set = reminders.has(id);
+      const set = isReminded(id);
       return (
         <PlaceModal
           target={target}
@@ -362,14 +417,17 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
           onClose={closeMenu}
           onJumpIn={jumpTo}
           onToggleReminder={() => {
-            setReminders(prev => {
-              const next = new Set(prev);
-              if (!next.delete(id)) {
-                next.add(id);
-              }
-              return next;
+            if (target.kind !== 'event') {
+              return;
+            }
+            edits.current += 1;
+            setReminded(id, !set);
+            refresh();
+            toggleEventReminder(api, target.event, !set).catch(() => {
+              setReminded(id, set);
+              refresh();
+              toast(t('DISCOVER_ACTION_FAILED'));
             });
-            api.setReminder(id, !set).catch(() => undefined);
           }}
         />
       );
@@ -385,6 +443,7 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
   }
   return (
     <MenuDrawerView
+      avatarUri={ownPicture}
       section={section}
       unreadNotifications={unreadCount(items) > 0}
       onSelect={select}

@@ -69,8 +69,9 @@ impl DclAvatar {
         let Some(nodes) = self.nodes.as_ref() else {
             return;
         };
-        let basis = nodes.skeleton.get_global_transform().basis;
-        let y_row = Vector3::new(basis.rows[0].y, basis.rows[1].y, basis.rows[2].y);
+        // World Y is `rows[1]`, not the Y column (`col_b`): the skeleton is Z-up, so the column
+        // turns with the avatar's yaw and would drop the plate to its feet.
+        let y_row = nodes.skeleton.get_global_transform().basis.rows[1];
         let mut top = f32::NEG_INFINITY;
         for bone in 0..nodes.skeleton.get_bone_count() {
             top = top.max(y_row.dot(nodes.skeleton.get_bone_global_pose(bone).origin));

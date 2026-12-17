@@ -5,7 +5,7 @@ import { Thumb } from './Cards';
 import { Avatar } from './PersonRow';
 import type { MenuNotification } from './types';
 
-const SIZE = u(40);
+const SIZE = 40;
 
 export function NotificationCard({
   item,
@@ -39,7 +39,12 @@ export function NotificationCard({
           backdrop={item.avatarColor ?? colors.periwinkle}
         />
       ) : (
-        <Thumb uri={item.image} width={SIZE} height={SIZE} radius={u(4)} />
+        <Thumb
+          uri={item.image}
+          width={u(SIZE)}
+          height={u(SIZE)}
+          radius={u(4)}
+        />
       )}
       <View style={styles.texts}>
         <AppText

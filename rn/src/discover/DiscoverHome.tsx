@@ -136,7 +136,6 @@ export function DiscoverHome({
       onContentSizeChange={() =>
         startScrolled && scroll.current?.scrollToEnd({ animated: false })
       }
-      removeClippedSubviews
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.scroll}
     >
@@ -221,6 +220,7 @@ export function DiscoverHome({
               <FriendCard
                 name={friend.name}
                 place={friend.place?.title}
+                avatarUri={friend.picture}
                 avatarBackdrop={friend.color}
                 onPress={() =>
                   open.friend(friend, { carousel: 'friends', position: i })

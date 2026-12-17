@@ -429,6 +429,12 @@ impl DclGltfContainer {
         self.tear_down_for_reload(gltf);
     }
 
+    /// Requests the source again after a failed load.
+    pub fn retry_load(&mut self) {
+        let gltf = self.get_gltf_resource();
+        self.tear_down_for_reload(gltf);
+    }
+
     /// Detaches from the old group, frees the old instance, and marks LOADING at once: Rust's
     /// `sync_gltf_loading_state` runs later this same frame and would read a stale FINISHED,
     /// evict the entity from `scene.gltf_loading`, and the real finish would never re-apply

@@ -15,6 +15,8 @@ export type MenuItem<K extends string> = {
   label: string;
   /** Leading `Icon/Menu` glyph. */
   icon?: IconName;
+  /** The glyph's size in dp; 18.2 (a 36.4 px `Icon/Base`) by default, 16 for the 32 px `Icon/Menu`. */
+  iconSize?: number;
   selected?: boolean;
   /** Trailing check. */
   check?: boolean;
@@ -36,36 +38,45 @@ export function Menu<K extends string>({
 }) {
   return (
     <View style={[styles.menu, style]} accessibilityRole="menu">
-      {items.map(item => {
-        const tint = item.selected ? colors.lavenderLight : colors.snow;
-        return (
-          <Pressable
-            key={item.key}
-            accessibilityRole="menuitem"
-            accessibilityLabel={item.label}
-            accessibilityState={{ selected: !!item.selected }}
-            onPress={() => onSelect(item.key)}
-            style={({ pressed }) => [
-              styles.row,
-              (item.selected || pressed) && styles.rowSelected,
-            ]}
-          >
-            {item.icon && (
-              <View style={styles.iconSlot}>
-                <Icon name={item.icon} size={18.2} color={tint} />
-              </View>
-            )}
-            <AppText
-              variant="menuItem"
-              numberOfLines={1}
-              style={[styles.label, { color: tint }]}
-            >
-              {item.label}
-            </AppText>
-            {item.check && <Icon name="check" size={20} color={tint} />}
-          </Pressable>
-        );
-      })}
+      {items.map(item => (
+        <Pressable
+          key={item.key}
+          accessibilityRole="menuitem"
+          accessibilityLabel={item.label}
+          accessibilityState={{ selected: !!item.selected }}
+          onPress={() => onSelect(item.key)}
+          style={({ pressed }) => [
+            styles.row,
+            (item.selected || pressed) && styles.rowSelected,
+          ]}
+        >
+          {({ pressed }) => {
+            const tint =
+              item.selected || pressed ? colors.lavenderLight : colors.snow;
+            return (
+              <>
+                {item.icon && (
+                  <View style={styles.iconSlot}>
+                    <Icon
+                      name={item.icon}
+                      size={item.iconSize ?? 18.2}
+                      color={tint}
+                    />
+                  </View>
+                )}
+                <AppText
+                  variant="menuItem"
+                  numberOfLines={1}
+                  style={[styles.label, { color: tint }]}
+                >
+                  {item.label}
+                </AppText>
+                {item.check && <Icon name="check" size={20} color={tint} />}
+              </>
+            );
+          }}
+        </Pressable>
+      ))}
     </View>
   );
 }

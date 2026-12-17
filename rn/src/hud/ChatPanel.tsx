@@ -112,6 +112,8 @@ export function ChatPanel({
     onSend(message);
     setText('');
     if (message.startsWith('/')) {
+      // While the input is mounted: Android leaves the keyboard up over a removed input.
+      Keyboard.dismiss();
       onMode('closed');
     }
   };

@@ -351,6 +351,45 @@ describe('engine notices', () => {
     expect(noticeModal(new EngineNotice.DisconnectRecovered(), a)).toBeNull();
   });
 
+  it('report which disconnect button the player pressed, with the reason', () => {
+    const trackClick = jest.fn();
+    setCoreForTests({ ...createMockCore(), trackClick });
+    try {
+      const a = actions();
+      for (const reason of [
+        DisconnectReason.Other,
+        DisconnectReason.RoomClosed,
+        DisconnectReason.DuplicateSession,
+        DisconnectReason.PlatformBan,
+      ]) {
+        const modal = noticeModal(new EngineNotice.Disconnected({ reason }), a);
+        modal?.buttons.forEach(button => button.onPress?.());
+      }
+      expect(a.home).toHaveBeenCalledTimes(4);
+      expect(a.reconnect).toHaveBeenCalledTimes(2);
+      expect(a.signOut).toHaveBeenCalledTimes(2);
+      expect(
+        trackClick.mock.calls.map(([button, screen, props]) => [
+          button,
+          screen,
+          props[0].key,
+          props[0].value.inner.value,
+        ]),
+      ).toEqual([
+        ['exit', 'DISCONNECTED_MODAL', 'reason', 'Other'],
+        ['reconnect', 'DISCONNECTED_MODAL', 'reason', 'Other'],
+        ['exit', 'DISCONNECTED_MODAL', 'reason', 'RoomClosed'],
+        ['reconnect', 'DISCONNECTED_MODAL', 'reason', 'RoomClosed'],
+        ['exit', 'DISCONNECTED_MODAL', 'reason', 'DuplicateSession'],
+        ['sign_in', 'DISCONNECTED_MODAL', 'reason', 'DuplicateSession'],
+        ['exit', 'DISCONNECTED_MODAL', 'reason', 'PlatformBan'],
+        ['sign_in', 'DISCONNECTED_MODAL', 'reason', 'PlatformBan'],
+      ]);
+    } finally {
+      setCoreForTests(undefined);
+    }
+  });
+
   it('keep a ban modal until the player leaves', () => {
     const a = actions();
     const ban = noticeModal(new EngineNotice.Banned(), a);
