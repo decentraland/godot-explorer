@@ -72,6 +72,9 @@ var _pinch_prev_distance: float = 0.0
 # finger so concurrent breakouts don't clobber each other's state.
 var _adopted: Dictionary = {}
 
+# Finger that owns the scene pointer while a virtual camera is active (-1 = none).
+var _cinematic_finger: int = -1
+
 
 func _ready() -> void:
 	if not Global.is_mobile():
@@ -95,7 +98,8 @@ func _resolve_player() -> void:
 # leaving stale entries that would seed a bogus finger-spread on the next pinch.
 # Clear all touch state on focus loss so the next gesture starts clean.
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		release_cinematic_pointer()
 		_touches.clear()
 		_free_touches.clear()
 		_spent_pinch.clear()
@@ -104,6 +108,10 @@ func _notification(what: int) -> void:
 		_js_look_index = -1
 		if _pinch_active:
 			_end_pinch()
+
+
+func _exit_tree() -> void:
+	release_cinematic_pointer()
 
 
 func _is_chat_visible() -> bool:
@@ -438,14 +446,25 @@ func _on_gui_input(event: InputEvent) -> void:
 
 
 func _handle_cinematic(event: InputEvent) -> void:
-	if not (event is InputEventScreenTouch):
-		return
 	var explorer := Global.get_explorer()
-	if explorer:
-		explorer.set_cursor_position(event.position)
-	if event.pressed:
-		Input.action_press("ia_pointer")
-	else:
+	if event is InputEventScreenTouch:
+		if event.pressed and _cinematic_finger == -1:
+			_cinematic_finger = event.index
+			if explorer:
+				explorer.set_cursor_position(event.position)
+			Input.action_press("ia_pointer")
+		elif not event.pressed and event.index == _cinematic_finger:
+			if explorer:
+				explorer.set_cursor_position(event.position)
+			release_cinematic_pointer()
+	elif event is InputEventScreenDrag and event.index == _cinematic_finger:
+		if explorer:
+			explorer.set_cursor_position(event.position)
+
+
+func release_cinematic_pointer() -> void:
+	if _cinematic_finger != -1:
+		_cinematic_finger = -1
 		Input.action_release("ia_pointer")
 
 
