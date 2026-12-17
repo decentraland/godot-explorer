@@ -100,8 +100,9 @@ pub struct SceneEntityCoordinator {
 
     // Scene data storage (shared by both modes)
     requested_entity: HashMap<u32, EntityBase>,
-    // Entity requests that failed, asked again when the network comes back.
+    // Requests that failed, asked again when the network comes back.
     failed_entities: Vec<EntityBase>,
+    failed_pointers: HashSet<Coord>,
     cache_scene_data: HashMap<String, Arc<SceneEntityDefinition>>,
 
     // Realm endpoints
@@ -148,6 +149,7 @@ impl SceneEntityCoordinator {
             reloadable_entity_bases: Default::default(),
             requested_entity: Default::default(),
             failed_entities: Default::default(),
+            failed_pointers: Default::default(),
             cache_scene_data: Default::default(),
             entities_active_url: Default::default(),
             content_url: Default::default(),
@@ -202,6 +204,7 @@ impl SceneEntityCoordinator {
         self.requested_city_pointers.clear();
         self.requested_entity.clear();
         self.failed_entities.clear();
+        self.failed_pointers.clear();
         self.dirty_loadable_scenes = true;
     }
 
@@ -422,11 +425,15 @@ impl SceneEntityCoordinator {
     }
 
     /// A request that gave up is no longer in flight, or the coordinator would stay busy for
-    /// good. Pointers are asked again by the next position update; entities are kept for
-    /// `retry_failed_requests`.
+    /// good. What it asked for is kept for `retry_failed_requests`.
     fn request_failed(&mut self, request_id: u32) {
         if let Some(entity_base) = self.requested_entity.get(&request_id) {
-            self.failed_entities.push(entity_base.clone());
+            if !self.failed_entities.contains(entity_base) {
+                self.failed_entities.push(entity_base.clone());
+            }
+        }
+        if let Some(pointers) = self.requested_city_pointers.get(&request_id) {
+            self.failed_pointers.extend(pointers);
         }
         self.cleanup_request_id(request_id);
         self.dirty_loadable_scenes = true;
@@ -440,8 +447,9 @@ impl SceneEntityCoordinator {
         for entity_base in std::mem::take(&mut self.failed_entities) {
             self.request_scene_data(entity_base);
         }
-        let Coord(x, z) = self.current_position;
-        self.update_position(x, z);
+        let mut pointers = std::mem::take(&mut self.failed_pointers);
+        pointers.retain(|coord| !self.cache_city_pointers.contains_key(coord));
+        self.request_pointers(pointers);
     }
 
     /// Determines which scenes should be loaded based on current mode and position.

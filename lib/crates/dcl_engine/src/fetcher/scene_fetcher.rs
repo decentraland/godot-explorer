@@ -58,6 +58,8 @@ pub struct SceneItem {
     pub scene_number_id: i32,
     pub parcels: Vec<Vector2i>,
     pub is_global: bool,
+    /// Its boot files did not arrive: fetched again once the network is back, not on every move.
+    pub fetch_failed: bool,
 }
 
 impl SceneItem {
@@ -573,6 +575,7 @@ impl SceneFetcher {
     /// The network came back: asks again for the scenes that failed to arrive meanwhile.
     pub fn network_restored(&mut self) {
         self.coordinator.bind_mut().retry_failed_requests();
+        self.loaded_scenes.retain(|_, scene| !scene.fetch_failed);
         self.last_version_updated = -1;
     }
 
@@ -1402,6 +1405,7 @@ async fn load_scene(
                 scene_number_id: NO_SCENE,
                 parcels,
                 is_global,
+                fetch_failed: false,
             },
         );
     }
@@ -1529,9 +1533,9 @@ async fn load_scene(
 
     let position = this.bind().current_position;
     let fail = |this: &mut Gd<SceneFetcher>, error: &str, message: &str| {
-        // Out of `loaded_scenes` so the next desired-scenes pass (a move, or the network
-        // coming back) fetches it again; the loading session stops waiting for it.
-        this.bind_mut().loaded_scenes.remove(&scene_id);
+        if let Some(scene) = this.bind_mut().loaded_scenes.get_mut(&scene_id) {
+            scene.fetch_failed = true;
+        }
         scene_runner()
             .bind_mut()
             .report_scene_fetch_failed(&scene_id);
