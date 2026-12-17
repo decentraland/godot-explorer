@@ -587,6 +587,7 @@ func _ready():
 	dcl_env_explicit = env_source != "default"
 	if env != "org":
 		print("[GLOBAL] Environment set to: ", env, " (source: ", env_source, ")")
+	GatewayLaunch.select(deep_link_obj)
 
 	# Dev/testing: disable profile deploys so fake-owned wearables never publish.
 	if deep_link_obj.disable_profile_deploy:
@@ -1747,6 +1748,7 @@ func _notification(what: int) -> void:
 				if not parsed.dclenv.is_empty():
 					DclGlobal.set_dcl_environment(parsed.dclenv)
 					dcl_env_explicit = true
+				GatewayLaunch.select(parsed)
 
 			# READY = launch intent (the tap started it); FOCUS_IN = already running.
 			deep_link_router.process_deep_link(

@@ -304,6 +304,35 @@ pub fn suffix_for(group: ServiceGroup) -> &'static str {
     get_config().suffix_for(group)
 }
 
+/// The dcl.dev deployment: one origin serving every service under a path.
+pub const DCL_DEV_GATEWAY: &str = "https://dcl.dev";
+
+static CURRENT_GATEWAY: RwLock<Option<String>> = RwLock::new(None);
+
+/// `url` reduced to a gateway origin with no trailing slash. `None` unless it is an absolute
+/// http(s) url with a host and without credentials, query or fragment.
+pub fn normalize_gateway(url: &str) -> Option<String> {
+    let parsed = url::Url::parse(url.trim()).ok()?;
+    let plain = matches!(parsed.scheme(), "http" | "https")
+        && parsed.host_str().is_some()
+        && parsed.username().is_empty()
+        && parsed.password().is_none()
+        && parsed.query().is_none()
+        && parsed.fragment().is_none();
+    plain.then(|| parsed.as_str().trim_end_matches('/').to_string())
+}
+
+/// The gateway origin the services resolve against, when one was selected.
+pub fn gateway() -> Option<String> {
+    CURRENT_GATEWAY.read().unwrap().clone()
+}
+
+/// Select the gateway from an origin `normalize_gateway` returned.
+pub fn set_gateway(gateway: String) {
+    tracing::info!("Gateway set to: {gateway}");
+    *CURRENT_GATEWAY.write().unwrap() = Some(gateway);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -428,6 +457,32 @@ mod tests {
         let config = DclEnvConfig::parse("auth::zone,org").unwrap();
         assert_eq!(config.suffix_for(ServiceGroup::Auth), "zone");
         assert_eq!(config.suffix_for(ServiceGroup::Comms), "org");
+    }
+
+    #[test]
+    fn test_normalize_gateway() {
+        assert_eq!(
+            normalize_gateway(" https://dcl.dev/ ").as_deref(),
+            Some(DCL_DEV_GATEWAY)
+        );
+        assert_eq!(
+            normalize_gateway("http://localhost:8080").as_deref(),
+            Some("http://localhost:8080")
+        );
+        assert_eq!(
+            normalize_gateway("https://example.org/node/").as_deref(),
+            Some("https://example.org/node")
+        );
+        for rejected in [
+            "",
+            "dcl.dev",
+            "ftp://dcl.dev",
+            "https://user@dcl.dev",
+            "https://dcl.dev/?a=1",
+            "https://dcl.dev/#top",
+        ] {
+            assert_eq!(normalize_gateway(rejected), None, "{rejected}");
+        }
     }
 
     #[test]

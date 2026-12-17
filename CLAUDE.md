@@ -367,6 +367,24 @@ In the Godot editor, go to **DCL Tools → Rust Log Filter...** to open a visual
 - "Copy --rust-log" / "Copy RUST_LOG" copies the filter for use in terminal or deeplinks
 - Settings persist across editor restarts via EditorSettings
 
+### Gateway deployments (dcl.dev)
+
+A gateway deployment serves every service under a path of one origin (dcl-one `infra/gateway`).
+Selecting one makes `DclUrls` (`lib/src/urls/mod.rs`) resolve the realm, content, lambdas, auth,
+comms gatekeeper, social, places, events, notifications, credits and marketplace against it.
+Services it does not serve (mobile-bff and its feature flags, chain RPC, intercom proxy, OpenSea
+proxy) keep resolving by `dclenv`.
+
+```bash
+# Command line (any origin)
+cargo run -- run -- --gateway https://dcl.dev
+
+# Deeplink (non-production builds, the dcl.dev origin only)
+# decentraland://open?gateway=https://dcl.dev
+```
+
+The selection lasts for the process: a launch without it is back on the environment's services.
+
 ### Debugging scene loading:
 1. Enable verbose logging: `RUST_LOG=debug cargo run -- run`
 2. Check the scene runner logs in `lib/src/scene_runner/`

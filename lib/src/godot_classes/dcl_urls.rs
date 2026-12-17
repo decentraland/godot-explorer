@@ -40,6 +40,10 @@ impl DclUrls {
         urls::main_realm().to_godot()
     }
     #[func]
+    pub fn boot_realm(stored: GString) -> GString {
+        urls::boot_realm(&stored.to_string()).to_godot()
+    }
+    #[func]
     pub fn worlds_content_server() -> GString {
         urls::worlds_content_server().to_godot()
     }
