@@ -1,4 +1,10 @@
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import {
+  Pressable,
+  StyleProp,
+  StyleSheet,
+  View,
+  ViewStyle,
+} from 'react-native';
 import Svg, {
   Defs,
   Ellipse,
@@ -113,16 +119,22 @@ export function BottomNav<K extends RailKey = NavKey>({
   style,
   profilePicture,
   onChange,
-  profilePicture,
 }: {
   active: NoInfer<K>;
   bottomInset?: number;
   /** Destinations carrying a `Badge/Notification` dot. */
   badges?: Partial<Record<NoInfer<K>, boolean>>;
   landscape?: boolean;
-  onChange: (key: NavKey) => void;
-  /** The owner's face; Figma shows it in place of the profile icon. */
+  /** The destinations, in order. The portrait bar has four; the landscape rail can add Social and
+   * Alerts (Figma NavBar Landscape). */
+  items?: NoInfer<K>[];
+  /** Accessibility label per destination; the key by default. */
+  labels?: Partial<Record<NoInfer<K>, string>>;
+  /** For the container, e.g. the height the landscape rail spreads its items over. */
+  style?: StyleProp<ViewStyle>;
+  /** The user's face snapshot, shown in the Profile item's disc. */
   profilePicture?: string;
+  onChange: (key: K) => void;
 }) {
   const size = landscape ? 32 : 41;
   return (
@@ -156,10 +168,11 @@ export function BottomNav<K extends RailKey = NavKey>({
                 <SelectedIndicator landscape={landscape} />
               </View>
             )}
-            {key === 'profile' && profilePicture ? (
-              <Image
-                source={{ uri: profilePicture }}
-                style={[styles.face, { width: u(size), height: u(size) }]}
+            {key === 'profile' ? (
+              <NavProfile
+                size={size}
+                selected={selected}
+                picture={profilePicture}
               />
             ) : (
               <Icon
@@ -213,5 +226,4 @@ const styles = StyleSheet.create({
     height: INDICATOR_RAIL_HEIGHT,
   },
   badge: { position: 'absolute', top: 0, right: 0 },
-  face: { borderRadius: u(100), backgroundColor: colors.lavenderLight },
 });

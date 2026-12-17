@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useFacePicture } from './facePicture';
 import { loadProfile, useProfile } from './store';
 
 /** The signed-in user's face snapshot, for the navbars; '' while loading, for a guest or on error. */
@@ -9,5 +10,5 @@ export function useOwnPicture(): string {
       loadProfile();
     }
   }, [status]);
-  return profile?.faceUrl ?? '';
+  return useFacePicture() ?? profile?.faceUrl ?? '';
 }

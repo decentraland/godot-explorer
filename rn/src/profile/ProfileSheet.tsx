@@ -101,10 +101,6 @@ export function ProfileSheet({
           <ScrollView
             contentContainerStyle={styles.content}
             showsVerticalScrollIndicator={false}
-            scrollEventThrottle={16}
-            onScroll={event => {
-              scrollY.current = event.nativeEvent.contentOffset.y;
-            }}
           >
             {snap === 'full' && (
               <View style={styles.close}>

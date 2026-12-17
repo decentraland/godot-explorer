@@ -365,6 +365,8 @@ mod adapter_tests {
         fn open_backpack(&self, _: bool) {}
         fn loading_detail(&self, _: crate::app::LoadingDetail) {}
         fn avatar_changed(&self, _: crate::app::AvatarState) {}
+        fn avatar_still(&self, _: crate::app::AvatarStill) {}
+        fn nearby(&self, _: Vec<crate::app::NearbyPlayer>) {}
         fn face_snapshot(&self, _: String) {}
         fn open_profile(&self, _: String) {}
         fn scene_request(&self, _: u32, _: crate::scene_requests::SceneRequest) {}

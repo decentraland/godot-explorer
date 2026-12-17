@@ -10955,8 +10955,8 @@ export const Control = (() => {
     inner: Readonly<{ bottom: number }>;
   };
   /**
-   * The avatar window is drawn only above this screen row, in device pixels: a card that slides
-   * over it covers the avatar instead of the avatar showing over the card. Negative: no limit.
+   * How much of the avatar window is visible, in device pixels from its top edge: a category is
+   * framed inside that strip, so the camera follows the drawer. Negative: the whole window.
    */
   class PreviewClip_ extends UniffiEnum implements PreviewClip__interface {
     /**
@@ -11659,42 +11659,50 @@ const FfiConverterTypeControl = (() => {
             target: FfiConverterTypeColorTarget.readFromCursor(c),
             color: FfiConverterString.readFromCursor(c),
           });
-        case 13:
+        case 15:
           return new Control.PreviewProfile({
             address: FfiConverterString.readFromCursor(c),
           });
-        case 14:
+        case 16:
           return new Control.PlayPreviewEmote({
             urn: FfiConverterString.readFromCursor(c),
           });
-        case 15:
+        case 17:
+          return new Control.StopPreviewEmote();
+        case 18:
+          return new Control.PreviewWearable({
+            urn: FfiConverterString.readFromCursor(c),
+          });
+        case 19:
           return new Control.SetEmoteSlot({
             slot: FfiConverterUInt32.readFromCursor(c),
             urn: FfiConverterString.readFromCursor(c),
           });
-        case 16:
+        case 20:
           return new Control.RandomizeAvatar();
-        case 17:
+        case 21:
           return new Control.SetPreviewUrl({
             url: FfiConverterString.readFromCursor(c),
           });
-        case 18:
+        case 22:
           return new Control.SetName({
             name: FfiConverterString.readFromCursor(c),
           });
-        case 19:
+        case 23:
           return new Control.Reconnect();
-        case 20:
+        case 24:
+          return new Control.ReloadScene();
+        case 25:
           return new Control.SetWorldSecret({
             realm: FfiConverterString.readFromCursor(c),
             secret: FfiConverterString.readFromCursor(c),
           });
-        case 21:
+        case 26:
           return new Control.AnswerSceneRequest({
             id: FfiConverterUInt32.readFromCursor(c),
             accepted: FfiConverterBool.readFromCursor(c),
           });
-        case 26:
+        case 27:
           return new Control.WorldCovered({
             covered: FfiConverterBool.readFromCursor(c),
           });
@@ -11794,60 +11802,74 @@ const FfiConverterTypeControl = (() => {
           return;
         }
         case Control_Tags.PreviewProfile: {
-          c.writeI32(13);
+          c.writeI32(15);
           const inner = value.inner;
           FfiConverterString.writeIntoCursor(inner.address, c);
           return;
         }
         case Control_Tags.PlayPreviewEmote: {
-          c.writeI32(14);
+          c.writeI32(16);
+          const inner = value.inner;
+          FfiConverterString.writeIntoCursor(inner.urn, c);
+          return;
+        }
+        case Control_Tags.StopPreviewEmote: {
+          c.writeI32(17);
+          return;
+        }
+        case Control_Tags.PreviewWearable: {
+          c.writeI32(18);
           const inner = value.inner;
           FfiConverterString.writeIntoCursor(inner.urn, c);
           return;
         }
         case Control_Tags.SetEmoteSlot: {
-          c.writeI32(15);
+          c.writeI32(19);
           const inner = value.inner;
           FfiConverterUInt32.writeIntoCursor(inner.slot, c);
           FfiConverterString.writeIntoCursor(inner.urn, c);
           return;
         }
         case Control_Tags.RandomizeAvatar: {
-          c.writeI32(16);
+          c.writeI32(20);
           return;
         }
         case Control_Tags.SetPreviewUrl: {
-          c.writeI32(17);
+          c.writeI32(21);
           const inner = value.inner;
           FfiConverterString.writeIntoCursor(inner.url, c);
           return;
         }
         case Control_Tags.SetName: {
-          c.writeI32(18);
+          c.writeI32(22);
           const inner = value.inner;
           FfiConverterString.writeIntoCursor(inner.name, c);
           return;
         }
         case Control_Tags.Reconnect: {
-          c.writeI32(19);
+          c.writeI32(23);
+          return;
+        }
+        case Control_Tags.ReloadScene: {
+          c.writeI32(24);
           return;
         }
         case Control_Tags.SetWorldSecret: {
-          c.writeI32(20);
+          c.writeI32(25);
           const inner = value.inner;
           FfiConverterString.writeIntoCursor(inner.realm, c);
           FfiConverterString.writeIntoCursor(inner.secret, c);
           return;
         }
         case Control_Tags.AnswerSceneRequest: {
-          c.writeI32(21);
+          c.writeI32(26);
           const inner = value.inner;
           FfiConverterUInt32.writeIntoCursor(inner.id, c);
           FfiConverterBool.writeIntoCursor(inner.accepted, c);
           return;
         }
         case Control_Tags.WorldCovered: {
-          c.writeI32(26);
+          c.writeI32(27);
           const inner = value.inner;
           FfiConverterBool.writeIntoCursor(inner.covered, c);
           return;
@@ -16275,7 +16297,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_avatar_still() !==
-    38161
+    2539
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_avatar_still',
@@ -16283,7 +16305,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_nearby() !==
-    42017
+    64093
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_nearby',
@@ -16291,7 +16313,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_scene_request() !==
-    50221
+    18853
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_scene_request',
@@ -16299,7 +16321,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_engine_notice() !==
-    43027
+    48632
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_engine_notice',
@@ -16307,7 +16329,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_report() !==
-    42721
+    61061
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_report',
@@ -16315,7 +16337,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_report_tag() !==
-    60986
+    46053
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_report_tag',
@@ -16323,7 +16345,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_flags_loaded() !==
-    52581
+    19905
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_flags_loaded',

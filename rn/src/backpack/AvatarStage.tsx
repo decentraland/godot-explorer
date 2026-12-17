@@ -1,4 +1,12 @@
 import {
+  ComponentRef,
+  ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import {
   Animated,
   Image,
   PixelRatio,
@@ -12,7 +20,13 @@ import {
   GodotSurface,
   hasGodotSurface,
 } from 'dcl-godot-surface';
-import { BrandBackground, colors, RadialFill, Spinner, u } from '@dcl/ui-native';
+import {
+  BrandBackground,
+  colors,
+  RadialFill,
+  Spinner,
+  u,
+} from '@dcl/ui-native';
 import { core } from '../core';
 import { CameraFocus, Control, CoreError } from '../core/native';
 import { AvatarStill } from './AvatarStill';
@@ -137,12 +151,15 @@ export function StageBackground({ bottom = 0 }: { bottom?: number }) {
 
 /**
  * Transparent window the engine draws the 3D avatar into. The rectangle is reported to the core in device
- * pixels whenever it changes (sheet drag, rotation); closes the preview when it unmounts. With
- * `still`, the engine renders off-screen and the window shows the images it sends instead.
+ * pixels whenever it changes (sheet drag, rotation); closes the preview when it unmounts.
  */
 export function AvatarHole({
   style,
   focus,
+  ready = true,
+  still = false,
+  zoom = false,
+  coverTop,
   inset = 0,
   onSwipe,
   profile,
@@ -151,11 +168,8 @@ export function AvatarHole({
   children,
 }: {
   style?: StyleProp<ViewStyle>;
-  /** Shows images of the avatar (`AvatarStill`) instead of the engine's live view. */
   still?: boolean;
-  /** Still: frames the head (FACE) instead of the whole body. */
   zoom?: boolean;
-  /** Still: the top of whatever covers the window from below (the sheet), in the window's parent. */
   coverTop?: Animated.Value;
   /** False while the layout around the window is still settling: nothing is reported yet. */
   ready?: boolean;
@@ -201,27 +215,31 @@ export function AvatarHole({
       const padY = h * inset;
       // Where the engine's window starts: on Android it is the borrowed surface, so a screen
       // coordinate would place the preview a second time below the hole's own top.
-      const originX = engineWindowIsHole() ? 0 : x;
-      const originY = engineWindowIsHole() ? 0 : y;
-      core().showAvatarPreview({
-        x: (originX + padX) * scale,
-        y: (originY + padY) * scale,
-        width: (w - padX * 2) * scale,
-        height: (h - padY * 2) * scale,
-      });
+      const local = !still && engineWindowIsHole();
+      const originX = local ? 0 : x;
+      const originY = local ? 0 : y;
+      core().showAvatarPreview(
+        {
+          x: (originX + padX) * scale,
+          y: (originY + padY) * scale,
+          width: (w - padX * 2) * scale,
+          height: (h - padY * 2) * scale,
+        },
+        still,
+      );
       // A hole that opens owns the preview, whatever the last screen left on it: a category's
       // framing from the backpack used to survive into the profile, which frames the whole avatar.
-      if (first) {
+      if (first && !still) {
         core().control(
           new Control.FocusCamera({ focus: focus ?? CameraFocus.Overall }),
         );
       }
     });
-  }, [focus, inset]);
+  }, [focus, inset, ready, still]);
 
   useEffect(() => {
-    core().control(new Control.PreviewClip({ bottom: clip ?? -1 }));
-  }, [clip]);
+    if (!still) core().control(new Control.PreviewClip({ bottom: clip ?? -1 }));
+  }, [clip, still]);
 
   // Whose avatar to draw: sent whenever it changes, not only when the hole lays out (the profile
   // of another player arrives after the first layout).
@@ -260,34 +278,54 @@ export function AvatarHole({
       if (timer.current) {
         clearTimeout(timer.current);
       }
-      // The core keeps `InWorld` while the preview is an overlay, so the state cannot decide whether
-      // the preview is live: always release it, and drop the call when the core closed it already.
-      if (opened.current) {
-        try {
-          core().hideAvatarPreview();
-        } catch {
-          // Entering a world closes the preview before this unmount runs.
+      const wasOpen = opened.current;
+      // Decided after the commit, once a replacing screen has mounted its own window.
+      requestAnimationFrame(() => {
+        if (mountedHoles > 0) {
+          return;
         }
-      }
-    },
-    [],
-  );
+        // In world the preview is an overlay the state does not show, so hide it there too.
+        // Entering a world from the preview already closed it, and closing it again is an
+        // invalid call.
+        const tag = core().state().tag;
+        if (tag === 'AvatarPreview' || (tag === 'InWorld' && wasOpen)) {
+          try {
+            core().hideAvatarPreview();
+          } catch {
+            // Already closed by entering the world.
+          }
+        }
+      });
+    };
+  }, []);
 
   return (
-    <View ref={ref} style={style} pointerEvents="box-none" onLayout={schedule}>
-      {hasGodotSurface() && (
-        <View
-          testID="avatar-surface"
-          pointerEvents={loading ? 'none' : 'auto'}
-          style={[StyleSheet.absoluteFill, loading && styles.hidden]}
-        >
-          <GodotSurface
-            style={StyleSheet.absoluteFill}
-            onSwipe={event => onSwipe?.(event.nativeEvent.direction)}
-          />
-        </View>
+    <View
+      ref={ref}
+      style={style}
+      pointerEvents={still ? 'auto' : 'box-none'}
+      onLayout={event => {
+        if (still) setTop(event.nativeEvent.layout.y);
+        schedule();
+      }}
+    >
+      {still ? (
+        <AvatarStill zoom={zoom} coverTop={coverTop} top={top} />
+      ) : (
+        hasGodotSurface() && (
+          <View
+            testID="avatar-surface"
+            pointerEvents={loading ? 'none' : 'auto'}
+            style={[StyleSheet.absoluteFill, loading && styles.hidden]}
+          >
+            <GodotSurface
+              style={StyleSheet.absoluteFill}
+              onSwipe={event => onSwipe?.(event.nativeEvent.direction)}
+            />
+          </View>
+        )
       )}
-      {loading && (
+      {!still && loading && (
         <View style={styles.loading} pointerEvents="none">
           <Spinner />
         </View>
@@ -298,6 +336,8 @@ export function AvatarHole({
 }
 
 const styles = StyleSheet.create({
+  stage: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
+  spotlight: { position: 'absolute' },
   // The engine's view stays mounted underneath: detaching it would hand the window back to the
   // world view and flash the game behind the spinner.
   hidden: { opacity: 0 },

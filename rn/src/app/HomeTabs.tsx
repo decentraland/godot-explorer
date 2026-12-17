@@ -10,7 +10,6 @@ import { useOwnPicture } from '../profile/useOwnPicture';
 import { useNav } from './NavProvider';
 import { getScreen } from './registry';
 import type { Place } from '../discover/api';
-import { useFacePicture } from '../profile/facePicture';
 
 const TITLES: Record<'settings' | 'profile', I18nKey> = {
   settings: 'SETTINGS_SETTINGS',
@@ -23,13 +22,14 @@ export function HomeTabs({ onJumpIn }: { onJumpIn: (place: Place) => void }) {
   const insets = useSafeAreaInsets();
   const profilePicture = useOwnPicture();
   const tab = state.tab;
-  const profilePicture = useFacePicture();
+  // The Backpack is one tap away: load its catalog now so it opens ready.
+  useEffect(() => preloadCatalog(), []);
   const footer = (
     <BottomNav
       active={tab}
       bottomInset={insets.bottom}
-      onChange={setTab}
       profilePicture={profilePicture}
+      onChange={setTab}
     />
   );
 

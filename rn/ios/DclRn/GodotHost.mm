@@ -112,7 +112,7 @@ static BOOL isReactBackground(UIView *view, UIView *reactRoot) {
 
 // The host view controller, for starting the engine's view and reordering the surfaces later.
 static __weak DclHostViewController *sController = nil;
-// Set while a React component owns the engine's view; the view controller still retains it.
+// The engine's view while a React Native view holds it.
 static __weak UIView *sBorrowed = nil;
 
 #if DCL_WITH_GODOT
@@ -209,56 +209,6 @@ static void startEngineNow(void) {
 	[root insertSubview:engine belowSubview:root.reactView];
 	root.godotView = engine;
 	[root setNeedsLayout];
-}
-
-+ (void)forwardLaunchOptions:(NSDictionary<UIApplicationLaunchOptionsKey, id> *)launchOptions {
-#if DCL_WITH_GODOT
-	for (id service in pluginServices()) {
-		if ([service respondsToSelector:@selector(application:didFinishLaunchingWithOptions:)]) {
-			[service application:UIApplication.sharedApplication didFinishLaunchingWithOptions:launchOptions];
-		}
-	}
-#endif
-}
-
-+ (void)forwardOpenURL:(NSURL *)url options:(NSDictionary<UIApplicationOpenURLOptionsKey, id> *)options {
-#if DCL_WITH_GODOT
-	for (id service in pluginServices()) {
-		if ([service respondsToSelector:@selector(application:openURL:options:)]) {
-			[service application:UIApplication.sharedApplication openURL:url options:options];
-		}
-	}
-#endif
-}
-
-+ (void)forwardUserActivity:(NSUserActivity *)userActivity {
-#if DCL_WITH_GODOT
-	for (id service in pluginServices()) {
-		if ([service respondsToSelector:@selector(application:continueUserActivity:restorationHandler:)]) {
-			[service application:UIApplication.sharedApplication continueUserActivity:userActivity restorationHandler:^(NSArray *) {}];
-		}
-	}
-#endif
-}
-
-+ (void)forwardDeviceToken:(NSData *)deviceToken error:(NSError *)error {
-#if DCL_WITH_GODOT
-	// The plugin adds these methods to GDTApplicationDelegate itself; its implementations do not
-	// use self, so they are called without an instance.
-	Class delegate = NSClassFromString(@"GDTApplicationDelegate");
-	UIApplication *app = UIApplication.sharedApplication;
-	if (deviceToken) {
-		SEL selector = @selector(application:didRegisterForRemoteNotificationsWithDeviceToken:);
-		if (class_respondsToSelector(delegate, selector)) {
-			((void (*)(id, SEL, UIApplication *, NSData *))class_getMethodImplementation(delegate, selector))(nil, selector, app, deviceToken);
-		}
-	} else {
-		SEL selector = @selector(application:didFailToRegisterForRemoteNotificationsWithError:);
-		if (class_respondsToSelector(delegate, selector)) {
-			((void (*)(id, SEL, UIApplication *, NSError *))class_getMethodImplementation(delegate, selector))(nil, selector, app, error);
-		}
-	}
-#endif
 }
 
 @end
