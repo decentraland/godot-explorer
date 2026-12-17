@@ -1,5 +1,5 @@
 // Legacy pushes (`vector`) follow the Unity explorer's rules: these references are those rules
-// stepped at Unity's 50 Hz. Physics pushes (`physics_vector`, dcl-one#4496) make one ballistic
+// stepped at Unity's 50 Hz. Physics pushes (`vector_2`, dcl-one#4835) make one ballistic
 // speed under plain gravity that fades with τ = 2/3 s while it rises: these are its closed form.
 const G = 10
 const TAU = 2 / 3

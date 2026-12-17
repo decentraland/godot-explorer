@@ -12,8 +12,8 @@ use crate::{
     scene_runner::scene::Scene,
 };
 
-/// The pushes a scene puts on the player, in Godot axes. `legacy_*` come from `vector` (the
-/// Unity explorer's rules), `physics_*` from `physics_vector` (dcl-one#4496).
+/// The pushes a scene puts on the player, in Godot axes. `legacy_*` come from `vector` (Physics 1,
+/// the Unity explorer's rules), `physics_*` from `vector_2` (Physics 2, dcl-one#4835).
 #[derive(Clone, Debug, Default)]
 pub struct PlayerPushes {
     pub legacy_force: Vector3,
@@ -68,7 +68,7 @@ pub fn update_physics_combined_force(
         .and_then(finite_push)
         .unwrap_or(Vector3::ZERO);
     let physics = pb
-        .and_then(|pb| pb.physics_vector.as_ref())
+        .and_then(|pb| pb.vector_2.as_ref())
         .and_then(finite_push)
         .unwrap_or(Vector3::ZERO);
 
@@ -121,7 +121,7 @@ pub fn update_physics_combined_impulse(
     };
 
     let legacy = pb.vector.as_ref().and_then(finite_push);
-    let physics = pb.physics_vector.as_ref().and_then(finite_push);
+    let physics = pb.vector_2.as_ref().and_then(finite_push);
     tracing::debug!(
         "physics_combined: queue impulse event_id={} legacy={:?} physics={:?}",
         pb.event_id,

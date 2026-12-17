@@ -1,6 +1,6 @@
 //! Scene pushes on the local player that body.rs's legacy rules (Unity's) don't cover: the fixed
-//! tick a legacy vertical force steps on, and the physical pushes of `physics_vector`
-//! (dcl-one#4496).
+//! tick a legacy vertical force steps on, and the Physics 2 pushes of `vector_2`
+//! (dcl-one#4835).
 
 /// Unity steps the character at 50 Hz. A legacy vertical force between g and 4g makes the vertical
 /// speed step up and back around 0, and the drift that leaves depends on that step (30 N climbs

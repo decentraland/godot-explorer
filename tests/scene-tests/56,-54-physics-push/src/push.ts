@@ -1,7 +1,7 @@
 import { engine, type ISchema } from '@dcl/sdk/ecs'
 import type { Vector3 } from '@dcl/sdk/math'
 
-// @dcl/sdk 7.31 predates `physics_vector` (dcl-one#4496), so this scene defines the two push
+// @dcl/sdk 7.31 predates Physics 2 (`vector_2`, dcl-one#4835), so this scene defines the two push
 // components itself and writes their protobuf by hand. Keep the SDK's `Physics`,
 // `PhysicsCombinedImpulse` and `PhysicsCombinedForce` out of this scene: whichever definition
 // registers first owns the component id.
@@ -48,10 +48,10 @@ function pushSchema(physicsField: number, withEventId: boolean): ISchema<PushVal
   }
 }
 
-// PBPhysicsCombinedImpulse: vector = 1, event_id = 2, physics_vector = 3.
+// PBPhysicsCombinedImpulse: vector = 1, event_id = 2, vector_2 = 3.
 const impulseSchema = pushSchema(3, true)
 const Impulse = engine.defineComponentFromSchema('core::PhysicsCombinedImpulse', impulseSchema)
-// PBPhysicsCombinedForce: vector = 1, physics_vector = 2.
+// PBPhysicsCombinedForce: vector = 1, vector_2 = 2.
 const forceSchema = pushSchema(2, false)
 const Force = engine.defineComponentFromSchema('core::PhysicsCombinedForce', forceSchema)
 // An id already taken hands back the earlier definition without a word, and every physics case

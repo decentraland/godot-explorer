@@ -660,18 +660,18 @@ const FIELD_PATCHES: &[FieldPatch] = &[
         name: "font_src",
         field: "  optional string font_src = 13;\n",
     },
-    // The physical pushes beside the legacy `vector` (dcl-one#4496).
+    // Physics 2 pushes (`vector_2`) beside the Physics 1 `vector` (dcl-one#4835).
     FieldPatch {
         file: "physics_combined_impulse.proto",
         message: "message PBPhysicsCombinedImpulse {",
-        name: "physics_vector",
-        field: "    decentraland.common.Vector3 physics_vector = 3;\n",
+        name: "vector_2",
+        field: "    decentraland.common.Vector3 vector_2 = 3;\n",
     },
     FieldPatch {
         file: "physics_combined_force.proto",
         message: "message PBPhysicsCombinedForce {",
-        name: "physics_vector",
-        field: "    decentraland.common.Vector3 physics_vector = 2;\n",
+        name: "vector_2",
+        field: "    decentraland.common.Vector3 vector_2 = 2;\n",
     },
 ];
 
