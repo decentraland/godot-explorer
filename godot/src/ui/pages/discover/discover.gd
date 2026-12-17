@@ -336,8 +336,8 @@ func _count_discover_visit() -> void:
 	if _visit_counted:
 		return
 	_visit_counted = true
-	var config := Global.get_config()
-	var first_visit := (
+	var config: ConfigData = Global.get_config()
+	var first_visit: bool = (
 		not config.guest_first_discover_visit_done
 		and Global.player_identity != null
 		and Global.player_identity.is_thirdweb_guest()
