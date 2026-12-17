@@ -116,6 +116,7 @@ async fn generate(
         preview.queue_free();
         return;
     };
+    let owner = profile.bind().get_ethereum_address().to_string();
     update_from_profile(avatar, profile, None).await;
     // The capture reads the viewport, which has to have drawn the look: until the models are on
     // screen the PNG is empty, and the shell shows a blank circle for it. Retried for a while
@@ -146,6 +147,20 @@ async fn generate(
         preview.queue_free();
         return;
     };
+    if !this.is_instance_valid() {
+        return;
+    }
+    if this.bind().pending.is_some()
+        || !owner.eq_ignore_ascii_case(
+            &globals::player_identity()
+                .bind()
+                .get_address_str()
+                .to_string(),
+        )
+    {
+        preview.queue_free();
+        return;
+    }
     let bytes = face.save_png_to_buffer();
     let hash = hash_v1(bytes.as_slice());
     // The shell draws the picture itself: user:// writes are not reliable under the embedded host.

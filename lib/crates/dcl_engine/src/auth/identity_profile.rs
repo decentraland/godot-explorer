@@ -63,6 +63,16 @@ impl DclPlayerIdentity {
     }
 
     fn on_profile_changed(&mut self, new_profile: Gd<DclUserProfile>) {
+        // A deferred change can arrive after sign-out or after the next wallet connected.
+        if !new_profile
+            .bind()
+            .inner
+            .content
+            .eth_address
+            .eq_ignore_ascii_case(&self.get_address_str().to_string())
+        {
+            return;
+        }
         self.mutable_profile = new_profile.bind().duplicated();
         self.mutable_avatar = self.mutable_profile.bind().get_avatar();
         // Blocked users come from the social service; only the muted ones live in the profile.
@@ -82,6 +92,17 @@ impl DclPlayerIdentity {
         self.clear_identity();
         self.mutable_profile = DclUserProfile::new_gd();
         self.mutable_avatar = self.mutable_profile.bind().get_avatar();
+    }
+
+    /// Keep the latest profile metadata if the saved look arrived during an equip.
+    pub(crate) fn finish_avatar_edit(&mut self, avatar: Gd<DclAvatarWireFormat>) {
+        if self.mutable_avatar != avatar {
+            self.mutable_avatar = avatar;
+            self.mutable_profile
+                .bind_mut()
+                .set_avatar(self.mutable_avatar.clone());
+            crate::app::snapshot::request_face(self.mutable_profile.clone());
+        }
     }
 
     pub fn get_mutable_avatar(&self) -> Gd<DclAvatarWireFormat> {
