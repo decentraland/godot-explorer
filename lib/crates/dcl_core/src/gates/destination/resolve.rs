@@ -14,7 +14,7 @@ use super::{
 use crate::{
     app::{Destination, Parcel},
     destination::{self as rules, SceneInfo},
-    gates::fetch::{answered, Fetch, SignedFetchError},
+    gates::fetch::{status_of, Fetch, SignedFetchError},
     realm, urls, world_scenes,
 };
 
@@ -383,14 +383,14 @@ impl Resolver<'_> {
     }
 
     async fn world(&self, target: &Target) -> Resolution {
-        // The worlds server answers 404 for a world that does not exist; no answer at all is the
-        // network, and the player is told to check their connection instead.
+        // Only a 404 says the world does not exist. No answer, or an overloaded server's, is told
+        // to the player as "check your connection".
         let about = match self.about(target).await {
             Ok(about) => about,
-            Err(error) if !answered(&error) => {
-                return Resolution::of(failed(target, ResolveFailure::FetchFailed))
+            Err(error) if status_of(&error) == Some(404) => {
+                return Resolution::of(failed(target, ResolveFailure::WorldNotFound))
             }
-            Err(_) => return Resolution::of(failed(target, ResolveFailure::WorldNotFound)),
+            Err(_) => return Resolution::of(failed(target, ResolveFailure::FetchFailed)),
         };
         if realm::about_problem(&about).is_some() {
             return Resolution::of(failed(target, ResolveFailure::FetchFailed));

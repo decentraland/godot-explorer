@@ -210,6 +210,18 @@ async fn a_world_the_server_does_not_know_is_not_found() {
 }
 
 #[tokio::test]
+async fn a_world_server_that_fails_is_a_fetch_failure_not_a_missing_world() {
+    for status in ["HTTP 503 Service Unavailable", "HTTP 429 Too Many Requests"] {
+        let fetch = FakeFetch::with_get(Err(status.into()));
+        assert_eq!(
+            go(&fetch, "ghost.dcl.eth").await.failure,
+            Some(ResolveFailure::FetchFailed),
+            "{status}"
+        );
+    }
+}
+
+#[tokio::test]
 async fn a_world_that_does_not_answer_is_a_fetch_failure() {
     assert_eq!(
         go(&FakeFetch::default(), "ghost.dcl.eth").await.failure,

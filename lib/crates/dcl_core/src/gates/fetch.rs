@@ -11,9 +11,10 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 /// status. Any other error means no answer came back.
 const STATUS_ERROR: &str = "HTTP ";
 
-/// Whether a `get_json` or `post_json` error is the server's answer, not the network failing.
-pub fn answered(error: &str) -> bool {
-    error.starts_with(STATUS_ERROR)
+/// The status a server answered a failed `get_json` or `post_json` with; `None` when no answer
+/// came back.
+pub fn status_of(error: &str) -> Option<u16> {
+    error.strip_prefix(STATUS_ERROR)?.get(..3)?.parse().ok()
 }
 
 /// Why a signed request did not succeed.
