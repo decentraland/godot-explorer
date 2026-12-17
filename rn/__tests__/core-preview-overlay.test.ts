@@ -12,14 +12,14 @@ const inWorld = () =>
 describe('preview overlay', () => {
   it('shows over a world without leaving InWorld', () => {
     const bus = inWorld();
-    createMockControl(bus).showAvatarPreview(rect);
+    createMockControl(bus).showAvatarPreview(rect, false);
     expect(bus.state().tag).toBe('InWorld');
   });
 
   it('stays InWorld once the overlay is closed', () => {
     const bus = inWorld();
     const control = createMockControl(bus);
-    control.showAvatarPreview(rect);
+    control.showAvatarPreview(rect, false);
     control.hideAvatarPreview();
     expect(bus.state().tag).toBe('InWorld');
   });
@@ -27,7 +27,7 @@ describe('preview overlay', () => {
   it('hides a standalone preview back to SignedIn', () => {
     const bus = createMockBus(new State.SignedIn());
     const control = createMockControl(bus);
-    control.showAvatarPreview(rect);
+    control.showAvatarPreview(rect, false);
     expect(bus.state().tag).toBe('AvatarPreview');
     control.hideAvatarPreview();
     expect(bus.state().tag).toBe('SignedIn');

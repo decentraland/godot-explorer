@@ -71,9 +71,7 @@ export function LandscapeLayout({
     stageWidth / 2 + PILL_WIDTH + space['20'] / 2 + FILTER_GAP + control.sm;
 
   return (
-    // `box-none`: the panel and the chrome claim their touches, the avatar area falls through to the
-    // engine on Android (no React view under the finger).
-    <View style={styles.root} pointerEvents="box-none">
+    <View style={styles.root}>
       {tools ? (
         <BackpackStage center={stageWidth / 2} top={SPOTLIGHT_TOP} />
       ) : (
@@ -81,9 +79,42 @@ export function LandscapeLayout({
       )}
       {/* The engine draws over RN here, so the avatar must end above the emote toast. */}
       <AvatarHole
-        style={[styles.hole, { marginTop: top + u(48) }]}
         loading={controller.dressing}
+        still={still}
+        zoom={zoomed}
+        style={[
+          styles.hole,
+          {
+            marginTop: insets.top + AVATAR_TOP,
+            marginBottom,
+          },
+        ]}
       />
+      {slotsReady && (
+        <View
+          pointerEvents="none"
+          style={[styles.toast, { width: stageWidth }]}
+        >
+          <EmoteChip
+            emote={chipEmote(
+              catalog.emotes,
+              controller.emoteSlots,
+              state.emoteSlot,
+              state.pendingEmote,
+            )}
+            equipped={state.equippedToast}
+          />
+        </View>
+      )}
+      {credits != null && (
+        <CreditsBadge
+          amount={credits}
+          style={[
+            styles.credits,
+            { left: stageWidth / 2 + CREDITS_LEFT, bottom: CREDITS_BOTTOM },
+          ]}
+        />
+      )}
       <View
         pointerEvents="box-none"
         style={[styles.header, { top, width: stageWidth }]}

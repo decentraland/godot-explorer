@@ -87,7 +87,7 @@ describe('ProfileTab', () => {
     expect(nav.route.name).toBe('profileEdit');
   });
 
-  it("opened from the world's menu (landscape), back returns to the world", async () => {
+  it("closing the profile window from the world's menu returns to the world", async () => {
     setProfileApi(createMockApi());
     let nav!: ReturnType<typeof useNav>;
     const Probe = () => {
@@ -107,8 +107,8 @@ describe('ProfileTab', () => {
     );
     await flush();
     act(() => nav.push({ name: 'world', params: { place: {} as never } }));
-    act(() => nav.push({ name: 'profile' }));
-    await press(tree, 'Back');
+    act(() => nav.push({ name: 'profile', params: {} }));
+    await press(tree, 'Close');
     expect(nav.route.name).toBe('world');
     Dimensions.set({
       window: { width: 400, height: 900, scale: 1, fontScale: 1 },
@@ -230,8 +230,6 @@ describe("someone else's profile", () => {
     const tree = await mount(<ProfileTab params={{ address: OTHER }} />);
     await flush();
     await flush();
-    // eslint-disable-next-line no-console
-    console.log('TREE', JSON.stringify(tree.toJSON()).slice(0, 4000));
     expect(JSON.stringify(tree.toJSON())).not.toContain(MOCK_PROFILE.name);
     await press(tree, 'TRY AGAIN');
     await flush();

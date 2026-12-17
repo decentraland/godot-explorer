@@ -152,7 +152,7 @@ export function ProfileTab({ footer, params }: ScreenProps<'profile'>) {
         onJump={jumpToScene}
         fullscreen
         avatarVisible={!viewingOther && nav.route.name === 'home'}
-        onClose={() => nav.setTab('explore')}
+        onClose={nav.back}
         onCopyAddress={address}
       />
     );

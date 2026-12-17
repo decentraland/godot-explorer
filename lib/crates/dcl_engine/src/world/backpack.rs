@@ -14,9 +14,11 @@ use super::backpack_still::Stills;
 use super::state;
 use crate::avatars::avatar::build::update_from_profile;
 use crate::avatars::avatar::emote_load::async_play_emote_or_stash;
+use crate::avatars::avatar_type::DclAvatarWireFormat;
 use crate::avatars::dcl_user_profile::DclUserProfile;
 use crate::avatars::emotes;
-use crate::avatars::preview::AvatarPreview;
+use crate::avatars::preview::{AvatarPreview, PreviewSpinner};
+use crate::comms::profile::{SerializedProfile, UserProfile};
 use crate::engine::local_task::{await_all, await_promise, next_frame};
 use crate::fetcher::globals;
 
@@ -41,8 +43,15 @@ pub struct Backpack {
     preloaded_for: RefCell<String>,
     applying: Cell<bool>,
     pending_apply: RefCell<Option<VarDictionary>>,
-    still: RefCell<Option<Gd<TextureRect>>>,
+    frozen: RefCell<Option<Gd<TextureRect>>>,
     spinner: RefCell<Option<Gd<PreviewSpinner>>>,
+    shown: Cell<bool>,
+    /// `open` is still bringing the player's look in: a still now would show the one before.
+    opening: Cell<bool>,
+    /// Bumped by `close`: an `open` still waiting must not show the preview after it.
+    closes: Cell<u64>,
+    /// The shell draws images of the preview (`Stills`) instead of the preview itself.
+    stills: Stills,
     /// The card owns the preview until close, including while its avatar is loading.
     remote_profile: RefCell<Option<String>>,
 }
@@ -61,8 +70,12 @@ impl Backpack {
             preloaded_for: RefCell::new(String::new()),
             applying: Cell::new(false),
             pending_apply: RefCell::new(None),
-            still: RefCell::new(None),
+            frozen: RefCell::new(None),
             spinner: RefCell::new(None),
+            shown: Cell::new(false),
+            opening: Cell::new(false),
+            closes: Cell::new(0),
+            stills: Stills::default(),
             remote_profile: RefCell::new(None),
         }
     }
@@ -118,7 +131,7 @@ impl Backpack {
         while self.preload_pending.get() {
             next_frame().await;
         }
-        if !self.is_shown() {
+        if self.closes.get() != closes {
             return;
         }
         let remote = self.remote_profile.borrow().clone();
@@ -127,6 +140,9 @@ impl Backpack {
         } else {
             self.preloaded_for.borrow_mut().clear();
             self.refresh_avatar().await;
+        }
+        if self.closes.get() != closes {
+            return;
         }
         self.reposition();
         self.emit_avatar();
@@ -145,10 +161,8 @@ impl Backpack {
         {
             let mut p = preview.bind_mut();
             p.set_fit_avatar(true);
-            // The nameplate belongs to the world, not here. Rotation stays on: the surface tells a
-            // vertical drag (sheet) from a horizontal one (turn the avatar).
-            p.set_hide_name(true);
-            p.set_can_move(true);
+            // The shell draws the name itself: no plate over the avatar, not even for a frame.
+            p.hide_name = true;
         }
         preview.set_stretch(true);
         // The preview keeps its size while a card covers part of it: the clipper cuts the drawing.
@@ -243,6 +257,8 @@ impl Backpack {
     }
 
     pub fn close(&self) {
+        self.closes.set(self.closes.get() + 1);
+        self.opening.set(false);
         self.preview_rect_px.set(None);
         if self.remote_profile.borrow_mut().take().is_some() {
             self.thaw();
@@ -313,8 +329,11 @@ impl Backpack {
             avatar.set_eyes_color(color("eyes"));
         }
         self.refresh_avatar().await;
-        // The face the shell shows is rendered from this avatar (ADR-290: no snapshots deployed).
-        crate::app::snapshot::request_face(identity.bind().get_mutable_profile());
+        next_frame().await;
+        self.thaw();
+        if replace {
+            self.set_avatar_visible(true);
+        }
         if !same_wearables(
             &string_list(&avatar.bind().get_wearables()),
             &string_list(&wearables),
@@ -538,6 +557,8 @@ impl Backpack {
             return false;
         };
         profile.bind_mut().set_avatar(avatar);
+        // The face the shell shows comes from this avatar (ADR-290: no snapshot is deployed).
+        crate::app::snapshot::request_face(profile.clone());
         update_from_profile(preview_avatar, profile, None).await;
         true
     }
@@ -588,10 +609,10 @@ impl Backpack {
 
     /// The avatar is hidden while a new look assembles: a still of the old one stays up meanwhile.
     fn freeze(&self) {
-        if let Some(mut old) = self.still.borrow_mut().take() {
+        if let Some(mut old) = self.frozen.borrow_mut().take() {
             old.queue_free();
         }
-        if !self.is_shown() {
+        if !self.is_drawn() {
             return;
         }
         let Some(preview) = self.preview() else {
@@ -614,12 +635,12 @@ impl Backpack {
         still.set_mouse_filter(MouseFilter::IGNORE);
         still.set_visibility_layer(OVERLAY_CANVAS_LAYER);
         preview.clone().add_child(&still);
-        *self.still.borrow_mut() = Some(still);
+        *self.frozen.borrow_mut() = Some(still);
     }
 
     /// A ring over the avatar from the edit until the new look is drawn.
     fn show_spinner(&self, loading_look: bool) {
-        if !self.is_shown() || self.spinner.borrow().is_some() {
+        if !self.is_drawn() || self.spinner.borrow().is_some() {
             return;
         }
         let Some(mut preview) = self.preview() else {
@@ -650,7 +671,7 @@ impl Backpack {
     }
 
     fn thaw(&self) {
-        if let Some(mut still) = self.still.borrow_mut().take() {
+        if let Some(mut still) = self.frozen.borrow_mut().take() {
             if still.is_instance_valid() {
                 still.queue_free();
             }
