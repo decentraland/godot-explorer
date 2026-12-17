@@ -80,6 +80,7 @@ impl DclRealm {
         self.realm_name = GString::new();
         self.network_id = 0;
         self.content_base_url = GString::new();
+        self.realm_credential = GString::new();
         DclGlobal::singleton()
             .bind()
             .scene_runner
