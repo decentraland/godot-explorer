@@ -418,6 +418,46 @@ describe('Hud', () => {
     dismiss.mockRestore();
   });
 
+  it('lowers the keyboard before closing the chat from writing, not from open', async () => {
+    const { api } = fakeApi();
+    const tree = mount(<Hud api={api} welcome={false} />);
+    await act(async () => {});
+    const press = (label: string) =>
+      act(() =>
+        tree.root
+          .findAllByProps({ accessibilityLabel: label })[0]
+          .props.onPress(),
+      );
+    const startWriting = async () => {
+      press('Chat');
+      press('Write a message');
+      await act(async () => {});
+    };
+    let inputMounted = false;
+    const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {
+      inputMounted =
+        tree.root.findAllByProps({ placeholder: 'Write a message...' }).length >
+        0;
+    });
+
+    press('Chat');
+    press('Close chat');
+    expect(dismiss).not.toHaveBeenCalled();
+
+    await startWriting();
+    press('Close chat');
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    expect(inputMounted).toBe(true);
+    expect(text(tree)).not.toContain('Nearby');
+
+    dismiss.mockClear();
+    await startWriting();
+    press('Chat');
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    expect(inputMounted).toBe(true);
+    dismiss.mockRestore();
+  });
+
   it('suggests mentions while typing an @', async () => {
     const { api } = fakeApi();
     const tree = mount(

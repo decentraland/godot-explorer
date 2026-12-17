@@ -6,7 +6,14 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Linking, PixelRatio, Pressable, StyleSheet, View } from 'react-native';
+import {
+  Keyboard,
+  Linking,
+  PixelRatio,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HudCircleButton, u } from '@dcl/ui-native';
 import { Control } from '../core/native';
@@ -66,6 +73,10 @@ export function Hud({
   const [nearby, setNearby] = useState<ChatProfile[]>([]);
   const [pending, setPending] = useState<Segment | null>(null);
   const [closeOnSend, setCloseOnSend] = useState(false);
+  // Android keeps the keyboard up over a removed focused input, so it goes down while the field is
+  // still mounted.
+  const writingRef = useRef(false);
+  writingRef.current = ui.chat === 'writing';
 
   useEffect(() => {
     dispatch({ type: 'menu', open: menuOpen });
@@ -143,6 +154,9 @@ export function Hud({
 
   const setChat = useCallback(
     (mode: HudUiState['chat']) => {
+      if (mode === 'closed' && writingRef.current) {
+        Keyboard.dismiss();
+      }
       dispatch({ type: 'chat', mode });
       if (mode !== 'closed') {
         markRead();
