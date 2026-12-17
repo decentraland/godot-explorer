@@ -2,10 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BackHandler,
   Keyboard,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import {
@@ -18,7 +18,6 @@ import {
   space,
   u,
 } from '@dcl/ui-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../i18n';
 import { ChatRow } from './ChatRow';
 import { Segment, TokenizeContext } from './chatModel';
@@ -48,47 +47,86 @@ const portraitTop = (insets: Insets) =>
   u(HUD_PORTRAIT_BUTTON / 2) +
   HUD_PORTRAIT_PANEL_GAP;
 
-/** Where the typing chat's bottom edge sits. Android reports the keyboard without the navigation bar
- * under it (ime minus system bars), so that bar is added back; iOS reports it down to the screen's edge,
- * home indicator included. */
+/** Where the typing chat's bottom edge sits: the distance from the window's bottom to the keyboard's top
+ * plus the gap. */
 export function typingBottom(
-  keyboard: number,
-  deviceBottom: number,
+  lift: number,
   gap: number,
   restingBottom: number,
-  os: string = Platform.OS,
 ): number {
-  if (!keyboard) {
-    return restingBottom;
-  }
-  return keyboard + (os === 'android' ? deviceBottom : 0) + gap;
+  return lift ? lift + gap : restingBottom;
+}
+
+/** The keyboard's distance from the window's bottom, from its top edge (`screenY`, in window
+ * coordinates). That is the same whether or not the OS counts the navigation bar in `height`; `height`
+ * stands in when the event carries no `screenY`. */
+export function keyboardLift(
+  frame: { screenY?: number; height: number },
+  windowHeight: number,
+): number {
+  return frame.screenY && frame.screenY < windowHeight
+    ? windowHeight - frame.screenY
+    : frame.height;
 }
 
 /** When, after a `keyboardDidShow`, the panel forces a layout pass (ms). */
 const RELAYOUT_MS = [100, 250, 500];
+/** A pass that saw the keyboard move schedules another this much later, at most `RELAYOUT_EXTRA` times. */
+const RELAYOUT_AGAIN_MS = 250;
+const RELAYOUT_EXTRA = 6;
 
-/** Keyboard height in dp, plus a counter that moves on each forced layout pass. Android sends the event
- * from a layout listener and the Godot host lays out too little while the keyboard slides up, so the
- * first height is mid-animation; a layout pass after it makes RN read the settled frame and send it. */
-function useKeyboardHeight(
+/** The keyboard's lift in dp, plus a counter that moves on each forced layout pass. Android sends the
+ * event from a layout listener and the Godot host lays out too little while the keyboard slides up, so
+ * the first frame is mid-animation; a layout pass after it makes RN read the settled frame and send it.
+ * Passes go on while the reported lift keeps changing. */
+function useKeyboardLift(
   onHide: () => void,
   initial: number,
+  windowHeight: number,
 ): [number, number] {
-  const [height, setHeight] = useState(initial);
+  const [lift, setLift] = useState(initial);
   const [pass, setPass] = useState(0);
   const hideRef = useRef(onHide);
   hideRef.current = onHide;
+  const start = useRef(initial);
+  const windowRef = useRef(windowHeight);
+  windowRef.current = windowHeight;
   useEffect(() => {
     let timers: ReturnType<typeof setTimeout>[] = [];
+    let current = start.current;
+    let seenByPass = current;
+    let extra = 0;
     const stop = () => timers.forEach(clearTimeout);
+    const run = () => {
+      setPass(n => n + 1);
+      if (current !== seenByPass && extra < RELAYOUT_EXTRA) {
+        extra += 1;
+        timers.push(setTimeout(run, RELAYOUT_AGAIN_MS));
+      }
+      seenByPass = current;
+    };
     const show = Keyboard.addListener('keyboardDidShow', e => {
-      setHeight(e.endCoordinates.height);
-      stop();
-      timers = RELAYOUT_MS.map(ms => setTimeout(() => setPass(n => n + 1), ms));
+      const next = keyboardLift(e.endCoordinates, windowRef.current);
+      const moved = next !== current;
+      current = next;
+      setLift(next);
+      if (moved || !timers.length) {
+        stop();
+        extra = 0;
+        seenByPass = next;
+        timers = RELAYOUT_MS.map((ms, i) =>
+          setTimeout(
+            i === RELAYOUT_MS.length - 1 ? run : () => setPass(n => n + 1),
+            ms,
+          ),
+        );
+      }
     });
     const hide = Keyboard.addListener('keyboardDidHide', () => {
       stop();
-      setHeight(0);
+      timers = [];
+      current = 0;
+      setLift(0);
       hideRef.current();
     });
     return () => {
@@ -97,7 +135,7 @@ function useKeyboardHeight(
       hide.remove();
     };
   }, []);
-  return [height, pass];
+  return [lift, pass];
 }
 
 /** Open chat: the Nearby history under the HUD buttons with a field that starts typing. Typing: the
@@ -137,10 +175,11 @@ export function ChatPanel({
     Keyboard.dismiss();
     onMode('open');
   }, [onMode]);
-  const device = useSafeAreaInsets();
-  const [keyboard, relayout] = useKeyboardHeight(
+  const { height: windowHeight } = useWindowDimensions();
+  const [keyboard, relayout] = useKeyboardLift(
     writing ? closeInput : noop,
     keyboardHeight,
+    windowHeight,
   );
   const scroll = useRef<ScrollView>(null);
   const atBottom = useRef(true);
@@ -245,7 +284,6 @@ export function ChatPanel({
             right: insets.right,
             bottom: typingBottom(
               keyboard,
-              device.bottom,
               portrait ? space.sm : space.xs,
               insets.bottom,
             ),

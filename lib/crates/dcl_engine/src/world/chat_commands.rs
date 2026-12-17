@@ -53,7 +53,7 @@ fn run_command(command: &str, params: &[&str]) {
     match command {
         "/go" | "/goto" if params.len() > 1 => go_to(&params[1..].join(" ")),
         "/go" | "/goto" => chat::say_translated_plain(Kind::Error, "CHAT_SYSTEM_GOTO_USAGE"),
-        "/world" => match params.get(1).copied().filter(|name| is_world_name(name)) {
+        "/world" => match world_command_target(params.get(1).copied()) {
             Some(name) => {
                 DclNavigator::join_world(world_name(name).as_str().into());
             }
@@ -79,6 +79,11 @@ fn go_to(argument: &str) {
     } else {
         navigate::change_realm_with_notice(argument, "on_goto_realm");
     }
+}
+
+/// The `/world` argument when it names a World: a coordinate pair is a parcel, which `/goto` handles.
+fn world_command_target(argument: Option<&str>) -> Option<&str> {
+    argument.filter(|name| parse_coordinates(name).is_none() && is_world_name(name))
 }
 
 /// A World's name, with or without `.dcl.eth`; anything else with a dot is a realm.
@@ -299,6 +304,14 @@ mod tests {
         assert!(is_world_name("boedo.dcl.eth"));
         assert!(!is_world_name("foo.bar"));
         assert!(!is_world_name(""));
+    }
+
+    #[test]
+    fn world_command_target_is_a_name_not_a_coordinate_pair() {
+        assert_eq!(world_command_target(Some("0,0")), None);
+        assert_eq!(world_command_target(Some("-12,40")), None);
+        assert_eq!(world_command_target(Some("boedo")), Some("boedo"));
+        assert_eq!(world_command_target(None), None);
     }
 
     #[test]

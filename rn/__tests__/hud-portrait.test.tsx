@@ -1,5 +1,5 @@
 import { ReactElement } from 'react';
-import { Keyboard } from 'react-native';
+import { Dimensions, Keyboard } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Control } from '../src/core/native';
@@ -166,6 +166,31 @@ describe('vertical chat', () => {
     expect(worldOrientation()).toBe('landscape');
     act(() => label(tree, 'Switch to vertical mode')[0].props.onPress());
     expect(worldOrientation()).toBe('portrait');
+  });
+
+  it('stays landscape when the lock is requested and the window does not turn', async () => {
+    const get = Dimensions.get;
+    const landscapeWindow = jest.spyOn(Dimensions, 'get').mockImplementation(((
+      dim: 'window' | 'screen',
+    ) => ({
+      ...get(dim),
+      width: 800,
+      height: 360,
+    })) as never);
+    try {
+      jest.spyOn(Keyboard, 'isVisible').mockReturnValue(false);
+      const tree = await mount(
+        hud({ initialUi: { ...initialHud, chat: 'open' } }),
+      );
+      act(() => label(tree, 'Switch to vertical mode')[0].props.onPress());
+      expect(mockLock.lockToPortrait).toHaveBeenCalled();
+      expect(worldOrientation()).toBe('portrait');
+      expect(label(tree, 'Switch to horizontal mode')).toHaveLength(0);
+      expect(label(tree, 'Switch to vertical mode').length).toBeGreaterThan(0);
+    } finally {
+      landscapeWindow.mockRestore();
+      jest.restoreAllMocks();
+    }
   });
 
   it('opening the menu from the vertical chat turns the world to landscape', async () => {

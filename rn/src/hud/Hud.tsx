@@ -12,6 +12,7 @@ import {
   PixelRatio,
   Pressable,
   StyleSheet,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -104,7 +105,12 @@ export function Hud({
   keyboardHeight?: number;
 }) {
   const held = useWorldOrientation();
-  const portrait = (orientation ?? held) === 'portrait';
+  const window = useWindowDimensions();
+  // The window decides: a refused lock leaves a landscape window, and the engine's controls stay on it.
+  const portrait =
+    orientation !== undefined
+      ? orientation === 'portrait'
+      : held === 'portrait' && window.height > window.width;
   const device = useSafeAreaInsets();
   const ins = portrait ? hudPortraitInsets(device) : hudInsets(device);
   const [ui, dispatch] = useReducer(hudReducer, initialUi);
