@@ -142,10 +142,11 @@ impl DclEngine {
         });
     }
 
-    /// Something the player has to hear about: `entry_private`, `entry_password` and
-    /// `entry_not_found` (detail: the realm), `disconnected_duplicate`, `disconnected_room_closed`,
-    /// `disconnected_other`, `disconnected_platform_ban`, `disconnect_recovered` (the connection came back
-    /// while its notice was up), `banned` and `low_memory`.
+    /// Something the player has to hear about: `entry_private`, `entry_password`,
+    /// `entry_not_found` and `entry_unreachable` (detail: the realm), `disconnected_duplicate`,
+    /// `disconnected_room_closed`, `disconnected_other`, `disconnected_platform_ban`,
+    /// `disconnect_recovered` (the connection came back while its notice was up), `banned` and
+    /// `low_memory`.
     #[func]
     pub fn report_notice(&self, kind: GString, detail: GString) {
         let realm = detail.to_string();
@@ -160,6 +161,10 @@ impl DclEngine {
             },
             "entry_not_found" => EngineNotice::EntryRefused {
                 reason: EntryRefusal::NotFound,
+                realm,
+            },
+            "entry_unreachable" => EngineNotice::EntryRefused {
+                reason: EntryRefusal::Unreachable,
                 realm,
             },
             "disconnected_duplicate" => EngineNotice::Disconnected {

@@ -144,6 +144,9 @@ pub enum EntryRefusal {
     PrivateWorld,
     NeedsPassword,
     NotFound,
+    /// The place could not be asked about: the network failed or was too slow. Entering is still
+    /// pending, so retrying it is entering the same destination again.
+    Unreachable,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

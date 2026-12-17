@@ -493,8 +493,9 @@ impl App {
             }
             (EngineEvent::Notice(notice), state) => {
                 tracing::debug!("engine notice: {notice:?} in {state:?}");
-                // A refused entry leaves the player where they were: the menus.
-                if matches!(notice, EngineNotice::EntryRefused { .. })
+                // A refused entry leaves the player where they were: the menus. An unreachable one
+                // stays pending, for the player to retry or leave.
+                if matches!(notice, EngineNotice::EntryRefused { reason, .. } if reason != EntryRefusal::Unreachable)
                     && matches!(state, State::Loading { .. })
                 {
                     self.set_state(State::SignedIn);

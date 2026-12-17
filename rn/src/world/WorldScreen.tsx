@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Keyboard, StyleSheet, View } from 'react-native';
 import { core } from '../core';
+import { onCoreEvents } from '../core/events';
+import { EngineNotice_Tags, EntryRefusal } from '../core/native';
 import { Place } from '../discover/api';
 import { useCoreState } from '../core/useCoreState';
 import { useFtueEntry } from '../ftue/useFtueEntry';
@@ -47,6 +49,22 @@ export function WorldScreen({
     setOrientation('landscape');
     return () => setOrientation('portrait');
   }, []);
+
+  useEffect(
+    () =>
+      onCoreEvents({
+        // The place could not be asked about (no network): the cover offers to try again.
+        engineNotice: notice => {
+          if (
+            notice.tag === EngineNotice_Tags.EntryRefused &&
+            notice.inner.reason === EntryRefusal.Unreachable
+          ) {
+            dispatch({ type: 'failed' });
+          }
+        },
+      }),
+    [dispatch],
+  );
 
   const reload = () => {
     dispatch({ type: 'restart' });

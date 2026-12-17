@@ -169,10 +169,16 @@ async fn resolve(navigation: &mut Navigation) -> Verdict {
     }
     let resolved = &resolution.resolved;
     match (resolved.failure, resolved.access) {
-        // A restoration never refuses a parcel: it lands on grass.
-        (Some(ResolveFailure::ParcelEmpty | ResolveFailure::ParcelOutOfBounds), _)
-            if !navigation.is_intent && resolution.about.is_some() =>
-        {
+        // A restoration never refuses a parcel, nor waits on its lookup: it lands on grass, and
+        // the scene fetcher asks for the parcel again.
+        (
+            Some(
+                ResolveFailure::ParcelEmpty
+                | ResolveFailure::ParcelOutOfBounds
+                | ResolveFailure::FetchFailed,
+            ),
+            _,
+        ) if !navigation.is_intent && resolution.about.is_some() => {
             Verdict::Ready(Box::new(resolution))
         }
         (Some(failure), _) => Verdict::Failed(failure),
@@ -228,7 +234,12 @@ pub async fn go(mut navigation: Navigation, when: &str) -> bool {
                 failure_name(failure).into(),
             );
             recover_from_refusal(&navigation.realm);
-            report_notice("entry_not_found", &navigation.realm);
+            // No answer is not "not found": the player is told to check the connection.
+            let notice = match failure {
+                ResolveFailure::Timeout | ResolveFailure::FetchFailed => "entry_unreachable",
+                _ => "entry_not_found",
+            };
+            report_notice(notice, &navigation.realm);
             abandon("resolve_failed")
         }
     }

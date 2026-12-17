@@ -1,11 +1,20 @@
 //! The network seam of the gates, so every decision is testable offline.
 
-use std::time::Duration;
+use std::{sync::OnceLock, time::Duration};
 
 use async_trait::async_trait;
 use serde_json::Value;
 
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// How `get_json` and `post_json` start the error of a server that answered with a non-2xx
+/// status. Any other error means no answer came back.
+const STATUS_ERROR: &str = "HTTP ";
+
+/// Whether a `get_json` or `post_json` error is the server's answer, not the network failing.
+pub fn answered(error: &str) -> bool {
+    error.starts_with(STATUS_ERROR)
+}
 
 /// Why a signed request did not succeed.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -32,13 +41,19 @@ pub struct ReqwestFetch {
 }
 
 impl ReqwestFetch {
+    /// Every fetch shares one connection pool: the engine's resolve of a place right after the
+    /// shell's reuses its connections instead of paying the handshakes again on a slow link.
     pub fn new() -> Self {
-        let client = reqwest::Client::builder()
-            .user_agent(crate::USER_AGENT)
-            .timeout(REQUEST_TIMEOUT)
-            .build()
-            .unwrap_or_default();
-        Self { client }
+        static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
+        let client = CLIENT.get_or_init(|| {
+            crate::http::client_builder()
+                .timeout(REQUEST_TIMEOUT)
+                .build()
+                .unwrap_or_default()
+        });
+        Self {
+            client: client.clone(),
+        }
     }
 }
 
@@ -51,7 +66,7 @@ impl Default for ReqwestFetch {
 async fn json_of(response: reqwest::Response) -> Result<Value, String> {
     let status = response.status();
     if !status.is_success() {
-        return Err(format!("HTTP {status}"));
+        return Err(format!("{STATUS_ERROR}{status}"));
     }
     response.json::<Value>().await.map_err(|e| e.to_string())
 }

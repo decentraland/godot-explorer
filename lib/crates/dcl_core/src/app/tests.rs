@@ -1025,6 +1025,22 @@ fn a_refused_entry_sends_the_player_back_to_the_menus_and_is_announced() {
 }
 
 #[test]
+fn an_unreachable_entry_stays_pending_for_a_retry() {
+    let notices = Arc::new(Notices::default());
+    let mut app = App::new(notices.clone());
+    app.finish_boot(true).unwrap();
+    app.enter_world(plaza()).unwrap();
+
+    app.engine_event(EngineEvent::Notice(EngineNotice::EntryRefused {
+        reason: EntryRefusal::Unreachable,
+        realm: "main".into(),
+    }));
+
+    assert!(matches!(app.state(), State::Loading { destination, .. } if *destination == plaza()));
+    assert_eq!(notices.seen.lock().unwrap().len(), 1);
+}
+
+#[test]
 fn other_notices_do_not_move_the_state() {
     let notices = Arc::new(Notices::default());
     let mut app = App::new(notices.clone());
