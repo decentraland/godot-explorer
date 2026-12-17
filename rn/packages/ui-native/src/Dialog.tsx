@@ -57,7 +57,7 @@ const glow = (peak: number) =>
 export const GLOW_TOP = glow(0.6);
 export const GLOW_BOTTOM = glow(0.62);
 /** A short card's top sits at 35% of the screen (560 of 1600 in every frame that draws one); a
- * card too tall for that is centred. */
+ * card too tall for that is centred, and landscape always centres. */
 const TOP_MAX = 0.35;
 
 /** Height of the on-screen keyboard while `active`, so the card can stay above it. */
@@ -111,7 +111,7 @@ export function Dialog({
   const lift = useKeyboardLift(visible);
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
-  const above = { maxHeight: (height - lift) * TOP_MAX };
+  const above = landscape ? null : { maxHeight: (height - lift) * TOP_MAX };
   return (
     <Modal
       visible={visible}
