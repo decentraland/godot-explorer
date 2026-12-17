@@ -34,7 +34,10 @@ export function ByLine({
       numberOfLines={numberOfLines}
       style={[variant === 'pill' && styles.pillLine, style]}
     >
-      <AppText variant="B1" style={styles.label}>
+      <AppText
+        variant="B1"
+        style={[styles.label, variant === 'pill' && styles.pillLine]}
+      >
         {label}{' '}
       </AppText>
       <AppText
