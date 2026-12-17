@@ -189,7 +189,7 @@ pub enum EngineCommand {
     /// Everyone the user blocked or was blocked by: the engine hides their avatars and chat.
     SetBlocked(Vec<String>),
     /// The network came back after the connection monitor lost it: the engine loads again what
-    /// failed to download meanwhile.
+    /// failed to download meanwhile and reconnects comms without waiting out their backoff.
     RetryFailedDownloads,
 }
 

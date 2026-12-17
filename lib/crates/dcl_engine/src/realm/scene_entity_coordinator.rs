@@ -100,6 +100,8 @@ pub struct SceneEntityCoordinator {
 
     // Scene data storage (shared by both modes)
     requested_entity: HashMap<u32, EntityBase>,
+    // Entity requests that failed, asked again when the network comes back.
+    failed_entities: Vec<EntityBase>,
     cache_scene_data: HashMap<String, Arc<SceneEntityDefinition>>,
 
     // Realm endpoints
@@ -145,6 +147,7 @@ impl SceneEntityCoordinator {
             fixed_desired_entities: Default::default(),
             reloadable_entity_bases: Default::default(),
             requested_entity: Default::default(),
+            failed_entities: Default::default(),
             cache_scene_data: Default::default(),
             entities_active_url: Default::default(),
             content_url: Default::default(),
@@ -198,6 +201,7 @@ impl SceneEntityCoordinator {
         self.cache_scene_data.clear();
         self.requested_city_pointers.clear();
         self.requested_entity.clear();
+        self.failed_entities.clear();
         self.dirty_loadable_scenes = true;
     }
 
@@ -415,6 +419,29 @@ impl SceneEntityCoordinator {
     fn cleanup_request_id(&mut self, request_id: u32) {
         self.requested_city_pointers.remove(&request_id);
         self.requested_entity.remove(&request_id);
+    }
+
+    /// A request that gave up is no longer in flight, or the coordinator would stay busy for
+    /// good. Pointers are asked again by the next position update; entities are kept for
+    /// `retry_failed_requests`.
+    fn request_failed(&mut self, request_id: u32) {
+        if let Some(entity_base) = self.requested_entity.get(&request_id) {
+            self.failed_entities.push(entity_base.clone());
+        }
+        self.cleanup_request_id(request_id);
+        self.dirty_loadable_scenes = true;
+    }
+
+    /// The network came back: asks again for what failed to arrive meanwhile.
+    pub fn retry_failed_requests(&mut self) {
+        if self.entities_active_url.is_empty() {
+            return;
+        }
+        for entity_base in std::mem::take(&mut self.failed_entities) {
+            self.request_scene_data(entity_base);
+        }
+        let Coord(x, z) = self.current_position;
+        self.update_position(x, z);
     }
 
     /// Determines which scenes should be loaded based on current mode and position.
@@ -675,7 +702,7 @@ impl SceneEntityCoordinator {
                         self.handle_response(response);
                         self.dirty_loadable_scenes = true;
                     } else {
-                        self.cleanup_request_id(response.request_option.id);
+                        self.request_failed(response.request_option.id);
                         tracing::error!(
                             "Bad status code while doing a request: {:?}",
                             response.status_code
@@ -684,6 +711,7 @@ impl SceneEntityCoordinator {
                 }
                 Err(err) => {
                     tracing::error!("Error while doing a request: {err:?}");
+                    self.request_failed(err.id);
                 }
             }
         }

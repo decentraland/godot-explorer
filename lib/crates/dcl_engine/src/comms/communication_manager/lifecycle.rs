@@ -3,6 +3,14 @@ use super::*;
 use crate::{analytics::data_definition::SegmentEventPulseDisconnected, fetcher::globals};
 
 impl CommunicationManager {
+    /// The connection monitor saw the network come back: Pulse stops waiting out its backoff.
+    pub fn network_restored(&mut self) {
+        #[cfg(feature = "use_pulse")]
+        if let Some(room) = self.pulse_room.as_mut() {
+            room.retry_now(Instant::now());
+        }
+    }
+
     pub(super) fn stop_comms(&mut self, reason: i32) {
         if self.block_auto_reconnect {
             return;

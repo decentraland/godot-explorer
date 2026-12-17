@@ -570,6 +570,12 @@ impl SceneFetcher {
         spawn_local(async_on_desired_scene_changed(self.to_gd()));
     }
 
+    /// The network came back: asks again for the scenes that failed to arrive meanwhile.
+    pub fn network_restored(&mut self) {
+        self.coordinator.bind_mut().retry_failed_requests();
+        self.last_version_updated = -1;
+    }
+
     fn on_realm_changed(&mut self) {
         let global = DclGlobal::singleton();
         let realm = globals::realm();
@@ -1522,13 +1528,14 @@ async fn load_scene(
     }
 
     let position = this.bind().current_position;
-    let fail = |this: &Gd<SceneFetcher>, error: &str, message: &str| {
-        // Reported as fetched (with the error) so the loading session can still progress.
+    let fail = |this: &mut Gd<SceneFetcher>, error: &str, message: &str| {
+        // Out of `loaded_scenes` so the next desired-scenes pass (a move, or the network
+        // coming back) fetches it again; the loading session stops waiting for it.
+        this.bind_mut().loaded_scenes.remove(&scene_id);
         scene_runner()
             .bind_mut()
-            .report_scene_fetched(scene_id.as_str().into());
+            .report_scene_fetch_failed(&scene_id);
         metrics_failed(position, &scene_id, error, message);
-        let _ = this;
     };
 
     if let Some(promise) = script_promise {
@@ -1543,7 +1550,7 @@ async fn load_scene(
             godot_error!(
                 "Scene {scene_id} fail getting the script code content, error message: {error}"
             );
-            fail(&this, "script_fetch_failed", &error);
+            fail(&mut this, "script_fetch_failed", &error);
             return false;
         }
     }
@@ -1560,7 +1567,7 @@ async fn load_scene(
             godot_error!(
                 "Scene {scene_id} fail getting the main crdt content, error message: {error}"
             );
-            fail(&this, "crdt_fetch_failed", &error);
+            fail(&mut this, "crdt_fetch_failed", &error);
             return false;
         }
     }
@@ -1613,7 +1620,7 @@ async fn load_scene(
     // The scene was removed while it was loading.
     if !this.bind().loaded_scenes.contains_key(&scene_id) {
         godot_error!("Scene was removed while loading: {scene_id}");
-        fail(&this, "scene_removed_while_loading", "");
+        fail(&mut this, "scene_removed_while_loading", "");
         return false;
     }
 
