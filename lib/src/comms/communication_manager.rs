@@ -9,6 +9,8 @@ use std::time::{Instant, SystemTime, UNIX_EPOCH};
 #[cfg(feature = "use_livekit")]
 use crate::comms::consts::DISABLE_ARCHIPELAGO;
 use crate::comms::redact_url_query;
+#[cfg(feature = "use_livekit")]
+use crate::comms::world_scene_adapter::{get_world_scene_adapter, WorldSceneAdapterError};
 use crate::{auth::wallet, scene_runner::tokio_runtime::TokioRuntime};
 use crate::{
     comms::{
@@ -3050,7 +3052,7 @@ async fn get_scene_adapter(
     ephemeral_auth_chain: &crate::auth::ephemeral_auth_chain::EphemeralAuthChain,
 ) -> Result<String, SceneAdapterError> {
     if let Some((realm_url, secret)) = world_secret {
-        return crate::comms::world_scene_adapter::get_world_scene_adapter(
+        return get_world_scene_adapter(
             http_requester,
             &realm_url,
             realm_name,
@@ -3059,7 +3061,10 @@ async fn get_scene_adapter(
             ephemeral_auth_chain,
         )
         .await
-        .map_err(SceneAdapterError::Other);
+        .map_err(|e| match e {
+            WorldSceneAdapterError::Refused => SceneAdapterError::Banned,
+            WorldSceneAdapterError::Other(e) => SceneAdapterError::Other(e),
+        });
     }
 
     // Create the request body
