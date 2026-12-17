@@ -56,11 +56,14 @@ pub fn sign_in_browser(provider: Option<String>) -> Result<(), CoreError> {
         .map_err(CoreError::from)
 }
 
-/// Finishes a browser sign-in with the id from `decentraland://open?signin=<id>`.
+/// Finishes a browser sign-in with the identity and request ids from the callback.
 #[uniffi::export]
-pub async fn complete_browser(identity_id: String) -> Result<(), CoreError> {
+pub async fn complete_browser(
+    identity_id: String,
+    auth_request_id: String,
+) -> Result<(), CoreError> {
     let hub = hub()?;
-    on_core(async move { hub.complete_browser(identity_id, String::new()).await }).await
+    on_core(async move { hub.complete_browser(identity_id, auth_request_id).await }).await
 }
 
 /// The user closed the browser or the wallet before finishing.
