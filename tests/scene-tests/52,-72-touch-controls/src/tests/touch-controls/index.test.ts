@@ -96,7 +96,8 @@ test('touch controls: a scene camera tracks the first finger throughout a drag',
   try {
     // The first finger moves left, the second moves right.
     await pinch(context, 160, 20)
-    assert(positions.size > 3, `expected intermediate drag positions, got ${positions.size}`)
+    const left = [...positions].filter((x) => center !== undefined && x < center)
+    assert(left.length > 10, `expected intermediate drag positions left of center, got ${left.length}`)
     assert(center !== undefined && Math.max(...positions) <= center, 'the second finger took over the pointer')
   } finally {
     engine.removeSystem(sample)

@@ -1,4 +1,12 @@
-import { MainCamera, Transform, VirtualCamera, engine } from '@dcl/sdk/ecs'
+import {
+  InputAction,
+  MainCamera,
+  PrimaryPointerInfo,
+  Transform,
+  VirtualCamera,
+  engine,
+  inputSystem
+} from '@dcl/sdk/ecs'
 import { Color4 } from '@dcl/sdk/math'
 import ReactEcs, { Label, UiEntity } from '@dcl/sdk/react-ecs'
 import { movePlayerTo } from '~system/RestrictedActions'
@@ -8,6 +16,17 @@ import { movePlayerTo } from '~system/RestrictedActions'
 let step = -1
 let elapsed = 0
 let status = 'Not run yet'
+let aiming = false
+
+function toggleAim(): void {
+  if (step >= 0) return
+  aiming = !aiming
+  if (aiming) {
+    MainCamera.createOrReplace(engine.CameraEntity, { virtualCameraEntity: cameraEntity() })
+  } else {
+    MainCamera.deleteFrom(engine.CameraEntity)
+  }
+}
 
 function startSwitch(): void {
   step = 0
@@ -37,7 +56,7 @@ engine.addSystem((dt) => {
 })
 
 let camera: ReturnType<typeof engine.addEntity> | undefined
-function cameraEntity() {
+function cameraEntity(): ReturnType<typeof engine.addEntity> {
   if (camera === undefined) {
     camera = engine.addEntity()
     Transform.create(camera, { position: { x: 8, y: 6, z: 1 }, rotation: { x: 0.26, y: 0, z: 0, w: 0.97 } })
@@ -47,16 +66,35 @@ function cameraEntity() {
 }
 
 export function CameraSwitchRepro(): ReactEcs.JSX.Element {
+  const point = PrimaryPointerInfo.getOrNull(engine.RootEntity)?.screenCoordinates
+  const state = inputSystem.isPressed(InputAction.IA_POINTER) ? 'Held' : 'Up'
   return (
     <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center', margin: { top: 16 } }}>
       <UiEntity
         uiTransform={{ height: 40, padding: { left: 12, right: 12 }, alignItems: 'center', margin: { right: 12 } }}
         uiBackground={{ color: Color4.Gray() }}
-        onMouseDown={startSwitch}
+        onMouseUp={toggleAim}
       >
-        <Label value="Switch scene camera" fontSize={16} color={Color4.White()} />
+        <Label value={aiming ? 'Stop aim' : 'Start aim'} fontSize={16} color={Color4.White()} />
       </UiEntity>
-      <Label value={status} fontSize={16} color={Color4.White()} />
+      {aiming ? (
+        <Label
+          value={point !== undefined ? `${state}  ${Math.round(point.x)}, ${Math.round(point.y)}` : state}
+          fontSize={16}
+          color={Color4.White()}
+        />
+      ) : (
+        <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center' }}>
+          <UiEntity
+            uiTransform={{ height: 40, padding: { left: 12, right: 12 }, alignItems: 'center', margin: { right: 12 } }}
+            uiBackground={{ color: Color4.Gray() }}
+            onMouseDown={startSwitch}
+          >
+            <Label value="Switch scene camera" fontSize={16} color={Color4.White()} />
+          </UiEntity>
+          <Label value={status} fontSize={16} color={Color4.White()} />
+        </UiEntity>
+      )}
     </UiEntity>
   )
 }
