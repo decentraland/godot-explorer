@@ -37,3 +37,18 @@ export function nearestSnap(
       : best,
   );
 }
+
+/** The swipe that changes a snap when the sheet does not follow the finger: 1.x's 50 px. */
+export const SWIPE_DP = 25;
+
+/** The snap a finger-lifted swipe of `dy` dp (down positive) goes to: one step up or down, and none for a short move. */
+export function swipedSnap(from: Snap, dy: number): Snap {
+  const at = ORDER.indexOf(from);
+  if (dy <= -SWIPE_DP) {
+    return ORDER[Math.min(ORDER.length - 1, at + 1)];
+  }
+  if (dy >= SWIPE_DP) {
+    return ORDER[Math.max(0, at - 1)];
+  }
+  return from;
+}

@@ -100,7 +100,7 @@ export { ProgressBar } from './ProgressBar';
 export { LoaderBar } from './LoaderBar';
 export { SearchField } from './SearchField';
 export { Scrim } from './Scrim';
-export { nearestSnap, snapHeights } from './sheetMath';
+export { nearestSnap, snapHeights, SWIPE_DP, swipedSnap } from './sheetMath';
 export type { Snap, SnapConfig, SnapHeights } from './sheetMath';
 export { NavProfile } from './NavProfile';
 export { ProfilePicture } from './ProfilePicture';

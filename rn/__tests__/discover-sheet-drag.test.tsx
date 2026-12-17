@@ -1,4 +1,4 @@
-import { ScrollView } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 import {
   act,
   create,
@@ -118,6 +118,12 @@ const content = () =>
       node.findAll(inner => inner.props.scrollEnabled !== undefined).length > 0,
   )[0];
 const scroll = () => tree.root.findByType(ScrollView);
+// How far the sheet sits below its full-height position (its own translateY, 0 expanded).
+const sheetY = () =>
+  host(n => StyleSheet.flatten(n.props.style)?.transform !== undefined).map(
+    n => StyleSheet.flatten(n.props.style).transform[0].translateY,
+  )[0] as number;
+const shows = (text: string) => JSON.stringify(tree.toJSON()).includes(text);
 const closeX = () =>
   tree.root.findAll(
     node =>
@@ -132,18 +138,26 @@ afterEach(() => {
 });
 
 describe('place sheet, expanded', () => {
-  it('a pull down at the top of its scroll drags the sheet and closes it', async () => {
+  it('a swipe down at the top of its scroll collapses it, one step, however long', async () => {
     const onClose = await open('expanded');
     expect(closeX().length).toBeGreaterThan(0);
     expect(drag(content(), 100, [120, 700, 1300])).toBe(true);
-    expect(onClose).toHaveBeenCalled();
-  });
-
-  it('a shorter pull collapses it', async () => {
-    const onClose = await open('expanded');
-    expect(drag(content(), 100, [120, 400, 600])).toBe(true);
     expect(onClose).not.toHaveBeenCalled();
     expect(closeX()).toHaveLength(0);
+  });
+
+  it('a short pull does nothing', async () => {
+    await open('expanded');
+    expect(drag(content(), 100, [110, 118])).toBe(true);
+    expect(closeX().length).toBeGreaterThan(0);
+    expect(sheetY()).toBe(0);
+  });
+
+  it('a swipe up does not change the snap', async () => {
+    await open('expanded');
+    drag(content(), 600, [580, 300]);
+    expect(closeX().length).toBeGreaterThan(0);
+    expect(sheetY()).toBe(0);
   });
 
   it('scrolled down, the scroll keeps the pull until it is back at the top', async () => {
@@ -191,10 +205,50 @@ describe('place sheet, expanded', () => {
 });
 
 describe('place sheet, collapsed', () => {
-  it('a drag up on its content expands it', async () => {
+  it('a swipe up on its content expands it and shows what was under the card', async () => {
     await open('collapsed');
     expect(closeX()).toHaveLength(0);
+    expect(shows('Own your home in Metaverse')).toBe(false);
     expect(drag(content(), 900, [880, 400, 300])).toBe(true);
+    expect(closeX().length).toBeGreaterThan(0);
+    expect(shows('Own your home in Metaverse')).toBe(true);
+    act(() => jest.advanceTimersByTime(3000));
+    expect(sheetY()).toBe(0);
+  });
+
+  it('a swipe down on its content closes it', async () => {
+    const onClose = await open('collapsed');
+    expect(drag(content(), 400, [420, 700, 800])).toBe(true);
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('a short drag moves nothing and neither expands nor collapses it', async () => {
+    const onClose = await open('collapsed');
+    const rest = sheetY();
+    expect(rest).toBeGreaterThan(0);
+    for (const path of [
+      [900, 890, 880],
+      [400, 410, 412],
+    ]) {
+      expect(drag(content(), path[0], path.slice(1))).toBe(true);
+    }
+    expect(closeX()).toHaveLength(0);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(sheetY()).toBe(rest);
+  });
+
+  it('nothing follows the finger while it is down', async () => {
+    await open('collapsed');
+    const rest = sheetY();
+    const node = content();
+    expect(press(node, 900, 880)).toBe(true);
+    for (const y of [700, 500, 300]) {
+      moveTo(node, y);
+      act(() => jest.advanceTimersByTime(100));
+      expect(sheetY()).toBe(rest);
+    }
+    expect(closeX()).toHaveLength(0);
+    release(node);
     expect(closeX().length).toBeGreaterThan(0);
   });
 

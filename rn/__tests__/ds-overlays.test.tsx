@@ -11,6 +11,8 @@ import {
   OtpState,
   ToastProvider,
   nearestSnap,
+  SWIPE_DP,
+  swipedSnap,
   snapHeights,
   toastReducer,
   useToast,
@@ -287,6 +289,18 @@ describe('snap math', () => {
   it('lets a fast fling carry to the next snap', () => {
     expect(nearestSnap(500, -2, heights)).toBe('full');
     expect(nearestSnap(500, 2, heights)).toBe('peek');
+  });
+});
+
+describe('swipedSnap', () => {
+  it('steps one snap on a swipe of SWIPE_DP or more, and none on a shorter one', () => {
+    expect(swipedSnap('half', -SWIPE_DP)).toBe('full');
+    expect(swipedSnap('half', SWIPE_DP)).toBe('peek');
+    expect(swipedSnap('full', 900)).toBe('half');
+    expect(swipedSnap('full', -900)).toBe('full');
+    expect(swipedSnap('peek', 900)).toBe('peek');
+    expect(swipedSnap('half', SWIPE_DP - 1)).toBe('half');
+    expect(swipedSnap('half', 1 - SWIPE_DP)).toBe('half');
   });
 });
 

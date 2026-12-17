@@ -45,9 +45,9 @@ function Dragging({
 }
 
 /**
- * The sheet's content. Collapsed, a vertical move anywhere on it drags the sheet. Expanded, it
- * scrolls; at the top of its scroll the gesture is the sheet's, so a pull down moves the sheet and a
- * push up scrolls. There the native scroll is off: on, it would take the pull before the sheet sees it.
+ * The sheet's content. Collapsed, a vertical swipe anywhere on it is the sheet's. Expanded, it
+ * scrolls; at the top of its scroll the gesture is the sheet's, so a swipe down collapses it and a
+ * push up scrolls. There the native scroll is off: on, it would take the swipe before the sheet sees it.
  */
 function Content({
   expanded,
@@ -177,9 +177,10 @@ function Content({
 
 /**
  * Two-snap sheet over a dimmed backdrop: it slides up to collapsed, which shows `fraction` of the
- * screen; expanded fills it and gains the close X. A drag anywhere on it moves it (on expanded
- * content, from the top of its scroll); dragging below collapsed, the backdrop and Android back all
- * close it. `footer` (the action buttons) stays at the screen's bottom.
+ * screen; expanded fills it and gains the close X. As in 1.x it never follows the finger: a swipe up
+ * anywhere on it expands it and a swipe down collapses it (on expanded content, from the top of its
+ * scroll); a swipe down from collapsed, the backdrop and Android back close it. `footer` (the action
+ * buttons) stays at the screen's bottom.
  */
 export function SheetShell({
   fraction,
@@ -224,6 +225,7 @@ export function SheetShell({
         onSnapChange={change}
         hideHandleWhenFull
         enter
+        follow={false}
         config={{ peek: 0, half: fraction, full: expandable ? 1 : fraction }}
         footer={
           <View onLayout={e => setFooterHeight(e.nativeEvent.layout.height)}>

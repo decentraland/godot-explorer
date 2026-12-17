@@ -24,6 +24,7 @@ import {
   Snap,
   SnapConfig,
   snapHeights,
+  swipedSnap,
 } from './sheetMath';
 import { u } from './scale';
 
@@ -70,6 +71,7 @@ export function BottomSheet({
   onVisibleChange,
   hideHandleWhenFull = false,
   enter = false,
+  follow = true,
   footer,
   children,
 }: {
@@ -88,6 +90,9 @@ export function BottomSheet({
   hideHandleWhenFull?: boolean;
   /** Mounts below the container and slides up to `snap`; with Reduce Motion on, it appears there. */
   enter?: boolean;
+  /** Off, the sheet stays put while a finger is down; a swipe up or down of `SWIPE_DP` moves it one
+   * snap on release, as 1.x did, and a shorter one does nothing. */
+  follow?: boolean;
   /** Pinned to the container's bottom while the sheet is at `half` or above; lower, it goes down
    * with the sheet. Drawn over the end of `children`. */
   footer?: ReactNode;
@@ -203,14 +208,28 @@ export function BottomSheet({
       return Math.min(full, Math.max(peek, dragStart.current - dy));
     };
     const begin = () => {
+      if (!follow) {
+        return;
+      }
       offset.stopAnimation();
       dragStart.current = latest.current.heights.full - current.current;
       latest.current.onMovingChange?.(true);
     };
-    const move = (dy: number) =>
-      offset.setValue(latest.current.heights.full - visibleAfter(dy));
+    const move = (dy: number) => {
+      if (follow) {
+        offset.setValue(latest.current.heights.full - visibleAfter(dy));
+      }
+    };
     const release = (vy: number, dy: number) => {
-      const { heights: h, onSnapChange: change } = latest.current;
+      const { heights: h, onSnapChange: change, snap: now } = latest.current;
+      if (!follow) {
+        const next = swipedSnap(now, dy);
+        if (next !== now) {
+          settle(h[next]);
+          change(next);
+        }
+        return;
+      }
       const next = nearestSnap(visibleAfter(dy), vy, h);
       settle(h[next]);
       change(next);
@@ -241,7 +260,7 @@ export function BottomSheet({
       });
     const controls: SheetPull = { begin, move, end: release };
     return [make(true).panHandlers, make(false).panHandlers, controls];
-  }, [offset, settle]);
+  }, [offset, settle, follow]);
 
   const lowest = heights.full - heights.half;
   const pinned = useMemo(
