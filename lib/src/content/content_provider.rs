@@ -2259,9 +2259,15 @@ impl ContentProvider {
         let resource_provider = self.resource_provider.clone();
 
         TokioRuntime::spawn(async move {
-            resource_provider.clear().await;
-            tracing::info!("clear_cache_folder: Disk cache cleared");
-            then_promise(get_promise, Ok(None));
+            if resource_provider.clear().await {
+                tracing::info!("clear_cache_folder: Disk cache cleared");
+                then_promise(get_promise, Ok(None));
+            } else {
+                then_promise(
+                    get_promise,
+                    Err(anyhow::anyhow!("Content cache clear failed")),
+                );
+            }
         });
 
         promise

@@ -63,6 +63,9 @@ var _is_hot_reloading: bool = false
 # the WebSocket SCENE_UPDATE can trigger a reload
 var _purge_cache_on_first_load: bool = false
 
+var _cold_reload_in_flight: bool = false
+var _cold_reload_scene_id := ""
+
 # This counter is to control the async-flow
 var _scene_changed_counter: int = 0
 
@@ -151,6 +154,13 @@ func get_current_spawn_point():
 
 
 func on_loading_finished():
+	if not _cold_reload_scene_id.is_empty():
+		var scene_id := _cold_reload_scene_id
+		_cold_reload_scene_id = ""
+		var current := get_current_scene_data()
+		if current == null or current.scene_number_id == -1:
+			Global.modal_manager.async_show_scene_crash_modal(scene_id)
+			return
 	var spawn_parcel = current_position
 	if is_using_floating_islands() and _teleport_target_parcel != INVALID_PARCEL:
 		spawn_parcel = _teleport_target_parcel
@@ -264,9 +274,21 @@ func is_dynamic_loading_mode() -> bool:
 
 # gdlint:ignore = async-function-name
 func _process(_dt):
+	if not _coordinator_configured:
+		return
 	scene_entity_coordinator.update()
 
 	var version := scene_entity_coordinator.get_version()
+	# A failed pointer fetch has no scene to start a LoadingSession. Don't leave
+	# the screen waiting for a completion signal that will never come.
+	if not _cold_reload_scene_id.is_empty() and _is_reloading:
+		if scene_entity_coordinator.is_busy():
+			return
+		if get_scene_definition_at(current_position) == null:
+			_is_reloading = false
+			last_version_updated = version
+			Global.get_explorer().loading_ui.hide_loading_screen("Failed")
+			return
 
 	# Use continuous loading when:
 	# - Not using floating islands (test/renderer mode)
@@ -532,6 +554,7 @@ func _async_on_desired_scene_changed():
 
 
 func _on_realm_changed():
+	_cold_reload_scene_id = ""
 	var content_base_url = Global.realm.content_base_url
 
 	Global.get_config().last_realm_joined = Global.realm.realm_url
@@ -630,6 +653,12 @@ func _unload_scenes_except_current(current_scene_id: int) -> void:
 ## entity coordinator is left as-is: the next realm change reconfigures it via
 ## config() / set_fixed_desired_entities_urns().
 func reset_for_logout() -> void:
+	# The coordinator still holds the departed realm's desired scenes until config().
+	_coordinator_configured = false
+	_scene_changed_counter += 1
+	_cold_reload_scene_id = ""
+	_is_reloading = false
+	_is_hot_reloading = false
 	loaded_scenes.clear()
 	current_position = INVALID_PARCEL
 	current_scene_entity_id = ""
@@ -883,6 +912,7 @@ func update_position(new_position: Vector2i, is_teleport: bool) -> void:
 	current_position = new_position
 
 	if is_teleport:
+		_cold_reload_scene_id = ""
 		_teleport_target_parcel = new_position
 
 		# Mark as reloading to show loading screen even in dynamic loading mode
@@ -1247,9 +1277,13 @@ func _on_try_spawn_scene(
 	return true
 
 
-func reload_scene(scene_id: String) -> void:
+func reload_scene(scene_id: String, cache_cleared := false) -> void:
+	if _cold_reload_in_flight or not _cold_reload_scene_id.is_empty():
+		return
 	var scene = loaded_scenes.get(scene_id)
 	if scene != null:
+		if cache_cleared:
+			_cold_reload_scene_id = scene_id
 		# Show the loading screen up front so killing the scene doesn't flash an empty parcel
 		# before it re-loads. Skipped for preview hot-reload, which is meant to be seamless.
 		# If the re-fetch fails it's still taken back down: a null definition completes the
@@ -1266,18 +1300,63 @@ func reload_scene(scene_id: String) -> void:
 			if base_floor_manager:
 				base_floor_manager.remove_scene_floors(scene_id)
 
-		var content_mapping: DclContentMappingAndUrl = (
-			scene.scene_entity_definition.get_content_mapping()
-		)
-		var files: PackedStringArray = content_mapping.get_files()
-		if files.size() > 0:
-			for file_path in files:
-				var file_hash = content_mapping.get_hash(file_path)
-				Global.content_provider.purge_file(file_hash)
+		if not cache_cleared:
+			var mapping: DclContentMappingAndUrl = (
+				scene.scene_entity_definition.get_content_mapping()
+			)
+			for file_path in mapping.get_files():
+				Global.content_provider.purge_file(mapping.get_hash(file_path))
 
 		loaded_scenes.erase(scene_id)
 		scene_entity_coordinator.reload_scene_data(scene_id)
 		_is_reloading = true
+
+
+func get_cold_reload_scene() -> SceneItem:
+	var explorer := Global.get_explorer()
+	if (
+		_cold_reload_in_flight
+		or _is_reloading
+		or not is_instance_valid(explorer)
+		or explorer.loading_ui.visible
+		or Global.scene_runner.has_active_loading_session()
+	):
+		return null
+
+	# Preview servers also serve remote parcels. Launch flags and deeplinks outlive
+	# navigation, so check the current realm's advertised local parcels.
+	var config: Dictionary = Global.realm.realm_about.get("configurations", {})
+	var parcel := "%d,%d" % [current_position.x, current_position.y]
+	if not config.get("localSceneParcels", []).has(parcel):
+		return null
+	var scene := get_current_scene_data()
+	if scene == null or scene.is_global or scene.scene_number_id == -1:
+		return null
+	return scene
+
+
+func async_clean_cache_and_reload() -> void:
+	var scene := get_cold_reload_scene()
+	if scene == null:
+		return
+	_cold_reload_in_flight = true
+	var result = await PromiseUtils.async_awaiter(Global.content_provider.clear_cache_folder())
+	_cold_reload_in_flight = false
+
+	# Keep the scene alive until clearing succeeds. Navigation (even back to the
+	# same entity ID) replaces the SceneItem while the disk operation is pending.
+	if get_cold_reload_scene() != scene:
+		return
+	if result is PromiseError:
+		NotificationsManager.show_system_toast(
+			tr("SETTINGS_CACHE_CLEAR_FAILED"),
+			tr("COMMON_SOMETHING_WENT_WRONG_RETRY"),
+			"system",
+			"alert"
+		)
+		return
+	Global.get_explorer().hide_menu()
+	reload_scene(scene.id, true)
 
 
 func set_preview_url(url: String) -> void:
@@ -1285,6 +1364,12 @@ func set_preview_url(url: String) -> void:
 
 
 func _on_preview_scene_update(scene_id: String) -> void:
+	if (
+		_cold_reload_in_flight
+		or not _cold_reload_scene_id.is_empty()
+		or not loaded_scenes.has(scene_id)
+	):
+		return
 	_is_hot_reloading = true
 	reload_scene(scene_id)
 
@@ -1310,6 +1395,8 @@ func _on_preview_scene_update(scene_id: String) -> void:
 func async_on_preview_model_update(
 	scene_id: String, src: String, _hash: String, removed: bool
 ) -> void:
+	if _cold_reload_in_flight or not _cold_reload_scene_id.is_empty():
+		return
 	var scene = loaded_scenes.get(scene_id)
 	var lower_src := src.to_lower()
 

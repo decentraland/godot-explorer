@@ -57,6 +57,7 @@ var _custom_particles_row: HBoxContainer = null
 var _custom_particles_dropdown: DropdownList = null
 var _custom_max_lights_row: HBoxContainer = null
 var _custom_max_lights_spin: SpinBox = null
+var _clearing_cache := false
 
 @onready var label_title: Label = %Label_Title
 @onready var hbox_layout: HBoxContainer = %HBoxContainer_Layout
@@ -86,6 +87,7 @@ var _custom_max_lights_spin: SpinBox = null
 @onready var label_current_cache_value: Label = %Label_CurrentCacheValue
 @onready var progress_bar_current_cache_size: ProgressBar = %ProgressBar_CurrentCacheSize
 @onready var button_clear_cache: Button = %Button_ClearCache
+@onready var button_clean_cache_and_reload: Button = %Button_CleanCacheAndReload
 
 @onready
 var check_button_submit_message_closes_chat: CheckButton = %CheckButton_SubmitMessageClosesChat
@@ -148,6 +150,7 @@ func _ready():
 	UiSounds.install_audio_recusirve(self)
 	_build_section_list()
 	button_back.pressed.connect(_on_back_pressed)
+	Global.scene_fetcher.report_scene_load.connect(_update_reload_button.unbind(3))
 	_refresh_version_label()
 	# The version row is a Button with a copy icon: tapping it copies the version string.
 	button_version.pressed.connect(_on_version_copy_pressed)
@@ -300,6 +303,9 @@ func _apply_layout(is_orientation_portrait: bool) -> void:
 	button_clear_cache.custom_minimum_size.y = button_h
 	button_clear_cache.theme_type_variation = button_theme_variation
 	button_clear_cache.add_theme_font_size_override("font_size", button_font_size)
+	button_clean_cache_and_reload.custom_minimum_size.y = button_h
+	button_clean_cache_and_reload.theme_type_variation = button_theme_variation
+	button_clean_cache_and_reload.add_theme_font_size_override("font_size", button_font_size)
 	button_sign_out.custom_minimum_size.y = button_h
 	button_sign_out.theme_type_variation = button_theme_variation
 	button_sign_out.add_theme_font_size_override("font_size", button_font_size)
@@ -549,11 +555,29 @@ func _on_line_edit_preview_url_focus_entered() -> void:
 		)
 
 
-# gdlint:ignore = async-function-name
-func _on_button_clear_cache_pressed():
-	# Clean the content cache folder
-	Global.content_provider.clear_cache_folder()
-	await get_tree().process_frame
+func _on_button_clear_cache_pressed() -> void:
+	_async_clear_cache(false)
+
+
+func _on_button_clean_cache_and_reload_pressed() -> void:
+	_async_clear_cache(true)
+
+
+func _async_clear_cache(reload_scene: bool) -> void:
+	if _clearing_cache:
+		return
+	_clearing_cache = true
+	var button := button_clean_cache_and_reload if reload_scene else button_clear_cache
+	var title := button.text
+	button.text = "SETTINGS_CLEANING_CACHE"
+	button_clear_cache.disabled = true
+	button_clean_cache_and_reload.disabled = true
+	if reload_scene:
+		await Global.scene_fetcher.async_clean_cache_and_reload()
+	else:
+		await PromiseUtils.async_awaiter(Global.content_provider.clear_cache_folder())
+	button.text = title
+	_clearing_cache = false
 	_update_current_cache_size()
 
 
@@ -670,7 +694,15 @@ func _update_current_cache_size():
 			{"size": LocaleFormat.number(0, 1)}
 		))
 	progress_bar_current_cache_size.value = current_size_mb
-	button_clear_cache.disabled = current_size_mb == 0
+	button_clear_cache.disabled = _clearing_cache or current_size_mb == 0
+	_update_reload_button()
+
+
+func _update_reload_button() -> void:
+	if container_storage.is_visible_in_tree():
+		button_clean_cache_and_reload.disabled = (
+			_clearing_cache or Global.scene_fetcher.get_cold_reload_scene() == null
+		)
 
 
 func _on_container_storage_visibility_changed():
