@@ -55,6 +55,31 @@ describe('Dialog placement', () => {
   });
 });
 
+describe('Dialog placement in landscape', () => {
+  it('centres a short card instead of capping the room above it', () => {
+    const spy = jest
+      .spyOn(Dimensions, 'get')
+      .mockReturnValue({ width: 800, height: 360, scale: 2, fontScale: 1 });
+    try {
+      const tree = render(
+        <Dialog visible title="T" buttons={[]} onRequestClose={() => {}} />,
+      );
+      const spaces = tree.root.findAll(
+        n =>
+          typeof n.type === 'string' &&
+          n.props.pointerEvents === 'none' &&
+          StyleSheet.flatten(n.props.style)?.flex === 1,
+      );
+      expect(spaces).toHaveLength(2);
+      spaces.forEach(space =>
+        expect(StyleSheet.flatten(space.props.style).maxHeight).toBeUndefined(),
+      );
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});
+
 describe('ClaimDialog', () => {
   const claim = (state: ClaimState, onClaim = jest.fn(), onClose = jest.fn()) =>
     render(
