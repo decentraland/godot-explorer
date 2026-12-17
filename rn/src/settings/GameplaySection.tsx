@@ -1,13 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import {
-  AppText,
-  Button,
-  colors,
-  Dropdown,
-  fonts,
-  u,
-  Alert,
-} from '@dcl/ui-native';
+import { AppText, Button, Dropdown, u, Alert } from '@dcl/ui-native';
 import { emitIntent } from '../hud/hudSignals';
 import { t } from '../i18n';
 import type { CameraMode } from './keys';
@@ -86,7 +78,7 @@ export function GameplaySection({ m }: { m: SettingsModel }) {
           <SectionCaption title={t('SETTINGS_TUTORIAL')} />
           <Group>
             <View style={styles.replayRow}>
-              <AppText variant="body" style={styles.replayLabel}>
+              <AppText variant="Input" style={styles.replayLabel}>
                 {t('SETTINGS_REPLAY_TUTORIAL')}
               </AppText>
               <Button
@@ -110,10 +102,5 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: u(20),
   },
-  replayLabel: {
-    flex: 1,
-    fontFamily: fonts.medium,
-    fontSize: u(15),
-    color: colors.snow,
-  },
+  replayLabel: { flex: 1 },
 });

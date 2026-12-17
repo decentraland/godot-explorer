@@ -221,6 +221,8 @@ const styles = StyleSheet.create({
   focused: { borderColor: colors.lavenderLight },
   error: { borderColor: colors.danger },
   input: {
+    // Android scrolls only the focused input above the keyboard, not its surrounding box.
+    alignSelf: 'stretch',
     flex: 1,
     padding: 0,
     fontFamily: fonts.medium,
@@ -228,7 +230,7 @@ const styles = StyleSheet.create({
     color: colors.snow,
   },
   textDisabled: { color: colors.white20 },
-  inputMultiline: { alignSelf: 'stretch', textAlignVertical: 'top' },
+  inputMultiline: { textAlignVertical: 'top' },
   helperAbove: {
     marginBottom: u(5),
     paddingBottom: u(4),

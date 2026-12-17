@@ -4,7 +4,6 @@ import {
   Button,
   colors,
   Dropdown,
-  fonts,
   ProgressBar,
   u,
 } from '@dcl/ui-native';
@@ -28,10 +27,10 @@ export function StorageSection({
       <Group>
         <View>
           <View style={styles.sizeRow}>
-            <AppText variant="body" style={styles.label}>
+            <AppText variant="Input" style={styles.label}>
               {t('SETTINGS_CURRENT_CACHE_SIZE')}
             </AppText>
-            <AppText variant="body" style={styles.value}>
+            <AppText variant="Input/Value">
               {formatCacheSize(m.cacheBytes)}
             </AppText>
           </View>
@@ -63,7 +62,7 @@ export function StorageSection({
               m.clearCache();
             }}
           />
-          <AppText variant="caption" style={styles.helper}>
+          <AppText variant="Caption2" style={styles.helper}>
             {t('SETTINGS_CLEARS_DOWNLOADED_FILES_USED_TO_SPEED')}
           </AppText>
         </View>
@@ -78,7 +77,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: u(12),
   },
-  label: { fontFamily: fonts.medium, fontSize: u(15), color: colors.snow },
-  value: { fontSize: u(15), color: colors.snow },
-  helper: { marginTop: u(6), color: colors.lavender70, fontSize: u(9.6) },
+  label: { flexShrink: 1, marginRight: u(8) },
+  helper: { marginTop: u(6), color: colors.lavender70 },
 });

@@ -1,17 +1,22 @@
 import { ReactElement } from 'react';
-import { BackHandler, Dimensions } from 'react-native';
+import { BackHandler, Dimensions, ScrollView } from 'react-native';
 import { act, create, ReactTestInstance } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { setCoreForTests } from '../src/core';
 import { createMockCore } from '../src/core/mock';
 import type { CoreApi } from '../src/core';
-import { Button, LinkRow, MenuNavItem } from '@dcl/ui-native';
+import { Button, LinkRow, MenuNavItem, minTouchTarget } from '@dcl/ui-native';
 import { en } from '../src/i18n/en';
 import { createMockApi, MockSeed } from '../src/settings/mockApi';
 import { SettingsScreen } from '../src/settings/SettingsScreen';
 import type { SectionKey } from '../src/settings/sections';
 import type { PreviewState } from '../src/settings/SectionBody';
 import { setLocale } from '../src/i18n';
+import { Nav, NavProvider, useNav } from '../src/app/NavProvider';
+import { Shell } from '../src/app/Shell';
+import { useLocaleSync } from '../src/app/useLocaleSync';
+import { setSettingsApi } from '../src/settings/api';
+import '../src/settings';
 
 const metrics = {
   frame: { x: 0, y: 0, width: 360, height: 640 },
@@ -100,7 +105,10 @@ const landscape = () =>
 
 beforeEach(portrait);
 
-afterEach(() => setLocale('en'));
+afterEach(() => {
+  setLocale('en');
+  setSettingsApi(null);
+});
 
 describe('portrait master-detail', () => {
   it('lists the seven sections and the version, with no Dev Tools', async () => {
@@ -160,6 +168,21 @@ describe('portrait master-detail', () => {
     await press(root.tree, 'Dev Tools');
     expect(text(root.tree)).toContain('Raycast Debugger');
   });
+
+  it.each([
+    [null, 'Copy version'],
+    ['account', 'Delete your account?'],
+    ['dev', 'CONNECT'],
+  ] as const)(
+    'reserves a full touch target for %s / %s',
+    async (section, label) => {
+      const { tree } = await mount({ env: { devTools: true } }, section);
+      const target = host(tree, { accessibilityLabel: label })[0];
+      expect(target.props.style.minHeight).toBeGreaterThanOrEqual(
+        minTouchTarget,
+      );
+    },
+  );
 
   it('copies the full version and toasts', async () => {
     const { api, tree } = await mount();
@@ -265,6 +288,52 @@ describe('Audio and Gameplay', () => {
 });
 
 describe('Language, Help, Storage', () => {
+  it.each(['tab', 'route'])(
+    'keeps Language open across a locale change (%s)',
+    async entry => {
+      setSettingsApi(createMockApi());
+      let nav!: Nav;
+      function App() {
+        nav = useNav();
+        const locale = useLocaleSync();
+        return nav.state.tab === 'settings' || nav.route.name === 'settings' ? (
+          <Shell locale={locale} onJumpIn={jest.fn()} onLeave={jest.fn()} />
+        ) : null;
+      }
+      let tree!: Tree;
+      await act(async () => {
+        tree = create(
+          <SafeAreaProvider initialMetrics={metrics}>
+            <NavProvider>
+              <App />
+            </NavProvider>
+          </SafeAreaProvider>,
+        );
+      });
+      mounted.push(tree);
+      await act(async () => {
+        if (entry === 'tab') {
+          nav.setTab('settings');
+        } else {
+          landscape();
+          nav.reset({ name: 'settings' });
+        }
+      });
+      await press(tree, 'Language');
+      await press(tree, 'App Language');
+      await press(tree, 'Español');
+      expect(
+        host(tree, { accessibilityLabel: 'Idioma de la app' }),
+      ).not.toHaveLength(0);
+      act(portrait);
+      await press(tree, 'Idioma de la app');
+      await press(tree, 'Português (Brasil)');
+      expect(
+        host(tree, { accessibilityLabel: 'Idioma do app' }),
+      ).not.toHaveLength(0);
+    },
+  );
+
   it('changes the language from the open list', async () => {
     const { api, tree } = await mount({}, 'language', {
       preview: { open: 'list' },
@@ -292,7 +361,7 @@ describe('Language, Help, Storage', () => {
     const spy = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
     const { tree } = await mount({}, 'help');
     await press(tree, 'Discord');
-    await press(tree, 'Term Of Service');
+    await press(tree, 'Terms of Use');
     expect(spy).toHaveBeenCalledWith(expect.stringContaining('discord.com'));
     expect(spy).toHaveBeenCalledWith('https://decentraland.org/terms/');
     spy.mockRestore();
@@ -336,6 +405,12 @@ describe('Account', () => {
     );
     const out = text(tree);
     expect(out).toContain('name@email.com');
+    const email = host(tree, {
+      accessibilityLabel: 'Email',
+      accessibilityRole: 'text',
+    })[0];
+    expect(email.props.accessibilityValue).toEqual({ text: 'name@email.com' });
+    expect(email.props.accessibilityState?.disabled).not.toBe(true);
     expect(out).not.toContain('Unlock the full experience');
   });
 
@@ -421,6 +496,22 @@ describe('landscape split', () => {
 });
 
 describe('Dev Tools and camera', () => {
+  it.each([portrait, landscape])(
+    'keeps the first CONNECT tap with the keyboard open (%p)',
+    async rotate => {
+      rotate();
+      const { tree } = await mount({ env: { devTools: true } }, 'dev');
+      const pane = tree.root
+        .findAllByType(ScrollView)
+        .find(
+          view =>
+            view.findAllByProps({ accessibilityLabel: 'CONNECT' }).length > 0,
+        );
+      expect(pane?.props.keyboardShouldPersistTaps).toBe('handled');
+      expect(pane?.props.automaticallyAdjustKeyboardInsets).toBe(true);
+    },
+  );
+
   it('drives the dev actions through the api', async () => {
     const { api, tree } = await mount(
       { env: { devBuild: true, devTools: true } },

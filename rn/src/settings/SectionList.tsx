@@ -1,5 +1,12 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import { AppText, colors, Icon, MenuNavItem, u } from '@dcl/ui-native';
+import {
+  AppText,
+  colors,
+  Icon,
+  MenuNavItem,
+  minTouchTarget,
+  u,
+} from '@dcl/ui-native';
 import { t } from '../i18n';
 import { sectionsFor, SectionKey } from './sections';
 
@@ -47,7 +54,8 @@ export function VersionRow({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('SETTINGS_COPY_VERSION')}
-        hitSlop={10}
+        disabled={!version}
+        style={styles.copy}
         onPress={onCopy}
       >
         <Icon name="copy" size={18} color={colors.lavenderLight} />
@@ -61,5 +69,10 @@ const styles = StyleSheet.create({
   listRows: { gap: u(15), paddingTop: u(6.5) },
   tightRows: { gap: u(4) },
   version: { flexDirection: 'row', alignItems: 'center', gap: u(8) },
-  versionText: { color: colors.lavenderLight, fontSize: u(12) },
+  copy: {
+    minHeight: minTouchTarget,
+    minWidth: minTouchTarget,
+    justifyContent: 'center',
+  },
+  versionText: { color: colors.lavenderLight, flexShrink: 1 },
 });

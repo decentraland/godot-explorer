@@ -102,7 +102,7 @@ export const settings = {
   SETTINGS_DISCORD: 'Discord',
   SETTINGS_PRIVACY_POLICY: 'Privacy Policy',
   SETTINGS_CONTENT_POLICY: 'Content Policy',
-  SETTINGS_TERMS_OF_USE: 'Term Of Service',
+  SETTINGS_TERMS_OF_USE: 'Terms of Use',
 
   SETTINGS_TEMPORARY_FILES: 'TEMPORARY FILES',
   SETTINGS_CURRENT_CACHE_SIZE: 'Current Cache Size',

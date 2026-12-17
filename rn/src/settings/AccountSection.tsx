@@ -7,6 +7,7 @@ import {
   Dialog,
   Dropdown,
   fonts,
+  minTouchTarget,
   Notification,
   u,
 } from '@dcl/ui-native';
@@ -20,8 +21,6 @@ type DialogKind =
   | 'deleteFailed'
   | 'deleteRequested'
   | null;
-
-const DELETE_LINK = '#FF5F77';
 
 /** Identity, guest upgrade or email, then sign out and delete pinned to the bottom of the pane. */
 export function AccountSection({
@@ -58,11 +57,11 @@ export function AccountSection({
     <View style={styles.root}>
       <View style={styles.top}>
         <View style={styles.identity}>
-          <AppText variant="heading" numberOfLines={1} style={styles.name}>
+          <AppText variant="Title/Screen" numberOfLines={1} style={styles.name}>
             {account.name}
           </AppText>
           {!!account.tag && (
-            <AppText variant="body" style={styles.tag}>
+            <AppText variant="Account/Suffix" style={styles.tag}>
               {account.tag}
             </AppText>
           )}
@@ -104,10 +103,10 @@ export function AccountSection({
         <Pressable
           accessibilityRole="link"
           accessibilityLabel={t('SETTINGS_DELETE_LINK')}
-          hitSlop={8}
+          style={styles.deleteTarget}
           onPress={() => setDialog('delete')}
         >
-          <AppText variant="body" style={styles.delete}>
+          <AppText variant="B1" style={styles.delete}>
             {t('SETTINGS_DELETE_PROMPT')}
             <Text style={styles.deleteLink}>{t('SETTINGS_DELETE_LINK')}</Text>
           </AppText>
@@ -170,8 +169,8 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
     justifyContent: 'space-between',
   },
-  name: { flex: 1, fontSize: u(18) },
-  tag: { fontSize: u(14), color: colors.lavender70, marginLeft: u(8) },
+  name: { flex: 1 },
+  tag: { color: colors.lavender70, marginLeft: u(8) },
   address: {
     fontFamily: fonts.bold,
     fontSize: u(12),
@@ -179,7 +178,8 @@ const styles = StyleSheet.create({
     marginTop: u(4),
   },
   gap: { marginTop: u(26) },
-  bottom: { gap: u(32), paddingTop: u(32) },
-  delete: { textAlign: 'center', fontSize: u(13), color: colors.snow },
-  deleteLink: { color: DELETE_LINK, textDecorationLine: 'underline' },
+  bottom: { gap: u(18), paddingTop: u(32) },
+  deleteTarget: { minHeight: minTouchTarget, justifyContent: 'center' },
+  delete: { textAlign: 'center' },
+  deleteLink: { color: colors.ruby200, textDecorationLine: 'underline' },
 });

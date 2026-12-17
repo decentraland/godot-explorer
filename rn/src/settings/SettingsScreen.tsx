@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   BackHandler,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -80,8 +82,8 @@ export function SettingsScreen({
     return () => sub.remove();
   }, [split, section]);
 
-  const copyVersion = () => {
-    m.api.copyText(m.version.full);
+  const copyVersion = async () => {
+    await m.api.copyText(m.version.full);
     toast(t('TOAST_VERSION_COPIED'), { icon: 'check' });
   };
   const versionText = m.env.devBuild ? m.version.full : m.version.short;
@@ -94,9 +96,15 @@ export function SettingsScreen({
     />
   );
 
+  const avoidKeyboard = Platform.OS === 'android' && current === 'dev';
+
   if (split) {
     return (
-      <View style={[styles.root, styles.row]}>
+      <KeyboardAvoidingView
+        behavior="padding"
+        enabled={avoidKeyboard}
+        style={[styles.root, styles.row]}
+      >
         <LinearFill stops={BG_STOPS} angle={45} />
         <View
           style={[styles.column, { paddingTop: Math.max(insets.top, u(12)) }]}
@@ -104,28 +112,40 @@ export function SettingsScreen({
           <View style={styles.backRow}>
             <BackButton onPress={() => onClose?.()} />
           </View>
-          <SectionRows
-            devTools={m.env.devTools}
-            selected={current}
-            size="Small"
-            onSelect={setSection}
-          />
-          <View style={styles.spacer} />
-          <VersionRow version={versionText} onCopy={copyVersion} />
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.sectionMenu}
+            showsVerticalScrollIndicator={false}
+          >
+            <SectionRows
+              devTools={m.env.devTools}
+              selected={current}
+              size="Small"
+              onSelect={setSection}
+            />
+            <VersionRow version={versionText} onCopy={copyVersion} />
+          </ScrollView>
         </View>
         <ScrollView
+          key={current}
           style={styles.pane}
+          automaticallyAdjustKeyboardInsets
+          keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.paneContent}
         >
           {body}
         </ScrollView>
-      </View>
+      </KeyboardAvoidingView>
     );
   }
 
   return (
-    <View style={styles.root}>
+    <KeyboardAvoidingView
+      behavior="padding"
+      enabled={avoidKeyboard}
+      style={styles.root}
+    >
       <LinearFill stops={BG_STOPS} angle={45} />
       <View style={[styles.portrait, { paddingTop: insets.top + u(3) }]}>
         <View style={[styles.header, !current && styles.headerRoot]}>
@@ -137,6 +157,8 @@ export function SettingsScreen({
         {current ? (
           <ScrollView
             style={styles.flex}
+            automaticallyAdjustKeyboardInsets
+            keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.detailContent}
           >
@@ -157,7 +179,7 @@ export function SettingsScreen({
         )}
       </View>
       {footer}
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -176,12 +198,13 @@ const styles = StyleSheet.create({
   headerRoot: { marginBottom: u(6) },
   title: { fontSize: u(24) },
   detailContent: { flexGrow: 1, paddingBottom: u(24) },
-  rootVersion: { paddingBottom: u(32), paddingLeft: u(1) },
+  rootVersion: { paddingBottom: u(19), paddingLeft: u(1) },
+  sectionMenu: { flexGrow: 1, justifyContent: 'space-between' },
   row: { flexDirection: 'row' },
   column: {
     width: u(188),
     marginLeft: u(60),
-    paddingBottom: u(26),
+    paddingBottom: u(13),
   },
   backRow: { height: u(36), justifyContent: 'center', marginBottom: u(10) },
   pane: { flex: 1, marginLeft: u(72), marginRight: u(55) },
