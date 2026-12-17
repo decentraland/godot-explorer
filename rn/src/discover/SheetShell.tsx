@@ -1,6 +1,5 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BackHandler,
   NativeScrollEvent,
   NativeSyntheticEvent,
   PanResponder,
@@ -22,6 +21,7 @@ import {
   useSheetDrag,
   useSheetPull,
 } from '@dcl/ui-native';
+import { interceptBack } from '../app/backInterceptors';
 import { t } from '../i18n';
 
 export type SheetSnap = 'collapsed' | 'expanded';
@@ -212,11 +212,10 @@ export function SheetShell({
   const closeRef = useRef(close);
   closeRef.current = close;
   useEffect(() => {
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+    return interceptBack(() => {
       closeRef.current();
       return true;
     });
-    return () => sub.remove();
   }, []);
 
   const change = (next: Snap) => {

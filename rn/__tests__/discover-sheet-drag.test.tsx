@@ -1,4 +1,5 @@
-import { Animated, BackHandler, ScrollView, StyleSheet } from 'react-native';
+import { Animated, ScrollView, StyleSheet } from 'react-native';
+import { backIntercepted } from '../src/app/backInterceptors';
 import {
   act,
   create,
@@ -260,13 +261,8 @@ describe('place sheet, collapsed', () => {
   });
 
   it('Android back slides it down before it leaves', async () => {
-    const listen = jest.spyOn(BackHandler, 'addEventListener');
     const onClose = await open('collapsed');
-    const back = listen.mock.calls[
-      listen.mock.calls.length - 1
-    ][1] as () => boolean;
-    leavesBySliding(onClose, () => expect(back()).toBe(true));
-    listen.mockRestore();
+    leavesBySliding(onClose, () => expect(backIntercepted()).toBe(true));
   });
 
   it('a short drag moves nothing and neither expands nor collapses it', async () => {
