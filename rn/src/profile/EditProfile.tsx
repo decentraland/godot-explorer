@@ -7,6 +7,7 @@ import {
   ScrollView,
   StyleSheet,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -89,23 +90,20 @@ const TEXT_FIELDS = [
   ['hobbies', 'PROFILE_HOBBY'],
 ] as const satisfies readonly (readonly [keyof EditDraft, I18nKey])[];
 
-function useKeyboardVisible(): boolean {
-  const [visible, setVisible] = useState(false);
+function useKeyboardTop() {
+  const [top, setTop] = useState<number | null>(null);
   useEffect(() => {
-    const show = Keyboard.addListener('keyboardDidShow', () =>
-      setVisible(true),
+    const show = Keyboard.addListener('keyboardDidShow', event =>
+      setTop(event.endCoordinates.screenY),
     );
-    const hide = Keyboard.addListener('keyboardDidHide', () =>
-      setVisible(false),
-    );
+    const hide = Keyboard.addListener('keyboardDidHide', () => setTop(null));
     return () => {
       show.remove();
       hide.remove();
     };
   }, []);
-  return visible;
+  return top;
 }
-
 /** Edit Profile form: dirty tracking, leave guard, Add Link dialog and a patch of the changed fields on SAVE. */
 export function EditProfile({
   profile,
@@ -115,7 +113,10 @@ export function EditProfile({
   initial,
 }: EditProfileProps) {
   const insets = useSafeAreaInsets();
-  const keyboard = useKeyboardVisible();
+  const { height } = useWindowDimensions();
+  const keyboardTop = useKeyboardTop();
+  const overlap = keyboardTop === null ? 0 : Math.max(0, height - keyboardTop);
+  const offset = useRef(0);
   const scroller = useRef<ScrollView>(null);
   const [draft, setDraft] = useState<EditDraft>({
     ...draftFromProfile(profile),
@@ -144,25 +145,23 @@ export function EditProfile({
 
   const revealInput = useCallback(
     (focused: boolean) => {
-      if (!focused || !keyboard || dialog) return;
+      if (!focused || keyboardTop === null || dialog) return;
       requestAnimationFrame(() => {
         const input = TextInput.State.currentlyFocusedInput();
-        if (input) {
-          scroller.current
-            ?.getScrollResponder()
-            ?.scrollResponderScrollNativeHandleToKeyboard(
-              input,
-              space.xl,
-              true,
-            );
-        }
+        // The editor header is outside the scroll view. Compare in window coordinates.
+        input?.measureInWindow((_x, y, _width, h) => {
+          if (input !== TextInput.State.currentlyFocusedInput()) return;
+          const delta = y + h + space.xl - keyboardTop;
+          if (delta > 0)
+            scroller.current?.scrollTo({ y: offset.current + delta });
+        });
       });
     },
-    [keyboard, dialog],
+    [keyboardTop, dialog],
   );
   useEffect(() => {
-    revealInput(keyboard);
-  }, [keyboard, revealInput]);
+    revealInput(keyboardTop !== null);
+  }, [keyboardTop, revealInput]);
 
   const set = <K extends keyof EditDraft>(key: K, value: EditDraft[K]) =>
     setDraft(current => ({ ...current, [key]: value }));
@@ -233,11 +232,16 @@ export function EditProfile({
       <ScrollView
         ref={scroller}
         style={styles.flex}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          overlap > 0 && { paddingBottom: overlap + space.xl },
+        ]}
         keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
-        scrollEventThrottle={100}
-        onScroll={e => setScrollY(e.nativeEvent.contentOffset.y)}
+        scrollEventThrottle={16}
+        onScroll={e => {
+          offset.current = e.nativeEvent.contentOffset.y;
+          setScrollY(offset.current);
+        }}
         onLayout={e => {
           setViewport(e.nativeEvent.layout.height);
           if (initial?.scrollY) {
@@ -355,7 +359,7 @@ export function EditProfile({
           />
         ))}
       </ScrollView>
-      {!keyboard && (
+      {keyboardTop === null && (
         <EditFooter
           canSave={canSave}
           bottomInset={insets.bottom}
