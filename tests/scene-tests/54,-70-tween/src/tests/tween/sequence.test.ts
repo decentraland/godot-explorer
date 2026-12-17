@@ -119,20 +119,21 @@ test('tween sequence: a MoveRotateScale step goes forward and back with TL_YOYO'
   })
   TweenSequence.create(entity, { sequence: [], loop: TweenLoop.TL_YOYO })
   try {
-    // The scale follows the position (1 at A, 2 at B), so it goes forward and back with it. It is
-    // compared at every tick: the peak lasts less than a tick on a slow runner.
-    let lockstep = true
+    // The scale goes from 1 to 2 as the position goes from A to B, on all three axes. It is compared
+    // at every tick because the peak lasts less than a tick on a slow runner.
+    let drift = 0
     let peak = 0
     const positions = await sample(context, entity, TIMEOUT_MS, (p) => {
       if (p.length === 0) return false
-      const { x } = Transform.get(entity).scale
-      lockstep &&= Math.abs(x - 1 - (p[p.length - 1].x - A.x) / (B.x - A.x)) < 0.02
+      const { x, y, z } = Transform.get(entity).scale
+      const expected = 1 + (p[p.length - 1].x - A.x) / (B.x - A.x)
+      drift = Math.max(drift, Math.abs(x - expected), Math.abs(y - expected), Math.abs(z - expected))
       peak = Math.max(peak, x)
       return moves(p).length >= 3
     })
     assert(moves(positions).startsWith('EWE'), `moved ${moves(positions)}, expected E W E`)
-    assert(lockstep, 'the scale did not follow the position')
-    assert(peak > 1.5, `the scale only reached ${peak}`)
+    assert(drift < 0.02, `the scale drifted ${drift} from the position`)
+    assert(peak > 1.9, `the scale only reached ${peak}`)
   } finally {
     engine.removeEntity(entity)
   }
