@@ -98,6 +98,30 @@ fn an_unclaimed_day_three_stays_claimable_after_a_missed_day() {
 }
 
 #[test]
+fn the_widget_offers_no_claim_while_the_streak_has_ended() {
+    let mut streak = WalletStreak::default();
+    days(&mut streak, MONDAY, 3);
+    assert_eq!(streak.view(MONDAY + 3).claimable, vec![3]);
+    assert!(streak.view(MONDAY + 5).claimable.is_empty());
+    assert_eq!(
+        streak.current_modal(MONDAY + 5).kind,
+        Kind::LostAfterCheckpoint
+    );
+    streak.credit(MONDAY + 5);
+    assert_eq!(streak.view(MONDAY + 5).claimable, vec![3]);
+}
+
+#[test]
+fn a_queued_celebration_is_dropped_once_its_reward_is_claimed() {
+    let mut streak = WalletStreak::default();
+    days(&mut streak, MONDAY, 3);
+    assert_eq!(streak.pending, Some(Celebration::D3));
+    streak.mark_claimed(3);
+    assert_eq!(streak.take_landing_modal(MONDAY + 2), None);
+    assert_eq!(streak.pending, None);
+}
+
+#[test]
 fn skipping_the_day_three_claim_until_day_seven_claims_both() {
     let mut streak = WalletStreak::default();
     days(&mut streak, MONDAY, 7);

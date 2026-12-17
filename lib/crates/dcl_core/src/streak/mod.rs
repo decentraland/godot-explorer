@@ -271,7 +271,17 @@ impl WalletStreak {
             visible: self.widget_visible(today),
             days: self.row(self.effective_progress(today), self.pending_day(today)),
             completed: self.all_claimed(),
-            claimable: self.claimable(),
+            claimable: self.claimable_now(today),
+        }
+    }
+
+    /// What the widget offers to claim: nothing while a missed day has the streak ended, as the
+    /// modal it opens says.
+    fn claimable_now(&self, today: i64) -> Vec<u32> {
+        if self.reset_pending(today) {
+            Vec::new()
+        } else {
+            self.claimable()
         }
     }
 
@@ -363,7 +373,11 @@ impl WalletStreak {
     /// reminder for a day not counted yet.
     pub fn take_landing_modal(&mut self, today: i64) -> Option<StreakModal> {
         if let Some(celebration) = self.pending.take() {
-            return Some(self.celebration_modal(celebration));
+            let claimed_since = matches!(celebration, Celebration::D3 | Celebration::D7)
+                && self.claimable().is_empty();
+            if !claimed_since {
+                return Some(self.celebration_modal(celebration));
+            }
         }
         let pending = self.pending_day(today);
         if pending == 0 || self.reminder_day == pending {
