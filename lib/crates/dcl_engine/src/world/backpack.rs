@@ -40,9 +40,10 @@ pub struct Backpack {
     visible_px: Cell<i32>,
     canvas_cull_mask: Cell<u32>,
     preload_pending: Cell<bool>,
-    preloaded_for: RefCell<String>,
+    try_on: RefCell<Option<(String, String)>>,
+    try_on_request: Cell<u64>,
     applying: Cell<bool>,
-    pending_apply: RefCell<Option<VarDictionary>>,
+    pending_apply: RefCell<Option<(String, VarDictionary)>>,
     frozen: RefCell<Option<Gd<TextureRect>>>,
     spinner: RefCell<Option<Gd<PreviewSpinner>>>,
     shown: Cell<bool>,
@@ -67,7 +68,8 @@ impl Backpack {
             visible_px: Cell::new(-1),
             canvas_cull_mask: Cell::new(0),
             preload_pending: Cell::new(false),
-            preloaded_for: RefCell::new(String::new()),
+            try_on: RefCell::new(None),
+            try_on_request: Cell::new(0),
             applying: Cell::new(false),
             pending_apply: RefCell::new(None),
             frozen: RefCell::new(None),
@@ -101,8 +103,7 @@ impl Backpack {
         preview.clone().set_visible(false);
         set_update_mode(&preview, UpdateMode::DISABLED);
         let address = Self::address();
-        if self.refresh_avatar().await {
-            *self.preloaded_for.borrow_mut() = address;
+        if self.refresh_avatar().await && Self::address() == address {
             // The shell can dress the first look before it opens the preview.
             self.emit_avatar();
         }
@@ -126,6 +127,8 @@ impl Backpack {
         if self.closes.get() != closes {
             return;
         }
+        // The previous frame can belong to another account or to a closed Passport.
+        self.set_avatar_visible(false);
         self.show_preview(&preview, true);
         self.place(rect);
         while self.preload_pending.get() {
@@ -138,8 +141,10 @@ impl Backpack {
         if let Some(address) = remote {
             self.load_remote(&address).await;
         } else {
-            self.preloaded_for.borrow_mut().clear();
             self.refresh_avatar().await;
+            if self.closes.get() == closes && self.remote_profile.borrow().is_none() {
+                self.set_avatar_visible(true);
+            }
         }
         if self.closes.get() != closes {
             return;
@@ -259,6 +264,9 @@ impl Backpack {
     pub fn close(&self) {
         self.closes.set(self.closes.get() + 1);
         self.opening.set(false);
+        if self.try_on.borrow_mut().take().is_some() {
+            self.thaw();
+        }
         self.preview_rect_px.set(None);
         if self.remote_profile.borrow_mut().take().is_some() {
             self.thaw();
@@ -276,20 +284,24 @@ impl Backpack {
     /// One edit at a time: builds overlapping on the same loader drop the wearables still
     /// downloading, so a burst of edits waits for the one in flight and only the last one runs.
     pub async fn apply_avatar(&self, args: &VarDictionary) {
+        let edit = (Self::address(), args.clone());
         if self.applying.replace(true) {
-            *self.pending_apply.borrow_mut() = Some(args.clone());
+            *self.pending_apply.borrow_mut() = Some(edit);
             return;
         }
-        let mut next = Some(args.clone());
-        while let Some(args) = next {
-            self.apply_avatar_now(&args).await;
+        self.try_on.borrow_mut().take();
+        let mut next = Some(edit);
+        while let Some((owner, args)) = next {
+            if owner == Self::address() {
+                self.apply_avatar_now(&args, &owner).await;
+            }
             next = self.pending_apply.borrow_mut().take();
         }
         self.applying.set(false);
         self.request_still();
     }
 
-    async fn apply_avatar_now(&self, args: &VarDictionary) {
+    async fn apply_avatar_now(&self, args: &VarDictionary, owner: &str) {
         let replace = args
             .get("replace")
             .and_then(|v| v.try_to::<bool>().ok())
@@ -313,6 +325,10 @@ impl Backpack {
                 .fetch_wearables(wearables.to_var_array(), base_url)
         };
         await_all(fetches.iter_shared().collect()).await;
+        if Self::address() != owner {
+            self.thaw();
+            return;
+        }
         if !replace {
             self.freeze();
         }
@@ -331,7 +347,13 @@ impl Backpack {
         self.refresh_avatar().await;
         next_frame().await;
         self.thaw();
-        if replace {
+        if Self::address() != owner {
+            return;
+        }
+        globals::player_identity()
+            .bind_mut()
+            .finish_avatar_edit(avatar.clone());
+        if replace && self.remote_profile.borrow().is_none() {
             self.set_avatar_visible(true);
         }
         if !same_wearables(
@@ -428,7 +450,12 @@ impl Backpack {
         let Some(preview_avatar) = preview.bind().avatar.clone() else {
             return;
         };
+        let owner = Self::address();
+        let request = self.try_on_request.get() + 1;
+        self.try_on_request.set(request);
+        *self.try_on.borrow_mut() = (!urn.is_empty()).then(|| (owner.clone(), urn.to_owned()));
         if urn.is_empty() {
+            self.thaw();
             self.refresh_avatar().await;
             self.request_still();
             return;
@@ -455,6 +482,12 @@ impl Backpack {
         };
         self.show_spinner(false);
         await_all(fetches.iter_shared().collect()).await;
+        if self.try_on_request.get() != request
+            || self.try_on.borrow().is_none()
+            || owner != Self::address()
+        {
+            return;
+        }
         let category_of = |id: &str| {
             globals::content_provider()
                 .bind_mut()
@@ -462,6 +495,7 @@ impl Backpack {
                 .map(|item| item.bind().get_category().to_string())
         };
         let Some(category) = category_of(urn) else {
+            self.try_on.borrow_mut().take();
             self.thaw();
             return;
         };
@@ -535,8 +569,17 @@ impl Backpack {
         if !self.is_shown() || self.remote_profile.borrow().is_some() || self.applying.get() {
             return;
         }
+        let tried = self.try_on.borrow().clone();
+        if let Some((owner, urn)) = tried {
+            if owner == Self::address() {
+                self.preview_wearable(&urn).await;
+                return;
+            }
+            self.try_on.borrow_mut().take();
+        }
         if self.refresh_avatar().await {
             self.emit_avatar();
+            self.request_still();
         }
     }
 
@@ -567,6 +610,9 @@ impl Backpack {
         let remote = (!address.is_empty()).then(|| address.to_string());
         if self.remote_profile.replace(remote.clone()) == remote {
             return;
+        }
+        if self.try_on.borrow_mut().take().is_some() {
+            self.thaw();
         }
         // If the window is not ready, open() will load the requested address after preload.
         if !self.is_shown() || self.preload_pending.get() {
