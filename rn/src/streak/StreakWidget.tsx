@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { AppState, Pressable, StyleSheet, View } from 'react-native';
 import { Button, space, StreakPanel, u } from '@dcl/ui-native';
 import { trackClick, trackScreen } from '../analytics';
 import { SIDE } from '../discover/gutter';
@@ -27,6 +27,15 @@ export function StreakWidget({
   const version = useStreakVersion();
   const [view, setView] = useState(() => api.view());
   useEffect(() => setView(api.view()), [api, version, visit]);
+  // The day may have turned while the app was in the background.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') {
+        setView(api.view());
+      }
+    });
+    return () => subscription.remove();
+  }, [api]);
   const visible = view?.visible ?? false;
   useEffect(() => {
     if (active && visible) {
