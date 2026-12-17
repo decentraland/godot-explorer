@@ -3543,7 +3543,7 @@ impl SceneManager {
             .unwrap_or(Vector3::ZERO)
     }
 
-    /// Current parcel scene's physics force on the player (`physics_vector`, Godot axes), or
+    /// Current parcel scene's Physics 2 force on the player (`vector_2`, Godot axes), or
     /// zero if no scene is driving one.
     #[func]
     pub fn get_active_physics_force(&self) -> Vector3 {

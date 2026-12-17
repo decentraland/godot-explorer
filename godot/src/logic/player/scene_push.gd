@@ -1,9 +1,9 @@
 class_name ScenePush
 extends RefCounted
 
-# The current parcel scene's pushes on the local player, one tick at a time: the legacy `vector`,
-# with the Unity explorer's rules (player.gd applies most of them), and the physical
-# `physics_vector` of dcl-one#4496. Unit-tested headless in test/player/test_scene_push.gd.
+# The current parcel scene's pushes on the local player, one tick at a time: Physics 1 (`vector`),
+# with the Unity explorer's rules (player.gd applies most of them), and Physics 2 (`vector_2`,
+# dcl-one#4835). Unit-tested headless in test/player/test_scene_push.gd.
 
 # Unity steps the character at 50 Hz. A legacy vertical force between g and 4g makes the vertical
 # speed step up and back around 0, and the drift that leaves depends on that step (30 N climbs
