@@ -98,6 +98,8 @@ static var invalid_destination_title := TranslationKey.new("MODAL_INVALID_DESTIN
 static var invalid_destination_body := TranslationKey.new("MODAL_INVALID_DESTINATION_BODY")
 static var invalid_destination_primary := TranslationKey.new("MODAL_INVALID_DESTINATION_PRIMARY")
 
+static var place_unreachable_title := TranslationKey.new("MODAL_PLACE_UNREACHABLE_TITLE")
+static var place_unreachable_body := TranslationKey.new("MODAL_PLACE_UNREACHABLE_BODY")
 static var preview_unreachable_title := TranslationKey.new("MODAL_PREVIEW_UNREACHABLE_TITLE")
 static var preview_unreachable_body := TranslationKey.new("MODAL_PREVIEW_UNREACHABLE_BODY")
 
@@ -534,13 +536,18 @@ func async_show_private_world_modal(world_name: String) -> void:
 ## which needs its own instructions to be of any use (#2684).
 func async_show_invalid_destination_modal(failure: Destination.Failure) -> void:
 	_force_hide_loading_screen()
-	var is_preview := failure == Destination.Failure.PREVIEW_UNREACHABLE
+	var title := invalid_destination_title
+	var body := invalid_destination_body
+	match failure:
+		Destination.Failure.PREVIEW_UNREACHABLE:
+			title = preview_unreachable_title
+			body = preview_unreachable_body
+		# No answer is not "not found": the player is told to check the connection.
+		Destination.Failure.TIMEOUT, Destination.Failure.FETCH_FAILED, Destination.Failure.OFFLINE:
+			title = place_unreachable_title
+			body = place_unreachable_body
 	await _async_show_simple_modal(
-		preview_unreachable_title if is_preview else invalid_destination_title,
-		preview_unreachable_body if is_preview else invalid_destination_body,
-		invalid_destination_primary,
-		Modal.MODAL_ALERT_ICON,
-		close_current_modal
+		title, body, invalid_destination_primary, Modal.MODAL_ALERT_ICON, close_current_modal
 	)
 
 	if Global.metrics != null:
