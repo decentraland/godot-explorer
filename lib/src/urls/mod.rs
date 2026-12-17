@@ -719,15 +719,6 @@ mod tests {
         assert_eq!(origin(), "https://decentraland.org");
     }
 
-    #[test]
-    fn test_gateway_keeps_a_plain_http_scheme_on_the_stream() {
-        select_gateway("http://localhost:8080");
-        assert_eq!(
-            social_service_stream(),
-            "ws://localhost:8080/social-rpc/v1/stream"
-        );
-    }
-
     #[cfg(feature = "use_pulse")]
     #[test]
     fn test_pulse_relay_follows_only_the_dcl_dev_gateway() {

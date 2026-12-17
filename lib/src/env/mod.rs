@@ -307,19 +307,25 @@ pub fn suffix_for(group: ServiceGroup) -> &'static str {
 /// The dcl.dev deployment: one origin serving every service under a path.
 pub const DCL_DEV_GATEWAY: &str = "https://dcl.dev";
 
+/// The only origins a session may be aimed at, from the command line or a deeplink alike:
+/// a gateway receives the sign-in and every signed request.
+const GATEWAY_ALLOWLIST: &[&str] = &[DCL_DEV_GATEWAY];
+
 static CURRENT_GATEWAY: RwLock<Option<String>> = RwLock::new(None);
 
-/// `url` reduced to a gateway origin with no trailing slash. `None` unless it is an absolute
-/// http(s) url with a host and without credentials, query or fragment.
-pub fn normalize_gateway(url: &str) -> Option<String> {
+/// The allow-listed gateway origin `url` names, if any. The match is on the whole origin of
+/// a url without credentials, path, query or fragment, so a lookalike host never passes.
+pub fn allowed_gateway(url: &str) -> Option<&'static str> {
     let parsed = url::Url::parse(url.trim()).ok()?;
-    let plain = matches!(parsed.scheme(), "http" | "https")
-        && parsed.host_str().is_some()
-        && parsed.username().is_empty()
+    let plain = parsed.username().is_empty()
         && parsed.password().is_none()
         && parsed.query().is_none()
         && parsed.fragment().is_none();
-    plain.then(|| parsed.as_str().trim_end_matches('/').to_string())
+    let origin = parsed.as_str().trim_end_matches('/');
+    GATEWAY_ALLOWLIST
+        .iter()
+        .copied()
+        .find(|allowed| plain && *allowed == origin)
 }
 
 /// The gateway origin the services resolve against, when one was selected.
@@ -327,10 +333,10 @@ pub fn gateway() -> Option<String> {
     CURRENT_GATEWAY.read().unwrap().clone()
 }
 
-/// Select the gateway from an origin `normalize_gateway` returned.
-pub fn set_gateway(gateway: String) {
+/// Select the gateway from an origin `allowed_gateway` returned.
+pub fn set_gateway(gateway: &'static str) {
     tracing::info!("Gateway set to: {gateway}");
-    *CURRENT_GATEWAY.write().unwrap() = Some(gateway);
+    *CURRENT_GATEWAY.write().unwrap() = Some(gateway.to_string());
 }
 
 #[cfg(test)]
@@ -460,28 +466,35 @@ mod tests {
     }
 
     #[test]
-    fn test_normalize_gateway() {
-        assert_eq!(
-            normalize_gateway(" https://dcl.dev/ ").as_deref(),
-            Some(DCL_DEV_GATEWAY)
-        );
-        assert_eq!(
-            normalize_gateway("http://localhost:8080").as_deref(),
-            Some("http://localhost:8080")
-        );
-        assert_eq!(
-            normalize_gateway("https://example.org/node/").as_deref(),
-            Some("https://example.org/node")
-        );
+    fn test_allowed_gateway() {
+        for accepted in [
+            " https://dcl.dev/ ",
+            "https://dcl.dev",
+            "https://DCL.DEV:443/",
+        ] {
+            assert_eq!(
+                allowed_gateway(accepted),
+                Some(DCL_DEV_GATEWAY),
+                "{accepted}"
+            );
+        }
         for rejected in [
             "",
             "dcl.dev",
             "ftp://dcl.dev",
+            "http://dcl.dev",
+            "https://dcl.dev:8443",
             "https://user@dcl.dev",
             "https://dcl.dev/?a=1",
             "https://dcl.dev/#top",
+            "https://dcl.dev/path",
+            "https://dcl.dev.example.com",
+            "https://evil-dcl.dev",
+            "https://sub.dcl.dev",
+            "https://decentraland.org",
+            "http://localhost:8080",
         ] {
-            assert_eq!(normalize_gateway(rejected), None, "{rejected}");
+            assert_eq!(allowed_gateway(rejected), None, "{rejected}");
         }
     }
 

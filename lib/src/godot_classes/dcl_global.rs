@@ -882,12 +882,12 @@ impl DclGlobal {
     }
 
     /// Select the gateway deployment whose services `DclUrls` resolves against,
-    /// e.g. "https://dcl.dev".
+    /// e.g. "https://dcl.dev". Origins outside `env::allowed_gateway` are ignored.
     #[func]
     pub fn set_dcl_gateway(gateway: GString) {
-        match crate::env::normalize_gateway(&gateway.to_string()) {
+        match crate::env::allowed_gateway(&gateway.to_string()) {
             Some(origin) => crate::env::set_gateway(origin),
-            None => tracing::warn!("Invalid gateway value: {}", gateway),
+            None => tracing::warn!("Gateway not in the allow-list, ignored: {}", gateway),
         }
     }
 

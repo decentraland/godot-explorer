@@ -19,7 +19,7 @@ pub struct DeepLinkResult {
     pub signin_identity_id: String,
     /// Environment override (e.g. "org", "zone", "today", or per-group)
     pub dclenv: String,
-    /// Gateway deployment to resolve services against; only the dcl.dev origin is accepted
+    /// Gateway deployment to resolve services against; empty unless allow-listed
     pub gateway: String,
     /// WalletConnect callback flag
     pub is_walletconnect_callback: bool,
@@ -192,11 +192,9 @@ pub fn parse_deep_link(url_str: &str) -> Option<DeepLinkResult> {
                     result.dclenv = value.to_string();
                 }
             }
-            // A link aims the session's services at the named host, so it may only name
-            // the known deployment; any other origin needs the command line.
             "gateway" => {
-                if env::normalize_gateway(&value).as_deref() == Some(env::DCL_DEV_GATEWAY) {
-                    result.gateway = env::DCL_DEV_GATEWAY.to_string();
+                if let Some(gateway) = env::allowed_gateway(&value) {
+                    result.gateway = gateway.to_string();
                 }
             }
             "saved-profile" => {

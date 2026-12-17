@@ -376,12 +376,15 @@ Services it does not serve (mobile-bff and its feature flags, chain RPC, interco
 proxy) keep resolving by `dclenv`.
 
 ```bash
-# Command line (any origin)
+# Command line
 cargo run -- run -- --gateway https://dcl.dev
 
-# Deeplink (non-production builds, the dcl.dev origin only)
+# Deeplink (non-production builds only)
 # decentraland://open?gateway=https://dcl.dev
 ```
+
+Both accept only the origins in `GATEWAY_ALLOWLIST` (`lib/src/env/mod.rs`), today `https://dcl.dev`;
+anything else is ignored. A new deployment is added to that list, never passed as a free url.
 
 The selection lasts for the process: a launch without it is back on the environment's services.
 

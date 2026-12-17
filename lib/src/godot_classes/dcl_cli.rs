@@ -783,7 +783,7 @@ impl DclCli {
             },
             ArgDefinition {
                 name: "--gateway".to_string(),
-                description: "Resolve every service the gateway deployment serves against its origin instead of the environment, e.g. \"https://dcl.dev\". Wins over a deeplink-supplied value when both are present.".to_string(),
+                description: "Resolve every service the gateway deployment serves against its origin instead of the environment. Only allow-listed origins are accepted (\"https://dcl.dev\"). Wins over a deeplink-supplied value when both are present.".to_string(),
                 arg_type: ArgType::Value("<url>".to_string()),
                 category: "Environment".to_string(),
             },
