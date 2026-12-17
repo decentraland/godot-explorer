@@ -90,10 +90,7 @@ export function ProfileSheet({
         {/* No swipe on the avatar: a drag over the character turns it. The sheet moves by its
             handle, as the design system's sheet does everywhere else. */}
         {avatarVisible && (
-          <AvatarHole
-            inset={0.05}
-              style={styles.hole}
-          />
+          <AvatarHole inset={0.05} style={styles.hole} />
         )}
         <BottomSheet
           snap={snap}
@@ -115,13 +112,13 @@ export function ProfileSheet({
                   accessibilityRole="button"
                   accessibilityLabel={t('PROFILE_CLOSE')}
                   onPress={() => onSnapChange('half')}
-                  hitSlop={8}
+                  hitSlop={10}
                   style={({ pressed }) => [
                     styles.closeButton,
                     pressed && styles.closeButtonPressed,
                   ]}
                 >
-                  <Icon name="close" size={20} />
+                  <Icon name="close" size={30} />
                 </Pressable>
               </View>
             )}
@@ -181,7 +178,9 @@ function Content({
       )}
       {profile.links.length > 0 && (
         <Section title={t('PROFILE_LINKS_CAPS')}>
-          <LinkChips links={profile.links} />
+          <View style={styles.links}>
+            <LinkChips links={profile.links} />
+          </View>
         </Section>
       )}
       {profile.equipped.length > 0 && (
@@ -210,22 +209,23 @@ const styles = StyleSheet.create({
   /** Clipped so the sheet stops at the nav bar instead of running under it. */
   area: { flex: 1, overflow: 'hidden' },
   content: { paddingHorizontal: u(24), paddingBottom: u(24) },
-  close: { marginBottom: u(12), alignSelf: 'flex-start' },
+  close: { marginTop: u(13), marginBottom: u(27), alignSelf: 'flex-start' },
   closeButton: {
-    width: u(36),
+    width: u(30),
     height: u(36),
     alignItems: 'center',
     justifyContent: 'center',
   },
   closeButtonPressed: { opacity: 0.8 },
-  edit: { marginTop: u(26) },
-  section: { marginTop: u(30) },
+  edit: { marginTop: u(24) },
+  section: { marginTop: u(28) },
   sectionTitle: {
-    fontSize: u(12),
+    fontSize: u(11),
     fontFamily: fonts.bold,
-    color: colors.lavender,
-    marginBottom: u(8),
+    color: colors.lavenderLight,
+    marginBottom: u(3),
   },
-  description: { fontSize: u(13), lineHeight: u(19), color: colors.snow },
-  fields: { marginTop: u(18) },
+  description: { fontSize: u(13), lineHeight: u(17), color: colors.snow },
+  fields: { marginTop: u(20) },
+  links: { marginTop: u(5) },
 });

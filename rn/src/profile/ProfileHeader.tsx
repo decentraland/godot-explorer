@@ -22,16 +22,22 @@ export function ProfileHeader({
   size,
   onCopyName,
   onCopyAddress,
+  showAddress = true,
 }: {
   profile: Profile;
   size: keyof typeof SIZES;
   onCopyName: () => void;
   onCopyAddress: () => void;
+  showAddress?: boolean;
 }) {
   const font = SIZES[size];
   const portrait = size === 'portrait';
   const copyName = (
-    <CopyButton label={t('PROFILE_COPY_NAME')} onPress={onCopyName} />
+    <CopyButton
+      label={t('PROFILE_COPY_NAME')}
+      onPress={onCopyName}
+      size={portrait ? 32 : 26}
+    />
   );
   return (
     <View>
@@ -56,19 +62,21 @@ export function ProfileHeader({
         {portrait && <View style={styles.push} />}
         {portrait && copyName}
       </View>
-      <View style={styles.addressRow}>
-        <AppText
-          variant="body"
-          style={[styles.address, { fontSize: u(font.address) }]}
-        >
-          {shortAddress(profile.address)}
-        </AppText>
-        <CopyButton
-          label={t('PROFILE_COPY_ADDRESS')}
-          onPress={onCopyAddress}
-          size={portrait ? 22 : 20}
-        />
-      </View>
+      {showAddress && (
+        <View style={[styles.addressRow, !portrait && styles.landscapeGap]}>
+          <AppText
+            variant="body"
+            style={[styles.address, { fontSize: u(font.address) }]}
+          >
+            {shortAddress(profile.address)}
+          </AppText>
+          <CopyButton
+            label={t('PROFILE_COPY_ADDRESS')}
+            onPress={onCopyAddress}
+            size={portrait ? 24 : 20}
+          />
+        </View>
+      )}
     </View>
   );
 }
@@ -76,11 +84,11 @@ export function ProfileHeader({
 function CopyButton({
   label,
   onPress,
-  size = 26,
+  size,
 }: {
   label: string;
   onPress: () => void;
-  size?: number;
+  size: number;
 }) {
   return (
     <Pressable
@@ -101,7 +109,8 @@ const styles = StyleSheet.create({
   tag: { marginLeft: u(8), color: colors.silver, fontFamily: fonts.regular },
   seal: { marginLeft: u(6), alignSelf: 'center' },
   push: { flex: 1 },
-  addressRow: { flexDirection: 'row', alignItems: 'center', marginTop: u(4) },
-  address: { color: colors.lavenderLight, fontFamily: fonts.semibold },
+  addressRow: { flexDirection: 'row', alignItems: 'center' },
+  landscapeGap: { marginTop: u(4) },
+  address: { color: colors.lavenderLight, fontFamily: fonts.medium },
   copy: { marginLeft: u(10), alignSelf: 'center' },
 });

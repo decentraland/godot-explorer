@@ -4,6 +4,7 @@ import { ReactElement } from 'react';
 import { act, create, ReactTestInstance } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { minTouchTarget, u } from '@dcl/ui-native';
+import { EditButton } from '../src/profile/EditButton';
 import { EditProfile } from '../src/profile/EditProfile';
 import { MOCK_PROFILE } from '../src/profile/mockData';
 import { ProfileLandscape } from '../src/profile/ProfileLandscape';
@@ -67,6 +68,11 @@ const edit = () =>
 
 describe('profile touch targets', () => {
   const cases = [
+    {
+      name: 'portrait EDIT PROFILE',
+      get: () => pressable(mount(<EditButton onPress={noop} />), 'EDIT PROFILE'),
+      height: () => u(37),
+    },
     {
       name: 'landscape card close',
       get: () => pressable(landscape({}), 'Close'),

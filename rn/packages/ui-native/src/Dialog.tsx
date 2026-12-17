@@ -92,6 +92,9 @@ export function Dialog({
   buttons,
   onRequestClose,
   children,
+  scrimColor = colors.black60,
+  portraitBottomInset = 0,
+  formGap,
 }: {
   visible: boolean;
   title: string;
@@ -102,6 +105,11 @@ export function Dialog({
   buttons: DialogButton[];
   onRequestClose: () => void;
   children?: ReactNode;
+  scrimColor?: string;
+  /** Reserve space for a footer when centring the card above it. */
+  portraitBottomInset?: number;
+  /** Space between the title and form, in scaled units. */
+  formGap?: number;
 }) {
   const lift = useKeyboardLift(visible);
   const { width, height } = useWindowDimensions();
@@ -115,7 +123,15 @@ export function Dialog({
       supportedOrientations={MODAL_ORIENTATIONS}
       onRequestClose={onRequestClose}
     >
-      <View style={[styles.scrim, { paddingBottom: lift }]}>
+      <View
+        style={[
+          styles.scrim,
+          {
+            backgroundColor: scrimColor,
+            paddingBottom: Math.max(lift, landscape ? 0 : portraitBottomInset),
+          },
+        ]}
+      >
         <Pressable
           accessibilityLabel={t('APP_DISMISS_DIALOG')}
           style={StyleSheet.absoluteFill}
@@ -152,7 +168,11 @@ export function Dialog({
             ]}
           >
             <View
-              style={[styles.content, landscape && styles.contentLandscape]}
+              style={[
+                styles.content,
+                landscape && styles.contentLandscape,
+                formGap !== undefined && { gap: formGap },
+              ]}
             >
               <View style={styles.text}>
                 <AppText style={styles.title}>{title}</AppText>
@@ -208,7 +228,6 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.black60,
   },
   card: {
     borderRadius: u(8),

@@ -1,4 +1,5 @@
 import { core } from '../core';
+import { copyText } from '../platform/clipboard';
 import type { Profile as CoreProfile } from '../core/native';
 import type { ProfileApi } from './api';
 import { getFacePicture } from './facePicture';
@@ -44,7 +45,6 @@ export function createCoreProfileApi(): ProfileApi {
     getNames: () => core().ownedNames(),
     deployProfile: async patch =>
       withOwnFace(fromCoreProfile(await core().deployProfile(patch))),
-    // The core has no clipboard capability yet; see the migration notes.
-    copyText: () => {},
+    copyText,
   };
 }

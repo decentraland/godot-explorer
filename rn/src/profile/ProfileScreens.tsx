@@ -8,6 +8,9 @@ import { Control } from '../core/native';
 import { t } from '../i18n';
 import { getProfileApi } from './api';
 import { EditProfile } from './EditProfile';
+import { enterPlaceChecked } from '../modals/destination';
+import { recordPlayed } from '../discover/history';
+import type { Place } from '../discover/api';
 import { ProfileLandscape } from './ProfileLandscape';
 import { ProfileWindow } from './ProfileWindow';
 import { equippedOf } from './equippedOf';
@@ -110,6 +113,17 @@ export function ProfileTab({ footer, params }: ScreenProps<'profile'>) {
     getProfileApi().copyText(text);
     toast(message, { icon: 'check' });
   };
+  const jumpToScene = async (place: Place) => {
+    try {
+      if (await enterPlaceChecked(place)) {
+        recordPlayed(place);
+        if (nav.route.name === 'profile') nav.pop();
+        else nav.push({ name: 'world', params: { place } });
+      }
+    } catch {
+      toast(t('DISCOVER_ACTION_FAILED'));
+    }
+  };
   const common = {
     profile,
     onEdit: viewingOther ? undefined : () => nav.push({ name: 'profileEdit' }),
@@ -124,6 +138,7 @@ export function ProfileTab({ footer, params }: ScreenProps<'profile'>) {
         avatarVisible
         avatarProfile={other.status === 'ready' ? other.profile.address : ''}
         onClose={nav.pop}
+        onJump={jumpToScene}
         onEdit={common.onEdit}
         onCopyAddress={address}
         onEquippedPress={playEmote}
@@ -134,6 +149,7 @@ export function ProfileTab({ footer, params }: ScreenProps<'profile'>) {
     return (
       <ProfileLandscape
         {...common}
+        onJump={jumpToScene}
         fullscreen
         avatarVisible={!viewingOther && nav.route.name === 'home'}
         onClose={() => nav.setTab('explore')}

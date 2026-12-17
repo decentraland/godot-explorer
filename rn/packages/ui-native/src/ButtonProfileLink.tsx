@@ -24,6 +24,7 @@ export function ButtonProfileLink({
     <Pressable
       accessibilityRole="link"
       accessibilityLabel={label}
+      hitSlop={Math.max(0, (minTouchTarget - u(32)) / 2)}
       onPress={onPress}
       style={({ pressed }) => [
         styles.chip,

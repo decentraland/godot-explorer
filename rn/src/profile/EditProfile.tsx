@@ -15,7 +15,6 @@ import {
   Dialog,
   fonts,
   Icon,
-  LinearFill,
   minTouchTarget,
   TextField,
   u,
@@ -188,15 +187,7 @@ export function EditProfile({
 
   return (
     <View style={styles.root}>
-      <LinearFill
-        stops={[
-          { offset: 0, color: '#7D26B5' },
-          { offset: 0.3, color: colors.brand },
-          { offset: 1, color: colors.brand },
-        ]}
-        angle={20}
-      />
-      <View style={[styles.header, { paddingTop: insets.top + u(10) }]}>
+      <View style={[styles.header, { paddingTop: Math.max(insets.top + u(10), u(41)) }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('PROFILE_BACK')}
@@ -332,6 +323,8 @@ export function EditProfile({
       <Dialog
         visible={dialog === 'leave'}
         icon="alert"
+        scrimColor={colors.black40}
+        portraitBottomInset={u(62)}
         title={t('PROFILE_LEAVE_TITLE')}
         body={t('PROFILE_LEAVE_BODY')}
         onRequestClose={() => setDialog(undefined)}
@@ -363,7 +356,7 @@ export function EditProfile({
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   raised: { zIndex: 50 },
-  root: { ...StyleSheet.absoluteFill, backgroundColor: colors.purple450 },
+  root: { ...StyleSheet.absoluteFill, backgroundColor: colors.brand },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -372,20 +365,18 @@ const styles = StyleSheet.create({
     paddingBottom: u(8),
   },
   title: { fontSize: u(24) },
-  content: { paddingHorizontal: u(24), paddingVertical: u(16), gap: u(30) },
+  content: { paddingHorizontal: u(24), paddingTop: u(25), paddingBottom: u(16), gap: u(30) },
   avatar: {
     alignSelf: 'center',
     width: u(88),
     height: u(88),
     borderRadius: u(44),
-    borderWidth: u(2),
-    borderColor: colors.ruby,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
     backgroundColor: colors.lavenderLight,
   },
-  face: { width: u(84), height: u(84) },
+  face: { width: u(88), height: u(88) },
   helper: { fontSize: u(10), color: colors.pearl, marginVertical: u(5) },
   add: {
     alignSelf: 'flex-start',

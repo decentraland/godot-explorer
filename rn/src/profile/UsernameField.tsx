@@ -73,6 +73,7 @@ export function UsernameField({
       suffix={variant === 'plain' ? undefined : `#${tag}`}
       placeholder={t('PROFILE_USERNAME_PLACEHOLDER')}
       maxLength={LIMITS.username}
+      showCounter={variant !== 'plain'}
       error={usernameError(value)}
       disabled={disabled}
       defaultOpen={defaultOpen}

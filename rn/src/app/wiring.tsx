@@ -73,10 +73,9 @@ export function useAppWiring(onLeave: () => void) {
           setFacePicture(uri);
           setProfileFace(uri);
         },
-        // Signed out there is no face yet: the nav kept the previous account's picture until the
-        // next snapshot arrived, which on iOS could be never.
+        // Closing the preview for Edit Profile also enters SignedIn. Keep the render until logout.
         stateChanged: state => {
-          if (state.tag === 'SignedIn') {
+          if (state.tag === 'SignedOut') {
             setFacePicture(undefined);
             setProfileFace(undefined);
           }

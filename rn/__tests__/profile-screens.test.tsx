@@ -198,6 +198,22 @@ describe('EditProfile', () => {
     links: [],
   };
 
+  it.each([true, false])('keeps the username limit (claimed: %s)', claimed => {
+    const tree = mount(
+      <EditProfile
+        profile={{ ...profile, name: 'Carlos', hasClaimedName: claimed }}
+        names={[]}
+        onClose={noop}
+        onSave={noop}
+      />,
+    );
+    const username = inputs(tree).find(
+      input => input.props.accessibilityLabel === 'Username',
+    );
+    expect(username?.props.maxLength).toBe(15);
+    expect(text(tree).includes('6/15')).toBe(!claimed);
+  });
+
   it('starts clean with SAVE disabled and leaves without asking', () => {
     const onClose = jest.fn();
     const tree = mount(
@@ -295,7 +311,7 @@ describe('EditProfile', () => {
     );
     press(tree, 'ADD LINK');
     const [title, url] = inputs(tree).filter(i =>
-      ['Link title', 'Link'].includes(i.props.accessibilityLabel),
+      ['Link Title', 'Link'].includes(i.props.accessibilityLabel),
     );
     act(() => title.props.onChangeText('Web'));
     act(() => url.props.onChangeText('https://decentraland.org'));

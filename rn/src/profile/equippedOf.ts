@@ -57,6 +57,10 @@ async function avatarOf(address: string): Promise<{ wearables: string[]; emotes:
   };
 }
 
+/** Catalyst indexes the collection item, not its individual NFT token. */
+export const itemPointer = (urn: string) =>
+  urn.replace(/^(urn:decentraland:[^:]+:collections-v2:[^:]+:\d+):\d+$/i, '$1');
+
 /** The catalog entries of `urns`, as the engine's `fetch_wearables` resolves them. */
 async function entitiesOf(urns: string[]): Promise<Map<string, Entity>> {
   const byUrn = new Map<string, Entity>();
@@ -113,12 +117,12 @@ export async function equippedOf(address: string): Promise<EquippedItem[]> {
   const collected = [...wearables, ...emotes].filter(
     urn => !baseUrns.has(urn.toLowerCase()),
   );
-  const entities = await entitiesOf(collected);
+  const entities = await entitiesOf([...new Set(collected.map(itemPointer))]);
   const items: EquippedItem[] = [];
   for (const urn of wearables) {
     const key = urn.toLowerCase();
     const base = byWearable.get(key);
-    const entity = entities.get(key);
+    const entity = entities.get(itemPointer(key));
     if (!base && !entity) {
       continue;
     }
@@ -134,7 +138,10 @@ export async function equippedOf(address: string): Promise<EquippedItem[]> {
   for (const urn of emotes) {
     const key = urn.toLowerCase();
     const base = byEmote.find(item => item.urn.toLowerCase() === key);
-    const entity = entities.get(key);
+    const entity = entities.get(itemPointer(key));
+    if (!base && !entity) {
+      continue;
+    }
     items.push({
       id: urn,
       name: entity?.metadata?.name ?? base?.name ?? urn,

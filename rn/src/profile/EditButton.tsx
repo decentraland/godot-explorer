@@ -10,6 +10,7 @@ import {
 import { t } from '../i18n';
 
 const COMPACT_HEIGHT = u(30);
+const PORTRAIT_HEIGHT = u(37);
 
 /** EDIT PROFILE: outlined, dark fill; `compact` is the landscape size. */
 export function EditButton({
@@ -19,25 +20,26 @@ export function EditButton({
   onPress: () => void;
   compact?: boolean;
 }) {
+  const slop = Math.max(
+    0,
+    (minTouchTarget - (compact ? COMPACT_HEIGHT : PORTRAIT_HEIGHT)) / 2,
+  );
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={t('PROFILE_EDIT_PROFILE_CAPS')}
       onPress={onPress}
-      hitSlop={{
-        top: Math.max(0, (minTouchTarget - COMPACT_HEIGHT) / 2),
-        bottom: Math.max(0, (minTouchTarget - COMPACT_HEIGHT) / 2),
-      }}
+      hitSlop={{ top: slop, bottom: slop }}
       style={({ pressed }) => [
         styles.button,
         compact ? styles.compact : styles.large,
         pressed && styles.pressed,
       ]}
     >
-      <Icon name="editPen" size={compact ? 12 : 16} strokeWidth={1.4} />
+      <Icon name="editPen" size={12} strokeWidth={1.4} />
       <AppText
         variant="button"
-        style={[styles.label, { fontSize: u(compact ? 11 : 16) }]}
+        style={[styles.label, { fontSize: u(compact ? 11 : 12) }]}
       >
         {t('PROFILE_EDIT_PROFILE_CAPS')}
       </AppText>
@@ -56,7 +58,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.black40,
     gap: u(8),
   },
-  large: { height: u(48), alignSelf: 'stretch' },
+  large: {
+    height: PORTRAIT_HEIGHT,
+    alignSelf: 'stretch',
+    borderColor: colors.snow,
+    borderRadius: u(6),
+    gap: u(5),
+  },
   compact: { height: COMPACT_HEIGHT, paddingHorizontal: u(12) },
   label: { fontFamily: fonts.bold, textTransform: 'uppercase' },
   pressed: { opacity: 0.8 },
