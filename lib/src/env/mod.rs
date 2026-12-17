@@ -308,8 +308,15 @@ pub fn suffix_for(group: ServiceGroup) -> &'static str {
 pub const DCL_DEV_GATEWAY: &str = "https://dcl.dev";
 
 /// The only origins a session may be aimed at, from the command line or a deeplink alike:
-/// a gateway receives the sign-in and every signed request.
-const GATEWAY_ALLOWLIST: &[&str] = &[DCL_DEV_GATEWAY];
+/// a gateway receives the sign-in and every signed request. These are the dcl-one
+/// deployments and the Decentraland domains that deployment rolls out to.
+pub const GATEWAY_ALLOWLIST: &[&str] = &[
+    DCL_DEV_GATEWAY,
+    "https://dcl2.dev",
+    "https://dcl.live",
+    "https://decentraland.org",
+    "https://decentraland.zone",
+];
 
 static CURRENT_GATEWAY: RwLock<Option<String>> = RwLock::new(None);
 
@@ -478,6 +485,9 @@ mod tests {
                 "{accepted}"
             );
         }
+        for origin in GATEWAY_ALLOWLIST {
+            assert_eq!(allowed_gateway(&format!("{origin}/")), Some(*origin));
+        }
         for rejected in [
             "",
             "dcl.dev",
@@ -491,7 +501,11 @@ mod tests {
             "https://dcl.dev.example.com",
             "https://evil-dcl.dev",
             "https://sub.dcl.dev",
-            "https://decentraland.org",
+            "https://dcl.gg",
+            "http://decentraland.org",
+            "https://peer.decentraland.org",
+            "https://decentraland.org.example.com",
+            "https://decentraland.today",
             "http://localhost:8080",
         ] {
             assert_eq!(allowed_gateway(rejected), None, "{rejected}");

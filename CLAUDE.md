@@ -383,8 +383,9 @@ cargo run -- run -- --gateway https://dcl.dev
 # decentraland://open?gateway=https://dcl.dev
 ```
 
-Both accept only the origins in `GATEWAY_ALLOWLIST` (`lib/src/env/mod.rs`), today `https://dcl.dev`;
-anything else is ignored. A new deployment is added to that list, never passed as a free url.
+Both accept only the origins in `GATEWAY_ALLOWLIST` (`lib/src/env/mod.rs`): `dcl.dev`, `dcl2.dev`,
+`dcl.live`, `decentraland.org` and `decentraland.zone`, over `https`. Anything else is ignored. A new
+deployment is added to that list, never passed as a free url.
 
 The selection lasts for the process: a launch without it is back on the environment's services.
 

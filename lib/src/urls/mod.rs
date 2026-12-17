@@ -618,7 +618,7 @@ pub fn boot_realm(stored: &str) -> String {
     };
     let foreign = match gateway() {
         Some(gateway) => !under(&gateway),
-        None => under(env::DCL_DEV_GATEWAY),
+        None => env::GATEWAY_ALLOWLIST.iter().any(|origin| under(origin)),
     };
     if foreign {
         main_realm()
@@ -722,7 +722,7 @@ mod tests {
     #[cfg(feature = "use_pulse")]
     #[test]
     fn test_pulse_relay_follows_only_the_dcl_dev_gateway() {
-        select_gateway("http://localhost:8080");
+        select_gateway("https://decentraland.zone");
         assert_eq!(pulse_server(), "pulse-server.decentraland.org");
         select_gateway(env::DCL_DEV_GATEWAY);
         assert_eq!(pulse_server(), "dcl-one-poc-rt.decentraland.zone");
@@ -737,6 +737,9 @@ mod tests {
         assert_eq!(boot_realm(""), "");
         assert_eq!(boot_realm("https://dcl.dev/"), org_main);
         assert_eq!(boot_realm(dev_world), org_main);
+        assert_eq!(boot_realm("https://decentraland.org/"), org_main);
+        let org_world = "https://worlds-content-server.decentraland.org/world/foo.dcl.eth/";
+        assert_eq!(boot_realm(org_world), org_world);
         assert_eq!(
             boot_realm("https://dcl.developer.example/"),
             "https://dcl.developer.example/"
