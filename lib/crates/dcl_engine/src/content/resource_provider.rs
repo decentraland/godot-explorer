@@ -4,7 +4,7 @@ use reqwest::Client;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, MutexGuard, PoisonError};
 use std::time::Duration;
 use tokio::fs;
 use tokio::io::{self, AsyncReadExt, AsyncWriteExt};
@@ -86,14 +86,25 @@ impl Drop for PendingSlot<'_> {
 }
 
 /// Runs a download again after a timeout, a dropped connection or a busy server, so a short
-/// cut or a congested link does not fail the asset.
-async fn with_retries<T, F>(url: &str, mut attempt: impl FnMut() -> F) -> Result<T, String>
+/// cut or a congested link does not fail the asset. Each attempt holds the `lanes` only while it
+/// runs: the backoff waits without keeping other files from downloading.
+async fn with_retries<T, F>(
+    url: &str,
+    lanes: &[&CappedSemaphore],
+    mut attempt: impl FnMut() -> F,
+) -> Result<T, String>
 where
     F: std::future::Future<Output = Result<T, Failed>>,
 {
     let mut tries = 1;
     loop {
-        match attempt().await {
+        let mut permits = Vec::with_capacity(lanes.len());
+        for lane in lanes {
+            permits.push(lane.acquire().await);
+        }
+        let result = attempt().await;
+        drop(permits);
+        match result {
             Err(failed) if failed.retry && tries < DOWNLOAD_ATTEMPTS => {
                 tracing::warn!(
                     "Retrying {url} ({tries}/{DOWNLOAD_ATTEMPTS}): {}",
@@ -433,6 +444,14 @@ impl ResourceProvider {
         Ok(buffer)
     }
 
+    /// Each critical section is one insert or remove, so a panic elsewhere cannot leave the map
+    /// half-changed: a poisoned lock is still safe to use, and every later download needs it.
+    fn pending(&self) -> MutexGuard<'_, HashMap<String, Arc<Notify>>> {
+        self.pending_downloads
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
     /// Claims `file_hash` for this fetch (`Some`), or waits for the fetch that holds it (`None`).
     async fn handle_pending_download(
         &self,
@@ -442,7 +461,7 @@ impl ResourceProvider {
         let notify;
         let notified;
         {
-            let mut pending_downloads = self.pending_downloads.lock().unwrap();
+            let mut pending_downloads = self.pending();
             match pending_downloads.get(file_hash) {
                 Some(owner) => notify = owner.clone(),
                 None => {
@@ -474,7 +493,7 @@ impl ResourceProvider {
     /// Pair with `end_local_install`, AFTER `register_local_file` (waiters
     /// check `existing_files` when woken).
     pub async fn begin_local_install(&self, key: &str) -> bool {
-        let mut pending_downloads = self.pending_downloads.lock().unwrap();
+        let mut pending_downloads = self.pending();
         if pending_downloads.contains_key(key) {
             return false;
         }
@@ -491,7 +510,7 @@ impl ResourceProvider {
     /// waiters. A slot left behind poisons the hash: its waiters, and every later fetch of it,
     /// hang (RC-2 / F-2).
     fn finish_pending_download(&self, file_hash: &str) {
-        let mut pending_downloads = self.pending_downloads.lock().unwrap();
+        let mut pending_downloads = self.pending();
         if let Some(notify) = pending_downloads.remove(file_hash) {
             notify.notify_waiters();
         }
@@ -584,13 +603,11 @@ impl ResourceProvider {
             .handle_pending_download(&file_hash, &absolute_file_path)
             .await?;
 
-        let permit = self.semaphore.acquire().await;
-
         // Run the fallible download/cache work, then ALWAYS release the pending-download
         // slot below — success or failure — so a failed download can't poison the hash (F-2).
         let result: Result<(), String> = async {
             if tokio::fs::metadata(&absolute_file_path).await.is_err() {
-                with_retries(&url, || {
+                with_retries(&url, &[&self.semaphore], || {
                     self.download_file(
                         &url,
                         Path::new(&absolute_file_path),
@@ -618,7 +635,6 @@ impl ResourceProvider {
         .await;
 
         drop(slot);
-        drop(permit);
 
         result
     }
@@ -638,13 +654,11 @@ impl ResourceProvider {
             .handle_pending_download(&file_hash, &absolute_file_path)
             .await?;
 
-        let _low_priority_permit = self.low_priority_semaphore.acquire().await;
-        let permit = self.semaphore.acquire().await;
-
         // Always release the pending-download slot below, success or failure (F-2).
         let result: Result<(), String> = async {
             if tokio::fs::metadata(&absolute_file_path).await.is_err() {
-                with_retries(&url, || {
+                let lanes = [&*self.low_priority_semaphore, &*self.semaphore];
+                with_retries(&url, &lanes, || {
                     self.download_file(
                         &url,
                         Path::new(&absolute_file_path),
@@ -672,7 +686,6 @@ impl ResourceProvider {
         .await;
 
         drop(slot);
-        drop(permit);
 
         result
     }
@@ -690,11 +703,10 @@ impl ResourceProvider {
             .handle_pending_download(file_hash, absolute_file_path)
             .await?;
 
-        let permit = self.semaphore.acquire().await;
         // Always release the pending-download slot below, success or failure (F-2).
         let result: Result<Vec<u8>, String> = async {
             if tokio::fs::metadata(&absolute_file_path).await.is_err() {
-                let data = with_retries(url, || {
+                let data = with_retries(url, &[&self.semaphore], || {
                     self.download_file_with_buffer(
                         url,
                         Path::new(absolute_file_path),
@@ -719,7 +731,6 @@ impl ResourceProvider {
         .await;
 
         drop(slot);
-        drop(permit);
 
         result
     }
@@ -967,22 +978,34 @@ mod tests {
 
     #[tokio::test]
     async fn a_download_is_tried_again_after_a_network_failure_only() {
+        let lane = CappedSemaphore::new(1);
+        let lanes = [&lane];
         let calls = std::cell::Cell::new(0);
-        let flaky = with_retries("url", || {
+        let failed_once = Notify::new();
+        let flaky = with_retries("url", &lanes, || {
             calls.set(calls.get() + 1);
             let call = calls.get();
+            let failed_once = &failed_once;
             async move {
                 match call {
-                    1 => Err(Failed::status(reqwest::StatusCode::BAD_GATEWAY)),
+                    1 => {
+                        failed_once.notify_one();
+                        Err(Failed::status(reqwest::StatusCode::BAD_GATEWAY))
+                    }
                     _ => Ok(call),
                 }
             }
-        })
-        .await;
+        });
+        let other_file = async {
+            failed_once.notified().await;
+            timeout(RETRY_BACKOFF / 2, lane.acquire()).await.is_ok()
+        };
+        let (flaky, lane_was_free) = tokio::join!(flaky, other_file);
         assert_eq!(flaky, Ok(2));
+        assert!(lane_was_free, "the backoff does not hold the download lane");
 
         calls.set(0);
-        let missing: std::result::Result<(), String> = with_retries("url", || {
+        let missing: std::result::Result<(), String> = with_retries("url", &[], || {
             calls.set(calls.get() + 1);
             async { Err(Failed::status(reqwest::StatusCode::NOT_FOUND)) }
         })
