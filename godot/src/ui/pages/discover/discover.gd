@@ -20,6 +20,8 @@ var _music_before_seasonal: String = ""
 # each resolving a different state and racing to show/suppress-nudge/resume-nudge independently.
 var _showing_streak_modal: bool = false
 
+@onready var texture_rect_background: TextureRect = $TextureRect
+@onready var vbox_page: VBoxContainer = $TextureRect/VBoxContainer
 @onready var texture_rect_seasonal_overlay: TextureRect = %TextureRect_SeasonalOverlay
 @onready var jump_in: SidePanelWrapper = %JumpIn
 @onready var event_details: SidePanelWrapper = %EventDetails
@@ -28,6 +30,7 @@ var _showing_streak_modal: bool = false
 
 @onready var friends_online: VBoxContainer = %FriendsOnline
 @onready var last_visited: VBoxContainer = %LastVisited
+@onready var game_jam: VBoxContainer = %GameJam
 @onready var places_featured: SnapCarousel = %PlacesFeatured
 @onready var places_most_active: VBoxContainer = %PlacesMostActive
 @onready var new_in_decentraland: VBoxContainer = %NewInDecentraland
@@ -60,6 +63,8 @@ func _ready():
 	search_bar.close_searchbar()
 	Global.seasonal_skin_manager.seasonal_assets_ready.connect(_apply_seasonal_skin)
 	Global.seasonal_skin_manager.seasonal_assets_ready.connect(_apply_seasonal_featured_tag)
+	resized.connect(_extend_background_to_screen_bottom)
+	_extend_background_to_screen_bottom.call_deferred()
 
 	jump_in.jump_in.connect(_on_jump_in_jump_in)
 	jump_in.jump_in_world.connect(_on_jump_in_world)
@@ -87,6 +92,7 @@ func _ready():
 	last_visited.generator.report_loading_status.connect(
 		_on_report_loading_status.bind(last_visited)
 	)
+	game_jam.generator.report_loading_status.connect(_on_report_loading_status.bind(game_jam))
 	places_most_active.generator.report_loading_status.connect(
 		_on_report_loading_status.bind(places_most_active)
 	)
@@ -197,6 +203,7 @@ func _carousel_keys() -> Dictionary:
 	return {
 		friends_online: "friends",
 		last_visited: "last_visited",
+		game_jam: "game_jam",
 		places_most_active: "search" if searching else "most_active",
 		new_in_decentraland: "new_in_decentraland",
 		events: "events",
@@ -327,6 +334,14 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	if is_instance_valid(Global.music_player):
 		Global.music_player.exit_discover()
+
+
+## The background and the seasonal overlay reach the screen's bottom edge, behind the navbar, so
+## the overlay is fitted to the screen's shape and not to how tall the page is.
+func _extend_background_to_screen_bottom() -> void:
+	var below_page: float = maxf(get_viewport_rect().size.y - get_global_rect().end.y, 0.0)
+	texture_rect_background.offset_bottom = below_page
+	vbox_page.offset_bottom = -below_page
 
 
 ## Shows/hides the seasonal overlay and swaps Discover's music, per SeasonalSkinManager
@@ -505,6 +520,7 @@ func set_search_filter_text(new_text: String) -> void:
 	if new_text.is_empty():
 		friends_online.visible = friends_online.has_items()
 		last_visited.visible = last_visited.has_items()
+		game_jam.visible = game_jam.has_items()
 		places_featured.show()
 		places_favorites.visible = places_favorites.has_items()
 		places_my_places.visible = places_my_places.has_items()
@@ -519,6 +535,7 @@ func set_search_filter_text(new_text: String) -> void:
 	else:
 		friends_online.hide()
 		last_visited.hide()
+		game_jam.hide()
 		places_featured.hide()
 		places_favorites.hide()
 		places_my_places.hide()
@@ -540,6 +557,7 @@ func _scroll_all_carousels_to_start() -> void:
 		places_featured,
 		events,
 		last_visited,
+		game_jam,
 		places_most_active,
 		new_in_decentraland,
 		places_favorites,
@@ -630,6 +648,7 @@ func _get_active_carousels() -> Array:
 		return [
 			friends_online,
 			last_visited,
+			game_jam,
 			places_most_active,
 			new_in_decentraland,
 			events,

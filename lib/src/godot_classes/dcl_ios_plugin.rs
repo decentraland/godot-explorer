@@ -280,6 +280,20 @@ impl DclIosPlugin {
         Self::call_non_empty_string("tenjin_get_analytics_installation_id")
     }
 
+    /// SKAdNetwork conversion value (`coarse`: "low" | "medium" | "high"); through Tenjin once
+    /// it started, straight to SKAdNetwork before that.
+    pub(crate) fn skan_update_conversion_value(fine: u8, coarse: &str) -> bool {
+        let Some(mut singleton) = Self::try_get_singleton() else {
+            return false;
+        };
+        singleton
+            .call(
+                "skan_update_conversion_value",
+                &[i32::from(fine).to_variant(), coarse.to_variant()],
+            )
+            .booleanize()
+    }
+
     /// App Tracking Transparency status: "authorized" | "denied" | "restricted" |
     /// "not_determined". `None` when the plugin binary has no ATT support.
     pub(crate) fn get_tracking_authorization_status() -> Option<String> {

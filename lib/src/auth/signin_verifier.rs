@@ -37,8 +37,7 @@ pub struct PendingVerifier {
 pub enum Selection {
     /// The verifier to send with the identity fetch.
     Use(PendingVerifier),
-    /// The deep link names an `authRequestId` this install never started, or carries none
-    /// while nothing is pending: no sign-in was started from this install.
+    /// The callback has no request id or it does not match a pending sign-in on this install.
     Foreign,
 }
 
@@ -73,13 +72,10 @@ fn push(entries: &mut Vec<PendingVerifier>, entry: PendingVerifier, now: u64) {
     entries.drain(..excess);
 }
 
-/// An empty `auth_request_id` comes from an auth site that predates it: use the latest attempt.
+/// Only an explicit match can resume a pending attempt, including after a restart.
 fn select(entries: &[PendingVerifier], auth_request_id: &str) -> Selection {
     if auth_request_id.is_empty() {
-        return entries
-            .last()
-            .cloned()
-            .map_or(Selection::Foreign, Selection::Use);
+        return Selection::Foreign;
     }
     entries
         .iter()
@@ -114,7 +110,7 @@ fn save_all(entries: &[PendingVerifier]) -> bool {
 }
 
 /// Persists a new attempt's verifier and returns its `authRequestId`, or `None` when it could
-/// not be saved: the browser must then be opened without one, as before this binding existed.
+/// not be saved. Only open the browser after successful persistence.
 pub fn add_pending(verifier: String) -> Option<String> {
     let auth_request_id = derive_auth_request_id(&verifier);
     let mut entries = load_all();
@@ -207,9 +203,18 @@ mod tests {
     }
 
     #[test]
-    fn no_id_uses_the_most_recent_verifier() {
+    fn no_id_is_foreign_even_with_pending_attempts() {
         let entries = entries(2);
-        assert_eq!(select(&entries, ""), Selection::Use(entries[1].clone()));
+        assert_eq!(select(&entries, ""), Selection::Foreign);
+    }
+
+    #[test]
+    fn a_callback_after_restart_requires_the_saved_request_id() {
+        let saved = serde_json::to_string(&entries(2)).unwrap();
+        let restored: Vec<PendingVerifier> = serde_json::from_str(&saved).unwrap();
+        let id = &restored[0].auth_request_id;
+        assert_eq!(select(&restored, id), Selection::Use(restored[0].clone()));
+        assert_eq!(select(&restored[1..], id), Selection::Foreign);
     }
 
     #[test]

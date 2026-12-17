@@ -87,7 +87,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 expand_mode = 1
-stretch_mode = 6
+stretch_mode = 5
 
 [node name="VBoxContainer" type="VBoxContainer" parent="TextureRect" unique_id=1162063470]
 layout_mode = 1
@@ -152,7 +152,6 @@ size_flags_vertical = 5
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/margin_top = 32
-theme_override_constants/margin_bottom = 24
 
 [node name="ScrollContainer_Content" type="Container" parent="TextureRect/VBoxContainer/MarginContainer" unique_id=1734613381]
 unique_name_in_owner = true
@@ -292,6 +291,17 @@ title = "DISCOVER_JUMP_BACK_IN"
 [node name="LastVisitGenerator" parent="TextureRect/VBoxContainer/MarginContainer/ScrollContainer_Content/VBoxContainer/VBoxContainer/LastVisited" unique_id=846206327 node_paths=PackedStringArray("discover") instance=ExtResource("4_q55yj")]
 unique_name_in_owner = true
 last_places_logic = true
+discover = NodePath("../../../../../../../..")
+
+[node name="GameJam" parent="TextureRect/VBoxContainer/MarginContainer/ScrollContainer_Content/VBoxContainer/VBoxContainer" unique_id=2100000003 node_paths=PackedStringArray("generator") instance=ExtResource("3_s5vyg")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+generator = NodePath("PlacesGenerator")
+title = "DISCOVER_GAME_JAM"
+
+[node name="PlacesGenerator" parent="TextureRect/VBoxContainer/MarginContainer/ScrollContainer_Content/VBoxContainer/VBoxContainer/GameJam" unique_id=2100000004 node_paths=PackedStringArray("discover") instance=ExtResource("4_q55yj")]
+fetch_tag = "game-jam"
 discover = NodePath("../../../../../../../..")
 
 [node name="PlacesMostActive" parent="TextureRect/VBoxContainer/MarginContainer/ScrollContainer_Content/VBoxContainer/VBoxContainer" unique_id=855884893 node_paths=PackedStringArray("generator") instance=ExtResource("3_s5vyg")]

@@ -8,7 +8,7 @@ deinitialization="unregister_dcl_godot_ios_types"
 [dependencies]
 linked=[]
 embedded=["tenjin/TenjinSDK.xcframework"]
-system=["SafariServices", "AuthenticationServices", "Network", "EventKit", "EventKitUI", "DeviceCheck", "Photos", "PhotosUI", "AppTrackingTransparency", "AdSupport"]
+system=["SafariServices", "AuthenticationServices", "Network", "EventKit", "EventKitUI", "DeviceCheck", "Photos", "PhotosUI", "AppTrackingTransparency", "AdSupport", "StoreKit"]
 
 capabilities=[]
 

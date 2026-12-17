@@ -1,4 +1,6 @@
 use super::*;
+#[cfg(feature = "use_pulse")]
+use crate::analytics::data_definition::SegmentEventPulseDisconnected;
 
 impl CommunicationManager {
     pub(super) fn stop_comms(&mut self, reason: i32) {
@@ -58,16 +60,18 @@ impl CommunicationManager {
             PulseRoomEvent::Dead { reason } => Some(*reason),
             _ => None,
         }) {
-            match reason {
-                Some(PulseDisconnect::DuplicateSession)
-                    if self.recovery.reclaim_after_resume(now) =>
-                {
-                    if let Some(mut room) = self.pulse_room.take() {
-                        room.clean();
-                    }
-                    self.sync_island_with_pulse();
-                    self.ensure_pulse_room();
+            if reason == Some(PulseDisconnect::DuplicateSession)
+                && self.recovery.reclaim_after_resume(now)
+            {
+                if let Some(mut room) = self.pulse_room.take() {
+                    room.clean();
                 }
+                self.sync_island_with_pulse();
+                self.ensure_pulse_room();
+                return;
+            }
+            self.report_pulse_disconnected("terminal");
+            match reason {
                 Some(PulseDisconnect::DuplicateSession) => self.stop_comms(0),
                 Some(PulseDisconnect::Banned) => self.stop_comms(5),
                 _ => self.stop_comms(4),
@@ -94,12 +98,37 @@ impl CommunicationManager {
             .is_some_and(|room| !room.is_established())
             && self.recovery.unavailable(now)
         {
+            self.report_pulse_disconnected("outage");
             self.base_mut()
                 .emit_signal("disconnected", &[4i32.to_variant()]);
         }
         if self.pulse_teleport_pending {
             self.try_send_pulse_teleport();
         }
+    }
+
+    #[cfg(feature = "use_pulse")]
+    fn report_pulse_disconnected(&self, trigger: &str) {
+        let Some(room) = self.pulse_room.as_ref() else {
+            return;
+        };
+        let failure = room.last_failure();
+        let event = SegmentEventPulseDisconnected {
+            trigger: trigger.to_owned(),
+            reason: failure.reason.map(|reason| format!("{reason:?}")),
+            failed_step: failure.step.map(str::to_owned),
+            error: failure
+                .error
+                .as_ref()
+                .map(|error| error.chars().take(200).collect()),
+            failed_attempts: self.recovery.failures,
+            pulse_state: room.state_name().to_owned(),
+        };
+        let mut metrics = DclGlobal::singleton().bind().metrics.clone();
+        let mut metrics = metrics.bind_mut();
+        metrics.track_pulse_disconnected(event);
+        // Players often close the app at this modal, before the periodic flush.
+        metrics.flush();
     }
 
     pub(super) fn retry_pulse_connection(&mut self) {

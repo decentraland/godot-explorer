@@ -832,13 +832,16 @@ impl DclPlayerIdentity {
             Some(session_id.to_string())
         };
 
-        let auth_request_id = signin_verifier::add_pending(signin_verifier::create_verifier());
-        if auth_request_id.is_none() {
-            tracing::warn!(
-                "signin_verifier: could not persist the verifier, opening /auth/mobile without authRequestId"
+        let Some(auth_request_id) =
+            signin_verifier::add_pending(signin_verifier::create_verifier())
+        else {
+            self.base_mut().call_deferred(
+                "_error_getting_wallet",
+                &["Could not save the sign-in request. Please try again.".to_variant()],
             );
-        }
-        self.mobile_auth_request_id = auth_request_id.clone();
+            return;
+        };
+        self.mobile_auth_request_id = Some(auth_request_id.clone());
 
         handle.spawn(async move {
             let result =
@@ -863,18 +866,20 @@ impl DclPlayerIdentity {
         });
     }
 
-    /// Completes mobile auth flow using the identity ID received via deep link.
-    /// Should be called when app receives deep link `decentraland://open?signin=${identityId}`
-    ///
-    /// Deliberately NOT gated on `pending_mobile_auth` (#2644). That flag lives only in
-    /// this process's memory, so an OS kill while the user is in the browser wipes it and
-    /// the deep link comes back to a cold start — where refusing to complete threw away a
-    /// sign-in the user had already finished. The flag also carries no data (`Option<()>`):
-    /// everything needed is behind `complete_mobile_auth(identity_id)`, and an invalid or
-    /// expired id already fails there with a real error.
+    /// A cold start loses the in-memory flag. The persisted verifier binds both
+    /// warm and cold callbacks to a browser request started on this install.
     #[func]
     fn complete_mobile_connect_account(&mut self, identity_id: GString, auth_request_id: GString) {
-        // Consume the flag when this process did start the flow; its absence is not an error.
+        // Check again after the lobby await in case the request was retired.
+        let signin_verifier::Selection::Use(pending) =
+            signin_verifier::select_pending(&auth_request_id.to_string())
+        else {
+            self.base_mut().call_deferred(
+                "_error_getting_wallet",
+                &["AUTH_SIGN_IN_OTHER_REQUEST".to_variant()],
+            );
+            return;
+        };
         self.pending_mobile_auth.take();
 
         let Some(handle) = TokioRuntime::static_clone_handle() else {
@@ -884,19 +889,10 @@ impl DclPlayerIdentity {
         let instance_id = self.base().instance_id();
         let identity_id = identity_id.to_string();
         let attempt = self.mobile_auth_attempt;
-        // Foreign ids are dropped by the deep-link router before this; one cancelled since then
-        // is fetched without the header and the server decides.
-        let pending = match signin_verifier::select_pending(&auth_request_id.to_string()) {
-            signin_verifier::Selection::Use(pending) => Some(pending),
-            signin_verifier::Selection::Foreign => None,
-        };
-        let used_auth_request_id = pending
-            .as_ref()
-            .map(|p| p.auth_request_id.clone())
-            .unwrap_or_default();
+        let used_auth_request_id = pending.auth_request_id;
 
         let complete_handle = handle.spawn(async move {
-            let result = complete_mobile_auth(identity_id, pending.map(|p| p.verifier)).await;
+            let result = complete_mobile_auth(identity_id, pending.verifier).await;
             let Ok(mut this) = Gd::<DclPlayerIdentity>::try_from_instance_id(instance_id) else {
                 return;
             };
@@ -920,7 +916,7 @@ impl DclPlayerIdentity {
                     );
                 }
                 Err(err) => {
-                    tracing::error!("Error completing mobile auth: {:?}", err);
+                    tracing::error!("Error completing mobile auth");
                     let status = err.downcast_ref::<IdentityStatusError>().map(|e| e.0);
                     // Transport errors and 5xx keep the verifier: the identity may still be
                     // waiting, and the auth page can re-send the same deep link.
@@ -994,9 +990,7 @@ impl DclPlayerIdentity {
             .call_deferred("_error_getting_wallet", &[error_message.to_variant()]);
     }
 
-    /// True when a `signin` deep link names an `authRequestId` this install never started (or
-    /// already settled), or carries none while no sign-in is pending here, so the router can
-    /// drop it without a server round trip.
+    /// Reject missing or unknown request ids before changing the lobby state.
     #[func]
     fn is_foreign_mobile_signin(&self, auth_request_id: GString) -> bool {
         signin_verifier::select_pending(&auth_request_id.to_string())

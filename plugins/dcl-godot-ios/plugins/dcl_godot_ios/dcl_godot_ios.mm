@@ -286,6 +286,7 @@ void DclGodotiOS::_bind_methods() {
     ClassDB::bind_method(D_METHOD("tenjin_event", "name", "value"), &DclGodotiOS::tenjin_event);
     ClassDB::bind_method(D_METHOD("tenjin_get_attribution"), &DclGodotiOS::tenjin_get_attribution);
     ClassDB::bind_method(D_METHOD("tenjin_get_analytics_installation_id"), &DclGodotiOS::tenjin_get_analytics_installation_id);
+    ClassDB::bind_method(D_METHOD("skan_update_conversion_value", "fine", "coarse"), &DclGodotiOS::skan_update_conversion_value);
 
     // App Tracking Transparency
     ClassDB::bind_method(D_METHOD("get_tracking_authorization_status"), &DclGodotiOS::get_tracking_authorization_status);
@@ -1869,6 +1870,14 @@ String DclGodotiOS::tenjin_get_analytics_installation_id() {
     return _dcl_string_from_ns(tenjin_analytics_installation_id());
     #else
     return String();
+    #endif
+}
+
+bool DclGodotiOS::skan_update_conversion_value(int fine, String coarse) {
+    #if TARGET_OS_IOS
+    return ::skan_update_conversion_value(fine, [NSString stringWithUTF8String:coarse.utf8().get_data()]);
+    #else
+    return false;
     #endif
 }
 

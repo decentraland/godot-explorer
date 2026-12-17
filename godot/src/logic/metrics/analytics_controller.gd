@@ -13,6 +13,7 @@ extends RefCounted
 ##   • Firebase `login_success` on wallet_connected, suppressed for session recoveries.
 ##   • Firebase one-shot `first_move_in_world` after the player's first real movement.
 ##   • Firebase one-shot `first_social_action` (emote, friend request/accept, chat).
+##   • iOS SKAdNetwork registration on every launch (conversion value from the saved one-shots).
 
 # Horizontal velocity (m/s) above which we consider the player has "really moved" — filters
 # physics drift and small camera corrections from triggering first_move_in_world.
@@ -41,6 +42,15 @@ func setup() -> void:
 	# plugin's app-instance-id signal).
 	if Global.get_config().terms_and_conditions_version == Global.TERMS_AND_CONDITIONS_VERSION:
 		Global.metrics.set_eula_accepted.call_deferred(true)
+
+	# SKAdNetwork registration (iOS), every launch. Any accepted T&C version counts, so a
+	# re-accept after a terms bump never lowers the conversion value.
+	var config := Global.get_config()
+	Global.metrics.register_skan_install(
+		config.terms_and_conditions_version > 0,
+		config.first_move_in_world_sent,
+		config.first_social_action_sent
+	)
 
 	# Connection order is load-bearing: this handler must run BEFORE lobby.gd's
 	# `_on_wallet_connected` because `track_login` reads the wallet address from the signal arg

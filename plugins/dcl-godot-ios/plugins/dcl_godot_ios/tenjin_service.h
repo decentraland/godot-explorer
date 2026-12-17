@@ -15,4 +15,8 @@ NSDictionary *tenjin_attribution_if_ready(bool *failed);
 // Tenjin's random per-install id, or nil before start() or when the SDK lacks it.
 NSString *tenjin_analytics_installation_id(void);
 
+// SKAdNetwork conversion value: `fine` 0-63, `coarse` "low" | "medium" | "high". Through Tenjin,
+// which also reports it to Tenjin, once start() ran; straight to SKAdNetwork before that.
+bool skan_update_conversion_value(NSInteger fine, NSString *coarse);
+
 #endif
