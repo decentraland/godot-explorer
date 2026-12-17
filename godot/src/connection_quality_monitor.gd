@@ -286,6 +286,7 @@ func _on_connection_restored() -> void:
 		# What failed while the network was down is asked again now, not on the next move.
 		Global.scene_runner.retry_failed_gltfs()
 		Global.scene_fetcher.network_restored()
+		Global.comms.network_restored()
 	if _showing_our_modal:
 		_showing_our_modal = false
 		Global.modal_manager.close_current_modal()
