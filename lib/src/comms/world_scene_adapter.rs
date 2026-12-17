@@ -13,11 +13,14 @@ use crate::{
     },
 };
 
+#[derive(Debug, PartialEq)]
 pub enum WorldSceneAdapterError {
-    /// `401` (banned or deny-listed) or `403` (the secret no longer matches, which the world
-    /// server counts against its shared-secret rate limit, the same one as the main room):
-    /// retrying cannot succeed and only digs the lock deeper.
-    Refused,
+    /// `401`: banned, deny-listed or platform-banned.
+    Banned,
+    /// `403`: the shared secret no longer matches (the owner changed it). Terminal too, since
+    /// the world server counts each rejected attempt against the rate limit it shares with the
+    /// main room, but the player needs a new password, not a ban notice.
+    SecretRejected,
     Other(String),
 }
 
@@ -41,24 +44,28 @@ fn world_secret_for(
     (is_world && !credential.is_empty()).then(|| (realm_url.to_string(), credential.to_string()))
 }
 
+/// The comms URL and the realm URI it was derived from, which the signed metadata needs.
 fn world_scene_comms_url(
     realm_url: &str,
     realm_name: &str,
     scene_id: &str,
-) -> Result<String, String> {
-    let parts = Uri::try_from(realm_url)
-        .map_err(|e| format!("Invalid realm URL: {e}"))?
-        .into_parts();
+) -> Result<(String, Uri), String> {
+    let origin = Uri::try_from(realm_url).map_err(|e| format!("Invalid realm URL: {e}"))?;
+    let parts = origin.clone().into_parts();
     let (Some(scheme), Some(authority)) = (parts.scheme, parts.authority) else {
         return Err(format!("Realm URL has no origin: {realm_url}"));
     };
-    Ok(format!(
-        "{scheme}://{authority}/worlds/{realm_name}/scenes/{scene_id}/comms"
-    ))
+    let url = format!("{scheme}://{authority}/worlds/{realm_name}/scenes/{scene_id}/comms");
+    Ok((url, origin))
 }
 
-fn is_refusal(status: StatusCode) -> bool {
-    status == StatusCode::UNAUTHORIZED || status == StatusCode::FORBIDDEN
+/// Both statuses are terminal but mean different things to the player, so they stay apart.
+fn refusal(status: StatusCode) -> Option<WorldSceneAdapterError> {
+    match status {
+        StatusCode::UNAUTHORIZED => Some(WorldSceneAdapterError::Banned),
+        StatusCode::FORBIDDEN => Some(WorldSceneAdapterError::SecretRejected),
+        _ => None,
+    }
 }
 
 /// Scene room of a password-protected world, asked of the world's own server instead of
@@ -72,13 +79,11 @@ pub async fn get_world_scene_adapter(
     secret: String,
     ephemeral_auth_chain: &EphemeralAuthChain,
 ) -> Result<String, WorldSceneAdapterError> {
-    let other = WorldSceneAdapterError::Other;
-    let url = world_scene_comms_url(realm_url, realm_name, scene_id).map_err(other)?;
+    let (url, origin) = world_scene_comms_url(realm_url, realm_name, scene_id)
+        .map_err(WorldSceneAdapterError::Other)?;
     let uri = url
         .parse::<Uri>()
         .map_err(|e| WorldSceneAdapterError::Other(format!("Invalid world comms URL: {e}")))?;
-    let origin = Uri::try_from(realm_url)
-        .map_err(|e| WorldSceneAdapterError::Other(format!("Invalid realm URL: {e}")))?;
 
     let meta = SignedLoginMeta::new(true, origin, Some(secret));
     let headers =
@@ -102,8 +107,8 @@ pub async fn get_world_scene_adapter(
             WorldSceneAdapterError::Other(format!("Request failed: {}", e.error_message))
         })?;
 
-    if is_refusal(response.status_code) {
-        return Err(WorldSceneAdapterError::Refused);
+    if let Some(refused) = refusal(response.status_code) {
+        return Err(refused);
     }
     if !response.status_code.is_success() {
         return Err(WorldSceneAdapterError::Other(format!(
@@ -138,7 +143,7 @@ mod tests {
     #[test]
     fn comms_url_uses_the_realm_origin_and_names_in_order() {
         assert_eq!(
-            world_scene_comms_url(WORLD_URL, "meshroom.dcl.eth", "bafyscene").unwrap(),
+            world_scene_comms_url(WORLD_URL, "meshroom.dcl.eth", "bafyscene").unwrap().0,
             "https://worlds-content-server.decentraland.org/worlds/meshroom.dcl.eth/scenes/bafyscene/comms"
         );
     }
@@ -147,7 +152,8 @@ mod tests {
     fn comms_url_ignores_the_realm_path_and_keeps_the_port() {
         assert_eq!(
             world_scene_comms_url("http://localhost:8000/world/a.dcl.eth", "a.dcl.eth", "s")
-                .unwrap(),
+                .unwrap()
+                .0,
             "http://localhost:8000/worlds/a.dcl.eth/scenes/s/comms"
         );
     }
@@ -173,11 +179,27 @@ mod tests {
     }
 
     #[test]
-    fn only_401_and_403_are_refusals() {
-        assert!(is_refusal(StatusCode::UNAUTHORIZED));
-        assert!(is_refusal(StatusCode::FORBIDDEN));
-        assert!(!is_refusal(StatusCode::TOO_MANY_REQUESTS));
-        assert!(!is_refusal(StatusCode::NOT_FOUND));
-        assert!(!is_refusal(StatusCode::SERVICE_UNAVAILABLE));
+    fn comms_url_hands_back_the_realm_origin_it_parsed() {
+        let (_, origin) = world_scene_comms_url(WORLD_URL, "meshroom.dcl.eth", "s").unwrap();
+        assert_eq!(origin.to_string(), WORLD_URL);
+    }
+
+    #[test]
+    fn a_ban_and_a_rejected_secret_are_terminal_and_stay_apart() {
+        assert_eq!(
+            refusal(StatusCode::UNAUTHORIZED),
+            Some(WorldSceneAdapterError::Banned)
+        );
+        assert_eq!(
+            refusal(StatusCode::FORBIDDEN),
+            Some(WorldSceneAdapterError::SecretRejected)
+        );
+    }
+
+    #[test]
+    fn other_statuses_stay_retryable() {
+        assert_eq!(refusal(StatusCode::TOO_MANY_REQUESTS), None);
+        assert_eq!(refusal(StatusCode::NOT_FOUND), None);
+        assert_eq!(refusal(StatusCode::SERVICE_UNAVAILABLE), None);
     }
 }

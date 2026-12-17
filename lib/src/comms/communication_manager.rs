@@ -48,6 +48,11 @@ pub enum SceneRoomConnectionRequest {
     Banned {
         scene_id: String,
     },
+    /// The world's shared secret was rejected (it changed since the player entered). Stops
+    /// the scene room without the ban notice.
+    SecretRejected {
+        scene_id: String,
+    },
     /// A reconnect attempt finished without producing a connection (the
     /// gatekeeper request failed). Carries no room change; it only clears the
     /// in-flight marker so the reconnect loop can try again.
@@ -59,6 +64,7 @@ pub enum SceneRoomConnectionRequest {
 #[derive(Debug)]
 enum SceneAdapterError {
     Banned,
+    SecretRejected,
     Other(String),
 }
 
@@ -1050,6 +1056,14 @@ impl CommunicationManager {
                     tracing::warn!("🚫 Scene room reconnection denied: user is banned");
                     let _ = connection_sender
                         .send(SceneRoomConnectionRequest::Banned {
+                            scene_id: scene_entity_id,
+                        })
+                        .await;
+                }
+                Err(SceneAdapterError::SecretRejected) => {
+                    tracing::warn!("🔑 Scene room reconnection refused: world secret rejected");
+                    let _ = connection_sender
+                        .send(SceneRoomConnectionRequest::SecretRejected {
                             scene_id: scene_entity_id,
                         })
                         .await;
@@ -2497,6 +2511,21 @@ impl CommunicationManager {
                 self.base_mut()
                     .emit_signal("disconnected", &[2i32.to_variant()]);
             }
+            SceneRoomConnectionRequest::SecretRejected { scene_id } => {
+                // Terminal like a ban (every rejected attempt counts against the world's
+                // shared-secret rate limit), but nothing to show: the player is not banned.
+                tracing::warn!(
+                    "🔑 World secret rejected for scene '{}' — scene room stopped",
+                    scene_id
+                );
+                if let Some(scene_room) = &mut self.scene_room {
+                    scene_room.clean();
+                }
+                self.scene_room = None;
+                self.scene_room_reconnect_at = None;
+                self.scene_room_connect_in_flight = None;
+                self.current_scene_id = None;
+            }
             SceneRoomConnectionRequest::Failed { scene_id } => {
                 // A reconnect attempt finished without a connection. Clear the in-flight
                 // marker so the reconnect loop can retry on the next expiry; leave the
@@ -2702,6 +2731,17 @@ impl CommunicationManager {
                     );
                     let _ = connection_sender
                         .send(SceneRoomConnectionRequest::Banned {
+                            scene_id: scene_entity_id,
+                        })
+                        .await;
+                }
+                Err(SceneAdapterError::SecretRejected) => {
+                    tracing::warn!(
+                        "🔑 Scene room refused for scene '{}': world secret rejected",
+                        scene_entity_id
+                    );
+                    let _ = connection_sender
+                        .send(SceneRoomConnectionRequest::SecretRejected {
                             scene_id: scene_entity_id,
                         })
                         .await;
@@ -3062,7 +3102,8 @@ async fn get_scene_adapter(
         )
         .await
         .map_err(|e| match e {
-            WorldSceneAdapterError::Refused => SceneAdapterError::Banned,
+            WorldSceneAdapterError::Banned => SceneAdapterError::Banned,
+            WorldSceneAdapterError::SecretRejected => SceneAdapterError::SecretRejected,
             WorldSceneAdapterError::Other(e) => SceneAdapterError::Other(e),
         });
     }
