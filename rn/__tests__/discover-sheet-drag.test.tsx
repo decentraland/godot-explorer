@@ -7,6 +7,7 @@ import {
   ReactTestRenderer,
 } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { u } from '@dcl/ui-native';
 import { PLACES } from '../src/discover/mockData';
 import { PlaceSheet } from '../src/discover/PlaceSheet';
 import type { SheetSnap } from '../src/discover/SheetShell';
@@ -237,6 +238,27 @@ describe('place sheet, expanded', () => {
 });
 
 describe('place sheet, collapsed', () => {
+  it('a one-line title shortens the sheet by 15 dp, the Name-Fav row down to the heart', async () => {
+    await open('collapsed');
+    const title = host(
+      n =>
+        typeof n.props.onLayout === 'function' &&
+        n.findAll(c => c.props.children === detail.place.title).length > 0,
+    ).pop()!;
+    const rest = (lineHeights: number) => {
+      act(() =>
+        title.props.onLayout({
+          nativeEvent: { layout: { height: lineHeights } },
+        }),
+      );
+      act(() => jest.advanceTimersByTime(3000));
+      return sheetY();
+    };
+    const two = rest(u(51));
+    const one = rest(u(25.5));
+    expect(one - two).toBeCloseTo(u(15), 0);
+  });
+
   it('a swipe up on its content expands it and shows what was under the card', async () => {
     await open('collapsed');
     expect(closeX()).toHaveLength(0);

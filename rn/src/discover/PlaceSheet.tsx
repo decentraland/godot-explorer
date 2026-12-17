@@ -18,6 +18,8 @@ import { placeStats } from './stats';
 import type { PlaceDetail, VoteState } from './types';
 
 const COLLAPSED = 0.5775;
+// The Name-Fav row is 51 with two title lines and the 36 heart with one: 15 less, not a whole 25.5 line.
+const ONE_LINE_SAVING = u(15);
 
 export const sharePlace = (place: Place) =>
   Share.share({
@@ -72,7 +74,7 @@ export function PlaceSheet({
 
   return (
     <SheetShell
-      fraction={COLLAPSED - (oneLine ? u(25.5) / height : 0)}
+      fraction={COLLAPSED - (oneLine ? ONE_LINE_SAVING / height : 0)}
       initial={initial}
       onClose={onClose}
       footer={

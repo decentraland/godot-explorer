@@ -348,6 +348,10 @@
         {
           "es": "Confirmado por diseño (2026-12-17): la hoja se comporta como en 1.x, expande y colapsa sin seguir el dedo (deslizar hacia arriba expande, hacia abajo colapsa o cierra; un arrastre corto no hace nada). Los frames no definen el arrastre.",
           "en": "Design confirmed the 1.x behaviour for the sheet (expand/collapse, no finger tracking) (2026-12-17): a swipe up expands, a swipe down collapses or closes, a short drag does nothing. The frames do not define the drag."
+        },
+        {
+          "es": "Ningún frame dibuja un título de una línea. Se deriva de la regla Hug de `Sheet`: la fila Name-Fav mide lo que el corazón de 72 px cuando el título ocupa una línea, así que la hoja queda 30 px más baja y los 48 px entre los datos y los botones se mantienen.",
+          "en": "No frame draws a one-line title; derived from the Sheet's Hug rule: the Name-Fav row is the 72 px heart when the title takes one line, so the sheet is 30 px shorter and the 48 px between the stats and the buttons stays."
         }
       ]
     }
