@@ -767,6 +767,19 @@ mod tests {
     }
 
     #[test]
+    fn release_benchmark_routes_a_cold_preview_and_keeps_the_engine_trigger() {
+        let routed = run(
+            "decentraland://open?preview=http%3A%2F%2F192.168.1.2%3A8000&position=0%2C0&gp-benchmark=true&bench-reference=1&pulse=false",
+            &RouteContext { production: true, ..mobile() },
+        );
+        assert_eq!(routed.navigation, tp(Some("http://192.168.1.2:8000"), 0, 0));
+        assert!(cfg_of(&routed).contains(&ConfigParam::GpBenchmark));
+        assert!(routed.effects.contains(&Effect::SetPreviewUrl {
+            url: "http://192.168.1.2:8000".into()
+        }));
+    }
+
+    #[test]
     fn preview_replaces_realm_and_repoints_the_socket() {
         let routed = run(
             "decentraland://open?preview=http://192.168.1.2:8000&realm=other",

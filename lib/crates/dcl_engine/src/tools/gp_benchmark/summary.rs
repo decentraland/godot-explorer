@@ -71,11 +71,11 @@ pub fn summarize(samples: &[Map<String, Value>]) -> Map<String, Value> {
         return out;
     }
     for key in SUMMARIZED {
-        let values: Vec<f64> = samples
+        let values: Option<Vec<f64>> = samples
             .iter()
-            .map(|sample| sample.get(key).and_then(Value::as_f64).unwrap_or(0.0))
+            .map(|sample| sample.get(key).and_then(Value::as_f64))
             .collect();
-        if let Some(stat) = Stat::of(&values) {
+        if let Some(stat) = values.as_deref().and_then(Stat::of) {
             out.insert(key.to_string(), stat.to_json());
         }
     }
@@ -103,11 +103,14 @@ mod tests {
     }
 
     #[test]
-    fn a_missing_metric_counts_as_zero() {
+    fn incomplete_metrics_are_unavailable() {
         let mut sample = Map::new();
         sample.insert("fps".into(), json!(60.0));
-        let summary = summarize(&[sample]);
+        let mut partial = sample.clone();
+        partial.insert("process_rss_mb".into(), json!(900));
+        let summary = summarize(&[sample, partial]);
         assert_eq!(summary["fps"]["mean"], json!(60.0));
-        assert_eq!(summary["node_count"]["max"], json!(0.0));
+        assert!(!summary.contains_key("node_count"));
+        assert!(!summary.contains_key("process_rss_mb"));
     }
 }

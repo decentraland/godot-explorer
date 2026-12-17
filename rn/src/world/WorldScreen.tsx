@@ -3,6 +3,7 @@ import { Keyboard, StyleSheet, View } from 'react-native';
 import { core } from '../core';
 import { Place } from '../discover/api';
 import { useCoreState } from '../core/useCoreState';
+import { isBenchmarkLaunch } from '../flow/launchLink';
 import { useFtueEntry } from '../ftue/useFtueEntry';
 import { setOrientation } from '../platform/orientation';
 import { getHudApi } from '../hud/activeApi';
@@ -25,7 +26,7 @@ export function WorldScreen({
 }) {
   const coreState = useCoreState();
   const { state, dispatch } = useLoading(getHudApi(), coreState.tag);
-  useFtueEntry(state.phase === 'finished');
+  useFtueEntry(state.phase === 'finished' && !isBenchmarkLaunch(place.realm));
   // Once arrived, the HUD stays mounted under the cover of a load inside the world: it holds the
   // chat history and the UI the player hid.
   const [arrived, setArrived] = useState(false);

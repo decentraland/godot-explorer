@@ -25,7 +25,11 @@ import { UpdateDecision } from '../core/native';
 import { UpdateAvailable } from './UpdateAvailable';
 import { AvatarCustomize } from './AvatarCustomize';
 import { preloadCatalog } from '../backpack/useCatalog';
-import { takePreviewLaunch, whenInitialLinkRouted } from './launchLink';
+import {
+  isBenchmarkLaunch,
+  takePreviewLaunch,
+  whenInitialLinkRouted,
+} from './launchLink';
 import { askNotificationPermission } from '../notifications/push';
 import { AuthOtpEntercode } from './AuthOtpEntercode';
 import { FtueStep } from './FtueStep';
@@ -311,7 +315,11 @@ export function EntryFlow({
       const gate = await core()
         .versionGate()
         .catch(() => null);
-      if (gate && gate.decision !== UpdateDecision.Proceed) {
+      if (
+        gate &&
+        gate.decision !== UpdateDecision.Proceed &&
+        (!isBenchmarkLaunch() || gate.decision === UpdateDecision.Required)
+      ) {
         dispatch({
           type: 'updateGate',
           required: gate.decision === UpdateDecision.Required,
@@ -321,6 +329,11 @@ export function EntryFlow({
     }
     const preview = takePreviewLaunch();
     if (core().state().tag === 'SignedIn') {
+      // A guest created by the priming run has no name yet.
+      if (preview && isBenchmarkLaunch() && core().countsAsGuest()) {
+        onDone();
+        return;
+      }
       try {
         dispatch({ type: 'recovered', ...(await welcome()) });
         return;
@@ -333,7 +346,7 @@ export function EntryFlow({
       return;
     }
     dispatch({ type: 'booted' });
-  }, []);
+  }, [onDone]);
   const confirmAvatar = useCallback(
     () => dispatch({ type: 'avatarConfirmed' }),
     [],
