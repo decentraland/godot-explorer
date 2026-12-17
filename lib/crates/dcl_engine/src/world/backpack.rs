@@ -126,6 +126,12 @@ impl Backpack {
     async fn open_now(&self, rect: Rect2, still: bool) {
         let preview = self.ensure_preview();
         if self.shown.get() {
+            // Two measurements can queue before the first open runs. Closing on a relayout
+            // would discard the Passport address selected between them.
+            if self.is_still() == still {
+                self.place(rect);
+                return;
+            }
             self.close();
         }
         if still {
@@ -791,32 +797,30 @@ fn same_wearables(a: &[String], b: &[String]) -> bool {
 }
 
 #[godot::test::itest]
-fn close_before_first_poll_cancels_the_preview(ctx: &crate::framework::TestContext) {
+fn passport_relayout_keeps_the_requested_profile(ctx: &crate::framework::TestContext) {
     use futures_util::FutureExt;
 
-    let backpack = Rc::new(Backpack::new(ctx.scene_tree.clone()));
+    let backpack = Backpack::new(ctx.scene_tree.clone());
     let preview = AvatarPreview::new_alloc();
     *backpack.preview.borrow_mut() = Some(preview.clone());
     backpack.preload_pending.set(true);
-    for still in [false, true] {
-        let open = backpack.open(Rect2::default(), still);
-        backpack.close();
-        let result = open.now_or_never();
-        assert!(!backpack.is_shown());
-        assert!(!backpack.is_still());
-        assert!(result.is_some());
 
-        // A fresh request reaches the preload wait, with only the live preview on screen.
-        assert!(backpack
-            .open(Rect2::default(), still)
-            .now_or_never()
-            .is_none());
-        assert!(backpack.is_shown());
-        assert_eq!(preview.is_visible(), !still);
-        backpack.close();
-        assert!(!preview.is_visible());
-    }
+    // Both measurements reached the host before either deferred open ran.
+    let mut first = std::pin::pin!(backpack.open(Rect2::default(), false));
+    let rect = Rect2::new(Vector2::ZERO, Vector2::new(180.0, 320.0));
+    let second = backpack.open(rect, false);
+    assert!(first.as_mut().now_or_never().is_none());
+    backpack.show_profile("remote").now_or_never().unwrap();
+    let placed = second.now_or_never();
+    let remote = backpack.remote_profile.borrow().clone();
+    let last_rect = backpack.preview_rect_px.get();
+    backpack.close();
     preview.free();
+
+    assert_eq!(remote.as_deref(), Some("remote"));
+    assert_eq!(last_rect, Some(rect));
+    assert!(placed.is_some());
+    assert!(backpack.remote_profile.borrow().is_none());
 }
 
 #[cfg(test)]
