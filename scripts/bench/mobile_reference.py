@@ -21,7 +21,6 @@ from reference import (FIXED, N, PIN, ROOT, SDK, aggregate, check_baseline, comp
                        reduce_run, report, require, save)
 
 APP = 'org.decentraland.godotexplorer'
-LOCK_DIR = Path('/tmp')
 IOS_ID = re.compile(r'[0-9A-Fa-f]{8}-[0-9A-Fa-f]{16}|[0-9A-Fa-f]{40}')
 
 
@@ -328,38 +327,33 @@ def capture(args):
     address = ipaddress.IPv4Address(args.host)
     require(address.is_private and not address.is_loopback and not address.is_unspecified,
             'pass --host with a reachable LAN IPv4')
-    lock = LOCK_DIR / f'pi-s32-device-{args.device}.lock'
-    lock.mkdir()
-    try:
-        with tempfile.TemporaryDirectory() as tmp, preview_server(Path(tmp), args.host) as (url, content):
-            phone = Phone(platform, args.device, Path(tmp))
-            folder = ROOT / 'bench-results' / phone.key
+    with tempfile.TemporaryDirectory() as tmp, preview_server(Path(tmp), args.host) as (url, content):
+        phone = Phone(platform, args.device, Path(tmp))
+        folder = ROOT / 'bench-results' / phone.key
 
-            def measure(sha, repeat):
-                if pair and not args.installed:
-                    phone.provision(sha, args.builds, folder)
-                else:
-                    require(not (pair and repeat and base != current), '--installed needs a saved reference')
-                    phone.prepare(None if pair else args.install)
-                print(f'Priming {sha} (guest and cache, not scored)', flush=True)
-                build, conditions, _ = phone.measure(url, content, sha)
-                if baseline:
-                    require(conditions == baseline['conditions'], 'prime differs from reference conditions')
-                params = (phone, url, content, sha, (build, conditions))
-                record = series(*params)
-                if repeat:
-                    record['repeat'] = series(*params)
-                return record
-
-            if pair:
-                compare_commits(base, current, phone.key, folder, measure)
+        def measure(sha, repeat):
+            if pair and not args.installed:
+                phone.provision(sha, args.builds, folder)
             else:
-                record = measure(args.sha, args.baseline)
-                if args.baseline:
-                    report(record, record['repeat'])
-                    check_baseline(record)
-                else:
-                    report(baseline, record)
-                save(args.out, record)
-    finally:
-        lock.rmdir()
+                require(not (pair and repeat and base != current), '--installed needs a saved reference')
+                phone.prepare(None if pair else args.install)
+            print(f'Priming {sha} (guest and cache, not scored)', flush=True)
+            build, conditions, _ = phone.measure(url, content, sha)
+            if baseline:
+                require(conditions == baseline['conditions'], 'prime differs from reference conditions')
+            params = (phone, url, content, sha, (build, conditions))
+            record = series(*params)
+            if repeat:
+                record['repeat'] = series(*params)
+            return record
+
+        if pair:
+            compare_commits(base, current, phone.key, folder, measure)
+        else:
+            record = measure(args.sha, args.baseline)
+            if args.baseline:
+                report(record, record['repeat'])
+                check_baseline(record)
+            else:
+                report(baseline, record)
+            save(args.out, record)

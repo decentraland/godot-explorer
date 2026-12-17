@@ -180,7 +180,7 @@ class ReferenceTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
             root = Path(tmp)
-            with (patch.object(mobile, 'ROOT', root), patch.object(mobile, 'LOCK_DIR', root),
+            with (patch.object(mobile, 'ROOT', root),
                   patch.object(mobile, 'preview_server', side_effect=lambda *_: contextlib.nullcontext(
                       (URL, (CONTENT[0], mobile.FIXED)))),
                   patch.object(mobile.Phone, 'provision') as install,
@@ -193,7 +193,6 @@ class ReferenceTests(unittest.TestCase):
                 mobile.capture(args)
                 self.assertEqual(calls, [current] * 4)
                 self.assertEqual([c.args[0] for c in install.call_args_list], [current])
-                self.assertFalse(list(root.glob('*.lock')))
 
     def test_managed_install_can_advance_but_not_replace_a_changed_install(self):
         with tempfile.TemporaryDirectory() as tmp:
