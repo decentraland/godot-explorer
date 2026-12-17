@@ -7,6 +7,7 @@ from pathlib import Path
 import plistlib
 import re
 import signal
+import shutil
 import socket
 import subprocess
 import tempfile
@@ -16,9 +17,12 @@ from contextlib import contextmanager
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-from reference import FIXED, N, PIN, SDK, aggregate, check_baseline, reduce_run, report, require
+from reference import (FIXED, N, PIN, ROOT, SDK, aggregate, check_baseline, compare_commits,
+                       reduce_run, report, require, save)
 
 APP = 'org.decentraland.godotexplorer'
+LOCK_DIR = Path('/tmp')
+IOS_ID = re.compile(r'[0-9A-Fa-f]{8}-[0-9A-Fa-f]{16}|[0-9A-Fa-f]{40}')
 
 
 def command(*args, timeout=60, **kwargs):
@@ -126,6 +130,7 @@ class Phone:
     def __init__(self, platform, serial, work):
         self.platform = platform
         self.serial = serial
+        self.key = hashlib.sha256(serial.encode()).hexdigest()[:16]
         self.android = platform == 'Android'
         self.work = work
 
@@ -136,28 +141,74 @@ class Phone:
         return command('xcrun', 'devicectl', 'device', action, sub, '--device', self.serial,
                        *args, timeout=180 if action == 'install' else 30)
 
-    def prepare(self, install):
+    def installation(self):
         if self.android:
             require(self.adb('get-state') == 'device', 'adb not ready')
             require(self.adb('shell', 'getprop ro.kernel.qemu') != '1', 'emulator')
-            installed = f'package:{APP}' in self.adb('shell', f'pm list packages {APP}').splitlines()
+            packages = self.adb('shell', f'pm list packages {APP}').splitlines()
+            require(all(line.startswith('package:') for line in packages), 'cannot list installed apps')
+            if f'package:{APP}' not in packages:
+                return None
+            path = self.adb('shell', f'pm path {APP}')
+            updated = re.search(r'lastUpdateTime=([^\n]+)', self.adb('shell', f'dumpsys package {APP}'))
+            require(path.startswith('package:') and updated, 'unknown installed package identity')
+            identity = path + updated[1]
         else:
-            require(re.fullmatch(r'[0-9A-Fa-f]{8}-[0-9A-Fa-f]{16}|[0-9A-Fa-f]{40}', self.serial),
-                    'use hardware UDID, not device name or CoreDevice UUID')
-            apps = self.work / 'apps.json'
+            require(IOS_ID.fullmatch(self.serial), 'use hardware UDID, not device name or CoreDevice UUID')
+            apps = self.work / f'apps-{uuid.uuid4().hex}.json'
             self.ios('info', 'apps', '--json-output', apps)
-            installed = any(a['bundleIdentifier'] == APP for a in json.loads(apps.read_text())['result']['apps'])
+            entries = json.loads(apps.read_text())['result']['apps']
+            app = next((a for a in entries if a['bundleIdentifier'] == APP), None)
+            if not app:
+                return None
+            require(app.get('url') and app.get('bundleVersion'), 'unknown installed app identity')
+            identity = app['url'] + app['bundleVersion']
+        return hashlib.sha256(identity.encode()).hexdigest()
+
+    def prepare(self, install, managed=None):
+        installed = self.installation()
         if not install:
             require(installed, 'CI app not installed')
             return
-        require(not installed, 'refusing to replace existing app; use a clean lab device')
+        require(not installed or (managed and managed == installed),
+                'refusing to replace an existing app not installed by this runner')
         if self.android:
             require(command('apkanalyzer', 'manifest', 'application-id', install) == APP, 'wrong APK')
-            require('Success' in self.adb('install', '-R', str(install.resolve())), 'install failed')
+            require('Success' in self.adb('install', '-r' if installed else '-R', str(install.resolve())),
+                    'install failed')
         else:
             info = plistlib.loads((install / 'Info.plist').read_bytes())
             require(info['CFBundleIdentifier'] == APP, 'wrong app')
             self.ios('install', 'app', str(install.resolve()))
+
+    def provision(self, sha, builds, folder):
+        receipt = folder / 'installation.json'
+        previous = json.loads(receipt.read_text()) if receipt.exists() else {}
+        installed = self.installation()
+        if installed:
+            require(previous.get('identity') == installed,
+                    'refusing to replace an unmanaged installation; use a clean lab phone')
+            if previous['sha'] == sha:
+                return
+        if builds:
+            artifact = builds / (sha + ('.apk' if self.android else '.app'))
+            require(artifact.exists(), f'missing CI artifact: {artifact}')
+        else:
+            require(self.android, 'iOS requires --builds with signed <sha>.app directories')
+            artifact = self.work / f'{sha}.apk'
+            url = f'https://mobile-artifacts.dclregenesislabs.xyz/android/main/{sha}/decentraland.godot.client.apk'
+            print(f'Fetching main CI APK for {sha}', flush=True)
+            try:
+                with urlopen(url, timeout=180) as source, artifact.open('xb') as target:
+                    shutil.copyfileobj(source, target)
+            except OSError as exc:
+                raise RuntimeError(f'cannot fetch CI APK for {sha}: {exc}; supply --builds') from exc
+        # Recheck ownership after the download; never uninstall or request a downgrade.
+        self.prepare(artifact, installed)
+        identity = self.installation()
+        require(identity, 'cannot verify installation')
+        folder.mkdir(parents=True, exist_ok=True)
+        receipt.write_text(json.dumps(dict(identity=identity, sha=sha)) + '\n')
 
     def pull(self, name, timeout):
         deadline = time.monotonic() + timeout
@@ -222,7 +273,7 @@ class Phone:
         raw = self.pull(name if self.android else 'output/gp-benchmark/' + name, 360)
         require(fingerprint(url, self.work / 'central-plaza') == content, 'preview changed')
         return reduce_run(raw, tag=tag, platform=self.platform, sha=sha, preview=url, content=content,
-                          device=hashlib.sha256(self.serial.encode()).hexdigest()[:16], preflight=preflight)
+                          device=self.key, preflight=preflight)
 
 
 def series(phone, url, content, sha, identity):
@@ -245,38 +296,70 @@ def series(phone, url, content, sha, identity):
     raise ValueError('not enough valid runs: ' + '; '.join(discarded))
 
 
+def commit_sha(value):
+    require(re.fullmatch('[0-9a-fA-F]{7,40}', value), 'expected commit SHA, not branch name')
+    if len(value) == 40:
+        return value.lower()
+    return command('git', 'rev-parse', '--verify', value + '^{commit}', cwd=ROOT)
+
+
 def capture(args):
-    require(re.fullmatch('[0-9a-f]{40}', args.sha), 'expected full CI SHA')
     require(re.fullmatch('[a-zA-Z0-9_-]+', args.device), 'USB serial required')
-    address = ipaddress.IPv4Address(args.host)
-    require(address.is_private and not address.is_loopback and not address.is_unspecified, 'LAN host required')
-    require(not args.out.exists(), 'output exists')
+    platform = args.platform or ('iOS' if IOS_ID.fullmatch(args.device) else 'Android')
+    if platform == 'iOS':
+        require(IOS_ID.fullmatch(args.device), 'expected iOS hardware UDID')
+        args.device = args.device.upper() if '-' in args.device else args.device.lower()
+    pair = args.command == 'commits'
     baseline = None
-    if args.against:
-        baseline = json.loads(args.against.read_text())
-        check_baseline(baseline)
-    lock = Path(f'/tmp/pi-s32-device-{args.device}.lock')
+    if pair:
+        base, current = commit_sha(args.base), commit_sha(args.current)
+        require(platform == 'Android' or args.builds or args.installed, 'iOS needs --builds or --installed')
+    else:
+        require(re.fullmatch('[0-9a-f]{40}', args.sha), 'expected full CI SHA')
+        require(not args.out.exists(), 'output exists')
+        if args.against:
+            baseline = json.loads(args.against.read_text())
+            check_baseline(baseline)
+    if not args.host:
+        # UDP connect selects an interface without sending any packets.
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.connect(('192.0.2.1', 9))
+            args.host = sock.getsockname()[0]
+    address = ipaddress.IPv4Address(args.host)
+    require(address.is_private and not address.is_loopback and not address.is_unspecified,
+            'pass --host with a reachable LAN IPv4')
+    lock = LOCK_DIR / f'pi-s32-device-{args.device}.lock'
     lock.mkdir()
     try:
         with tempfile.TemporaryDirectory() as tmp, preview_server(Path(tmp), args.host) as (url, content):
-            phone = Phone(args.platform, args.device, Path(tmp))
-            phone.prepare(args.install)
-            print('Priming guest and cache; not scored', flush=True)
-            build, conditions, _ = phone.measure(url, content, args.sha)
-            if baseline:
-                require(conditions == baseline['conditions'], 'prime differs from reference conditions')
-            params = (phone, url, content, args.sha, (build, conditions))
-            record = series(*params)
-            if args.baseline:
-                repeat = series(*params)
-                report(record, repeat)
-                record['repeat'] = repeat
-                check_baseline(record)
+            phone = Phone(platform, args.device, Path(tmp))
+            folder = ROOT / 'bench-results' / phone.key
+
+            def measure(sha, repeat):
+                if pair and not args.installed:
+                    phone.provision(sha, args.builds, folder)
+                else:
+                    require(not (pair and repeat and base != current), '--installed needs a saved reference')
+                    phone.prepare(None if pair else args.install)
+                print(f'Priming {sha} (guest and cache, not scored)', flush=True)
+                build, conditions, _ = phone.measure(url, content, sha)
+                if baseline:
+                    require(conditions == baseline['conditions'], 'prime differs from reference conditions')
+                params = (phone, url, content, sha, (build, conditions))
+                record = series(*params)
+                if repeat:
+                    record['repeat'] = series(*params)
+                return record
+
+            if pair:
+                compare_commits(base, current, phone.key, folder, measure)
             else:
-                report(baseline, record)
-            args.out.parent.mkdir(parents=True, exist_ok=True)
-            with args.out.open('x') as out:
-                json.dump(record, out, indent=2, allow_nan=False)
-                out.write('\n')
+                record = measure(args.sha, args.baseline)
+                if args.baseline:
+                    report(record, record['repeat'])
+                    check_baseline(record)
+                else:
+                    report(baseline, record)
+                save(args.out, record)
     finally:
         lock.rmdir()
