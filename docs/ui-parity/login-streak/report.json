@@ -354,6 +354,10 @@
         {
           "es": "Tercera ronda: el camino de invitado usa el flujo de añadir email de #3586, con el título propio de la racha de 1.x («Configura tu cuenta para reclamar tu recompensa»). Los 7 frames de ese flujo dibujados en el archivo de la racha (352:53335, 345:29662, 352:51245, 352:53792, 352:54369, 352:55409, 352:55864) no están listos para desarrollo y salen de la página; los estados de invitado de la racha se comparan con los frames del jugador.",
           "en": "Third round: the guest path uses #3586's add-email flow, with 1.x's own streak title (\"Finish Account Setup to claim your reward\"). The 7 frames of that flow drawn in the streak file (352:53335, 345:29662, 352:51245, 352:53792, 352:54369, 352:55409, 352:55864) are not ready for dev and leave the page; the streak's guest states are compared with the player's frames."
+        },
+        {
+          "es": "Cuarta ronda (arreglos de la revisión del bot, sin cambios de píxeles): el widget no ofrece CLAIM mientras la racha terminó, como dibujan los frames Missed a day (el WidgetStreak de fondo mide 149 de alto, solo el panel; las variantes con botón miden 255: 349:49172); el CLAIM vuelve al siguiente jump-in. Una celebración en cola se descarta si su recompensa ya se reclamó, se devuelve al core si el diálogo no llegó a dibujarse y el modal se cierra al entrar a un mundo. Cada miniatura de recompensa se muestra por separado. El diálogo de añadir email desde la racha usa el título de 1.x.",
+          "en": "Fourth round (fixes from the bot's review, no pixel changes): the widget offers no CLAIM while the streak has ended, as the Missed a day frames draw it (the WidgetStreak behind the modal is 149 high, the panel only; the variants with a button are 255 high: 349:49172); CLAIM returns at the next jump-in. A queued celebration is dropped when its reward was already claimed, is given back to the core if the dialog never rendered, and the modal closes when a world is entered. Each reward thumbnail shows on its own. The add-email dialog from the streak uses 1.x's title."
         }
       ]
     },
@@ -432,6 +436,10 @@
         {
           "es": "Invitado: no hay frames listos de la bienvenida ni del widget para un invitado. La app suma al pie la línea en negrita de los frames de invitado listos y Discover muestra arriba la tarjeta de #3586. Al reclamar, un invitado pasa por el flujo de añadir email de #3586 y la racha vuelve y reclama sola (como 1.x) hasta que diseño marque listos los frames 352:53335, 345:29662, 352:51245, 352:53792, 352:54369, 352:55409 y 352:55864.",
           "en": "Guest: there are no ready frames of the welcome or the widget for a guest. The app adds the ready guest frames' bold footer line, and Discover shows #3586's card on top. When claiming, a guest goes through #3586's add-email flow and the streak comes back and claims on its own (as 1.x) until design marks frames 352:53335, 345:29662, 352:51245, 352:53792, 352:54369, 352:55409 and 352:55864 ready."
+        },
+        {
+          "es": "Widget con la racha terminada (352:63940, 352:63366 y sus versiones de invitado): los frames dibujan el widget sin botón detrás del modal “Your streak ended”. 1.x muestra CLAIM ahí aunque el modal que abre es el de racha terminada. Se implementó lo del frame: sin CLAIM hasta el siguiente jump-in. Ningún frame dibuja una racha terminada con el día 3 sin reclamar: ¿se confirma que no hay botón, o se quiere CLAIM como en 1.x?",
+          "en": "Widget with the streak ended (352:63940, 352:63366 and their guest versions): the frames draw the widget without a button behind the “Your streak ended” modal. 1.x shows CLAIM there even though the modal it opens is the streak-ended one. The frame's state was implemented: no CLAIM until the next jump-in. No frame draws an ended streak with day 3 unclaimed: is no button confirmed, or is CLAIM wanted as in 1.x?"
         }
       ]
     }
