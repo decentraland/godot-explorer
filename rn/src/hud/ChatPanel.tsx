@@ -151,6 +151,7 @@ export function ChatPanel({
   draft = '',
   keyboardHeight = 0,
   portrait = false,
+  closeOnSend = false,
   onMode,
   onSend,
   onLink,
@@ -166,6 +167,7 @@ export function ChatPanel({
   keyboardHeight?: number;
   /** The vertical chat: full width under the buttons, in the big sizes. */
   portrait?: boolean;
+  closeOnSend?: boolean;
   onMode: (mode: ChatMode) => void;
   onSend: (text: string) => void;
   onLink: (segment: Segment) => void;
@@ -217,10 +219,12 @@ export function ChatPanel({
     }
     onSend(message);
     setText('');
+    // While the input is mounted: Android leaves the keyboard up over a removed input.
+    Keyboard.dismiss();
     if (message.startsWith('/')) {
-      // While the input is mounted: Android leaves the keyboard up over a removed input.
-      Keyboard.dismiss();
       onMode(isHelpCommand(message) ? 'open' : 'closed');
+    } else {
+      onMode(closeOnSend ? 'closed' : 'open');
     }
   };
 

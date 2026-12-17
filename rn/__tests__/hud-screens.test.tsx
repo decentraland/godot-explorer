@@ -24,6 +24,8 @@ import {
   openMenu,
   resetDrawerForTests,
 } from '../src/menu/drawerState';
+import { setSettingsApi } from '../src/settings/api';
+import { createMockApi } from '../src/settings/mockApi';
 import { LoadingCover } from '../src/world/LoadingCover';
 import { WorldScreen } from '../src/world/WorldScreen';
 import { TIPS } from '../src/world/loadingModel';
@@ -67,6 +69,7 @@ afterEach(() => {
   resetDrawerForTests();
   setMenuOpen(false);
   setUiHidden(false);
+  setSettingsApi(null);
 });
 
 type Sent = Parameters<HudApi['send']>[0];
@@ -340,10 +343,103 @@ describe('Hud', () => {
     act(() => input.props.onSubmitEditing());
     expect(sent).toContainEqual(new Control.SendChat({ text: 'hola' }));
     expect(sent).toContainEqual(new Control.ChatOpen({ open: true }));
-    act(() => input.props.onChangeText('/goto 0,0'));
-    act(() => input.props.onSubmitEditing());
+    act(() =>
+      tree.root
+        .findByProps({ accessibilityLabel: 'Message Nearby…' })
+        .props.onPress(),
+    );
+    await act(async () => {});
+    const again = chatInput(tree)[0];
+    act(() => again.props.onChangeText('/goto 0,0'));
+    act(() => again.props.onSubmitEditing());
     expect(sent).toContainEqual(new Control.SendChat({ text: '/goto 0,0' }));
     expect(text(tree)).not.toContain('Nearby');
+  });
+
+  it('closes the keyboard and leaves writing mode after a regular message', async () => {
+    setSettingsApi(
+      createMockApi({ values: { submit_message_closes_chat: false } }),
+    );
+    const { api, sent } = fakeApi();
+    const tree = mount(<Hud api={api} welcome={false} />);
+    await act(async () => {});
+    act(() =>
+      tree.root.findByProps({ accessibilityLabel: 'Chat' }).props.onPress(),
+    );
+    act(() =>
+      tree.root
+        .findByProps({ accessibilityLabel: 'Message Nearby…' })
+        .props.onPress(),
+    );
+    await act(async () => {});
+    const input = chatInput(tree)[0];
+    let inputMounted = false;
+    const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {
+      inputMounted = chatInput(tree).length > 0;
+    });
+    act(() => input.props.onChangeText('hola'));
+    act(() => input.props.onSubmitEditing());
+    expect(sent).toContainEqual(new Control.SendChat({ text: 'hola' }));
+    expect(dismiss).toHaveBeenCalled();
+    expect(inputMounted).toBe(true);
+    expect(chatInput(tree)).toHaveLength(0);
+    expect(text(tree)).toContain('Nearby');
+    expect(sent[sent.length - 1]).toEqual(
+      new Control.ChatOpen({ open: false }),
+    );
+    dismiss.mockRestore();
+  });
+
+  it('closes the whole chat after a regular message while "Close chat after sending" is on', async () => {
+    const settings = createMockApi({
+      values: { submit_message_closes_chat: true },
+    });
+    setSettingsApi(settings);
+    const { api, sent } = fakeApi();
+    const tree = mount(<Hud api={api} welcome={false} />);
+    await act(async () => {});
+    let inputMounted = false;
+    const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {
+      inputMounted = chatInput(tree).length > 0;
+    });
+    const sendFromChat = async (message: string) => {
+      act(() =>
+        tree.root.findByProps({ accessibilityLabel: 'Chat' }).props.onPress(),
+      );
+      act(() =>
+        tree.root
+          .findByProps({ accessibilityLabel: 'Message Nearby…' })
+          .props.onPress(),
+      );
+      await act(async () => {});
+      const input = chatInput(tree)[0];
+      act(() => input.props.onChangeText(message));
+      inputMounted = false;
+      act(() => input.props.onSubmitEditing());
+    };
+
+    await sendFromChat('hola');
+    expect(sent).toContainEqual(new Control.SendChat({ text: 'hola' }));
+    expect(inputMounted).toBe(true);
+    expect(text(tree)).not.toContain('Nearby');
+    expect(sent[sent.length - 1]).toEqual(
+      new Control.ChatOpen({ open: false }),
+    );
+
+    await sendFromChat('hola again');
+    expect(sent).toContainEqual(new Control.SendChat({ text: 'hola again' }));
+    expect(inputMounted).toBe(true);
+    expect(text(tree)).not.toContain('Nearby');
+
+    await act(async () => {
+      await settings.set('submit_message_closes_chat', false);
+      settings.emitChange();
+    });
+    await sendFromChat('again');
+    expect(sent).toContainEqual(new Control.SendChat({ text: 'again' }));
+    expect(inputMounted).toBe(true);
+    expect(text(tree)).toContain('Nearby');
+    dismiss.mockRestore();
   });
 
   it('closes the keyboard before a slash command closes the chat', async () => {
@@ -417,6 +513,44 @@ describe('Hud', () => {
     expect(tree.root.findAllByType(CommandList)).toHaveLength(0);
     type('hello');
     expect(tree.root.findAllByType(CommandList)).toHaveLength(0);
+  });
+
+  it('lowers the keyboard before closing the chat from writing, not from open', async () => {
+    const { api } = fakeApi();
+    const tree = mount(<Hud api={api} welcome={false} />);
+    await act(async () => {});
+    const press = (label: string) =>
+      act(() =>
+        tree.root
+          .findAllByProps({ accessibilityLabel: label })[0]
+          .props.onPress(),
+      );
+    const startWriting = async () => {
+      press('Chat');
+      press('Message Nearby…');
+      await act(async () => {});
+    };
+    let inputMounted = false;
+    const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {
+      inputMounted = chatInput(tree).length > 0;
+    });
+
+    press('Chat');
+    press('Close chat');
+    expect(dismiss).not.toHaveBeenCalled();
+
+    await startWriting();
+    press('Close chat');
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    expect(inputMounted).toBe(true);
+    expect(text(tree)).not.toContain('Nearby');
+
+    dismiss.mockClear();
+    await startWriting();
+    press('Chat');
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    expect(inputMounted).toBe(true);
+    dismiss.mockRestore();
   });
 
   it('suggests mentions while typing an @', async () => {

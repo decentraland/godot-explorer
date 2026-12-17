@@ -25,6 +25,7 @@ import {
   setWorldOrientation,
   useWorldOrientation,
 } from '../platform/orientation';
+import { getSettingsApi } from '../settings/api';
 import { getHudApi } from './activeApi';
 import { ChatPanel } from './ChatPanel';
 import { Segment } from './chatModel';
@@ -127,6 +128,7 @@ export function Hud({
   const [nearby, setNearby] = useState<ChatProfile[]>([]);
   const [pending, setPending] = useState<Segment | null>(null);
   const [flipTip, setFlipTip] = useState(false);
+  const [closeOnSend, setCloseOnSend] = useState(false);
   // Android keeps the keyboard up over a removed focused input, so it goes down while the field is
   // still mounted.
   const writingRef = useRef(false);
@@ -180,6 +182,17 @@ export function Hud({
       setFlipTip(false);
     };
   }, [portrait, chatShown]);
+
+  useEffect(() => {
+    const settings = getSettingsApi();
+    const read = () =>
+      settings
+        .getAll()
+        .then(values => setCloseOnSend(values.submit_message_closes_chat))
+        .catch(() => {});
+    read();
+    return settings.subscribe(read);
+  }, []);
 
   useEffect(() => {
     if (ui.chat !== 'writing') {
@@ -371,6 +384,7 @@ export function Hud({
           draft={draft}
           keyboardHeight={keyboardHeight}
           portrait={portrait}
+          closeOnSend={closeOnSend}
           onMode={setChat}
           onSend={text =>
             isHelpCommand(text)
