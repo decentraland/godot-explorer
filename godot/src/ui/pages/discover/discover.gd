@@ -19,6 +19,8 @@ var _music_before_seasonal: String = ""
 # take_current_reminder() being one-shot consuming reads doesn't stop two concurrent calls from
 # each resolving a different state and racing to show/suppress-nudge/resume-nudge independently.
 var _showing_streak_modal: bool = false
+# True from the moment a Discover visit is counted until Discover is hidden again.
+var _visit_counted: bool = false
 
 @onready var texture_rect_background: TextureRect = $TextureRect
 @onready var vbox_page: VBoxContainer = $TextureRect/VBoxContainer
@@ -85,6 +87,8 @@ func _ready():
 	if streak_widget_card:
 		streak_widget_card.refresh_visibility()
 	_show_streak_modal_if_pending()
+	if is_visible_in_tree():
+		_count_discover_visit()
 
 	friends_online.generator.report_loading_status.connect(
 		_on_report_loading_status.bind(friends_online)
@@ -294,6 +298,7 @@ func _on_visibility_changed():
 		if streak_widget_card:
 			streak_widget_card.refresh_visibility()
 		_show_streak_modal_if_pending()
+		_count_discover_visit()
 		# Must run before set_orientation_portrait() below: if a device-support modal is due, it
 		# suppresses UpgradeNudgeCoordinator synchronously so the orientation-change signal that
 		# call fires can't open the guest-upgrade modal first (#2936 / #2935 outrank it).
@@ -313,6 +318,7 @@ func _on_visibility_changed():
 		_apply_seasonal_skin()
 		_apply_seasonal_featured_tag()
 	else:
+		_visit_counted = false
 		# Only restore if the seasonal track is still playing (don't fight a later change), and
 		# stop() rather than play("") when nothing played before — the latter just no-ops.
 		if Global.music_player.get_current_music() == SEASONAL_MUSIC_NAME:
@@ -322,6 +328,26 @@ func _on_visibility_changed():
 				Global.music_player.play(_music_before_seasonal)
 			_music_before_seasonal = ""
 		Global.music_player.exit_discover()
+
+
+# A guest's first Discover visit keeps the upgrade card hidden; later visits let it show. Called
+# from _ready() too, because the standalone menu adds Discover visible and no visibility change fires.
+func _count_discover_visit() -> void:
+	if _visit_counted:
+		return
+	_visit_counted = true
+	var config := Global.get_config()
+	var first_visit := (
+		not config.guest_first_discover_visit_done
+		and Global.player_identity != null
+		and Global.player_identity.is_thirdweb_guest()
+	)
+	if first_visit:
+		config.guest_first_discover_visit_done = true
+		config.save_to_settings_file()
+	if guest_upgrade_card and guest_upgrade_card.held_hidden != first_visit:
+		guest_upgrade_card.held_hidden = first_visit
+		guest_upgrade_card.refresh_visibility()
 
 
 # Shown on arrival (the standalone menu adds it visible, so no visibility change fires) and gone

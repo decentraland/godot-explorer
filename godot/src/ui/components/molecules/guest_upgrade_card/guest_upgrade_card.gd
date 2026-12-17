@@ -36,6 +36,9 @@ extends MarginContainer
 		landscape_paragraph_font_size = value
 		_apply_font_sizes()
 
+## Keeps the card hidden whatever the upgrade state. Discover sets it for a guest's first visit.
+var held_hidden: bool = false
+
 ## True once the network check has completed with an authoritative result
 ## (prevents re-checking every time the parent becomes visible afterwards).
 var _upgrade_checked: bool = false
@@ -153,7 +156,7 @@ func _async_update_visibility() -> void:
 
 	if _upgrade_checked:
 		# Already have an authoritative result — use the Rust-cached flag.
-		visible = not Global.player_identity.is_thirdweb_guest_upgraded()
+		visible = not held_hidden and not Global.player_identity.is_thirdweb_guest_upgraded()
 		return
 
 	if _upgrade_check_in_flight:
@@ -176,7 +179,7 @@ func _async_update_visibility() -> void:
 	else:
 		# result is the authoritative upgraded bool.
 		is_upgraded = bool(result)
-	visible = not is_upgraded
+	visible = not held_hidden and not is_upgraded
 	Global.guest_upgrade_state_refreshed.emit(is_upgraded)
 
 
