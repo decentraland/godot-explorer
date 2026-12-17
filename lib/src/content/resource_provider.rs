@@ -3,7 +3,7 @@ use reqwest::Client;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
-use std::sync::{Arc, MutexGuard, PoisonError};
+use std::sync::{Arc, MutexGuard, OnceLock, PoisonError};
 use std::time::Duration;
 use tokio::fs;
 use tokio::io::{self, AsyncReadExt, AsyncWriteExt};
@@ -56,6 +56,32 @@ const IDLE_CHUNK_TIMEOUT: Duration = Duration::from_secs(30);
 const KEEP_ALIVE: Duration = Duration::from_secs(10);
 const DOWNLOAD_ATTEMPTS: u32 = 3;
 const RETRY_BACKOFF: Duration = Duration::from_secs(2);
+
+/// When a download last received bytes, in ms on `traffic_clock()` plus one; 0 before any did.
+static LAST_TRAFFIC_MS: AtomicU64 = AtomicU64::new(0);
+
+fn traffic_clock() -> u64 {
+    static START: OnceLock<std::time::Instant> = OnceLock::new();
+    START
+        .get_or_init(std::time::Instant::now)
+        .elapsed()
+        .as_millis() as u64
+        + 1
+}
+
+/// A download received bytes: the network is there, however slow.
+fn note_traffic() {
+    LAST_TRAFFIC_MS.store(traffic_clock(), Ordering::Relaxed);
+}
+
+/// Milliseconds since a download last received bytes, or -1 before any did. Read by the
+/// connection monitor: a probe that times out while bytes keep arriving is a slow link.
+pub fn last_traffic_age_ms() -> i64 {
+    match LAST_TRAFFIC_MS.load(Ordering::Relaxed) {
+        0 => -1,
+        last => traffic_clock().saturating_sub(last) as i64,
+    }
+}
 
 /// Why one download attempt failed; `retry` when the network or a busy server was the
 /// problem, not the file.
@@ -385,6 +411,7 @@ impl ResourceProvider {
             })?
         {
             let chunk = chunk.map_err(|e| Failed::network(format!("Stream error: {:?}", e)))?;
+            note_traffic();
             file.write_all(&chunk)
                 .await
                 .map_err(|e| Failed::fatal(format!("File write error: {:?}", e)))?;
@@ -470,6 +497,7 @@ impl ResourceProvider {
             })?
         {
             let chunk = chunk.map_err(|e| Failed::network(format!("Stream error: {:?}", e)))?;
+            note_traffic();
             file.write_all(&chunk)
                 .await
                 .map_err(|e| Failed::fatal(format!("File write error: {:?}", e)))?;
@@ -1088,6 +1116,13 @@ mod tests {
 
         provider.clear().await;
         let _ = tokio::fs::remove_dir_all(path).await;
+    }
+
+    #[test]
+    fn traffic_counts_from_the_moment_it_arrives() {
+        note_traffic();
+        let age = last_traffic_age_ms();
+        assert!((0..1000).contains(&age), "{age}");
     }
 
     #[tokio::test]
