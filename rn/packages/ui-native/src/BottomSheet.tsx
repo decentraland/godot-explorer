@@ -30,7 +30,7 @@ import { u } from './scale';
 
 const ORDER: Snap[] = ['peek', 'half', 'full'];
 
-const REST_DP = 0.5;
+const REST_DP = 1;
 
 const NO_DRAG: GestureResponderHandlers = {};
 const SheetDrag = createContext(NO_DRAG);
@@ -150,7 +150,7 @@ export function BottomSheet({
         toValue,
         useNativeDriver: false,
         bounciness: 0,
-        // Rest within half a dp and land on the target: the spring's tail otherwise creeps a
+        // Rest within a dp and land on the target: the spring's tail otherwise creeps a
         // fraction of a pixel per frame and the 1/3 dp rim under it flickers between 1 and 2 px.
         restDisplacementThreshold: REST_DP,
         restSpeedThreshold: REST_DP,

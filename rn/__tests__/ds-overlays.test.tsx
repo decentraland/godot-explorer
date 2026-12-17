@@ -324,8 +324,8 @@ describe('BottomSheet', () => {
       expect(spring).toHaveBeenCalledWith(
         expect.anything(),
         expect.objectContaining({
-          restDisplacementThreshold: 0.5,
-          restSpeedThreshold: 0.5,
+          restDisplacementThreshold: 1,
+          restSpeedThreshold: 1,
         }),
       );
     } finally {
