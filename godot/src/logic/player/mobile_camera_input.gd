@@ -72,6 +72,9 @@ var _pinch_prev_distance: float = 0.0
 # finger so concurrent breakouts don't clobber each other's state.
 var _adopted: Dictionary = {}
 
+# Finger that owns the scene pointer while a virtual camera is active.
+var _cinematic_finger: int = CinematicPointer.NONE
+
 
 func _ready() -> void:
 	if not Global.is_mobile():
@@ -91,11 +94,13 @@ func _resolve_player() -> void:
 		_joystick = explorer.virtual_joystick as VirtualJoystick
 
 
-# Backgrounding the app or an OS gesture-cancel can drop the touch-release events,
-# leaving stale entries that would seed a bogus finger-spread on the next pinch.
-# Clear all touch state on focus loss so the next gesture starts clean.
+# Backgrounding the app, an OS overlay or a gesture-cancel can drop the touch-release
+# events, leaving stale entries that would seed a bogus finger-spread on the next pinch.
+# Clear all touch state on focus loss so the next gesture starts clean. A scene pointer
+# still held is released too, which the scene reads as a normal release.
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		release_cinematic_pointer()
 		_touches.clear()
 		_free_touches.clear()
 		_spent_pinch.clear()
@@ -104,6 +109,10 @@ func _notification(what: int) -> void:
 		_js_look_index = -1
 		if _pinch_active:
 			_end_pinch()
+
+
+func _exit_tree() -> void:
+	release_cinematic_pointer()
 
 
 func _is_chat_visible() -> bool:
@@ -124,6 +133,15 @@ func _input(event: InputEvent) -> void:
 	# stay engaged with no finger down).
 	if event is InputEventScreenTouch and not event.pressed and _adopted.has(event.index):
 		_end_adopted(event.index)
+
+	# Same safety net for the scene pointer: its owner's release ends it here, so a release
+	# the control never sees cannot leave the pointer held.
+	if (
+		event is InputEventScreenTouch
+		and CinematicPointer.frees(_cinematic_finger, event.index, event.pressed)
+	):
+		_set_cinematic_cursor(event.position)
+		release_cinematic_pointer()
 
 	# Releases are processed FIRST, unconditionally — a touch-up arriving during
 	# cinematic/pointer mode (or before the player resolves) must never be dropped,
@@ -438,14 +456,24 @@ func _on_gui_input(event: InputEvent) -> void:
 
 
 func _handle_cinematic(event: InputEvent) -> void:
-	if not (event is InputEventScreenTouch):
-		return
+	if event is InputEventScreenTouch:
+		if CinematicPointer.claims(_cinematic_finger, event.pressed):
+			_cinematic_finger = event.index
+			_set_cinematic_cursor(event.position)
+			Input.action_press("ia_pointer")
+	elif event is InputEventScreenDrag and CinematicPointer.follows(_cinematic_finger, event.index):
+		_set_cinematic_cursor(event.position)
+
+
+func _set_cinematic_cursor(position: Vector2) -> void:
 	var explorer := Global.get_explorer()
 	if explorer:
-		explorer.set_cursor_position(event.position)
-	if event.pressed:
-		Input.action_press("ia_pointer")
-	else:
+		explorer.set_cursor_position(position)
+
+
+func release_cinematic_pointer() -> void:
+	if _cinematic_finger != CinematicPointer.NONE:
+		_cinematic_finger = CinematicPointer.NONE
 		Input.action_release("ia_pointer")
 
 
