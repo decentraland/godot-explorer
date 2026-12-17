@@ -1,5 +1,8 @@
 # Genesis Plaza profiling benchmark
 
+> Comparing two mobile **release builds**? Use the [FIXED reference runbook](release-reference.md).
+> The profiling workflow below is not a baseline and its legacy launcher can clear app data.
+
 Reproducible FPS / frame-time / memory benchmark for Genesis Plaza on the
 target devices (iPhone, Android — Android is min-spec). Used to triage where
 the explorer is spending CPU before committing to a fix

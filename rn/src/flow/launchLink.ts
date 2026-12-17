@@ -1,10 +1,33 @@
+import { ConfigParam_Tags, Effect_Tags } from '../core/native';
+import type { Effect } from '../core/native';
+
 let initialLink: Promise<void> = Promise.resolve();
 let previewLaunch = false;
+let benchmarkRealm: string | undefined;
 
-/** Called once with the routing of the link that launched the app; resolves to whether it was a preview link. */
-export function trackInitialLink(routing: Promise<boolean>) {
-  initialLink = routing.then(preview => {
-    previewLaunch = preview;
+export const isBenchmarkLaunch = (realm?: string) =>
+  benchmarkRealm !== undefined && (realm === undefined || realm === benchmarkRealm);
+
+/** Only the cold, routed preview can opt into reference entry. */
+export function trackInitialLink(
+  routing: Promise<{ url: string; effects: Effect[] } | undefined>,
+) {
+  initialLink = routing.then(link => {
+    const preview = link?.effects.find(e => e.tag === Effect_Tags.SetPreviewUrl);
+    previewLaunch = !!preview;
+    benchmarkRealm = undefined;
+    if (
+      link &&
+      preview &&
+      /[?&]bench-reference=1(?:&|$)/.test(link.url) &&
+      link.effects.some(
+        e =>
+          e.tag === Effect_Tags.Config &&
+          e.inner.param.tag === ConfigParam_Tags.GpBenchmark,
+      )
+    ) {
+      benchmarkRealm = preview.inner.url;
+    }
   });
 }
 

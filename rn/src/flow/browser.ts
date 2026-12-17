@@ -3,7 +3,7 @@ import InAppBrowser from 'react-native-inappbrowser-reborn';
 import { applyRouted } from '../app/links';
 import { core } from '../core';
 import { onCoreEvents } from '../core/events';
-import { Effect_Tags, StartKind } from '../core/native';
+import { StartKind } from '../core/native';
 import type { Routed } from '../core/native';
 import { trackInitialLink } from './launchLink';
 
@@ -22,12 +22,8 @@ export function startLinkHandling() {
   onCoreEvents({ openUrl: ({ url }) => openPage(url) });
   Linking.addEventListener('url', ({ url }) => routeLink(url, StartKind.Warm));
   trackInitialLink(
-    Linking.getInitialURL().then(
-      url =>
-        !!url &&
-        routeLink(url, StartKind.Cold).effects.some(
-          effect => effect.tag === Effect_Tags.SetPreviewUrl,
-        ),
+    Linking.getInitialURL().then(url =>
+      url ? { url, effects: routeLink(url, StartKind.Cold).effects } : undefined,
     ),
   );
 }
