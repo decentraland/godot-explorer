@@ -21,26 +21,28 @@ func _ready() -> void:
 	_button_group.pressed.connect(_on_button_group_pressed)
 	visibility_changed.connect(_on_visibility_changed)
 	if is_visible_in_tree():
-		_async_load_presets()
+		_load_presets()
+
+
+func clear_selection() -> void:
+	var selected := _button_group.get_pressed_button()
+	if selected:
+		selected.button_pressed = false
 
 
 func _on_visibility_changed() -> void:
 	if is_visible_in_tree() and not _loaded:
-		_async_load_presets()
+		_load_presets()
 
 
-func _async_load_presets() -> void:
+func _load_presets() -> void:
 	_loaded = true
-	var cards: Array[PresetAvatarCard] = []
 	for i in range(1, PRESET_COUNT + 1):
 		var card: PresetAvatarCard = PRESET_CARD_SCENE.instantiate()
 		card.button_group = _button_group
 		h_box_container_cards.add_child(card)
-		if i == 1:
-			card.set_pressed_no_signal(true)
-		cards.append(card)
 		# 0-based avatar_id surfaced in the PRESET_SELECT metric (issue #2377).
-		card.async_load_preset("default%d" % i, i - 1)
+		card.load_preset("default%d" % i, i - 1)
 
 
 func _on_button_group_pressed(button: BaseButton) -> void:

@@ -11,8 +11,7 @@ const PROFILES_BASE_URL = "https://peer.decentraland.org/lambdas/profiles/"
 
 var preset_data: Dictionary = {}
 var _touch_start = Vector2.ZERO
-var _touch_active = false  # touch that started inside this card's rect
-var _scroll_detected = false
+var _touch_index := -1
 
 @onready var _texture_rect: TextureRect = $TextureRect
 @onready var _skeleton: RectangleSkeleton = $RectangleSkeleton
@@ -28,15 +27,7 @@ func _ready() -> void:
 	_skeleton.show()
 	UiSounds.install_audio(self)
 	toggled.connect(_on_toggled)
-
-
-func setup(image: Texture2D, data: Dictionary) -> void:
-	preset_data = data
-	_texture_rect.texture = image
-	_skeleton.hide()
-	self_modulate = Color.WHITE
-	disabled = false
-	_apply_style()
+	visibility_changed.connect(_cancel_tap)
 
 
 func _input(event: InputEvent) -> void:
@@ -45,37 +36,45 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventScreenTouch:
 		if event.pressed:
-			_scroll_detected = false
-			_touch_active = get_global_rect().has_point(event.position)
-			if _touch_active:
+			_cancel_tap()
+			if get_global_rect().has_point(event.position):
+				_touch_index = event.index
 				_touch_start = event.position
 				_set_tap_style(true)
-		elif _touch_active:
-			_touch_active = false
-			_set_tap_style(false)
-			if not _scroll_detected and not button_pressed:
-				# Confirmed tap: select this card and notify the ButtonGroup.
+		elif event.index == _touch_index:
+			_cancel_tap()
+			if not event.canceled and event.position.distance_to(_touch_start) < TAP_THRESHOLD:
+				# Godot unpresses the previous card and emits ButtonGroup.pressed.
 				button_pressed = true
-				if button_group:
-					for btn in button_group.get_buttons():
-						if btn != self:
-							btn.set_pressed_no_signal(false)
-					button_group.pressed.emit(self)
-			_scroll_detected = false
-	elif event is InputEventScreenDrag:
-		if _touch_active and not _scroll_detected:
-			if event.position.distance_to(_touch_start) >= TAP_THRESHOLD:
-				_scroll_detected = true
-				_set_tap_style(false)
+	elif event is InputEventScreenDrag and event.index == _touch_index:
+		if event.position.distance_to(_touch_start) >= TAP_THRESHOLD:
+			_cancel_tap()
 
 
-## Fetches the stock profile behind `preset_id` and fills this card. A method of the
-## card, so the fetch dies with it when the carousel is rebuilt or closed mid-load.
-func async_load_preset(preset_id: String, avatar_id: int) -> void:
+func _cancel_tap() -> void:
+	if _touch_index != -1:
+		_touch_index = -1
+		_set_tap_style(false)
+
+
+func load_preset(preset_id: String, avatar_id: int) -> void:
 	var url = PROFILES_BASE_URL + preset_id
 	var headers = {"Content-Type": "application/json"}
 	var promise = Global.http_requester.request_json(url, HTTPClient.METHOD_GET, "", headers)
-	var result = await PromiseUtils.async_awaiter(promise)
+	_when_resolved(promise, _on_profile_loaded.bind(preset_id, avatar_id))
+
+
+# Bind to the card so closing the carousel disconnects pending loads without
+# retaining a suspended coroutine. Cached textures can already be resolved.
+func _when_resolved(promise: Promise, callback: Callable) -> void:
+	if promise.is_resolved():
+		callback.call(promise)
+	else:
+		promise.on_resolved.connect(callback.bind(promise), CONNECT_ONE_SHOT)
+
+
+func _on_profile_loaded(promise: Promise, preset_id: String, avatar_id: int) -> void:
+	var result = promise.get_data()
 
 	if result is PromiseError:
 		push_error("PresetAvatarCarousel: Failed to fetch " + preset_id + ": " + result.get_error())
@@ -93,7 +92,6 @@ func async_load_preset(preset_id: String, avatar_id: int) -> void:
 	var avatar_data: Dictionary = avatars[0].get("avatar", {})
 	var data = _extract_preset_data(avatar_data)
 	data["avatar_id"] = avatar_id
-	preset_data = data
 
 	var snapshot_url = _get_body_snapshot_url(json)
 	if snapshot_url.is_empty():
@@ -101,13 +99,23 @@ func async_load_preset(preset_id: String, avatar_id: int) -> void:
 
 	var url_hash = snapshot_url.md5_text()
 	var img_promise = Global.content_provider.fetch_texture_by_url(url_hash, snapshot_url)
-	var img_result = await PromiseUtils.async_awaiter(img_promise)
+	_when_resolved(img_promise, _on_thumbnail_loaded.bind(data))
+
+
+func _on_thumbnail_loaded(promise: Promise, data: Dictionary) -> void:
+	var img_result = promise.get_data()
 
 	if img_result is PromiseError:
 		push_error("PresetAvatarCarousel: Failed to fetch thumbnail: " + img_result.get_error())
 		return
 
-	setup(img_result.texture, data)
+	# A failed decode returns a placeholder, not a selectable portrait.
+	_texture_rect.texture = img_result.texture
+	_skeleton.hide()
+	self_modulate = Color.WHITE
+	preset_data = {} if img_result.failed else data
+	disabled = img_result.failed
+	_apply_style()
 
 
 func _extract_preset_data(avatar_data: Dictionary) -> Dictionary:

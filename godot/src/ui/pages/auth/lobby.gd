@@ -71,6 +71,7 @@ var _playing: String
 var _logo_tap_count: int = 0
 var _logo_tap_timer: float = 0.0
 var _avatar_preview_defaults: Dictionary = {}
+var _selected_preset_avatar: DclAvatarWireFormat
 var _discard_edit_confirmed = false
 
 # Monotonic token for the guest-login watchdog. Bumped on every attempt (and on
@@ -428,6 +429,9 @@ func async_show_avatar_create_screen():
 	var profile = Global.player_identity.get_mutable_profile()
 	if profile:
 		current_profile = profile
+		if _selected_preset_avatar and not _selected_preset_avatar.equal(profile.get_avatar()):
+			preset_carousel.clear_selection()
+			_selected_preset_avatar = null
 		_show_avatar_loading()
 		await avatar_preview.avatar.async_update_avatar_from_profile(current_profile)
 	_show_avatar_preview()
@@ -489,6 +493,7 @@ func _on_preset_selected(preset_data: Dictionary) -> void:
 		avatar.set_eyes_color(Color(eyes.r, eyes.g, eyes.b, eyes.get("a", 1.0)))
 
 	current_profile.set_avatar(avatar)
+	_selected_preset_avatar = avatar
 	_show_avatar_loading()
 	await avatar_preview.avatar.async_update_avatar_from_profile(current_profile)
 	_show_avatar_preview()
