@@ -1,18 +1,22 @@
 //! FFI for the connection quality: the shell polls on the interval the last report asked for and
 //! shows what it says.
 
-use std::time::Duration;
-
-use http::Method;
+use std::{sync::OnceLock, time::Duration};
 
 use super::{core, CoreError};
 use crate::{
     analytics::session::monotonic_ms,
     app::State,
     connection::{self, Report, Sample, REQUEST_TIMEOUT_SECS},
-    profile::{HttpRequest, ReqwestTransport, Transport},
     urls,
 };
+
+/// One client for every probe: a pooled connection answers in one round trip, where a new one
+/// first pays the TCP and TLS handshakes, more round trips than a slow link fits in the timeout.
+fn probe_client() -> &'static reqwest::Client {
+    static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
+    CLIENT.get_or_init(|| crate::http::client_builder().build().unwrap_or_default())
+}
 
 /// Where reachability is asked: the realm of the world the player is in, else the catalyst.
 fn health_url(state: &State) -> String {
@@ -24,34 +28,29 @@ fn health_url(state: &State) -> String {
     }
 }
 
-/// One HEAD to the health url, scored. `in_world` follows the state the core is in.
+/// One HEAD to the health url, scored.
 #[uniffi::export]
 pub async fn probe_connection() -> Result<Report, CoreError> {
     let core = core()?;
-    let state = core.with_app(|app| app.state().clone());
-    let in_world = matches!(state, State::InWorld { .. });
-    let url = health_url(&state);
+    let url = core.with_app(|app| health_url(app.state()));
     let started = std::time::Instant::now();
-    let request = HttpRequest {
-        method: Method::HEAD,
-        url,
-        headers: Vec::new(),
-        body: Vec::new(),
-    };
+    let started_ms = monotonic_ms();
     let sample = core
         .handle()
         .spawn(async move {
-            match tokio::time::timeout(
+            let reply = tokio::time::timeout(
                 Duration::from_secs_f64(REQUEST_TIMEOUT_SECS),
-                ReqwestTransport::new().send(request),
+                probe_client().head(url).send(),
             )
-            .await
-            {
-                Err(_) => Sample::TimedOut,
+            .await;
+            match reply {
                 // Any HTTP status is a reply: the network is there.
                 Ok(Ok(_)) => Sample::Ok {
                     latency_secs: started.elapsed().as_secs_f64(),
                 },
+                // Downloads kept receiving bytes meanwhile: the link is slow, not gone.
+                _ if connection::traffic_since(started_ms) => Sample::Slow,
+                Err(_) => Sample::TimedOut,
                 Ok(Err(_)) => Sample::Failed,
             }
         })
@@ -59,7 +58,7 @@ pub async fn probe_connection() -> Result<Report, CoreError> {
         .map_err(|e| CoreError::InvalidCall {
             detail: e.to_string(),
         })?;
-    let report = connection::global().observe(sample, monotonic_ms() as f64 / 1000.0, in_world);
+    let report = connection::global().observe(sample, monotonic_ms() as f64 / 1000.0);
     if report.restored {
         core.with_app(|app| app.connection_restored());
     }
