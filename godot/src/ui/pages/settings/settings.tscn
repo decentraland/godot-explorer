@@ -1,5 +1,7 @@
 [gd_scene format=3 uid="uid://cfuskyu58uo2v"]
 
+[ext_resource type="Script" uid="uid://cjoujb8fa2fc7" path="res://src/ui/layouts/fit_button_container.gd" id="fit_cache"]
+[ext_resource type="LabelSettings" path="res://src/ui/pages/settings/cache_description.tres" id="cache_description"]
 [ext_resource type="Theme" uid="uid://bm1rvmngc833v" path="res://assets/themes/theme.tres" id="1_k3n6g"]
 [ext_resource type="Script" uid="uid://14kv0ufk4mf8" path="res://src/ui/pages/settings/settings.gd" id="2_gps4e"]
 [ext_resource type="FontFile" uid="uid://hqi2efd5kd17" path="res://assets/themes/fonts/inter/Inter-Bold.ttf" id="3_1ym31"]
@@ -749,11 +751,6 @@ size_flags_vertical = 4
 theme_override_constants/separation = 0
 alignment = 1
 
-[node name="HSeparator" type="HSeparator" parent="SafeMarginContainer/VBoxContainer2/HBoxContainer_Layout/Panel_Content/MarginContainer_Content/ContentScrollContainer/VBoxContainer_Sections/VBoxContainer_Storage/CurrentCacheSize" unique_id=1026468811]
-layout_mode = 2
-theme_override_constants/separation = 8
-theme_override_styles/separator = SubResource("StyleBoxEmpty_c03rv")
-
 [node name="TitleRow" type="HBoxContainer" parent="SafeMarginContainer/VBoxContainer2/HBoxContainer_Layout/Panel_Content/MarginContainer_Content/ContentScrollContainer/VBoxContainer_Sections/VBoxContainer_Storage/CurrentCacheSize" unique_id=1379665053]
 layout_mode = 2
 
@@ -764,6 +761,7 @@ size_flags_horizontal = 3
 theme = SubResource("Theme_eontw")
 text = "SETTINGS_CURRENT_CACHE_SIZE"
 label_settings = ExtResource("17_67hd5")
+autowrap_mode = 2
 
 [node name="Label_CurrentCacheValue" type="Label" parent="SafeMarginContainer/VBoxContainer2/HBoxContainer_Layout/Panel_Content/MarginContainer_Content/ContentScrollContainer/VBoxContainer_Sections/VBoxContainer_Storage/CurrentCacheSize/TitleRow" unique_id=1168212893]
 unique_name_in_owner = true
@@ -812,26 +810,21 @@ script = ExtResource("24_nqmh4")
 portrait_minimum_size = Vector2(0, 74)
 landscape_minimum_size = Vector2(0, 56)
 
-[node name="Control" type="Control" parent="SafeMarginContainer/VBoxContainer2/HBoxContainer_Layout/Panel_Content/MarginContainer_Content/ContentScrollContainer/VBoxContainer_Sections/VBoxContainer_Storage" unique_id=490072681]
+[node name="Control" type="Container" parent="SafeMarginContainer/VBoxContainer2/HBoxContainer_Layout/Panel_Content/MarginContainer_Content/ContentScrollContainer/VBoxContainer_Sections/VBoxContainer_Storage" unique_id=490072681]
 layout_mode = 2
-script = ExtResource("24_nqmh4")
-portrait_minimum_size = Vector2(0, 96)
-landscape_minimum_size = Vector2(0, 74)
+mouse_filter = 2
+script = ExtResource("fit_cache")
 
 [node name="Button_ClearCache" type="Button" parent="SafeMarginContainer/VBoxContainer2/HBoxContainer_Layout/Panel_Content/MarginContainer_Content/ContentScrollContainer/VBoxContainer_Sections/VBoxContainer_Storage/Control" unique_id=15454433]
 unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+custom_minimum_size = Vector2(0, 74)
+layout_mode = 2
 focus_mode = 0
 mouse_filter = 1
 theme = ExtResource("12_sa1v7")
-theme_type_variation = &"SecondaryOutlinedButton"
-theme_override_font_sizes/font_size = 24
+theme_type_variation = &"SecondaryMediumOutlined"
 text = "SETTINGS_CLEAN_CACHE"
+autowrap_mode = 2
 
 [node name="HSeparator4" type="HSeparator" parent="SafeMarginContainer/VBoxContainer2/HBoxContainer_Layout/Panel_Content/MarginContainer_Content/ContentScrollContainer/VBoxContainer_Sections/VBoxContainer_Storage" unique_id=604752219]
 layout_mode = 2
@@ -840,16 +833,50 @@ theme_override_constants/separation = 24
 theme_override_styles/separator = SubResource("StyleBoxEmpty_xewta")
 
 [node name="Label_CleanCacheDescription" type="Label" parent="SafeMarginContainer/VBoxContainer2/HBoxContainer_Layout/Panel_Content/MarginContainer_Content/ContentScrollContainer/VBoxContainer_Sections/VBoxContainer_Storage" unique_id=942098622]
-custom_minimum_size = Vector2(0, 50)
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.7, 0.7, 0.7, 1)
-theme_override_fonts/font = ExtResource("18_xewta")
-theme_override_font_sizes/font_size = 12
 text = "SETTINGS_CLEARS_DOWNLOADED_FILES_USED_TO_SPEED"
-label_settings = ExtResource("19_t1cvu")
+label_settings = ExtResource("cache_description")
 horizontal_alignment = 1
 autowrap_mode = 2
-text_overrun_behavior = 4
+
+[node name="Spacer3" type="Control" parent="SafeMarginContainer/VBoxContainer2/HBoxContainer_Layout/Panel_Content/MarginContainer_Content/ContentScrollContainer/VBoxContainer_Sections/VBoxContainer_Storage" unique_id=2089797053]
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("24_nqmh4")
+portrait_minimum_size = Vector2(0, 74)
+landscape_minimum_size = Vector2(0, 56)
+
+[node name="Control_CleanCacheAndReload" type="Container" parent="SafeMarginContainer/VBoxContainer2/HBoxContainer_Layout/Panel_Content/MarginContainer_Content/ContentScrollContainer/VBoxContainer_Sections/VBoxContainer_Storage" unique_id=2089797054]
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("fit_cache")
+
+[node name="Button_CleanCacheAndReload" type="Button" parent="SafeMarginContainer/VBoxContainer2/HBoxContainer_Layout/Panel_Content/MarginContainer_Content/ContentScrollContainer/VBoxContainer_Sections/VBoxContainer_Storage/Control_CleanCacheAndReload" unique_id=2089797055]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 74)
+layout_mode = 2
+focus_mode = 0
+mouse_filter = 1
+theme = ExtResource("12_sa1v7")
+theme_type_variation = &"SecondaryMediumOutlined"
+text = "SETTINGS_CLEAN_CACHE_AND_RELOAD"
+autowrap_mode = 2
+disabled = true
+
+[node name="HSeparator6" type="HSeparator" parent="SafeMarginContainer/VBoxContainer2/HBoxContainer_Layout/Panel_Content/MarginContainer_Content/ContentScrollContainer/VBoxContainer_Sections/VBoxContainer_Storage" unique_id=2089797056]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 24
+theme_override_styles/separator = SubResource("StyleBoxEmpty_xewta")
+
+[node name="Label_CleanCacheAndReloadDescription" type="Label" parent="SafeMarginContainer/VBoxContainer2/HBoxContainer_Layout/Panel_Content/MarginContainer_Content/ContentScrollContainer/VBoxContainer_Sections/VBoxContainer_Storage" unique_id=2089797057]
+unique_name_in_owner = true
+layout_mode = 2
+text = "SETTINGS_CLEAN_CACHE_AND_RELOAD_DESCRIPTION"
+label_settings = ExtResource("cache_description")
+horizontal_alignment = 1
+autowrap_mode = 2
 
 [node name="HSeparator5" type="HSeparator" parent="SafeMarginContainer/VBoxContainer2/HBoxContainer_Layout/Panel_Content/MarginContainer_Content/ContentScrollContainer/VBoxContainer_Sections/VBoxContainer_Storage" unique_id=1164122564]
 layout_mode = 2
@@ -1803,6 +1830,7 @@ preview_margin_right = 20
 [connection signal="visibility_changed" from="SafeMarginContainer/VBoxContainer2/HBoxContainer_Layout/Panel_Content/MarginContainer_Content/ContentScrollContainer/VBoxContainer_Sections/VBoxContainer_Storage" to="." method="_on_container_storage_visibility_changed"]
 [connection signal="pressed" from="SafeMarginContainer/VBoxContainer2/HBoxContainer_Layout/Panel_Content/MarginContainer_Content/ContentScrollContainer/VBoxContainer_Sections/VBoxContainer_Gameplay/Container_Tutorial/SectionTutorial/VBoxContainer/ReplayTutorial/Button_ReplayTutorial" to="." method="_on_button_replay_tutorial_pressed"]
 [connection signal="pressed" from="SafeMarginContainer/VBoxContainer2/HBoxContainer_Layout/Panel_Content/MarginContainer_Content/ContentScrollContainer/VBoxContainer_Sections/VBoxContainer_Storage/Control/Button_ClearCache" to="." method="_on_button_clear_cache_pressed"]
+[connection signal="pressed" from="SafeMarginContainer/VBoxContainer2/HBoxContainer_Layout/Panel_Content/MarginContainer_Content/ContentScrollContainer/VBoxContainer_Sections/VBoxContainer_Storage/Control_CleanCacheAndReload/Button_CleanCacheAndReload" to="." method="_on_button_clean_cache_and_reload_pressed"]
 [connection signal="toggled" from="SafeMarginContainer/VBoxContainer2/HBoxContainer_Layout/Panel_Content/MarginContainer_Content/ContentScrollContainer/VBoxContainer_Sections/VBoxContainer_Graphics/SectionPerformance/VBoxContainer/DynamicGraphics/CheckButton_DynamicGraphics" to="." method="_on_check_button_dynamic_graphics_toggled"]
 [connection signal="item_selected" from="SafeMarginContainer/VBoxContainer2/HBoxContainer_Layout/Panel_Content/MarginContainer_Content/ContentScrollContainer/VBoxContainer_Sections/VBoxContainer_Graphics/SectionPerformance/VBoxContainer/DropdownList_GraphicProfiles" to="." method="_on_dropdown_list_graphic_profiles_item_selected"]
 [connection signal="toggled" from="SafeMarginContainer/VBoxContainer2/HBoxContainer_Layout/Panel_Content/MarginContainer_Content/ContentScrollContainer/VBoxContainer_Sections/VBoxContainer_Graphics/SectionVisual/VBoxContainer/DynamicSkybox/CheckButton_DynamicSkybox" to="." method="_on_check_button_dynamic_skybox_toggled"]

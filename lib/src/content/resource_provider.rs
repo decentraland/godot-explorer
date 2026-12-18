@@ -747,21 +747,31 @@ impl ResourceProvider {
         result
     }
 
-    // Method to clear the cache and delete all files from the file system
-    pub async fn clear(&self) {
+    /// Keep failed entries tracked so a subsequent clear can retry them.
+    pub async fn clear(&self) -> bool {
         if let Err(e) = self.ensure_initialized().await {
-            tracing::error!(
-                "ResourceProvider::clear failed to initialize cache folder: {}",
-                e
-            );
-            return;
+            tracing::error!("Failed to initialize content cache: {e}");
+            return false;
         }
 
-        let mut existing_files = self.existing_files.write().await;
-        let file_paths: Vec<String> = existing_files.keys().cloned().collect();
+        let file_paths: Vec<_> = self.existing_files.read().await.keys().cloned().collect();
+        let mut cleared = true;
         for file_path in file_paths {
-            self.remove_file(&mut existing_files, &file_path).await;
+            // Storage and scene stats read this map synchronously on the main thread.
+            // Serialize each unlink with registration, not the entire batch.
+            let mut existing_files = self.existing_files.write().await;
+            if !existing_files.contains_key(&file_path) {
+                continue;
+            }
+            if let Err(e) = fs::remove_file(&file_path).await {
+                if e.kind() != io::ErrorKind::NotFound {
+                    cleared = false;
+                    continue;
+                }
+            }
+            existing_files.remove(&file_path);
         }
+        cleared
     }
 
     pub fn consume_download_size(&self) -> u64 {
@@ -1037,6 +1047,30 @@ mod tests {
 
         provider.clear().await;
         let _ = tokio::fs::remove_dir_all(path).await;
+    }
+
+    #[tokio::test]
+    async fn clear_retries_failed_deletions_and_accepts_missing_files() {
+        let dir = std::env::temp_dir().join(format!("dcl-clear-{}", std::process::id()));
+        let provider = ResourceProvider::new(
+            dir.to_str().unwrap(),
+            1024,
+            2,
+            #[cfg(feature = "use_resource_tracking")]
+            Arc::new(ResourceDownloadTracking::new()),
+        );
+        provider.store_file("blocked", b"old").await.unwrap();
+        provider.store_file("other", b"old").await.unwrap();
+        let blocked = dir.join("blocked");
+        fs::remove_file(&blocked).await.unwrap();
+        fs::create_dir(&blocked).await.unwrap();
+        assert!(!provider.clear().await);
+        assert!(provider.file_exists("blocked").await);
+        assert!(!dir.join("other").exists());
+        fs::remove_dir(&blocked).await.unwrap();
+        assert!(provider.clear().await);
+        assert!(!provider.file_exists("blocked").await);
+        fs::remove_dir(dir).await.unwrap();
     }
 
     #[tokio::test]
