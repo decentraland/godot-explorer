@@ -28,6 +28,10 @@ impl DclPlayerIdentity {
     }
 
     fn on_wallet_connected(&mut self, address: GString, _chain_id: i64, is_guest: bool) {
+        // Wallet notifications are deferred; the disposable guest may already have been replaced.
+        if address != self.get_address_str() {
+            return;
+        }
         if is_guest {
             self.set_default_profile();
             return;
@@ -124,6 +128,19 @@ impl DclPlayerIdentity {
     pub fn get_mutable_profile(&self) -> Gd<DclUserProfile> {
         self.mutable_profile.clone()
     }
+}
+
+#[godot::test::itest]
+fn delayed_guest_connection_does_not_install_a_default_profile(
+    _ctx: &crate::framework::TestContext,
+) {
+    let mut identity = DclPlayerIdentity::new_alloc();
+    identity
+        .bind_mut()
+        .on_wallet_connected("previous-guest".into(), 1, true);
+    let profile = identity.bind().get_profile_or_null();
+    identity.free();
+    assert!(profile.is_none());
 }
 
 /// Fetches the profile of `address`; a missing or failed one falls back to the default profile.

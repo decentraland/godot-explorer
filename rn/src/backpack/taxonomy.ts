@@ -127,8 +127,5 @@ export const cameraFocusFor = (tab: TabKey): CameraFocus =>
 export const cameraFocusForSection = (
   tab: TabKey,
   category?: string,
-): CameraFocus => (category ? FOCUS_BY_CATEGORY[category] : undefined) ?? cameraFocusFor(tab);
-
-/** ALL and BODY frame the whole avatar in the whole window; the rest frames above the drawer. */
-export const framesAboveDrawer = (tab: TabKey): boolean =>
-  tab !== 'all' && tab !== 'body';
+): CameraFocus =>
+  (category ? FOCUS_BY_CATEGORY[category] : undefined) ?? cameraFocusFor(tab);

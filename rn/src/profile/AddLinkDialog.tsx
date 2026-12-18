@@ -46,7 +46,7 @@ function Form({
       visible
       title={t('PROFILE_ADD_LINK')}
       scrimColor={colors.black40}
-      formGap={u(10)}
+      formGap={u(12)}
       onRequestClose={onCancel}
       buttons={[
         { label: t('COMMON_CANCEL'), tone: 'dark', onPress: onCancel },
@@ -67,7 +67,7 @@ function Form({
           maxLength={LIMITS.linkTitle}
           showCounter
           autoFocus={focus === 'title'}
-          counterBelow
+          counterBelow="start"
         />
         <TextField
           label={t('PROFILE_LINK')}

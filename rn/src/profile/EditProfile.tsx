@@ -15,7 +15,6 @@ import {
   AppText,
   colors,
   Dialog,
-  fonts,
   Icon,
   minTouchTarget,
   space,
@@ -82,7 +81,7 @@ export type EditProfileProps = {
 const optionList = (options: OptionId[]) =>
   options.map(o => ({ value: o.id, label: t(o.label) }));
 
-const ADD_LINK_HEIGHT = u(34);
+const ADD_LINK_HEIGHT = u(37);
 const TEXT_FIELDS = [
   ['employmentStatus', 'PROFILE_EMPLOYMENT_STATUS'],
   ['profession', 'PROFILE_PROFESSION'],
@@ -131,14 +130,13 @@ export function EditProfile({
   );
   const [dialog, setDialog] = useState(initial?.dialog);
   // A face snapshot URL can be stale (guests regenerate theirs), so the fallback glyph has to come
-  // back when the download fails instead of leaving an empty ring.
-  const [faceFailed, setFaceFailed] = useState(false);
+  // back when the download fails instead of leaving an empty ring. Keyed by URI so a late failure
+  // of a superseded snapshot cannot hide the engine's render, and the Image remounts on change.
+  const [failedFace, setFailedFace] = useState<string>();
   // ADR-290 keeps snapshots out of the deployment, so the engine's render is the current one: a
   // `faceUrl` the profile still carries points at a snapshot from before it.
   const renderedFace = useFacePicture();
   const face = renderedFace ?? profile.faceUrl;
-  // A new face must not keep the failure of the previous one.
-  useEffect(() => setFaceFailed(false), [face]);
   const [open, setOpen] = useState<DropdownKey | undefined>(initial?.open);
   const [scrollY, setScrollY] = useState(initial?.scrollY ?? 0);
   const [viewport, setViewport] = useState(0);
@@ -208,13 +206,14 @@ export function EditProfile({
     <View
       style={[
         styles.root,
+        dialog && styles.behindDialog,
         { paddingLeft: insets.left, paddingRight: insets.right },
       ]}
     >
       <View
         style={[
           styles.header,
-          { paddingTop: Math.max(insets.top + u(10), u(41)) },
+          { paddingTop: Math.max(insets.top + u(10), u(43)) },
         ]}
       >
         <Pressable
@@ -223,11 +222,9 @@ export function EditProfile({
           hitSlop={12}
           onPress={leave}
         >
-          <Icon name="chevronLeft" size={26} />
+          <Icon name="chevronLeft" size={30} />
         </Pressable>
-        <AppText variant="heading" style={styles.title}>
-          {t('PROFILE_EDIT_PROFILE')}
-        </AppText>
+        <AppText variant="H1">{t('PROFILE_EDIT_PROFILE')}</AppText>
       </View>
       <ScrollView
         ref={scroller}
@@ -250,11 +247,12 @@ export function EditProfile({
         }}
       >
         <View style={styles.avatar}>
-          {face && !faceFailed ? (
+          {face && face !== failedFace ? (
             <Image
+              key={face}
               source={{ uri: face }}
               style={styles.face}
-              onError={() => setFaceFailed(true)}
+              onError={() => setFailedFace(face)}
             />
           ) : (
             <Icon name="user" size={48} color={colors.purple350} />
@@ -291,11 +289,11 @@ export function EditProfile({
           multilineHeight={108}
           maxLength={LIMITS.description}
           showCounter
-          counterBelow
+          counterBelow="start"
         />
         <View>
           <AppText variant="H5">{t('PROFILE_LINKS')}</AppText>
-          <AppText variant="caption" style={styles.helper}>
+          <AppText variant="Caption2" style={styles.helper}>
             {t('PROFILE_ADD_UP_TO_5_LINKS_TO')}
           </AppText>
           <LinkChips
@@ -318,8 +316,8 @@ export function EditProfile({
               }}
               style={[styles.add, draft.links.length > 0 && styles.addGap]}
             >
-              <Icon name="plus" size={10} strokeWidth={2} />
-              <AppText variant="button" style={styles.addLabel}>
+              <Icon name="plus" size={12} strokeWidth={2} />
+              <AppText variant="Btn/Medium">
                 {t('PROFILE_ADD_LINK_CAPS')}
               </AppText>
             </Pressable>
@@ -404,22 +402,23 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   raised: { zIndex: 50 },
   root: { ...StyleSheet.absoluteFill, backgroundColor: colors.brand },
+  behindDialog: { filter: `blur(${u(3)}px)` },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: u(12),
+    gap: space.xs,
     paddingHorizontal: u(24),
     paddingBottom: u(8),
   },
-  title: { fontSize: u(24) },
   content: {
-    paddingHorizontal: u(24),
-    paddingTop: u(25),
-    paddingBottom: u(16),
-    gap: u(30),
+    paddingHorizontal: space['2xl'],
+    paddingTop: u(36),
+    paddingBottom: space.xl,
+    gap: u(31),
   },
   avatar: {
     alignSelf: 'center',
+    marginBottom: -space['18'],
     width: u(88),
     height: u(88),
     borderRadius: u(44),
@@ -429,7 +428,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.lavenderLight,
   },
   face: { width: u(88), height: u(88) },
-  helper: { fontSize: u(10), color: colors.pearl, marginVertical: u(5) },
+  helper: {
+    color: colors.pearl,
+    marginTop: space['10'],
+    marginBottom: space['30'],
+  },
   add: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
@@ -437,10 +440,8 @@ const styles = StyleSheet.create({
     gap: u(6),
     height: ADD_LINK_HEIGHT,
     paddingHorizontal: u(12),
-    marginTop: u(5),
     borderRadius: u(8),
     backgroundColor: colors.black40,
   },
   addGap: { marginTop: u(12) },
-  addLabel: { fontFamily: fonts.bold, fontSize: u(11) },
 });

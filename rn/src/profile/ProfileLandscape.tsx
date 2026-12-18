@@ -118,7 +118,8 @@ export function ProfileLandscape({
                   <>
                     <Pressable
                       accessibilityRole="button"
-                      hitSlop={8}
+                      accessibilityLabel={t('MENU_SOCIAL_TAB_FRIENDS')}
+                      hitSlop={Math.max(0, (minTouchTarget - CLOSE_SIZE) / 2)}
                       style={styles.friends}
                       onPress={() => {
                         onClose();
@@ -353,6 +354,7 @@ const styles = StyleSheet.create({
     paddingVertical: u(10),
   },
   friends: {
+    height: CLOSE_SIZE,
     backgroundColor: colors.black40,
     borderRadius: u(8),
     justifyContent: 'center',

@@ -40,7 +40,9 @@ const pressable = (tree: ReturnType<typeof mount>, label: string) => {
 const target = (node: ReactTestInstance) => {
   const slop = node.props.hitSlop;
   const [top, bottom] =
-    typeof slop === 'number' ? [slop, slop] : [slop?.top ?? 0, slop?.bottom ?? 0];
+    typeof slop === 'number'
+      ? [slop, slop]
+      : [slop?.top ?? 0, slop?.bottom ?? 0];
   return { top, bottom, slop };
 };
 
@@ -67,10 +69,21 @@ const edit = () =>
   );
 
 describe('profile touch targets', () => {
+  it('aligns Friends with the other Passport controls without shrinking its target', () => {
+    const tree = landscape({ onEdit: undefined });
+    const friends = pressable(tree, 'FRIENDS');
+    const height = friends.props.style.height;
+    expect(height).toBe(pressable(tree, 'Close').props.style.height);
+    const { top, bottom } = target(friends);
+    expect(height + top + bottom).toBeGreaterThanOrEqual(minTouchTarget);
+    act(() => tree.unmount());
+  });
+
   const cases = [
     {
       name: 'portrait EDIT PROFILE',
-      get: () => pressable(mount(<EditButton onPress={noop} />), 'EDIT PROFILE'),
+      get: () =>
+        pressable(mount(<EditButton onPress={noop} />), 'EDIT PROFILE'),
       height: () => u(37),
     },
     {

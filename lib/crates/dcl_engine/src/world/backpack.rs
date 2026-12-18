@@ -572,7 +572,15 @@ impl Backpack {
     /// for the new look, and a card showing someone else is left alone. Without this the preview
     /// kept the previous account's avatar until the screen was opened again.
     pub async fn on_identity_changed(&self) {
-        if !self.is_shown() || self.remote_profile.borrow().is_some() || self.applying.get() {
+        if self.remote_profile.borrow().is_some() || self.applying.get() {
+            return;
+        }
+        if !self.is_shown() {
+            // Avatar Create waits for the owner's look before opening the window. The profile
+            // can arrive after preload has already finished without one.
+            if self.preview().is_some() {
+                self.emit_avatar();
+            }
             return;
         }
         let tried = self.try_on.borrow().clone();

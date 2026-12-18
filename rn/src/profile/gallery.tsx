@@ -18,7 +18,7 @@ import { ProfileSheet } from './ProfileSheet';
 import type { Profile } from './types';
 
 const noop = () => {};
-const nav = <BottomNav active="profile" bottomInset={0} onChange={noop} />;
+const nav = <BottomNav active="profile" bottomInset={u(13)} onChange={noop} />;
 
 const noAbout: Profile = {
   ...MOCK_PROFILE,
@@ -170,9 +170,11 @@ const edit = (
   title: string,
   profile: Profile,
   props: Partial<EditProfileProps> = {},
+  frameHeight?: number,
 ) =>
   registerPreview(id, {
     title,
+    frameHeight,
     orientation: 'portrait',
     render: () => (
       <EditProfile
@@ -222,9 +224,9 @@ const link = (
 link('profile__addllink-modal__417-9081', 'Add link: empty', {});
 link('profile__addllink-modal__417-11210', 'Add link: title', {
   link: { title: 'Instagram' },
-  focus: 'linkTitle',
 });
 link('profile__addllink-modal__418-11432', 'Add link: URL focused', {
+  link: { title: 'Instagram' },
   focus: 'linkUrl',
 });
 link('profile__addllink-modal__418-11672', 'Add link: filled', {
@@ -274,9 +276,13 @@ edit(
     initial: { draft: { ...text, country: 'Albania' } },
   },
 );
-edit('profile__edit-profile__242-2171', 'Edit: full form', guest, {
-  initial: { draft: text },
-});
+edit(
+  'profile__edit-profile__242-2171',
+  'Edit: full form',
+  { ...guest, name: 'text' },
+  { initial: { draft: text } },
+  3060,
+);
 edit('profile__edit-profile__144-2750', 'Edit: keyboard', guest, {
   initial: { draft: text, focus: 'description' },
 });

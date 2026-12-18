@@ -1,6 +1,6 @@
 import { ReactElement } from 'react';
 import { Image, Keyboard, ScrollView, Text, TextInput } from 'react-native';
-import { BottomSheet } from '@dcl/ui-native';
+import { BottomSheet, ProfileCard } from '@dcl/ui-native';
 import { MenuButton } from '../src/hud/MenuButton';
 import {
   act,
@@ -127,6 +127,21 @@ describe('ProfileSheet', () => {
     ]) {
       expect(out).toContain(s);
     }
+  });
+
+  it('keeps the thumbnail and rarity tint without layering legacy badges over Card-Profile', () => {
+    const item = { ...MOCK_PROFILE.equipped[0], thumbnail: 'shirt.png' };
+    const tree = mount(
+      <ProfileSheet
+        {...base}
+        profile={{ ...MOCK_PROFILE, equipped: [item] }}
+      />,
+    );
+    const card = tree.root.findByType(ProfileCard);
+    expect(card.props.thumbnail).toBe(item.thumbnail);
+    expect(card.props.rarity).toBe(item.rarity);
+    expect(card.props.badge).toBeUndefined();
+    expect(card.props.rarityLabel).toBeUndefined();
   });
 
   it('hides About me, links and empty fields when there is nothing to show', () => {
@@ -366,6 +381,49 @@ describe('EditProfile', () => {
       .map(node => String(node.props.source?.uri));
     expect(uris).toContain('data:image/png;base64,AQID');
     expect(uris).not.toContain('https://peer/content/old.png');
+    resetFacePictureForTests();
+  });
+
+  it('keeps the engine render when a superseded snapshot URL fails late', () => {
+    resetFacePictureForTests();
+    const tree = mount(
+      <EditProfile
+        profile={{ ...profile, faceUrl: 'https://peer/content/old.png' }}
+        names={[]}
+        onClose={noop}
+        onSave={noop}
+      />,
+    );
+    const staleImage = tree.root
+      .findAllByType(Image)
+      .find(node => node.props.source?.uri === 'https://peer/content/old.png')!;
+    const staleError = staleImage.props.onError;
+    act(() => setFacePicture('data:image/png;base64,AQID'));
+    const current = tree.root
+      .findAllByType(Image)
+      .find(node => String(node.props.source?.uri).startsWith('data:image'));
+    expect(current).not.toBe(staleImage);
+    act(() => staleError());
+    const image = tree.root
+      .findAllByType(Image)
+      .find(node => String(node.props.source?.uri).startsWith('data:image'));
+    expect(image).not.toBe(staleImage);
+    expect(image?.props.source.uri).toBe('data:image/png;base64,AQID');
+    resetFacePictureForTests();
+  });
+
+  it('shows the fallback glyph when the current face fails and retries a new one', () => {
+    resetFacePictureForTests();
+    setFacePicture('data:image/png;base64,one');
+    const tree = mount(
+      <EditProfile profile={profile} names={[]} onClose={noop} onSave={noop} />,
+    );
+    act(() => tree.root.findByType(Image).props.onError());
+    expect(tree.root.findAllByType(Image)).toHaveLength(0);
+    act(() => setFacePicture('data:image/png;base64,two'));
+    expect(tree.root.findByType(Image).props.source.uri).toBe(
+      'data:image/png;base64,two',
+    );
     resetFacePictureForTests();
   });
 

@@ -27,7 +27,9 @@ export function HomeTabs({ onJumpIn }: { onJumpIn: (place: Place) => void }) {
   const footer = (
     <BottomNav
       active={tab}
-      bottomInset={insets.bottom}
+      bottomInset={
+        tab === 'profile' ? Math.max(u(13), insets.bottom) : insets.bottom
+      }
       profilePicture={profilePicture}
       onChange={setTab}
     />

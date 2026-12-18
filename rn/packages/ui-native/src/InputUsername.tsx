@@ -3,6 +3,7 @@ import { AppText } from './AppText';
 import { Dropdown } from './Dropdown';
 import { Tabs } from './Tabs';
 import { TextField } from './TextField';
+import { u } from './scale';
 import { color, space } from './tokens';
 
 export type UsernameTab = 'Unique' | 'Name';
@@ -29,6 +30,7 @@ export function InputUsername({
   placeholder,
   maxLength,
   showCounter = true,
+  layout = 'account',
   error,
   disabled = false,
   defaultOpen = false,
@@ -52,6 +54,7 @@ export function InputUsername({
   placeholder?: string;
   maxLength?: number;
   showCounter?: boolean;
+  layout?: 'account' | 'profile';
   error?: string;
   disabled?: boolean;
   /** The unique-name list starts open; `onOpenChange` reports it opening and closing. */
@@ -59,8 +62,9 @@ export function InputUsername({
   onOpenChange?: (open: boolean) => void;
 }) {
   const showUnique = uniqueName && tab === 'Unique';
+  const profile = layout === 'profile';
   return (
-    <View style={styles.field}>
+    <View style={[styles.field, profile && uniqueName && styles.profileTabs]}>
       <AppText variant="Input">{label}</AppText>
       <View style={styles.selector}>
         {uniqueName && (
@@ -79,6 +83,7 @@ export function InputUsername({
             label=""
             accessibilityLabel={label}
             value={picked}
+            showOptionIcons={!profile}
             options={names.map(name => ({
               value: name,
               label: name,
@@ -95,12 +100,12 @@ export function InputUsername({
             accessibilityLabel={label}
             value={value}
             onChangeText={onChangeText}
-          onFocusChange={onFocusChange}
-          onClear={onClear}
+            onFocusChange={onFocusChange}
+            onClear={onClear}
             placeholder={placeholder}
             maxLength={maxLength}
             showCounter={showCounter && maxLength !== undefined}
-            counterBelow
+            counterBelow={profile ? 'start' : true}
             error={error}
             disabled={disabled}
             autoCapitalize="none"
@@ -120,6 +125,7 @@ export function InputUsername({
 
 const styles = StyleSheet.create({
   field: { gap: space['20'] },
+  profileTabs: { gap: u(14) },
   selector: { gap: space.md },
   suffix: { color: color.text.placeholder },
 });
