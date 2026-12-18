@@ -12,6 +12,7 @@ import { setCoreForTests } from '../src/core';
 import { resetCoreEventsForTests } from '../src/core/events';
 import { createMockCore } from '../src/core/mock';
 import { State } from '../src/core/native';
+import { isReminded } from '../src/discover/catalog';
 import { toggleEventReminder } from '../src/discover/reminders';
 import { defaults } from '../src/notifications/settings';
 import { usePushRegistration } from '../src/notifications/usePushRegistration';
@@ -278,19 +279,24 @@ it('keeps OS registration distinct from preferences and ignores offline and late
   expect(track).not.toHaveBeenCalled();
 });
 
-it('never schedules or cancels another wallet’s reminder on late service results or network errors', async () => {
+it('applies late reminder changes only to the original wallet’s alarm', async () => {
   const event = { id: 'party', title: 'Party', startsAt: Date.now() + 600000 };
   const api = { setReminder: jest.fn(async () => {}) };
   api.setReminder.mockRejectedValueOnce(new Error('offline'));
   await expect(toggleEventReminder(api, event, true)).rejects.toThrow(
     'offline',
   );
+  expect(push.schedule).not.toHaveBeenCalled();
   for (const on of [true, false]) {
     wallet = '0xAA';
     const pending = toggleEventReminder(api, event, on);
     wallet = '0xBB';
     await pending;
+    expect(isReminded(event.id)).toBe(false);
   }
-  expect(push.schedule).not.toHaveBeenCalled();
-  expect(push.cancel).not.toHaveBeenCalled();
+  expect(push.hasPermission).not.toHaveBeenCalled();
+  expect(push.schedule.mock.calls.map(call => call[0])).toEqual([
+    'event-0xaa:party',
+  ]);
+  expect(push.cancel.mock.calls).toEqual([['event-0xaa:party']]);
 });

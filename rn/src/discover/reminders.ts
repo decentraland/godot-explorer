@@ -13,9 +13,10 @@ export async function toggleEventReminder(
 ): Promise<void> {
   const wallet = notificationWallet();
   await api.setReminder(event.id, on);
-  if (wallet !== notificationWallet()) {
-    return;
+  if (wallet === notificationWallet()) {
+    setReminded(event.id, on);
   }
-  setReminded(event.id, on);
-  await syncEventReminder(event, on, eventJumpLink(event.id)).catch(() => {});
+  await syncEventReminder(event, on, eventJumpLink(event.id), wallet).catch(
+    () => {},
+  );
 }

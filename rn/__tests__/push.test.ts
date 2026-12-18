@@ -90,7 +90,7 @@ describe('with the Android module', () => {
     setCoreForTests({ ...createMockCore(), address: () => '0xAB' });
     const now = 20_000_000;
     const event = { id: 'e1', title: 'Party', startsAt: now + 30 * 60_000 };
-    await syncEventReminder(event, true, 'https://x/e1', now);
+    await syncEventReminder(event, true, 'https://x/e1', '0xab', now);
     expect(module.schedule).toHaveBeenCalledWith(
       'event-0xab:e1',
       expect.stringContaining('Party'),
@@ -98,16 +98,28 @@ describe('with the Android module', () => {
       30 * 60 - REMINDER_LEAD_SECONDS,
       'https://x/e1',
     );
-    await syncEventReminder(event, false, 'https://x/e1', now);
+    await syncEventReminder(event, false, 'https://x/e1', '0xab', now);
     expect(module.cancel).toHaveBeenCalledWith('event-0xab:e1');
   });
 
+  it('arms the alarm even if permission is denied until closer to the event', async () => {
+    setCoreForTests({ ...createMockCore(), address: () => '0xAB' });
+    module.requestPermission.mockResolvedValue(false);
+    const now = 30_000_000;
+    const event = { id: 'later', title: 'Party', startsAt: now + 600_000 };
+    await syncEventReminder(event, true, 'l', '0xab', now);
+    expect(module.requestPermission).toHaveBeenCalledTimes(1);
+    expect(module.schedule.mock.calls[0]?.[0]).toBe('event-0xab:later');
+  });
+
   it('schedules nothing for an event that already started', async () => {
+    setCoreForTests({ ...createMockCore(), address: () => '0xAB' });
     const now = 20_000_000;
     await syncEventReminder(
       { id: 'e2', title: 'Old', startsAt: now - 1 },
       true,
       'l',
+      '0xab',
       now,
     );
     expect(module.schedule).not.toHaveBeenCalled();

@@ -119,10 +119,10 @@ export async function syncEventReminder(
   event: { id: string; title: string; startsAt: number },
   on: boolean,
   link: string,
+  wallet: string | null,
   now: number = Date.now(),
 ): Promise<void> {
   const push = native();
-  const wallet = notificationWallet();
   if (!push || !wallet) {
     return;
   }
@@ -135,14 +135,12 @@ export async function syncEventReminder(
   if (delay === null) {
     return;
   }
-  if (
-    !(await askNotificationPermission(now)) ||
-    wallet !== notificationWallet()
-  ) {
-    return;
-  }
+  // Permission can change before the alarm fires. Check it at delivery, not when arming.
   const { title, body } = reminderText(event.title);
   await push.schedule(id, title, body, delay, link);
+  if (wallet === notificationWallet()) {
+    await askNotificationPermission(now);
+  }
 }
 
 /** Arms, re-arms or disarms the Day 1 welcome as the core decides. Called whenever the permission
