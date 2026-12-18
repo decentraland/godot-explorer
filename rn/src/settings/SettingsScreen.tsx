@@ -9,7 +9,15 @@ import {
 } from 'react-native';
 import { ReactNode } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText, colors, Icon, LinearFill, u, useToast } from '@dcl/ui-native';
+import {
+  AppText,
+  colors,
+  Icon,
+  LinearFill,
+  space,
+  u,
+  useToast,
+} from '@dcl/ui-native';
 import { t } from '../i18n';
 import { getSettingsApi, SettingsApi } from './api';
 import { isSplitLayout } from './format';
@@ -24,7 +32,13 @@ const BG_STOPS = [
   { offset: 1, color: colors.brand },
 ];
 
-function BackButton({ onPress }: { onPress: () => void }) {
+function BackButton({
+  onPress,
+  size = 24,
+}: {
+  onPress: () => void;
+  size?: number;
+}) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -32,7 +46,7 @@ function BackButton({ onPress }: { onPress: () => void }) {
       hitSlop={12}
       onPress={onPress}
     >
-      <Icon name="back" size={24} />
+      <Icon name="back" size={size} />
     </Pressable>
   );
 }
@@ -130,8 +144,19 @@ export function SettingsScreen({
     <View style={styles.root}>
       <LinearFill stops={BG_STOPS} angle={45} />
       <View style={[styles.portrait, { paddingTop: insets.top + u(3) }]}>
-        <View style={[styles.header, !current && styles.headerRoot]}>
-          {current && <BackButton onPress={() => setSection(null)} />}
+        <View
+          style={[
+            styles.header,
+            !current && styles.headerRoot,
+            current === 'notifications' && styles.notificationHeader,
+          ]}
+        >
+          {current && (
+            <BackButton
+              size={current === 'notifications' ? 30 : 24}
+              onPress={() => setSection(null)}
+            />
+          )}
           <AppText variant="heading" style={styles.title}>
             {t(current ? sectionLabel(current) : 'SETTINGS_SETTINGS')}
           </AppText>
@@ -178,6 +203,7 @@ const styles = StyleSheet.create({
     minHeight: u(34),
   },
   headerRoot: { marginBottom: u(6) },
+  notificationHeader: { gap: space.xs, marginBottom: u(29) },
   title: { fontSize: u(24) },
   detailContent: { flexGrow: 1, paddingBottom: u(24) },
   rootVersion: { paddingBottom: u(32), paddingLeft: u(1) },

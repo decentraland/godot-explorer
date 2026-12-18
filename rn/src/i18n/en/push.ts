@@ -3,10 +3,10 @@ export const push = {
   NOTIF_DISABLED: 'Push notifications disabled',
   NOTIF_ENABLE_BODY:
     'To receive updates from Decentraland, enable push notifications in your device settings.',
-  NOTIF_ENABLE: 'ENABLE',
+  NOTIF_ENABLE: 'Enable',
   NOTIF_ALL: 'All Notifications',
-  NOTIF_TOP_EVENTS: 'Top Events',
-  NOTIF_SCENE_REMINDERS: 'Scene Reminders',
+  NOTIF_PLACES: 'Places',
+  NOTIF_EVENTS_REMINDER: 'Events Reminder',
   NOTIF_SOCIAL: 'Social',
   NOTIF_LOAD_FAILED: 'Could not load notification settings.',
   NOTIF_SETTINGS_FAILED: 'Could not open device settings.',

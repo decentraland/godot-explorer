@@ -5,10 +5,10 @@ export const push: Partial<Record<keyof typeof en, string>> = {
   NOTIF_DISABLED: 'Notificaciones push desactivadas',
   NOTIF_ENABLE_BODY:
     'Para recibir novedades de Decentraland, activa las notificaciones push en los ajustes de tu dispositivo.',
-  NOTIF_ENABLE: 'ACTIVAR',
+  NOTIF_ENABLE: 'Activar',
   NOTIF_ALL: 'Todas las notificaciones',
-  NOTIF_TOP_EVENTS: 'Eventos destacados',
-  NOTIF_SCENE_REMINDERS: 'Recordatorios de escenas',
+  NOTIF_PLACES: 'Lugares',
+  NOTIF_EVENTS_REMINDER: 'Recordatorio de eventos',
   NOTIF_SOCIAL: 'Social',
   NOTIF_LOAD_FAILED: 'No se pudieron cargar los ajustes de notificaciones.',
   NOTIF_SETTINGS_FAILED: 'No se pudieron abrir los ajustes del dispositivo.',

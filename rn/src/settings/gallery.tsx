@@ -2,7 +2,9 @@ import '../hud/gallery';
 import { useMemo } from 'react';
 import { BottomNav } from '@dcl/ui-native';
 import { registerAlias, registerPreview } from '../gallery/registry';
+import { defaults } from '../notifications/settings';
 import { createMockApi, MockSeed } from './mockApi';
+import { NotificationPanel } from './NotificationsSection';
 import type { PreviewState } from './SectionBody';
 import type { SectionKey } from './sections';
 import { SettingsScreen } from './SettingsScreen';
@@ -292,6 +294,38 @@ for (const [id, cfg] of Object.entries(ENTRIES)) {
     title: `Settings: ${cfg.title}`,
     orientation: cfg.landscape ? 'landscape' : 'portrait',
     render: () => <Preview cfg={cfg} />,
+    settleMs: 600,
+  });
+}
+
+for (const [node, state] of [
+  ['1506:1190', 'entry'],
+  ['1506:1113', 'denied'],
+  ['1506:1289', 'granted'],
+  ['1506:1392', 'muted'],
+] as const) {
+  registerPreview(`extra/notifications-${state}`, {
+    title: `Notifications: ${state}`,
+    orientation: 'portrait',
+    notes: `HiFi - Notifications · ${node}`,
+    render: () => (
+      <Preview
+        cfg={{
+          title: state,
+          section: state === 'entry' ? null : 'notifications',
+          preview: {
+            notifications: (
+              <NotificationPanel
+                granted={state !== 'denied'}
+                values={{ ...defaults, master: state !== 'muted' }}
+                change={noop}
+                onAction={noop}
+              />
+            ),
+          },
+        }}
+      />
+    ),
     settleMs: 600,
   });
 }

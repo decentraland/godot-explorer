@@ -7,7 +7,7 @@ import {
 } from 'react-native';
 import { act, create } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { Notification, Switch } from '@dcl/ui-native';
+import { Button, Notification, Switch } from '@dcl/ui-native';
 import { setCoreForTests } from '../src/core';
 import { resetCoreEventsForTests } from '../src/core/events';
 import { createMockCore } from '../src/core/mock';
@@ -102,6 +102,14 @@ it('opens system settings, refreshes on return, masks revoked values and restore
   await mount();
   expect(disabled()).toEqual(all);
   expect(values()).toEqual(none);
+  expect(switches().map(s => s.label)).toEqual([
+    'All Notifications',
+    'Places',
+    'Events Reminder',
+    'Social',
+  ]);
+  expect(switches().map(s => s.dimmed)).toEqual(none);
+  expect(tree.root.findByType(Button).props.fullWidth).toBe(false);
   await change(0, true);
   tree.root.findByType(Notification).props.onAction();
   expect(open).toHaveBeenCalledTimes(1);
@@ -128,6 +136,7 @@ it('preserves mixed choices across master, remount and case-insensitive wallet c
   await change(0, false);
   await change(3, false);
   expect(disabled()).toEqual([false, true, true, true]);
+  expect(switches().map(s => s.dimmed)).toEqual([false, true, true, true]);
   expect(values()).toEqual([false, false, true, true]);
   expect(track).toHaveBeenCalledTimes(2);
   expect(track).toHaveBeenNthCalledWith(1, 'NOTIFICATION_SETTING_CHANGED', [

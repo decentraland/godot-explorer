@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { AccountSection } from './AccountSection';
 import { AudioSection } from './AudioSection';
 import { DevToolsSection } from './DevToolsSection';
@@ -15,6 +16,7 @@ export type PreviewState = {
   /** Which dropdown starts open: the profile or skybox list in Graphics, the only list elsewhere. */
   open?: 'profile' | 'skybox' | 'list';
   dialog?: 'signOut' | 'delete' | 'deleteFailed';
+  notifications?: ReactNode;
 };
 
 export function SectionBody({
@@ -38,7 +40,7 @@ export function SectionBody({
     case 'language':
       return <LanguageSection m={m} defaultOpen={preview?.open === 'list'} />;
     case 'notifications':
-      return <NotificationsSection />;
+      return preview?.notifications ?? <NotificationsSection />;
     case 'account':
       return (
         <AccountSection

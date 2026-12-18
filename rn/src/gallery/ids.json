@@ -1310,6 +1310,26 @@
     "orientation": "portrait"
   },
   {
+    "id": "extra/notifications-entry",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/notifications-denied",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/notifications-granted",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/notifications-muted",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
     "id": "settings-portrait__settings-account__303-3251",
     "source": "settings-portrait",
     "orientation": "portrait"
