@@ -306,10 +306,7 @@ func _route_teleport() -> void:
 		Global.async_teleport_to(Vector2i.ZERO, realm)
 
 
-## Redeem a `decentraland://open?signin=<identityId>` token.
-##
-## The token is self-contained — complete_mobile_connect_account fetches the identity by id
-## — so the only question is who drives the UI while that fetch runs.
+## Only resume a browser sign-in with a matching locally persisted verifier.
 func _handle_signin_deep_link(identity_id: String, auth_request_id: String) -> void:
 	# Checked ahead of the pending branch: abort_try_connect_account clears
 	# pending_mobile_auth, but start_mobile_connect_account's spawn is not abortable and sets
@@ -318,26 +315,14 @@ func _handle_signin_deep_link(identity_id: String, auth_request_id: String) -> v
 		print("[DEEPLINK] Ignoring signin token: the user cancelled this sign-in")
 		return
 
-	if Global.player_identity.has_pending_mobile_auth():
-		# Warm resume: this same process opened the browser, so the lobby is alive with the
-		# AUTH_BROWSER_OPEN spinner up and its auth signals connected. Complete right here.
-		# Another attempt's id is still refused; an empty one is this attempt's, from an auth
-		# site that predates authRequestId or a verifier that could not be persisted at start.
-		if (
-			not auth_request_id.is_empty()
-			and Global.player_identity.is_foreign_mobile_signin(auth_request_id)
-		):
-			print("[DEEPLINK] Ignoring signin token: it belongs to another sign-in request")
-			return
-		deep_link_signin_completing.emit()
-		Global.player_identity.complete_mobile_connect_account(identity_id, auth_request_id)
+	if Global.player_identity.is_foreign_mobile_signin(auth_request_id):
+		print("[DEEPLINK] Ignoring signin token: no matching sign-in request")
 		return
 
-	# Not bound to a sign-in this install started: another attempt's id, or no id while nothing
-	# is pending. The server would reject it without the matching verifier anyway, so there
-	# is nothing to complete here.
-	if Global.player_identity.is_foreign_mobile_signin(auth_request_id):
-		print("[DEEPLINK] Ignoring signin token: no sign-in was started from this app")
+	if Global.player_identity.has_pending_mobile_auth():
+		# Warm resume: the lobby is already listening for the auth result.
+		deep_link_signin_completing.emit()
+		Global.player_identity.complete_mobile_connect_account(identity_id, auth_request_id)
 		return
 
 	# Already signed in, so this cannot be the cold start we rescue. Parking it leaves a token

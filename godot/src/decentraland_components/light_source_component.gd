@@ -566,19 +566,16 @@ func set_projector_texture(path: String, display_path: String = "") -> void:
 			(current_light as SpotLight3D).light_projector = null
 		return
 
-	if path.begins_with("https://"):
+	if path == DEFAULT_PROJECTOR_TEXTURE_PATH:
+		projector_texture = preload("res://assets/white_pixel.png")
+		_apply_projector_texture()
+	elif path.begins_with("https://") or path.begins_with("http://"):
 		_load_projector_texture_http(path)
-		return
-
-	if not ResourceLoader.exists(path):
-		return
-
-	var res: Resource = load(path)
-	projector_texture = res as Texture2D
-	if projector_texture == null:
-		return
-
-	_apply_projector_texture()
+	else:
+		# Scene-authored paths must never reach Godot's resource loader.
+		projector_texture_path = ""
+		if current_light is SpotLight3D:
+			(current_light as SpotLight3D).light_projector = null
 
 
 func set_projector_texture_display_path(display_path: String) -> void:

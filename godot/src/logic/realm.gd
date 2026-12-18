@@ -153,6 +153,7 @@ func async_clear_realm():
 	realm_name = ""
 	network_id = 0
 	content_base_url = ""
+	realm_credential = ""
 	Global.scene_runner.kill_all_scenes()
 
 

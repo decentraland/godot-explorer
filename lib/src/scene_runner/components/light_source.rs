@@ -26,6 +26,18 @@ fn fmt_v3(v: Vector3) -> String {
     format!("({}, {}, {})", v.x, v.y, v.z)
 }
 
+fn projector_url(src: &str, mapping: &ContentMappingAndUrlRef) -> String {
+    let is_remote = |path: &str| path.starts_with("https://") || path.starts_with("http://");
+    if is_remote(src) {
+        return src.to_owned();
+    }
+    mapping
+        .get_hash(src)
+        .filter(|_| is_remote(&mapping.base_url))
+        .map(|hash| format!("{}{hash}", mapping.base_url))
+        .unwrap_or_default()
+}
+
 pub fn create_or_update_light(
     content_mapping: &ContentMappingAndUrlRef,
     entity_node: &Gd<Node3D>,
@@ -70,18 +82,7 @@ pub fn create_or_update_light(
             projector_src = src.clone();
 
             if !src.is_empty() {
-                // Resolve scene-local texture paths through the content mapping.
-                // Absolute URLs are passed through as-is.
-                let texture_path = if src.starts_with("http://") || src.starts_with("https://") {
-                    src.clone()
-                } else {
-                    let mapping = content_mapping.as_ref();
-
-                    match mapping.get_hash(&src) {
-                        Some(hash) => format!("{}{}", mapping.base_url, hash),
-                        None => src.clone(),
-                    }
-                };
+                let texture_path = projector_url(&src, content_mapping);
 
                 projector_texture_path = texture_path.clone();
 
@@ -302,4 +303,32 @@ pub fn update_light_source(
     }
 
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn projector_rejects_unmapped_local_paths() {
+        use crate::content::content_mapping::ContentMappingAndUrl;
+        use crate::dcl::common::content_entity::TypedIpfsRef;
+        let mapping =
+            ContentMappingAndUrlRef::new(ContentMappingAndUrl::from_base_url_and_content(
+                "https://example.org/".into(),
+                vec![TypedIpfsRef {
+                    file: "mapped.png".into(),
+                    hash: "texture".into(),
+                }],
+            ));
+        assert_eq!(
+            projector_url("mapped.png", &mapping),
+            "https://example.org/texture"
+        );
+        for path in ["user://content/mask.tres", "res://mask.png", "mask.png"] {
+            assert!(projector_url(path, &mapping).is_empty());
+        }
+        let url = "https://example.org/mask.png";
+        assert_eq!(projector_url(url, &mapping), url);
+    }
 }

@@ -41,7 +41,13 @@ pub fn convert_unity_to_godot(input_text: &str) -> ConversionResult {
             }
         }
 
-        result.push(bytes[i]);
+        // Plain updates may reuse an existing RichTextLabel with BBCode enabled.
+        if bytes[i] == b'[' {
+            result.extend_from_slice(b"[lb]");
+            modified = true;
+        } else {
+            result.push(bytes[i]);
+        }
         i += 1;
     }
 
@@ -305,6 +311,10 @@ fn parse_color_tag(bytes: &[u8]) -> Option<(Tag<'_>, usize)> {
 
     // Extract and convert the color value
     let color_value = std::str::from_utf8(&bytes[value_start..value_end]).ok()?;
+    // The value is inserted into a generated BBCode attribute.
+    if color_value.contains(['[', ']']) {
+        return None;
+    }
     let converted_color = convert_color_value(color_value);
 
     Some((Tag::ColorOpen(converted_color), i))
@@ -319,7 +329,7 @@ fn convert_color_value(color: &str) -> &str {
 
     // If it's an 8-digit hex color (#RRGGBBAA), strip the alpha channel
     // We can return a slice because it's borrowed from the input with the same lifetime
-    if color.starts_with('#') && color.len() == 9 {
+    if color.starts_with('#') && color.len() == 9 && color.is_ascii() {
         // Return only #RRGGBB (first 7 characters), discarding AA (alpha)
         &color[..7]
     } else {
@@ -394,6 +404,20 @@ mod tests {
             rich_text_spans("<size=20>a</size>"),
             vec![span("<size=20>a</size>", false, false)]
         );
+    }
+
+    #[test]
+    fn only_generated_tags_are_bbcode() {
+        for (text, expected) in [
+            ("<b>hi</b>[img]", "[b]hi[/b][lb]img]"),
+            ("[font=x]é[/font]", "[lb]font=x]é[lb]/font]"),
+            ("<color=red][img]>x", "<color=red][lb]img]>x"),
+        ] {
+            assert_eq!(
+                convert_unity_to_godot(text),
+                ConversionResult::Modified(expected.into())
+            );
+        }
     }
 
     #[test]

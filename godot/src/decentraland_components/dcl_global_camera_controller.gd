@@ -249,6 +249,7 @@ func _restore_player_camera_visibility() -> void:
 	# first/third person camera behaviour.
 	var explorer = Global.get_explorer()
 	if is_instance_valid(explorer):
+		explorer.mobile_camera_input.release_cinematic_pointer()
 		explorer.player.outline_system.show()
 		if explorer.player.camera.get_camera_mode() == Global.CameraMode.FIRST_PERSON:
 			explorer.player.avatar.set_hidden(true)
