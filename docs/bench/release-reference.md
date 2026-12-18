@@ -1,5 +1,8 @@
 # Compare two mobile commits on one phone
 
+An agent-facing workflow (phone detection, lab queue reservation and command examples) is in
+[`.claude/skills/mobile-benchmark/SKILL.md`](../../.claude/skills/mobile-benchmark/SKILL.md).
+
 Run from the repository root. `BASE` is the commit you trust. `CURRENT` is the one you want to check. `PHONE` is the USB serial or hardware UDID of the **same physical phone** for both measurements. No model is hardcoded. Use full commit SHAs or unique local abbreviations of at least seven hex digits.
 
 ```sh
@@ -57,7 +60,7 @@ The first command after `mktemp` checks repeatability, writes a **synthetic** ba
 ## Measurement contract
 
 - **Content:** `godot/bench/genesis_plaza.config.json` pins Genesis Plaza. Build `central-plaza` with its declared SDK, `sdk-commands@7.35.2` and `asset-packs@2.15.3` in production mode. Both `--skip-build` and `--no-watch` prevent the server from rewriting the bundle with machine-specific source maps. Verify the bytes of every published file by normalized path. Separately match the running client's file-ID map to this preview; SDK IDs themselves contain paths and mtimes. No LIVE fallback.
-- **Entry and rendering:** cold preview at `0,0`, guest entry without avatar creation or tutorial. Require one scene, completed glTF models, nonempty draws/primitives, active camera, player `(2.5, 0.5, 6.7)` and camera `(2.5, 2, 9.7)` facing `(8, 1.5, -28)` in Godot coordinates. High requires profile 3, scale 1.0, LOD 2 and far plane 300 m. Dynamic graphics and its thermal cap off, engine cap 0, actual vsync matched. Fixed sky clock 0.625 = 15:00. Match viewport, FOV, power, model, OS, device, environment and content across runs.
+- **Entry and rendering:** cold preview at `0,0`, guest entry without avatar creation or tutorial. Require one scene, no glTF container still loading (import failures are counted in `failed_models` and must stay equal across the run and between builds), nonempty draws/primitives, active camera, player `(2.5, 0.5, 6.7)` and camera `(2.5, 2, 9.7)` facing `(8, 1.5, -28)` in Godot coordinates. High requires profile 3, scale 1.0, LOD 2 and far plane 300 m. Dynamic graphics and its thermal cap off, engine cap 0, actual vsync matched. Fixed sky clock 0.625 = 15:00. Match viewport, FOV, power, model, OS, device, environment and content across runs.
 - **Cooling:** wait up to 15 minutes. Android `thermalservice` status 0 before and during collection, battery ≤35 °C before launch and below 40 °C in app, starting spread ≤3 °C across the pair. iOS probes `ProcessInfo.thermalState` before launch and reports no battery temperature in °C. Both must stay nominal; unknown is not cool.
 - **Windows:** each cold process keeps primed storage. Settle, warm up for 30 s and measure for 30 s. Each result is fetched by unique tag, not shared logs: Android app-specific external `files/gp-benchmark`, iOS `Documents/output/gp-benchmark`. Timeout is six minutes per run plus an in-flight command.
 - **Frames and memory:** linear percentiles of instantaneous fps (`1e6 / interval_us`) and p99 frame time from monotonic engine intervals, not the HUD or compositor. Peak and steady RSS are the maximum and median process resident memory sampled per frame during the window, in MiB. Android uses VmRSS; iOS uses `proc_pid_rusage` resident size, not footprint. Missing/zero RSS or missing required metrics reject the run. Optional texture memory is never scored; zero, missing or ≥64 GiB is unavailable.

@@ -121,10 +121,21 @@ fn conditions() -> Value {
     let Some(camera) = DclGlobal::singleton().bind().player_camera() else {
         return Value::Null;
     };
+    let loading_models = models.iter().filter(|m| m.bind().is_loading()).count();
+    let failed_models = models
+        .iter()
+        .filter(|m| {
+            matches!(
+                m.bind().get_state(),
+                GltfContainerLoadingState::FinishedWithError | GltfContainerLoadingState::NotFound
+            )
+        })
+        .count();
     json!({
         "content": format!("{digest:x}"), "source": mapping.base_url,
         "files": files.len(), "models": models.len(),
-        "finished": models.iter().all(|m| m.bind().get_state() == GltfContainerLoadingState::Finished),
+        "finished": !models.is_empty() && loading_models == 0,
+        "failed_models": failed_models,
         "player_mm": millimeters(player.get_global_position()),
         "camera_mm": millimeters(camera.get_global_position()),
         "viewport": [root.get_size().x, root.get_size().y],
