@@ -1,20 +1,29 @@
 import { ReactElement } from 'react';
 import { act, create } from 'react-test-renderer';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import {
   BugReportDialog,
   Button,
   colors,
   FriendRow,
   IconButton,
+  ImageNotFound,
+  ItemCard,
   Menu,
   MenuDrawer,
   NotificationRow,
+  NotificationRowSkeleton,
   PlaceModalLandscape,
+  ProfilePicture,
+  radius,
+  rarityColors,
   ScreenshotCard,
   SectionCollapsible,
+  Skeleton,
   Tabs,
+  u,
 } from '@dcl/ui-native';
+import type { NotificationKind } from '@dcl/ui-native';
 
 function render(element: ReactElement) {
   let tree!: ReturnType<typeof create>;
@@ -106,13 +115,89 @@ describe('Design system components from Figma', () => {
   it('NotificationRow hides the title for NoTitle and dims read rows', () => {
     const tree = render(
       <NotificationRow
-        thumbnail={null}
         body="Invited you"
         date="2 days ago"
         read
       />,
     );
     expect(texts(tree)).toEqual(['Invited you', '2 days ago']);
+  });
+
+  it('NotificationRow colours an event title rare light and darkens when pressed', () => {
+    const tree = render(
+      <NotificationRow
+        kind="event"
+        title="Event Name"
+        body="Event started!"
+        date="2 days ago"
+        onPress={() => {}}
+      />,
+    );
+    const title = tree.root
+      .findAllByType(Text)
+      .find(node => node.props.children === 'Event Name')!;
+    expect(StyleSheet.flatten(title.props.style).color).toBe(
+      rarityColors.rare.light,
+    );
+    const row = tree.root.find(
+      node => node.props.accessibilityRole === 'button' && !!node.props.onPress,
+    );
+    expect(StyleSheet.flatten(row.props.style({ pressed: true }))).toEqual(
+      expect.objectContaining({ backgroundColor: colors.black60 }),
+    );
+  });
+
+  it('NotificationRow draws the thumbnail of its kind, with Image Not Found when there is no picture', () => {
+    const row = (kind?: NotificationKind, image?: string) =>
+      render(<NotificationRow kind={kind} image={image} body="b" date="d" />)
+        .root;
+    expect(row('item', 'https://x/item.png').findByType(ItemCard).props).toEqual(
+      expect.objectContaining({ thumbnail: 'https://x/item.png' }),
+    );
+    expect(row('item').findAllByType(ImageNotFound)).toHaveLength(1);
+    const event = row('event');
+    expect(event.findByType(ProfilePicture).props.radius).toBe(0);
+    expect(event.findByType(ImageNotFound).props.style).toBe(
+      StyleSheet.absoluteFill,
+    );
+    const player = row();
+    expect(player.findByType(ProfilePicture).props.backdrop).toBe(
+      colors.periwinkle,
+    );
+    expect(player.findAllByType(ImageNotFound)).toHaveLength(0);
+  });
+
+  it('NotificationRow InGame is the 500 px Deep Plum card and dims when pressed', () => {
+    const tree = render(
+      <NotificationRow body="b" date="d" inGame onPress={() => {}} />,
+    );
+    const row = tree.root.find(
+      node => node.props.accessibilityRole === 'button' && !!node.props.onPress,
+    );
+    expect(StyleSheet.flatten(row.props.style({ pressed: false }))).toEqual(
+      expect.objectContaining({
+        width: u(250),
+        backgroundColor: colors.deepPlum,
+      }),
+    );
+    expect(StyleSheet.flatten(row.props.style({ pressed: true }))).toEqual(
+      expect.objectContaining({
+        opacity: 0.85,
+        backgroundColor: colors.deepPlum,
+      }),
+    );
+  });
+
+  it('NotificationRowSkeleton is a row-high block clipped to the row corner', () => {
+    const tree = render(<NotificationRowSkeleton />);
+    expect(tree.root.findByType(Skeleton).props).toEqual(
+      expect.objectContaining({ width: '100%', height: 66.5 }),
+    );
+    expect(
+      StyleSheet.flatten(tree.root.findAllByType(View)[0].props.style),
+    ).toEqual(
+      expect.objectContaining({ borderRadius: radius.xl, overflow: 'hidden' }),
+    );
   });
 
   it('MenuDrawer renders the header title and content', () => {

@@ -1,0 +1,443 @@
+{
+  "title": {
+    "es": "Notificaciones landscape vs Figma",
+    "en": "Notifications landscape vs Figma"
+  },
+  "lede": {
+    "es": "El panel de notificaciones del menú del juego (riel `Alerts`) y la notificación que aparece sobre el mundo, contra la página «HI-FI - MENU -Notification» de HUD-Revamp, frame por frame: todo sin leer, todo leído, una mezcla y la notificación en el juego. Se compara la captura web de la galería (react-native-web, 1600×720, un píxel de captura es un píxel del frame).",
+    "en": "The in-game menu's notifications panel (rail item `Alerts`) and the notification that comes up over the world, against HUD-Revamp's «HI-FI - MENU -Notification» page, frame by frame: all unread, all read, a mix and the in-game notification. Compared on the gallery's web capture (react-native-web, 1600×720, one capture pixel is one frame pixel)."
+  },
+  "meta": [
+    {
+      "es": "Pantallas: HUD-Revamp `nxP78pUCEHj3BY0meiXipe` · página «HI-FI - MENU -Notification» `1787:11339` (Ready for dev)",
+      "en": "Screens: HUD-Revamp `nxP78pUCEHj3BY0meiXipe` · page «HI-FI - MENU -Notification» `1787:11339` (Ready for dev)"
+    },
+    {
+      "es": "Componentes: Design-System-Mobile `Jis8xv58qaDNy53OCGLeoh` · `Notifications` `1090:6609`, `Header` `624:57`",
+      "en": "Components: Design-System-Mobile `Jis8xv58qaDNy53OCGLeoh` · `Notifications` `1090:6609`, `Header` `624:57`"
+    },
+    {
+      "es": "Rama `feat/notifications-landscape-figma` · issue #3556 · PR #3579",
+      "en": "Branch `feat/notifications-landscape-figma` · issue #3556 · PR #3579"
+    }
+  ],
+  "groups": {
+    "panel": { "es": "Panel", "en": "Panel" },
+    "toast": { "es": "En el juego", "en": "In game" }
+  },
+  "screens": {
+    "menu__notifications__1787-11384": {
+      "group": "panel",
+      "name": "Notifications",
+      "state": "same",
+      "note": {
+        "es": "Encabezado `Header` landscape con `READ ALL` (`Button/Secondary` Outline, Small) y las cuatro filas del frame en su orden (ítem, evento, amistad aceptada, solicitud) con `Notifications` del sistema de diseño. Cada fila mide 133 px (la del sistema de diseño) y no 130 (la copia local de este archivo): +2,6 px por fila, la cuarta queda 7,9 px más abajo. Los textos del frame que difieren son decisiones de copy (ver «Para diseño»).",
+        "en": "Landscape `Header` with `READ ALL` (`Button/Secondary` Outline, Small) and the frame's four rows in its order (item, event, friend accepted, request), drawn with the design system's `Notifications`. Each row is 133 px (the design system's) instead of 130 (this file's local copy): +2.6 px per row, the fourth sits 7.9 px lower. The frame strings that differ are copy decisions (see «For design»)."
+      }
+    },
+    "menu__notifications-read-all__1787-11400": {
+      "group": "panel",
+      "name": "Notifications-Read-all",
+      "state": "same",
+      "note": {
+        "es": "Todo leído: `READ ALL` deshabilitado (`State=Disabled`: fondo negro 30 %, borde y texto `text/disabled`) y las filas en `State=Old` (70 % de opacidad). Mismo desfase de filas que el frame principal.",
+        "en": "All read: `READ ALL` disabled (`State=Disabled`: 30 % black fill, `text/disabled` border and label) and the rows in `State=Old` (70 % opacity). Same row offset as the main frame."
+      }
+    },
+    "menu__notifications-read-all__1787-11416": {
+      "group": "panel",
+      "name": "Notifications-Read-all",
+      "state": "same",
+      "note": {
+        "es": "Mezcla: amistad aceptada y evento sin leer, ítem y solicitud leídos; `READ ALL` habilitado porque queda algo sin leer. Mismo desfase de filas que el frame principal.",
+        "en": "A mix: friend accepted and event unread, item and request read; `READ ALL` enabled because something is still unread. Same row offset as the main frame."
+      }
+    },
+    "menu__notifications-ingame__1787-11432": {
+      "group": "toast",
+      "name": "Notifications-InGame",
+      "state": "same",
+      "note": {
+        "es": "La notificación nueva sobre el mundo: `Notifications` `State=InGame` del sistema de diseño (500 px, Deep Plum sólido), centrada arriba, a la altura del botón del perfil. Coincide nodo por nodo dentro de 2 px. La vista previa trae una amistad aceptada recién llegada, por eso dice «Now» y no «2 days ago». El HUD alrededor (perfil, chat, emote y gamepad) es el del juego, fuera de esta página.",
+        "en": "The new notification over the world: the design system's `Notifications` `State=InGame` (500 px, solid Deep Plum), centred at the top, level with the profile button. It matches node by node within 2 px. The preview carries a friend acceptance that just arrived, so it says «Now» and not «2 days ago». The HUD around it (profile, chat, emote and gamepad) is the game's, outside this page."
+      }
+    }
+  },
+  "skip": [
+    "menu__notifications__891-8628",
+    "menu__notifications__891-6976",
+    "menu__notifications__891-6977",
+    "menu__notifications__891-6978",
+    "menu-notification-generic",
+    "menu-notifications-empty",
+    "menu-notifications-guest",
+    "menu-notifications-error",
+    "menu-notifications-loading",
+    "ds-notifications",
+    "ds-notifications-ingame"
+  ],
+  "fixes": [
+    {
+      "sev": "visible",
+      "what": {
+        "es": "No había notificación sobre el mundo: una notificación nueva solo se veía abriendo el menú",
+        "en": "No notification over the world: a new notification only showed by opening the menu"
+      },
+      "figma": {
+        "es": "`Notifications-InGame`: la tarjeta `State=InGame` arriba al centro",
+        "en": "`Notifications-InGame`: the `State=InGame` card at the top centre"
+      },
+      "app": {
+        "es": "`NotificationToast` en el HUD: consulta cada 30 s, muestra cada notificación nueva sin leer de menos de 5 minutos durante 5 s, de a una; tocarla la abre, deslizarla la descarta como leída",
+        "en": "`NotificationToast` in the HUD: polls every 30 s and shows each new unread notification under 5 minutes old for 5 s, one at a time; a tap opens it, a swipe dismisses it as read"
+      },
+      "where": "rn/src/hud/NotificationToast.tsx"
+    },
+    {
+      "sev": "visible",
+      "what": {
+        "es": "Evento sin imagen: `Image Not Found` era una franja angosta en el centro de la imagen",
+        "en": "Event with no picture: `Image Not Found` was a narrow strip in the middle of the image"
+      },
+      "figma": { "es": "La imagen del evento ocupa los 80 px", "en": "The event image fills its 80 px" },
+      "app": { "es": "`Image Not Found` llena los 80 px dentro del borde lavanda", "en": "`Image Not Found` fills the 80 px inside the lavender rim" },
+      "where": "rn/packages/ui-native/src/NotificationRow.tsx"
+    },
+    {
+      "sev": "bug",
+      "what": {
+        "es": "Título de un evento en blanco en la fila del sistema de diseño",
+        "en": "An event's title in white in the design system row"
+      },
+      "figma": { "es": "`color/rarity/rare-light` #73FFAF", "en": "`color/rarity/rare-light` #73FFAF" },
+      "app": { "es": "`rarityColors.rare.light`", "en": "`rarityColors.rare.light`" },
+      "where": "rn/packages/ui-native/src/NotificationRow.tsx"
+    },
+    {
+      "sev": "visible",
+      "what": {
+        "es": "Tarjetas propias del menú (65 dp, punto rojo y borde si no se leyó, colores propios)",
+        "en": "The menu's own cards (65 dp, a red dot and a border when unread, their own colours)"
+      },
+      "figma": {
+        "es": "`Notifications` del sistema de diseño: miniatura de 80 px por tipo, título, texto y fecha; leída al 70 %",
+        "en": "The design system's `Notifications`: an 80 px thumbnail per type, title, body and date; read at 70 %"
+      },
+      "app": {
+        "es": "`NotificationRow` con `ItemCard`, la imagen del evento con su borde o el avatar",
+        "en": "`NotificationRow` with `ItemCard`, the event image with its rim, or the avatar"
+      },
+      "where": "rn/src/menu/NotificationCard.tsx"
+    },
+    {
+      "sev": "visible",
+      "what": {
+        "es": "`READ ALL` dibujado a mano (80×26 dp) y título sin estilo de Figma",
+        "en": "A hand-drawn `READ ALL` (80×26 dp) and a title with no Figma style"
+      },
+      "figma": {
+        "es": "`Header` TitleButton con `Button/Secondary` Outline Small (54 px) y `Header/Title Landscape`",
+        "en": "`Header` TitleButton with `Button/Secondary` Outline Small (54 px) and `Header/Title Landscape`"
+      },
+      "app": {
+        "es": "`Header` del sistema de diseño en landscape, acción Small y deshabilitada si no hay nada sin leer",
+        "en": "The design system's landscape `Header`, a Small action, disabled when nothing is unread"
+      },
+      "where": "rn/src/menu/NotificationsPanel.tsx"
+    },
+    {
+      "sev": "small",
+      "what": {
+        "es": "Botón Outline 4 px más ancho que Figma",
+        "en": "Outline button 4 px wider than Figma"
+      },
+      "figma": {
+        "es": "el borde es interior: queda dentro de los 24 px de padding",
+        "en": "the stroke is inside: it sits within the 24 px padding"
+      },
+      "app": {
+        "es": "padding horizontal `space.lg − border.thin` en `tone=\"outline\"` (todos los botones Outline de ancho ajustado)",
+        "en": "horizontal padding `space.lg − border.thin` on `tone=\"outline\"` (every hug-width Outline button)"
+      },
+      "where": "rn/packages/ui-native/src/Button.tsx"
+    },
+    {
+      "sev": "small",
+      "what": {
+        "es": "Fecha sin alto de línea (Android suma el padding de la fuente)",
+        "en": "Date with no line height (Android adds the font's padding)"
+      },
+      "figma": { "es": "15 px, línea de 18 px", "en": "15 px, 18 px line" },
+      "app": { "es": "`lineHeight: u(9)`", "en": "`lineHeight: u(9)`" },
+      "where": "rn/packages/ui-native/src/NotificationRow.tsx"
+    },
+    {
+      "sev": "visible",
+      "what": {
+        "es": "Vacío, invitado y error con un componente propio; reintentar era tocar todo el bloque",
+        "en": "Empty, guest and error on a component of their own; retry was a tap on the whole block"
+      },
+      "figma": {
+        "es": "sin frame en esta sección; Social de este archivo usa `EmptyState` Small",
+        "en": "no frame in this section; this file's Social uses `EmptyState` Small"
+      },
+      "app": {
+        "es": "`EmptyState` Small con el ícono de `Alerts` del riel (o sin conexión) y un botón RETRY",
+        "en": "`EmptyState` Small with the rail's `Alerts` icon (or no connection) and a RETRY button"
+      },
+      "where": "rn/src/menu/NotificationsPanel.tsx"
+    },
+    {
+      "sev": "gallery",
+      "what": {
+        "es": "La galería no dibujaba las filas ni el orden de los frames, y faltaban dos frames",
+        "en": "The gallery did not draw the frames' rows or order, and two frames were missing"
+      },
+      "figma": { "es": "`1787:11384`, `1787:11400`, `1787:11416`", "en": "`1787:11384`, `1787:11400`, `1787:11416`" },
+      "app": {
+        "es": "una vista previa por frame, con sus filas y su estado de lectura",
+        "en": "one preview per frame, with its rows and read state"
+      },
+      "where": "rn/src/menu/gallery.tsx"
+    }
+  ],
+  "sections": [
+    {
+      "tab": "how",
+      "title": { "es": "Cómo leerla", "en": "How to read it" },
+      "items": [
+        {
+          "es": "Cada frame es un pliegue: Figma | app | superposición en gris con rojo donde difieren. Debajo, las diferencias nodo por nodo (`spec_diff`, tolerancia 2 px). Las marcadas «aceptada» tienen su motivo; las de datos de ejemplo (imágenes, el HUD y el mundo del frame, el riel compartido con Discover) están ocultas tras la casilla de arriba.",
+          "en": "Each frame is a fold: Figma | app | a grey overlay with red where they differ. Under it, the node-by-node differences (`spec_diff`, 2 px tolerance). Lines marked «accepted» carry their reason; sample-data lines (images, the frame's HUD and world, the rail shared with Discover) are behind the box at the top."
+        },
+        {
+          "es": "Las capturas no traen imágenes: el mock no tiene avatares ni fotos, así que la app muestra el círculo del color del jugador y, en el evento y el ítem, `Image Not Found` del sistema de diseño (lo que ve el jugador cuando falta la imagen).",
+          "en": "The captures carry no pictures: the mock has no avatars or photos, so the app shows the player's colour circle and, for the event and the item, the design system's `Image Not Found` (what a player sees when the picture is missing)."
+        }
+      ]
+    },
+    {
+      "tab": "how",
+      "title": { "es": "Qué se hizo en esta ronda", "en": "What was done this round" },
+      "items": [
+        {
+          "es": "El panel pasó a los componentes del sistema de diseño: `Header` landscape (título y `READ ALL` Small), `NotificationRow` por fila, `EmptyState` para vacío, invitado y error, y `Skeleton` del alto de la fila mientras carga.",
+          "en": "The panel moved onto the design system: landscape `Header` (title and a Small `READ ALL`), `NotificationRow` per row, `EmptyState` for empty, guest and error, and row-high `Skeleton`s while loading."
+        },
+        {
+          "es": "Arreglos en componentes compartidos: color del título de evento en `NotificationRow`, alto de línea de la fecha y estado presionado (`surface/overlay-pressed`); el padding del botón Outline; `Header` acepta una acción Small o deshabilitada y la orientación landscape forzada.",
+          "en": "Fixes in shared components: the event title colour in `NotificationRow`, the date's line height and a pressed state (`surface/overlay-pressed`); the Outline button's padding; `Header` takes a Small or disabled action and a forced landscape layout."
+        },
+        {
+          "es": "Tras la revisión del código (v2): la miniatura queda fuera del lector de pantalla (la fila lee sus textos) y un ítem o evento sin imagen muestra `Image Not Found`.",
+          "en": "After the code review (v2): the thumbnail is hidden from screen readers (the row reads its texts), and an item or event with no picture shows `Image Not Found`."
+        },
+        {
+          "es": "v3, nada dibujado en el código de la pantalla: `NotificationRow` dibuja la miniatura de cada tipo (como el componente `Notifications` de Figma) y la carga usa `NotificationRowSkeleton`, un componente nuevo que Figma todavía no tiene. Las capturas antes y después de este cambio son iguales salvo el antialiasing de las esquinas de READ ALL. La galería nueva del sistema de diseño (`extra/ds-notifications`) mostró que `Image Not Found` del evento era una franja angosta: ahora llena la imagen.",
+          "en": "v3, nothing drawn in screen code: `NotificationRow` draws each kind's thumbnail (as the Figma `Notifications` component does) and loading uses `NotificationRowSkeleton`, a new component Figma does not have yet. The captures before and after this change match apart from antialiasing at READ ALL's corners. The new design-system gallery entry (`extra/ds-notifications`) showed that the event's `Image Not Found` was a narrow strip: it now fills the image."
+        },
+        {
+          "es": "v4, página nueva de diseño: los frames pasaron a «HI-FI - MENU -Notification» (`1787:11339`), marcados Ready for dev. `1787:11384`, `1787:11400` y `1787:11416` son nodo por nodo iguales a `426:6356`, `1650:23123` y `1650:23303` (solo cambia el antialiasing de las fotos de ejemplo), así que el panel no cambia. Se sumó `Notifications-InGame` (`1787:11432`): la notificación sobre el mundo, nueva en la app (`NotificationToast`, con `State=InGame` en `NotificationRow`).",
+          "en": "v4, design's new page: the frames moved to «HI-FI - MENU -Notification» (`1787:11339`), marked Ready for dev. `1787:11384`, `1787:11400` and `1787:11416` are node for node the same as `426:6356`, `1650:23123` and `1650:23303` (only the sample pictures' antialiasing changes), so the panel does not change. `Notifications-InGame` (`1787:11432`) was added: the notification over the world, new in the app (`NotificationToast`, with `State=InGame` on `NotificationRow`)."
+        },
+        {
+          "es": "Las capturas `extra/` de la galería se aplanan en la carpeta de trabajo (`extra/x__nodo.png` → `x__nodo.png`) para que el script las empareje con su frame.",
+          "en": "The gallery's `extra/` captures are flattened in the work folder (`extra/x__node.png` → `x__node.png`) so the script pairs them with their frame."
+        }
+      ]
+    },
+    {
+      "tab": "how",
+      "title": { "es": "Qué no se ve aquí", "en": "What this page cannot show" },
+      "items": [
+        {
+          "es": "El estado presionado de filas y botones (no hay frame; se prueba en el teléfono), el desplazamiento de la lista y el mundo detrás del panel.",
+          "en": "The pressed state of rows and buttons (no frame; checked on the phone), the list's scrolling and the world behind the panel."
+        },
+        {
+          "es": "La notificación en el juego quieta: su entrada desde arriba, los 5 s en pantalla, el toque y el deslizamiento se prueban en el teléfono.",
+          "en": "The in-game notification standing still: its slide in from the top, its 5 s on screen, the tap and the swipe are checked on the phone."
+        },
+        {
+          "es": "Vacío, invitado, error y cargando no tienen frame: están en la galería (`extra/menu-notifications-*`) y en «Para diseño».",
+          "en": "Empty, guest, error and loading have no frame: they are in the gallery (`extra/menu-notifications-*`) and in «For design»."
+        },
+        {
+          "es": "Las cuatro tarjetas sueltas del manifiesto de octubre (`891:8628`, `891:6976`, `891:6977`, `891:6978`) ya no existen en el Figma; sus vistas previas siguen para las capturas de CI, fuera de esta página.",
+          "en": "The October manifest's four loose cards (`891:8628`, `891:6976`, `891:6977`, `891:6978`) no longer exist in the Figma; their previews stay for the CI captures, off this page."
+        }
+      ]
+    },
+    {
+      "tab": "design",
+      "title": { "es": "Para decidir", "en": "To decide" },
+      "items": [
+        {
+          "es": "Alto de fila: los frames usan una copia local de `Notifications` (`890:6974`, 130 px, título con línea Auto). La del sistema de diseño (`1090:6609`) aplica B2 (línea de 34 px) y mide 133. La app sigue al sistema de diseño; si 130 es lo buscado, hay que cambiar el componente de la librería.",
+          "en": "Row height: the frames use a local copy of `Notifications` (`890:6974`, 130 px, title on an Auto line). The design system's (`1090:6609`) applies B2 (34 px line) and is 133. The app follows the design system; if 130 is the intent, the library component has to change."
+        },
+        {
+          "es": "`READ ALL`: el `Header` TitleButton de la librería trae la acción en Medium (74 px); los frames la cambian a Small (54 px). La app sigue al frame.",
+          "en": "`READ ALL`: the library's `Header` TitleButton carries a Medium action (74 px); the frames switch it to Small (54 px). The app follows the frame."
+        },
+        {
+          "es": "Copy: el frame dice «New Item Receive», «Event starts started!» y «Accept your friend request» (el amigo ya aceptó). La app mantiene «New Item Received», «Event started!» y «Accepted your friend request». Corregir el frame o confirmar otro texto.",
+          "en": "Copy: the frame says «New Item Receive», «Event starts started!» and «Accept your friend request» (the friend already accepted). The app keeps «New Item Received», «Event started!» and «Accepted your friend request». Fix the frame or confirm other copy."
+        },
+        {
+          "es": "Mayúsculas: los títulos tienen Title Case en Figma. La app muestra el nombre del jugador, del evento o del ítem como viene (Title Case cambiaría nombres de usuario). Confirmar.",
+          "en": "Case: titles are Title Case in Figma. The app shows the player, event or item name as it comes (Title Case would change user names). Confirm."
+        },
+        {
+          "es": "`READ ALL` queda siempre visible y se deshabilita si no hay nada sin leer, también vacío, invitado, error y cargando: así el encabezado no salta entre estados (sin acción, el `Header` es el Title de 74 px).",
+          "en": "`READ ALL` is always shown and disabled when nothing is unread, also for empty, guest, error and loading: that keeps the header from jumping between states (without an action, `Header` is the 74 px Title)."
+        }
+      ]
+    },
+    {
+      "tab": "design",
+      "title": { "es": "Notificación en el juego: sin frame", "en": "In-game notification: no frame" },
+      "items": [
+        {
+          "es": "Cuándo: cada notificación nueva sin leer de menos de 5 minutos, una vez (el panel se consulta cada 30 s, como en 1.x). Varias a la vez: de a una, la más vieja primero, 5 s cada una.",
+          "en": "When: each new unread notification under 5 minutes old, once (the list is polled every 30 s, as in 1.x). Several at once: one at a time, oldest first, 5 s each."
+        },
+        {
+          "es": "Toque: abre lo mismo que la fila del panel (Social en Solicitudes o Amigos, la mochila, el evento) y la marca leída. 1.x abría el destino sin marcarla leída; la app hace lo mismo que el panel.",
+          "en": "Tap: opens what the panel's row opens (Social on Requests or Friends, the backpack, the event) and marks it read. 1.x opened the target without marking it read; the app does what the panel does."
+        },
+        {
+          "es": "Deslizar hacia arriba o a un costado, rápido, la descarta y la marca leída (como 1.x); un arrastre lento vuelve a su lugar.",
+          "en": "A fast swipe up or to a side dismisses it and marks it read (as 1.x did); a slow drag springs back."
+        },
+        {
+          "es": "Espera mientras el menú está abierto, durante una carga y con la interfaz oculta (Hide UI), y aparece después. 1.x solo esperaba durante la carga.",
+          "en": "It waits while the menu is open, during a load and with the UI hidden (Hide UI), and shows afterwards. 1.x only waited during a load."
+        },
+        {
+          "es": "La fecha del frame dice «2 days ago», pero solo aparecen notificaciones de menos de 5 minutos: en el juego dice «Now» o «3m ago».",
+          "en": "The frame's date says «2 days ago», but only notifications under 5 minutes old come up: in game it says «Now» or «3m ago»."
+        },
+        {
+          "es": "Presionada: la librería no dibuja ese estado para `State=InGame`; la tarjeta sólida baja al 85 % de opacidad, como las demás tarjetas (oscurecerla con `surface/overlay-pressed` dejaría ver el mundo).",
+          "en": "Pressed: the library draws no pressed `State=InGame`; the solid card goes to 85 % opacity, as the other cards do (darkening it with `surface/overlay-pressed` would let the world show through)."
+        }
+      ]
+    },
+    {
+      "tab": "design",
+      "title": { "es": "Estados sin frame", "en": "States with no frame" },
+      "items": [
+        {
+          "es": "Vacío («No notifications yet» / «Check back later for updates!»), invitado («Sign in to get notifications!») y error («Notifications couldn't load» + RETRY): `EmptyState` Small, centrado en la lista, con el ícono `Alerts` del riel (o el de sin conexión), como el vacío de Social en este archivo. Cargando: tres `Skeleton` del alto de la fila.",
+          "en": "Empty («No notifications yet» / «Check back later for updates!»), guest («Sign in to get notifications!») and error («Notifications couldn't load» + RETRY): `EmptyState` Small, centred in the list, with the rail's `Alerts` icon (or the no-connection one), like this file's Social empty state. Loading: three row-high `Skeleton`s."
+        },
+        {
+          "es": "Presionado: la librería no dibuja ese estado para la fila; la app usa `surface/overlay-pressed` (negro 60 %), como los botones Secondary.",
+          "en": "Pressed: the library draws no pressed row; the app uses `surface/overlay-pressed` (60 % black), as the Secondary buttons do."
+        },
+        {
+          "es": "Notificación genérica (`NoTitle`): sin título, solo el texto en dos líneas y la miniatura circular.",
+          "en": "Generic notification (`NoTitle`): no title, only the two-line body and the round thumbnail."
+        }
+      ]
+    }
+  ],
+  "triage": [
+    {
+      "kind": "sample",
+      "why": { "es": "botones de perfil y chat del HUD: son del HUD, fuera de esta página (Figma dibuja `Button/HUDProfile` con su anillo; la app, la foto del jugador)", "en": "the HUD's profile and chat buttons: the HUD's own, outside this page (Figma draws `Button/HUDProfile` with its ring; the app, the player's picture)" },
+      "match": { "screen": "1787-11432", "region": [95, 20, 300, 125] }
+    },
+    {
+      "kind": "sample",
+      "why": { "es": "gamepad y botón de emotes: los dibuja el motor, no React Native", "en": "the gamepad and the emote button: the engine draws them, not React Native" },
+      "match": { "screen": "1787-11432", "list": "missing", "region": [100, 380, 1600, 720] }
+    },
+    {
+      "kind": "sample",
+      "why": { "es": "el mundo del frame: en la galería es un marcador de lugar", "en": "the frame's world: the gallery draws a placeholder" },
+      "match": { "screen": "1787-11432", "list": "extra", "what": "box|text", "region": [0, 300, 1600, 720] }
+    },
+    {
+      "kind": "sample",
+      "why": { "es": "avatar: Figma enmascara un cuadro periwinkle y una foto de ejemplo en el círculo; la app dibuja un solo círculo (sin foto en la vista previa)", "en": "avatar: Figma masks a square periwinkle frame and a sample picture into the circle; the app draws one circle (no picture in the preview)" },
+      "match": { "screen": "1787-11432", "list": "missing", "what": "box|image", "region": [565, 50, 660, 145] }
+    },
+    {
+      "kind": "sample",
+      "why": { "es": "HUD del frame (joystick y botones): no es del menú", "en": "HUD in the frame (joystick and buttons): not part of the menu" },
+      "match": { "screen": "1787-11384|1787-11400|1787-11416", "region": [1190, 380, 1600, 720] }
+    },
+    {
+      "kind": "sample",
+      "why": { "es": "el punto rojo es un nodo aparte en la app y parte del ícono en Figma", "en": "the red badge is a separate node in the app and part of the icon in Figma" },
+      "match": { "screen": "1787-11384|1787-11400|1787-11416", "diff": "ff2d55", "region": [100, 250, 215, 350] }
+    },
+    {
+      "kind": "sample",
+      "why": { "es": "brillo de selección del riel: el sistema de diseño lo dibuja como un SVG, Figma como cajas", "en": "rail selection glow: the design system draws it as one SVG, Figma as boxes" },
+      "match": { "screen": "1787-11384|1787-11400|1787-11416", "list": "extra", "region": [100, 250, 215, 350] }
+    },
+    {
+      "kind": "sample",
+      "why": { "es": "foto de perfil: un ícono en Figma, una imagen en la app (riel compartido con Discover)", "en": "profile picture: an icon in Figma, an image in the app (rail shared with Discover)" },
+      "match": { "screen": "1787-11384|1787-11400|1787-11416", "region": [100, 540, 215, 660] }
+    },
+    {
+      "kind": "accepted",
+      "why": { "es": "un trazo en #ffffff en vez de Snow #fcfcfc: 3 de 255 por canal, no se ve", "en": "one stroke in #ffffff instead of Snow #fcfcfc: 3 of 255 per channel, not visible" },
+      "match": { "screen": "1787-11384|1787-11400|1787-11416", "what": "icon", "diff": "#ffffff", "region": [100, 140, 215, 340] }
+    },
+    {
+      "kind": "sample",
+      "why": { "es": "el relleno del panel es un SVG; el contenedor que lo recorta aplica el radio de 8 px", "en": "the panel fill is an SVG; the container that clips it applies the 8 px radius" },
+      "match": { "screen": "1787-11384|1787-11400|1787-11416", "diff": "radius \\[0, 8, 8, 0\\]", "region": [200, 25, 840, 680] }
+    },
+    {
+      "kind": "sample",
+      "why": { "es": "tarjeta del ítem: el borde y los brillos son un SVG y un degradado en la app; la imagen del ítem es de ejemplo (`Image Not Found` en la app)", "en": "item card: the rim and glows are an SVG and a gradient in the app; the item picture is sample data (`Image Not Found` in the app)" },
+      "match": { "screen": "1787-11384|1787-11400", "region": [245, 145, 375, 285] }
+    },
+    {
+      "kind": "sample",
+      "why": { "es": "tarjeta del ítem: el borde y los brillos son un SVG y un degradado en la app; la imagen del ítem es de ejemplo (`Image Not Found` en la app)", "en": "item card: the rim and glows are an SVG and a gradient in the app; the item picture is sample data (`Image Not Found` in the app)" },
+      "match": { "screen": "1787-11416", "region": [245, 437, 375, 577] }
+    },
+    {
+      "kind": "sample",
+      "why": { "es": "`Image Not Found` dentro de la imagen del evento: el mock no trae foto", "en": "`Image Not Found` inside the event image: the mock has no picture" },
+      "match": { "screen": "1787-11384|1787-11400|1787-11416", "list": "extra", "region": [270, 315, 365, 410] }
+    },
+    {
+      "kind": "sample",
+      "why": { "es": "avatar: Figma enmascara un cuadro periwinkle y una foto de ejemplo en el círculo; la app dibuja un solo círculo (el mock no trae foto)", "en": "avatar: Figma masks a square periwinkle frame and a sample picture into the circle; the app draws one circle (the mock has no picture)" },
+      "match": { "screen": "1787-11384|1787-11400|1787-11416", "list": "missing", "what": "box|image", "region": [270, 160, 370, 700] }
+    },
+    {
+      "kind": "sample",
+      "why": { "es": "el 70 % de `State=Old` está en la fila en ambos; Figma lo informa solo en la fila y el DOM en cada hoja: se ve igual", "en": "`State=Old`'s 70 % is on the row in both; Figma reports it on the row only, the DOM on every leaf: it renders the same" },
+      "match": { "screen": "1787-11400|1787-11416", "diff": "^opacity 1 -> 0\\.7$" }
+    },
+    {
+      "kind": "accepted",
+      "why": { "es": "decisión pendiente de diseño: la app no fuerza Title Case sobre nombres de jugadores, eventos e ítems", "en": "pending design decision: the app does not force Title Case on player, event and item names" },
+      "match": { "screen": "1787-11384|1787-11400|1787-11416", "what": "text", "diff": "^case TITLE -> none(; opacity 1 -> 0\\.7)?$" }
+    },
+    {
+      "kind": "accepted",
+      "why": { "es": "cuarta fila: +7,9 px de las tres filas de arriba (133 vs 130 px, pendiente de diseño) y recortada por el borde inferior del panel (la lista se desplaza)", "en": "fourth row: +7.9 px from the three rows above (133 vs 130 px, pending design) and clipped by the panel's bottom edge (the list scrolls)" },
+      "match": { "screen": "1787-11384|1787-11400|1787-11416", "diff": "h (130 -> 76\\.1|80 -> 49\\.8|27 -> 16\\.1)" }
+    },
+    {
+      "kind": "accepted",
+      "why": { "es": "la fila del sistema de diseño mide 133 px (título B2 en línea de 34 px) y la copia local de este archivo 130: pendiente de diseño. La distancia «después de» se mide desde el brillo del riel", "en": "the design system's row is 133 px (B2 title on a 34 px line) and this file's local copy 130: pending design. The «gap after» is measured from the rail's glow" },
+      "match": { "screen": "1787-11384|1787-11400|1787-11416", "what": "box", "diff": "h 130 -> 132\\.6" }
+    },
+    {
+      "kind": "accepted",
+      "why": { "es": "+2,6 px por fila de arriba y dentro de la fila: la fila del sistema de diseño mide 133 px (título B2 en línea de 34 px) contra 130 (pendiente de diseño). Mayúsculas y opacidad: ver sus notas", "en": "+2.6 px per row above and inside the row: the design system's row is 133 px (B2 title on a 34 px line) against 130 (pending design). Case and opacity: see their notes" },
+      "match": { "screen": "1787-11384|1787-11400|1787-11416", "diff": "y [\\d.]+ -> [\\d.]+ \\(\\+[2-9]\\.\\d\\)", "region": [250, 140, 790, 720] }
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 export {
   closeMenu,
   openMenu,
+  openNotification,
   selectSection,
   useDrawerState,
 } from './drawerState';

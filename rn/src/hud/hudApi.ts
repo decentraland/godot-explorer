@@ -6,8 +6,12 @@ import type {
   Destination,
   LoadingDetail,
 } from '../core/native';
+import { createCoreNotificationsApi } from '../menu/coreNotificationsApi';
+import type { NotificationsResult } from '../menu/types';
 import { nameColor } from './chatModel';
 import type { ChatProfile, HudEvent, LoadingProgress } from './types';
+
+const coreNotifications = createCoreNotificationsApi();
 
 /** What the world HUD needs from the core. */
 export interface HudApi {
@@ -18,6 +22,9 @@ export interface HudApi {
   ownProfile(): Promise<ChatProfile>;
   /** Avatars near the player, for mention autocomplete. */
   nearby(): Promise<ChatProfile[]>;
+  /** The menu's notifications, which the in-game toast polls. */
+  notifications(): Promise<NotificationsResult>;
+  markNotificationRead(id: string): Promise<void>;
 }
 
 /** Placeholder identity until the core knows the name: short address, last four hex as the tag. */
@@ -102,4 +109,6 @@ export const coreHudApi: HudApi = {
     core()
       .nearbyPlayers()
       .map(p => toChatProfile(p)),
+  notifications: () => coreNotifications.notifications(),
+  markNotificationRead: id => coreNotifications.markRead(id),
 };

@@ -13,9 +13,11 @@ import { setMenuApi } from '../src/menu/api';
 import {
   closeMenu,
   openMenu,
+  openNotification,
   resetDrawerForTests,
 } from '../src/menu/drawerState';
 import { createMockApi } from '../src/menu/mockApi';
+import { mockNotifications } from '../src/menu/mockData';
 import '../src/menu/register';
 import { getScreen } from '../src/app/registry';
 import { NavProvider, useNav } from '../src/app/NavProvider';
@@ -94,7 +96,7 @@ describe('menu previews', () => {
     expect(await text('menu__social-nearby-empty__931-24777')).toContain(
       'No one nearby',
     );
-    expect(await text('menu__notifications__426-6356')).toContain('READ ALL');
+    expect(await text('menu__notifications__1787-11384')).toContain('READ ALL');
     expect(await text('extra/menu-notifications-guest')).toContain(
       'Sign in to get notifications!',
     );
@@ -206,6 +208,28 @@ describe('MenuDrawer', () => {
     press(tree, t('MENU_CLOSE'));
     expect(json(tree)).not.toContain('JUMP IN');
     expect(json(tree)).not.toContain('Settings');
+  });
+
+  it("handles a toast's notification as a tap on its row", async () => {
+    const api = createMockApi();
+    const markRead = jest.spyOn(api, 'markRead');
+    setMenuApi(api);
+    const navigate = jest.fn();
+    const tree = mount(<MenuDrawer navigate={navigate} />);
+    const request = mockNotifications.find(
+      n => n.type === 'friendship_request',
+    )!;
+    act(() => openNotification(request));
+    await settle();
+    expect(json(tree)).toContain('RECEIVED (2)');
+    expect(markRead).toHaveBeenCalledWith(request.id);
+
+    act(() => closeMenu());
+    const reward = mockNotifications.find(n => n.type === 'reward')!;
+    act(() => openNotification(reward));
+    await settle();
+    expect(navigate).toHaveBeenCalledWith('backpack');
+    expect(markRead).toHaveBeenCalledWith(reward.id);
   });
 
   it('accepts a friend request and marks notifications read', async () => {

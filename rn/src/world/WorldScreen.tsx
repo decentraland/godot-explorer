@@ -60,7 +60,7 @@ export function WorldScreen({
   const hud = state.phase === 'finished' || arrived;
   return (
     <View style={styles.root} pointerEvents="box-none">
-      {hud && <Hud />}
+      {hud && <Hud covered={state.phase !== 'finished'} />}
       {hud && <VersionFps />}
       <LoadingCover
         place={coverPlace}
