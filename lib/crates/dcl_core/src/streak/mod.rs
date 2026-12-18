@@ -138,7 +138,8 @@ pub struct WalletStreak {
     pub pending: Option<Celebration>,
     /// The not-yet-counted day whose reminder Discover already showed.
     pub reminder_day: u32,
-    /// What the last landing modal took, to give back if it never reached the screen.
+    /// What the last landing modal took, to give back if it never reached the screen. The take is
+    /// saved at once but this is not, so it only covers the process that took it.
     #[serde(skip)]
     taken: Option<(Option<Celebration>, u32)>,
 }
@@ -379,7 +380,13 @@ impl WalletStreak {
         let before = (self.pending, self.reminder_day);
         let modal = self.take_landing(today);
         if modal.is_some() {
-            self.taken = Some(before);
+            // A moved reminder day means the reminder was returned: any celebration was dropped.
+            let pending = if self.reminder_day == before.1 {
+                before.0
+            } else {
+                None
+            };
+            self.taken = Some((pending, before.1));
         }
         modal
     }

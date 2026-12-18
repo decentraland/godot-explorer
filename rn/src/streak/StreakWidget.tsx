@@ -27,7 +27,8 @@ export function StreakWidget({
   const version = useStreakVersion();
   const [view, setView] = useState(() => api.view());
   useEffect(() => setView(api.view()), [api, version, visit]);
-  // The day may have turned while the app was in the background.
+  // The day may have turned while the app was in the background: the row moves on, but the
+  // reminder waits for the next Discover visit rather than popping a modal over a resumed app.
   useEffect(() => {
     const subscription = AppState.addEventListener('change', state => {
       if (state === 'active') {

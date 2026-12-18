@@ -107,15 +107,14 @@ export function StreakFlow({ api = coreStreakApi }: { api?: StreakApi }) {
     });
     return () => cancelAnimationFrame(frame);
   }, [landed, open, addingEmail, modalShowing, upgrading, api]);
-  // A sign-out unmounts the host: the next account must not find the modal open.
-   
+  // A host unmount with the session still live must not lose a landing that never rendered.
+  // `release` is left out: it reads `currentStreak()` and `apiRef`, so the first closure is never stale.
   useEffect(() => release, []);
   // A world entry (a deeplink, a push) leaves no modal over the world.
   useEffect(() => {
     if (inWorld && open) {
       release();
     }
-     
   }, [inWorld, open]);
   useEffect(() => {
     if (!upgrading || addingEmail) {

@@ -138,6 +138,17 @@ fn a_landing_modal_that_never_showed_comes_back() {
 }
 
 #[test]
+fn a_dropped_celebration_is_not_given_back_with_the_reminder() {
+    let mut streak = WalletStreak::default();
+    days(&mut streak, MONDAY, 3);
+    streak.mark_claimed(3);
+    assert!(streak.take_landing_modal(MONDAY + 3).is_some());
+    streak.requeue_landing();
+    assert_eq!(streak.pending, None);
+    assert_eq!(streak.reminder_day, 0);
+}
+
+#[test]
 fn skipping_the_day_three_claim_until_day_seven_claims_both() {
     let mut streak = WalletStreak::default();
     days(&mut streak, MONDAY, 7);
