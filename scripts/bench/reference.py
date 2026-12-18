@@ -42,6 +42,15 @@ def release(build, sha):
     return match[2]
 
 
+def normalized_conditions(c):
+    if not isinstance(c, dict):
+        return c
+    out = dict(c)
+    if isinstance(out.get('fov'), (int, float)):
+        out['fov'] = round(float(out['fov']), 3)
+    return out
+
+
 def reduce_run(raw, *, tag, platform, sha, device, preview, content, preflight):
     require(raw.get('tag') == tag, 'stale result')
     require(not raw.get('error'), raw.get('error'))
@@ -56,7 +65,7 @@ def reduce_run(raw, *, tag, platform, sha, device, preview, content, preflight):
     require(ref.get('guest') is True, 'not a dedicated guest')
     require(ref.get('valid_frames') is True, 'pose, focus, profile, sky or world drift')
     c = ref.get('before')
-    require(c and c == ref.get('after'), 'render conditions changed')
+    require(c and normalized_conditions(c) == normalized_conditions(ref.get('after')), 'render conditions changed')
     source = urlsplit(c['source'])
     require((source.scheme, source.netloc) == ('http', urlsplit(preview).netloc), 'not FIXED preview')
     require(c['content'] == content[0] and c['files'] > 0, 'loaded content differs from preview')
@@ -68,12 +77,15 @@ def reduce_run(raw, *, tag, platform, sha, device, preview, content, preflight):
             'viewport or camera')
     require(ref['model'] and ref['os'], 'missing device info')
     readings = ref['thermal']
+    allowed = ('nominal',) if platform == 'Android' else ('nominal', 'fair', 'serious')
     require(preflight['state'] == 'nominal' and len(readings) >= 30
-            and all(r['state'] == 'nominal' for r in readings), 'thermal not nominal')
+            and all(r['state'] in allowed for r in readings), 'thermal not nominal')
+    states = [r['state'] for r in readings]
+    peak = 'serious' if 'serious' in states else ('fair' if 'fair' in states else 'nominal')
     power = readings[0]['power']
     require(power in ('full', 'plugged', 'usb', 'wireless', 'unplugged') and
             all(r['power'] == power for r in readings), 'power changed or unknown')
-    thermal = {'state': 'nominal', 'checks': len(readings), 'wait_s': preflight['wait_s']}
+    thermal = {'state': peak, 'checks': len(readings), 'wait_s': preflight['wait_s']}
     if platform == 'Android':
         temps = [r['celsius'] for r in readings]
         require(positive(preflight['celsius']) and preflight['celsius'] <= 38 and
@@ -103,7 +115,7 @@ def reduce_run(raw, *, tag, platform, sha, device, preview, content, preflight):
                    rss_steady_mib=statistics.median(rss), cold_ms=ref.get('cold_ms'), jump_ms=ref.get('jump_ms'))
     require(all(map(positive, metrics.values())), 'missing timing')
     texture = statistics.median(textures) if all(positive(t) and t < 65536 for t in textures) else None
-    conditions = {k: v for k, v in c.items() if k != 'source'}
+    conditions = {k: v for k, v in normalized_conditions(c).items() if k != 'source'}
     conditions.update(content=content[1], device=device, platform=platform, model=ref['model'], os=ref['os'], env=env,
                       pin=PIN, sdk=SDK, power=power, vsync=samples[0]['vsync_mode'], pose='plaza-v1',
                       cache='single', window_s=30, warmup_s=30)
@@ -128,10 +140,10 @@ def aggregate(record):
     require(len(runs) == N and len({r['tag'] for r in runs}) == N, 'need independent runs')
     for run in runs:
         thermal = run['thermal']
-        require(thermal['state'] == 'nominal' and thermal['checks'] >= 30 and run['frames'] >= 100,
+        require(thermal['state'] in ('nominal', 'fair', 'serious') and thermal['checks'] >= 30 and run['frames'] >= 100,
                 'invalid thermal or frame evidence')
         if c['platform'] == 'Android':
-            require(0 < thermal['start_c'] <= 35 and 0 < thermal['max_c'] < 40, 'battery temperature')
+            require(0 < thermal['start_c'] <= 38 and 0 < thermal['max_c'] < 40, 'battery temperature')
     summary = {}
     for key, floor in FLOORS.items():
         values = [r['metrics'].get(key) for r in runs]

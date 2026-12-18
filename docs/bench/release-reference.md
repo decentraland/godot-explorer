@@ -119,10 +119,11 @@ the host; it does not benchmark a phone.
   `(8, 1.5, -28)` in Godot coordinates. High requires profile 3, scale 1.0, LOD 2 and far plane
   300 m. Dynamic graphics and its thermal cap off, engine cap 0, actual vsync matched. Fixed sky
   clock 0.625 = 15:00. Match viewport, FOV, power, model, OS, device, environment and content.
-- **Cooling:** wait up to 2 minutes for nominal thermal state. Android `thermalservice` status 0
-  before and during collection, battery ≤38 °C before launch and below 40 °C in app, starting
-  spread ≤3 °C across the pair. iOS probes `ProcessInfo.thermalState` before launch and reports no
-  battery temperature in °C. Both must stay nominal; unknown or still-hot is rejected.
+- **Cooling:** wait up to 2 minutes for a cool starting state. Android requires `thermalservice`
+  status 0 before launch, battery ≤38 °C before launch and below 40 °C in app, starting spread
+  ≤3 °C across the pair. iOS probes `ProcessInfo.thermalState` before launch (must be nominal) and
+  reports no battery temperature in °C; sustained load may later report `fair` or `serious`, whose
+  peak is recorded in `thermal.state`, while `critical` or unknown is rejected.
 - **Window:** each invocation performs one measured cold-process launch (app storage/guest data left
   by earlier installs stays on the phone). Settle after loading, warm up for 30 s and measure for
   30 s. The result is fetched by unique tag, not shared logs: Android app-specific external
