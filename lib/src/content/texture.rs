@@ -460,11 +460,11 @@ fn is_etc2_format(format: godot::classes::image::Format) -> bool {
 /// then emits `ETC2_R11`/`ETC2_RG11` — 8 bpp, twice the size of `ETC2_RGB8`
 /// for no visual gain in a BaseMaterial3D. Force RGB for those.
 pub fn prepare_etc2_image(image: &mut Gd<Image>, max_size: i32) {
-    // The KTX2 loader hands back whatever the device transcodes to; only ETC2
-    // passes through, the rest (ASTC/BPTC) decodes to RGBA8 first.
+    resize_image(image, max_size);
+    // The KTX2 loader hands back whatever the device transcodes to; ETC2 that
+    // fits passes through, the rest (ASTC/BPTC) decodes to RGBA8 first.
     if image.is_compressed() {
         if is_etc2_format(image.get_format()) {
-            resize_image(image, max_size);
             return;
         }
         if image.decompress() != Error::OK {
@@ -472,7 +472,6 @@ pub fn prepare_etc2_image(image: &mut Gd<Image>, max_size: i32) {
             return;
         }
     }
-    resize_image(image, max_size);
     pad_image_to_multiple_of_4(image);
 
     let detected = image.detect_used_channels();
@@ -574,6 +573,11 @@ pub fn resize_image(image: &mut Gd<Image>, max_size: i32) -> bool {
     let new_w = ((w as f64 * scale).floor() as i32).max(1);
     let new_h = ((h as f64 * scale).floor() as i32).max(1);
 
+    // Image::resize rejects compressed formats, and KTX2 loads already transcoded.
+    if image.is_compressed() && image.decompress() != Error::OK {
+        tracing::warn!("Failed to decompress {:?} image", image.get_format());
+        return false;
+    }
     image.resize(new_w, new_h);
     tracing::debug!("Resize! {}x{} to {}x{}", w, h, new_w, new_h);
     true
