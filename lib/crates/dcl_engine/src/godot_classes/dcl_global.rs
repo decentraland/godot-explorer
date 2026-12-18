@@ -256,8 +256,9 @@ pub struct DclGlobal {
     pub standalone: bool,
     #[var(pub)]
     pub session_id: GString,
-    /// Width (canvas px) of the chat's notifications column, which the scene interactable area
-    /// leaves out: 1.x's fixed column, unless the shell reports another with `SetChatWidth`.
+    /// Width (viewport px) of the chat column the scene interactable area leaves out: 1.x's fixed
+    /// 328 (`notifications.tscn`), which scenes were laid out against. The RN HUD's chat rows are
+    /// up to 337 wide (`hud/layout.ts`) and it sends no `SetChatWidth` today.
     #[var(pub)]
     pub chat_notifications_width: i32,
     /// The orientation layout state. The RN host owns the device orientation: the engine only
