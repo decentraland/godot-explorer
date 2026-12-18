@@ -69,7 +69,7 @@ export const settings: Partial<Record<keyof typeof en, string>> = {
     'Define quanto espaço o app pode ocupar',
   SETTINGS_CLEAN_CACHE: 'ZERAR CACHE',
   SETTINGS_CLEARS_DOWNLOADED_FILES_USED_TO_SPEED:
-    'Limpa arquivos baixados das cenas mais visitadas. É seguro apagá-los.',
+    'Limpa arquivos baixados que aceleram o carregamento. É seguro apagá-los.',
   SETTINGS_DEV_TOOLS_CAPS: 'DEV TOOLS',
   SETTINGS_RAYCAST_DEBUGGER: 'Debug de raycast',
   SETTINGS_LIVE_AVATAR_PREVIEW: 'Avatar 3D ao vivo na Mochila',
