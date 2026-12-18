@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { onCoreEvents } from '../core/events';
+import { isBenchmarkLaunch, whenInitialLinkRouted } from '../flow/launchLink';
 import {
   askNotificationPermission,
   registerPush,
@@ -26,13 +27,19 @@ export function usePushRegistration(signedIn: boolean) {
       return;
     }
     const register = () => {
+      if (isBenchmarkLaunch()) {
+        return;
+      }
       registerPush().catch(() => {});
       syncDay1Notification().catch(() => {});
     };
     (async () => {
       if (!asked.current) {
         asked.current = true;
-        await askNotificationPermission().catch(() => false);
+        await whenInitialLinkRouted().catch(() => {});
+        if (!isBenchmarkLaunch()) {
+          await askNotificationPermission().catch(() => false);
+        }
       }
       register();
     })();
