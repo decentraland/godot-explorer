@@ -219,11 +219,10 @@ export function buildPatch(
 export const isDirty = (patch: ProfileDeployPayload): boolean =>
   Object.keys(patch).length > 0;
 
-/** Whether a dropdown list of `listHeight` fits below a field; otherwise it opens upward. */
 export function dropdownDirection(
-  fieldBottom: number,
-  limit: number,
-  listHeight: number,
+  fieldCenter: number,
+  screenHeight: number,
+  scrollY: number,
 ): 'up' | 'down' {
-  return fieldBottom + listHeight > limit ? 'up' : 'down';
+  return fieldCenter - scrollY > screenHeight / 2 ? 'up' : 'down';
 }

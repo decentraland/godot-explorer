@@ -37,6 +37,7 @@ export function Dropdown({
   maxVisibleRows = 5,
   showOptionIcons = true,
   defaultOpen = false,
+  open: controlledOpen,
   onOpenChange,
   accessibilityLabel,
 }: {
@@ -54,14 +55,17 @@ export function Dropdown({
   /** The selected value keeps its icon even when menu rows are text-only. */
   showOptionIcons?: boolean;
   defaultOpen?: boolean;
+  /** Controlled visibility for forms that allow only one open menu. */
+  open?: boolean;
   /** Lets a parent raise this field above its siblings while the list is open. */
   onOpenChange?: (open: boolean) => void;
   /** Read by screen readers when the visible label is drawn elsewhere (defaults to `label`). */
   accessibilityLabel?: string;
 }) {
-  const [open, setOpenState] = useState(defaultOpen);
+  const [localOpen, setLocalOpen] = useState(defaultOpen);
+  const open = controlledOpen ?? localOpen;
   const setOpen = (next: boolean) => {
-    setOpenState(next);
+    if (controlledOpen === undefined) setLocalOpen(next);
     onOpenChange?.(next);
   };
   const selected = options.find(o => o.value === value);

@@ -178,12 +178,18 @@ describe('ProfileEditRoute', () => {
 });
 
 describe('gallery previews', () => {
-  it('registers every non-duplicate Figma state of the area', () => {
+  it('registers the Profile states and both repeated editor frames', () => {
     require('../src/profile/gallery');
     const ids = previewIds().filter(
       id => id.startsWith('profile__') || id === 'menu__profile__533-5757',
     );
-    expect(ids).toHaveLength(39);
+    expect(ids).toHaveLength(41);
+    expect(ids).toEqual(
+      expect.arrayContaining([
+        'profile__edit-profile__31-1608',
+        'profile__edit-profile__270-10394',
+      ]),
+    );
   });
 
   it('every preview renders', () => {

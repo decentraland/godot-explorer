@@ -34,6 +34,7 @@ export function InputUsername({
   error,
   disabled = false,
   defaultOpen = false,
+  open,
   onOpenChange,
 }: {
   label: string;
@@ -59,6 +60,7 @@ export function InputUsername({
   disabled?: boolean;
   /** The unique-name list starts open; `onOpenChange` reports it opening and closing. */
   defaultOpen?: boolean;
+  open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
   const showUnique = uniqueName && tab === 'Unique';
@@ -92,6 +94,7 @@ export function InputUsername({
             onChange={onPick}
             disabled={disabled}
             defaultOpen={defaultOpen}
+            open={open}
             onOpenChange={onOpenChange}
           />
         ) : (
