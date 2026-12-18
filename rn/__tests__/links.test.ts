@@ -1,4 +1,10 @@
 import { applyRouted, onLinkTarget, targetOf } from '../src/app/links';
+import {
+  isBenchmarkLaunch,
+  takePreviewLaunch,
+  trackInitialLink,
+  whenInitialLinkRouted,
+} from '../src/flow/launchLink';
 import { setCoreForTests } from '../src/core';
 import { createMockCore } from '../src/core/mock';
 import {
@@ -12,6 +18,29 @@ import {
 afterEach(() => setCoreForTests(undefined));
 
 describe('deep link targets', () => {
+  it('limits reference entry to a routed cold GP preview and its world', async () => {
+    const realm = 'http://192.168.1.2:4321';
+    const url = 'decentraland://open?bench-reference=1';
+    const gp = new Effect.Config({ param: new ConfigParam.GpBenchmark() });
+    const preview = new Effect.SetPreviewUrl({ url: realm });
+    trackInitialLink(Promise.resolve({ url, effects: [preview, gp] }));
+    await whenInitialLinkRouted();
+    expect(takePreviewLaunch()).toBe(true);
+    expect(takePreviewLaunch()).toBe(false);
+    expect(isBenchmarkLaunch(realm)).toBe(true);
+    expect(isBenchmarkLaunch('other')).toBe(false);
+    for (const link of [
+      { url, effects: [gp] },
+      { url, effects: [preview] },
+      { url: 'decentraland://open', effects: [preview, gp] },
+      undefined,
+    ]) {
+      trackInitialLink(Promise.resolve(link));
+      await whenInitialLinkRouted();
+      expect(isBenchmarkLaunch()).toBe(false);
+    }
+  });
+
   it('turns a teleport into the world to enter and a place link into its sheet', () => {
     const world = targetOf(
       new Navigation.Teleport({ realm: undefined, parcel: { x: 10, y: -4 } }),
