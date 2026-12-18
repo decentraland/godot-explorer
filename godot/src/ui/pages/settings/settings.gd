@@ -300,12 +300,19 @@ func _apply_layout(is_orientation_portrait: bool) -> void:
 		button_font_size = 30
 		sign_out_icon_size = 32
 
-	button_clear_cache.custom_minimum_size.y = button_h
-	button_clear_cache.theme_type_variation = button_theme_variation
-	button_clear_cache.add_theme_font_size_override("font_size", button_font_size)
-	button_clean_cache_and_reload.custom_minimum_size.y = button_h
-	button_clean_cache_and_reload.theme_type_variation = button_theme_variation
-	button_clean_cache_and_reload.add_theme_font_size_override("font_size", button_font_size)
+	for button: Button in [button_clear_cache, button_clean_cache_and_reload]:
+		button.custom_minimum_size.y = button_h
+		button.theme_type_variation = (
+			button_theme_variation if is_orientation_portrait else "SecondaryMediumOutlined"
+		)
+		button.add_theme_font_size_override("font_size", button_font_size)
+	var description := (
+		preload("res://assets/themes/description_settings.tres")
+		if is_orientation_portrait
+		else preload("res://src/ui/pages/settings/cache_description.tres")
+	)
+	%Label_CleanCacheDescription.label_settings = description
+	%Label_CleanCacheAndReloadDescription.label_settings = description
 	button_sign_out.custom_minimum_size.y = button_h
 	button_sign_out.theme_type_variation = button_theme_variation
 	button_sign_out.add_theme_font_size_override("font_size", button_font_size)
@@ -570,6 +577,7 @@ func _async_clear_cache(reload_scene: bool) -> void:
 	var button := button_clean_cache_and_reload if reload_scene else button_clear_cache
 	var title := button.text
 	button.text = "SETTINGS_CLEANING_CACHE"
+	button.get_parent().queue_sort()
 	button_clear_cache.disabled = true
 	button_clean_cache_and_reload.disabled = true
 	if reload_scene:
@@ -577,6 +585,7 @@ func _async_clear_cache(reload_scene: bool) -> void:
 	else:
 		await PromiseUtils.async_awaiter(Global.content_provider.clear_cache_folder())
 	button.text = title
+	button.get_parent().queue_sort()
 	_clearing_cache = false
 	_update_current_cache_size()
 

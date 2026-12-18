@@ -75,12 +75,50 @@ func _run() -> void:
 	fetcher.scene_entity_coordinator.free()
 	fetcher.get_preview_ws().free()
 	fetcher.free()
-	if _checks == 12 and _failures.is_empty():
+	_check_narrow_storage()
+	if _checks == 15 and _failures.is_empty():
 		prints("[test_cold_reload_gate] PASS", _checks)
 		get_tree().quit(0)
 	else:
 		printerr("[test_cold_reload_gate] FAIL: ", _checks, " checks: ", _failures)
 		get_tree().quit(1)
+
+
+func _check_narrow_storage() -> void:
+	var settings := preload("res://src/ui/pages/settings/settings.tscn").instantiate()
+	var action := settings.get_node("%Button_CleanCacheAndReload").get_parent().duplicate()
+	var button: Button = action.get_child(0)
+	var description: Label = settings.find_child("Label_CleanCacheAndReloadDescription").duplicate()
+	settings.free()
+	var column := VBoxContainer.new()
+	column.size = Vector2(360, 300)
+	add_child(column)
+	column.add_child(action)
+	column.add_child(description)
+	var locale := TranslationServer.get_locale()
+	TranslationServer.set_locale("pt_BR")
+	# The headless scene runner uses --quit. Lay out again after wrapping changes the height.
+	for i in 2:
+		column.notification(Container.NOTIFICATION_SORT_CHILDREN)
+		action.notification(Container.NOTIFICATION_SORT_CHILDREN)
+	_check(button.size.x == 360, "reload action fits a narrow Storage column")
+	_check(
+		(
+			description.get_line_count() >= 3
+			and description.get_visible_line_count() == description.get_line_count()
+		),
+		"all lines of the cache scope are visible"
+	)
+	Global.set_orientation_landscape()
+	column.size.x = 852
+	column.notification(Container.NOTIFICATION_SORT_CHILDREN)
+	action.notification(Container.NOTIFICATION_SORT_CHILDREN)
+	_check(
+		button.position.x == 0 and button.size.x > 360 and button.size.x < column.size.x,
+		"landscape action hugs the translated text at the start of the row"
+	)
+	TranslationServer.set_locale(locale)
+	column.free()
 
 
 func _check(condition: bool, what: String) -> void:
