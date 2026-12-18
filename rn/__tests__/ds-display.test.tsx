@@ -1,6 +1,6 @@
 import { ReactElement } from 'react';
 import { act, create, ReactTestInstance } from 'react-test-renderer';
-import { Image, StyleSheet, Text, TextInput } from 'react-native';
+import { Image, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Path } from 'react-native-svg';
 import {
   ActionSquareButton,
@@ -952,6 +952,19 @@ describe('ProfileCard', () => {
     }
     act(() => tree.unmount());
   });
+
+  it.each(['wearable', 'emote', 'name'] as const)(
+    'keeps the %s card at the same height without credits',
+    type => {
+      const tree = render(<ProfileCard type={type} title="Item" />);
+      const heights = tree.root
+        .findAllByType(View)
+        .map(view => StyleSheet.flatten(view.props.style)?.height);
+      expect(heights).toContain(u(29));
+      expect(heights).not.toContain(u(46));
+      act(() => tree.unmount());
+    },
+  );
 });
 
 describe('Sheet', () => {
