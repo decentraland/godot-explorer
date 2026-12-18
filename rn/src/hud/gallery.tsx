@@ -1,11 +1,14 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { registerPreview } from '../gallery/registry';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { u } from '@dcl/ui-native';
+import { Insets, registerPreview } from '../gallery/registry';
 import { GodotPlaceholder } from '../godot/GodotPlaceholder';
 import { LoadingCover, CoverPlace } from '../world/LoadingCover';
 import { LoadingPhase, TIPS } from '../world/loadingModel';
 import type { Tip } from '../world/loadingModel';
-import { Hud } from './Hud';
+import { CHAT_WIDTH } from './FocusMode';
+import { FocusPreview, Hud } from './Hud';
 import { HudApi, coreHudApi } from './hudApi';
 import { HudUiState, initialHud } from './hudState';
 import type { ChatLine, ChatProfile } from './types';
@@ -220,4 +223,193 @@ registerPreview(
   }),
 );
 
-const styles = StyleSheet.create({ fill: { flex: 1 } });
+const NAME_PLAYER: ChatProfile = {
+  ...SALLY,
+  address: '0x9e1',
+  name: 'NamePlayer',
+};
+const PLAYER_NAME: ChatProfile = {
+  ...CLARA,
+  address: '0xed1',
+  name: 'PlayerName',
+  tag: '#edea',
+};
+const FIGMA_MESSAGE =
+  'Hey! Is anyone heading to the Genesis Plaza event tonight? Meet me by the fountain.';
+/** The messages of the Focus Mode frames. */
+const FOCUS_LINES: ChatLine[] = [
+  line(1, NAME_PLAYER.address, FIGMA_MESSAGE),
+  line(2, NAME_PLAYER.address, 'Hey! Is anyone heading'),
+  line(3, ME.address, FIGMA_MESSAGE),
+  line(
+    4,
+    PLAYER_NAME.address,
+    '@PlayerName Hey! Is anyone heading to the Genesis Plaza event tonight?',
+  ),
+];
+
+/** The portrait frames' video panel is 720 x 434 px; the app takes the stream's own aspect. */
+const FRAME_VIDEO_ASPECT = 720 / 434;
+/** A 16:9 stream is narrower than the video area once the chat is folded: side bars. */
+const FOCUS_FITTED_ASPECT = 16 / 9;
+
+/** The engine's fit of the stream in the video area: contained and centred over black. */
+function FittedVideo({
+  aspect,
+  collapsed,
+}: {
+  aspect: number;
+  collapsed: boolean;
+}) {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const holeWidth = width - (collapsed ? u(36) : CHAT_WIDTH) - insets.right;
+  const videoWidth = Math.min(holeWidth, height * aspect);
+  const videoHeight = Math.min(height, holeWidth / aspect);
+  return (
+    <View style={[StyleSheet.absoluteFill, styles.backdrop]}>
+      <View style={[styles.hole, { width: holeWidth }]}>
+        <GodotPlaceholder
+          label="Focused video (Godot)"
+          style={{ width: videoWidth, height: videoHeight }}
+        />
+      </View>
+    </View>
+  );
+}
+
+function focusPreview(
+  title: string,
+  node: string,
+  orientation: 'landscape' | 'portrait',
+  focus: Partial<FocusPreview> = {},
+  insets?: Insets,
+  fitted = false,
+) {
+  return {
+    title,
+    orientation,
+    insets,
+    settleMs: 1500,
+    notes: `Figma Focus-Mode---Strems ${node}. The video is the engine's, drawn where RN leaves room.`,
+    render: () => (
+      <View style={styles.fill}>
+        {fitted ? (
+          <FittedVideo
+            aspect={FOCUS_FITTED_ASPECT}
+            collapsed={focus.collapsed === true}
+          />
+        ) : (
+          <GodotPlaceholder
+            label="Focused video (Godot)"
+            style={StyleSheet.absoluteFill}
+          />
+        )}
+        <Hud
+          api={staticApi(FOCUS_LINES, [NAME_PLAYER, ME, PLAYER_NAME])}
+          initialFocus={{
+            aspect: fitted ? FOCUS_FITTED_ASPECT : FRAME_VIDEO_ASPECT,
+            collapsed: false,
+            chat: 'open',
+            hint: false,
+            ...focus,
+          }}
+          rowLifetimeMs={Infinity}
+          welcome={false}
+          animate={false}
+        />
+      </View>
+    ),
+  };
+}
+
+registerPreview(
+  'extra/focus-mode__landscape-hint__99-1140',
+  focusPreview('Focus Mode: exit hint', '99:1140', 'landscape', {
+    hint: true,
+  }),
+);
+registerPreview(
+  'extra/focus-mode__landscape__102-1975',
+  focusPreview('Focus Mode', '102:1975', 'landscape'),
+);
+registerPreview(
+  'extra/focus-mode__landscape-writing__102-2071',
+  focusPreview('Focus Mode: writing', '102:2071', 'landscape', {
+    chat: 'writing',
+  }),
+);
+registerPreview(
+  'extra/focus-mode__landscape-collapsed__102-2164',
+  focusPreview('Focus Mode: chat collapsed', '102:2164', 'landscape', {
+    collapsed: true,
+  }),
+);
+registerPreview(
+  'extra/focus-mode__portrait__102-2250',
+  focusPreview('Focus Mode: portrait', '102:2250', 'portrait'),
+);
+registerPreview(
+  'extra/focus-mode__portrait-writing__102-2522',
+  focusPreview('Focus Mode: portrait writing', '102:2522', 'portrait', {
+    chat: 'writing',
+  }),
+);
+registerPreview(
+  'extra/focus-mode__portrait-collapsed__102-2614',
+  focusPreview('Focus Mode: portrait, chat collapsed', '102:2614', 'portrait', {
+    collapsed: true,
+  }),
+);
+
+// An iPhone with a notch and the home indicator, in dp.
+const NOTCH_LANDSCAPE = { top: 0, left: 59, right: 59, bottom: 21 };
+const NOTCH_PORTRAIT = { top: 59, left: 0, right: 0, bottom: 34 };
+registerPreview(
+  'extra/focus-mode-notch__landscape-hint',
+  focusPreview(
+    'Focus Mode: notch, exit hint',
+    '99:1140',
+    'landscape',
+    { hint: true },
+    NOTCH_LANDSCAPE,
+  ),
+);
+registerPreview(
+  'extra/focus-mode-notch__landscape-collapsed',
+  focusPreview(
+    'Focus Mode: notch, chat collapsed',
+    '102:2164',
+    'landscape',
+    { collapsed: true },
+    NOTCH_LANDSCAPE,
+  ),
+);
+registerPreview(
+  'extra/focus-mode-notch__portrait-hint',
+  focusPreview(
+    'Focus Mode: notch, portrait',
+    '102:2250',
+    'portrait',
+    { hint: true },
+    NOTCH_PORTRAIT,
+  ),
+);
+
+registerPreview(
+  'extra/focus-mode__landscape-side-bars',
+  focusPreview(
+    'Focus Mode: stream with side bars',
+    '102:2164',
+    'landscape',
+    { collapsed: true },
+    undefined,
+    true,
+  ),
+);
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  hole: { alignItems: 'center' },
+  backdrop: { backgroundColor: 'black', justifyContent: 'center' },
+});

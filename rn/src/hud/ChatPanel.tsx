@@ -51,10 +51,11 @@ export function ChatPanel({
   profiles,
   nearby,
   ctx,
-  top,
-  left,
-  bottom,
-  closeOnSend,
+  top = 0,
+  left = 0,
+  bottom = 0,
+  closeOnSend = false,
+  docked = false,
   onMode,
   onSend,
   onLink,
@@ -64,10 +65,12 @@ export function ChatPanel({
   profiles: Record<string, ChatProfile>;
   nearby: ChatProfile[];
   ctx: TokenizeContext;
-  top: number;
-  left: number;
-  bottom: number;
-  closeOnSend: boolean;
+  top?: number;
+  left?: number;
+  bottom?: number;
+  closeOnSend?: boolean;
+  /** Fills its container under a header the host draws (Focus Mode), which also owns Back. */
+  docked?: boolean;
   onMode: (mode: ChatMode) => void;
   onSend: (text: string) => void;
   onLink: (segment: Segment) => void;
@@ -88,12 +91,15 @@ export function ChatPanel({
   >();
 
   useEffect(() => {
+    if (docked) {
+      return undefined;
+    }
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       onMode(writing ? 'open' : 'closed');
       return true;
     });
     return () => sub.remove();
-  }, [writing, onMode]);
+  }, [docked, writing, onMode]);
 
   useEffect(() => {
     if (atBottom.current) {
@@ -126,17 +132,21 @@ export function ChatPanel({
 
   return (
     <View
-      style={[
-        styles.panel,
-        {
-          top,
-          left,
-          bottom: bottom + (writing ? keyboard : 0),
-          width: u(HUD_SIZES.chatPanelWidth / 2),
-        },
-      ]}
+      style={
+        docked
+          ? [styles.docked, { marginBottom: writing ? keyboard : 0 }]
+          : [
+              styles.panel,
+              {
+                top,
+                left,
+                bottom: bottom + (writing ? keyboard : 0),
+                width: u(HUD_SIZES.chatPanelWidth / 2),
+              },
+            ]
+      }
     >
-      {!writing && (
+      {!writing && !docked && (
         <View style={styles.header}>
           <Image source={logo} style={styles.headerLogo} />
           <Text style={styles.headerText}>{t('CHAT_HEADER_NEARBY')}</Text>
@@ -248,6 +258,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.6)',
     borderRadius: u(4),
   },
+  docked: { flex: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

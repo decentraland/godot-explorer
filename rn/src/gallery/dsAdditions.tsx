@@ -405,6 +405,18 @@ registerPreview('extra/ds-chat', {
             active
             badge
           />
+          <HudCircleButton
+            icon="focusExit"
+            label="Exit focus mode"
+            size={33}
+            onPress={noop}
+          />
+          <HudCircleButton
+            icon="rotate"
+            label="Rotate screen"
+            size={33}
+            onPress={noop}
+          />
           <NameChat name="NameLongExample" tag="#edea" />
           <NameChat name="NamePlayer" type="claimed" />
           <NameChat name="NamePlayer" type="foundation" />

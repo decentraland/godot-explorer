@@ -43,8 +43,8 @@ impl SignInStep {
     }
 }
 
-/// Pixels in the host's surface, where the avatar preview should render.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// Pixels in the host's surface, where the avatar preview or the focused video should render.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize)]
 #[cfg_attr(feature = "ffi", derive(uniffi::Record))]
 pub struct Rect {
     pub x: i32,
@@ -225,6 +225,9 @@ pub enum EngineEvent {
         id: crate::scene_requests::RequestId,
         request: crate::scene_requests::SceneRequest,
     },
+    /// The player tapped a playing video screen, or its size became known (`Some`); the focused
+    /// screen went away (`None`).
+    FocusMode(Option<super::FocusVideo>),
 }
 
 /// What the attached engine implements.
@@ -262,6 +265,8 @@ pub trait AppEvents: Send + Sync {
     ) {
     }
     fn engine_notice(&self, _notice: &EngineNotice) {}
+    /// Focus Mode opens on a video (or its aspect changes) with `Some` and ends with `None`.
+    fn focus_mode(&self, _video: Option<super::FocusVideo>) {}
     /// A panic or error the keep/drop policy let through, for the crash reporter.
     fn report(&self, _payload: &crate::hub::ReportPayload) {}
     /// A tag to add to (or, with `None`, remove from) every later crash report. Batched by the

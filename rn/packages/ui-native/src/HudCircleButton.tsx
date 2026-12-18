@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Badge } from './Badge';
 import { LinearFill, RadialFill } from './Gradient';
 import { Icon, IconName } from './Icon';
-import { alpha, color, colors } from './tokens';
+import { alpha, color, colors, minTouchTarget } from './tokens';
 import { u } from './scale';
 
 const BACK = [
@@ -19,6 +19,9 @@ const SHINE = [
   { offset: 0.68, color: colors.snow, opacity: 0.11 },
   { offset: 0.85, color: colors.snow, opacity: 0.28 },
 ];
+
+/** The glyph's box in the 66 px button by Figma `Type`: 46, but Rotate draws its glyph at 60. */
+const GLYPH_BOX: Partial<Record<IconName, number>> = { rotate: 60 };
 
 /** Paint opacity of the back by Figma `State`. */
 const BACK_OPACITY = { default: 0.8, pressed: 1, selected: 0.9 } as const;
@@ -53,6 +56,7 @@ export function HudCircleButton({
       accessibilityLabel={label}
       accessibilityState={{ selected: active }}
       onPress={onPress}
+      hitSlop={Math.max(0, (minTouchTarget - u(size)) / 2)}
       style={[styles.button, { width: u(size), height: u(size) }, round]}
     >
       {({ pressed }) => {
@@ -83,7 +87,7 @@ export function HudCircleButton({
             )}
             <Icon
               name={active ? activeIcon : icon}
-              size={(size * 46) / 66}
+              size={(size * (GLYPH_BOX[active ? activeIcon : icon] ?? 46)) / 66}
               color={color.icon.hud}
             />
             {badge !== undefined && badge !== false && (

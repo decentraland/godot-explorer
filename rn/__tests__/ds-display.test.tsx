@@ -1,7 +1,7 @@
 import { ReactElement } from 'react';
 import { act, create, ReactTestInstance } from 'react-test-renderer';
-import { Image, StyleSheet, Text, TextInput } from 'react-native';
-import { Path } from 'react-native-svg';
+import { Image, StyleSheet, Text, TextInput, View } from 'react-native';
+import Svg, { Path, Rect } from 'react-native-svg';
 import {
   ActionSquareButton,
   Alert,
@@ -973,6 +973,19 @@ describe('Tooltip', () => {
     const left = render(<Tooltip arrow="left" text="Chat" />);
     expect(left.root.findAllByType(Path)).toHaveLength(1);
     expect(left.root.findByType(Text).props.numberOfLines).toBe(1);
+    act(() => left.unmount());
+  });
+
+  it('draws the Figma arrow (11.46 x 22.92 px) in the body fill, sunk into the body', () => {
+    const left = render(<Tooltip arrow="left" text="Chat" />);
+    const svg = left.root.findByType(Svg);
+    expect(svg.props.width).toBeCloseTo(u(5.73), 2);
+    expect(svg.props.height).toBeCloseTo(u(11.46), 1);
+    const body = StyleSheet.flatten(
+      left.root.findAllByType(View)[0].props.style,
+    ).backgroundColor;
+    expect(left.root.findByType(Path).props.fill).toBe(body);
+    expect(left.root.findByType(Rect).props.fill).toBe(body);
     act(() => left.unmount());
   });
 

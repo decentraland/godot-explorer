@@ -137,6 +137,11 @@ pub enum Control {
     WorldCovered {
         covered: bool,
     },
+    /// Focus Mode: where the shell leaves room for the video the player tapped, in physical
+    /// pixels; the engine draws the video there over the world. `None` leaves Focus Mode.
+    FocusMode {
+        rect: Option<super::Rect>,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -204,6 +209,14 @@ pub struct NearbyPlayer {
     pub has_claimed_name: bool,
     /// Empty when the profile carried no face snapshot.
     pub profile_picture_url: String,
+}
+
+/// The playing video screen the player tapped, which the shell shows in Focus Mode.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(feature = "ffi", derive(uniffi::Record))]
+pub struct FocusVideo {
+    /// Width over height of the stream: 16:9 until its first frame, then the real one.
+    pub aspect: f32,
 }
 
 /// Visibility of the engine's own UI, which the shell mirrors.
