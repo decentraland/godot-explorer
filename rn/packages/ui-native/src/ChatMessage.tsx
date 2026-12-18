@@ -36,7 +36,7 @@ const SYSTEM: Partial<
   Record<ChatMessageType, { icon: IconName; color: string }>
 > = {
   systemInfo: { icon: 'info', color: color.status.warning },
-  systemAlert: { icon: 'alert', color: color.status.danger },
+  systemAlert: { icon: 'alert', color: colors.error200 },
   systemSuccess: { icon: 'success', color: color.status.success },
 };
 
