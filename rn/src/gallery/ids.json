@@ -1950,6 +1950,61 @@
     "orientation": "portrait"
   },
   {
+    "id": "extra/ds-tooltip__1163-4",
+    "source": "extra/ds-tooltip",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/ds-tooltip__1252-13",
+    "source": "extra/ds-tooltip",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/ds-tooltip__1163-6",
+    "source": "extra/ds-tooltip",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/ds-tooltip__1163-9",
+    "source": "extra/ds-tooltip",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/ds-tooltip__1163-12",
+    "source": "extra/ds-tooltip",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/ds-tooltip__1163-15",
+    "source": "extra/ds-tooltip",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/ds-tooltip__1252-15",
+    "source": "extra/ds-tooltip",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/ds-tooltip__1252-18",
+    "source": "extra/ds-tooltip",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/ds-tooltip__1252-21",
+    "source": "extra/ds-tooltip",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/ds-tooltip__1252-24",
+    "source": "extra/ds-tooltip",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/ds-tooltip__102-1278",
+    "source": "extra/ds-tooltip",
+    "orientation": "portrait"
+  },
+  {
     "id": "extra/ds-alert",
     "source": "extra",
     "orientation": "portrait"
