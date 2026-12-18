@@ -1,6 +1,6 @@
 ---
 name: pr-description
-description: Use whenever writing, rewriting or reviewing the description of a pull request in this repo — a development PR (base `main`) or a Release Candidate PR (base `release`, head `release-X.Y.Z`). Encodes the team's AG (AI-generated) communication guideline as it applies to PRs — the author owns understanding and communicating the change — plus the exact description shape: `## What` and `## Why` sections anyone can understand in a few sentences, an optional `## Details` section (collapsed), and a QA-executable `## Test plan` per `REVIEW.md` §4 whose Expected/Regression lines are `- [ ] **Expected:** …` boxes. For RCs, the recipe to build the changelog from each promoted PR. Trigger on "open a PR", "write the PR description/body", "gh pr create", "release candidate", "RC", "promote main to release", "changelog for the release", or when a PR body reads like raw AI output.
+description: Use whenever writing, rewriting or reviewing the description of a pull request in this repo — a development PR (base `main`) or a Release Candidate PR (base `release`, head `release-X.Y.Z`). Encodes the team's AG (AI-generated) communication guideline as it applies to PRs — the author owns understanding and communicating the change — plus the exact description shape: `## What` and `## Why` sections anyone can understand in a few sentences, an optional `## Details` section (collapsed), and a QA-executable `## Test plan` whose Expected/Regression lines are `- [ ] **Expected:** …` boxes. For RCs, the recipe to build the changelog from each promoted PR. Trigger on "open a PR", "write the PR description/body", "gh pr create", "release candidate", "RC", "promote main to release", "changelog for the release", or when a PR body reads like raw AI output.
 ---
 
 # Decentraland Godot Explorer — PR descriptions
@@ -41,8 +41,7 @@ For PRs this means:
   *"I'm planning to merge X, it changes Y and may affect Z. Any concerns?"* Say in the PR that
   you did.
 - **QA runs the test plan by hand on a phone.** Every case must be executable cold by someone
-  who has never seen the code. The full rules are in `REVIEW.md` §4 → *Writing test steps QA can
-  execute*; the short form is in §2.3 below.
+  who has never seen the code. The rules are in §2.3 below.
 
 You (Claude) are drafting on the author's behalf. A draft is AG-2 until the author has read it.
 **Always print the full body in your reply** so the author reads it before it goes out, and never
@@ -126,7 +125,8 @@ the diff and nothing about what a player gets or why anyone wanted it.
 
 ### 2.3 Test plan
 
-Follow `REVIEW.md` §4 exactly. In short:
+QA runs each case by hand on a real phone, from the build that is distributed to them (iOS via
+TestFlight, Android via Firebase App Distribution). The rules:
 
 - **No behaviour change** (build tooling, CI, metadata, logging level, pure refactor, docs):
   write `No QA needed — no behavior change` and, if useful, one optional verification line
@@ -155,6 +155,46 @@ Follow `REVIEW.md` §4 exactly. In short:
   Details as ticked `- [x]` items, each saying where it ran: a device run is the full app on a
   phone; an emulator mock or desktop run is named as such (`test-the-app` skill). Keep the QA
   section for what QA still has to do.
+
+A full case:
+
+```markdown
+## Test plan
+
+### Case 1 — Emote wheel fires while a finger is already down
+**Setup:** signed-in profile with at least 2 equipped emotes.
+**Steps:**
+1. Open the app and wait for the explorer to load.
+2. Enter Genesis Plaza.
+3. Press and hold the movement joystick with your left thumb — keep it held.
+4. With a second finger, open the emote wheel and tap an emote slot.
+
+- [ ] **Expected:** the tapped slot highlights, the emote plays on the avatar, and the
+      selection SFX fires — even though the joystick finger never lifted.
+- [ ] **Regression — single touch:** release the joystick, reopen the wheel and tap a slot
+      with one finger. Emote still plays as before.
+```
+
+The simplest cases are just the three lines the team already thinks in — no setup needed:
+
+```markdown
+### Case 2 — Emote plays in Genesis Plaza
+**Steps:**
+1. Open the app.
+2. Enter Genesis Plaza.
+3. Open the emote wheel and play an emote.
+
+- [ ] **Expected:** the emote plays on the avatar and its SFX fires; no stutter or freeze.
+```
+
+Anti-patterns that make a case un-executable:
+- **"Tested locally, works."** — no steps, no expected result, not reproducible.
+- **Steps that don't start from the app** — begin at "Open the app", then the in-app actions, so QA never has to guess the entry point.
+- **Restating the obvious** — "download the APK / install the TestFlight build / use a phone running vX". Distribution and device are a given; don't spend steps on them.
+- **Non-obvious state left unsaid** — a case that only repros with specific wearables equipped, as a guest, or with a second user present must say so up front.
+- **Vague expected result** — "the UI looks right", "no crash". State *what* correct looks like.
+- **No box to tick** — a case written as prose, as a "Do this / Expect" table, or with a bare `- [ ]` under a prose Expected gives QA nowhere to record pass/fail. Put the Expected text on the box: `- [ ] **Expected:** …`.
+- **Steps that assume code knowledge** — referencing a private method, signal, or guard by name. Translate it into the user-visible action that exercises it.
 
 ### 2.4 Procedure
 

@@ -18,6 +18,7 @@ export function PillButton({
   big = false,
   color = 'Lavender',
   badge = false,
+  width,
   onPress,
 }: {
   label: string;
@@ -27,6 +28,8 @@ export function PillButton({
   big?: boolean;
   color?: 'Lavender' | 'Ruby';
   badge?: boolean;
+  /** A fixed width, the label centred in it; by default the pill hugs its label. */
+  width?: number;
   onPress: () => void;
 }) {
   const ruby = color === 'Ruby';
@@ -53,12 +56,14 @@ export function PillButton({
         styles.pill,
         big ? styles.big : styles.medium,
         { backgroundColor: bg },
+        width !== undefined && { width, paddingLeft: 0, paddingRight: 0 },
       ]}
     >
       {icon && <Icon name={icon} size={16} color={textColor} />}
       <AppText
-        variant="button"
-        style={[big ? styles.bigText : styles.mediumText, { color: textColor }]}
+        variant={big ? 'B4' : 'button'}
+        numberOfLines={1}
+        style={[!big && styles.mediumText, { color: textColor }]}
       >
         {label}
       </AppText>
@@ -80,7 +85,6 @@ const styles = StyleSheet.create({
   },
   big: { height: u(30) },
   medium: { height: u(28) },
-  bigText: { fontSize: u(13), lineHeight: u(17) },
   mediumText: { fontSize: u(12), lineHeight: u(15) },
   badge: { position: 'absolute', top: -u(2), right: -u(2) },
 });

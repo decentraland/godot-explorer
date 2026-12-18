@@ -14,7 +14,6 @@ use std::collections::HashSet;
 use std::io::Read;
 use std::sync::Arc;
 
-use super::cache_file_name::cache_file_path;
 use super::content_provider::ContentProviderContext;
 use super::resource_provider::ResourceProvider;
 
@@ -32,10 +31,21 @@ pub struct BundleReport {
 /// An entry name is a bare cache file name: no directories, no traversal.
 pub fn validate_entry_name(name: &str) -> bool {
     !name.is_empty()
+        && !name.starts_with('.')
+        && !name.ends_with('.')
         && !name.contains("..")
         && name
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'_' || b == b'-')
+}
+
+// Optimized bundles reference each other by exact filenames, including
+// extensions. Only validated archive names may take this path.
+fn archive_path(folder: &str, name: &str) -> Result<String, String> {
+    if !validate_entry_name(name) || !name.ends_with(".zip") {
+        return Err("Invalid bundle archive name".into());
+    }
+    Ok(format!("{folder}{name}"))
 }
 
 /// Extract `user://content/{zip_name}` into the cache folder and delete the
@@ -49,7 +59,7 @@ pub async fn extract_bundle(
     zip_name: &str,
     expected: Option<&HashSet<String>>,
 ) -> Result<BundleReport, String> {
-    let zip_path = cache_file_path(&ctx.content_folder, zip_name);
+    let zip_path = archive_path(&ctx.content_folder, zip_name)?;
     let content_folder = ctx.content_folder.to_string();
     let provider = ctx.resource_provider.clone();
 
@@ -83,7 +93,7 @@ pub async fn extract_bundle(
             report.failed += 1;
             continue;
         }
-        let dest = cache_file_path(&content_folder, &name);
+        let dest = format!("{content_folder}{name}");
         if provider.file_exists_by_path(&dest).await || std::path::Path::new(&dest).exists() {
             report.skipped += 1;
             continue;
@@ -108,7 +118,7 @@ pub async fn extract_bundle(
     }
 
     // The archive is not a second copy of the assets: drop it (and its LRU entry).
-    delete_zip(&provider, zip_name, &zip_path).await;
+    delete_zip(&provider, &zip_path).await;
     tracing::info!(
         "bundle {}: extracted={} skipped={} failed={}",
         zip_name,
@@ -158,8 +168,8 @@ pub(super) async fn extract_one(zip_path: &str, name: &str, dest: &str) -> Resul
     .map_err(|e| format!("extraction task failed: {}", e))?
 }
 
-pub(super) async fn delete_zip(provider: &Arc<ResourceProvider>, zip_name: &str, zip_path: &str) {
-    if !provider.delete_file_by_hash(zip_name).await {
+pub(super) async fn delete_zip(provider: &Arc<ResourceProvider>, zip_path: &str) {
+    if !provider.delete_file(zip_path).await {
         // Not tracked (adopted before `initialize`, or never registered) —
         // remove it from disk anyway.
         let _ = tokio::fs::remove_file(zip_path).await;
@@ -174,7 +184,7 @@ pub async fn fetch_and_extract_bundle(
     url: &str,
     expected: Option<&HashSet<String>>,
 ) -> Result<Option<BundleReport>, String> {
-    let zip_path = cache_file_path(&ctx.content_folder, zip_name);
+    let zip_path = archive_path(&ctx.content_folder, zip_name)?;
     if let Err(e) = ctx
         .resource_provider
         .fetch_resource(url.to_string(), zip_name.to_string(), zip_path)
@@ -236,6 +246,26 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn raw_store_and_cache_upgrade_keep_processed_assets_separate() {
+        let dir = std::env::temp_dir().join(format!("cache-upgrade-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let ctx = test_ctx(&dir);
+        let scene =
+            crate::content::scene_saver::get_scene_path_for_hash(&ctx.content_folder, "model");
+        std::fs::write(&scene, b"legacy").unwrap();
+        ctx.resource_provider.clear().await;
+        assert!(!std::path::Path::new(&scene).exists());
+        ctx.resource_provider
+            .store_file("model.scn", b"raw")
+            .await
+            .unwrap();
+        assert!(ctx.resource_provider.file_exists("model.scn").await);
+        assert!(!ctx.resource_provider.file_exists_by_path(&scene).await);
+        assert!(!std::path::Path::new(&scene).exists());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[tokio::test]
     async fn extracts_registers_skips_and_deletes() {
         let dir = std::env::temp_dir().join(format!("bundle-extract-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -272,7 +302,11 @@ mod tests {
         );
         assert!(!dir.join("a.opt.scn.tmp").exists());
         // registered: the provider knows the file and its size
-        let path = cache_file_path(&ctx.content_folder, "a.opt.scn");
+        let path = format!("{}a.opt.scn", ctx.content_folder);
+        assert_ne!(
+            path,
+            crate::content::cache_file_name::cache_file_path(&ctx.content_folder, "a.opt.scn")
+        );
         assert!(ctx.resource_provider.file_exists_by_path(&path).await);
         let provider = ctx.resource_provider.clone();
         let total = tokio::task::spawn_blocking(move || provider.get_cache_total_size())
@@ -302,6 +336,8 @@ mod tests {
 
     #[test]
     fn entry_names_are_bare_cache_names() {
+        assert!(archive_path("/cache/", "../scene.zip").is_err());
+        assert!(archive_path("/cache/", "scene.scn").is_err());
         assert!(validate_entry_name("bafkreiabc.opt.scn"));
         assert!(validate_entry_name("bafkreiabc"));
         assert!(validate_entry_name("bafkreiabc-optimized.json"));

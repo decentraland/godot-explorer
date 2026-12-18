@@ -14,4 +14,5 @@ export type PlacesApi = Pick<
   | 'creditsBalance'
   | 'submitBugReport'
   | 'bugReportIssueTypes'
+  | 'claimReward'
 >;
