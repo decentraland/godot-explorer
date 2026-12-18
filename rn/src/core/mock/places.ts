@@ -1,4 +1,4 @@
-import { Vote, type Place } from '../native';
+import { RewardClaim, Vote, type Place } from '../native';
 import { createMockNotifications } from './notifications';
 import type { PlacesApi } from '../api/places';
 
@@ -91,6 +91,7 @@ export function createMockPlacesWithoutNotifications(): MockPlacesApi {
     },
     eventAttending: async eventId => reminders.has(eventId),
     creditsBalance: async () => ({ credits: CREDITS }),
+    claimReward: async () => new RewardClaim.Granted(),
     submitBugReport: async () => 'mock-ticket',
     bugReportIssueTypes: () =>
       [

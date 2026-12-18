@@ -1,6 +1,6 @@
 import { ReactElement } from 'react';
 import { act, create, ReactTestInstance } from 'react-test-renderer';
-import { Pressable } from 'react-native';
+import { Dimensions, Pressable, StyleSheet } from 'react-native';
 import {
   BottomSheet,
   ClaimDialog,
@@ -36,6 +36,50 @@ function pressable(tree: ReturnType<typeof create>, label: string) {
   return node;
 }
 
+describe('Dialog placement', () => {
+  it('caps the room above a short card at 35% of the screen', () => {
+    const tree = render(
+      <Dialog visible title="T" buttons={[]} onRequestClose={() => {}} />,
+    );
+    const spaces = tree.root.findAll(
+      n =>
+        typeof n.type === 'string' &&
+        n.props.pointerEvents === 'none' &&
+        StyleSheet.flatten(n.props.style)?.flex === 1,
+    );
+    const { height } = Dimensions.get('window');
+    expect(StyleSheet.flatten(spaces[0].props.style).maxHeight).toBeCloseTo(
+      height * 0.35,
+    );
+    expect(StyleSheet.flatten(spaces[1].props.style).maxHeight).toBeUndefined();
+  });
+});
+
+describe('Dialog placement in landscape', () => {
+  it('centres a short card instead of capping the room above it', () => {
+    const spy = jest
+      .spyOn(Dimensions, 'get')
+      .mockReturnValue({ width: 800, height: 360, scale: 2, fontScale: 1 });
+    try {
+      const tree = render(
+        <Dialog visible title="T" buttons={[]} onRequestClose={() => {}} />,
+      );
+      const spaces = tree.root.findAll(
+        n =>
+          typeof n.type === 'string' &&
+          n.props.pointerEvents === 'none' &&
+          StyleSheet.flatten(n.props.style)?.flex === 1,
+      );
+      expect(spaces).toHaveLength(2);
+      spaces.forEach(space =>
+        expect(StyleSheet.flatten(space.props.style).maxHeight).toBeUndefined(),
+      );
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});
+
 describe('ClaimDialog', () => {
   const claim = (state: ClaimState, onClaim = jest.fn(), onClose = jest.fn()) =>
     render(
@@ -44,7 +88,7 @@ describe('ClaimDialog', () => {
         state={state}
         title="You’re all set"
         body="Enjoy the free wearable!"
-        reward={null}
+        reward={{ uri: 'mock:reward' }}
         buttonLabel="Claim reward"
         continueLabel="Tap to continue"
         onClaim={onClaim}

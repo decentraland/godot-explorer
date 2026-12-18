@@ -211,6 +211,7 @@ interface NativeModuleInterface {
     uniffi_out_err: UniffiRustCallStatus,
   ): number;
   ubrn_uniffi_dcl_core_fn_func_capture_screenshot(): bigint;
+  ubrn_uniffi_dcl_core_fn_func_claim_reward(campaign: Uint8Array): bigint;
   ubrn_uniffi_dcl_core_fn_func_clear_cache(): bigint;
   ubrn_uniffi_dcl_core_fn_func_complete_browser(
     identityId: Uint8Array,
@@ -295,6 +296,7 @@ interface NativeModuleInterface {
   ubrn_uniffi_dcl_core_fn_func_ftue_tuning(
     uniffi_out_err: UniffiRustCallStatus,
   ): Uint8Array;
+  ubrn_uniffi_dcl_core_fn_func_guest_needs_email(): bigint;
   ubrn_uniffi_dcl_core_fn_func_handle_deep_link(
     url: Uint8Array,
     start: Uint8Array,
@@ -321,6 +323,11 @@ interface NativeModuleInterface {
     realm: Uint8Array,
     uniffi_out_err: UniffiRustCallStatus,
   ): Uint8Array;
+  ubrn_uniffi_dcl_core_fn_func_link_email_start(email: Uint8Array): bigint;
+  ubrn_uniffi_dcl_core_fn_func_link_email_verify(
+    email: Uint8Array,
+    code: Uint8Array,
+  ): bigint;
   ubrn_uniffi_dcl_core_fn_func_load_avatar_catalog(): bigint;
   ubrn_uniffi_dcl_core_fn_func_load_owned_avatar_items(): bigint;
   ubrn_uniffi_dcl_core_fn_func_mark_notifications_read(ids: Uint8Array): bigint;
@@ -641,6 +648,7 @@ interface NativeModuleInterface {
   ubrn_uniffi_dcl_core_checksum_func_cancel_sign_in(): number;
   ubrn_uniffi_dcl_core_checksum_func_capture_campaign_token(): number;
   ubrn_uniffi_dcl_core_checksum_func_capture_screenshot(): number;
+  ubrn_uniffi_dcl_core_checksum_func_claim_reward(): number;
   ubrn_uniffi_dcl_core_checksum_func_clear_cache(): number;
   ubrn_uniffi_dcl_core_checksum_func_complete_browser(): number;
   ubrn_uniffi_dcl_core_checksum_func_connection_healthy(): number;
@@ -671,6 +679,7 @@ interface NativeModuleInterface {
   ubrn_uniffi_dcl_core_checksum_func_ftue_mark_new_player(): number;
   ubrn_uniffi_dcl_core_checksum_func_ftue_scene_entered(): number;
   ubrn_uniffi_dcl_core_checksum_func_ftue_tuning(): number;
+  ubrn_uniffi_dcl_core_checksum_func_guest_needs_email(): number;
   ubrn_uniffi_dcl_core_checksum_func_handle_deep_link(): number;
   ubrn_uniffi_dcl_core_checksum_func_hide_avatar_preview(): number;
   ubrn_uniffi_dcl_core_checksum_func_installs(): number;
@@ -678,6 +687,8 @@ interface NativeModuleInterface {
   ubrn_uniffi_dcl_core_checksum_func_is_removable_category(): number;
   ubrn_uniffi_dcl_core_checksum_func_jump_position_url(): number;
   ubrn_uniffi_dcl_core_checksum_func_jump_realm_url(): number;
+  ubrn_uniffi_dcl_core_checksum_func_link_email_start(): number;
+  ubrn_uniffi_dcl_core_checksum_func_link_email_verify(): number;
   ubrn_uniffi_dcl_core_checksum_func_load_avatar_catalog(): number;
   ubrn_uniffi_dcl_core_checksum_func_load_owned_avatar_items(): number;
   ubrn_uniffi_dcl_core_checksum_func_mark_notifications_read(): number;
