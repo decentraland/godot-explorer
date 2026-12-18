@@ -6,6 +6,7 @@ import {
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -23,6 +24,7 @@ export type DialogButton = {
   onPress: () => void;
   tone?: ButtonTone;
   disabled?: boolean;
+  loading?: boolean;
 };
 
 /** The `Icon/Modal` illustration shown on top of the card. */
@@ -59,6 +61,8 @@ const glow = (peak: number) =>
   }));
 export const GLOW_TOP = glow(0.6);
 export const GLOW_BOTTOM = glow(0.62);
+/** Room a scrolling card keeps above and below it: the status bar and the icon over its edge. */
+const SCROLL_MARGIN = u(60);
 /** A short card's top sits at 35% of the screen (560 of 1600 in every frame that draws one); a
  * card too tall for that is centred, and landscape always centres. */
 const TOP_MAX = 0.35;
@@ -161,7 +165,8 @@ export function Dialog({
   /** The Modal finished dismissing (iOS only). */
   onDismiss?: () => void;
   children?: ReactNode;
-  /** Figma `Form=True`: the `children` fields sit 24 px under the title. */
+  /** Figma `Form=True`: the `children` fields sit 24 px under the title, the card scrolls when the
+   * keyboard leaves it less room, and while typing a tap outside the fields closes the keyboard, not the dialog. */
   form?: boolean;
   /** The card's field takes the keyboard when it shows: the card starts at the last lift seen
    * for this window width instead of jumping when the keyboard arrives. */
@@ -170,7 +175,58 @@ export function Dialog({
   const lift = useKeyboardLift(visible, autoKeyboard);
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
+  const typing = form && lift > 0;
   const above = landscape ? null : { maxHeight: (height - lift) * TOP_MAX };
+  const content = (
+    <View
+      style={[
+        styles.content,
+        landscape && styles.contentLandscape,
+        children !== undefined && styles.contentInput,
+      ]}
+    >
+      <View
+        style={[
+          styles.content,
+          landscape && styles.contentLandscape,
+          form && styles.contentForm,
+        ]}
+      >
+        <View style={styles.text}>
+          <AppText style={styles.title}>{title}</AppText>
+          {(body || link) && (
+            <View style={styles.bodyGroup}>
+              {body && <AppText style={styles.body}>{body}</AppText>}
+              {link && (
+                <Pressable accessibilityRole="link" onPress={link.onPress}>
+                  <AppText numberOfLines={2} style={styles.link}>
+                    {link.label}
+                  </AppText>
+                </Pressable>
+              )}
+            </View>
+          )}
+        </View>
+        {children}
+      </View>
+      {buttons.length > 0 && (
+        <View style={[styles.buttons, landscape && styles.buttonsLandscape]}>
+          {buttons.map(button => (
+            <View key={button.label} style={styles.grow}>
+              <Button
+                label={button.label}
+                tone={button.tone}
+                disabled={button.disabled}
+                loading={button.loading}
+                fullWidth
+                onPress={button.onPress}
+              />
+            </View>
+          ))}
+        </View>
+      )}
+    </View>
+  );
   return (
     <Modal
       visible={visible}
@@ -187,13 +243,14 @@ export function Dialog({
         <Pressable
           accessibilityLabel={t('APP_DISMISS_DIALOG')}
           style={StyleSheet.absoluteFill}
-          onPress={onRequestClose}
+          onPress={typing ? Keyboard.dismiss : onRequestClose}
         />
         <View style={[styles.space, above]} pointerEvents="none" />
         <View
           style={[
             styles.card,
             landscape ? styles.cardLandscape : styles.cardPortrait,
+            form && { maxHeight: height - lift - 2 * SCROLL_MARGIN },
           ]}
           accessibilityViewIsModal
         >
@@ -213,58 +270,17 @@ export function Dialog({
               ryDp={u(landscape ? 70 : 63.5)}
             />
           </View>
-          <View
-            style={[
-              styles.content,
-              landscape && styles.contentLandscape,
-              children !== undefined && styles.contentInput,
-            ]}
-          >
-            <View
-              style={[
-                styles.content,
-                landscape && styles.contentLandscape,
-                form && styles.contentForm,
-              ]}
+          {form ? (
+            <ScrollView
+              bounces={false}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
             >
-              <View style={styles.text}>
-                <AppText style={styles.title}>{title}</AppText>
-                {(body || link) && (
-                  <View style={styles.bodyGroup}>
-                    {body && <AppText style={styles.body}>{body}</AppText>}
-                    {link && (
-                      <Pressable
-                        accessibilityRole="link"
-                        onPress={link.onPress}
-                      >
-                        <AppText numberOfLines={2} style={styles.link}>
-                          {link.label}
-                        </AppText>
-                      </Pressable>
-                    )}
-                  </View>
-                )}
-              </View>
-              {children}
-            </View>
-            {buttons.length > 0 && (
-              <View
-                style={[styles.buttons, landscape && styles.buttonsLandscape]}
-              >
-                {buttons.map(button => (
-                  <View key={button.label} style={styles.grow}>
-                    <Button
-                      label={button.label}
-                      tone={button.tone}
-                      disabled={button.disabled}
-                      fullWidth
-                      onPress={button.onPress}
-                    />
-                  </View>
-                ))}
-              </View>
-            )}
-          </View>
+              {content}
+            </ScrollView>
+          ) : (
+            content
+          )}
           {icon && (
             <View style={styles.icon}>
               <Icon name={MODAL_ICON[icon]} size={45} />

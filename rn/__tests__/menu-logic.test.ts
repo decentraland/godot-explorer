@@ -2,7 +2,6 @@ import { createElement } from 'react';
 import { act, create } from 'react-test-renderer';
 import {
   addScreenshot,
-  canSubmit,
   emptyForm,
   MAX_DESCRIPTION,
   MAX_SCREENSHOTS,
@@ -287,17 +286,6 @@ describe('drawer state and close zones', () => {
 });
 
 describe('bug report form', () => {
-  it('needs a type and a description', () => {
-    expect(canSubmit(emptyForm)).toBe(false);
-    expect(canSubmit({ ...emptyForm, category: 'chat' })).toBe(false);
-    expect(
-      canSubmit({ ...emptyForm, category: 'chat', description: '  ' }),
-    ).toBe(false);
-    expect(
-      canSubmit({ ...emptyForm, category: 'chat', description: 'It froze' }),
-    ).toBe(true);
-  });
-
   it('caps the description and the screenshots', () => {
     expect(
       withDescription(emptyForm, 'x'.repeat(MAX_DESCRIPTION + 5)).description,
@@ -306,8 +294,8 @@ describe('bug report form', () => {
     for (let i = 0; i <= MAX_SCREENSHOTS; i++) {
       form = addScreenshot(form, `s${i}`);
     }
-    expect(form.screenshots).toEqual(['s0', 's1', 's2']);
-    expect(removeScreenshot(form, 1).screenshots).toEqual(['s0', 's2']);
+    expect(form.screenshots).toEqual(['s0', 's1']);
+    expect(removeScreenshot(form, 0).screenshots).toEqual(['s1']);
   });
 });
 

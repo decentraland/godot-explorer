@@ -1,8 +1,15 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AppText } from './AppText';
 import { Icon, IconName } from './Icon';
-import { colors, elevation, fonts } from './tokens';
+import {
+  color,
+  colors,
+  elevation,
+  fonts,
+  minTouchTarget,
+  space,
+} from './tokens';
 import { u } from './scale';
 
 /** `icon` is drawn after the label (a claimed-name seal). */
@@ -15,6 +22,7 @@ export type DropdownOption = {
 
 const FIELD_HEIGHT = 34;
 const LIST_GAP = 2;
+const FIELD_SLOP = Math.max(0, (minTouchTarget - u(FIELD_HEIGHT)) / 2);
 
 /** Figma `Input/DropdownLabeled`: label + `Input/Dropdown` field + an overlay `Input/OptionsList`
  * (it does not push content) that opens down or up. `readOnly` has no chevron and cannot open;
@@ -25,6 +33,7 @@ const LIST_GAP = 2;
  */
 export function Dropdown({
   label,
+  required = false,
   value,
   options,
   onChange,
@@ -40,6 +49,8 @@ export function Dropdown({
   accessibilityLabel,
 }: {
   label: string;
+  /** Adds the `text/accent` asterisk of a required field after the label. */
+  required?: boolean;
   value: string | null;
   options: DropdownOption[];
   onChange: (value: string) => void;
@@ -121,6 +132,7 @@ export function Dropdown({
       {!!label && (
         <AppText style={[styles.label, disabled && styles.labelDisabled]}>
           {label}
+          {required && <Text style={styles.required}>*</Text>}
         </AppText>
       )}
       <View>
@@ -130,6 +142,7 @@ export function Dropdown({
           accessibilityLabel={accessibilityLabel ?? label}
           accessibilityState={{ expanded: isOpen, disabled: locked }}
           disabled={locked}
+          hitSlop={{ top: FIELD_SLOP, bottom: FIELD_SLOP }}
           onPress={() => setOpen(!open)}
           style={[
             styles.field,
@@ -177,13 +190,16 @@ export function Dropdown({
 const styles = StyleSheet.create({
   root: { alignSelf: 'stretch' },
   rootOpen: { zIndex: 10, elevation: 10 },
+  /** Figma `Input-Label`: Medium 30 px in a 36 px line, like `TextField`'s. */
   label: {
     fontFamily: fonts.medium,
     fontSize: u(15),
+    lineHeight: u(18),
     color: colors.snow,
-    marginBottom: u(10),
+    marginBottom: space['20'],
   },
   labelDisabled: { color: colors.white30 },
+  required: { color: color.text.accent },
   field: {
     height: u(FIELD_HEIGHT),
     borderRadius: u(6),

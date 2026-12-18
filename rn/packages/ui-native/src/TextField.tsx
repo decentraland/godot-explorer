@@ -3,13 +3,14 @@ import {
   Platform,
   Pressable,
   StyleSheet,
+  Text,
   TextInput,
   TextStyle,
   View,
 } from 'react-native';
 import { AppText } from './AppText';
 import { Icon } from './Icon';
-import { colors, fonts } from './tokens';
+import { color, colors, fonts, space } from './tokens';
 import { u } from './scale';
 import { t } from './i18n';
 
@@ -27,6 +28,7 @@ export const counterLabel = (length: number, max: number): string =>
  */
 export function TextField({
   label,
+  required = false,
   value,
   onChangeText,
   placeholder,
@@ -40,6 +42,7 @@ export function TextField({
   autoCapitalize,
   keyboardType,
   counterBelow = false,
+  counterStart = false,
   helperAbove = false,
   suffix,
   multilineHeight,
@@ -51,6 +54,8 @@ export function TextField({
   reserveHint = false,
 }: {
   label: string;
+  /** Adds the `text/accent` asterisk of a required field after the label. */
+  required?: boolean;
   value: string;
   onChangeText: (text: string) => void;
   placeholder?: string;
@@ -65,6 +70,8 @@ export function TextField({
   keyboardType?: 'default' | 'url' | 'email-address' | 'numeric';
   /** Counter under the box, on one row with the helper or error (the Name field). */
   counterBelow?: boolean;
+  /** With `counterBelow` and no helper: the counter at the start of the row (the bug report). */
+  counterStart?: boolean;
   /** Helper under the label instead of under the box (an error still shows under the box). */
   helperAbove?: boolean;
   /** Static content between the text and the clear X (a `#1234` tag). */
@@ -108,6 +115,7 @@ export function TextField({
             style={[styles.label, disabled && styles.labelDisabled]}
           >
             {label}
+            {required && <Text style={styles.required}>*</Text>}
           </AppText>
           {!counterBelow && counter}
         </View>
@@ -171,7 +179,9 @@ export function TextField({
         )}
       </View>
       {counterBelow && counter ? (
-        <View style={styles.descriptionRow}>
+        <View
+          style={[styles.descriptionRow, counterStart && styles.counterStart]}
+        >
           {hint ? (
             <AppText
               variant="caption"
@@ -184,7 +194,7 @@ export function TextField({
               {hint}
             </AppText>
           ) : (
-            <View />
+            !counterStart && <View />
           )}
           {counter}
         </View>
@@ -222,6 +232,7 @@ const styles = StyleSheet.create({
     color: colors.snow,
   },
   labelDisabled: { color: colors.white30 },
+  required: { color: color.text.accent },
   box: {
     minHeight: u(35),
     borderRadius: u(6),
@@ -279,5 +290,7 @@ const styles = StyleSheet.create({
   },
   hintInRow: { marginTop: 0, flexShrink: 1 },
   hintReserved: { minHeight: HINT_LINE },
+  /** Figma `Input/Field` Multiline: the counter 8 px under the box. */
+  counterStart: { marginTop: space.xs },
   errorText: { color: colors.danger },
 });

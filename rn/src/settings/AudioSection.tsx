@@ -1,7 +1,7 @@
-import { Slider } from '@dcl/ui-native';
+import { Slider, SectionTitle, space } from '@dcl/ui-native';
 import { View } from 'react-native';
 import { t } from '../i18n';
-import { Group, SectionCaption } from './rows';
+import { Group } from './rows';
 import type { SettingsModel } from './useSettings';
 
 const SLIDERS = [
@@ -16,7 +16,7 @@ const SLIDERS = [
 export function AudioSection({ m }: { m: SettingsModel }) {
   return (
     <View>
-      <SectionCaption title={t('SETTINGS_VOLUME')} gap={18} />
+      <SectionTitle title={t('SETTINGS_VOLUME')} spaceAfter={space.lg} />
       <Group gap={37}>
         {SLIDERS.map(([key, label]) => (
           <Slider
