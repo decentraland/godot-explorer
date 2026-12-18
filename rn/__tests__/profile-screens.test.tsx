@@ -9,6 +9,7 @@ import {
   ReactTestRenderer,
 } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AboutFields } from '../src/profile/AboutFields';
 import { AddLinkDialog } from '../src/profile/AddLinkDialog';
 import { EditProfile } from '../src/profile/EditProfile';
 import {
@@ -222,6 +223,29 @@ describe('ProfileLandscape', () => {
     onCopyAddress: noop,
   };
 
+  it('shows saved links after equipment in landscape and omits an empty section', () => {
+    const tree = mount(<ProfileLandscape {...props} fullscreen />);
+    expect(text(tree).indexOf('Instagram')).toBeGreaterThan(
+      text(tree).indexOf('equipped'),
+    );
+    const empty = mount(
+      <ProfileLandscape {...props} profile={{ ...MOCK_PROFILE, links: [] }} />,
+    );
+    expect(text(empty)).not.toContain('LINKS');
+  });
+
+  it.each([true, false])(
+    'lays out the expanded data grid (fullscreen: %s)',
+    fullscreen => {
+      const tree = mount(
+        <ProfileLandscape {...props} fullscreen={fullscreen} initialExpanded />,
+      );
+      expect(tree.root.findByType(AboutFields).props.columns).toBe(
+        fullscreen ? 2 : 3,
+      );
+    },
+  );
+
   it('toggles SEE MORE / SEE LESS and reveals the data grid', () => {
     const tree = mount(<ProfileLandscape {...props} />);
     expect(text(tree)).not.toContain('Argentina');
@@ -297,6 +321,23 @@ describe('EditProfile', () => {
     )!;
     act(() => country.props.onFocus());
     expect(expanded('Gender')).toBe(false);
+  });
+
+  it('uses the field-specific hints from the full editor', () => {
+    const tree = mount(
+      <EditProfile profile={profile} names={[]} onClose={noop} onSave={noop} />,
+    );
+    const hints = Object.fromEntries(
+      inputs(tree).map(n => [n.props.accessibilityLabel, n.props.placeholder]),
+    );
+    expect(hints).toMatchObject({
+      Description: 'Type here...',
+      Country: 'Country',
+      'Employment Status': 'Employment Status',
+      Profession: 'Profession',
+      'Real name': 'Real name',
+      Hobby: 'Hobby',
+    });
   });
 
   it('lets the user type and clear Country, Description and Username', () => {

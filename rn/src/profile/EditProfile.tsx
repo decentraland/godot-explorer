@@ -75,6 +75,7 @@ export type EditProfileProps = {
     link?: Partial<ProfileLink>;
     focus?: 'description' | 'country' | 'linkTitle' | 'linkUrl';
     scrollY?: number;
+    fullForm?: boolean;
   };
 };
 
@@ -306,15 +307,6 @@ export function EditProfile({
           <AppText variant="Caption2" style={styles.helper}>
             {t('PROFILE_ADD_UP_TO_5_LINKS_TO')}
           </AppText>
-          <LinkChips
-            links={draft.links}
-            onRemove={index =>
-              set(
-                'links',
-                draft.links.filter((_, i) => i !== index),
-              )
-            }
-          />
           {draft.links.length < MAX_LINKS && (
             <Pressable
               accessibilityRole="button"
@@ -324,7 +316,7 @@ export function EditProfile({
                 top: Math.max(0, (minTouchTarget - ADD_LINK_HEIGHT) / 2),
                 bottom: Math.max(0, (minTouchTarget - ADD_LINK_HEIGHT) / 2),
               }}
-              style={[styles.add, draft.links.length > 0 && styles.addGap]}
+              style={styles.add}
             >
               <Icon name="plus" size={12} strokeWidth={2} />
               <AppText variant="Btn/Medium">
@@ -332,12 +324,25 @@ export function EditProfile({
               </AppText>
             </Pressable>
           )}
+          {draft.links.length > 0 && (
+            <View style={draft.links.length < MAX_LINKS && styles.addGap}>
+              <LinkChips
+                links={draft.links}
+                onRemove={index =>
+                  set(
+                    'links',
+                    draft.links.filter((_, i) => i !== index),
+                  )
+                }
+              />
+            </View>
+          )}
         </View>
         <TextField
           label={t('PROFILE_COUNTRY')}
           autoFocus={initial?.focus === 'country'}
           value={draft.country}
-          placeholder={t('PROFILE_TEXT_HINT')}
+          placeholder={t('PROFILE_COUNTRY')}
           onChangeText={value => set('country', value)}
           onFocusChange={revealInput}
           onClear={() => set('country', '')}
@@ -359,7 +364,7 @@ export function EditProfile({
           <TextField
             key={key}
             label={t(label)}
-            placeholder={t('PROFILE_TEXT_HINT')}
+            placeholder={t(label)}
             onFocusChange={revealInput}
             value={draft[key]}
             onChangeText={text => set(key, text)}
@@ -368,7 +373,7 @@ export function EditProfile({
           />
         ))}
       </ScrollView>
-      {keyboardTop === null && (
+      {keyboardTop === null && !initial?.fullForm && (
         <EditFooter
           canSave={canSave}
           bottomInset={insets.bottom}
@@ -454,5 +459,5 @@ const styles = StyleSheet.create({
     borderRadius: u(8),
     backgroundColor: colors.black40,
   },
-  addGap: { marginTop: u(12) },
+  addGap: { marginTop: space['20'] },
 });

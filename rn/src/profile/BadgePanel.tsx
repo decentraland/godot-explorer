@@ -9,6 +9,7 @@ import {
   PillButton,
   Spinner,
   colors,
+  space,
   u,
 } from '@dcl/ui-native';
 import { trackEvent } from '../analytics';
@@ -354,7 +355,15 @@ const styles = StyleSheet.create({
   panel: { flex: 1, flexDirection: 'row', gap: u(12) },
   browser: { flex: 1 },
   message: { paddingVertical: u(10), alignItems: 'center', gap: u(8) },
-  shelf: { gap: u(10), paddingVertical: u(6), paddingHorizontal: u(3) },
+  shelf: {
+    flexGrow: 1,
+    justifyContent: 'space-between',
+    gap: space.xs,
+    paddingVertical: space.lg,
+    paddingHorizontal: space.xl,
+    backgroundColor: colors.black20,
+    borderRadius: u(7),
+  },
   preview: {
     width: '33%',
     flexGrow: 0,

@@ -156,6 +156,22 @@ landscape('menu__profile__533-5757', 'Landscape full screen', MOCK_PROFILE, {
   fullscreen: true,
 });
 
+registerAlias(
+  'extra/profile-overview-677-19126',
+  'menu__profile__533-5757',
+  'landscape',
+  '677:19126 — fullscreen overview.',
+);
+landscape(
+  'extra/profile-overview-749-12704',
+  'Overview: expanded',
+  MOCK_PROFILE,
+  {
+    fullscreen: true,
+    initialExpanded: true,
+  },
+);
+
 const plain: Profile = {
   ...noAbout,
   name: 'Carlos',
@@ -189,9 +205,12 @@ const edit = (
     ),
   });
 
-edit('profile__edit-profile__270-8413', 'Edit: plain username', plain, {
-  initial: { draft: { ...text, country: 'Albania' } },
-});
+registerAlias(
+  'profile__edit-profile__270-8413',
+  'profile__edit-profile__491-8375',
+  'portrait',
+  '270:8413 — editor with the unique-name tab active.',
+);
 registerAlias(
   'profile__edit-profile__270-10394',
   'profile__edit-profile__270-8413',
@@ -201,16 +220,19 @@ registerAlias(
 edit('profile__edit-profile__270-9413', 'Edit: leave dialog', plain, {
   initial: { draft: { ...text, country: 'Albania' }, dialog: 'leave' },
 });
-edit('profile__edit-profile__415-8560', 'Edit: non-claimed', tagged, {
-  initial: { draft: { name: 'text', ...text } },
-});
+registerAlias(
+  'profile__edit-profile__415-8560',
+  'profile__edit-profile__491-8375',
+  'portrait',
+  '415:8560 — unique-name editor before adding a link.',
+);
 edit('profile__edit-profile__491-9606', 'Edit: non-claimed, value', tagged, {
   initial: { draft: { name: 'username', ...text } },
 });
-edit('profile__edit-profile__415-8733', 'Edit: link chip', tagged, {
+edit('profile__edit-profile__415-8733', 'Edit: link chip', claimed, {
+  names: ['Name'],
   initial: {
     draft: {
-      name: 'text',
       ...text,
       links: [{ title: 'Instagram', url: 'https://instagram.com/dcl' }],
     },
@@ -284,29 +306,42 @@ claimedEdit('profile__edit-profile__491-9149', 'Edit: non-unique, filled', {
 });
 
 const guest: Profile = { ...plain, name: 'text', guest: true };
-edit(
+registerAlias(
   'profile__edit-profile__86-2417',
-  'Edit: guest, username disabled',
-  guest,
-  {
-    initial: { draft: { ...text, country: 'Albania' } },
-  },
+  'profile__edit-profile__491-8375',
+  'portrait',
+  '86:2417 — unique-name editor before scrolling.',
 );
 edit(
   'profile__edit-profile__242-2171',
-  'Edit: full form',
-  guest,
-  { initial: { draft: text } },
+  'Edit: full form with three links',
+  claimed,
+  {
+    names: ['Name'],
+    initial: {
+      fullForm: true,
+      draft: { links: MOCK_PROFILE.links.slice(0, 3) },
+    },
+  },
   3060,
 );
-edit('profile__edit-profile__144-2750', 'Edit: keyboard', guest, {
-  initial: { draft: text, focus: 'description' },
+edit(
+  'extra/profile-edit-738-12500',
+  'Edit: full form without a unique name',
+  tagged,
+  { initial: { fullForm: true, draft: { name: 'username', ...text } } },
+  3060,
+);
+claimedEdit('profile__edit-profile__144-2750', 'Edit: keyboard', {
+  focus: 'description',
 });
-edit('profile__edit-profile__144-2195', 'Edit: keyboard, scrolled', guest, {
-  initial: { draft: text, focus: 'description', scrollY: u(62) },
+claimedEdit('profile__edit-profile__144-2195', 'Edit: keyboard, scrolled', {
+  focus: 'description',
+  scrollY: u(64),
 });
-edit('profile__edit-profile__144-2419', 'Edit: keyboard, country text', guest, {
-  initial: { draft: text, focus: 'country', scrollY: u(268) },
+claimedEdit('profile__edit-profile__144-2419', 'Edit: keyboard, country text', {
+  focus: 'country',
+  scrollY: u(301),
 });
 const linksAtTop = { text: 'Links', y: 224 };
 edit(

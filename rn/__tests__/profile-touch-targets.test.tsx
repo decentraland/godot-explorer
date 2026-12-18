@@ -1,6 +1,7 @@
 // The profile draws its own small controls; anything under 44dp needs `hitSlop` to reach the
 // minimum touch target, and nothing else in the suite notices when one loses it.
 import { ReactElement } from 'react';
+import { StyleSheet } from 'react-native';
 import { act, create, ReactTestInstance } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { minTouchTarget, u } from '@dcl/ui-native';
@@ -15,6 +16,9 @@ const metrics = {
   insets: { top: 0, left: 0, right: 0, bottom: 0 },
 };
 
+const mounted: ReturnType<typeof create>[] = [];
+afterEach(() => act(() => mounted.splice(0).forEach(tree => tree.unmount())));
+
 function mount(node: ReactElement) {
   let tree!: ReturnType<typeof create>;
   act(() => {
@@ -22,6 +26,7 @@ function mount(node: ReactElement) {
       <SafeAreaProvider initialMetrics={metrics}>{node}</SafeAreaProvider>,
     );
   });
+  mounted.push(tree);
   return tree;
 }
 
@@ -29,7 +34,11 @@ function mount(node: ReactElement) {
 const pressable = (tree: ReturnType<typeof mount>, label: string) => {
   const node = tree.root
     .findAllByProps({ accessibilityLabel: label })
-    .find((n: ReactTestInstance) => typeof n.props.onPress === 'function');
+    .find(
+      n =>
+        n.props.accessibilityRole === 'button' &&
+        typeof n.props.onPress === 'function',
+    );
   if (!node) {
     throw new Error(`no pressable "${label}"`);
   }
@@ -69,15 +78,25 @@ const edit = () =>
   );
 
 describe('profile touch targets', () => {
-  it('aligns Friends with the other Passport controls without shrinking its target', () => {
-    const tree = landscape({ onEdit: undefined });
-    const friends = pressable(tree, 'FRIENDS');
-    const height = friends.props.style.height;
-    expect(height).toBe(pressable(tree, 'Close').props.style.height);
-    const { top, bottom } = target(friends);
-    expect(height + top + bottom).toBeGreaterThanOrEqual(minTouchTarget);
-    act(() => tree.unmount());
-  });
+  it.each(['FRIENDS', 'EDIT PROFILE'])(
+    'uses a Small button with a full target for %s',
+    label => {
+      const tree = landscape(label === 'FRIENDS' ? { onEdit: undefined } : {});
+      const button = pressable(tree, label);
+      const style = StyleSheet.flatten(button.props.style({ pressed: false }));
+      const height = style.minHeight;
+      expect(height).toBe(u(27));
+      expect(style.borderRadius).toBe(u(4));
+      expect(height).toBe(pressable(tree, 'Close').props.style.height);
+      act(() =>
+        button.props.onLayout({
+          nativeEvent: { layout: { width: u(115), height } },
+        }),
+      );
+      const { top, bottom } = target(button);
+      expect(height + top + bottom).toBeGreaterThanOrEqual(minTouchTarget);
+    },
+  );
 
   const cases = [
     {
@@ -89,17 +108,12 @@ describe('profile touch targets', () => {
     {
       name: 'landscape card close',
       get: () => pressable(landscape({}), 'Close'),
-      height: () => u(29),
+      height: () => u(27),
     },
     {
       name: 'landscape copy address',
       get: () => pressable(landscape({}), 'Copy address'),
       height: () => 20,
-    },
-    {
-      name: 'landscape EDIT PROFILE',
-      get: () => pressable(landscape({}), 'EDIT PROFILE'),
-      height: () => u(30),
     },
     {
       name: 'landscape SEE MORE',

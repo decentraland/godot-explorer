@@ -13,7 +13,7 @@ import type { Profile } from './types';
 
 const SIZES = {
   portrait: { name: 21, tag: 16, address: 15 },
-  landscape: { name: 19, tag: 15, address: 13 },
+  landscape: { name: 18, tag: 14, address: 13 },
 } as const;
 
 /** Name + tag and the short address, each with a copy icon (the name's sits at the far right in portrait). */
@@ -43,9 +43,13 @@ export function ProfileHeader({
     <View>
       <View style={[styles.nameRow, portrait && styles.portraitRow]}>
         <AppText
-          variant={portrait ? 'H2' : 'heading'}
+          variant="H2"
           numberOfLines={1}
-          style={[styles.name, { fontSize: u(font.name) }]}
+          style={[
+            styles.name,
+            { fontSize: u(font.name) },
+            !portrait && styles.landscapeName,
+          ]}
         >
           {profile.name}
         </AppText>
@@ -59,7 +63,7 @@ export function ProfileHeader({
             style={[
               styles.tag,
               { fontSize: u(font.tag) },
-              portrait && styles.portraitTag,
+              portrait ? styles.portraitTag : styles.landscapeTag,
             ]}
           >{`#${profile.tag}`}</AppText>
         )}
@@ -117,6 +121,8 @@ const styles = StyleSheet.create({
   portraitRow: { alignItems: 'center' },
   portraitTag: { lineHeight: u(20), color: colors.white70, marginTop: u(4) },
   name: { flexShrink: 1 },
+  landscapeName: { lineHeight: u(22) },
+  landscapeTag: { marginLeft: u(15), color: colors.white70, lineHeight: u(17) },
   tag: { marginLeft: u(8), color: colors.silver, fontFamily: fonts.regular },
   seal: { marginLeft: u(6), alignSelf: 'center' },
   push: { flex: 1 },
