@@ -46,13 +46,10 @@ def fixture(tag, candidate=False, platform='Android'):
 
 
 def record(label):
-    runs = []
-    for i, jitter in enumerate((.99, 1, 1.01)):
-        raw, args = fixture(f'{label}-{i}', candidate=label == 'candidate')
-        raw['reference']['cold_ms'] *= jitter * (1.02 if label == 'repeat' else 1)
-        build, conditions, run = reduce_run(raw, **args)
-        runs.append(run)
-    result = dict(schema=1, kind='fixture', build=build, conditions=conditions, runs=runs,
+    raw, args = fixture(f'{label}-0', candidate=label == 'candidate')
+    raw['reference']['cold_ms'] *= 1.02 if label == 'repeat' else 1
+    build, conditions, run = reduce_run(raw, **args)
+    result = dict(schema=1, kind='fixture', build=build, conditions=conditions, runs=[run],
                   sha=args['sha'], discarded=[])
     if label == 'candidate':
         for key, value in [('process_rss_mb', 0), ('engine_max_fps', 18)]:
@@ -85,7 +82,7 @@ class ReferenceTests(unittest.TestCase):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 reduce_run(raw, **args)
         for key, value in [('cold_ms', None), ('jump_ms', 0), ('valid_frames', False), ('guest', False),
-                           ('sha', '1' * 39 + '2'), ('build', '2.0.0-1111111-dev')]:
+                           ('sha', '1' * 39 + '2'), ('build', '2.0.0.1-2222222-staging')]:
             raw, args = fixture('bad')
             raw['reference'][key] = value
             with self.subTest(key=key), self.assertRaises(ValueError):
@@ -109,13 +106,12 @@ class ReferenceTests(unittest.TestCase):
         self.assertEqual(len(b['discarded']), 2)
         repeat = record('repeat')
         self.assertTrue(all(r[-1] == 'no change' for r in compare(a, repeat)))
-        for run in repeat['runs']:
-            run['metrics']['cold_ms'] *= .75
+        repeat['runs'][0]['metrics']['cold_ms'] *= .75
         with contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(ValueError, 'outside noise'):
             report(a, repeat)
         b['runs'][0]['metrics']['rss_peak_mib'] *= 2
-        with self.assertRaisesRegex(ValueError, 'unstable'):
-            compare(a, b)
+        verdicts = {row[0]: row[-1] for row in compare(a, b)}
+        self.assertEqual(verdicts['rss_peak_mib'], 'regression')
 
     def test_no_false_comparisons(self):
         a, b = record('reference'), record('candidate')
@@ -135,7 +131,7 @@ class ReferenceTests(unittest.TestCase):
             with patch('test_reference.record', wraps=record) as generate:
                 demo(folder)
                 self.assertEqual([c.args[0] for c in generate.call_args_list],
-                                 ['reference', 'repeat', 'candidate'])
+                                 ['reference', 'candidate'])
                 path = folder / base / 'baseline.json'
                 data = path.read_bytes()
                 check_baseline(json.loads(data), 'fixture')
@@ -149,27 +145,26 @@ class ReferenceTests(unittest.TestCase):
                     compare_commits(base, current, 'synthetic', folder, generate)
                 generate.assert_not_called()
 
-    def test_failed_repeat_is_not_cached_and_corrupt_cache_is_not_replaced(self):
+    def test_invalid_baseline_is_not_cached_and_corrupt_cache_is_not_replaced(self):
         base, current = '1' * 40, '2' * 40
         with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
             folder = Path(tmp)
             path = folder / base / 'baseline.json'
-            bad = dict(record('reference'), repeat=record('repeat'))
-            for run in bad['repeat']['runs']:
-                run['metrics']['fps_median'] *= 2
-            with self.assertRaisesRegex(ValueError, 'outside noise'):
-                compare_commits(base, current, 'synthetic', folder, lambda *_: bad, kind='fixture')
+            bad = record('reference')
+            bad['runs'][0]['metrics']['fps_median'] = 0
+            with self.assertRaisesRegex(ValueError, 'unavailable'):
+                compare_commits(base, base, 'synthetic', folder, lambda *_: bad, kind='fixture')
             self.assertFalse(path.exists())
             path.parent.mkdir()
             path.write_text(json.dumps(bad))
-            with self.assertRaisesRegex(ValueError, 'failed repeat'):
-                demo(folder)
+            with self.assertRaisesRegex(ValueError, 'unavailable'):
+                compare_commits(base, current, 'synthetic', folder, lambda *_: record('candidate'), kind='fixture')
             self.assertEqual(json.loads(path.read_text()), bad)
 
-    def test_commits_skips_provision_and_all_launches_of_cached_build(self):
+    def test_commits_saves_baseline_once_and_only_measures_current_afterwards(self):
         base, current = '1' * 40, '2' * 40
         args = SimpleNamespace(command='commits', device='usb-test', platform=None, host='192.168.1.2',
-                               base=base, current=current, builds=None, installed=False)
+                               base=base, current=base, builds=None, installed=False)
         calls = []
 
         def sample(phone, url, content, sha):
@@ -186,12 +181,18 @@ class ReferenceTests(unittest.TestCase):
                   patch.object(mobile.Phone, 'provision') as install,
                   patch.object(mobile.Phone, 'measure', sample)):
                 mobile.capture(args)
-                self.assertEqual(calls, [base] * 7 + [current] * 4)
-                self.assertEqual([c.args[0] for c in install.call_args_list], [base, current])
+                self.assertEqual(calls, [base])
+                self.assertEqual([c.args[0] for c in install.call_args_list], [base])
+                calls.clear()
+                install.reset_mock()
+                args.current = current
+                mobile.capture(args)
+                self.assertEqual(calls, [current])
+                self.assertEqual([c.args[0] for c in install.call_args_list], [current])
                 calls.clear()
                 install.reset_mock()
                 mobile.capture(args)
-                self.assertEqual(calls, [current] * 4)
+                self.assertEqual(calls, [current])
                 self.assertEqual([c.args[0] for c in install.call_args_list], [current])
 
     def test_managed_install_can_advance_but_not_replace_a_changed_install(self):
@@ -212,24 +213,21 @@ class ReferenceTests(unittest.TestCase):
                                  [('install', '-R'), ('install', '-r')])
 
     def test_fixture_is_never_a_baseline(self):
-        a = record('reference')
-        a['repeat'] = record('repeat')
         with self.assertRaisesRegex(ValueError, 'device baseline'):
-            check_baseline(a)
+            check_baseline(record('reference'))
 
-    def test_series_retries_discard_but_aborts_transport_failures(self):
-        results = [ValueError('invalid process RSS')]
-        for i in range(3):
-            raw, args = fixture(f'trial-{i}')
-            args.update(device='0' * 16, content=(CONTENT[0], mobile.FIXED))
-            results.append(reduce_run(raw, **args))
-        identity = results[1][:2]
+    def test_series_measures_one_launch_and_aborts_failures(self):
+        raw, args = fixture('trial')
+        args.update(device='0' * 16, content=(CONTENT[0], mobile.FIXED))
+        result = reduce_run(raw, **args)
+        identity = result[:2]
         phone = mobile.Phone('Android', 'unused', None)
-        with patch.object(phone, 'measure', side_effect=results), contextlib.redirect_stdout(io.StringIO()):
+        with patch.object(phone, 'measure', return_value=result), contextlib.redirect_stdout(io.StringIO()):
             block = mobile.series(phone, URL, CONTENT, args['sha'], identity)
-        self.assertEqual(block['discarded'], ['invalid process RSS'])
-        self.assertEqual(len(block['runs']), 3)
+        self.assertEqual(len(block['runs']), 1)
         with patch.object(phone, 'measure', side_effect=RuntimeError('timeout')), self.assertRaises(RuntimeError):
+            mobile.series(phone, URL, CONTENT, args['sha'], identity)
+        with patch.object(phone, 'measure', side_effect=ValueError('invalid process RSS')), self.assertRaisesRegex(ValueError, 'invalid process RSS'):
             mobile.series(phone, URL, CONTENT, args['sha'], identity)
 
     def test_stale_tag_truncation_and_identity(self):

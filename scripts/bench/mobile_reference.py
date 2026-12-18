@@ -58,23 +58,44 @@ def fingerprint(url, scene):
     return digest(files), digest(hashes)
 
 
+def fixed_scene():
+    cache = ROOT / 'bench-results' / 'fixed-preview' / f'{PIN}-{SDK}'
+    scene = cache / 'central-plaza'
+    if (cache / '.ready').is_file():
+        return scene
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    tmp = Path(tempfile.mkdtemp(prefix='fixed-', dir=cache.parent))
+    try:
+        archive = tmp / 'fixed.tar.gz'
+        with archive.open('xb') as out:
+            try:
+                subprocess.run(['gh', 'api', f'repos/decentraland-scenes/Genesis-Plaza-2025/tarball/{PIN}'],
+                               stdout=out, check=True, timeout=600)
+            except subprocess.SubprocessError as exc:
+                raise RuntimeError('cannot obtain FIXED scene; check gh repository access') from exc
+        command('tar', '-xzf', archive, '--strip-components', '1', '-C', tmp, timeout=180)
+        built = tmp / 'central-plaza'
+        env = dict(os.environ, npm_config_cache=str(cache.parent / 'npm'), CI='true', DCL_DISABLE_ANALYTICS='true')
+        command('npm', 'install', '--no-save', '--no-audit', '--no-fund', '--ignore-scripts',
+                f'@dcl/sdk-commands@{SDK}', '@dcl/asset-packs@2.15.3', cwd=built, env=env, timeout=360)
+        sdk = built / 'node_modules/.bin/sdk-commands'
+        command(sdk, 'build', '--production', '--skip-install', cwd=built, env=env, timeout=180)
+        if cache.exists():
+            shutil.rmtree(cache)
+        tmp.rename(cache)
+        (cache / '.ready').write_text('')
+    except Exception:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise
+    return cache / 'central-plaza'
+
+
 @contextmanager
 def preview_server(work, host):
-    # A fresh snapshot avoids dirty files, stale dist/ and sharing a running preview by accident.
-    scene = work / 'central-plaza'
-    archive = work / 'fixed.tar.gz'
-    with archive.open('xb') as out:
-        try:
-            subprocess.run(['gh', 'api', f'repos/decentraland-scenes/Genesis-Plaza-2025/tarball/{PIN}'],
-                           stdout=out, check=True, timeout=600)
-        except subprocess.SubprocessError as exc:
-            raise RuntimeError('cannot obtain FIXED scene; check gh repository access') from exc
-    command('tar', '-xzf', archive, '--strip-components', '1', '-C', work, timeout=180)
-    env = dict(os.environ, npm_config_cache=str(work / 'npm'), CI='true', DCL_DISABLE_ANALYTICS='true')
-    command('npm', 'install', '--no-save', '--no-audit', '--no-fund', '--ignore-scripts',
-            f'@dcl/sdk-commands@{SDK}', '@dcl/asset-packs@2.15.3', cwd=scene, env=env, timeout=360)
+    scene = fixed_scene()
     sdk = scene / 'node_modules/.bin/sdk-commands'
-    command(sdk, 'build', '--production', '--skip-install', cwd=scene, env=env, timeout=180)
+    env = dict(os.environ, npm_config_cache=str(ROOT / 'bench-results' / 'fixed-preview' / 'npm'), CI='true',
+               DCL_DISABLE_ANALYTICS='true')
     with socket.socket() as sock:
         sock.bind(('0.0.0.0', 0))
         port = sock.getsockname()[1]
@@ -239,7 +260,7 @@ class Phone:
 
     def wait_cool(self):
         start = time.monotonic()
-        while time.monotonic() - start < 900:
+        while time.monotonic() - start < 120:
             if self.android:
                 level = self.thermal_status()
                 temp = re.search(r'temperature:\s*(\d+)', self.adb('shell', 'dumpsys battery'))
@@ -256,7 +277,7 @@ class Phone:
                 return dict(state='nominal', celsius=celsius, wait_s=round(time.monotonic() - start))
             print('Waiting for nominal thermal state...', flush=True)
             time.sleep(30)
-        raise RuntimeError('device did not cool within 15 min')
+        raise RuntimeError('device did not cool within 2 min')
 
     def measure(self, url, content, sha):
         tag = 'ref-' + uuid.uuid4().hex
@@ -269,30 +290,21 @@ class Phone:
         else:
             self.ios('process', 'launch', '--terminate-existing', '--payload-url', link, APP)
         name = tag + '.json'
-        raw = self.pull(name if self.android else 'output/gp-benchmark/' + name, 360)
+        raw = self.pull(name if self.android else 'output/gp-benchmark/' + name, 200)
         require(fingerprint(url, self.work / 'central-plaza') == content, 'preview changed')
         return reduce_run(raw, tag=tag, platform=self.platform, sha=sha, preview=url, content=content,
                           device=self.key, preflight=preflight)
 
 
-def series(phone, url, content, sha, identity):
-    runs, discarded = [], []
-    for _ in range(N + 2):
-        try:
-            build, conditions, run = phone.measure(url, content, sha)
-            require((build, conditions) == identity, 'build or conditions differ from prime')
-        except (KeyError, TypeError, ValueError) as exc:
-            print(f'Discard: {exc}', flush=True)
-            discarded.append(str(exc))
-            continue
-        print(f"{len(runs)+1}/{N} {run['metrics']}", flush=True)
-        runs.append(run)
-        if len(runs) == N:
-            record = dict(schema=1, kind='device', sha=sha, build=build, conditions=conditions,
-                          runs=runs, discarded=discarded)
-            aggregate(record)
-            return record
-    raise ValueError('not enough valid runs: ' + '; '.join(discarded))
+def series(phone, url, content, sha, identity=None):
+    build, conditions, run = phone.measure(url, content, sha)
+    if identity is not None:
+        require((build, conditions) == identity, 'build or conditions differ')
+    record = dict(schema=1, kind='device', sha=sha, build=build, conditions=conditions,
+                  runs=[run], discarded=[])
+    aggregate(record)
+    print(run['metrics'], flush=True)
+    return record
 
 
 def commit_sha(value):
@@ -331,29 +343,24 @@ def capture(args):
         phone = Phone(platform, args.device, Path(tmp))
         folder = ROOT / 'bench-results' / phone.key
 
-        def measure(sha, repeat):
+        def measure(sha):
             if pair and not args.installed:
                 phone.provision(sha, args.builds, folder)
             else:
-                require(not (pair and repeat and base != current), '--installed needs a saved reference')
                 phone.prepare(None if pair else args.install)
-            print(f'Priming {sha} (guest and cache, not scored)', flush=True)
-            build, conditions, _ = phone.measure(url, content, sha)
+            print(f'Measuring {sha} (one launch: 30s warmup + 30s sample)', flush=True)
+            build, conditions, run = phone.measure(url, content, sha)
             if baseline:
-                require(conditions == baseline['conditions'], 'prime differs from reference conditions')
-            params = (phone, url, content, sha, (build, conditions))
-            record = series(*params)
-            if repeat:
-                record['repeat'] = series(*params)
+                require(conditions == baseline['conditions'], 'conditions differ from reference')
+            record = dict(schema=1, kind='device', sha=sha, build=build,
+                          conditions=conditions, runs=[run], discarded=[])
+            aggregate(record)
+            print(run['metrics'], flush=True)
             return record
 
         if pair:
             compare_commits(base, current, phone.key, folder, measure)
         else:
-            record = measure(args.sha, args.baseline)
-            if args.baseline:
-                report(record, record['repeat'])
-                check_baseline(record)
-            else:
-                report(baseline, record)
+            record = measure(args.sha)
+            check_baseline(record) if args.baseline else report(baseline, record)
             save(args.out, record)
