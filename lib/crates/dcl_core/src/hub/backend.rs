@@ -28,7 +28,7 @@ pub trait SignInBackend: Send + Sync {
     async fn browser_identity(
         &self,
         identity_id: String,
-        verifier: Option<String>,
+        verifier: String,
     ) -> Result<(EphemeralAuthChain, u64), anyhow::Error>;
     /// Whether the guest of this device has linked an email or social login.
     async fn guest_upgraded(&self, device_anchor: String) -> Result<bool, anyhow::Error>;
@@ -78,7 +78,7 @@ impl SignInBackend for LiveBackend {
     async fn browser_identity(
         &self,
         identity_id: String,
-        verifier: Option<String>,
+        verifier: String,
     ) -> Result<(EphemeralAuthChain, u64), anyhow::Error> {
         complete_mobile_auth(identity_id, verifier).await
     }

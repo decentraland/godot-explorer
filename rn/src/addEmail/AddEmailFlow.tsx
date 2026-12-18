@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Keyboard, Platform, StyleSheet, View } from 'react-native';
+import {
+  Keyboard,
+  Platform,
+  TextInput,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { ClaimDialog, Dialog, TextField } from '@dcl/ui-native';
 import type { ClaimState } from '@dcl/ui-native';
 import { trackClick, trackScreen } from '../analytics';
@@ -47,6 +54,13 @@ export type AddEmailPreview = {
 
 const noop = () => {};
 
+/** Android takes the field's focus request only once the dialog's window has focus. */
+const KEYBOARD_TRIES = 4;
+const KEYBOARD_RETRY_MS = 300;
+/** If a closing Modal never reports its dismissal, the flow ends anyway after this. */
+const DISMISS_FALLBACK_MS = 900;
+const REFOCUS_GAP_MS = 80;
+
 /**
  * The flow over the screen that opened it. It is portrait only: from the in-world Settings the phone
  * turns to portrait with Discover behind it, as the frames draw it, and back when it ends.
@@ -54,6 +68,9 @@ const noop = () => {};
 export function AddEmailFlow({ api = coreAddEmailApi }: { api?: AddEmailApi }) {
   const open = useAddEmailOpen();
   const overWorld = open?.landscape ?? false;
+  const { width, height } = useWindowDimensions();
+  // The email field takes the keyboard on mount: not while the phone is still turning.
+  const turned = !overWorld || height > width;
   // A sign-out unmounts the host: the next account must not find the flow open.
   useEffect(() => closeAddEmail, []);
   useEffect(() => {
@@ -74,7 +91,10 @@ export function AddEmailFlow({ api = coreAddEmailApi }: { api?: AddEmailApi }) {
   return (
     <>
       {overWorld && (
-        <View style={[StyleSheet.absoluteFill, behindSheet]}>
+        <View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, behindSheet]}
+        >
           <DiscoverScreen backdrop onJumpIn={noop} />
         </View>
       )}
@@ -83,6 +103,8 @@ export function AddEmailFlow({ api = coreAddEmailApi }: { api?: AddEmailApi }) {
         api={api}
         reward={REWARD_CAMPAIGN}
         source={open.source}
+        held={!turned}
+        turnsBack={overWorld}
         onDone={closeAddEmail}
       />
     </>
@@ -97,22 +119,76 @@ export function AddEmailSteps({
   api,
   reward,
   source,
-  onDone,
+  onDone: onClosed,
   preview,
+  held = false,
+  turnsBack = false,
 }: {
   api: AddEmailApi;
   reward: string | null;
   source?: AddEmailSource;
   onDone: () => void;
+  /** The email dialog waits (the phone is turning to portrait). */
+  held?: boolean;
+  /** Closing turns the phone back to landscape (opened over the world). */
+  turnsBack?: boolean;
   preview?: AddEmailPreview;
 }) {
   const [step, setStep] = useState<AddEmailStep>(preview?.step ?? 'email');
+  const [closing, setClosing] = useState(false);
+  const shown = step !== 'email' || !held;
+  // Over the world on iOS the turn back to landscape would rotate a card that is still fading out:
+  // the dialog goes first and the flow closes once its Modal has dismissed (or, if that never
+  // reports, after a short while).
+  const onDone = () => {
+    if (turnsBack && Platform.OS === 'ios' && shown) {
+      setClosing(true);
+    } else {
+      onClosed();
+    }
+  };
+  const dismissed = () => {
+    if (closing) {
+      onClosed();
+    }
+  };
+  useEffect(() => {
+    if (!closing) {
+      return;
+    }
+    const timer = setTimeout(onClosed, DISMISS_FALLBACK_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [closing]);
   const [email, setEmail] = useState(preview?.email ?? '');
   const [emailError, setEmailError] = useState(preview?.emailError);
   const [sending, setSending] = useState(false);
   // Refs, not state: a second tap in the same frame must already see the first one.
   const resending = useRef(false);
   const checking = useRef(false);
+  const emailInput = useRef<TextInput>(null);
+  const keyboardTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(keyboardTimer.current), []);
+  const raiseKeyboard = (attempt: number) => {
+    if (attempt === KEYBOARD_TRIES || Keyboard.isVisible()) {
+      return;
+    }
+    const input = emailInput.current;
+    // A focus that already happened is no focus change for the keyboard: release it first.
+    if (attempt > 0) {
+      input?.blur();
+    }
+    keyboardTimer.current = setTimeout(
+      () => {
+        input?.focus();
+        keyboardTimer.current = setTimeout(
+          () => raiseKeyboard(attempt + 1),
+          KEYBOARD_RETRY_MS,
+        );
+      },
+      attempt > 0 ? REFOCUS_GAP_MS : 0,
+    );
+  };
   const [codeError, setCodeError] = useState(preview?.codeError ?? null);
   const [verifying, setVerifying] = useState(preview?.verifying ?? false);
   const [resendAt, setResendAt] = useState(preview?.resendAt ?? 0);
@@ -253,14 +329,29 @@ export function AddEmailSteps({
   return (
     <>
       <Dialog
-        visible={step === 'email'}
+        visible={step === 'email' && !held && !closing}
+        onDismiss={dismissed}
         form
+        autoKeyboard
         title={t(
           source === 'login_streak'
             ? 'ADD_EMAIL_TITLE_STREAK'
             : 'ADD_EMAIL_TITLE',
         )}
         onRequestClose={onDone}
+        // `autoFocus` inside a Modal takes the field before the dialog's window is ready: iOS then
+        // reports zero-height keyboard frames and Android marks it focused without raising the
+        // keyboard. The field takes the focus once the dialog has shown; Android asks again until up.
+        onShow={() => {
+          if (preview && !preview.focus) {
+            return;
+          }
+          if (Platform.OS === 'ios') {
+            emailInput.current?.focus();
+          } else if (Platform.OS === 'android') {
+            raiseKeyboard(0);
+          }
+        }}
         buttons={[
           { label: t('COMMON_CANCEL'), tone: 'secondary', onPress: onDone },
           {
@@ -283,13 +374,15 @@ export function AddEmailSteps({
           placeholder={t('FLOW_EMAIL_PLACEHOLDER')}
           keyboardType="email-address"
           autoCapitalize="none"
-          autoFocus={!preview || !!preview.focus}
+          inputRef={emailInput}
+          autoFocus={Platform.OS === 'web' && (!preview || !!preview.focus)}
           error={emailError}
           reserveHint
         />
       </Dialog>
       <AuthOtpEntercode
-        visible={step === 'code'}
+        visible={step === 'code' && !closing}
+        onDismiss={dismissed}
         email={address}
         error={codeError}
         busy={verifying}
@@ -304,7 +397,8 @@ export function AddEmailSteps({
         resendAt={resendAt}
       />
       <Dialog
-        visible={step === 'sendFailed'}
+        visible={step === 'sendFailed' && !closing}
+        onDismiss={dismissed}
         icon="alert"
         title={t('ADD_EMAIL_ERROR_TITLE')}
         body={t('ADD_EMAIL_ERROR_BODY')}
@@ -312,7 +406,8 @@ export function AddEmailSteps({
         buttons={[{ label: t('SETTINGS_OK'), onPress: backToEmail }]}
       />
       <Dialog
-        visible={step === 'inUse'}
+        visible={step === 'inUse' && !closing}
+        onDismiss={dismissed}
         icon="alert"
         title={t('ADD_EMAIL_IN_USE_TITLE')}
         body={t('ADD_EMAIL_IN_USE_BODY')}
@@ -320,14 +415,16 @@ export function AddEmailSteps({
         buttons={[{ label: t('SETTINGS_OK'), onPress: backToEmail }]}
       />
       <Dialog
-        visible={step === 'done'}
+        visible={step === 'done' && !closing}
+        onDismiss={dismissed}
         title={t('ADD_EMAIL_DONE_TITLE')}
         body={t('ADD_EMAIL_DONE_BODY')}
         onRequestClose={onDone}
         buttons={[{ label: t('ADD_EMAIL_GOT_IT'), onPress: onDone }]}
       />
       <ClaimDialog
-        visible={step === 'claim'}
+        visible={step === 'claim' && !closing}
+        onDismiss={dismissed}
         state={claim}
         title={t('ADD_EMAIL_DONE_TITLE')}
         body={claimBody}

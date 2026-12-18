@@ -34,6 +34,7 @@ export function OtpDialog({
   onResend,
   resendDisabled = false,
   onRequestClose,
+  onDismiss,
 }: {
   visible: boolean;
   state: OtpState;
@@ -53,6 +54,8 @@ export function OtpDialog({
   onResend: () => void;
   resendDisabled?: boolean;
   onRequestClose: () => void;
+  /** The Modal finished dismissing (iOS only). */
+  onDismiss?: () => void;
 }) {
   const lift = useKeyboardLift(visible);
   return (
@@ -64,6 +67,7 @@ export function OtpDialog({
       // iOS defaults to portrait and aborts when the screen is locked to landscape (in world).
       supportedOrientations={['portrait', 'landscape']}
       onRequestClose={onRequestClose}
+      onDismiss={onDismiss}
     >
       <View style={[styles.scrim, { paddingBottom: lift }]}>
         <Pressable

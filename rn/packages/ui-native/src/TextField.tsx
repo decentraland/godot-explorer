@@ -1,4 +1,4 @@
-import { ReactNode, useState } from 'react';
+import { ReactNode, Ref, useState } from 'react';
 import {
   Platform,
   Pressable,
@@ -44,6 +44,7 @@ export function TextField({
   suffix,
   multilineHeight,
   autoFocus = false,
+  inputRef,
   secureTextEntry = false,
   onFocusChange,
   accessibilityLabel,
@@ -71,6 +72,8 @@ export function TextField({
   /** Height in dp of a multiline box. */
   multilineHeight?: number;
   autoFocus?: boolean;
+  /** Lets the caller focus the field (a Modal's `onShow`). */
+  inputRef?: Ref<TextInput>;
   secureTextEntry?: boolean;
   /** Told when the field gains or loses focus, for a caller that validates on blur. */
   onFocusChange?: (focused: boolean) => void;
@@ -128,6 +131,7 @@ export function TextField({
         ]}
       >
         <TextInput
+          ref={inputRef}
           accessibilityLabel={accessibilityLabel ?? label}
           value={value}
           onChangeText={onChangeText}

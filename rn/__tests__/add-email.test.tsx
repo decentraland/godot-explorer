@@ -1,4 +1,4 @@
-import { Dimensions } from 'react-native';
+import { Dimensions, Keyboard, Platform, TextInput } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import {
   AddEmailFlow,
@@ -101,6 +101,16 @@ function type(tree: ReactTestRenderer, label: string, value: string) {
   });
 }
 
+let windowSpy: jest.SpyInstance | undefined;
+
+/** Resizes the window as a rotation does, notifying `useWindowDimensions`. */
+function turn(width: number, height: number) {
+  const window = { width, height, scale: 2, fontScale: 1 };
+  windowSpy ??= jest.spyOn(Dimensions, 'get');
+  windowSpy.mockReturnValue(window);
+  act(() => Dimensions.set({ window, screen: window }));
+}
+
 const screens = () => trackScreen.mock.calls.map(([name]) => name);
 
 beforeEach(() => {
@@ -120,8 +130,13 @@ afterEach(() => {
   // The resend countdown ticks until its dialog goes away.
   mounted.splice(0).forEach(tree => act(() => tree.unmount()));
   closeAddEmail();
+  windowSpy?.mockRestore();
+  windowSpy = undefined;
   setCoreForTests(undefined);
 });
+
+const emailDialog = (tree: ReactTestRenderer) =>
+  tree.root.find(n => n.props.onShow && n.props.transparent);
 
 describe('Add email', () => {
   it('adds the email and goes straight to claiming the Wearable', async () => {
@@ -334,24 +349,91 @@ describe('Add email', () => {
 
   it('from the in-world Settings, turns to portrait over Discover and back', async () => {
     const { api } = scripted();
-    const window = jest
-      .spyOn(Dimensions, 'get')
-      .mockReturnValue({ width: 800, height: 360, scale: 2, fontScale: 1 });
     let tree!: ReactTestRenderer;
     act(() => {
       tree = create(<AddEmailFlow api={api} />);
     });
     mounted.push(tree);
+    turn(800, 360);
     act(() => startAddEmail('settings'));
-    window.mockRestore();
     expect(text(tree)).toContain('Discover behind');
+    // The backdrop is there to be looked at: no tap on it while a dialog fades or the flow closes.
+    const backdrop = tree.root.find(
+      n => n.props.backdrop === true && typeof n.props.onJumpIn === 'function',
+    );
+    expect(backdrop.parent?.props.pointerEvents).toBe('none');
     expect(setOrientation).toHaveBeenLastCalledWith('portrait');
     expect(control).toHaveBeenCalledTimes(1);
 
+    turn(360, 800);
     await press(tree, 'CANCEL');
+    // The card goes first; the turn back waits for its Modal to dismiss.
+    expect(emailDialog(tree).props.visible).toBe(false);
+    expect(setOrientation).toHaveBeenLastCalledWith('portrait');
+    act(() => emailDialog(tree).props.onDismiss());
     expect(tree.toJSON()).toBeNull();
     expect(setOrientation).toHaveBeenLastCalledWith('landscape');
     expect(control).toHaveBeenCalledTimes(2);
+  });
+
+  it('over the world the flow still ends if the dialog never reports its dismissal', async () => {
+    jest.useFakeTimers();
+    try {
+      const { api } = scripted();
+      let tree!: ReactTestRenderer;
+      act(() => {
+        tree = create(<AddEmailFlow api={api} />);
+      });
+      mounted.push(tree);
+      turn(800, 360);
+      act(() => startAddEmail('settings'));
+      turn(360, 800);
+      await press(tree, 'CANCEL');
+      expect(tree.toJSON()).not.toBeNull();
+      act(() => {
+        jest.advanceTimersByTime(1000);
+      });
+      expect(tree.toJSON()).toBeNull();
+      expect(setOrientation).toHaveBeenLastCalledWith('landscape');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('on Android over the world, closing does not wait for a dismissal', async () => {
+    Platform.OS = 'android';
+    try {
+      const { api } = scripted();
+      let tree!: ReactTestRenderer;
+      act(() => {
+        tree = create(<AddEmailFlow api={api} />);
+      });
+      mounted.push(tree);
+      turn(800, 360);
+      act(() => startAddEmail('settings'));
+      turn(360, 800);
+      await press(tree, 'CANCEL');
+      expect(tree.toJSON()).toBeNull();
+      expect(setOrientation).toHaveBeenLastCalledWith('landscape');
+    } finally {
+      Platform.OS = 'ios';
+    }
+  });
+
+  it('over the world, the email dialog (and its keyboard) waits for portrait', () => {
+    const { api } = scripted();
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(<AddEmailFlow api={api} />);
+    });
+    mounted.push(tree);
+    turn(800, 360);
+    act(() => startAddEmail('settings'));
+    expect(text(tree)).not.toContain('Add my email');
+    expect(emailDialog(tree).props.visible).toBe(false);
+    turn(360, 800);
+    expect(text(tree)).toContain('Add my email');
+    expect(emailDialog(tree).props.visible).toBe(true);
   });
 
   it('a sign-out while it is open leaves it closed for the next account', async () => {
@@ -379,5 +461,91 @@ describe('Add email', () => {
     act(() => startAddEmail('discover_pregame'));
     expect(text(tree)).not.toContain('Discover behind');
     expect(setOrientation).not.toHaveBeenCalled();
+  });
+});
+
+describe('email field keyboard', () => {
+  const focus = jest.fn();
+  const blur = jest.fn();
+  const visible = jest.spyOn(Keyboard, 'isVisible');
+  const show = (os: 'ios' | 'android') => {
+    Platform.OS = os;
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(
+        <AddEmailSteps api={scripted().api} reward={null} onDone={jest.fn()} />,
+      );
+    });
+    mounted.push(tree);
+    const field = tree.root.findByType(TextInput).instance;
+    field.focus = focus;
+    field.blur = blur;
+    const modal = tree.root.find(
+      n => typeof n.props.onShow === 'function' && n.props.transparent,
+    );
+    act(() => modal.props.onShow());
+  };
+  const wait = (ms: number) =>
+    act(() => {
+      jest.advanceTimersByTime(ms);
+    });
+  beforeEach(() => {
+    jest.useFakeTimers();
+    visible.mockReturnValue(false);
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    focus.mockClear();
+    blur.mockClear();
+    Platform.OS = 'ios';
+  });
+
+  it('on Android focuses the field once the dialog shows and releases it before each retry', () => {
+    show('android');
+    wait(0);
+    expect(focus).toHaveBeenCalledTimes(1);
+    expect(blur).not.toHaveBeenCalled();
+    wait(300);
+    expect(blur).toHaveBeenCalledTimes(1);
+    wait(80);
+    expect(focus).toHaveBeenCalledTimes(2);
+    visible.mockReturnValue(true);
+    wait(2000);
+    expect(focus).toHaveBeenCalledTimes(2);
+    expect(blur).toHaveBeenCalledTimes(1);
+  });
+
+  it('on Android gives up after a few tries', () => {
+    show('android');
+    wait(5000);
+    expect(focus).toHaveBeenCalledTimes(4);
+  });
+
+  it.each(['ios', 'android'] as const)(
+    'on %s the field does not autofocus before the dialog shows',
+    os => {
+      Platform.OS = os;
+      let tree!: ReactTestRenderer;
+      act(() => {
+        tree = create(
+          <AddEmailSteps
+            api={scripted().api}
+            reward={null}
+            onDone={jest.fn()}
+          />,
+        );
+      });
+      mounted.push(tree);
+      expect(tree.root.findByType(TextInput).props.autoFocus).toBe(false);
+    },
+  );
+
+  it('on iOS focuses the field once, without retries, when the dialog shows', () => {
+    show('ios');
+    wait(0);
+    expect(focus).toHaveBeenCalledTimes(1);
+    wait(2000);
+    expect(focus).toHaveBeenCalledTimes(1);
+    expect(blur).not.toHaveBeenCalled();
   });
 });

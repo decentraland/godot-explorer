@@ -1,7 +1,10 @@
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useEffect, useLayoutEffect, useState } from 'react';
 import {
+  Dimensions,
   Keyboard,
+  KeyboardEvent,
   Modal,
+  Platform,
   Pressable,
   StyleSheet,
   useWindowDimensions,
@@ -60,20 +63,66 @@ export const GLOW_BOTTOM = glow(0.62);
  * card too tall for that is centred, and landscape always centres. */
 const TOP_MAX = 0.35;
 
-/** Height of the on-screen keyboard while `active`, so the card can stay above it. */
-export function useKeyboardLift(active: boolean): number {
+/** The lift the keyboard last gave and the window width it was measured at. */
+let lastLift: { width: number; lift: number } | null = null;
+
+/** Height of the on-screen keyboard while `active`, so the card can stay above it. iOS resizes the
+ * keyboard on rotation without a new `keyboardDidShow`, so it also follows the frame and measures
+ * from the keyboard's top at event time. A keyboard already up when this activates (an
+ * autofocused field raises it before the effect runs) is read from `Keyboard.metrics()`.
+ * With `expectKeyboard` (a card whose field takes the keyboard) the card starts at the last lift
+ * seen for this window width, so it is drawn where it ends up instead of jumping when the keyboard
+ * arrives. */
+export function useKeyboardLift(
+  active: boolean,
+  expectKeyboard = false,
+): number {
   const [height, setHeight] = useState(0);
+  useLayoutEffect(() => {
+    if (
+      active &&
+      expectKeyboard &&
+      lastLift?.width === Dimensions.get('window').width
+    ) {
+      setHeight(lastLift.lift);
+    }
+  }, [active, expectKeyboard]);
   useEffect(() => {
     if (!active) {
       return;
     }
-    const show = Keyboard.addListener('keyboardDidShow', e =>
-      setHeight(e.endCoordinates.height),
-    );
-    const hide = Keyboard.addListener('keyboardDidHide', () => setHeight(0));
+    const ios = Platform.OS === 'ios';
+    const raise = (value: number) => {
+      if (value > 0) {
+        lastLift = { width: Dimensions.get('window').width, lift: value };
+      }
+      setHeight(value);
+    };
+    const lift = (e: Pick<KeyboardEvent, 'endCoordinates'>) =>
+      ios
+        ? Math.max(
+            0,
+            Dimensions.get('window').height - e.endCoordinates.screenY,
+          )
+        : e.endCoordinates.height;
+    // react-native-web's `Keyboard` has no `metrics`.
+    const visible =
+      typeof Keyboard.metrics === 'function' ? Keyboard.metrics() : null;
+    if (visible) {
+      raise(lift({ endCoordinates: visible }));
+    }
+    const subs = [
+      Keyboard.addListener('keyboardDidShow', e => raise(lift(e))),
+      Keyboard.addListener('keyboardDidHide', () => setHeight(0)),
+    ];
+    if (ios) {
+      subs.push(
+        Keyboard.addListener('keyboardWillShow', e => raise(lift(e))),
+        Keyboard.addListener('keyboardDidChangeFrame', e => raise(lift(e))),
+      );
+    }
     return () => {
-      show.remove();
-      hide.remove();
+      subs.forEach(sub => sub.remove());
       setHeight(0);
     };
   }, [active]);
@@ -93,8 +142,11 @@ export function Dialog({
   icon,
   buttons,
   onRequestClose,
+  onShow,
+  onDismiss,
   children,
   form = false,
+  autoKeyboard = false,
 }: {
   visible: boolean;
   title: string;
@@ -104,11 +156,18 @@ export function Dialog({
   icon?: DialogIcon;
   buttons: DialogButton[];
   onRequestClose: () => void;
+  /** The Modal finished presenting (Android only raises a field's keyboard from here). */
+  onShow?: () => void;
+  /** The Modal finished dismissing (iOS only). */
+  onDismiss?: () => void;
   children?: ReactNode;
   /** Figma `Form=True`: the `children` fields sit 24 px under the title. */
   form?: boolean;
+  /** The card's field takes the keyboard when it shows: the card starts at the last lift seen
+   * for this window width instead of jumping when the keyboard arrives. */
+  autoKeyboard?: boolean;
 }) {
-  const lift = useKeyboardLift(visible);
+  const lift = useKeyboardLift(visible, autoKeyboard);
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
   const above = landscape ? null : { maxHeight: (height - lift) * TOP_MAX };
@@ -121,6 +180,8 @@ export function Dialog({
       // iOS defaults to portrait and aborts when the screen is locked to landscape (in world).
       supportedOrientations={['portrait', 'landscape']}
       onRequestClose={onRequestClose}
+      onShow={onShow}
+      onDismiss={onDismiss}
     >
       <View style={[styles.scrim, { paddingBottom: lift }]}>
         <Pressable

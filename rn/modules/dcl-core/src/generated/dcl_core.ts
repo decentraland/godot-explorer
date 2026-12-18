@@ -446,10 +446,11 @@ export async function clearCache(asyncOpts_?: {
 }
 
 /**
- * Finishes a browser sign-in with the id from `decentraland://open?signin=<id>`.
+ * Finishes a browser sign-in with the identity and request ids from the callback.
  */
 export async function completeBrowser(
   identityId: string,
+  authRequestId: string,
   asyncOpts_?: { signal: AbortSignal },
 ): Promise<void> /*throws*/ {
   const __stack = uniffiIsDebug ? new Error().stack : undefined;
@@ -459,6 +460,10 @@ export async function completeBrowser(
       /*rustFutureFunc:*/ () => {
         return nativeModule().ubrn_uniffi_dcl_core_fn_func_complete_browser(
           FfiConverterString.lower(identityId, nativeModule().rustbuffer_alloc),
+          FfiConverterString.lower(
+            authRequestId,
+            nativeModule().rustbuffer_alloc,
+          ),
         );
       },
       /*pollFunc:*/ nativeModule().ubrn_ffi_dcl_core_rust_future_poll_void,
@@ -15875,7 +15880,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_func_complete_browser() !==
-    51016
+    54439
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_func_complete_browser',
