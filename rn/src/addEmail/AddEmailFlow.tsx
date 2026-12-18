@@ -290,6 +290,7 @@ export function AddEmailSteps({
       <Dialog
         visible={step === 'email' && !held}
         form
+        autoKeyboard
         title={t('ADD_EMAIL_TITLE')}
         onRequestClose={onDone}
         // `autoFocus` inside a Modal takes the field before the dialog's window is ready: iOS then

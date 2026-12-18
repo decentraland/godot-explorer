@@ -28,7 +28,9 @@ function mount(
     scale: 2,
     fontScale: 1,
   });
-  jest.spyOn(Keyboard, 'metrics').mockReturnValue(visible as never);
+  if (typeof Keyboard.metrics === 'function') {
+    jest.spyOn(Keyboard, 'metrics').mockReturnValue(visible as never);
+  }
   Object.keys(listeners).forEach(k => delete listeners[k]);
   jest.spyOn(Keyboard, 'addListener').mockImplementation(((
     name: string,
@@ -123,5 +125,17 @@ describe('useKeyboardLift', () => {
     expecting = true;
     mount('android', null, 780);
     expect(lift).toBe(0);
+  });
+
+  it('does not fail where Keyboard has no metrics (react-native-web)', () => {
+    const real = Keyboard.metrics;
+    (Keyboard as { metrics?: unknown }).metrics = undefined;
+    try {
+      expect(() => mount('ios')).not.toThrow();
+      emit('keyboardDidShow', 500, 300);
+      expect(lift).toBe(300);
+    } finally {
+      Keyboard.metrics = real;
+    }
   });
 });

@@ -105,7 +105,9 @@ export function useKeyboardLift(
             Dimensions.get('window').height - e.endCoordinates.screenY,
           )
         : e.endCoordinates.height;
-    const visible = Keyboard.metrics();
+    // react-native-web's `Keyboard` has no `metrics`.
+    const visible =
+      typeof Keyboard.metrics === 'function' ? Keyboard.metrics() : null;
     if (visible) {
       raise(lift({ endCoordinates: visible }));
     }
@@ -143,6 +145,7 @@ export function Dialog({
   onShow,
   children,
   form = false,
+  autoKeyboard = false,
 }: {
   visible: boolean;
   title: string;
@@ -157,8 +160,11 @@ export function Dialog({
   children?: ReactNode;
   /** Figma `Form=True`: the `children` fields sit 24 px under the title. */
   form?: boolean;
+  /** The card's field takes the keyboard when it shows: the card starts at the last lift seen
+   * for this window width instead of jumping when the keyboard arrives. */
+  autoKeyboard?: boolean;
 }) {
-  const lift = useKeyboardLift(visible, form);
+  const lift = useKeyboardLift(visible, autoKeyboard);
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
   const above = landscape ? null : { maxHeight: (height - lift) * TOP_MAX };
