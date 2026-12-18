@@ -79,7 +79,10 @@ it('Android back slides the sheet down, then pops it, with the nav stack listeni
   act(() => jest.advanceTimersByTime(3000));
   expect(onSheet()).toBe(true);
 
-  const spring = jest.spyOn(Animated, 'spring');
+  const moves = [
+    jest.spyOn(Animated, 'spring'),
+    jest.spyOn(Animated, 'timing'),
+  ];
   let taken = false;
   act(() => {
     taken = press();
@@ -87,14 +90,17 @@ it('Android back slides the sheet down, then pops it, with the nav stack listeni
   expect(taken).toBe(true);
   expect(onSheet()).toBe(true);
   const seen = new Set<number>();
-  spring.mock.calls.forEach(([value]) =>
-    (value as Animated.Value).addListener(({ value: y }) => seen.add(y)),
+  moves.forEach(move =>
+    move.mock.calls.forEach(([value]) =>
+      (value as Animated.Value).addListener(({ value: y }) => seen.add(y)),
+    ),
   );
   for (let i = 0; i < 200 && onSheet(); i++) {
     act(() => jest.advanceTimersByTime(16));
   }
   expect(onSheet()).toBe(false);
-  expect([...seen].filter(y => y > 300 && y < 800).length).toBeGreaterThan(5);
-  spring.mockRestore();
+  const end = Math.max(...seen);
+  expect([...seen].filter(y => y > 300 && y < end).length).toBeGreaterThan(5);
+  moves.forEach(move => move.mockRestore());
   listen.mockRestore();
 });

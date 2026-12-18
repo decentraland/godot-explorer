@@ -113,23 +113,21 @@ function Content({
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: () => {
         live.current.gesture = true;
-        pull?.begin();
       },
       onPanResponderMove: (_, g) => {
-        pull?.move(g.dy);
         if (live.current.expanded) {
           scrollTo(-g.dy, false);
         }
       },
       onPanResponderRelease: (_, g) => {
-        pull?.end(g.vy, g.dy);
+        pull?.end(g.dy);
         if (live.current.expanded && g.dy < 0) {
           scrollTo(-g.dy - g.vy * GLIDE_MS, true);
         }
         lift();
       },
       onPanResponderTerminate: (_, g) => {
-        pull?.end(0, g.dy);
+        pull?.end(g.dy);
         lift();
       },
     });
@@ -180,8 +178,8 @@ function Content({
  * Two-snap sheet over a dimmed backdrop: it slides up to collapsed, which shows `fraction` of the
  * screen; expanded fills it and gains the close X. As in 1.x it never follows the finger: a swipe up
  * anywhere on it expands it and a swipe down collapses it (on expanded content, from the top of its
- * scroll); a swipe down from collapsed, the backdrop and Android back close it. `footer` (the action
- * buttons) stays at the screen's bottom.
+ * scroll); a swipe down from collapsed, the backdrop, the X and Android back close it. `footer` (the
+ * action buttons) stays at the screen's bottom.
  */
 export function SheetShell({
   fraction,
@@ -245,7 +243,6 @@ export function SheetShell({
         }}
         hideHandleWhenFull
         enter
-        follow={false}
         config={{ peek: 0, half: fraction, full: expandable ? 1 : fraction }}
         footer={
           <View onLayout={e => setFooterHeight(e.nativeEvent.layout.height)}>

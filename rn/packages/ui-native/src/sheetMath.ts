@@ -8,8 +8,6 @@ export const DEFAULT_SNAP_CONFIG: SnapConfig = { peek: 72, half: 0.6, full: 1 };
 
 const ORDER: Snap[] = ['peek', 'half', 'full'];
 
-const FLING_PROJECTION_MS = 200;
-
 export function snapHeights(
   containerHeight: number,
   config: SnapConfig = DEFAULT_SNAP_CONFIG,
@@ -21,24 +19,7 @@ export function snapHeights(
   };
 }
 
-/**
- * Picks the snap closest to where the sheet would land. `velocityY` is dp/ms
- * with the pointer convention: negative = moving up (growing the sheet).
- */
-export function nearestSnap(
-  visibleHeight: number,
-  velocityY: number,
-  heights: SnapHeights,
-): Snap {
-  const projected = visibleHeight - velocityY * FLING_PROJECTION_MS;
-  return ORDER.reduce((best, snap) =>
-    Math.abs(heights[snap] - projected) < Math.abs(heights[best] - projected)
-      ? snap
-      : best,
-  );
-}
-
-/** The swipe that changes a snap when the sheet does not follow the finger: 1.x's 50 px. */
+/** The swipe that changes a snap: 1.x's 50 px. */
 export const SWIPE_DP = 25;
 
 /** The snap a finger-lifted swipe of `dy` dp (down positive) goes to: one step up or down, and none for a short move. */

@@ -1,4 +1,4 @@
-import { Animated, ScrollView, StyleSheet } from 'react-native';
+import { Animated, Easing, ScrollView, StyleSheet } from 'react-native';
 import { backIntercepted } from '../src/app/backInterceptors';
 import {
   act,
@@ -136,21 +136,27 @@ const closeX = () =>
 /** The sheet stays mounted past `trigger`, slides down through in-between positions, and only then calls `onClose`. */
 function leavesBySliding(onClose: jest.Mock, trigger: () => void) {
   const rest = sheetY();
-  const spring = jest.spyOn(Animated, 'spring');
+  const moves = [
+    jest.spyOn(Animated, 'spring'),
+    jest.spyOn(Animated, 'timing'),
+  ];
   act(trigger);
   expect(onClose).not.toHaveBeenCalled();
   const seen = new Set<number>();
-  spring.mock.calls.forEach(([value]) =>
-    (value as Animated.Value).addListener(({ value: y }) => seen.add(y)),
+  moves.forEach(move =>
+    move.mock.calls.forEach(([value]) =>
+      (value as Animated.Value).addListener(({ value: y }) => seen.add(y)),
+    ),
   );
   for (let i = 0; i < 200 && !onClose.mock.calls.length; i++) {
     act(() => jest.advanceTimersByTime(16));
   }
-  spring.mockRestore();
-  const between = [...seen].filter(y => y > rest && y < 800);
+  moves.forEach(move => move.mockRestore());
+  const end = Math.max(...seen);
+  const between = [...seen].filter(y => y > rest && y < end);
   expect(between.length).toBeGreaterThan(5);
   expect(onClose).toHaveBeenCalledTimes(1);
-  expect(sheetY()).toBeGreaterThanOrEqual(790);
+  expect(sheetY()).toBeGreaterThanOrEqual(end);
 }
 const scrim = () =>
   tree.root.findAll(
@@ -162,6 +168,7 @@ const scrim = () =>
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => {
   act(() => tree.unmount());
+  jest.restoreAllMocks();
   jest.useRealTimers();
 });
 
@@ -331,6 +338,62 @@ describe('place sheet, collapsed', () => {
     );
     leavesBySliding(onClose, () => {
       expect(drag(footer[0], 400, [420, 1000, 1200])).toBe(true);
+    });
+  });
+});
+
+describe('place sheet, motion', () => {
+  const handle = (label: string) =>
+    tree.root.findAll(
+      node =>
+        node.props.accessibilityRole === 'button' &&
+        node.props.accessibilityLabel === label,
+    )[0];
+  const curve = (ease: (t: number) => number) =>
+    [0.2, 0.5, 0.8].map(at => ease(at));
+  const EASE_IN = curve(Easing.bezier(0.42, 0, 1, 1));
+  const EASE_OUT = curve(Easing.bezier(0, 0, 0.58, 1));
+
+  it('the handle expands it in 200 ms, easing in', async () => {
+    await open('collapsed');
+    const timing = jest.spyOn(Animated, 'timing');
+    act(() => handle('Expand sheet').props.onPress());
+    const config = timing.mock.calls[0][1];
+    expect(config).toMatchObject({ toValue: 0, duration: 200 });
+    expect(curve(config.easing!)).toEqual(EASE_IN);
+  });
+
+  it('the handle collapses it in 300 ms, easing in', async () => {
+    await open('expanded');
+    const timing = jest.spyOn(Animated, 'timing');
+    act(() => handle('Collapse sheet').props.onPress());
+    const config = timing.mock.calls[0][1];
+    expect(config.duration).toBe(300);
+    expect(config.toValue as number).toBeGreaterThan(0);
+    expect(curve(config.easing!)).toEqual(EASE_IN);
+  });
+
+  it('every way out closes it in 300 ms, easing out, and the sheet leaves with the slide', async () => {
+    const onClose = await open('collapsed');
+    const timing = jest.spyOn(Animated, 'timing');
+    act(() => scrim().props.onPress());
+    const config = timing.mock.calls[0][1];
+    expect(config.duration).toBe(300);
+    expect(curve(config.easing!)).toEqual(EASE_OUT);
+    act(() => jest.advanceTimersByTime(340));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('a swipe moves it on the curves, never on a spring, and only once', async () => {
+    await open('collapsed');
+    const spring = jest.spyOn(Animated, 'spring');
+    const timing = jest.spyOn(Animated, 'timing');
+    expect(drag(content(), 900, [880, 400, 300])).toBe(true);
+    expect(spring).not.toHaveBeenCalled();
+    expect(timing).toHaveBeenCalledTimes(1);
+    expect(timing.mock.calls[0][1]).toMatchObject({
+      toValue: 0,
+      duration: 200,
     });
   });
 });

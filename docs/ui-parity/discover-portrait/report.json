@@ -292,8 +292,8 @@
           "en": "The portrait NavBar is the frame's 180 px (bar at 1420, icons at 1452): the phone's safe-area inset fills the room under the icons and no longer adds to it. The previews no longer simulate that margin, so the web capture measures the same as the frame; with insets 0, 24 and 34 it is in the gallery's `extra/nav-bar-insets`."
         },
         {
-          "es": "La hoja ya no sigue el dedo (como 1.x): se mueve al soltar, un paso por deslizamiento de 25 dp o más, con la información de debajo ya dibujada; su resorte termina a 1 dp del destino para que el borde de la imagen no parpadee al abrirse. Nada de esto se ve en la captura web.",
-          "en": "The sheet no longer follows the finger (as 1.x): it moves on release, one step per swipe of 25 dp or more, with the information under it already drawn; its spring ends within 1 dp of the target so the image's rim does not flicker as it opens. None of this shows in the web capture."
+          "es": "La hoja no sigue el dedo (como 1.x): un deslizamiento de 25 dp o más la mueve un paso al soltar, con la información de debajo ya dibujada. Todo movimiento (deslizar, asa, X, fondo, Atrás, entrada) usa las curvas del prototipo, sin resorte, y es propio del componente de la hoja (también el Perfil y el Backpack): expandir 200 ms ease-in, colapsar 300 ms ease-in, cerrar 300 ms ease-out. Nada de esto se ve en la captura web.",
+          "en": "The sheet does not follow the finger (as 1.x): a swipe of 25 dp or more moves it one step on release, with the information under it already drawn. Every move (swipe, handle, X, backdrop, Back, entry) runs the prototype's curves, with no spring, and belongs to the sheet component (the Profile and Backpack sheets too): expand 200 ms ease-in, collapse 300 ms ease-in, close 300 ms ease-out. None of this shows in the web capture."
         }
       ]
     },
@@ -346,8 +346,8 @@
           "en": "New design-system pieces the file has no component for: `SheetTitle` (\"Name - Fav\"), `HeroImage` + `DataNotice` (\"Image\" + \"Alets data\"), `Description` (\"Text\"), `Divider`, `EventDateRow` (\"Day\"), `EventVenueRow` and `FriendHeader` (\"Friend\")."
         },
         {
-          "es": "Confirmado por diseño (2026-12-17): la hoja se comporta como en 1.x, expande y colapsa sin seguir el dedo (deslizar hacia arriba expande, hacia abajo colapsa o cierra; un arrastre corto no hace nada). Los frames no definen el arrastre.",
-          "en": "Design confirmed the 1.x behaviour for the sheet (expand/collapse, no finger tracking) (2026-12-17): a swipe up expands, a swipe down collapses or closes, a short drag does nothing. The frames do not define the drag."
+          "es": "Diseño (2026-12-17 y 18, build 3132): la hoja se comporta como en 1.x, sin seguir el dedo; el movimiento que dispara un deslizamiento sigue las curvas del prototipo (expandir 200 ms y colapsar 300 ms ease-in, cerrar 300 ms ease-out) en lugar del resorte. El prototipo abre la hoja con un fundido de 1022 ms desde Discover; la app la desliza hacia arriba con la curva de expandir: diseño confirma si eso es lo esperado.",
+          "en": "Design (2026-12-17 and 18, build 3132): the sheet behaves as in 1.x, without following the finger; the move a swipe triggers follows the prototype's curves (expand 200 ms and collapse 300 ms ease-in, close 300 ms ease-out) instead of the spring. The prototype opens the sheet with a 1022 ms dissolve from Discover; the app slides it up on the expand curve: design to confirm that is what is wanted."
         },
         {
           "es": "Ningún frame dibuja un título de una línea. Se deriva de la regla Hug de `Sheet`: la fila Name-Fav mide lo que el corazón de 72 px cuando el título ocupa una línea, así que la hoja queda 30 px más baja y los 48 px entre los datos y los botones se mantienen.",

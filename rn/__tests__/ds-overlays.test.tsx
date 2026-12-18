@@ -16,7 +16,6 @@ import {
   OtpDialog,
   OtpState,
   ToastProvider,
-  nearestSnap,
   SWIPE_DP,
   swipedSnap,
   snapHeights,
@@ -329,17 +328,6 @@ describe('snap math', () => {
   it('computes visible heights per snap', () => {
     expect(heights).toEqual({ peek: 100, half: 500, full: 1000 });
   });
-
-  it('picks the nearest snap for a slow release', () => {
-    expect(nearestSnap(120, 0, heights)).toBe('peek');
-    expect(nearestSnap(320, 0, heights)).toBe('half');
-    expect(nearestSnap(800, 0, heights)).toBe('full');
-  });
-
-  it('lets a fast fling carry to the next snap', () => {
-    expect(nearestSnap(500, -2, heights)).toBe('full');
-    expect(nearestSnap(500, 2, heights)).toBe('peek');
-  });
 });
 
 describe('swipedSnap', () => {
@@ -355,9 +343,10 @@ describe('swipedSnap', () => {
 });
 
 describe('BottomSheet', () => {
-  it('settles on a spring that rests on the target, not in its sub-pixel tail', () => {
+  it('moves on the prototype curves and lands on the target, never on a spring', () => {
     jest.useFakeTimers();
     const spring = jest.spyOn(Animated, 'spring');
+    const timing = jest.spyOn(Animated, 'timing');
     try {
       const sheet = (snap: 'half' | 'full') => (
         <BottomSheet snap={snap} containerHeight={800} onSnapChange={() => {}}>
@@ -366,15 +355,14 @@ describe('BottomSheet', () => {
       );
       const tree = render(sheet('half'));
       act(() => tree.update(sheet('full')));
-      expect(spring).toHaveBeenCalledWith(
+      expect(spring).not.toHaveBeenCalled();
+      expect(timing).toHaveBeenCalledWith(
         expect.anything(),
-        expect.objectContaining({
-          restDisplacementThreshold: 1,
-          restSpeedThreshold: 1,
-        }),
+        expect.objectContaining({ toValue: 0, duration: 200 }),
       );
     } finally {
       spring.mockRestore();
+      timing.mockRestore();
       jest.useRealTimers();
     }
   });
