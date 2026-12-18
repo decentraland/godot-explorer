@@ -97,7 +97,8 @@ const TERMS_AND_CONDITIONS_VERSION: int = 1
 # Increase this value when local assets cache format changes (invalidates cache)
 # v5: emote .tscn baked before the case-insensitive prop lookup lack prop geometry.
 # v7: optimized assets are raw {hash}.opt.scn/.opt.res files from the /v6 bucket.
-const LOCAL_ASSETS_CACHE_VERSION: int = 8
+# v9: assets cached before engine 063d2c9c0 lack JPEG textures with a Blender ICC marker.
+const LOCAL_ASSETS_CACHE_VERSION: int = 9
 
 # On-disk guest identity artifacts, owned by Rust (keep in sync with
 # lib/src/auth/device_anchor.rs + thirdweb_guest.rs) plus the mobile-BFF
