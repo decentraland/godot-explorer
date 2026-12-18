@@ -96,6 +96,7 @@ export function ClaimDialog({
   continueLabel,
   onClaim,
   onRequestClose,
+  onDismiss,
 }: {
   visible: boolean;
   state: ClaimState;
@@ -107,6 +108,8 @@ export function ClaimDialog({
   continueLabel: string;
   onClaim: () => void;
   onRequestClose: () => void;
+  /** The Modal finished dismissing (iOS only). */
+  onDismiss?: () => void;
 }) {
   const claimed = state === 'claimed';
   const motion = useClaimedMotion(claimed);
@@ -119,6 +122,7 @@ export function ClaimDialog({
       // iOS defaults to portrait and aborts when the screen is locked to landscape (in world).
       supportedOrientations={['portrait', 'landscape']}
       onRequestClose={onRequestClose}
+      onDismiss={onDismiss}
     >
       <View style={styles.scrim}>
         <Pressable

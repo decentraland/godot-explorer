@@ -143,6 +143,7 @@ export function Dialog({
   buttons,
   onRequestClose,
   onShow,
+  onDismiss,
   children,
   form = false,
   autoKeyboard = false,
@@ -157,6 +158,8 @@ export function Dialog({
   onRequestClose: () => void;
   /** The Modal finished presenting (Android only raises a field's keyboard from here). */
   onShow?: () => void;
+  /** The Modal finished dismissing (iOS only). */
+  onDismiss?: () => void;
   children?: ReactNode;
   /** Figma `Form=True`: the `children` fields sit 24 px under the title. */
   form?: boolean;
@@ -178,6 +181,7 @@ export function Dialog({
       supportedOrientations={['portrait', 'landscape']}
       onRequestClose={onRequestClose}
       onShow={onShow}
+      onDismiss={onDismiss}
     >
       <View style={[styles.scrim, { paddingBottom: lift }]}>
         <Pressable

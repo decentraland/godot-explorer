@@ -135,6 +135,9 @@ afterEach(() => {
   setCoreForTests(undefined);
 });
 
+const emailDialog = (tree: ReactTestRenderer) =>
+  tree.root.find(n => n.props.onShow && n.props.transparent);
+
 describe('Add email', () => {
   it('adds the email and goes straight to claiming the Wearable', async () => {
     const { api, calls } = scripted();
@@ -359,9 +362,57 @@ describe('Add email', () => {
 
     turn(360, 800);
     await press(tree, 'CANCEL');
+    // The card goes first; the turn back waits for its Modal to dismiss.
+    expect(emailDialog(tree).props.visible).toBe(false);
+    expect(setOrientation).toHaveBeenLastCalledWith('portrait');
+    act(() => emailDialog(tree).props.onDismiss());
     expect(tree.toJSON()).toBeNull();
     expect(setOrientation).toHaveBeenLastCalledWith('landscape');
     expect(control).toHaveBeenCalledTimes(2);
+  });
+
+  it('over the world the flow still ends if the dialog never reports its dismissal', async () => {
+    jest.useFakeTimers();
+    try {
+      const { api } = scripted();
+      let tree!: ReactTestRenderer;
+      act(() => {
+        tree = create(<AddEmailFlow api={api} />);
+      });
+      mounted.push(tree);
+      turn(800, 360);
+      act(() => startAddEmail('settings'));
+      turn(360, 800);
+      await press(tree, 'CANCEL');
+      expect(tree.toJSON()).not.toBeNull();
+      act(() => {
+        jest.advanceTimersByTime(1000);
+      });
+      expect(tree.toJSON()).toBeNull();
+      expect(setOrientation).toHaveBeenLastCalledWith('landscape');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('on Android over the world, closing does not wait for a dismissal', async () => {
+    Platform.OS = 'android';
+    try {
+      const { api } = scripted();
+      let tree!: ReactTestRenderer;
+      act(() => {
+        tree = create(<AddEmailFlow api={api} />);
+      });
+      mounted.push(tree);
+      turn(800, 360);
+      act(() => startAddEmail('settings'));
+      turn(360, 800);
+      await press(tree, 'CANCEL');
+      expect(tree.toJSON()).toBeNull();
+      expect(setOrientation).toHaveBeenLastCalledWith('landscape');
+    } finally {
+      Platform.OS = 'ios';
+    }
   });
 
   it('over the world, the email dialog (and its keyboard) waits for portrait', () => {
@@ -374,12 +425,10 @@ describe('Add email', () => {
     turn(800, 360);
     act(() => startAddEmail('settings'));
     expect(text(tree)).not.toContain('Add my email');
-    const emailDialog = () =>
-      tree.root.find(n => n.props.onShow && n.props.transparent);
-    expect(emailDialog().props.visible).toBe(false);
+    expect(emailDialog(tree).props.visible).toBe(false);
     turn(360, 800);
     expect(text(tree)).toContain('Add my email');
-    expect(emailDialog().props.visible).toBe(true);
+    expect(emailDialog(tree).props.visible).toBe(true);
   });
 
   it('a sign-out while it is open leaves it closed for the next account', async () => {

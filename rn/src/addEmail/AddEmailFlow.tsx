@@ -56,6 +56,8 @@ const noop = () => {};
 /** Android takes the field's focus request only once the dialog's window has focus. */
 const KEYBOARD_TRIES = 4;
 const KEYBOARD_RETRY_MS = 300;
+/** If a closing Modal never reports its dismissal, the flow ends anyway after this. */
+const DISMISS_FALLBACK_MS = 900;
 const REFOCUS_GAP_MS = 80;
 
 /**
@@ -97,6 +99,7 @@ export function AddEmailFlow({ api = coreAddEmailApi }: { api?: AddEmailApi }) {
         api={api}
         reward={REWARD_CAMPAIGN}
         held={!turned}
+        turnsBack={overWorld}
         onDone={closeAddEmail}
       />
     </>
@@ -110,18 +113,46 @@ export function AddEmailFlow({ api = coreAddEmailApi }: { api?: AddEmailApi }) {
 export function AddEmailSteps({
   api,
   reward,
-  onDone,
+  onDone: onClosed,
   preview,
   held = false,
+  turnsBack = false,
 }: {
   api: AddEmailApi;
   reward: string | null;
   onDone: () => void;
   /** The email dialog waits (the phone is turning to portrait). */
   held?: boolean;
+  /** Closing turns the phone back to landscape (opened over the world). */
+  turnsBack?: boolean;
   preview?: AddEmailPreview;
 }) {
   const [step, setStep] = useState<AddEmailStep>(preview?.step ?? 'email');
+  const [closing, setClosing] = useState(false);
+  const shown = step !== 'email' || !held;
+  // Over the world on iOS the turn back to landscape would rotate a card that is still fading out:
+  // the dialog goes first and the flow closes once its Modal has dismissed (or, if that never
+  // reports, after a short while).
+  const onDone = () => {
+    if (turnsBack && Platform.OS === 'ios' && shown) {
+      setClosing(true);
+    } else {
+      onClosed();
+    }
+  };
+  const dismissed = () => {
+    if (closing) {
+      onClosed();
+    }
+  };
+  useEffect(() => {
+    if (!closing) {
+      return;
+    }
+    const timer = setTimeout(onClosed, DISMISS_FALLBACK_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [closing]);
   const [email, setEmail] = useState(preview?.email ?? '');
   const [emailError, setEmailError] = useState(preview?.emailError);
   const [sending, setSending] = useState(false);
@@ -288,7 +319,8 @@ export function AddEmailSteps({
   return (
     <>
       <Dialog
-        visible={step === 'email' && !held}
+        visible={step === 'email' && !held && !closing}
+        onDismiss={dismissed}
         form
         autoKeyboard
         title={t('ADD_EMAIL_TITLE')}
@@ -335,7 +367,8 @@ export function AddEmailSteps({
         />
       </Dialog>
       <AuthOtpEntercode
-        visible={step === 'code'}
+        visible={step === 'code' && !closing}
+        onDismiss={dismissed}
         email={address}
         error={codeError}
         busy={verifying}
@@ -350,7 +383,8 @@ export function AddEmailSteps({
         resendAt={resendAt}
       />
       <Dialog
-        visible={step === 'sendFailed'}
+        visible={step === 'sendFailed' && !closing}
+        onDismiss={dismissed}
         icon="alert"
         title={t('ADD_EMAIL_ERROR_TITLE')}
         body={t('ADD_EMAIL_ERROR_BODY')}
@@ -358,7 +392,8 @@ export function AddEmailSteps({
         buttons={[{ label: t('SETTINGS_OK'), onPress: backToEmail }]}
       />
       <Dialog
-        visible={step === 'inUse'}
+        visible={step === 'inUse' && !closing}
+        onDismiss={dismissed}
         icon="alert"
         title={t('ADD_EMAIL_IN_USE_TITLE')}
         body={t('ADD_EMAIL_IN_USE_BODY')}
@@ -366,14 +401,16 @@ export function AddEmailSteps({
         buttons={[{ label: t('SETTINGS_OK'), onPress: backToEmail }]}
       />
       <Dialog
-        visible={step === 'done'}
+        visible={step === 'done' && !closing}
+        onDismiss={dismissed}
         title={t('ADD_EMAIL_DONE_TITLE')}
         body={t('ADD_EMAIL_DONE_BODY')}
         onRequestClose={onDone}
         buttons={[{ label: t('ADD_EMAIL_GOT_IT'), onPress: onDone }]}
       />
       <ClaimDialog
-        visible={step === 'claim'}
+        visible={step === 'claim' && !closing}
+        onDismiss={dismissed}
         state={claim}
         title={t('ADD_EMAIL_DONE_TITLE')}
         body={claimBody}
