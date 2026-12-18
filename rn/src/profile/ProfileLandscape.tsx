@@ -3,17 +3,23 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AvatarHole } from '../backpack/AvatarStage';
 import {
   AppText,
+  AvatarBackground,
+  BrandBackground,
+  Button,
   colors,
+  control,
   fonts,
   Icon,
   LinearFill,
   minTouchTarget,
-  RadialFill,
+  radius,
+  space,
+  Tabs,
   u,
 } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { AboutFields } from './AboutFields';
-import { EditButton } from './EditButton';
+import { LinkChips } from './LinkChips';
 import { EquippedRow } from './EquippedRow';
 import { landscapeAbout, shortAddress } from './logic';
 import { trackEvent } from '../analytics';
@@ -24,7 +30,7 @@ import { ProfileHeader } from './ProfileHeader';
 import { ProfileSkeleton } from './ProfileSkeleton';
 import type { EquippedItem, Profile } from './types';
 
-const CLOSE_SIZE = u(29);
+const CLOSE_SIZE = control.sm;
 const TOGGLE_HEIGHT = u(12);
 
 const CARD_STOPS = [
@@ -113,23 +119,25 @@ export function ProfileLandscape({
               </View>
               <View style={styles.buttons}>
                 {onEdit ? (
-                  <EditButton compact onPress={onEdit} />
+                  <Button
+                    small
+                    tone="outline"
+                    icon="editPen"
+                    label={t('PROFILE_EDIT_PROFILE_CAPS')}
+                    onPress={onEdit}
+                  />
                 ) : (
                   <>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={t('MENU_SOCIAL_TAB_FRIENDS')}
-                      hitSlop={Math.max(0, (minTouchTarget - CLOSE_SIZE) / 2)}
-                      style={styles.friends}
+                    <Button
+                      small
+                      tone="secondary"
+                      icon="friends"
+                      label={t('MENU_SOCIAL_TAB_FRIENDS')}
                       onPress={() => {
                         onClose();
                         openMenu('social');
                       }}
-                    >
-                      <AppText variant="B4">
-                        {t('MENU_SOCIAL_TAB_FRIENDS')}
-                      </AppText>
-                    </Pressable>
+                    />
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={t('BADGES_ACTIONS')}
@@ -167,25 +175,21 @@ export function ProfileLandscape({
               </Pressable>
             )}
             <View style={styles.tabs}>
-              <Pressable
-                accessibilityRole="tab"
-                accessibilityState={{ selected: overview }}
-                style={[styles.tab, overview && styles.active]}
-                onPress={() => {
-                  setTab('overview');
-                  setActions(false);
+              <Tabs
+                items={[
+                  { key: 'overview', label: t('BADGES_OVERVIEW') },
+                  { key: 'badges', label: t('BADGES_TAB') },
+                ]}
+                active={tab}
+                gap={22}
+                onChange={next => {
+                  if (next === 'badges') openBadges();
+                  else {
+                    setTab('overview');
+                    setActions(false);
+                  }
                 }}
-              >
-                <AppText variant="H6">{t('BADGES_OVERVIEW')}</AppText>
-              </Pressable>
-              <Pressable
-                accessibilityRole="tab"
-                accessibilityState={{ selected: !overview }}
-                style={[styles.tab, !overview && styles.active]}
-                onPress={() => openBadges()}
-              >
-                <AppText variant="H6">{t('BADGES_TAB')}</AppText>
-              </Pressable>
+              />
             </View>
             {overview ? (
               <ScrollView
@@ -193,74 +197,92 @@ export function ProfileLandscape({
                 showsVerticalScrollIndicator={false}
               >
                 <BadgeShelf source={badges} select={openBadges} />
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('PROFILE_COPY_ADDRESS')}
-                  hitSlop={Math.max(0, (minTouchTarget - 20) / 2)}
-                  style={styles.wallet}
-                  onPress={onCopyAddress}
-                >
-                  <Icon name="wallet" size={16} />
-                  <AppText variant="B2">
-                    {shortAddress(profile.address)}
-                  </AppText>
-                  <Icon name="copy" size={15} />
-                </Pressable>
-                {about.mode !== 'none' && (
-                  <View style={styles.about}>
-                    <AppText variant="label" style={styles.title}>
-                      {t('PROFILE_ABOUT_ME')}
+                <View style={styles.panel}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('PROFILE_COPY_ADDRESS')}
+                    hitSlop={Math.max(0, (minTouchTarget - 20) / 2)}
+                    style={styles.wallet}
+                    onPress={onCopyAddress}
+                  >
+                    <Icon name="wallet" size={16} />
+                    <AppText variant="B4">
+                      {shortAddress(profile.address)}
                     </AppText>
-                    {about.showDescription && (
-                      <AppText
-                        variant="body"
-                        numberOfLines={
-                          expanded ? undefined : fullscreen ? 3 : 2
-                        }
-                        style={styles.description}
-                      >
-                        {profile.description}
+                    <Icon name="copy" size={15} />
+                  </Pressable>
+                  {about.mode !== 'none' && (
+                    <View style={styles.about}>
+                      <AppText variant="label" style={styles.title}>
+                        {t('PROFILE_ABOUT_ME')}
                       </AppText>
-                    )}
-                    {about.keys.length > 0 && (
-                      <View style={styles.fields}>
-                        <AboutFields
-                          profile={profile}
-                          keys={about.keys}
-                          columns={3}
-                        />
-                      </View>
-                    )}
-                    {about.toggle && (
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={toggleLabel}
-                        onPress={() => setExpanded(!expanded)}
-                        hitSlop={Math.max(
-                          0,
-                          (minTouchTarget - TOGGLE_HEIGHT) / 2,
-                        )}
-                        style={styles.toggle}
-                      >
-                        <AppText variant="label" style={styles.toggleText}>
-                          {toggleLabel}
+                      {about.showDescription && (
+                        <AppText
+                          variant="body"
+                          numberOfLines={
+                            expanded ? undefined : fullscreen ? 3 : 2
+                          }
+                          style={styles.description}
+                        >
+                          {profile.description}
                         </AppText>
-                      </Pressable>
-                    )}
-                  </View>
-                )}
-                {(profile.equipped.length > 0 || onRetryEquipped) && (
-                  <View style={styles.equipped}>
-                    <AppText variant="label" style={styles.title}>
-                      {t('PROFILE_EQUIPPED')}
-                    </AppText>
-                    <EquippedRow
-                      items={profile.equipped}
-                      onPress={onEquippedPress}
-                      onRetry={onRetryEquipped}
-                    />
-                  </View>
-                )}
+                      )}
+                      {about.keys.length > 0 && (
+                        <View
+                          style={[
+                            styles.fields,
+                            fullscreen && styles.fullFields,
+                          ]}
+                        >
+                          <AboutFields
+                            profile={profile}
+                            keys={about.keys}
+                            columns={fullscreen ? 2 : 3}
+                          />
+                        </View>
+                      )}
+                      {about.toggle && (
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={toggleLabel}
+                          onPress={() => setExpanded(!expanded)}
+                          hitSlop={Math.max(
+                            0,
+                            (minTouchTarget - TOGGLE_HEIGHT) / 2,
+                          )}
+                          style={styles.toggle}
+                        >
+                          <AppText variant="label" style={styles.toggleText}>
+                            {toggleLabel}
+                          </AppText>
+                        </Pressable>
+                      )}
+                    </View>
+                  )}
+                  {(profile.equipped.length > 0 || onRetryEquipped) && (
+                    <View style={styles.equipped}>
+                      <AppText variant="label" style={styles.title}>
+                        {t('PROFILE_EQUIPPED')}
+                      </AppText>
+                      <EquippedRow
+                        items={profile.equipped}
+                        onPress={onEquippedPress}
+                        onRetry={onRetryEquipped}
+                      />
+                    </View>
+                  )}
+                  {profile.links.length > 0 && (
+                    <View style={styles.links}>
+                      <AppText
+                        variant="Title/Section Caps Small"
+                        style={styles.title}
+                      >
+                        {t('PROFILE_LINKS_CAPS')}
+                      </AppText>
+                      <LinkChips links={profile.links} />
+                    </View>
+                  )}
+                </View>
               </ScrollView>
             ) : (
               <BadgePanel
@@ -282,23 +304,8 @@ export function ProfileLandscape({
   if (fullscreen) {
     return (
       <View style={styles.page}>
-        <LinearFill
-          stops={[
-            { offset: 0, color: '#6A1CB0' },
-            { offset: 1, color: '#3A0A63' },
-          ]}
-          angle={120}
-        />
-        <RadialFill
-          cx={0.28}
-          cy={0.65}
-          rx={0.22}
-          ry={0.55}
-          stops={[
-            { offset: 0, color: '#C13DFF', opacity: 0.55 },
-            { offset: 1, color: '#C13DFF', opacity: 0 },
-          ]}
-        />
+        <BrandBackground glow />
+        <AvatarBackground style={styles.spotlight} />
         {body}
         <Pressable
           accessibilityRole="button"
@@ -340,58 +347,64 @@ const styles = StyleSheet.create({
   content: { paddingBottom: u(16) },
   contentCard: { paddingTop: u(14), paddingRight: u(16), paddingLeft: u(10) },
   panelInset: { paddingLeft: u(20) },
-  tabs: { flexDirection: 'row', gap: u(16), marginTop: u(4) },
-  tab: {
-    paddingVertical: u(9),
-    borderBottomWidth: u(2),
-    borderBottomColor: 'transparent',
+  spotlight: { left: -u(154.5), top: -u(191), width: u(686), height: u(737.5) },
+  tabs: { marginTop: space.lg, marginBottom: space['20'] },
+  panel: {
+    marginTop: space['20'],
+    paddingVertical: space.lg,
+    paddingHorizontal: space.xl,
+    backgroundColor: colors.black20,
+    borderTopLeftRadius: u(7),
+    borderTopRightRadius: u(7),
   },
-  active: { borderBottomColor: colors.ruby },
+  links: { marginTop: space.lg },
   wallet: {
     flexDirection: 'row',
-    gap: u(6),
+    gap: space['20'],
     alignItems: 'center',
-    paddingVertical: u(10),
+    minHeight: space['2xl'],
   },
-  friends: {
-    height: CLOSE_SIZE,
-    backgroundColor: colors.black40,
-    borderRadius: u(8),
-    justifyContent: 'center',
-    paddingHorizontal: u(10),
-  },
+
   menu: {
     alignSelf: 'flex-end',
     backgroundColor: colors.purple550,
     padding: u(10),
     borderRadius: u(8),
   },
-  contentFull: { paddingTop: u(28), paddingLeft: u(75), paddingRight: u(54) },
+  contentFull: {
+    paddingTop: u(29),
+    paddingLeft: u(74.5),
+    paddingRight: u(53.5),
+    paddingBottom: 0,
+  },
   header: { flexDirection: 'row', justifyContent: 'space-between' },
-  buttons: { flexDirection: 'row', gap: u(10), alignItems: 'flex-start' },
+  buttons: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
   close: {
     width: CLOSE_SIZE,
     height: CLOSE_SIZE,
-    borderRadius: u(8),
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.black40,
   },
-  about: { marginTop: u(4) },
+  about: { marginTop: space.lg },
   title: {
     fontSize: u(11),
     fontFamily: fonts.bold,
     color: colors.lavenderLight,
     marginBottom: u(6),
   },
-  description: { fontSize: u(12), lineHeight: u(16), color: colors.snow },
-  fields: { marginTop: u(8) },
+  description: { fontSize: u(12), lineHeight: u(14.5), color: colors.snow },
+  fields: { marginTop: space.md },
+  fullFields: { maxWidth: u(344) },
   toggle: { alignSelf: 'flex-end', marginTop: u(6), height: TOGGLE_HEIGHT },
   toggleText: {
-    fontFamily: fonts.bold,
-    fontSize: u(11),
-    color: colors.snow,
+    fontFamily: fonts.semibold,
+    fontSize: u(9),
+    lineHeight: u(11),
+    color: colors.link,
+    textDecorationLine: 'underline',
   },
-  equipped: { marginTop: u(8) },
+  equipped: { marginTop: space.lg },
   back: { position: 'absolute', left: u(56), top: u(18) },
 });

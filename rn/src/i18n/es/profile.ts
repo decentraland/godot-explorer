@@ -25,7 +25,7 @@ export const profile: Partial<Record<keyof typeof en, string>> = {
   PROFILE_LINKS_CAPS: 'ENLACES',
   PROFILE_SEE_MORE: 'VER MÁS',
   PROFILE_SEE_LESS: 'VER MENOS',
-  PROFILE_TEXT_HINT: 'texto',
+  PROFILE_TEXT_HINT: 'Escribe aquí...',
   PROFILE_COUNTRY: 'País',
   PROFILE_LANGUAGE: 'Idioma',
   PROFILE_PRONOUNS: 'Pronombres',

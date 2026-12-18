@@ -1,5 +1,10 @@
 import { StyleSheet, View } from 'react-native';
-import { BrandBackground, LinearFill } from '@dcl/ui-native';
+import {
+  AvatarBackground,
+  BrandBackground,
+  LinearFill,
+  u,
+} from '@dcl/ui-native';
 
 export type Backdrop = 'purple' | 'lavender';
 
@@ -16,7 +21,12 @@ export function ProfileBackdrop({
   variant?: Backdrop;
 }) {
   if (variant === 'purple') {
-    return <BrandBackground glow />;
+    return (
+      <View style={styles.backdrop} pointerEvents="none">
+        <BrandBackground glow />
+        <AvatarBackground style={styles.spotlight} />
+      </View>
+    );
   }
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -24,3 +34,15 @@ export function ProfileBackdrop({
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  backdrop: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
+  // The spotlight in 9:509 is centered on the screen, not on the visible part above the sheet.
+  spotlight: {
+    width: u(1463.5),
+    height: u(1573.5),
+    top: -u(442.5),
+    left: '50%',
+    marginLeft: -u(731.75),
+  },
+});
