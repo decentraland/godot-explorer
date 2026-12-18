@@ -2,6 +2,9 @@
 //!
 //! URLs are automatically transformed based on the current environment (org, zone, today).
 //! Per-service-group overrides allow fine-grained control via the dclenv parameter.
+//!
+//! A selected gateway (`--gateway`, `env::gateway()`) takes precedence over the environment for
+//! every service that deployment serves; the rest keep resolving by environment.
 
 use crate::env::{self, DclEnvironment, ServiceGroup};
 
@@ -20,8 +23,26 @@ fn default_suffix() -> &'static str {
     env::get_environment().suffix()
 }
 
+/// The selected gateway origin, if any.
+fn gateway() -> Option<String> {
+    #[cfg(test)]
+    if let Some(gateway) = tests::GATEWAY.with(|g| g.borrow().clone()) {
+        return Some(gateway);
+    }
+    env::gateway()
+}
+
+/// `path` on the selected gateway, which mounts each service under a path of one origin
+/// (dcl-one `infra/gateway`).
+fn via_gateway(path: &str) -> Option<String> {
+    gateway().map(|gateway| format!("{gateway}{path}"))
+}
+
 // Auth
 pub fn auth_frontend() -> String {
+    if let Some(url) = via_gateway("/auth/requests") {
+        return url;
+    }
     if resolved_env(ServiceGroup::Auth) == DclEnvironment::Today {
         "http://localhost:5173/auth/requests".to_string()
     } else {
@@ -32,6 +53,9 @@ pub fn auth_frontend() -> String {
     }
 }
 pub fn auth_mobile_frontend() -> String {
+    if let Some(url) = via_gateway("/auth/mobile") {
+        return url;
+    }
     if resolved_env(ServiceGroup::Auth) == DclEnvironment::Today {
         "http://localhost:5173/auth/mobile".to_string()
     } else {
@@ -42,6 +66,9 @@ pub fn auth_mobile_frontend() -> String {
     }
 }
 pub fn auth_api_base() -> String {
+    if let Some(url) = via_gateway("/auth-api") {
+        return url;
+    }
     if resolved_env(ServiceGroup::Auth) == DclEnvironment::Today {
         "https://auth-api.decentraland.zone".to_string()
     } else {
@@ -52,6 +79,9 @@ pub fn auth_api_base() -> String {
     }
 }
 pub fn auth_api_requests() -> String {
+    if let Some(url) = via_gateway("/auth-api/requests") {
+        return url;
+    }
     if resolved_env(ServiceGroup::Auth) == DclEnvironment::Today {
         "https://auth-api.decentraland.zone/requests".to_string()
     } else {
@@ -64,6 +94,9 @@ pub fn auth_api_requests() -> String {
 
 // Asset Bundle Registry
 pub fn asset_bundle_registry_profiles() -> String {
+    if let Some(url) = via_gateway("/asset-bundle-registry/profiles") {
+        return url;
+    }
     format!(
         "https://asset-bundle-registry.decentraland.{}/profiles",
         suffix(ServiceGroup::Catalyst)
@@ -72,12 +105,18 @@ pub fn asset_bundle_registry_profiles() -> String {
 
 // Catalyst
 pub fn main_realm() -> String {
+    if let Some(gateway) = gateway() {
+        return gateway;
+    }
     format!(
         "https://realm-provider-ea.decentraland.{}/main",
         suffix(ServiceGroup::Catalyst)
     )
 }
 pub fn worlds_content_server() -> String {
+    if let Some(url) = via_gateway("/worlds-content-server/world/") {
+        return url;
+    }
     format!(
         "https://worlds-content-server.decentraland.{}/world/",
         suffix(ServiceGroup::Catalyst)
@@ -94,6 +133,9 @@ fn peer_base_for(env: DclEnvironment) -> String {
     }
 }
 pub fn peer_base() -> String {
+    if let Some(gateway) = gateway() {
+        return gateway;
+    }
     peer_base_for(resolved_env(ServiceGroup::Catalyst))
 }
 pub fn peer_content() -> String {
@@ -134,6 +176,10 @@ pub fn identity_content() -> Option<String> {
 /// Today maps to zone.
 #[cfg(feature = "use_pulse")]
 pub fn pulse_server() -> String {
+    // The relay dcl.dev pairs with is the deployment's own, not an environment's.
+    if gateway().as_deref() == Some(env::DCL_DEV_GATEWAY) {
+        return "dcl-one-poc-rt.decentraland.zone".to_string();
+    }
     let suffix = match resolved_env(ServiceGroup::Comms) {
         DclEnvironment::Org => "org",
         _ => "zone",
@@ -141,12 +187,18 @@ pub fn pulse_server() -> String {
     format!("pulse-server.decentraland.{suffix}")
 }
 pub fn comms_gatekeeper() -> String {
+    if let Some(url) = via_gateway("/comms-gatekeeper/get-scene-adapter") {
+        return url;
+    }
     format!(
         "https://comms-gatekeeper.decentraland.{}/get-scene-adapter",
         suffix(ServiceGroup::Comms)
     )
 }
 pub fn comms_gatekeeper_local() -> String {
+    if let Some(url) = via_gateway("/comms-gatekeeper/get-scene-adapter") {
+        return url;
+    }
     format!(
         "https://comms-gatekeeper-local.decentraland.{}/get-scene-adapter",
         suffix(ServiceGroup::Comms)
@@ -154,6 +206,9 @@ pub fn comms_gatekeeper_local() -> String {
 }
 /// Social service HTTP API (friends, blocks).
 pub fn social_api() -> String {
+    if let Some(url) = via_gateway("/social-api") {
+        return url;
+    }
     format!(
         "https://social-api.decentraland.{}",
         suffix(ServiceGroup::Social)
@@ -161,12 +216,19 @@ pub fn social_api() -> String {
 }
 /// Social service real-time updates (WebSocket).
 pub fn social_stream() -> String {
+    // http(s)://origin → ws(s)://origin
+    if let Some(url) = via_gateway("/social-rpc/v1/stream") {
+        return url.replacen("http", "ws", 1);
+    }
     format!(
         "wss://rpc-social-service-ea.decentraland.{}/v1/stream",
         suffix(ServiceGroup::Social)
     )
 }
 pub fn archipelago_stats() -> String {
+    if let Some(url) = via_gateway("/archipelago-ea-stats") {
+        return url;
+    }
     format!(
         "https://archipelago-ea-stats.decentraland.{}",
         suffix(ServiceGroup::Comms)
@@ -183,6 +245,9 @@ pub fn ethereum_rpc_with_project(project: &str) -> String {
 
 // Places (hardcoded to org unless explicitly overridden)
 pub fn places_api() -> String {
+    if let Some(url) = via_gateway("/places/api") {
+        return url;
+    }
     let config = env::get_config();
     if config.has_override(ServiceGroup::Places) {
         format!(
@@ -196,12 +261,18 @@ pub fn places_api() -> String {
 
 // Events
 pub fn events_api() -> String {
+    if let Some(url) = via_gateway("/events/api/events") {
+        return url;
+    }
     format!(
         "https://events.decentraland.{}/api/events",
         suffix(ServiceGroup::Events)
     )
 }
 pub fn jump_events() -> String {
+    if let Some(url) = via_gateway("/jump/events") {
+        return url;
+    }
     format!(
         "https://decentraland.{}/jump/events",
         suffix(ServiceGroup::Events)
@@ -303,6 +374,9 @@ pub fn intercom_origin() -> String {
 
 // Notifications
 pub fn notifications_api() -> String {
+    if let Some(url) = via_gateway("/notifications") {
+        return url;
+    }
     format!(
         "https://notifications.decentraland.{}",
         suffix(ServiceGroup::Notifications)
@@ -312,6 +386,9 @@ pub fn notifications_api() -> String {
 // Credits server (IAP purchases + on-chain credits balance). Base host only; the
 // IAP client appends paths like /credits/iap/quote and /users/:address/credits.
 pub fn credits_server() -> String {
+    if let Some(url) = via_gateway("/credits") {
+        return url;
+    }
     format!(
         "https://credits.decentraland.{}",
         suffix(ServiceGroup::CreditsServer)
@@ -320,6 +397,9 @@ pub fn credits_server() -> String {
 
 // Frontend (ungrouped — uses default)
 pub fn host() -> String {
+    if let Some(gateway) = gateway() {
+        return gateway;
+    }
     format!("https://decentraland.{}", default_suffix())
 }
 /// Which web app serves the storefront in an environment.
@@ -370,6 +450,9 @@ fn storefront(env: DclEnvironment) -> Storefront {
 /// to open directly — but every deeper destination must go through the builders
 /// below instead of appending to this.
 pub fn marketplace() -> String {
+    if let Some(url) = via_gateway("/shop") {
+        return url;
+    }
     let env = resolved_env(ServiceGroup::Marketplace);
     if env == DclEnvironment::Today {
         "http://localhost:5173".to_string()
@@ -414,6 +497,9 @@ fn claim_name_path(sf: Storefront) -> &'static str {
 }
 
 fn current_storefront() -> Storefront {
+    if gateway().is_some() {
+        return Storefront::Shop;
+    }
     storefront(resolved_env(ServiceGroup::Marketplace))
 }
 
@@ -449,6 +535,9 @@ pub fn marketplace_item(contract_address: &str, item_id: &str) -> String {
 // it asks the player for more credits than the item costs. The two endpoints do
 // not share a response shape — see `marketplace_recommended_section.gd`.
 pub fn marketplace_catalog_api() -> String {
+    if let Some(url) = via_gateway("/marketplace-api/v3/catalog/unified") {
+        return url;
+    }
     format!(
         "https://marketplace-api.decentraland.{}/v3/catalog/unified",
         suffix(ServiceGroup::Profile)
@@ -460,6 +549,9 @@ pub fn marketplace_catalog_api() -> String {
 // catalyst lambda's minutes), so it's the fast source for detecting a just-bought
 // wearable. Base host only; callers append /v1/nfts?... .
 pub fn marketplace_api() -> String {
+    if let Some(url) = via_gateway("/marketplace-api") {
+        return url;
+    }
     format!(
         "https://marketplace-api.decentraland.{}",
         suffix(ServiceGroup::Marketplace)
@@ -472,18 +564,46 @@ pub fn marketplace_claim_name() -> String {
     format!("{}{}", marketplace(), claim_name_path(current_storefront()))
 }
 pub fn privacy_policy() -> String {
+    if let Some(url) = via_gateway("/privacy") {
+        return url;
+    }
     format!("https://decentraland.{}/privacy", default_suffix())
 }
 pub fn terms_of_service() -> String {
+    if let Some(url) = via_gateway("/terms") {
+        return url;
+    }
     format!("https://decentraland.{}/terms", default_suffix())
 }
 pub fn content_policy() -> String {
+    if let Some(url) = via_gateway("/content") {
+        return url;
+    }
     format!("https://decentraland.{}/content", default_suffix())
 }
 
 // Proxy (ungrouped — uses default)
 pub fn open_sea_proxy() -> String {
     format!("https://opensea.decentraland.{}", default_suffix())
+}
+
+/// The realm a launch restores: `stored`, unless it belongs to another deployment than the one
+/// selected, where the main realm stands in.
+pub fn boot_realm(stored: &str) -> String {
+    let under = |origin: &str| {
+        stored
+            .strip_prefix(origin)
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+    };
+    let foreign = match gateway() {
+        Some(gateway) => !under(&gateway),
+        None => env::GATEWAY_ALLOWLIST.iter().any(|origin| under(origin)),
+    };
+    if foreign {
+        main_realm()
+    } else {
+        stored.to_string()
+    }
 }
 
 // Fixed (no transformation - used for signed fetch headers)
@@ -494,6 +614,119 @@ pub fn origin() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // Per-thread so a test can select a gateway without the others seeing it.
+    thread_local! {
+        pub(super) static GATEWAY: std::cell::RefCell<Option<String>> =
+            const { std::cell::RefCell::new(None) };
+    }
+
+    fn select_gateway(gateway: &str) {
+        GATEWAY.with(|g| *g.borrow_mut() = Some(gateway.to_string()));
+    }
+
+    #[test]
+    fn test_gateway_serves_services_by_path() {
+        select_gateway(env::DCL_DEV_GATEWAY);
+
+        for (url, expected) in [
+            (main_realm(), "https://dcl.dev"),
+            (peer_content(), "https://dcl.dev/content/"),
+            (peer_lambdas(), "https://dcl.dev/lambdas/"),
+            (
+                worlds_content_server(),
+                "https://dcl.dev/worlds-content-server/world/",
+            ),
+            (
+                asset_bundle_registry_profiles(),
+                "https://dcl.dev/asset-bundle-registry/profiles",
+            ),
+            (auth_frontend(), "https://dcl.dev/auth/requests"),
+            (auth_mobile_frontend(), "https://dcl.dev/auth/mobile"),
+            (auth_api_base(), "https://dcl.dev/auth-api"),
+            (auth_api_requests(), "https://dcl.dev/auth-api/requests"),
+            (
+                comms_gatekeeper(),
+                "https://dcl.dev/comms-gatekeeper/get-scene-adapter",
+            ),
+            (
+                comms_gatekeeper_local(),
+                "https://dcl.dev/comms-gatekeeper/get-scene-adapter",
+            ),
+            (archipelago_stats(), "https://dcl.dev/archipelago-ea-stats"),
+            (social_api(), "https://dcl.dev/social-api"),
+            (social_stream(), "wss://dcl.dev/social-rpc/v1/stream"),
+            (places_api(), "https://dcl.dev/places/api"),
+            (events_api(), "https://dcl.dev/events/api/events"),
+            (jump_events(), "https://dcl.dev/jump/events"),
+            (jump_places(), "https://dcl.dev/jump/places"),
+            (notifications_api(), "https://dcl.dev/notifications"),
+            (credits_server(), "https://dcl.dev/credits"),
+            (marketplace(), "https://dcl.dev/shop"),
+            (
+                marketplace_item("0xabc", "3"),
+                "https://dcl.dev/shop/item/0xabc/3",
+            ),
+            (
+                marketplace_catalog_api(),
+                "https://dcl.dev/marketplace-api/v3/catalog/unified",
+            ),
+            (marketplace_api(), "https://dcl.dev/marketplace-api"),
+            (privacy_policy(), "https://dcl.dev/privacy"),
+        ] {
+            assert_eq!(url, expected);
+        }
+    }
+
+    #[test]
+    fn test_gateway_leaves_unserved_services_on_the_environment() {
+        select_gateway(env::DCL_DEV_GATEWAY);
+
+        assert_eq!(mobile_bff(), "https://mobile-bff.decentraland.org");
+        assert_eq!(
+            feature_flags(),
+            "https://mobile-bff.decentraland.org/feature-flags"
+        );
+        assert_eq!(ethereum_rpc(), "https://rpc.decentraland.org/mainnet");
+        assert_eq!(
+            intercom_tickets(),
+            "https://intercom-proxy.decentraland.org/intercom/tickets"
+        );
+        assert_eq!(origin(), "https://decentraland.org");
+    }
+
+    #[cfg(feature = "use_pulse")]
+    #[test]
+    fn test_pulse_relay_follows_only_the_dcl_dev_gateway() {
+        select_gateway("https://decentraland.zone");
+        assert_eq!(pulse_server(), "pulse-server.decentraland.org");
+        select_gateway(env::DCL_DEV_GATEWAY);
+        assert_eq!(pulse_server(), "dcl-one-poc-rt.decentraland.zone");
+    }
+
+    #[test]
+    fn test_boot_realm_stays_within_the_selected_deployment() {
+        let org_main = "https://realm-provider-ea.decentraland.org/main";
+        let dev_world = "https://dcl.dev/worlds-content-server/world/foo.dcl.eth/";
+
+        assert_eq!(boot_realm(org_main), org_main);
+        assert_eq!(boot_realm(""), "");
+        assert_eq!(boot_realm("https://dcl.dev/"), org_main);
+        assert_eq!(boot_realm(dev_world), org_main);
+        assert_eq!(boot_realm("https://decentraland.org/"), org_main);
+        let org_world = "https://worlds-content-server.decentraland.org/world/foo.dcl.eth/";
+        assert_eq!(boot_realm(org_world), org_world);
+        assert_eq!(
+            boot_realm("https://dcl.developer.example/"),
+            "https://dcl.developer.example/"
+        );
+
+        select_gateway(env::DCL_DEV_GATEWAY);
+        assert_eq!(boot_realm(dev_world), dev_world);
+        assert_eq!(boot_realm("https://dcl.dev/"), "https://dcl.dev/");
+        assert_eq!(boot_realm(org_main), "https://dcl.dev");
+        assert_eq!(boot_realm(""), "https://dcl.dev");
+    }
 
     #[test]
     fn test_default_env_is_org() {

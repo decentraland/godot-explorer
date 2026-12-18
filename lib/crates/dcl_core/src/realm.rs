@@ -34,6 +34,7 @@ pub fn is_dcl_ens(name: &str) -> bool {
 pub fn is_genesis_city(realm: &str) -> bool {
     let url = ensure_starts_with_https(&ensure_ends_with_slash(&resolve_realm_url(realm)));
     DAO_SERVERS.contains(&url.as_str())
+        || crate::env::gateway().is_some_and(|gateway| url == format!("{gateway}/"))
 }
 
 /// A realm served from this machine or its network, i.e. a local preview: an IP address

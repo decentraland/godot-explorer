@@ -276,7 +276,7 @@ fn connect_world(world: &World) {
 
 fn navigate(realm: Option<String>, parcel: Vector2i, parcel_chosen: bool) {
     let Some(realm) = realm else {
-        let mut boot = setting_str("last_realm_joined");
+        let mut boot = dcl_core::urls::boot_realm(&setting_str("last_realm_joined"));
         if boot.is_empty() {
             boot = FALLBACK_BOOT_REALM.to_string();
         }
