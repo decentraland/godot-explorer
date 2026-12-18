@@ -1,13 +1,23 @@
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
 import { Button } from './Button';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
-import { alpha, color, colors, space } from './tokens';
+import { ProfilePicture } from './ProfilePicture';
+import { Skeleton } from './Skeleton';
+import {
+  alpha,
+  border,
+  color,
+  colors,
+  radius,
+  rarityColors,
+  space,
+} from './tokens';
 import { u } from './scale';
 
 export type FriendAction =
-  | { kind: 'jumpIn'; label: string; onPress: () => void }
+  | { kind: 'jumpIn'; label: string; onPress: () => void; disabled?: boolean }
   | { kind: 'addFriend'; label: string; onPress: () => void }
   | {
       kind: 'request';
@@ -15,10 +25,15 @@ export type FriendAction =
       declineLabel: string;
       onAccept: () => void;
       onDecline: () => void;
-    };
+      /** Draws that button's pressed state without a touch. */
+      pressed?: 'accept' | 'decline';
+    }
+  | { kind: 'cancel'; label: string; onPress: () => void }
+  | { kind: 'unblock'; label: string; onPress: () => void };
 
 /** Friends list row: avatar, name (+ verified), place and one action. `offline` dims the avatar,
- * `blocked` draws the red ring.
+ * `blocked` draws the red ring. The picture is a skeleton until it loads and the backdrop disc
+ * without one.
  * Figma List/Friend: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=1086-184
  */
 export function FriendRow({
@@ -46,14 +61,8 @@ export function FriendRow({
   return (
     <View style={styles.row}>
       <View style={styles.player}>
-        <View style={[styles.avatar, { backgroundColor: avatarBackdrop }]}>
-          {avatarUri && (
-            <Image
-              source={{ uri: avatarUri }}
-              style={styles.avatarImage}
-              resizeMethod="resize"
-            />
-          )}
+        <View style={styles.avatar}>
+          <ProfilePicture uri={avatarUri} size={27} backdrop={avatarBackdrop} />
           {offline && <View style={styles.offline} />}
           {blocked && (
             <View style={styles.blocked}>
@@ -65,14 +74,14 @@ export function FriendRow({
           <View style={styles.name}>
             <AppText
               variant="B4"
-              style={{ color: nameColor }}
+              style={[styles.nameText, { color: nameColor }]}
               numberOfLines={1}
             >
               {name}
             </AppText>
             {verified && <Icon name="nameVerified" size={12} />}
           </View>
-          {place !== undefined && (
+          {!!place && (
             <AppText variant="Caption3" style={styles.place} numberOfLines={1}>
               {place}
             </AppText>
@@ -83,6 +92,7 @@ export function FriendRow({
         <IconButton
           icon="jumpIn"
           variant="primary"
+          disabled={action.disabled}
           accessibilityLabel={action.label}
           onPress={action.onPress}
         />
@@ -95,11 +105,30 @@ export function FriendRow({
           onPress={action.onPress}
         />
       )}
+      {action?.kind === 'unblock' && (
+        <Button
+          small
+          tone="outline"
+          label={action.label}
+          onPress={action.onPress}
+        />
+      )}
+      {action?.kind === 'cancel' && (
+        <IconButton
+          icon="close"
+          variant="outline"
+          accentColor={colors.ruby}
+          accessibilityLabel={action.label}
+          onPress={action.onPress}
+        />
+      )}
       {action?.kind === 'request' && (
         <View style={styles.actions}>
           <IconButton
             icon="check"
             variant="outline"
+            accentColor={rarityColors.rare.light}
+            pressed={action.pressed === 'accept'}
             accessibilityLabel={action.acceptLabel}
             onPress={action.onAccept}
           />
@@ -107,6 +136,7 @@ export function FriendRow({
             icon="close"
             variant="outline"
             accentColor={colors.ruby}
+            pressed={action.pressed === 'decline'}
             accessibilityLabel={action.declineLabel}
             onPress={action.onDecline}
           />
@@ -116,14 +146,35 @@ export function FriendRow({
   );
 }
 
-const AVATAR = u(30);
+/** A `FriendRow` while the list loads: the avatar disc and the name and place lines, in the row's
+ * box. Not in Figma yet; built from `Skeleton`, like `DiscoverCardSkeleton`. */
+export function FriendRowSkeleton() {
+  return (
+    <View style={styles.row}>
+      <View style={styles.player}>
+        <Skeleton width={AVATAR} height={AVATAR_SIZE} radius={radius.pill} />
+        <View style={styles.skeletonText}>
+          <Skeleton width={u(70)} height={12} />
+          <Skeleton width={u(50)} height={9} />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const AVATAR_SIZE = 30;
+const AVATAR = u(AVATAR_SIZE);
+// Figma's `Offline` disc: 42.857 px centred on the 60 px avatar box, so the picture's edge stays undimmed.
+const OFFLINE = u(21.43);
 
 const styles = StyleSheet.create({
+  // Figma fixes the row at 100 px; the 60 px avatar and 54 px buttons are centred in it.
   row: {
+    height: u(50),
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: u(12.5),
+    gap: space.md,
   },
   player: {
     flexDirection: 'row',
@@ -135,15 +186,17 @@ const styles = StyleSheet.create({
     width: AVATAR,
     height: AVATAR,
     borderRadius: AVATAR / 2,
-    borderWidth: 1,
+    borderWidth: border.thin,
     borderColor: colors.white50,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  avatarImage: { width: u(27), height: u(27) },
   offline: {
-    ...StyleSheet.absoluteFill,
+    position: 'absolute',
+    width: OFFLINE,
+    height: OFFLINE,
+    borderRadius: OFFLINE / 2,
     backgroundColor: alpha['black-60'],
   },
   blocked: {
@@ -160,8 +213,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.danger,
     transform: [{ rotate: '45deg' }],
   },
-  text: { gap: u(1), flexShrink: 1 },
+  text: { gap: space['2'], flexShrink: 1 },
+  skeletonText: { gap: space.xs },
   name: { flexDirection: 'row', alignItems: 'center', gap: space['2xs'] },
+  nameText: { flexShrink: 1 },
   place: { color: color.text.secondary },
   actions: { flexDirection: 'row', gap: space.lg },
 });

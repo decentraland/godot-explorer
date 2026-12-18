@@ -30,6 +30,7 @@ import {
 } from '../src/menu/notifications';
 import { sceneShareMessage } from '../src/menu/share';
 import {
+  defaultTab,
   groupFriends,
   groupRequests,
   showsEdit,
@@ -229,6 +230,14 @@ describe('social', () => {
     };
     expect(showsEdit(confirmed, edit)).toBe(true);
   });
+
+  it('opens on FRIENDS, or on NEARBY while the player has no friends yet', () => {
+    expect(defaultTab({ status: 'loading' })).toBe('friends');
+    expect(defaultTab(ready)).toBe('friends');
+    expect(defaultTab({ ...ready, friends: [] })).toBe('nearby');
+    const blockedOnly = mockSocial.friends.filter(f => f.status === 'blocked');
+    expect(defaultTab({ ...ready, friends: blockedOnly })).toBe('nearby');
+  });
 });
 
 describe('drawer state and close zones', () => {
@@ -241,6 +250,24 @@ describe('drawer state and close zones', () => {
     selectSection('notifications');
     closeMenu();
     expect(seen).toEqual([true]);
+  });
+
+  it('leaves the Social tab to the panel unless a caller picks one', () => {
+    let seen: DrawerState | undefined;
+    function Probe() {
+      seen = useDrawerState();
+      return null;
+    }
+    act(() => {
+      create(createElement(Probe));
+    });
+    act(() => openMenu('social'));
+    expect(seen?.socialTab).toBeUndefined();
+    act(() => selectSection('social', 'requests'));
+    expect(seen?.socialTab).toBe('requests');
+    act(() => closeMenu());
+    act(() => openMenu('social'));
+    expect(seen?.socialTab).toBeUndefined();
   });
 
   it('opens on Discover even when the last tab was another one', () => {

@@ -169,7 +169,7 @@ def fold(index, sid, res, st, note, name='', group='', group_label='', also=(), 
         notes += f'<p class="note">{ui("repeated")} {", ".join(also)}.</p>'
     tag = f'<span class="chip tag">{group_label}</span> ' if group else ''
     return (f'<details class="scr-fold" data-g="{html.escape(group)}" data-s="{st}"><summary><b>{index}.</b> '
-            f'<b>{html.escape(name or sid)}</b> <code>{html.escape(sid)}</code> · <span class="n-vis">{shown}</span> {ui("diffs")}'
+            f'<b>{tr(name) if name else html.escape(sid)}</b> <code>{html.escape(sid)}</code> · <span class="n-vis">{shown}</span> {ui("diffs")}'
             f'{hid_html} '
             f'{tag}<span class="chip {st}">{ui("gallery_in")} {both(*STATE.get(st, (st, st)))}</span></summary>{notes}'
             f'<a href="img/{sid}.jpg" target="_blank" rel="noopener"><img class="cmp" src="img/{sid}.jpg" '

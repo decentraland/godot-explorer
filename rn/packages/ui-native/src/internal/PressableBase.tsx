@@ -11,6 +11,7 @@ import { minTouchTarget } from '../tokens';
 export function PressableBase({
   onPress,
   disabled = false,
+  accessibilityRole = 'button',
   accessibilityLabel,
   accessibilityState,
   style,
@@ -18,6 +19,7 @@ export function PressableBase({
 }: {
   onPress: () => void;
   disabled?: boolean;
+  accessibilityRole?: 'button' | 'tab';
   accessibilityLabel: string;
   accessibilityState?: Record<string, boolean>;
   style: (pressed: boolean) => StyleProp<ViewStyle>;
@@ -27,7 +29,7 @@ export function PressableBase({
   const [hitSlop, setHitSlop] = useState<Insets>();
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled, ...accessibilityState }}
       disabled={disabled}

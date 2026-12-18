@@ -1520,57 +1520,62 @@
     "orientation": "landscape"
   },
   {
-    "id": "menu__social__426-5733",
+    "id": "menu__social__1787-9328",
     "source": "menu",
     "orientation": "landscape"
   },
   {
-    "id": "menu__social-request__889-4540",
+    "id": "menu__social-request__1787-9354",
     "source": "menu",
     "orientation": "landscape"
   },
   {
-    "id": "menu__social-request-accept__889-5102",
+    "id": "menu__social-request-accept__1787-9384",
     "source": "menu",
     "orientation": "landscape"
   },
   {
-    "id": "menu__social-request-decline__889-5361",
+    "id": "menu__social-request-decline__1787-9414",
     "source": "menu",
     "orientation": "landscape"
   },
   {
-    "id": "menu__social-nearby__889-5850",
+    "id": "menu__social-nearby__1787-9444",
     "source": "menu",
     "orientation": "landscape"
   },
   {
-    "id": "menu__social-nearby-empty__931-24777",
+    "id": "menu__social-nearby__1787-9477",
     "source": "menu",
     "orientation": "landscape"
   },
   {
-    "id": "menu__social__933-25219",
+    "id": "menu__social__1787-9505",
     "source": "menu",
     "orientation": "landscape"
   },
   {
-    "id": "menu__social__1135-16597",
+    "id": "menu__social-request__1787-9528",
     "source": "menu",
     "orientation": "landscape"
   },
   {
-    "id": "menu__social__933-26017",
+    "id": "menu__social-nearby__1787-9551",
     "source": "menu",
     "orientation": "landscape"
   },
   {
-    "id": "menu__social__933-26834",
+    "id": "menu__social__1787-9577",
     "source": "menu",
     "orientation": "landscape"
   },
   {
-    "id": "extra/menu-social-requests-empty",
+    "id": "menu__social-collapesedsection__1787-9602",
+    "source": "menu",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/menu-social-offline",
     "source": "extra",
     "orientation": "landscape"
   },
@@ -1886,6 +1891,11 @@
   },
   {
     "id": "extra/ds-skeleton",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/ds-friend-row",
     "source": "extra",
     "orientation": "portrait"
   },
