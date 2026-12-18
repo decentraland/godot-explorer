@@ -67,10 +67,12 @@ export function SettingsScreen({
   const m = useSettings(api, onSaveError);
   const split = isSplitLayout(width, height);
   const [section, setSection] = useState<SectionKey | null>(initialSection);
-  const current = split ? section ?? 'graphics' : section;
+  const portrait = height > width;
+  const visible = section === 'notifications' && !portrait ? null : section;
+  const current = split ? visible ?? 'graphics' : visible;
 
   useEffect(() => {
-    if (split || section === null) {
+    if (split || visible === null) {
       return;
     }
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -78,7 +80,7 @@ export function SettingsScreen({
       return true;
     });
     return () => sub.remove();
-  }, [split, section]);
+  }, [split, visible]);
 
   const copyVersion = () => {
     m.api.copyText(m.version.full);
@@ -143,8 +145,9 @@ export function SettingsScreen({
             {body}
           </ScrollView>
         ) : (
-          <View style={styles.flex}>
+          <ScrollView key="sections" contentContainerStyle={styles.rootList}>
             <SectionRows
+              portrait={portrait}
               devTools={m.env.devTools}
               size="Large"
               onSelect={setSection}
@@ -153,7 +156,7 @@ export function SettingsScreen({
             <View style={styles.rootVersion}>
               <VersionRow version={versionText} onCopy={copyVersion} />
             </View>
-          </View>
+          </ScrollView>
         )}
       </View>
       {footer}
@@ -165,6 +168,7 @@ const styles = StyleSheet.create({
   root: { ...StyleSheet.absoluteFill, backgroundColor: colors.purple450 },
   flex: { flex: 1 },
   spacer: { flex: 1 },
+  rootList: { flexGrow: 1 },
   portrait: { flex: 1, paddingHorizontal: u(24) },
   header: {
     flexDirection: 'row',

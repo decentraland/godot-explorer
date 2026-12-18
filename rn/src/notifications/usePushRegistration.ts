@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { onCoreEvents } from '../core/events';
+import { notificationSettings, notificationWallet } from './settings';
 import {
   askNotificationPermission,
   registerPush,
@@ -12,6 +13,7 @@ import {
  * moments, plus the flags landing, signed in or not. */
 export function usePushRegistration(signedIn: boolean) {
   const asked = useRef(false);
+  const wallet = signedIn ? notificationWallet() : null;
   useEffect(
     () =>
       onCoreEvents({
@@ -22,25 +24,41 @@ export function usePushRegistration(signedIn: boolean) {
     [],
   );
   useEffect(() => {
+    notificationSettings()?.setActiveWallet?.(wallet);
+    let generation = 0;
+    const register = () => {
+      const id = ++generation;
+      const owner = notificationWallet();
+      notificationSettings()?.setActiveWallet?.(owner);
+      if (owner) {
+        registerPush(
+          () => id === generation && owner === notificationWallet(),
+        ).catch(() => {});
+        syncDay1Notification().catch(() => {});
+      }
+    };
     if (!signedIn) {
       return;
     }
-    const register = () => {
-      registerPush().catch(() => {});
-      syncDay1Notification().catch(() => {});
-    };
     (async () => {
       if (!asked.current) {
         asked.current = true;
         await askNotificationPermission().catch(() => false);
       }
-      register();
+      if (generation === 0) {
+        register();
+      }
     })();
     const sub = AppState.addEventListener('change', state => {
       if (state === 'active') {
         register();
+      } else {
+        generation++;
       }
     });
-    return () => sub.remove();
-  }, [signedIn]);
+    return () => {
+      generation++;
+      sub.remove();
+    };
+  }, [signedIn, wallet]);
 }

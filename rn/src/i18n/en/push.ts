@@ -1,5 +1,15 @@
-/** Local reminders: the OS notification is built when it is scheduled, so these are resolved then. */
 export const push = {
+  SETTINGS_NOTIFICATIONS: 'Notifications',
+  NOTIF_DISABLED: 'Push notifications disabled',
+  NOTIF_ENABLE_BODY:
+    'To receive updates from Decentraland, enable push notifications in your device settings.',
+  NOTIF_ENABLE: 'ENABLE',
+  NOTIF_ALL: 'All Notifications',
+  NOTIF_TOP_EVENTS: 'Top Events',
+  NOTIF_SCENE_REMINDERS: 'Scene Reminders',
+  NOTIF_SOCIAL: 'Social',
+  NOTIF_LOAD_FAILED: 'Could not load notification settings.',
+  NOTIF_SETTINGS_FAILED: 'Could not open device settings.',
   NOTIF_LOCAL_BODY_DONT_MISS_ACTION: "Don't miss out on the action!",
   NOTIF_LOCAL_BODY_DRESS_UP: 'Dress up and be the soul of the party',
   NOTIF_LOCAL_BODY_GANG_AWAITS: 'Your gang awaits, jump in and party on!',
