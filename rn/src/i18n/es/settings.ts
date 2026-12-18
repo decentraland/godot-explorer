@@ -17,6 +17,7 @@ export const settings: Partial<Record<keyof typeof en, string>> = {
     'Ajusta los gráficos automáticamente para obtener el mejor rendimiento.',
   SETTINGS_SETS_A_GRAPHICS_QUALITY_PRESET_FOR:
     'Define un preajuste de calidad gráfica para tu dispositivo.',
+  SETTINGS_GRAPHIC_PROFILE_VERY_LOW: 'Muy bajo',
   SETTINGS_GRAPHIC_PROFILE_LOW: 'Bajo',
   SETTINGS_GRAPHIC_PROFILE_MEDIUM: 'Medio',
   SETTINGS_GRAPHIC_PROFILE_HIGH: 'Alto',
