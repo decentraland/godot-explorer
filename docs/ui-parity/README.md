@@ -11,7 +11,8 @@ Artifacts open with a work email (`@decentraland.org`, `@dclregenesislabs.xyz`);
 |---|---|---|---|---|---|
 | Discover (portrait) | `DCl-RL-Discover` (`Tz8ekjVNmv2OpkmfZb8KwU`), HI-FI | `discover` | [Discover contra Figma](https://artifacts.dclregenesislabs.xyz/7beb71f3-4949-4d1f-855e-8d41f8dd5e81) (v45; the name predates the skill, its next round renames it `Discover vs Figma`) | 2026-12-09 | #3479 |
 | Discover (in-game landscape) | `HUD-Revamp` (`nxP78pUCEHj3BY0meiXipe`), `1686:6962`; the same frames are in `DCl-RL-Discover` `125:2915` | `menu` | [Discover landscape vs Figma](https://artifacts.dclregenesislabs.xyz/51461536-c1c2-4d55-949a-915e8532c059) (v2) · `docs/ui-parity/discover-landscape/report.json` | 2026-12-14 | #3542, #3561 · issues #3324, #3552, #3558 |
-| Report a Problem (Settings + in-game menu) | `ReportBug` (`I1mOjAZJ8rCL2kZZFv3DXA`), `128:3860` | `menu` (`rn/src/menu/bugReportGallery.tsx`) | [Report a Problem vs Figma](https://artifacts.dclregenesislabs.xyz/a4f2db3f-ae13-48e2-b4f0-24aebc90b979) (v2) · `docs/ui-parity/report-problem/report.json` | 2026-12-15 | #3584 · issue #3506 |
+| Report a Problem (Settings + in-game menu) | `ReportBug` (`I1mOjAZJ8rCL2kZZFv3DXA`), `128:3860` | `menu` (`rn/src/menu/bugReportGallery.tsx`) | [Report a Problem vs Figma](https://artifacts.dclregenesislabs.xyz/a4f2db3f-ae13-48e2-b4f0-24aebc90b979) (v3) · `docs/ui-parity/report-problem/report.json` | 2026-12-15 | #3584 · issue #3506 |
+| Guest Add Email | `DCl-RL-Discover` (`Tz8ekjVNmv2OpkmfZb8KwU`), HI-FI, section Guest user `2471:25318` | `addEmail` | [Guest Add Email vs Figma](https://artifacts.dclregenesislabs.xyz/ddf7f7fe-fa6f-443b-b3e4-b233cba208ae) (v4) · `docs/ui-parity/guest-add-email/report.json` | 2026-12-16 | issue #3500 |
 
 ## Found on the host, not yet reconciled
 

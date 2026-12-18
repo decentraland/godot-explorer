@@ -60,6 +60,7 @@ export function createMockApi(seed: MockSeed = {}): MockSettingsApi {
     copyText: async text => {
       calls.push(`copy:${text}`);
     },
+    needsEmail: async () => account.guest,
     startEmailUpgrade: async () => {
       calls.push('addEmail');
     },

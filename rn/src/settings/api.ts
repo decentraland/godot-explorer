@@ -26,7 +26,9 @@ export interface SettingsApi {
   clearCache(): Promise<void>;
   getVersion(): Promise<VersionInfo>;
   copyText(text: string): Promise<void>;
-  /** Starts the guest-to-email upgrade flow (OTP, owned by the engine). */
+  /** A guest that has not added an email yet: the Account section offers to add one. */
+  needsEmail(): Promise<boolean>;
+  /** Opens the flow that adds an email to the guest account. */
   startEmailUpgrade(): Promise<void>;
   signOut(): Promise<void>;
   /** `deleted`: a guest was removed from the device; otherwise the server got a deletion request. */
