@@ -79,6 +79,7 @@ export function LandscapeLayout({
       )}
       {/* The engine draws over RN here, so the avatar must end above the emote toast. */}
       <AvatarHole
+        loading={controller.dressing}
         still={still}
         zoom={zoomed}
         style={[

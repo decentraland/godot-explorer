@@ -1,5 +1,7 @@
 import { ReactElement } from 'react';
-import { Text, TextInput } from 'react-native';
+import { Image, Keyboard, ScrollView, Text, TextInput } from 'react-native';
+import { BottomSheet, ProfileCard } from '@dcl/ui-native';
+import { MenuButton } from '../src/hud/MenuButton';
 import {
   act,
   create,
@@ -9,6 +11,10 @@ import {
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AddLinkDialog } from '../src/profile/AddLinkDialog';
 import { EditProfile } from '../src/profile/EditProfile';
+import {
+  resetFacePictureForTests,
+  setFacePicture,
+} from '../src/profile/facePicture';
 import { MOCK_NAMES, MOCK_PROFILE } from '../src/profile/mockData';
 import { ProfileLandscape } from '../src/profile/ProfileLandscape';
 import { ProfileSheet } from '../src/profile/ProfileSheet';
@@ -57,6 +63,18 @@ const pressTab = (tree: ReactTestRenderer, label: string) => {
 const inputs = (tree: ReactTestRenderer) => tree.root.findAllByType(TextInput);
 const noop = () => {};
 
+it('uses the rendered HUD face and restores a fallback if its URL fails', () => {
+  resetFacePictureForTests();
+  const tree = mount(<MenuButton face="old.png" onPress={noop} />);
+  act(() => tree.root.findByType(Image).props.onError());
+  expect(tree.root.findAllByType(Image)).toHaveLength(0);
+  act(() => setFacePicture('data:image/png;base64,new'));
+  expect(tree.root.findByType(Image).props.source.uri).toBe(
+    'data:image/png;base64,new',
+  );
+  act(() => resetFacePictureForTests());
+});
+
 describe('ProfileSheet', () => {
   const base = {
     profile: MOCK_PROFILE as Profile | null,
@@ -66,6 +84,34 @@ describe('ProfileSheet', () => {
     onCopyName: noop,
     onCopyAddress: noop,
   };
+
+  it('keeps attributes but no dangling description title in portrait', () => {
+    const out = text(
+      mount(
+        <ProfileSheet
+          {...base}
+          profile={{ ...MOCK_PROFILE, description: '  ' }}
+        />,
+      ),
+    );
+    expect(out).not.toMatch(/about me/i);
+    expect(out).toContain('Argentina');
+  });
+
+  it('drops the full handle and hands scrolling to the content away from the top', () => {
+    const tree = mount(<ProfileSheet {...base} snap="full" />);
+    const sheet = tree.root.findByType(BottomSheet);
+    expect(
+      tree.root.findAllByProps({ accessibilityLabel: 'Collapse sheet' }),
+    ).toHaveLength(0);
+    const content = tree.root
+      .findAllByType(ScrollView)
+      .find(n => n.props.onScroll)!;
+    expect(content.props.scrollEnabled).toBe(true);
+    expect(sheet.props.contentAtTop()).toBe(true);
+    content.props.onScroll({ nativeEvent: { contentOffset: { y: 40 } } });
+    expect(sheet.props.contentAtTop()).toBe(false);
+  });
 
   it('shows header, about, fields, links and equipped', () => {
     const out = text(mount(<ProfileSheet {...base} />));
@@ -81,6 +127,21 @@ describe('ProfileSheet', () => {
     ]) {
       expect(out).toContain(s);
     }
+  });
+
+  it('keeps the thumbnail and rarity tint without layering legacy badges over Card-Profile', () => {
+    const item = { ...MOCK_PROFILE.equipped[0], thumbnail: 'shirt.png' };
+    const tree = mount(
+      <ProfileSheet
+        {...base}
+        profile={{ ...MOCK_PROFILE, equipped: [item] }}
+      />,
+    );
+    const card = tree.root.findByType(ProfileCard);
+    expect(card.props.thumbnail).toBe(item.thumbnail);
+    expect(card.props.rarity).toBe(item.rarity);
+    expect(card.props.badge).toBeUndefined();
+    expect(card.props.rarityLabel).toBeUndefined();
   });
 
   it('hides About me, links and empty fields when there is nothing to show', () => {
@@ -194,6 +255,87 @@ describe('EditProfile', () => {
     links: [],
   };
 
+  it.each([true, false])('keeps the username limit (claimed: %s)', claimed => {
+    const tree = mount(
+      <EditProfile
+        profile={{ ...profile, name: 'Carlos', hasClaimedName: claimed }}
+        names={[]}
+        onClose={noop}
+        onSave={noop}
+      />,
+    );
+    const username = inputs(tree).find(
+      input => input.props.accessibilityLabel === 'Username',
+    );
+    expect(username?.props.maxLength).toBe(15);
+    expect(text(tree).includes('6/15')).toBe(!claimed);
+  });
+
+  it('lets the user type and clear Country, Description and Username', () => {
+    const tree = mount(
+      <EditProfile profile={profile} names={[]} onClose={noop} onSave={noop} />,
+    );
+    for (const label of ['Country', 'Description', 'Username']) {
+      const input = inputs(tree).find(
+        n => n.props.accessibilityLabel === label,
+      )!;
+      expect(input.props.placeholder).toBeTruthy();
+      act(() => {
+        input.props.onFocus();
+        input.props.onChangeText('Hello');
+      });
+      press(tree, 'Clear');
+      expect(input.props.value).toBe('');
+      act(() => input.props.onBlur());
+    }
+  });
+
+  it('reveals a focused field above the IME using its window position and current scroll', () => {
+    jest.useFakeTimers();
+    const keys = jest.spyOn(Keyboard, 'addListener');
+    const scroll = jest
+      .spyOn(ScrollView.prototype, 'scrollTo')
+      .mockImplementation(() => {});
+    const field = {
+      measureInWindow: (
+        receive: (x: number, y: number, width: number, height: number) => void,
+      ) => receive(10, 500, 320, 40),
+    };
+    jest
+      .spyOn(TextInput.State, 'currentlyFocusedInput')
+      .mockReturnValue(field as never);
+    try {
+      const tree = mount(
+        <EditProfile
+          profile={profile}
+          names={[]}
+          onClose={noop}
+          onSave={noop}
+        />,
+      );
+      const form = tree.root
+        .findAllByType(ScrollView)
+        .find(n => n.props.keyboardShouldPersistTaps === 'handled')!;
+      act(() =>
+        form.props.onScroll({ nativeEvent: { contentOffset: { y: 100 } } }),
+      );
+      const show = keys.mock.calls.find(
+        ([name]) => name === 'keyboardDidShow',
+      )![1];
+      act(() => show({ endCoordinates: { screenY: 450 } } as never));
+      act(() => {
+        jest.advanceTimersByTime(40);
+      });
+      expect(scroll).toHaveBeenCalled();
+      expect(
+        (scroll.mock.calls.at(-1)?.[0] as { y: number }).y,
+      ).toBeGreaterThan(190);
+    } finally {
+      jest.restoreAllMocks();
+      jest.useRealTimers();
+    }
+  });
+
   it('starts clean with SAVE disabled and leaves without asking', () => {
     const onClose = jest.fn();
     const tree = mount(
@@ -210,6 +352,79 @@ describe('EditProfile', () => {
     ).toEqual({ disabled: true });
     press(tree, 'CANCEL');
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('shows the face the engine rendered when the profile carries none', () => {
+    setFacePicture('data:image/png;base64,AQID');
+    const tree = mount(
+      <EditProfile profile={profile} names={[]} onClose={noop} onSave={noop} />,
+    );
+    const image = tree.root
+      .findAllByType(Image)
+      .find(node => String(node.props.source?.uri).startsWith('data:image'));
+    expect(image?.props.source.uri).toBe('data:image/png;base64,AQID');
+    resetFacePictureForTests();
+  });
+
+  it('prefers the engine render over a snapshot the profile still carries', () => {
+    setFacePicture('data:image/png;base64,AQID');
+    const tree = mount(
+      <EditProfile
+        profile={{ ...profile, faceUrl: 'https://peer/content/old.png' }}
+        names={[]}
+        onClose={noop}
+        onSave={noop}
+      />,
+    );
+    const uris = tree.root
+      .findAllByType(Image)
+      .map(node => String(node.props.source?.uri));
+    expect(uris).toContain('data:image/png;base64,AQID');
+    expect(uris).not.toContain('https://peer/content/old.png');
+    resetFacePictureForTests();
+  });
+
+  it('keeps the engine render when a superseded snapshot URL fails late', () => {
+    resetFacePictureForTests();
+    const tree = mount(
+      <EditProfile
+        profile={{ ...profile, faceUrl: 'https://peer/content/old.png' }}
+        names={[]}
+        onClose={noop}
+        onSave={noop}
+      />,
+    );
+    const staleImage = tree.root
+      .findAllByType(Image)
+      .find(node => node.props.source?.uri === 'https://peer/content/old.png')!;
+    const staleError = staleImage.props.onError;
+    act(() => setFacePicture('data:image/png;base64,AQID'));
+    const current = tree.root
+      .findAllByType(Image)
+      .find(node => String(node.props.source?.uri).startsWith('data:image'));
+    expect(current).not.toBe(staleImage);
+    act(() => staleError());
+    const image = tree.root
+      .findAllByType(Image)
+      .find(node => String(node.props.source?.uri).startsWith('data:image'));
+    expect(image).not.toBe(staleImage);
+    expect(image?.props.source.uri).toBe('data:image/png;base64,AQID');
+    resetFacePictureForTests();
+  });
+
+  it('shows the fallback glyph when the current face fails and retries a new one', () => {
+    resetFacePictureForTests();
+    setFacePicture('data:image/png;base64,one');
+    const tree = mount(
+      <EditProfile profile={profile} names={[]} onClose={noop} onSave={noop} />,
+    );
+    act(() => tree.root.findByType(Image).props.onError());
+    expect(tree.root.findAllByType(Image)).toHaveLength(0);
+    act(() => setFacePicture('data:image/png;base64,two'));
+    expect(tree.root.findByType(Image).props.source.uri).toBe(
+      'data:image/png;base64,two',
+    );
+    resetFacePictureForTests();
   });
 
   it('saves only the changed fields', () => {
@@ -256,7 +471,7 @@ describe('EditProfile', () => {
     );
     press(tree, 'ADD LINK');
     const [title, url] = inputs(tree).filter(i =>
-      ['Link title', 'Link'].includes(i.props.accessibilityLabel),
+      ['Link Title', 'Link'].includes(i.props.accessibilityLabel),
     );
     act(() => title.props.onChangeText('Web'));
     act(() => url.props.onChangeText('https://decentraland.org'));

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BackHandler,
   Image,
@@ -6,6 +6,8 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,15 +16,16 @@ import {
   colors,
   Dialog,
   Icon,
-  LinearFill,
+  minTouchTarget,
+  space,
   TextField,
   u,
 } from '@dcl/ui-native';
 import type { I18nKey } from '../i18n';
 import { t } from '../i18n';
 import { AddLinkDialog } from './AddLinkDialog';
-import { COUNTRIES } from './countries';
 import { EditFooter } from './EditFooter';
+import { useFacePicture } from './facePicture';
 import { FieldDropdown } from './FieldDropdown';
 import { LinkChips } from './LinkChips';
 import {
@@ -51,7 +54,6 @@ import { UsernameField, usernameError, usernameVariant } from './UsernameField';
 
 type DropdownKey =
   | 'username'
-  | 'country'
   | 'pronouns'
   | 'gender'
   | 'sexualOrientation'
@@ -79,8 +81,7 @@ export type EditProfileProps = {
 const optionList = (options: OptionId[]) =>
   options.map(o => ({ value: o.id, label: t(o.label) }));
 
-const countryOptions = COUNTRIES.map(c => ({ value: c, label: c }));
-
+const ADD_LINK_HEIGHT = u(37);
 const TEXT_FIELDS = [
   ['employmentStatus', 'PROFILE_EMPLOYMENT_STATUS'],
   ['profession', 'PROFILE_PROFESSION'],
@@ -88,23 +89,20 @@ const TEXT_FIELDS = [
   ['hobbies', 'PROFILE_HOBBY'],
 ] as const satisfies readonly (readonly [keyof EditDraft, I18nKey])[];
 
-function useKeyboardVisible(): boolean {
-  const [visible, setVisible] = useState(false);
+function useKeyboardTop() {
+  const [top, setTop] = useState<number | null>(null);
   useEffect(() => {
-    const show = Keyboard.addListener('keyboardDidShow', () =>
-      setVisible(true),
+    const show = Keyboard.addListener('keyboardDidShow', event =>
+      setTop(event.endCoordinates.screenY),
     );
-    const hide = Keyboard.addListener('keyboardDidHide', () =>
-      setVisible(false),
-    );
+    const hide = Keyboard.addListener('keyboardDidHide', () => setTop(null));
     return () => {
       show.remove();
       hide.remove();
     };
   }, []);
-  return visible;
+  return top;
 }
-
 /** Edit Profile form: dirty tracking, leave guard, Add Link dialog and a patch of the changed fields on SAVE. */
 export function EditProfile({
   profile,
@@ -114,7 +112,10 @@ export function EditProfile({
   initial,
 }: EditProfileProps) {
   const insets = useSafeAreaInsets();
-  const keyboard = useKeyboardVisible();
+  const { height } = useWindowDimensions();
+  const keyboardTop = useKeyboardTop();
+  const overlap = keyboardTop === null ? 0 : Math.max(0, height - keyboardTop);
+  const offset = useRef(0);
   const scroller = useRef<ScrollView>(null);
   const [draft, setDraft] = useState<EditDraft>({
     ...draftFromProfile(profile),
@@ -128,9 +129,37 @@ export function EditProfile({
       (names.includes(profile.name) ? profile.name : names[0] ?? ''),
   );
   const [dialog, setDialog] = useState(initial?.dialog);
+  // A face snapshot URL can be stale (guests regenerate theirs), so the fallback glyph has to come
+  // back when the download fails instead of leaving an empty ring. Keyed by URI so a late failure
+  // of a superseded snapshot cannot hide the engine's render, and the Image remounts on change.
+  const [failedFace, setFailedFace] = useState<string>();
+  // ADR-290 keeps snapshots out of the deployment, so the engine's render is the current one: a
+  // `faceUrl` the profile still carries points at a snapshot from before it.
+  const renderedFace = useFacePicture();
+  const face = renderedFace ?? profile.faceUrl;
   const [open, setOpen] = useState<DropdownKey | undefined>(initial?.open);
   const [scrollY, setScrollY] = useState(initial?.scrollY ?? 0);
   const [viewport, setViewport] = useState(0);
+
+  const revealInput = useCallback(
+    (focused: boolean) => {
+      if (!focused || keyboardTop === null || dialog) return;
+      requestAnimationFrame(() => {
+        const input = TextInput.State.currentlyFocusedInput();
+        // The editor header is outside the scroll view. Compare in window coordinates.
+        input?.measureInWindow((_x, y, _width, h) => {
+          if (input !== TextInput.State.currentlyFocusedInput()) return;
+          const delta = y + h + space.xl - keyboardTop;
+          if (delta > 0)
+            scroller.current?.scrollTo({ y: offset.current + delta });
+        });
+      });
+    },
+    [keyboardTop, dialog],
+  );
+  useEffect(() => {
+    revealInput(keyboardTop !== null);
+  }, [keyboardTop, revealInput]);
 
   const set = <K extends keyof EditDraft>(key: K, value: EditDraft[K]) =>
     setDraft(current => ({ ...current, [key]: value }));
@@ -174,35 +203,42 @@ export function EditProfile({
   );
 
   return (
-    <View style={styles.root}>
-      <LinearFill
-        stops={[
-          { offset: 0, color: '#7D26B5' },
-          { offset: 0.3, color: colors.brand },
-          { offset: 1, color: colors.brand },
+    <View
+      style={[
+        styles.root,
+        dialog && styles.behindDialog,
+        { paddingLeft: insets.left, paddingRight: insets.right },
+      ]}
+    >
+      <View
+        style={[
+          styles.header,
+          { paddingTop: Math.max(insets.top + u(10), u(43)) },
         ]}
-        angle={20}
-      />
-      <View style={[styles.header, { paddingTop: insets.top + u(10) }]}>
+      >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('PROFILE_BACK')}
           hitSlop={12}
           onPress={leave}
         >
-          <Icon name="chevronLeft" size={26} />
+          <Icon name="chevronLeft" size={30} />
         </Pressable>
-        <AppText variant="heading" style={styles.title}>
-          {t('PROFILE_EDIT_PROFILE')}
-        </AppText>
+        <AppText variant="H1">{t('PROFILE_EDIT_PROFILE')}</AppText>
       </View>
       <ScrollView
         ref={scroller}
         style={styles.flex}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          overlap > 0 && { paddingBottom: overlap + space.xl },
+        ]}
         keyboardShouldPersistTaps="handled"
-        scrollEventThrottle={100}
-        onScroll={e => setScrollY(e.nativeEvent.contentOffset.y)}
+        scrollEventThrottle={16}
+        onScroll={e => {
+          offset.current = e.nativeEvent.contentOffset.y;
+          setScrollY(offset.current);
+        }}
         onLayout={e => {
           setViewport(e.nativeEvent.layout.height);
           if (initial?.scrollY) {
@@ -211,8 +247,13 @@ export function EditProfile({
         }}
       >
         <View style={styles.avatar}>
-          {profile.faceUrl ? (
-            <Image source={{ uri: profile.faceUrl }} style={styles.face} />
+          {face && face !== failedFace ? (
+            <Image
+              key={face}
+              source={{ uri: face }}
+              style={styles.face}
+              onError={() => setFailedFace(face)}
+            />
           ) : (
             <Icon name="user" size={48} color={colors.purple350} />
           )}
@@ -222,6 +263,7 @@ export function EditProfile({
             variant={variant}
             value={draft.name}
             onChange={name => set('name', name)}
+            onFocusChange={revealInput}
             tag={profile.tag}
             names={names}
             tab={tab}
@@ -240,17 +282,18 @@ export function EditProfile({
           autoFocus={initial?.focus === 'description'}
           value={draft.description}
           onChangeText={text => set('description', text)}
+          placeholder={t('PROFILE_TEXT_HINT')}
+          onFocusChange={revealInput}
+          onClear={() => set('description', '')}
           multiline
           multilineHeight={108}
           maxLength={LIMITS.description}
           showCounter
-          counterBelow
+          counterBelow="start"
         />
         <View>
-          <AppText variant="body" style={styles.label}>
-            {t('PROFILE_LINKS')}
-          </AppText>
-          <AppText variant="caption" style={styles.helper}>
+          <AppText variant="H5">{t('PROFILE_LINKS')}</AppText>
+          <AppText variant="Caption2" style={styles.helper}>
             {t('PROFILE_ADD_UP_TO_5_LINKS_TO')}
           </AppText>
           <LinkChips
@@ -267,16 +310,28 @@ export function EditProfile({
               accessibilityRole="button"
               accessibilityLabel={t('PROFILE_ADD_LINK_CAPS')}
               onPress={() => setDialog('link')}
+              hitSlop={{
+                top: Math.max(0, (minTouchTarget - ADD_LINK_HEIGHT) / 2),
+                bottom: Math.max(0, (minTouchTarget - ADD_LINK_HEIGHT) / 2),
+              }}
               style={[styles.add, draft.links.length > 0 && styles.addGap]}
             >
-              <Icon name="plus" size={10} strokeWidth={2} />
-              <AppText variant="button" style={styles.addLabel}>
+              <Icon name="plus" size={12} strokeWidth={2} />
+              <AppText variant="Btn/Medium">
                 {t('PROFILE_ADD_LINK_CAPS')}
               </AppText>
             </Pressable>
           )}
         </View>
-        {dropdown('country', 'PROFILE_COUNTRY', countryOptions)}
+        <TextField
+          label={t('PROFILE_COUNTRY')}
+          value={draft.country}
+          placeholder={t('PROFILE_TEXT_HINT')}
+          onChangeText={value => set('country', value)}
+          onFocusChange={revealInput}
+          onClear={() => set('country', '')}
+          maxLength={LIMITS.field}
+        />
         {dropdown('pronouns', 'PROFILE_PRONOUNS', optionList(PRONOUNS))}
         {dropdown('gender', 'PROFILE_GENDER', optionList(GENDERS))}
         {dropdown(
@@ -293,6 +348,8 @@ export function EditProfile({
           <TextField
             key={key}
             label={t(label)}
+            placeholder={t('PROFILE_TEXT_HINT')}
+            onFocusChange={revealInput}
             value={draft[key]}
             onChangeText={text => set(key, text)}
             onClear={() => set(key, '')}
@@ -300,7 +357,7 @@ export function EditProfile({
           />
         ))}
       </ScrollView>
-      {!keyboard && (
+      {keyboardTop === null && (
         <EditFooter
           canSave={canSave}
           bottomInset={insets.bottom}
@@ -311,6 +368,8 @@ export function EditProfile({
       <Dialog
         visible={dialog === 'leave'}
         icon="alert"
+        scrimColor={colors.black40}
+        portraitBottomInset={u(62)}
         title={t('PROFILE_LEAVE_TITLE')}
         body={t('PROFILE_LEAVE_BODY')}
         onRequestClose={() => setDialog(undefined)}
@@ -342,42 +401,47 @@ export function EditProfile({
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   raised: { zIndex: 50 },
-  root: { ...StyleSheet.absoluteFill, backgroundColor: colors.purple450 },
+  root: { ...StyleSheet.absoluteFill, backgroundColor: colors.brand },
+  behindDialog: { filter: `blur(${u(3)}px)` },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: u(12),
+    gap: space.xs,
     paddingHorizontal: u(24),
     paddingBottom: u(8),
   },
-  title: { fontSize: u(24) },
-  content: { paddingHorizontal: u(24), paddingVertical: u(16), gap: u(30) },
+  content: {
+    paddingHorizontal: space['2xl'],
+    paddingTop: u(36),
+    paddingBottom: space.xl,
+    gap: u(31),
+  },
   avatar: {
     alignSelf: 'center',
+    marginBottom: -space['18'],
     width: u(88),
     height: u(88),
     borderRadius: u(44),
-    borderWidth: u(2),
-    borderColor: colors.ruby,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
     backgroundColor: colors.lavenderLight,
   },
-  face: { width: '100%', height: '100%' },
-  label: { fontSize: u(15), fontFamily: 'Inter-Medium', color: colors.snow },
-  helper: { fontSize: u(10), color: colors.pearl, marginVertical: u(5) },
+  face: { width: u(88), height: u(88) },
+  helper: {
+    color: colors.pearl,
+    marginTop: space['10'],
+    marginBottom: space['30'],
+  },
   add: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
     gap: u(6),
-    height: u(34),
+    height: ADD_LINK_HEIGHT,
     paddingHorizontal: u(12),
-    marginTop: u(5),
     borderRadius: u(8),
     backgroundColor: colors.black40,
   },
   addGap: { marginTop: u(12) },
-  addLabel: { fontFamily: 'Inter-Bold', fontSize: u(11) },
 });

@@ -14,11 +14,13 @@ mod host;
 mod hud;
 mod navigate;
 mod nearby;
+mod preview_place;
 mod session_watch;
 pub mod state;
 mod tick;
 
 pub use chat_commands::submit_message;
 pub use controls::{capture_mouse, release_mouse, reset_cursor_position, set_cursor_position};
+pub use host::refresh_identity_avatar;
 pub(crate) use host::release_engine_objects as release_host_engine_objects;
 pub use host::EngineHost;

@@ -4210,8 +4210,9 @@ impl INode for SceneManager {
             }
         }
 
-        // No "View profile" prompt on avatars: 2.x has no screen for another player's profile yet,
-        // so the `open_profile_by_avatar` signal has nobody to open it.
+        if let Some(RaycastResult::Avatar(avatar)) = &current_raycast {
+            crate::ui::pointer_tooltip::add_profile_prompt(&mut tooltips, &avatar.bind());
+        }
 
         let tooltips_changed = self.pointer_tooltips != tooltips;
         let highlight_changed = self.highlighted_entity != new_highlighted;
