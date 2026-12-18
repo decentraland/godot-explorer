@@ -151,7 +151,11 @@ export function useBackpack(options: BackpackOptions = {}) {
   );
 
   const emoteSlots = useMemo(
-    () => avatar?.emotes ?? Array.from({ length: EMOTE_SLOTS }, () => ''),
+    () =>
+      (avatar?.emotes ?? Array.from({ length: EMOTE_SLOTS }, () => '')).slice(
+        0,
+        EMOTE_SLOTS,
+      ),
     [avatar],
   );
 
