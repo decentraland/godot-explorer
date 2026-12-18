@@ -330,20 +330,22 @@ func _on_visibility_changed():
 		Global.music_player.exit_discover()
 
 
-# A guest's first Discover visit keeps the upgrade card hidden; later visits let it show. Called
-# from _ready() too, because the standalone menu adds Discover visible and no visibility change fires.
+# Each guest account's first Discover visit keeps the upgrade card hidden; later visits let it show.
+# Called from _ready() too, because the standalone menu adds Discover visible and no visibility
+# change fires.
 func _count_discover_visit() -> void:
 	if _visit_counted:
 		return
 	_visit_counted = true
 	var config: ConfigData = Global.get_config()
+	var guest_address: String = ""
+	if Global.player_identity != null and Global.player_identity.is_thirdweb_guest():
+		guest_address = String(Global.player_identity.get_address_str())
 	var first_visit: bool = (
-		not config.guest_first_discover_visit_done
-		and Global.player_identity != null
-		and Global.player_identity.is_thirdweb_guest()
+		not guest_address.is_empty() and config.guest_first_discover_visit_address != guest_address
 	)
 	if first_visit:
-		config.guest_first_discover_visit_done = true
+		config.guest_first_discover_visit_address = guest_address
 		config.save_to_settings_file()
 	if guest_upgrade_card and guest_upgrade_card.held_hidden != first_visit:
 		guest_upgrade_card.held_hidden = first_visit
