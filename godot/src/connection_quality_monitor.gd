@@ -72,6 +72,16 @@ var _snooze_until: float = 0.0
 var _snooze_next: float = SNOOZE_BASE
 var _snooze_last_update: float = 0.0
 
+# What the "Connection Lost" Segment event reports: the last checks, and the current loss
+# (from the dialog's first opening until the connection is restored).
+var _failed_checks: int = 0
+var _last_error: String = ""
+var _last_check_ms: int = 0
+var _last_ok_at: float = -1.0
+var _lost_since: float = -1.0
+var _lost_shown: int = 0
+var _lost_retries: int = 0
+
 
 func _ready() -> void:
 	_snooze_last_update = _now()
@@ -154,7 +164,9 @@ func _async_check_connection() -> void:
 	var ok := promise.is_resolved() and not (result is PromiseError)
 	var latency_seconds := elapsed_ms / 1000.0
 
+	var error := ""
 	if not ok:
+		error = "timeout" if timed_out else str(result.get_error())
 		if timed_out:
 			printerr(
 				(
@@ -164,11 +176,9 @@ func _async_check_connection() -> void:
 			)
 		else:
 			printerr(
-				(
-					"[ConnectionQualityMonitor] Request failed (health %.2f): %s"
-					% [_health, result.get_error()]
-				)
+				"[ConnectionQualityMonitor] Request failed (health %.2f): %s" % [_health, error]
 			)
+	_record_check(ok, elapsed_ms, error)
 
 	# Layer 1: update truthful health, then derive the new state.
 	var prev_state := _state
@@ -183,6 +193,16 @@ func _async_check_connection() -> void:
 	# Layer 2: feedback (toast / modal) reacting to the state transition.
 	await _async_update_feedback(prev_state)
 	_is_checking = false
+
+
+func _record_check(ok: bool, elapsed_ms: int, error: String) -> void:
+	_last_check_ms = elapsed_ms
+	if ok:
+		_failed_checks = 0
+		_last_ok_at = _now()
+	else:
+		_failed_checks += 1
+		_last_error = error
 
 
 # --- Layer 1: connection health --------------------------------------------
@@ -274,6 +294,10 @@ func _async_on_connection_lost() -> void:
 	# On iOS: first time show retry, second time show modal without buttons
 	var hide_buttons := OS.get_name() == "iOS" and _ios_retry_used
 	_showing_our_modal = true
+	if _lost_since < 0.0:
+		_lost_since = _now()
+	_lost_shown += 1
+	_track_connection_lost("shown")
 	await Global.modal_manager.async_show_connection_lost_modal(hide_buttons)
 	# Exit handling is wired via Global.modal_manager.connection_lost_exit → _on_exit
 	# in _ready(). modal_manager._on_connection_lost_secondary intentionally does not
@@ -282,6 +306,9 @@ func _async_on_connection_lost() -> void:
 
 func _on_connection_restored() -> void:
 	_ios_retry_used = false
+	if _lost_since >= 0.0:
+		_track_connection_lost("restored")
+		_clear_loss()
 	if _showing_our_modal:
 		_showing_our_modal = false
 		Global.modal_manager.close_current_modal()
@@ -289,6 +316,9 @@ func _on_connection_restored() -> void:
 
 func _on_exit() -> void:
 	_poll_timer.stop()
+	_track_modal_click("exit")
+	# Best effort: flush() only queues the send and quit() ends the process this frame.
+	Global.metrics.flush()
 	get_tree().quit()
 
 
@@ -297,6 +327,8 @@ func _on_retry() -> void:
 	# modal, with the quiet window backing off on each successive retry (and decaying during
 	# calm). Health stays objectively LOST, so if the connection is still down the modal
 	# returns once the snooze expires (buttonless on iOS).
+	_lost_retries += 1
+	_track_modal_click("retry")
 	var now := _now()
 	_decay_snooze(now)
 	_snooze_until = now + _snooze_next
@@ -339,6 +371,10 @@ func _on_realm_change_failed(_new_realm_string: String, _reason: String) -> void
 func _reset_health() -> void:
 	_health = HEALTH_START
 	_state = State.GOOD
+	_failed_checks = 0
+	_last_error = ""
+	_last_ok_at = -1.0
+	_clear_loss()
 	_snooze_until = 0.0
 	_snooze_next = SNOOZE_BASE
 	_snooze_last_update = _now()
@@ -351,3 +387,41 @@ func _resume_polling() -> void:
 	_reset_health()
 	_set_poll_interval(FAST_POLL_SECONDS)
 	_poll_timer.start()
+
+
+# --- Diagnostics -----------------------------------------------------------
+func _seconds_lost() -> float:
+	return _now() - _lost_since if _lost_since >= 0.0 else 0.0
+
+
+func _track_connection_lost(trigger: String) -> void:
+	var seconds_since_ok := _now() - _last_ok_at if _last_ok_at >= 0.0 else -1.0
+	# Pulse is UDP and this check is HTTP: whether Pulse is still up tells a dead network
+	# from an unreachable realm.
+	var pulse_state: String = Global.comms.get_debug_room_info().get("pulse_state", "")
+	Global.metrics.track_connection_lost(
+		trigger,
+		_health,
+		_failed_checks,
+		_last_error,
+		_last_check_ms,
+		seconds_since_ok,
+		_get_health_url().get_slice("/", 2),
+		Global.get_explorer() != null,
+		pulse_state,
+		_lost_shown,
+		_lost_retries,
+		_seconds_lost()
+	)
+
+
+func _track_modal_click(button: String) -> void:
+	Global.metrics.track_click_button(
+		button, "CONNECTION_LOST_MODAL", JSON.stringify({"lost_seconds": roundi(_seconds_lost())})
+	)
+
+
+func _clear_loss() -> void:
+	_lost_since = -1.0
+	_lost_shown = 0
+	_lost_retries = 0
