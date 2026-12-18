@@ -145,6 +145,18 @@ impl DclIosPlugin {
         Some(DclMobileMetrics::from_dictionary(dict))
     }
 
+    /// Interface of the current network path ("wifi", "cellular", "none", ...); empty if unknown.
+    pub(crate) fn get_network_type() -> String {
+        let Some(mut singleton) = Self::try_get_singleton() else {
+            return String::new();
+        };
+        singleton
+            .call("get_network_type", &[])
+            .try_to::<GString>()
+            .map(|s| s.to_string())
+            .unwrap_or_default()
+    }
+
     /// Open a URL in a webview
     #[func]
     pub fn open_webview_url(url: GString) -> bool {

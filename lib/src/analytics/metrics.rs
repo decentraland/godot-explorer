@@ -34,13 +34,13 @@ use super::{
         SegmentEventAcceptFriend, SegmentEventAppOpened, SegmentEventAttPrompt,
         SegmentEventAttestationAttempt, SegmentEventAttestationSessionCacheLoaded,
         SegmentEventBlockUser, SegmentEventChatMessageSent, SegmentEventClickButton,
-        SegmentEventCommonExplorerFields, SegmentEventExplorerMoveToParcel,
-        SegmentEventFirebaseInit, SegmentEventGuestWalletCreation,
-        SegmentEventIosStoreKitEnvironment, SegmentEventLoading, SegmentEventLoginStreakClaim,
-        SegmentEventLoginStreakDayCounted, SegmentEventPulseDisconnected, SegmentEventPushOpened,
-        SegmentEventRequestFriend, SegmentEventRequestResult, SegmentEventReviewPrompted,
-        SegmentEventSceneLocaleRequested, SegmentEventScreenViewed, SegmentEventSystemInfoReport,
-        SegmentEventUnfriend,
+        SegmentEventCommonExplorerFields, SegmentEventConnectionLost,
+        SegmentEventExplorerMoveToParcel, SegmentEventFirebaseInit,
+        SegmentEventGuestWalletCreation, SegmentEventIosStoreKitEnvironment, SegmentEventLoading,
+        SegmentEventLoginStreakClaim, SegmentEventLoginStreakDayCounted,
+        SegmentEventPulseDisconnected, SegmentEventPushOpened, SegmentEventRequestFriend,
+        SegmentEventRequestResult, SegmentEventReviewPrompted, SegmentEventSceneLocaleRequested,
+        SegmentEventScreenViewed, SegmentEventSystemInfoReport, SegmentEventUnfriend,
     },
     device_identifiers::DeviceIdentifierReader,
     frame::Frame,
@@ -394,6 +394,17 @@ impl Metrics {
             Some(MobilePlatform::Ios) => DclIosPlugin::has_notification_permission(),
             None => false,
         }
+    }
+
+    /// "wifi" | "cellular" | "ethernet" | "vpn" | "other" | "none"; None when the plugin
+    /// cannot tell (desktop, or the plugin failed).
+    fn network_type(&self) -> Option<String> {
+        let network_type = match self.mobile_platform {
+            Some(MobilePlatform::Android) => DclAndroidPlugin::get_network_type(),
+            Some(MobilePlatform::Ios) => DclIosPlugin::get_network_type(),
+            None => return None,
+        };
+        (!network_type.is_empty()).then_some(network_type)
     }
 
     /// Build the push `identify` and queue it for the next flush.
@@ -885,8 +896,49 @@ impl Metrics {
     }
 
     /// Called from Rust (CommunicationManager) when Pulse gives up or the outage modal shows.
-    pub fn track_pulse_disconnected(&mut self, event: SegmentEventPulseDisconnected) {
+    pub fn track_pulse_disconnected(&mut self, mut event: SegmentEventPulseDisconnected) {
+        event.network_type = self.network_type();
         self.queue_event("Pulse Disconnected", SegmentEvent::PulseDisconnected(event));
+    }
+
+    /// Called by ConnectionQualityMonitor when the "Connection lost" dialog opens ("shown") and
+    /// when the connection comes back after it opened ("restored"). Empty strings and a negative
+    /// `seconds_since_ok` are unknown.
+    #[allow(clippy::too_many_arguments)]
+    #[func]
+    pub fn track_connection_lost(
+        &mut self,
+        trigger: String,
+        health: f32,
+        failed_checks: u32,
+        last_error: String,
+        last_check_ms: u32,
+        seconds_since_ok: f32,
+        probe_host: String,
+        in_world: bool,
+        pulse_state: String,
+        shown_count: u32,
+        retries: u32,
+        lost_seconds: f32,
+    ) {
+        let event = SegmentEventConnectionLost {
+            trigger,
+            network_type: self.network_type(),
+            health,
+            failed_checks,
+            last_error: (!last_error.is_empty()).then(|| last_error.chars().take(200).collect()),
+            last_check_ms,
+            seconds_since_ok: (seconds_since_ok >= 0.0).then_some(seconds_since_ok),
+            probe_host,
+            in_world,
+            pulse_state: (!pulse_state.is_empty()).then_some(pulse_state),
+            shown_count,
+            retries,
+            lost_seconds,
+        };
+        self.queue_event("Connection Lost", SegmentEvent::ConnectionLost(event));
+        // Players often press EXIT at this dialog, before the periodic flush.
+        self.flush();
     }
 
     #[func]
@@ -1528,6 +1580,8 @@ impl Metrics {
                     Some(mobile_metrics.charging_state)
                 };
             }
+
+            metrics.network_type = self.network_type();
 
             // Populate static device info
             if let Some(device_info) = &self.device_info {
