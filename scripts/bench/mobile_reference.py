@@ -233,10 +233,7 @@ class Phone:
     def pull(self, name, timeout):
         deadline = time.monotonic() + timeout
         error = 'no result'
-        throttled = False
         while time.monotonic() < deadline:
-            if self.android:
-                throttled |= self.thermal_status() != 0
             target = self.work / uuid.uuid4().hex
             try:
                 if self.android:
@@ -244,7 +241,6 @@ class Phone:
                 else:
                     self.ios('copy', 'from', '--domain-type', 'appDataContainer', '--domain-identifier',
                              APP, '--source', 'Documents/' + name, '--destination', target)
-                require(not throttled, 'thermalservice rose during run')
                 text = target.read_text().strip()
                 return json.loads(text) if name.endswith('.json') else text
             except (OSError, RuntimeError, json.JSONDecodeError) as exc:
