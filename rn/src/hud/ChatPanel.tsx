@@ -54,6 +54,7 @@ export function ChatPanel({
   top = 0,
   left = 0,
   bottom = 0,
+  closeOnSend = false,
   docked = false,
   onMode,
   onSend,
@@ -67,6 +68,7 @@ export function ChatPanel({
   top?: number;
   left?: number;
   bottom?: number;
+  closeOnSend?: boolean;
   /** Fills its container under a header the host draws (Focus Mode), which also owns Back. */
   docked?: boolean;
   onMode: (mode: ChatMode) => void;
@@ -117,11 +119,9 @@ export function ChatPanel({
     }
     onSend(message);
     setText('');
-    if (message.startsWith('/')) {
-      // While the input is mounted: Android leaves the keyboard up over a removed input.
-      Keyboard.dismiss();
-      onMode('closed');
-    }
+    // While the input is mounted: Android leaves the keyboard up over a removed input.
+    Keyboard.dismiss();
+    onMode(closeOnSend || message.startsWith('/') ? 'closed' : 'open');
   };
 
   const pick = (name: string) => {

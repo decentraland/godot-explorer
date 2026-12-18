@@ -21,6 +21,7 @@ import { Control } from '../core/native';
 import type { Rect } from '../core/native';
 import { worldRealm } from '../discover/api';
 import { t } from '../i18n';
+import { getSettingsApi } from '../settings/api';
 import { getHudApi } from './activeApi';
 import { ChatPanel } from './ChatPanel';
 import { FocusMode } from './FocusMode';
@@ -94,6 +95,11 @@ export function Hud({
   const rows = useNotificationRows(feed.lines, rowLifetimeMs);
   const [nearby, setNearby] = useState<ChatProfile[]>([]);
   const [pending, setPending] = useState<Segment | null>(null);
+  const [closeOnSend, setCloseOnSend] = useState(false);
+  // Android keeps the keyboard up over a removed focused input, so it goes down while the field is
+  // still mounted.
+  const writingRef = useRef(false);
+  writingRef.current = ui.chat === 'writing';
 
   useEffect(() => {
     dispatch({ type: 'menu', open: menuOpen });
@@ -165,6 +171,17 @@ export function Hud({
 
   const writing = ui.chat === 'writing' || (focused && focusChat === 'writing');
   useEffect(() => {
+    const settings = getSettingsApi();
+    const read = () =>
+      settings
+        .getAll()
+        .then(values => setCloseOnSend(values.submit_message_closes_chat))
+        .catch(() => {});
+    read();
+    return settings.subscribe(read);
+  }, []);
+
+  useEffect(() => {
     if (!writing) {
       return undefined;
     }
@@ -208,6 +225,9 @@ export function Hud({
 
   const setChat = useCallback(
     (mode: HudUiState['chat']) => {
+      if (mode === 'closed' && writingRef.current) {
+        Keyboard.dismiss();
+      }
       dispatch({ type: 'chat', mode });
       if (mode !== 'closed') {
         markRead();
@@ -347,6 +367,7 @@ export function Hud({
             top={ins.top + below}
             left={ins.left}
             bottom={ins.bottom}
+            closeOnSend={closeOnSend}
             onMode={setChat}
             onSend={text => api.send(new Control.SendChat({ text }))}
             onLink={onLink}

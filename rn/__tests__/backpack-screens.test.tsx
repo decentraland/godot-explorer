@@ -22,8 +22,9 @@ import {
   LinkButton,
   PillButton,
   ScrollFade,
+  space,
 } from '@dcl/ui-native';
-import { BackpackHeader } from '../src/backpack/BackpackHeader';
+import { BackpackHeader, PILL_WIDTH } from '../src/backpack/BackpackHeader';
 import type { RecommendedItem } from '../src/backpack/recommended';
 import { AvatarHole } from '../src/backpack/AvatarStage';
 import { setCoreForTests } from '../src/core';
@@ -777,6 +778,39 @@ describe('Backpack layouts', () => {
     header
       .findAllByType(PillButton)
       .forEach(pill => expect(pill.props.icon).toBeUndefined());
+  });
+
+  it('gives both pills the Figma width and centres them unless the badge needs more room', async () => {
+    const { tree } = await mount({ credits: true });
+    const header = tree.root.findByType(BackpackHeader);
+    header
+      .findAllByType(PillButton)
+      .forEach(pill => expect(pill.props.width).toBe(PILL_WIDTH));
+    const row = header.findAll(
+      node => typeof node.type === 'string' && !!node.props.onLayout,
+    )[0];
+    const measure = (node: ReactTestInstance, width: number) =>
+      act(() => node.props.onLayout({ nativeEvent: { layout: { width } } }));
+    const sides = () => {
+      const [start, , end] = row.children as ReactTestInstance[];
+      return [start, end].map(
+        side => StyleSheet.flatten(side.props.style).width,
+      );
+    };
+    const [startSide, , endSide] = row.children as ReactTestInstance[];
+    expect(startSide.findAllByType(IconButton)).toHaveLength(1);
+    expect(endSide.findAllByType(CreditsBadge)).toHaveLength(1);
+    const content = endSide.findAll(
+      node => typeof node.type === 'string' && !!node.props.onLayout,
+    )[0];
+    const pills = 2 * PILL_WIDTH + space.lg;
+    // A badge that fits its half leaves the sides equal: the pills on the centre line.
+    measure(row, pills + 300);
+    measure(content, 120);
+    expect(sides()).toEqual([150, 150]);
+    // A wider one keeps its width and pushes the pills over.
+    measure(content, 200);
+    expect(sides()).toEqual([100, 200]);
   });
 });
 
