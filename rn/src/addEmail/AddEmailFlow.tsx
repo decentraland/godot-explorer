@@ -90,7 +90,10 @@ export function AddEmailFlow({ api = coreAddEmailApi }: { api?: AddEmailApi }) {
   return (
     <>
       {overWorld && (
-        <View style={[StyleSheet.absoluteFill, behindSheet]}>
+        <View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, behindSheet]}
+        >
           <DiscoverScreen backdrop onJumpIn={noop} />
         </View>
       )}

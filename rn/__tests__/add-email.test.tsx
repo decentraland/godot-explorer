@@ -357,6 +357,11 @@ describe('Add email', () => {
     turn(800, 360);
     act(() => startAddEmail('settings'));
     expect(text(tree)).toContain('Discover behind');
+    // The backdrop is there to be looked at: no tap on it while a dialog fades or the flow closes.
+    const backdrop = tree.root.find(
+      n => n.props.backdrop === true && typeof n.props.onJumpIn === 'function',
+    );
+    expect(backdrop.parent?.props.pointerEvents).toBe('none');
     expect(setOrientation).toHaveBeenLastCalledWith('portrait');
     expect(control).toHaveBeenCalledTimes(1);
 
