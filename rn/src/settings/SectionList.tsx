@@ -15,11 +15,13 @@ import { sectionsFor, SectionKey } from './sections';
 export function SectionRows({
   devTools,
   selected,
+  guest = false,
   size,
   onSelect,
 }: {
   devTools: boolean;
   selected?: SectionKey | null;
+  guest?: boolean;
   size: 'Large' | 'Small';
   onSelect: (key: SectionKey) => void;
 }) {
@@ -31,6 +33,7 @@ export function SectionRows({
           label={t(s.label)}
           size={size}
           selected={selected === s.key}
+          badge={guest && s.key === 'account'}
           onPress={() => onSelect(s.key)}
         />
       ))}

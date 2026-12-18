@@ -9,10 +9,11 @@ import {
   fonts,
   minTouchTarget,
   Notification,
+  space,
   u,
 } from '@dcl/ui-native';
 import { t } from '../i18n';
-import { shortenAddress } from './format';
+import { shortenAddress, useSplitLayout } from './format';
 import type { SettingsModel } from './useSettings';
 
 type DialogKind =
@@ -33,6 +34,7 @@ export function AccountSection({
   initialDialog?: DialogKind;
 }) {
   const { account, api } = m;
+  const split = useSplitLayout();
   const [dialog, setDialog] = useState<DialogKind>(initialDialog);
 
   const signOut = async () => {
@@ -69,7 +71,7 @@ export function AccountSection({
         <AppText variant="caption" style={styles.address}>
           {shortenAddress(account.address)}
         </AppText>
-        <View style={styles.gap}>
+        <View style={split && account.guest ? styles.compactGap : styles.gap}>
           {account.guest ? (
             <Notification
               title={t('SETTINGS_UNLOCK_TITLE')}
@@ -92,9 +94,9 @@ export function AccountSection({
           )}
         </View>
       </View>
-      <View style={styles.bottom}>
+      <View style={[styles.bottom, split && styles.compactBottom]}>
         <Button
-          big
+          big={!split}
           tone="outline"
           icon="logout"
           label={t('CUSTOM_BUTTON_SIGN_OUT')}
@@ -106,7 +108,10 @@ export function AccountSection({
           style={styles.deleteTarget}
           onPress={() => setDialog('delete')}
         >
-          <AppText variant="B1" style={styles.delete}>
+          <AppText
+            variant="B1"
+            style={[styles.delete, split && styles.compactDelete]}
+          >
             {t('SETTINGS_DELETE_PROMPT')}
             <Text style={styles.deleteLink}>{t('SETTINGS_DELETE_LINK')}</Text>
           </AppText>
@@ -162,22 +167,25 @@ export function AccountSection({
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, justifyContent: 'space-between' },
+  root: { flexGrow: 1, justifyContent: 'space-between' },
   identity: {
     flexDirection: 'row',
     alignItems: 'baseline',
     justifyContent: 'space-between',
   },
-  name: { flex: 1 },
-  tag: { color: colors.lavender70, marginLeft: u(8) },
+  name: { flex: 1, fontFamily: fonts.semibold },
+  tag: { color: colors.white70, marginLeft: space.md },
   address: {
-    fontFamily: fonts.bold,
+    fontFamily: fonts.semibold,
     fontSize: u(12),
     color: colors.lavenderLight,
-    marginTop: u(4),
+    marginTop: space.md,
   },
-  gap: { marginTop: u(24) },
-  bottom: { gap: u(16), paddingTop: u(32) },
+  gap: { marginTop: space['40'] },
+  compactGap: { marginTop: space.xl },
+  bottom: { gap: space.xl, paddingTop: space['64'] },
+  compactBottom: { gap: space['20'], paddingTop: space['2xl'] },
+  compactDelete: { fontSize: u(12), lineHeight: u(14.5) },
   deleteTarget: { minHeight: minTouchTarget, justifyContent: 'center' },
   delete: { textAlign: 'center' },
   deleteLink: { color: colors.ruby200 },
