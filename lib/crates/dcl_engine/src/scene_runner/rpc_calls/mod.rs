@@ -171,6 +171,10 @@ pub fn process_rpcs(scene: &mut Scene, current_parcel_scene_id: &SceneId, rpc_ca
 
                 spawn_local(texture_size(content_mapping, src, rpc_sender));
             }
+            RpcCall::GetActiveVideoStreams { response } => {
+                let comms = DclGlobal::singleton().bind().get_comms();
+                response.send(comms.bind().active_video_streams());
+            }
         }
     }
 }
