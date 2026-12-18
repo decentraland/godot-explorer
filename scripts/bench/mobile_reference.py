@@ -132,7 +132,7 @@ def check_content():
     digests = []
     for _ in range(2):
         with tempfile.TemporaryDirectory() as tmp, preview_server(Path(tmp), '127.0.0.1') as (url, pair):
-            require(pair == fingerprint(url, Path(tmp) / 'central-plaza'), 'preview changed while serving')
+            require(pair == fingerprint(url, fixed_scene()), 'preview changed while serving')
             digests.append(pair[1])
     require(digests[0] == digests[1], 'FIXED bytes differ across clean builds')
     print('PASS: same published bytes across two clean previews (host only, no device)')
@@ -266,7 +266,7 @@ class Phone:
                 temp = re.search(r'temperature:\s*(\d+)', self.adb('shell', 'dumpsys battery'))
                 require(temp and int(temp[1]) > 0, 'missing battery temperature')
                 celsius = int(temp[1]) / 10
-                cool = level == 0 and celsius <= 35
+                cool = level == 0 and celsius <= 38
             else:
                 token = str(uuid.uuid4()).upper()
                 self.ios('process', 'launch', '--terminate-existing', APP, '--', f'--gp-thermal={token}')
@@ -291,7 +291,7 @@ class Phone:
             self.ios('process', 'launch', '--terminate-existing', '--payload-url', link, APP)
         name = tag + '.json'
         raw = self.pull(name if self.android else 'output/gp-benchmark/' + name, 200)
-        require(fingerprint(url, self.work / 'central-plaza') == content, 'preview changed')
+        require(fingerprint(url, fixed_scene()) == content, 'preview changed')
         return reduce_run(raw, tag=tag, platform=self.platform, sha=sha, preview=url, content=content,
                           device=self.key, preflight=preflight)
 

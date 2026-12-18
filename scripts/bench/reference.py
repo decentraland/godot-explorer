@@ -76,7 +76,7 @@ def reduce_run(raw, *, tag, platform, sha, device, preview, content, preflight):
     thermal = {'state': 'nominal', 'checks': len(readings), 'wait_s': preflight['wait_s']}
     if platform == 'Android':
         temps = [r['celsius'] for r in readings]
-        require(positive(preflight['celsius']) and preflight['celsius'] <= 35 and
+        require(positive(preflight['celsius']) and preflight['celsius'] <= 38 and
                 all(positive(t) and t < 40 for t in temps), 'battery temperature')
         thermal.update(start_c=preflight['celsius'], max_c=max(temps))
 

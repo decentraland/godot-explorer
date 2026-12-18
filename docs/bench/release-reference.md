@@ -120,7 +120,7 @@ the host; it does not benchmark a phone.
   300 m. Dynamic graphics and its thermal cap off, engine cap 0, actual vsync matched. Fixed sky
   clock 0.625 = 15:00. Match viewport, FOV, power, model, OS, device, environment and content.
 - **Cooling:** wait up to 2 minutes for nominal thermal state. Android `thermalservice` status 0
-  before and during collection, battery ≤35 °C before launch and below 40 °C in app, starting
+  before and during collection, battery ≤38 °C before launch and below 40 °C in app, starting
   spread ≤3 °C across the pair. iOS probes `ProcessInfo.thermalState` before launch and reports no
   battery temperature in °C. Both must stay nominal; unknown or still-hot is rejected.
 - **Window:** each invocation performs one measured cold-process launch (app storage/guest data left

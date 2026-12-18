@@ -258,7 +258,7 @@ class ReferenceTests(unittest.TestCase):
 
     def test_cooling_and_no_replacement(self):
         phone = mobile.Phone('Android', 'USB-test', None)
-        readings = ['Thermal Status: 1', 'temperature: 360', 'Thermal Status: 0', 'temperature: 328']
+        readings = ['Thermal Status: 1', 'temperature: 390', 'Thermal Status: 0', 'temperature: 328']
         with patch.object(phone, 'adb', side_effect=readings), patch.object(mobile.time, 'sleep') as wait:
             self.assertEqual(phone.wait_cool()['celsius'], 32.8)
             wait.assert_called_once_with(30)
