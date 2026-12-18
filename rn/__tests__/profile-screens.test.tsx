@@ -271,6 +271,34 @@ describe('EditProfile', () => {
     expect(text(tree).includes('6/15')).toBe(!claimed);
   });
 
+  it('keeps just one menu open and dismisses it on text focus', () => {
+    const tree = mount(
+      <EditProfile
+        profile={{ ...profile, hasClaimedName: true }}
+        names={MOCK_NAMES}
+        onClose={noop}
+        onSave={noop}
+      />,
+    );
+    const expanded = (label: string) =>
+      tree.root
+        .findAllByProps({ accessibilityLabel: label })
+        .find(n => n.props.accessibilityRole === 'button')?.props
+        .accessibilityState.expanded;
+    press(tree, 'Username');
+    expect(expanded('Username')).toBe(true);
+    press(tree, 'Pronouns');
+    expect(expanded('Username')).toBe(false);
+    press(tree, 'Gender');
+    expect(expanded('Pronouns')).toBe(false);
+    expect(expanded('Gender')).toBe(true);
+    const country = inputs(tree).find(
+      n => n.props.accessibilityLabel === 'Country',
+    )!;
+    act(() => country.props.onFocus());
+    expect(expanded('Gender')).toBe(false);
+  });
+
   it('lets the user type and clear Country, Description and Username', () => {
     const tree = mount(
       <EditProfile profile={profile} names={[]} onClose={noop} onSave={noop} />,

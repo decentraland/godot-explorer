@@ -41,7 +41,7 @@ export function UsernameField({
   picked,
   onPick,
   disabled = false,
-  defaultOpen = false,
+  open,
   onOpenChange,
   onFocusChange,
 }: {
@@ -55,7 +55,7 @@ export function UsernameField({
   picked: string;
   onPick: (name: string) => void;
   disabled?: boolean;
-  defaultOpen?: boolean;
+  open?: boolean;
   onOpenChange?: (open: boolean) => void;
   onFocusChange?: (focused: boolean) => void;
 }) {
@@ -81,7 +81,7 @@ export function UsernameField({
       layout="profile"
       error={usernameError(value)}
       disabled={disabled}
-      defaultOpen={defaultOpen}
+      open={open}
       onOpenChange={onOpenChange}
     />
   );

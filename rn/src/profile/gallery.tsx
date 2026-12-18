@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { BottomNav, colors, Dropdown, Snap, u } from '@dcl/ui-native';
-import { registerPreview } from '../gallery/registry';
+import { registerAlias, registerPreview } from '../gallery/registry';
 import { t } from '../i18n';
 import { EditProfile, EditProfileProps } from './EditProfile';
-import { MOCK_NAMES, MOCK_PROFILE } from './mockData';
+import { MOCK_PROFILE } from './mockData';
 import {
   GENDERS,
   ORIENTATIONS,
@@ -171,10 +171,12 @@ const edit = (
   profile: Profile,
   props: Partial<EditProfileProps> = {},
   frameHeight?: number,
+  scrollTo?: { text: string; y: number },
 ) =>
   registerPreview(id, {
     title,
     frameHeight,
+    scrollTo,
     orientation: 'portrait',
     render: () => (
       <EditProfile
@@ -190,6 +192,12 @@ const edit = (
 edit('profile__edit-profile__270-8413', 'Edit: plain username', plain, {
   initial: { draft: { ...text, country: 'Albania' } },
 });
+registerAlias(
+  'profile__edit-profile__270-10394',
+  'profile__edit-profile__270-8413',
+  'portrait',
+  '270:10394 — SAVE action; the live editor keeps the accessible label.',
+);
 edit('profile__edit-profile__270-9413', 'Edit: leave dialog', plain, {
   initial: { draft: { ...text, country: 'Albania' }, dialog: 'leave' },
 });
@@ -240,10 +248,18 @@ const claimedEdit = (
   profile: Profile = claimed,
 ) =>
   edit(id, title, profile, {
-    names: MOCK_NAMES,
+    names: initial?.picked
+      ? ['Name 01', 'Name', 'Option 1', 'Option 2', 'Name 02']
+      : ['Name 01', 'Name 02', 'Option 1', 'Option 2', 'Name'],
     initial: { draft: text, ...initial },
   });
 claimedEdit('profile__edit-profile__491-8375', 'Edit: claimed, closed', {});
+registerAlias(
+  'profile__edit-profile__31-1608',
+  'profile__edit-profile__491-8375',
+  'portrait',
+  '31:1608 — same closed unique-name selector as 491:8375.',
+);
 claimedEdit('profile__edit-profile__491-8558', 'Edit: names open', {
   open: 'username',
 });
@@ -267,7 +283,7 @@ claimedEdit('profile__edit-profile__491-9149', 'Edit: non-unique, filled', {
   draft: { name: 'Other Name', ...text },
 });
 
-const guest: Profile = { ...plain, guest: true };
+const guest: Profile = { ...plain, name: 'text', guest: true };
 edit(
   'profile__edit-profile__86-2417',
   'Edit: guest, username disabled',
@@ -279,7 +295,7 @@ edit(
 edit(
   'profile__edit-profile__242-2171',
   'Edit: full form',
-  { ...guest, name: 'text' },
+  guest,
   { initial: { draft: text } },
   3060,
 );
@@ -287,17 +303,28 @@ edit('profile__edit-profile__144-2750', 'Edit: keyboard', guest, {
   initial: { draft: text, focus: 'description' },
 });
 edit('profile__edit-profile__144-2195', 'Edit: keyboard, scrolled', guest, {
-  initial: { draft: text, focus: 'description', scrollY: 128 },
+  initial: { draft: text, focus: 'description', scrollY: u(62) },
 });
 edit('profile__edit-profile__144-2419', 'Edit: keyboard, country text', guest, {
-  initial: { draft: text, focus: 'description', scrollY: 360 },
+  initial: { draft: text, focus: 'country', scrollY: u(268) },
 });
-edit('profile__edit-profile__54-2414', 'Edit: list opens up', guest, {
-  initial: { draft: text, open: 'gender', scrollY: 230 },
-});
-edit('profile__edit-profile__86-2087', 'Edit: list opens down', guest, {
-  initial: { draft: text, open: 'pronouns', scrollY: 360 },
-});
+const linksAtTop = { text: 'Links', y: 224 };
+edit(
+  'profile__edit-profile__54-2414',
+  'Edit: relationship opens up',
+  guest,
+  { initial: { draft: text, open: 'relationshipStatus', scrollY: u(409) } },
+  undefined,
+  linksAtTop,
+);
+edit(
+  'profile__edit-profile__86-2087',
+  'Edit: closed dropdowns',
+  guest,
+  { initial: { draft: text, scrollY: u(409) } },
+  undefined,
+  linksAtTop,
+);
 
 const fragment = (
   id: string,

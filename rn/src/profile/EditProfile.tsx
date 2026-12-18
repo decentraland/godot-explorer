@@ -73,7 +73,7 @@ export type EditProfileProps = {
     open?: DropdownKey;
     dialog?: 'leave' | 'link';
     link?: Partial<ProfileLink>;
-    focus?: 'description' | 'linkTitle' | 'linkUrl';
+    focus?: 'description' | 'country' | 'linkTitle' | 'linkUrl';
     scrollY?: number;
   };
 };
@@ -139,11 +139,18 @@ export function EditProfile({
   const face = renderedFace ?? profile.faceUrl;
   const [open, setOpen] = useState<DropdownKey | undefined>(initial?.open);
   const [scrollY, setScrollY] = useState(initial?.scrollY ?? 0);
-  const [viewport, setViewport] = useState(0);
+  const [scrollTop, setScrollTop] = useState(0);
+
+  const toggleMenu = (key: DropdownKey, expanded: boolean) => {
+    if (expanded) Keyboard.dismiss();
+    setOpen(expanded ? key : undefined);
+  };
 
   const revealInput = useCallback(
     (focused: boolean) => {
-      if (!focused || keyboardTop === null || dialog) return;
+      if (!focused || dialog) return;
+      setOpen(undefined);
+      if (keyboardTop === null) return;
       requestAnimationFrame(() => {
         const input = TextInput.State.currentlyFocusedInput();
         // The editor header is outside the scroll view. Compare in window coordinates.
@@ -195,10 +202,10 @@ export function EditProfile({
       value={draft[key] || null}
       options={options}
       onChange={value => set(key, value)}
-      scrollY={scrollY}
-      visibleBottom={viewport}
+      scrollY={scrollY - scrollTop}
+      screenHeight={height}
       open={open === key}
-      onOpenChange={isOpen => setOpen(isOpen ? key : undefined)}
+      onOpenChange={isOpen => toggleMenu(key, isOpen)}
     />
   );
 
@@ -240,7 +247,7 @@ export function EditProfile({
           setScrollY(offset.current);
         }}
         onLayout={e => {
-          setViewport(e.nativeEvent.layout.height);
+          setScrollTop(e.nativeEvent.layout.y);
           if (initial?.scrollY) {
             scroller.current?.scrollTo({ y: initial.scrollY, animated: false });
           }
@@ -267,12 +274,15 @@ export function EditProfile({
             tag={profile.tag}
             names={names}
             tab={tab}
-            onTab={setTab}
+            onTab={next => {
+              setOpen(undefined);
+              setTab(next);
+            }}
             picked={picked}
             onPick={setPicked}
             disabled={profile.guest}
-            defaultOpen={open === 'username'}
-            onOpenChange={isOpen => setOpen(isOpen ? 'username' : undefined)}
+            open={open === 'username'}
+            onOpenChange={isOpen => toggleMenu('username', isOpen)}
           />
         </View>
         <TextField
@@ -325,6 +335,7 @@ export function EditProfile({
         </View>
         <TextField
           label={t('PROFILE_COUNTRY')}
+          autoFocus={initial?.focus === 'country'}
           value={draft.country}
           placeholder={t('PROFILE_TEXT_HINT')}
           onChangeText={value => set('country', value)}
