@@ -78,6 +78,7 @@ export function UsernameField({
       placeholder={t('PROFILE_USERNAME_PLACEHOLDER')}
       maxLength={LIMITS.username}
       showCounter={variant !== 'plain'}
+      layout="profile"
       error={usernameError(value)}
       disabled={disabled}
       defaultOpen={defaultOpen}

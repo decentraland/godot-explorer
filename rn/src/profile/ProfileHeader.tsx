@@ -41,9 +41,9 @@ export function ProfileHeader({
   );
   return (
     <View>
-      <View style={styles.nameRow}>
+      <View style={[styles.nameRow, portrait && styles.portraitRow]}>
         <AppText
-          variant="heading"
+          variant={portrait ? 'H2' : 'heading'}
           numberOfLines={1}
           style={[styles.name, { fontSize: u(font.name) }]}
         >
@@ -56,16 +56,25 @@ export function ProfileHeader({
         ) : (
           <AppText
             variant="body"
-            style={[styles.tag, { fontSize: u(font.tag) }]}
+            style={[
+              styles.tag,
+              { fontSize: u(font.tag) },
+              portrait && styles.portraitTag,
+            ]}
           >{`#${profile.tag}`}</AppText>
         )}
         {portrait && <View style={styles.push} />}
         {portrait && copyName}
       </View>
       {showAddress && (
-        <View style={[styles.addressRow, !portrait && styles.landscapeGap]}>
+        <View
+          style={[
+            styles.addressRow,
+            portrait ? styles.portraitGap : styles.landscapeGap,
+          ]}
+        >
           <AppText
-            variant="body"
+            variant={portrait ? 'H5' : 'body'}
             style={[styles.address, { fontSize: u(font.address) }]}
           >
             {shortAddress(profile.address)}
@@ -73,7 +82,7 @@ export function ProfileHeader({
           <CopyButton
             label={t('PROFILE_COPY_ADDRESS')}
             onPress={onCopyAddress}
-            size={portrait ? 24 : 20}
+            size={portrait ? 25 : 20}
           />
         </View>
       )}
@@ -105,11 +114,14 @@ function CopyButton({
 
 const styles = StyleSheet.create({
   nameRow: { flexDirection: 'row', alignItems: 'baseline' },
+  portraitRow: { alignItems: 'center' },
+  portraitTag: { lineHeight: u(20), color: colors.white70, marginTop: u(4) },
   name: { flexShrink: 1 },
   tag: { marginLeft: u(8), color: colors.silver, fontFamily: fonts.regular },
   seal: { marginLeft: u(6), alignSelf: 'center' },
   push: { flex: 1 },
   addressRow: { flexDirection: 'row', alignItems: 'center' },
+  portraitGap: { marginTop: u(6) },
   landscapeGap: { marginTop: u(4) },
   address: { color: colors.lavenderLight, fontFamily: fonts.medium },
   copy: { marginLeft: u(10), alignSelf: 'center' },

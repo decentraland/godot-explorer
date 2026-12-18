@@ -29,7 +29,7 @@ import {
 import { EmoteChip } from './EmoteChip';
 import { EmoteSlots } from './EmoteSlots';
 import { chipEmote } from './emoteLogic';
-import { cameraFocusFor, framesAboveDrawer } from './taxonomy';
+import { cameraFocusFor } from './taxonomy';
 import { SheetContent } from './SheetContent';
 
 /** Sheet heights as fractions of the area above the footer (Figma 720x1600 frames). */
@@ -82,15 +82,14 @@ export function PortraitLayout({
     new Animated.Value(state.sheet === 'peek' ? 1 : 0),
   ).current;
 
-  // The window covers the stage behind the sheet and is never cut or resized: the full body is
-  // framed for the whole area and the sheet, drawn over it, covers what it covers. A category is
-  // framed inside the strip the drawer leaves visible, so the camera rides the drawer.
+  // The window covers the stage behind the sheet and is never cut or resized: the wearables camera
+  // frames the avatar inside the strip the drawer leaves visible and rides the drawer on every
+  // frame. The still snapshot fits itself above the sheet instead.
   const visible = useCallback(
     (amount: number) =>
       Math.round(Math.max(0, area - amount - headerBottom) * PixelRatio.get()),
     [area, headerBottom],
   );
-  const above = !emotes && framesAboveDrawer(state.tab);
   const slotsSpace = showSlots ? slotRow + SLOTS_GAP : 0;
   const clip = useCallback(
     (amount: number) => {
@@ -107,13 +106,13 @@ export function PortraitLayout({
       }
       try {
         core().control(
-          new Control.PreviewClip({ bottom: above ? visible(amount) : -1 }),
+          new Control.PreviewClip({ bottom: emotes ? -1 : visible(amount) }),
         );
       } catch {
         // The window is not open (yet): there is nothing to frame.
       }
     },
-    [area, heights, collapsed, visible, above, still, sheetTop, slotsSpace],
+    [area, heights, collapsed, visible, emotes, still, sheetTop, slotsSpace],
   );
 
   return (
@@ -161,7 +160,7 @@ export function PortraitLayout({
               ? [styles.hole, { marginBottom: heights.peek + slotsSpace }]
               : styles.hole
           }
-          clip={area > 0 && above ? visible(heights[state.sheet]) : undefined}
+          clip={area > 0 && !emotes ? visible(heights[state.sheet]) : undefined}
           // The native view reports vertical swipes; horizontal drags rotate the avatar.
           onSwipe={direction => {
             const next =

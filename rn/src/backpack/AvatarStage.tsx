@@ -197,6 +197,7 @@ export function AvatarHole({
   const ref = useRef<ComponentRef<typeof View>>(null);
   const [top, setTop] = useState(0);
   const opened = useRef(false);
+  const requestedFocus = useRef(focus ?? CameraFocus.Overall);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const alive = useRef(true);
 
@@ -227,19 +228,27 @@ export function AvatarHole({
         },
         still,
       );
-      // A hole that opens owns the preview, whatever the last screen left on it: a category's
-      // framing from the backpack used to survive into the profile, which frames the whole avatar.
+      // Reset inherited framing on open, but don't undo a user's zoom on each measurement.
       if (first && !still) {
         core().control(
-          new Control.FocusCamera({ focus: focus ?? CameraFocus.Overall }),
+          new Control.FocusCamera({ focus: requestedFocus.current }),
         );
       }
     });
-  }, [focus, inset, ready, still]);
+  }, [inset, ready, still]);
 
   useEffect(() => {
     if (!still) core().control(new Control.PreviewClip({ bottom: clip ?? -1 }));
   }, [clip, still]);
+
+  useEffect(() => {
+    const next = focus ?? CameraFocus.Overall;
+    if (requestedFocus.current === next) return;
+    requestedFocus.current = next;
+    if (opened.current && !still) {
+      core().control(new Control.FocusCamera({ focus: next }));
+    }
+  }, [focus, still]);
 
   // Whose avatar to draw: sent whenever it changes, not only when the hole lays out (the profile
   // of another player arrives after the first layout).

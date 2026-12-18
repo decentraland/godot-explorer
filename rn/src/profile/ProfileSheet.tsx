@@ -11,7 +11,6 @@ import {
   AppText,
   BottomSheet,
   colors,
-  fonts,
   Icon,
   Snap,
   snapHeights,
@@ -30,8 +29,9 @@ import { ProfileSkeleton } from './ProfileSkeleton';
 import type { EquippedItem, Profile } from './types';
 
 const PEEK_DP = 124;
+const HALF_OPENING_DP = 292;
 // Half is 584px from the top of the 1600px frame with About me, 718px without it.
-const HALF_WITH_ABOUT = 0.635;
+const HALF_WITH_ABOUT = 1 - HALF_OPENING_DP / 800;
 const HALF_NO_ABOUT = 0.551;
 
 export type ProfileSheetProps = {
@@ -144,7 +144,7 @@ export function ProfileSheet({
           </ScrollView>
         </BottomSheet>
       </View>
-      {footer}
+      {footer && <View style={styles.navBase}>{footer}</View>}
     </View>
   );
 }
@@ -179,7 +179,7 @@ function Content({
       </View>
       {hasDescription && (
         <Section title={t('PROFILE_ABOUT_ME')}>
-          <AppText variant="body" style={styles.description}>
+          <AppText variant="B1" textBreakStrategy="simple">
             {profile.description}
           </AppText>
         </Section>
@@ -212,7 +212,7 @@ function Content({
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View style={styles.section}>
-      <AppText variant="label" style={styles.sectionTitle}>
+      <AppText variant="Title/Section Caps Small" style={styles.sectionTitle}>
         {title}
       </AppText>
       {children}
@@ -225,7 +225,8 @@ const styles = StyleSheet.create({
   hole: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   /** Clipped so the sheet stops at the nav bar instead of running under it. */
   area: { flex: 1, overflow: 'hidden' },
-  content: { paddingHorizontal: u(24), paddingBottom: u(24) },
+  navBase: { backgroundColor: colors.purple550 },
+  content: { paddingHorizontal: space['2xl'], paddingBottom: space['2xl'] },
   close: { marginTop: u(13), marginBottom: u(27), alignSelf: 'flex-start' },
   closeButton: {
     width: u(30),
@@ -235,14 +236,11 @@ const styles = StyleSheet.create({
   },
   closeButtonPressed: { opacity: 0.8 },
   edit: { marginTop: u(24) },
-  section: { marginTop: u(28) },
+  section: { marginTop: u(31) },
   sectionTitle: {
-    fontSize: u(11),
-    fontFamily: fonts.bold,
     color: colors.lavenderLight,
-    marginBottom: space['3xs'],
+    marginBottom: space.xs,
   },
-  description: { fontSize: u(13), lineHeight: u(17), color: colors.snow },
   fields: { marginTop: u(20) },
-  links: { marginTop: u(5) },
+  links: { marginTop: space['2xs'] },
 });

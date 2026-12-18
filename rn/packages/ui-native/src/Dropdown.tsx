@@ -35,6 +35,7 @@ export function Dropdown({
   readOnly = false,
   direction = 'down',
   maxVisibleRows = 5,
+  showOptionIcons = true,
   defaultOpen = false,
   onOpenChange,
   accessibilityLabel,
@@ -50,6 +51,8 @@ export function Dropdown({
   readOnly?: boolean;
   direction?: 'down' | 'up';
   maxVisibleRows?: number;
+  /** The selected value keeps its icon even when menu rows are text-only. */
+  showOptionIcons?: boolean;
   defaultOpen?: boolean;
   /** Lets a parent raise this field above its siblings while the list is open. */
   onOpenChange?: (open: boolean) => void;
@@ -100,7 +103,7 @@ export function Dropdown({
               >
                 {option.label}
               </AppText>
-              {option.icon && (
+              {showOptionIcons && option.icon && (
                 <View style={styles.optionIcon}>
                   <Icon name={option.icon} size={16} color={option.iconColor} />
                 </View>
