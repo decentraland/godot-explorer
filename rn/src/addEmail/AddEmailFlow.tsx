@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Keyboard, Platform, StyleSheet, View } from 'react-native';
+import {
+  Keyboard,
+  Platform,
+  TextInput,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { ClaimDialog, Dialog, TextField } from '@dcl/ui-native';
 import type { ClaimState } from '@dcl/ui-native';
 import { trackClick, trackScreen } from '../analytics';
@@ -46,6 +53,11 @@ export type AddEmailPreview = {
 
 const noop = () => {};
 
+/** Android takes the field's focus request only once the dialog's window has focus. */
+const KEYBOARD_TRIES = 4;
+const KEYBOARD_RETRY_MS = 300;
+const REFOCUS_GAP_MS = 80;
+
 /**
  * The flow over the screen that opened it. It is portrait only: from the in-world Settings the phone
  * turns to portrait with Discover behind it, as the frames draw it, and back when it ends.
@@ -53,6 +65,9 @@ const noop = () => {};
 export function AddEmailFlow({ api = coreAddEmailApi }: { api?: AddEmailApi }) {
   const open = useAddEmailOpen();
   const overWorld = open?.landscape ?? false;
+  const { width, height } = useWindowDimensions();
+  // The email field takes the keyboard on mount: not while the phone is still turning.
+  const turned = !overWorld || height > width;
   // A sign-out unmounts the host: the next account must not find the flow open.
   useEffect(() => closeAddEmail, []);
   useEffect(() => {
@@ -81,6 +96,7 @@ export function AddEmailFlow({ api = coreAddEmailApi }: { api?: AddEmailApi }) {
         key={open.id}
         api={api}
         reward={REWARD_CAMPAIGN}
+        held={!turned}
         onDone={closeAddEmail}
       />
     </>
@@ -96,10 +112,13 @@ export function AddEmailSteps({
   reward,
   onDone,
   preview,
+  held = false,
 }: {
   api: AddEmailApi;
   reward: string | null;
   onDone: () => void;
+  /** The email dialog waits (the phone is turning to portrait). */
+  held?: boolean;
   preview?: AddEmailPreview;
 }) {
   const [step, setStep] = useState<AddEmailStep>(preview?.step ?? 'email');
@@ -109,6 +128,29 @@ export function AddEmailSteps({
   // Refs, not state: a second tap in the same frame must already see the first one.
   const resending = useRef(false);
   const checking = useRef(false);
+  const emailInput = useRef<TextInput>(null);
+  const keyboardTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(keyboardTimer.current), []);
+  const raiseKeyboard = (attempt: number) => {
+    if (attempt === KEYBOARD_TRIES || Keyboard.isVisible()) {
+      return;
+    }
+    const input = emailInput.current;
+    // A focus that already happened is no focus change for the keyboard: release it first.
+    if (attempt > 0) {
+      input?.blur();
+    }
+    keyboardTimer.current = setTimeout(
+      () => {
+        input?.focus();
+        keyboardTimer.current = setTimeout(
+          () => raiseKeyboard(attempt + 1),
+          KEYBOARD_RETRY_MS,
+        );
+      },
+      attempt > 0 ? REFOCUS_GAP_MS : 0,
+    );
+  };
   const [codeError, setCodeError] = useState(preview?.codeError ?? null);
   const [verifying, setVerifying] = useState(preview?.verifying ?? false);
   const [resendAt, setResendAt] = useState(preview?.resendAt ?? 0);
@@ -246,10 +288,23 @@ export function AddEmailSteps({
   return (
     <>
       <Dialog
-        visible={step === 'email'}
+        visible={step === 'email' && !held}
         form
         title={t('ADD_EMAIL_TITLE')}
         onRequestClose={onDone}
+        // `autoFocus` inside a Modal takes the field before the dialog's window is ready: iOS then
+        // reports zero-height keyboard frames and Android marks it focused without raising the
+        // keyboard. The field takes the focus once the dialog has shown; Android asks again until up.
+        onShow={() => {
+          if (preview && !preview.focus) {
+            return;
+          }
+          if (Platform.OS === 'ios') {
+            emailInput.current?.focus();
+          } else if (Platform.OS === 'android') {
+            raiseKeyboard(0);
+          }
+        }}
         buttons={[
           { label: t('COMMON_CANCEL'), tone: 'secondary', onPress: onDone },
           {
@@ -272,7 +327,8 @@ export function AddEmailSteps({
           placeholder={t('FLOW_EMAIL_PLACEHOLDER')}
           keyboardType="email-address"
           autoCapitalize="none"
-          autoFocus={!preview || !!preview.focus}
+          inputRef={emailInput}
+          autoFocus={Platform.OS === 'web' && (!preview || !!preview.focus)}
           error={emailError}
           reserveHint
         />
