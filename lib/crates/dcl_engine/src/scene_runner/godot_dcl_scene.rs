@@ -21,7 +21,6 @@ use std::{
 
 use super::components::ui::{scene_ui::UiResults, style::UiTransform};
 use crate::av::backend::BackendType;
-use godot::classes::ImageTexture;
 
 pub struct GodotDclScene {
     pub entities: HashMap<SceneEntityId, GodotEntityNode>,
@@ -47,8 +46,6 @@ pub struct VideoPlayerData {
     pub source: String,
     /// The backend type being used
     pub backend_type: BackendType,
-    /// Texture for LiveKit video frames (only used for LiveKit backend)
-    pub texture: Option<Gd<ImageTexture>>,
     /// Event timestamp counter for CRDT events
     pub timestamp: u32,
 
@@ -72,26 +69,6 @@ impl VideoPlayerData {
         Self {
             source,
             backend_type,
-            texture: None,
-            timestamp: 0,
-            last_state: 0, // VIDEO_STATE_NONE
-            last_position: 0.0,
-            last_length: -1.0,
-            last_requested_position: 0.0,
-            last_playback_rate: 1.0,
-        }
-    }
-
-    /// Create VideoPlayerData with a texture (for LiveKit backend)
-    pub fn new_with_texture(
-        source: String,
-        backend_type: BackendType,
-        texture: Gd<ImageTexture>,
-    ) -> Self {
-        Self {
-            source,
-            backend_type,
-            texture: Some(texture),
             timestamp: 0,
             last_state: 0, // VIDEO_STATE_NONE
             last_position: 0.0,

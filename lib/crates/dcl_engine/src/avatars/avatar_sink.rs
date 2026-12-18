@@ -5,8 +5,12 @@ use glam::Vec3;
 use godot::prelude::*;
 
 use crate::{
+    av::livestream_output,
     avatars::avatar_scene::AvatarScene,
     comms::{
+        livestream::{
+            audio_ring::AudioRing, frame_slot::RgbaFrame, registry::StreamDemand, StreamSource,
+        },
         profile::UserProfile,
         sink::{AvatarSink, SceneSink, SocialLists},
     },
@@ -120,30 +124,41 @@ impl AvatarSink for Gd<AvatarScene> {
     }
 }
 
-/// Fans livekit media out to every scene the global scene runner holds.
+/// The scenes' `livekit-video://` screens, through the global scene runner.
 pub struct GlobalSceneSink;
 
 impl SceneSink for GlobalSceneSink {
-    fn video_frame(&mut self, width: u32, height: u32, data: &[u8]) {
+    fn stream_demand(&mut self) -> StreamDemand {
+        let mut demand = StreamDemand::default();
         let mut scene_runner = DclGlobal::singleton().bind().scene_runner.clone();
-        for (_, scene) in scene_runner.bind_mut().get_all_scenes_mut().iter_mut() {
-            scene.process_livekit_video_frame(width, height, data);
+        for (_, scene) in scene_runner.bind_mut().get_all_scenes_mut().iter() {
+            for entity in &scene.livekit_video_player_entities {
+                let Some(player) = scene.video_players.get(entity) else {
+                    continue;
+                };
+                if let Some((source, volume)) = player.bind().livekit_demand() {
+                    demand.sources.insert(source);
+                    demand.volume = demand.volume.max(volume);
+                }
+            }
         }
+        demand
     }
 
-    fn init_audio(&mut self, sample_rate: u32, num_channels: u32, samples_per_channel: u32) {
-        let mut scene_runner = DclGlobal::singleton().bind().scene_runner.clone();
-        for (_, scene) in scene_runner.bind_mut().get_all_scenes_mut().iter_mut() {
-            scene.init_livekit_audio(sample_rate, num_channels, samples_per_channel);
-        }
+    fn show_stream_frame(&mut self, source: &StreamSource, frame: RgbaFrame) -> Vec<u8> {
+        livestream_output::show_frame(source, frame)
     }
 
-    fn audio_frame(&mut self, samples: &[i16]) {
-        let frame = voice_frame(samples);
-        let mut scene_runner = DclGlobal::singleton().bind().scene_runner.clone();
-        for (_, scene) in scene_runner.bind_mut().get_all_scenes_mut().iter_mut() {
-            scene.process_livekit_audio_frame(frame.clone());
-        }
+    fn set_stream_live(&mut self, source: &StreamSource, live: bool) {
+        livestream_output::set_live(source, live);
+    }
+
+    fn play_stream_audio(&mut self, track_sid: &str, audio: &AudioRing, volume: f32) {
+        livestream_output::play_audio(track_sid, audio, volume);
+    }
+
+    fn stop_stream_audio(&mut self, track_sid: &str) {
+        livestream_output::stop_audio(track_sid);
     }
 }
 

@@ -52,6 +52,16 @@ pub struct UserData {
     pub avatar: Option<AvatarForUserData>,
 }
 
+/// One row of `getActiveVideoStreams`: `track_sid` is the `livekit-video://` url a VideoPlayer
+/// shows it with; `source_type` is the protocol's `VideoTrackSourceType`.
+#[derive(Serialize, Debug, Clone, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ActiveVideoStream {
+    pub identity: String,
+    pub track_sid: String,
+    pub source_type: i32,
+}
+
 #[derive(Serialize, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct ContentMapping {
@@ -207,6 +217,9 @@ pub enum RpcCall {
     GetTextureSize {
         src: String,
         response: RpcResultSender<Result<Vector2, String>>,
+    },
+    GetActiveVideoStreams {
+        response: RpcResultSender<Vec<ActiveVideoStream>>,
     },
     // Analytics: the scene subscribed to `localeChanged` (once per scene)
     SceneLocaleRequested {

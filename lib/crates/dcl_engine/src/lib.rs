@@ -70,6 +70,7 @@ unsafe impl ExtensionLibrary for DecentralandGodotLibrary {
 /// or a `Callable` is emptied there. A new one must be added here.
 fn release_thread_local_engine_objects() {
     app::global_api::release_engine_objects();
+    av::livestream_output::release_engine_objects();
     avatars::mesh_assembler::release_engine_objects();
     godot_classes::dcl_ui_background::release_engine_objects();
     godot_classes::dcl_video_player::release_engine_objects();

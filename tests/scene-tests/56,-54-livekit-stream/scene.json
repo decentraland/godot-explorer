@@ -1,0 +1,31 @@
+{
+  "ecs7": true,
+  "runtimeVersion": "7",
+  "display": {
+    "title": "LiveKit Stream Unit Test",
+    "description": "livekit-video:// screens: current-stream, a named track and getActiveVideoStreams",
+    "navmapThumbnail": "images/scene-thumbnail.png",
+    "favicon": "favicon_asset"
+  },
+  "owner": "",
+  "contact": {
+    "name": "",
+    "email": ""
+  },
+  "main": "bin/game.js",
+  "tags": [],
+  "scene": {
+    "parcels": ["56,-54"],
+    "base": "56,-54"
+  },
+  "spawnPoints": [
+    {
+      "name": "spawn1",
+      "position": { "x": 8, "y": 0, "z": 2 },
+      "cameraTarget": { "x": 8, "y": 3, "z": 15 },
+      "default": true
+    }
+  ],
+  "requiredPermissions": [],
+  "featureToggles": {}
+}

@@ -7,6 +7,10 @@
 #   scripts/serve-scene-tests.sh --build-only build if the sources changed, then exit
 #   scripts/serve-scene-tests.sh --port 8000
 #   scripts/serve-scene-tests.sh --production production builds, as the QA World gets them (QA mode)
+#
+# With SCENE_TESTS_LIVEKIT_URL (e.g. ws://127.0.0.1:7880, from scripts/livestream-test.sh) the realm's
+# comms are that LiveKit room instead of offline: each `about` carries a fresh token for a new
+# identity, so two clients can join. SCENE_TESTS_LIVEKIT_KEY/_SECRET/_ROOM default to the dev server's.
 set -euo pipefail
 
 PORT=7666
@@ -135,11 +139,35 @@ if [ "$SERVE" = 1 ]; then
   # The client asks for every scene at once; `python3 -m http.server` keeps a backlog of 5 and
   # resets the rest, and a scene whose entity request fails never loads.
   exec python3 -I - "$PORT" "$STATIC" <<'EOF'
-import functools, http.server, sys
+import base64, functools, hashlib, hmac, http.server, json, os, secrets, sys, time
 port, root = int(sys.argv[1]), sys.argv[2]
+livekit = os.environ.get("SCENE_TESTS_LIVEKIT_URL")
+def livekit_adapter():
+    key = os.environ.get("SCENE_TESTS_LIVEKIT_KEY", "devkey")
+    secret = os.environ.get("SCENE_TESTS_LIVEKIT_SECRET", "secret")
+    room = os.environ.get("SCENE_TESTS_LIVEKIT_ROOM", "livestream-test")
+    now = int(time.time())
+    claims = {"iss": key, "sub": "0x" + secrets.token_hex(20), "nbf": now - 60, "exp": now + 12 * 3600,
+              "video": {"room": room, "roomJoin": True, "canPublish": True, "canSubscribe": True, "canPublishData": True,
+                        "canUpdateOwnMetadata": True}}
+    encode = lambda raw: base64.urlsafe_b64encode(raw).rstrip(b"=")
+    signed = encode(b'{"alg":"HS256","typ":"JWT"}') + b"." + encode(json.dumps(claims).encode())
+    token = signed + b"." + encode(hmac.new(secret.encode(), signed, hashlib.sha256).digest())
+    return f"livekit:{livekit}?access_token={token.decode()}"
 class Server(http.server.ThreadingHTTPServer):
     request_queue_size = 128
 class Handler(http.server.SimpleHTTPRequestHandler):
+    def do_GET(self):
+        if not (livekit and self.path.split("?")[0] == "/scene-explorer-tests/about"):
+            return super().do_GET()
+        about = json.load(open(os.path.join(root, "scene-explorer-tests", "about")))
+        about["comms"]["fixedAdapter"] = livekit_adapter()
+        body = json.dumps(about).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
     # The parcel lookup (`POST <content>/entities/active`): no scene outside the realm's own list.
     def do_POST(self):
         self.rfile.read(int(self.headers.get("Content-Length") or 0))
