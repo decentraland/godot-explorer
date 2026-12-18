@@ -1,5 +1,5 @@
 // Design System Mobile: the Cards_Backpack, Cards_Discover and Skeleton pages and the Modals page
-// `Sheet`, `Modal/Claim` and `MOdal-OTP`, every variant.
+// `Sheet`, `Modal/Claim` and `MOdal-OTP`, every variant; the Discover sheets' parts, not in Figma yet.
 import { ScrollView, StyleSheet, View } from 'react-native';
 import {
   AppText,
@@ -11,7 +11,10 @@ import {
   OtpDialog,
   OtpState,
   colors,
+  DataNotice,
+  Description,
   DetailRow,
+  Divider,
   DiscoverCard,
   DiscoverCardSkeleton,
   Feature,
@@ -19,6 +22,10 @@ import {
   EmptyState,
   EventBadge,
   EventTimeTag,
+  EventDateRow,
+  EventVenueRow,
+  FriendHeader,
+  HeroImage,
   Icon,
   fonts,
   ItemCard,
@@ -26,9 +33,13 @@ import {
   ProfileCard,
   RarityLabel,
   RarityBackground,
+  rarityColors,
   Rarity,
+  Scrim,
   Sheet,
+  SheetTitle,
   Skeleton,
+  space,
   u,
 } from '@dcl/ui-native';
 import { registerPreview } from './registry';
@@ -155,6 +166,19 @@ registerPreview('extra/ds-cards-discover', {
           image=""
           users="000"
           likeRate="100%"
+        />
+      </View>
+      <View style={styles.row}>
+        <DiscoverCard
+          type="place"
+          title="Experience Name two lines example elipsis"
+          art={art}
+          likeRate="100%"
+        />
+        <DiscoverCard
+          type="place"
+          title="Experience Name two lines example elipsis"
+          art={art}
         />
       </View>
       {[art, undefined].map((fill, i) => (
@@ -284,12 +308,12 @@ registerPreview('extra/ds-sheet', {
       <Sheet
         handle={false}
         footer={
-          <View style={styles.footerRow}>
+          <>
             <Button label="Edit" tone="secondary" big onPress={noop} />
             <View style={styles.grow}>
               <Button label="Next" big fullWidth onPress={noop} />
             </View>
-          </View>
+          </>
         }
       >
         <View style={styles.entry}>
@@ -302,6 +326,65 @@ registerPreview('extra/ds-sheet', {
           </View>
         </View>
       </Sheet>
+    </View>
+  ),
+});
+
+registerPreview('extra/ds-sheet-parts', {
+  title: 'DS: Discover sheet parts',
+  orientation: 'portrait',
+  render: () => (
+    <View style={styles.parts}>
+      <SheetTitle
+        title="Meta Residence Tower - Apartments in Decentraland"
+        numberOfLines={2}
+        favorite={{ on: false, label: 'Favorite', onPress: noop }}
+      />
+      <SheetTitle
+        title="Genesis Plaza"
+        numberOfLines={2}
+        favorite={{ on: true, label: 'Favorite', onPress: noop }}
+      />
+      <FriendHeader
+        name="Namemracte"
+        tag="#1234"
+        avatarBackdrop={rarityColors.unique.light}
+      />
+      <HeroImage notice="May download up to 120 MB of data">{art}</HeroImage>
+      <View style={styles.partsStats}>
+        <DetailRow type="players" value="12" />
+        <Divider vertical tone="pearl" />
+        <DetailRow type="likes" value="95%" />
+        <Divider vertical tone="pearl" />
+        <DetailRow type="coords" value="52,-52" />
+      </View>
+      <Divider tone="white30" />
+      <Description
+        label="Description"
+        text="The first tower of the city. More at https://example.com/tower"
+      />
+      <Divider />
+      <EventDateRow
+        day="Mon, Jan 19."
+        time="04:10pm to 06:10pm (UTC-3)"
+        calendarLabel="Add to calendar"
+        onAddToCalendar={noop}
+      />
+      <EventVenueRow
+        venue="DCL Japan Lab beta"
+        location="(37,-4)"
+        jumpInLabel="Jump in"
+        onJumpIn={noop}
+      />
+      <DataNotice message="May download up to 120 MB of data" />
+      <View style={styles.partsScrims}>
+        {[false, true].map(strong => (
+          <View key={String(strong)} style={styles.partsScrim}>
+            <Label>{strong ? 'Scrim strong' : 'Scrim'}</Label>
+            <Scrim strong={strong} />
+          </View>
+        ))}
+      </View>
     </View>
   ),
 });
@@ -326,8 +409,20 @@ const styles = StyleSheet.create({
     gap: u(16),
     backgroundColor: colors.paleBlack,
   },
-  footerRow: { flexDirection: 'row', gap: u(9) },
   grow: { flex: 1 },
+  parts: {
+    flex: 1,
+    gap: space.lg,
+    padding: space['2xl'],
+    backgroundColor: colors.purple500,
+  },
+  partsStats: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  partsScrims: { flexDirection: 'row', gap: space.lg },
+  partsScrim: { flex: 1, padding: space.lg },
   entry: { gap: u(20) },
   entryTitle: {
     fontFamily: fonts.bold,
