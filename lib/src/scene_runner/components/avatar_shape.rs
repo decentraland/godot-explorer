@@ -233,7 +233,7 @@ pub fn update_avatar_shape(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
                 // Build AvatarShape-specific config dictionary
                 let mut avatar_shape_config = VarDictionary::new();
                 avatar_shape_config.set("is_avatar_shape", true);
-                // Any id, not only an address: AvatarModifierArea.excludeIds matches on it.
+                // Any id, not only an address: the id identifies the shape's click area.
                 avatar_shape_config.set("id", new_value.id.clone());
                 if let Some(expression_trigger_id) = &new_value.expression_trigger_id {
                     // Check if this is a scene emote (GLB/GLTF path)
