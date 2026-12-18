@@ -222,7 +222,7 @@ export function createPublicApi(
       };
     },
     friend: async address => recallFriend(address) ?? null,
-    isGuest: () => false,
+    needsEmail: async () => false,
     setFavorite: async (id, on) => {
       toggle(favorites, id, on);
     },
