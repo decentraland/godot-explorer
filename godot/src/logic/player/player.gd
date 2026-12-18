@@ -203,6 +203,7 @@ var _time_since_glide_end: float = 1000.0
 var _air_jump_delay_timer: float = 0.0
 var _air_jump_direction: Vector3 = Vector3.ZERO
 var _ground_distance: float = 0.0
+var _scene_push := ScenePush.new()
 # True while AvatarRaycast is aimed at the crosshair (mobile, non-cinematic) —
 # gates the restore-to-default so it doesn't write constants every tick.
 var _avatar_raycast_crosshair_active: bool = false
@@ -569,9 +570,9 @@ func _reset_zoom_to_default() -> void:
 
 func _physics_process(dt: float) -> void:
 	# Sample scene-driven physics before gravity — force.y feeds effective_gravity below.
-	var scene_external_force: Vector3 = Global.scene_runner.get_active_external_force()
-	var scene_pending_impulses: PackedVector3Array = Global.scene_runner.consume_pending_impulses()
-	var external_acceleration: Vector3 = scene_external_force / CHARACTER_MASS
+	var wind := GLIDE_WIND_RESPONSE if glide_state == GLIDE_GLIDING else 1.0
+	_scene_push.sample(Global.scene_runner, CHARACTER_MASS, wind, gravity)
+	var external_acceleration: Vector3 = _scene_push.legacy_acceleration
 
 	# Keep the top-level avatar co-located with the player (picks up teleports and
 	# external position changes); each write re-propagates the whole avatar subtree.
@@ -647,7 +648,10 @@ func _physics_process(dt: float) -> void:
 	# walkable support (the margin-cloud rest has no floor contact). Mixing
 	# the two signals across branches left landing unreachable mid-cloud
 	# (velocity.y accumulated, jump_count never reset, glider never closed).
-	var supported := on_floor or _has_walkable_support()
+	var on_ground: bool = on_floor or (not _scene_push.force_lifted and _has_walkable_support())
+	var glide_sink := GLIDE_MAX_FALL_SPEED if glide_state == GLIDE_GLIDING else 0.0
+	velocity.y = _scene_push.step_physics(on_ground, velocity.y, glide_sink, gravity, dt)
+	var supported: bool = on_ground and not _scene_push.physics.launched
 
 	# #1557: is_on_floor() drops before the capsule visually leaves an edge
 	# (rounded bottom + speculative margin), which would burn the coyote
@@ -709,7 +713,7 @@ func _physics_process(dt: float) -> void:
 		avatar.fall_fast = avatar.fall and velocity.y < -FALL_ANIM_SPEED
 		# Scene force.y reduces effective gravity, so an upward wind cancels
 		# fall instead of stacking on velocity.y.
-		velocity.y -= (_current_gravity() - external_acceleration.y) * dt
+		velocity.y = _legacy_gravity_step(dt)
 
 		# Air-jump: 0.2s hover then impulse (matches Unity ApplyJump two-step).
 		# Unity's max(JumpCount, 1) <= MaxAirJumpCount (ApplyJump.cs:76): a
@@ -813,7 +817,7 @@ func _physics_process(dt: float) -> void:
 				avatar.stunned = true
 		_fall_apex_y = global_position.y
 
-		velocity.y = 0
+		velocity.y = _scene_push.ground_lift(gravity)
 		avatar.rise = false
 		avatar.fall = false
 		avatar.long_fall = false
@@ -830,9 +834,9 @@ func _physics_process(dt: float) -> void:
 		# along the slope instead of pulling straight down.
 		var steep := _steep_slide_dir()
 		if steep != Vector3.ZERO:
-			velocity += steep * (_current_gravity() - external_acceleration.y) * dt
+			velocity += steep * (_current_gravity(velocity.y) - external_acceleration.y) * dt
 		else:
-			velocity.y -= (_current_gravity() - external_acceleration.y) * dt
+			velocity.y = _legacy_gravity_step(dt)
 	# #2852 M6: track the airborne apex (reset while gliding — a gentle glide
 	# down from height is not a hard landing).
 	if not supported:
@@ -845,7 +849,7 @@ func _physics_process(dt: float) -> void:
 	if supported:
 		var edge_dir := _edge_slip_gravity_dir()
 		if edge_dir != Vector3.ZERO:
-			velocity += edge_dir * _current_gravity() * dt
+			velocity += edge_dir * _current_gravity(velocity.y) * dt
 
 	# #2850: Unity port (ApplyCharacterMovementVelocity.cs). Weight ramps over
 	# 0.5s while input is held; the accel pair follows the settings curve
@@ -971,19 +975,20 @@ func _physics_process(dt: float) -> void:
 		on_floor, time_falling, Input.is_action_pressed("ia_jump"), _time_since_last_jump
 	)
 
-	_apply_scene_physics(dt, external_acceleration, scene_pending_impulses, on_floor)
+	_apply_scene_physics(dt, external_acceleration, on_floor and not _scene_push.force_lifts)
 
 	# Bounce pads relaunch on contact — a launch cancels a just-armed stun
 	# (Unity pads are triggers: no landing event, no stun).
-	if _hard_landing_timer > 0.0 and (velocity.y + external_velocity.y) > 1.0:
+	var push_vy: float = external_velocity.y + _scene_push.physics.vy
+	if _hard_landing_timer > 0.0 and (velocity.y + push_vy) > 1.0:
 		_hard_landing_timer = 0.0
 		avatar.stunned = false
 
 	# Re-derive rise/fall from the combined vertical velocity: the lift from
 	# external_velocity isn't visible in velocity.y alone (we undo the Y mix
 	# below, so velocity.y reads near-zero mid-bounce).
-	if external_velocity.length_squared() > 0.01:
-		var combined_vy: float = velocity.y + external_velocity.y
+	if external_velocity.length_squared() > 0.01 or absf(_scene_push.physics.vy) > 0.1:
+		var combined_vy: float = velocity.y + push_vy
 		var free_flight: bool = glide_state == GLIDE_CLOSED or glide_state == GLIDE_CLOSING
 		if free_flight:
 			if combined_vy > 0.3:
@@ -1002,7 +1007,7 @@ func _physics_process(dt: float) -> void:
 	# external stacked, and the external add would compound indefinitely.
 	var locomotion_x: float = velocity.x
 	var locomotion_z: float = velocity.z
-	var external_y_for_move: float = external_velocity.y
+	var external_y_for_move: float = push_vy
 	velocity.x += external_velocity.x
 	velocity.y += external_y_for_move
 	velocity.z += external_velocity.z
@@ -1074,6 +1079,8 @@ func _physics_process(dt: float) -> void:
 	# Restore velocity.y unless a floor/ceiling collision already zeroed it.
 	if not is_on_floor() and not is_on_ceiling():
 		velocity.y -= external_y_for_move
+	if is_on_ceiling():
+		_scene_push.physics.stop_rise()
 
 	_update_crosshair_screen_position(dt)
 	_update_avatar_raycast_to_crosshair()
@@ -1191,13 +1198,18 @@ func _update_avatar_raycast_to_crosshair() -> void:
 
 # #1557: asymmetric gravity (ApplyGravity.cs) — hold window FIRST (applies on
 # ascent AND early descent: 10×0.5=5), then the ascent factor (hold+rise = 20).
-func _current_gravity() -> float:
+func _current_gravity(vy: float) -> float:
 	var g := gravity
 	if Input.is_action_pressed("ia_jump") and _time_since_last_jump < LONG_JUMP_TIME:
 		g *= LONG_JUMP_GRAVITY_SCALE
-	if velocity.y > 0.0:
+	if vy > 0.0:
 		g *= GRAVITY_ASCENT_FACTOR
 	return g
+
+
+# Airborne gravity less the legacy force's vertical part (ScenePush.gravity_step).
+func _legacy_gravity_step(dt: float) -> float:
+	return _scene_push.gravity_step(velocity.y, _current_gravity(-1.0), _current_gravity(1.0), dt)
 
 
 # #2753: custom step offset — CharacterBody3D has no built-in (M1). The
@@ -1541,21 +1553,20 @@ func _step_up(intent: Vector3) -> void:
 
 # Fold scene-driven force/impulses into external_velocity, then drag and clamp.
 # scene_runner only emits these for the current parcel scene.
-func _apply_scene_physics(
-	dt: float, external_acceleration: Vector3, impulses: PackedVector3Array, on_floor: bool
-) -> void:
+func _apply_scene_physics(dt: float, external_acceleration: Vector3, on_floor: bool) -> void:
 	# Force XZ accumulates; force Y was already folded into effective_gravity.
-	# #2854 M12: an open glider catches airflow — external forces act stronger
-	# (Unity ApplyExternalForce.cs: ExternalAcceleration *= GlideWindResponse).
-	var wind := GLIDE_WIND_RESPONSE if glide_state == GLIDE_GLIDING else 1.0
-	external_velocity.x += external_acceleration.x * wind * dt
-	external_velocity.z += external_acceleration.z * wind * dt
+	external_velocity.x += external_acceleration.x * dt
+	external_velocity.z += external_acceleration.z * dt
+	external_velocity += _scene_push.physics_xz(dt)
 
 	var got_upward_impulse: bool = false
-	for impulse in impulses:
+	for impulse in _scene_push.legacy_impulses:
 		var delta_v: Vector3 = impulse / CHARACTER_MASS
 		if delta_v.y > 0.0:
 			got_upward_impulse = true
+			# Unity ApplyExternalImpulse: on or near the ground it gives the jumps back.
+			if on_floor or _ground_distance <= ScenePush.LEGACY_JUMP_RESET_DISTANCE:
+				jump_count = 0
 			# Upward impulse on a falling player clears gravity so jump pads launch.
 			if velocity.y < 0.0:
 				velocity.y = 0.0
@@ -1806,6 +1817,9 @@ func move_to(target: Vector3, check_stuck: bool = true):
 	_glide_timer = 0.0
 	_jump_buffer = 0.0
 	_air_jump_delay_timer = 0.0
+	# Nor a scene's push.
+	external_velocity = Vector3.ZERO
+	_scene_push.reset()
 	# Landing at the destination: a teleport down is not a fall.
 	_fall_apex_y = target.y
 	if check_stuck and stuck_detector:
