@@ -178,7 +178,7 @@ New error *signatures* matter, not counts. Check the noise list (§5) before cha
 
 1. **Reproduce twice** on the newest build, from a clean start when the bug might depend on state.
 2. **Minimal steps** that start from opening the app, with on-screen names (`ACESSAR`, `Menu` →
-   `Profile`), as QA would run them (`REVIEW.md` §4).
+   `Profile`), as QA would run them (`pr-description` skill §2.3).
 3. **Root-cause pointer when cheap** — a symbolized frame, a file:line, an experiment — never a fix plan.
 4. **Fresh install without wiping the tester** (Android): a temporary user has its own app data and
    device id, so "play as guest" creates a new account.

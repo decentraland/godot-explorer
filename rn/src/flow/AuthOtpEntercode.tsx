@@ -17,6 +17,7 @@ export function AuthOtpEntercode({
   onSubmit,
   onResend,
   onClose,
+  onDismiss,
   initialCode = '',
   resendAt = 0,
 }: {
@@ -27,6 +28,8 @@ export function AuthOtpEntercode({
   onSubmit: (code: string) => void;
   onResend: () => void;
   onClose: () => void;
+  /** The Modal finished dismissing (iOS only). */
+  onDismiss?: () => void;
   /** The digits the slots start with, for the gallery. */
   initialCode?: string;
   /** When the link text turns on again (epoch ms): Figma disables it for 2 minutes after each send. */
@@ -86,7 +89,7 @@ export function AuthOtpEntercode({
       body={
         <>
           {before}
-          <Text style={{ fontFamily: fonts.bold }}>{email}</Text>
+          <Text style={{ fontFamily: fonts.semibold }}>{email}</Text>
           {after}
         </>
       }
@@ -101,6 +104,7 @@ export function AuthOtpEntercode({
       resendDisabled={resendOff}
       onResend={onResend}
       onRequestClose={onClose}
+      onDismiss={onDismiss}
     />
   );
 }

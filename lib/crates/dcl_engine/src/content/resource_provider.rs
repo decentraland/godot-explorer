@@ -16,6 +16,14 @@ use super::resource_download_tracking::ResourceDownloadTracking;
 use crate::content::cache_file_name::cache_file_name;
 use crate::content::semaphore_ext::CappedSemaphore;
 
+// Append instead of replacing the extension so raw and derived downloads
+// never share a staging file, even when their stems are identical.
+fn temporary_path(dest: &Path) -> PathBuf {
+    let mut path = dest.as_os_str().to_owned();
+    path.push(".tmp");
+    path.into()
+}
+
 pub struct ResourceProvider {
     cache_folder: PathBuf,
     existing_files: RwLock<CacheIndex>,
@@ -167,7 +175,7 @@ impl ResourceProvider {
         #[cfg(feature = "use_resource_tracking")] file_hash: String,
     ) -> Result<(), String> {
         tracing::debug!("[HTTP] GET {}", url);
-        let tmp_dest = dest.with_extension("tmp");
+        let tmp_dest = temporary_path(dest);
         let response = timeout(RESPONSE_TIMEOUT, self.client.get(url).send())
             .await
             .map_err(|_| format!("Response timeout ({RESPONSE_TIMEOUT:?}): {url}"))?
@@ -246,7 +254,7 @@ impl ResourceProvider {
         #[cfg(feature = "use_resource_tracking")] file_hash: String,
     ) -> Result<Vec<u8>, String> {
         tracing::debug!("[HTTP] GET {}", url);
-        let tmp_dest = dest.with_extension("tmp");
+        let tmp_dest = temporary_path(dest);
         let response = timeout(RESPONSE_TIMEOUT, self.client.get(url).send())
             .await
             .map_err(|_| format!("Response timeout ({RESPONSE_TIMEOUT:?}): {url}"))?
@@ -441,7 +449,7 @@ impl ResourceProvider {
         let absolute_file_path = self.cache_folder.join(cache_file_name(file_hash).as_ref());
 
         // Write the bytes to a temporary file first
-        let tmp_dest = absolute_file_path.with_extension("tmp");
+        let tmp_dest = temporary_path(&absolute_file_path);
         let mut file = fs::File::create(&tmp_dest)
             .await
             .map_err(|e| format!("File creation error: {:?}", e))?;
@@ -702,6 +710,14 @@ mod tests {
     use super::*;
     use futures_util::future::join_all;
     use tokio::io::Result;
+
+    #[test]
+    fn raw_and_derived_staging_files_are_distinct() {
+        assert_ne!(
+            temporary_path(Path::new("model-mobile")),
+            temporary_path(Path::new("model-mobile.zip"))
+        );
+    }
 
     async fn setup_cache_folder(path: &str) -> Result<()> {
         if tokio::fs::metadata(path).await.is_err() {

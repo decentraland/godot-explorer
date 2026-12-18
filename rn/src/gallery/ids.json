@@ -1,5 +1,110 @@
 [
   {
+    "id": "extra/add-email__upgrade-otp-start__2492-49465",
+    "source": "extra/add-email",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/add-email__upgrade-otp-start-focus__2492-49590",
+    "source": "extra/add-email",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/add-email__upgrade-otp-submit__2492-49715",
+    "source": "extra/add-email",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/add-email__upgrade-otp-emailinvalid__2492-50592",
+    "source": "extra/add-email",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/add-email__email-too-many-attempts",
+    "source": "extra/add-email",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/add-email__send-failed",
+    "source": "extra/add-email",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/add-email__upgrade-otp-entercode__2492-49840",
+    "source": "extra/add-email",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/add-email__upgrade-otp-entercode-resend__2492-49965",
+    "source": "extra/add-email",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/add-email__upgrade-otp-entercode-paste__2492-50090",
+    "source": "extra/add-email",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/add-email__upgrade-otp-verify__2492-50222",
+    "source": "extra/add-email",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/add-email__upgrade-otp-error__2492-50347",
+    "source": "extra/add-email",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/add-email__code-failed",
+    "source": "extra/add-email",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/add-email__upgrade-otp-emailbusy__2492-49441",
+    "source": "extra/add-email",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/add-email__account-upgrade-success__2492-50472",
+    "source": "extra/add-email",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/add-email__reward",
+    "source": "extra/add-email",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/add-email__reward-claiming",
+    "source": "extra/add-email",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/add-email__reward-claimed",
+    "source": "extra/add-email",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/add-email__reward-owned",
+    "source": "extra/add-email",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/add-email__reward-offline",
+    "source": "extra/add-email",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/add-email__reward-unavailable",
+    "source": "extra/add-email",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/add-email__reward-failed",
+    "source": "extra/add-email",
+    "orientation": "portrait"
+  },
+  {
     "id": "backpack__body-body-shape__43-918",
     "source": "backpack",
     "orientation": "portrait"
