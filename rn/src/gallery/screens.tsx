@@ -1,5 +1,6 @@
 // Previews of the screens that exist today. Feature packages add their own from their dir with
 // `registerPreview(manifestId, ...)` and one import line here.
+import '../addEmail/gallery';
 import '../backpack/gallery';
 import '../discover/gallery';
 import '../flow/gallery';

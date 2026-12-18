@@ -14,6 +14,7 @@ import { useAnalyticsLifecycle } from './src/app/useAnalyticsLifecycle';
 import { startApp } from './src/app/startup';
 import { useLocaleSync } from './src/app/useLocaleSync';
 import { useSessionTracking } from './src/app/useSessionTracking';
+import { AddEmailFlow } from './src/addEmail/AddEmailFlow';
 import { CoreModals } from './src/modals/CoreModals';
 import { ModalProvider } from './src/modals/ModalProvider';
 import { usePushRegistration } from './src/notifications/usePushRegistration';
@@ -115,6 +116,7 @@ function AppBody() {
           }}
         />
       )}
+      {entered && <AddEmailFlow />}
     </View>
   );
 }

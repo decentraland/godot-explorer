@@ -210,7 +210,8 @@ Audited 2026-11-06: `Icon/Base` 48:3563 (54, Filled=False/True, 41 glyphs → `b
 778:179 added on 11-06 = three 7px dots, code `menuDot`, the old hand-drawn `kebab` is now its alias),
 `Icon/Menu` 42:3274 (22, 47 glyphs → `menuPaths` + 8 multi-path SVG strings; `Location` 732:4783 added
 on 11-06 = `Icon/Base` Location at 25px centred in the 22 box, code `menuLocation` via a `viewBox`), `Icon/NavBar` 17:228
-(82, 7 types × Active → `navBarPaths` + the profile SVGs), `Icon/Settings` 606:112 (32, 6 →
+(82, 8 types × Active → `navBarPaths` + the profile SVGs; `Leave` 1519:442 / 1521:59 added 12-15 →
+`navLeave` / `navLeaveActive`, outline in both, no screen uses it yet), `Icon/Settings` 606:112 (32, 6 →
 `settingsPaths`; Gameplay is hidden in Figma), `Icon/Modal` 562:7607 (90×68, 8 → `modal*Svg`),
 `Logo/Connect` 17:386 (64, 5 → `logoPaths` + SVG strings), `Badge/Notification` 501:24 (22),
 `Icon/Credits` 681:67 (40, multicolour → `creditsSvg`). `Icon/Base` **Edit 852:124, Add 852:131, Copy

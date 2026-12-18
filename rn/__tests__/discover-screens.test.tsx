@@ -25,6 +25,7 @@ import '../src/discover/gallery';
 import { setCoreForTests } from '../src/core';
 import { createMockCore } from '../src/core/mock';
 import { sideGutter } from '../src/discover/gutter';
+import { closeAddEmail, subscribeAddEmail } from '../src/addEmail/store';
 
 const metrics = {
   frame: { x: 0, y: 0, width: 360, height: 800 },
@@ -126,7 +127,7 @@ describe('DiscoverScreen', () => {
     expect(text(tree)).not.toContain('Friends');
   });
 
-  it('shows the Add email card to a guest only, with the button disabled', async () => {
+  it('shows the Add email card to a guest only, and its button opens the flow', async () => {
     const guest = await mount(<DiscoverScreen onJumpIn={noop} played={[]} />, {
       guest: true,
     });
@@ -134,7 +135,13 @@ describe('DiscoverScreen', () => {
     const add = guest.root.findAll(
       n => n.props.accessibilityLabel === 'ADD EMAIL' && !!n.props.onPress,
     )[0];
-    expect(add.props.accessibilityState.disabled).toBe(true);
+    expect(add.props.accessibilityState.disabled).toBe(false);
+    const opened: number[] = [];
+    const off = subscribeAddEmail(() => opened.push(1));
+    act(() => add.props.onPress());
+    off();
+    closeAddEmail();
+    expect(opened.length).toBe(1);
     const member = await mount(<DiscoverScreen onJumpIn={noop} played={[]} />);
     expect(text(member)).not.toContain('Unlock the full experience');
   });

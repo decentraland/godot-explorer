@@ -1,3 +1,4 @@
+import { addEmail } from './addEmail';
 import { backpack } from './backpack';
 import { common } from './common';
 import { discover } from './discover';
@@ -13,6 +14,7 @@ import { settings } from './settings';
 
 /** One table per area, merged here; add a file and spread it in to start a new area. */
 export const en = {
+  ...addEmail,
   ...backpack,
   ...common,
   ...discover,

@@ -1,6 +1,6 @@
 // Design System Mobile: the Cards_Backpack, Cards_Discover and Skeleton pages and the Modals page
 // `Sheet`, `Modal/Claim` and `MOdal-OTP`, every variant; the Discover sheets' parts, not in Figma yet.
-import { Image, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import {
   AppText,
   AvatarCard,
@@ -45,7 +45,7 @@ import {
 import { registerPreview } from './registry';
 
 const noop = () => {};
-const claimReward = require('./assets/claim-reward.webp');
+const claimReward = require('../assets/claim-reward.webp');
 const RARITIES: Rarity[] = [
   'base',
   'common',
@@ -390,7 +390,6 @@ registerPreview('extra/ds-sheet-parts', {
 });
 
 const styles = StyleSheet.create({
-  reward: { width: u(157.32), height: u(119.86) },
   page: { flex: 1, backgroundColor: colors.paleBlack },
   content: { padding: u(16), gap: u(14) },
   label: { color: colors.snow },
@@ -447,7 +446,7 @@ for (const state of ['default', 'loading', 'claimed'] as ClaimState[]) {
           state={state}
           title="You’re all set"
           body="Your email has been verified. Enjoy the free wearable!"
-          reward={<Image source={claimReward} style={styles.reward} />}
+          reward={claimReward}
           buttonLabel={
             state === 'default'
               ? 'Claim reward'
