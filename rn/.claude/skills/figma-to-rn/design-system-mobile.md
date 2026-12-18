@@ -73,7 +73,7 @@ Full purple scale (50→550): `#F3ECF9 #DCCBEC #C5AADF #AE8AD2 #966AC5 #7F48B7 #
 #C01C39 #A1132C #840B20 #680415 #4D000B`.
 
 Added 2026-12-18: `colors.warning200` `#FFB95B` = Figma `status/warning` (`color.status.warning`, `Chat/Message`
-SystemInfo) and `colors.error200` `#E97177` (SystemAlert only; `status/danger` stays `#FB3B3B`). Same day in Figma:
+SystemInfo) and `colors.error200` `#E97177` = `status/alert` (`color.status.alert`, SystemAlert; `status/danger` stays `#FB3B3B`). Same day in Figma:
 every variable with a token carries its real code name, and components use the semantic variable (`text/primary`,
 `icon/default`, `surface/overlay`…) where they used the primitive or a paint style of the same value.
 

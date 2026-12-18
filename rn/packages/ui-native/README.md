@@ -80,8 +80,8 @@ Grouped by what they are for; the doc comment in each file says which Figma comp
   `SnapCarousel`, `PageDots`
 - **Dialogs and sheets**: `Dialog`, `ModalSpecial`, `ClaimDialog`, `OtpDialog`, `BugReportDialog`,
   `PlaceModalLandscape`, `Sheet`, `SheetFooter`, `BottomSheet`
-- **Feedback**: `ToastProvider` + `useToast`, `Tooltip`, `Alert`, `Notification`, `EmptyState`,
-  `ProgressBar`, `LoaderBar`, `LogoLoader`, `Skeleton`, `Spinner`
+- **Feedback**: `ToastProvider` + `useToast`, `ToastBubble`, `Tooltip`, `Alert`, `Notification`,
+  `EmptyState`, `ProgressBar`, `LoaderBar`, `LogoLoader`, `Skeleton`, `Spinner`
 
 ## Adding or changing a component
 

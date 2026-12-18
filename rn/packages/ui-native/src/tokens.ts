@@ -216,6 +216,7 @@ export const color = {
   status: {
     success: colors.success300,
     warning: colors.warning200,
+    alert: colors.error200,
     online: colors.green,
     danger: colors.danger,
     live: colors.ruby,
