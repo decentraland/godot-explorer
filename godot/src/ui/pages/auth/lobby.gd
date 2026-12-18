@@ -341,7 +341,8 @@ func _async_show_discover_ftue_screen(campaign_resolution: Dictionary) -> void:
 
 ## Entry point to the first-time experience, after the profile deploy. An install attributed
 ## to a campaign boots straight into the scene the ad sold; anything that does not resolve
-## falls through to today's FTUE, which stays the default path, not a degraded one.
+## falls through to today's FTUE, which stays the default path, not a degraded one, or to
+## Discover when FeatureFlags.FLAG_FTUE_SKIP_TO_DISCOVER is on.
 func _async_start_ftue() -> void:
 	var resolution := await Global.campaigns.async_resolve_pending()
 	# That await can suspend for tens of seconds (attribution, then the map). Anything that
@@ -364,6 +365,14 @@ func _async_start_ftue() -> void:
 		# server-side data, so a corrected one can still land instead of a typo burning it.
 		resolution["fallback_reason"] = boot_failure
 		resolution["campaign"] = {}
+
+	if Global.feature_flags.is_ftue_skip_to_discover_enabled():
+		Global.metrics.track_screen_viewed(
+			"FTUE_SKIPPED_BY_FLAG", JSON.stringify(CampaignResolution.metrics_context(resolution))
+		)
+		# The SKIP button's exit: Discover, or a pending cold-start deeplink.
+		async_close_sign_in()
+		return
 
 	await _async_show_discover_ftue_screen(resolution)
 
@@ -417,7 +426,8 @@ func _async_boot_explorer_at(position_and_realm: Array, is_world: bool) -> bool:
 func async_show_avatar_create_screen():
 	track_lobby_screen("AVATAR_CREATE")
 	# Ahead of the FTUE gate, so deciding the single-place bypass never waits on the network.
-	ftue_screen.prefetch_places()
+	if not Global.feature_flags.is_ftue_skip_to_discover_enabled():
+		ftue_screen.prefetch_places()
 	button_back.show()
 	show_panel(control_avatar_create)
 	avatar_preview.reparent(avatar_preview_container_avatar_create)
