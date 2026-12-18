@@ -881,6 +881,22 @@ impl DclGlobal {
         GString::from(&crate::env::get_config().to_string_repr())
     }
 
+    /// Select the gateway deployment whose services `DclUrls` resolves against,
+    /// e.g. "https://dcl.dev". Origins outside `env::allowed_gateway` are ignored.
+    #[func]
+    pub fn set_dcl_gateway(gateway: GString) {
+        match crate::env::allowed_gateway(&gateway.to_string()) {
+            Some(origin) => crate::env::set_gateway(origin),
+            None => tracing::warn!("Gateway not in the allow-list, ignored: {}", gateway),
+        }
+    }
+
+    /// The selected gateway origin, or empty when the services resolve by environment.
+    #[func]
+    pub fn get_dcl_gateway() -> GString {
+        GString::from(&crate::env::gateway().unwrap_or_default())
+    }
+
     /// Change the Rust log filter at runtime.
     /// Accepts any valid tracing EnvFilter string.
     /// Examples: "debug", "info", "warn", "dclgodot::comms=debug,warn"
