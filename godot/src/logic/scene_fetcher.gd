@@ -12,6 +12,7 @@ const PARCEL_HALF_SIZE: float = 8.0
 const ADAPTATION_LAYER_URL: String = "https://renderer-artifacts.decentraland.org/sdk6-adaption-layer/main/index.min.js"
 const FIXED_LOCAL_ADAPTATION_LAYER: String = ""
 const INVALID_PARCEL := Vector2i(-1000, -1000)
+const CACHE_DRAIN_TIMEOUT_MS := 10000
 
 ## How long a deleted model keeps swallowing change events for its own path.
 ## Slightly above the preview server's 800ms debounce, so the trailing event a
@@ -1340,14 +1341,14 @@ func async_clean_cache_and_reload() -> void:
 	if scene == null:
 		return
 	_cold_reload_in_flight = true
-	var result = await PromiseUtils.async_awaiter(Global.content_provider.clear_cache_folder())
+	var cleared := await _async_clear_preview_cache(scene)
 	_cold_reload_in_flight = false
 
 	# Keep the scene alive until clearing succeeds. Navigation (even back to the
 	# same entity ID) replaces the SceneItem while the disk operation is pending.
 	if get_cold_reload_scene() != scene:
 		return
-	if result is PromiseError:
+	if not cleared:
 		NotificationsManager.show_system_toast(
 			tr("SETTINGS_CACHE_CLEAR_FAILED"),
 			tr("COMMON_SOMETHING_WENT_WRONG_RETRY"),
@@ -1357,6 +1358,21 @@ func async_clean_cache_and_reload() -> void:
 		return
 	Global.get_explorer().hide_menu()
 	reload_scene(scene.id, true)
+
+
+func _async_clear_preview_cache(scene: SceneItem) -> bool:
+	# Clearing the promise map doesn't cancel downloads. A late writer can restore
+	# the old bytes under the same path-derived preview hash after the unlink.
+	var mapping := scene.scene_entity_definition.get_content_mapping()
+	var deadline := Time.get_ticks_msec() + CACHE_DRAIN_TIMEOUT_MS
+	while Global.content_provider.has_pending_scene_content(mapping):
+		if Time.get_ticks_msec() >= deadline:
+			return false
+		await get_tree().create_timer(0.1).timeout
+		if get_current_scene_data() != scene:
+			return false
+	var result = await PromiseUtils.async_awaiter(Global.content_provider.clear_cache_folder())
+	return not result is PromiseError
 
 
 func set_preview_url(url: String) -> void:

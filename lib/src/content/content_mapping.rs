@@ -1,11 +1,12 @@
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     sync::{Arc, Mutex},
 };
 
 use godot::prelude::*;
 
 use crate::avatars::scene_emote::SceneEmoteHash;
+use crate::content::cache_file_name::cache_file_name;
 use crate::content::font::admit_font_load;
 use crate::dcl::common::content_entity::TypedIpfsRef;
 
@@ -113,6 +114,38 @@ impl ContentMappingAndUrl {
 
     pub fn files(&self) -> &HashMap<String, String> {
         &self.content
+    }
+
+    /// Match the provider's pending cache keys without waiting on unrelated profile downloads.
+    pub(super) fn has_pending_files<'a>(&self, keys: impl Iterator<Item = &'a str>) -> bool {
+        let mut hashes = HashSet::new();
+        let mut wearables = HashSet::new();
+        for key in keys {
+            hashes.insert(key);
+            if let Some(id) = key.strip_prefix("wearable_") {
+                hashes.insert(id);
+                // Scene wearable IDs append a path digest to the lowercased hash.
+                if let Some((hash, _)) = id.rsplit_once('-') {
+                    wearables.insert(hash);
+                }
+            } else if let Some(id) = key.strip_prefix("emote_") {
+                hashes.insert(id);
+                hashes.insert(id.strip_suffix("_rt").unwrap_or(id));
+            } else if let Some((hash, _)) = key.rsplit_once("_q") {
+                hashes.insert(hash);
+            }
+            for prefix in ["file_", "scene_", "font_", "font_msdf_"] {
+                if let Some(hash) = key.strip_prefix(prefix) {
+                    hashes.insert(hash);
+                }
+            }
+        }
+        !hashes.is_empty()
+            && self.content.values().any(|hash| {
+                hashes.contains(hash.as_str())
+                    || hashes.contains(cache_file_name(hash).as_ref())
+                    || (!wearables.is_empty() && wearables.contains(hash.to_lowercase().as_str()))
+            })
     }
 
     /// Copy of this mapping with a single entry replaced (`Some(hash)`) or
@@ -227,6 +260,28 @@ mod tests {
                 })
                 .collect(),
         )
+    }
+
+    #[test]
+    fn pending_files_match_mapped_downloads_not_unrelated_promises() {
+        let mapping = mapping_with(&[("item.glb", "A-b_C"), ("long.bin", "path/with/slashes")]);
+        for key in [
+            "A-b_C",
+            "file_A-b_C",
+            "scene_A-b_C",
+            "A-b_C_q2",
+            "emote_A-b_C",
+            "emote_A-b_C_rt",
+            "wearable_a-b_c-1234abcd",
+            "font_A-b_C",
+            "font_msdf_A-b_C",
+        ] {
+            assert!(mapping.has_pending_files([key].into_iter()), "{key}");
+        }
+        let raw = format!("file_{}", cache_file_name("path/with/slashes"));
+        assert!(mapping.has_pending_files([raw.as_str()].into_iter()));
+        assert!(!mapping.has_pending_files(["file_A-b_CD", "profile_A-b_C"].into_iter()));
+        assert!(!mapping.has_pending_files(std::iter::empty()));
     }
 
     #[test]

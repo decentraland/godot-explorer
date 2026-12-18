@@ -754,17 +754,24 @@ impl ResourceProvider {
             return false;
         }
 
-        let mut existing_files = self.existing_files.write().await;
-        let file_paths: Vec<String> = existing_files.keys().cloned().collect();
+        let file_paths: Vec<_> = self.existing_files.read().await.keys().cloned().collect();
+        let mut cleared = true;
         for file_path in file_paths {
+            // Storage and scene stats read this map synchronously on the main thread.
+            // Serialize each unlink with registration, not the entire batch.
+            let mut existing_files = self.existing_files.write().await;
+            if !existing_files.contains_key(&file_path) {
+                continue;
+            }
             if let Err(e) = fs::remove_file(&file_path).await {
                 if e.kind() != io::ErrorKind::NotFound {
+                    cleared = false;
                     continue;
                 }
             }
             existing_files.remove(&file_path);
         }
-        existing_files.is_empty()
+        cleared
     }
 
     pub fn consume_download_size(&self) -> u64 {

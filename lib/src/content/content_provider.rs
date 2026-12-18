@@ -2221,6 +2221,19 @@ impl ContentProvider {
     }
 
     #[func]
+    pub fn has_pending_scene_content(&self, mapping: Gd<DclContentMappingAndUrl>) -> bool {
+        let pending = self.promises.iter().filter_map(|(key, id)| {
+            let promise = Gd::<Promise>::try_from_instance_id(*id).ok()?;
+            let resolved = promise.bind().is_resolved();
+            (!resolved).then_some(key.as_str())
+        });
+        mapping
+            .bind()
+            .get_content_mapping()
+            .has_pending_files(pending)
+    }
+
+    #[func]
     pub fn get_pending_promises(&self) -> Array<Gd<Promise>> {
         let mut result = Array::new();
         for instance_id in self.promises.values() {
