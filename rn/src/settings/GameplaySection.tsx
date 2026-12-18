@@ -1,18 +1,22 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText, Button, Dropdown, u, Alert } from '@dcl/ui-native';
 import { emitIntent } from '../hud/hudSignals';
 import { t } from '../i18n';
+import { useSplitLayout } from './format';
 import type { CameraMode } from './keys';
 import { Group, SectionCaption, ToggleRow } from './rows';
 import type { SettingsModel } from './useSettings';
 
 export function GameplaySection({ m }: { m: SettingsModel }) {
   const { values, env, set } = m;
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const split = useSplitLayout();
   const masterOff = !values.hide_interface;
   return (
-    <View style={styles.root}>
-      <SectionCaption title={t('SETTINGS_CHAT_SOCIAL')} />
-      <Group after={42}>
+    <View style={split ? styles.compact : styles.root}>
+      <SectionCaption title={t('SETTINGS_CHAT_SOCIAL')} gap={split ? 19 : 22} />
+      <Group after={split ? 28 : 41}>
         <ToggleRow
           label={t('SETTINGS_CLOSE_CHAT_AFTER_SENDING')}
           value={values.submit_message_closes_chat}
@@ -21,10 +25,14 @@ export function GameplaySection({ m }: { m: SettingsModel }) {
       </Group>
       {env.inWorld && (
         <>
-          <SectionCaption title={t('SETTINGS_CAMERA')} />
-          <Group>
+          <SectionCaption title={t('SETTINGS_CAMERA')} gap={split ? 15 : 22} />
+          <Group
+            after={split ? 26 : 38}
+            raised={cameraOpen && !env.cameraLocked}
+          >
             <Dropdown
               label={t('SETTINGS_CAMERA_MODE')}
+              onOpenChange={setCameraOpen}
               value={values.camera_mode}
               disabled={env.cameraLocked}
               options={[
@@ -42,7 +50,10 @@ export function GameplaySection({ m }: { m: SettingsModel }) {
           </Group>
         </>
       )}
-      <SectionCaption title={t('SETTINGS_INTERFACE_CAPS')} />
+      <SectionCaption
+        title={t('SETTINGS_INTERFACE_CAPS')}
+        gap={split ? 19 : 22}
+      />
       <Group>
         <ToggleRow
           label={t('SETTINGS_SHOW_OWN_NAMETAG')}
@@ -97,6 +108,7 @@ export function GameplaySection({ m }: { m: SettingsModel }) {
 
 const styles = StyleSheet.create({
   root: { paddingTop: u(5) },
+  compact: { paddingTop: u(2) },
   replayRow: {
     flexDirection: 'row',
     alignItems: 'center',

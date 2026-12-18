@@ -16,9 +16,13 @@ import {
   BrandBackground,
   colors,
   Icon,
+  space,
   u,
   useToast,
 } from '@dcl/ui-native';
+import { AvatarHole, BackpackStage } from '../backpack/AvatarStage';
+import { useStillAvatarPreview } from '../backpack/stillPreview';
+import { hasNativeCore } from '../core/hasNativeCore';
 import { t } from '../i18n';
 import { getSettingsApi, SettingsApi } from './api';
 import { isSplitLayout } from './format';
@@ -27,7 +31,7 @@ import { SectionRows, VersionRow } from './SectionList';
 import { SectionKey, sectionLabel } from './sections';
 import { useSettings } from './useSettings';
 
-function BackButton({ onPress }: { onPress: () => void }) {
+function BackButton({ onPress, size }: { onPress: () => void; size: number }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -35,7 +39,7 @@ function BackButton({ onPress }: { onPress: () => void }) {
       hitSlop={12}
       onPress={onPress}
     >
-      <Icon name="back" size={24} />
+      <Icon name="back" size={size} />
     </Pressable>
   );
 }
@@ -69,6 +73,7 @@ export function SettingsScreen({
   );
   const m = useSettings(api, onSaveError);
   const split = isSplitLayout(width, height);
+  const still = useStillAvatarPreview();
   const [section, setSection] = useState<SectionKey | null>(initialSection);
   const current = split ? section ?? 'graphics' : section;
 
@@ -100,18 +105,33 @@ export function SettingsScreen({
   const avoidKeyboard = Platform.OS === 'android' && current === 'dev';
 
   if (split) {
+    const account = current === 'account';
+    const left = Math.max(insets.left, u(60));
+    const right = Math.max(insets.right, u(account ? 51 : 54.5));
+    const columnEnd = left + u(188);
+    const avatarWidth = (width - columnEnd - right) / 2 - u(2);
     return (
       <KeyboardAvoidingView
         behavior="padding"
         enabled={avoidKeyboard}
         style={[styles.root, styles.row]}
       >
-        <BrandBackground glow />
+        {account ? (
+          <BackpackStage
+            center={columnEnd + avatarWidth / 2}
+            top={height / 2 - u(359)}
+          />
+        ) : (
+          <BrandBackground glow />
+        )}
         <View
-          style={[styles.column, { paddingTop: Math.max(insets.top, u(12)) }]}
+          style={[
+            styles.column,
+            { marginLeft: left, paddingTop: Math.max(insets.top, u(12)) },
+          ]}
         >
           <View style={styles.backRow}>
-            <BackButton onPress={() => onClose?.()} />
+            <BackButton size={25} onPress={() => onClose?.()} />
           </View>
           <ScrollView
             keyboardShouldPersistTaps="handled"
@@ -121,19 +141,34 @@ export function SettingsScreen({
             <SectionRows
               devTools={m.env.devTools}
               selected={current}
+              guest={m.account.guest}
               size="Small"
               onSelect={setSection}
             />
             <VersionRow version={versionText} onCopy={copyVersion} />
           </ScrollView>
         </View>
+        {account && (
+          <AvatarHole
+            ready={hasNativeCore()}
+            still={still}
+            style={{
+              width: avatarWidth,
+              marginTop: u(46),
+              marginBottom: u(34),
+            }}
+          />
+        )}
         <ScrollView
           key={current}
-          style={styles.pane}
+          style={[styles.flex, { marginRight: right }, !account && styles.pane]}
           automaticallyAdjustKeyboardInsets
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.paneContent}
+          contentContainerStyle={[
+            styles.paneContent,
+            account && styles.accountContent,
+          ]}
         >
           {body}
         </ScrollView>
@@ -149,9 +184,9 @@ export function SettingsScreen({
       style={styles.root}
     >
       <BrandBackground glow />
-      <View style={[styles.portrait, { paddingTop: insets.top + u(15) }]}>
+      <View style={[styles.portrait, { paddingTop: insets.top + u(17) }]}>
         <View style={[styles.header, !current && styles.headerRoot]}>
-          {goBack && <BackButton onPress={goBack} />}
+          {goBack && <BackButton size={30} onPress={goBack} />}
           <AppText variant="heading" style={styles.title}>
             {t(current ? sectionLabel(current) : 'SETTINGS_SETTINGS')}
           </AppText>
@@ -192,15 +227,15 @@ export function SettingsScreen({
 const styles = StyleSheet.create({
   root: { ...StyleSheet.absoluteFill, backgroundColor: colors.purple450 },
   flex: { flex: 1 },
-  portrait: { flex: 1, paddingHorizontal: u(24) },
+  portrait: { flex: 1, paddingHorizontal: space['2xl'] },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: u(14),
-    marginBottom: u(30),
+    gap: space.xs,
+    marginBottom: space['56'],
     minHeight: u(34),
   },
-  headerRoot: { marginBottom: u(9) },
+  headerRoot: { marginBottom: space['14'] },
   title: { fontSize: u(24) },
   detailContent: { flexGrow: 1, paddingBottom: u(24) },
   rootVersion: { paddingBottom: u(12), paddingLeft: u(1) },
@@ -208,10 +243,16 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
   column: {
     width: u(188),
-    marginLeft: u(60),
     paddingBottom: u(13),
   },
-  backRow: { height: u(36), justifyContent: 'center', marginBottom: u(10) },
-  pane: { flex: 1, marginLeft: u(72), marginRight: u(55) },
-  paneContent: { flexGrow: 1, paddingTop: u(55), paddingBottom: u(24) },
+  backRow: {
+    height: u(33),
+    justifyContent: 'center',
+    alignSelf: 'flex-start',
+    marginLeft: -space.sm,
+    marginBottom: space['26'],
+  },
+  pane: { marginLeft: u(71.5) },
+  paneContent: { flexGrow: 1, paddingTop: u(58), paddingBottom: u(24) },
+  accountContent: { paddingBottom: space['20'] },
 });

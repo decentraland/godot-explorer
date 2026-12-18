@@ -1,7 +1,14 @@
 import { ReactElement } from 'react';
-import { BackHandler, Dimensions, ScrollView } from 'react-native';
+import {
+  BackHandler,
+  Dimensions,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { act, create, ReactTestInstance } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AvatarHole } from '../src/backpack/AvatarStage';
 import { setCoreForTests } from '../src/core';
 import { createMockCore } from '../src/core/mock';
 import type { CoreApi } from '../src/core';
@@ -11,6 +18,7 @@ import { createMockApi, MockSeed } from '../src/settings/mockApi';
 import { SettingsScreen } from '../src/settings/SettingsScreen';
 import type { SectionKey } from '../src/settings/sections';
 import type { PreviewState } from '../src/settings/SectionBody';
+import { Group } from '../src/settings/rows';
 import { setLocale } from '../src/i18n';
 import { Nav, NavProvider, useNav } from '../src/app/NavProvider';
 import { Shell } from '../src/app/Shell';
@@ -195,6 +203,32 @@ describe('portrait master-detail', () => {
     await press(tree, 'Copy version');
     expect(api.calls).toContain('copy:1.14.0-mock');
   });
+});
+
+describe('Settings dropdowns', () => {
+  it.each([
+    ['graphics', 'Graphic Profiles', 'Medium'],
+    ['gameplay', 'Camera Mode', 'Third person'],
+  ] as const)(
+    'raises the %s group above the next section only while picking',
+    async (section, field, option) => {
+      const { tree } = await mount(
+        { env: { inWorld: true }, values: { dynamic_graphics_enabled: false } },
+        section,
+      );
+      const group = tree.root
+        .findAllByType(Group)
+        .find(g => g.findAllByProps({ accessibilityLabel: field }).length > 0)!;
+      const layer = () =>
+        StyleSheet.flatten(group.findAllByType(View)[0].props.style).zIndex ??
+        0;
+      expect(layer()).toBe(0);
+      await press(tree, field);
+      expect(layer()).toBeGreaterThan(0);
+      await press(tree, option);
+      expect(layer()).toBe(0);
+    },
+  );
 });
 
 describe('Graphics', () => {
@@ -499,6 +533,33 @@ describe('landscape split', () => {
       .findAllByType(MenuNavItem)
       .filter(r => r.props.selected);
     expect(selected).toHaveLength(1);
+  });
+
+  it.each([true, false])(
+    'shows the avatar only in split Account and badges guests (%s)',
+    async guest => {
+      const { tree } = await mount({ account: { guest } }, 'account');
+      const account = tree.root
+        .findAllByType(MenuNavItem)
+        .find(row => row.props.selected)!;
+      expect(account.props.badge).toBe(guest);
+      expect(tree.root.findAllByType(AvatarHole)).toHaveLength(1);
+      await press(tree, 'Audio');
+      expect(tree.root.findAllByType(AvatarHole)).toHaveLength(0);
+      await press(tree, 'Account');
+      act(portrait);
+      expect(tree.root.findAllByType(AvatarHole)).toHaveLength(0);
+      expect(text(tree)).toContain(en.CUSTOM_BUTTON_SIGN_OUT);
+    },
+  );
+
+  it('uses medium actions in landscape and large actions after rotating', async () => {
+    const { tree } = await mount({}, 'storage');
+    const clean = () => tree.root.findByType(Button).props;
+    expect(clean().label).toBe(en.SETTINGS_CLEAN_CACHE);
+    expect(clean().big).toBe(false);
+    act(portrait);
+    expect(clean().big).toBe(true);
   });
 
   it('swaps the right pane on tap and closes with the chevron', async () => {
