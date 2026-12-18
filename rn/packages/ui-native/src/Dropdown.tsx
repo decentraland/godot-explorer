@@ -123,7 +123,7 @@ export function Dropdown({
           {label}
         </AppText>
       )}
-      <View>
+      <View style={isOpen && styles.fieldLayer}>
         {direction === 'up' && list}
         <Pressable
           accessibilityRole="button"
@@ -195,6 +195,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'transparent',
   },
+  fieldLayer: { zIndex: 1 },
   fieldOpen: { borderColor: colors.lavenderLight },
   fieldError: { borderColor: colors.danger },
   fieldDisabled: { backgroundColor: colors.black30 },

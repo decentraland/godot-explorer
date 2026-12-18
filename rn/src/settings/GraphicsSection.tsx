@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Dropdown, DropdownOption, LinearFill, u, Alert } from '@dcl/ui-native';
 import { t } from '../i18n';
@@ -80,13 +81,16 @@ export function GraphicsSection({
   open?: 'profile' | 'skybox' | 'list';
 }) {
   const { values, env, set } = m;
+  const [profileOpen, setProfileOpen] = useState(open === 'profile');
   const dynamicSky = values.dynamic_skybox && !env.skyboxLocked;
   const customSky =
     dynamicSky || env.skyboxLocked ? null : String(values.skybox_time);
   const showPreview = !dynamicSky && !env.skyboxLocked;
 
-  return (
-    <View>
+  const performance = (
+    <View
+      style={profileOpen && !values.dynamic_graphics_enabled && styles.raised}
+    >
       <SectionCaption title={t('SETTINGS_PERFORMANCE')} />
       <Group>
         <ToggleRow
@@ -104,9 +108,16 @@ export function GraphicsSection({
           options={profileOptions()}
           disabled={values.dynamic_graphics_enabled}
           defaultOpen={open === 'profile'}
+          onOpenChange={setProfileOpen}
           onChange={v => set('graphic_profile', Number(v))}
         />
       </Group>
+    </View>
+  );
+
+  return (
+    <View>
+      {performance}
       <SectionCaption title={t('SETTINGS_VISUAL')} />
       <Group>
         <ToggleRow
@@ -139,6 +150,7 @@ export function GraphicsSection({
 }
 
 const styles = StyleSheet.create({
+  raised: { zIndex: 1 },
   preview: { height: u(175), overflow: 'hidden', borderRadius: u(2) },
   skyline: {
     position: 'absolute',
