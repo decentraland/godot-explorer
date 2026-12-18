@@ -396,6 +396,17 @@ impl Metrics {
         }
     }
 
+    /// "wifi" | "cellular" | "ethernet" | "vpn" | "other" | "none"; None when the plugin
+    /// cannot tell (desktop, or the plugin failed).
+    fn network_type(&self) -> Option<String> {
+        let network_type = match self.mobile_platform {
+            Some(MobilePlatform::Android) => DclAndroidPlugin::get_network_type(),
+            Some(MobilePlatform::Ios) => DclIosPlugin::get_network_type(),
+            None => return None,
+        };
+        (!network_type.is_empty()).then_some(network_type)
+    }
+
     /// Build the push `identify` and queue it for the next flush.
     ///
     /// Pushed straight onto `serialized_events` rather than through `queue_event`, because that
@@ -885,7 +896,8 @@ impl Metrics {
     }
 
     /// Called from Rust (CommunicationManager) when Pulse gives up or the outage modal shows.
-    pub fn track_pulse_disconnected(&mut self, event: SegmentEventPulseDisconnected) {
+    pub fn track_pulse_disconnected(&mut self, mut event: SegmentEventPulseDisconnected) {
+        event.network_type = self.network_type();
         self.queue_event("Pulse Disconnected", SegmentEvent::PulseDisconnected(event));
     }
 
@@ -1528,6 +1540,8 @@ impl Metrics {
                     Some(mobile_metrics.charging_state)
                 };
             }
+
+            metrics.network_type = self.network_type();
 
             // Populate static device info
             if let Some(device_info) = &self.device_info {

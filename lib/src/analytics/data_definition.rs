@@ -507,7 +507,7 @@ pub struct SegmentEventPerformanceMetrics {
     // Battery charging state (unknown/unplugged/plugged/usb/wireless/full)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub charging_state: Option<String>,
-    // Network type (WiFi, Carrier 3G, Carrier 4G, Carrier 5G)
+    // "wifi" | "cellular" | "ethernet" | "vpn" | "other" | "none" (see Metrics::network_type)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub network_type: Option<String>,
     // Peak network speed in Mbps
@@ -1175,6 +1175,8 @@ pub struct SegmentEventPulseDisconnected {
     pub failed_attempts: u32,
     // The connection state when it was reported ("dead", "awaiting_response", "down", ...).
     pub pulse_state: String,
+    // "wifi" | "cellular" | ... ; null when the platform cannot tell (desktop).
+    pub network_type: Option<String>,
 }
 
 pub fn build_segment_event_batch_item(
@@ -1403,6 +1405,7 @@ mod tests {
             error: None,
             failed_attempts: 3,
             pulse_state: "awaiting_response".into(),
+            network_type: None,
         });
 
         let body = build_segment_event_batch_item(
@@ -1421,6 +1424,7 @@ mod tests {
         assert_eq!(props["failed_attempts"], 3);
         assert!(props["reason"].is_null());
         assert!(props["error"].is_null());
+        assert!(props["network_type"].is_null());
     }
 
     // #3033: a warehouse column is only typed and IS NULL-filterable if every unknown lands as an
