@@ -36,7 +36,7 @@ const PARCEL_SIZE: f32 = 16.0;
 const PARCEL_HALF_SIZE: f32 = 8.0;
 const ADAPTATION_LAYER_URL: &str =
     "https://renderer-artifacts.decentraland.org/sdk6-adaption-layer/main/index.min.js";
-const INVALID_PARCEL: Vector2i = Vector2i::new(-1000, -1000);
+pub(crate) const INVALID_PARCEL: Vector2i = Vector2i::new(-1000, -1000);
 const NO_SCENE: i32 = -1;
 
 /// How long a deleted model keeps swallowing change events for its own path: just above the
@@ -100,6 +100,8 @@ pub struct SceneFetcher {
     debugging_js_scene_id: String,
     bypass_loading_check: bool,
     teleport_target_parcel: Vector2i,
+    /// Where the realm being committed puts the player: its teleport only runs after the commit.
+    landing_parcel: Option<Vector2i>,
     coordinator_configured: bool,
 
     /// The candidate parcels handed to `islands_manager`, so `is_scene_loaded` and
@@ -142,6 +144,7 @@ impl INode for SceneFetcher {
             debugging_js_scene_id: String::new(),
             bypass_loading_check: false,
             teleport_target_parcel: INVALID_PARCEL,
+            landing_parcel: None,
             coordinator_configured: false,
             candidate_set: Default::default(),
             last_candidate_parcels: Vec::new(),
@@ -301,6 +304,10 @@ impl SceneFetcher {
     #[func]
     pub fn get_current_position(&self) -> Vector2i {
         self.current_position
+    }
+
+    pub fn set_landing_parcel(&mut self, parcel: Vector2i) {
+        self.landing_parcel = Some(parcel);
     }
 
     #[func]
@@ -627,13 +634,21 @@ impl SceneFetcher {
             .and_then(|c| c.get("scenesUrn"))
             .and_then(|v| v.try_to::<VarArray>().ok())
             .unwrap_or_default();
+        {
+            // A world loads like Genesis City: only the scene under the player, not its list.
+            let realm = realm.bind();
+            let mut coordinator = self.coordinator.bind_mut();
+            if realm.world_scenes().is_empty() {
+                coordinator.set_fixed_desired_entities_urns(scenes_urn);
+            } else {
+                coordinator.set_world_scenes(realm.world_scenes());
+            }
+        }
+        // Not the parcel being left: a world maps it to one of its own scenes and fetches it.
+        let position = self.landing_parcel.take().unwrap_or(self.current_position);
         self.coordinator
             .bind_mut()
-            .set_fixed_desired_entities_urns(scenes_urn);
-        self.coordinator.bind_mut().set_current_position(
-            self.current_position.x as i16,
-            self.current_position.y as i16,
-        );
+            .set_current_position(position.x as i16, position.y as i16);
 
         self.push_global_urns();
         self.kill_loaded_scenes(|_| true);
@@ -661,12 +676,14 @@ impl SceneFetcher {
     }
 
     /// Genesis City ignores scene.json `landscapeTerrain: false`; multi-scene setups keep the
-    /// terrain too (Unity Explorer parity). Only a single loaded world or local-dev scene can
-    /// opt out.
+    /// terrain too (Unity Explorer parity), counted on the realm's scene list since a world
+    /// loads one scene at a time. Only a world's or local-dev realm's only scene can opt out.
     fn should_disable_landscape_terrain(&self) -> bool {
         let realm = globals::realm();
         let realm_name = realm.bind().get_realm_name().to_string();
-        if dcl_core::realm::is_genesis_city(&realm_name) {
+        if dcl_core::realm::is_genesis_city(&realm_name)
+            || self.coordinator.bind().fixed_scene_count() > 1
+        {
             return false;
         }
         let mut scenes = self.loaded_scenes.values().filter(|scene| !scene.is_global);
