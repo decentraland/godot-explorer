@@ -75,7 +75,7 @@ engine-facing fix.
 ## Verification
 
 - The daily crash KPI from the internal builds, read every morning.
-- QA scripts in the `REVIEW.md` §4 format, one per domain and per feature, executed by someone
+- QA scripts in the `pr-description` skill §2.3 format, one per domain and per feature, executed by someone
   other than the author.
 
 ## Depends on

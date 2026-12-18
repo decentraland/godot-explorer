@@ -1,0 +1,596 @@
+{
+ "title": {
+  "es": "Agregar email (invitado) contra Figma",
+  "en": "Guest Add Email vs Figma"
+ },
+ "lede": {
+  "es": "El flujo que agrega un email a una cuenta de invitado desde la tarjeta de Discover y de Ajustes: email, código, errores, «Todo listo» y la recompensa, contra DCl-RL-Discover (sección «Guest user»). Issue #3500.",
+  "en": "The flow that adds an email to a guest account from the Discover and Settings card: email, code, errors, “You’re all set” and the reward, against DCl-RL-Discover (section “Guest user”). Issue #3500."
+ },
+ "meta": [
+  "DCl-RL-Discover `Tz8ekjVNmv2OpkmfZb8KwU` · HI-FI · Guest user `2471:25318`",
+  "`feat/guest-add-email`"
+ ],
+ "groups": {
+  "email": {
+   "es": "Paso del email",
+   "en": "Email step"
+  },
+  "code": {
+   "es": "Paso del código",
+   "en": "Code step"
+  },
+  "outcome": {
+   "es": "Errores y éxito",
+   "en": "Errors and success"
+  },
+  "reward": {
+   "es": "Recompensa: la pantalla de éxito (sin frame en este archivo)",
+   "en": "Reward: the success screen (no frame in this file)"
+  }
+ },
+ "screens": {
+  "add-email__upgrade-otp-start__2492-49465": {
+   "group": "email",
+   "name": "UPGRADE_OTP_START",
+   "state": "same",
+   "note": {
+    "es": "`Dialog` del sistema de diseño en su variante Form con `TextField`. Relativo a la tarjeta, cajas a ≤2 px del frame. La tarjeta queda 11 px más arriba: el sistema de diseño pone el borde superior de un diálogo corto a 560 de 1600, como los demás frames.",
+    "en": "Design-system `Dialog` in its Form variant with a `TextField`. Relative to the card, boxes within 2 px of the frame. The card sits 11 px higher: the design system puts a short dialog's top at 560 of 1600, as the other frames do."
+   }
+  },
+  "add-email__upgrade-otp-start-focus__2492-49590": {
+   "group": "email",
+   "name": "UPGRADE_OTP_START (focus)",
+   "state": "os",
+   "note": {
+    "es": "El frame dibuja el teclado y sube la tarjeta sobre él. La captura web no tiene teclado: la tarjeta queda centrada. En el teléfono el diálogo sube con el teclado (`useKeyboardLift`).",
+    "en": "The frame draws the keyboard and lifts the card above it. The web capture has no keyboard, so the card stays centred. On the phone the dialog rises with the keyboard (`useKeyboardLift`)."
+   }
+  },
+  "add-email__upgrade-otp-submit__2492-49715": {
+   "group": "email",
+   "name": "UPGRADE_OTP_SUBMIT",
+   "state": "same"
+  },
+  "add-email__upgrade-otp-emailinvalid__2492-50592": {
+   "group": "email",
+   "name": "UPGRADE_OTP_EMAILINVALID",
+   "state": "same",
+   "note": {
+    "es": "El campo reserva la línea del error (`reserveHint`), así el diálogo no salta al aparecer.",
+    "en": "The field keeps the error line's height (`reserveHint`), so the dialog does not jump when it shows."
+   }
+  },
+  "add-email__email-too-many-attempts": {
+   "group": "email",
+   "name": {
+    "es": "Demasiados intentos (sin frame)",
+    "en": "Too many attempts (no frame)"
+   },
+   "state": "na"
+  },
+  "add-email__send-failed": {
+   "group": "outcome",
+   "name": {
+    "es": "No se pudo enviar el código (sin frame)",
+    "en": "The code could not be sent (no frame)"
+   },
+   "state": "na",
+   "note": {
+    "es": "OK vuelve al paso del email con lo escrito.",
+    "en": "OK goes back to the email step with what was typed."
+   }
+  },
+  "add-email__upgrade-otp-entercode__2492-49840": {
+   "group": "code",
+   "name": "UPGRADE_OTP_ENTERCODE",
+   "state": "same",
+   "note": {
+    "es": "El enlace muestra la cuenta regresiva de 2 minutos (`Message-CodeResent` Disable del sistema de diseño); el frame muestra «Resend Code» con la nota «deshabilitado 2 min».",
+    "en": "The link shows the 2-minute countdown (design system `Message-CodeResent` Disable); the frame shows “Resend Code” with a “disabled 2 min” note."
+   }
+  },
+  "add-email__upgrade-otp-entercode-resend__2492-49965": {
+   "group": "code",
+   "name": "UPGRADE_OTP_ENTERCODE (resend on)",
+   "state": "same"
+  },
+  "add-email__upgrade-otp-entercode-paste__2492-50090": {
+   "group": "code",
+   "name": "UPGRADE_OTP_ENTERCODE (keyboard, paste)",
+   "state": "os",
+   "note": {
+    "es": "Teclado numérico y la burbuja de pegar del sistema: no se dibujan en web. El campo usa `oneTimeCode` / `one-time-code`, así iOS y Android ofrecen el código del email.",
+    "en": "Number pad and the system paste bubble: not drawn on web. The field uses `oneTimeCode` / `one-time-code`, so iOS and Android offer the emailed code."
+   }
+  },
+  "add-email__upgrade-otp-verify__2492-50222": {
+   "group": "code",
+   "name": "UPGRADE_OTP_VERIFY",
+   "state": "same"
+  },
+  "add-email__upgrade-otp-error__2492-50347": {
+   "group": "code",
+   "name": "UPGRADE_OTP_ERROR",
+   "state": "same"
+  },
+  "add-email__code-failed": {
+   "group": "code",
+   "name": {
+    "es": "Falla del servidor o sin conexión (sin frame)",
+    "en": "Server failure or offline (no frame)"
+   },
+   "state": "na"
+  },
+  "add-email__upgrade-otp-emailbusy__2492-49441": {
+   "group": "outcome",
+   "name": "UPGRADE_OTP_EMAILBUSY",
+   "state": "same",
+   "note": {
+    "es": "OK vuelve al paso del email para probar otro.",
+    "en": "OK goes back to the email step to try another one."
+   }
+  },
+  "add-email__account-upgrade-success__2492-50472": {
+   "group": "outcome",
+   "name": "ACCOUNT_UPGRADE_SUCCESS",
+   "state": "same",
+   "note": {
+    "es": "Solo cuando no hay recompensa que entregar (ninguna campaña configurada). Con la MobilePet, el código verificado va directo a la recompensa, que es la pantalla de éxito, como en 1.x.",
+    "en": "Only when there is no reward to grant (no campaign configured). With the MobilePet, a verified code goes straight to the reward, which is the success screen, as in 1.x."
+   }
+  },
+  "add-email__reward": {
+   "group": "reward",
+   "name": {
+    "es": "Recompensa, por reclamar",
+    "en": "Reward, to claim"
+   },
+   "state": "na",
+   "note": {
+    "es": "La pantalla de éxito: `ClaimDialog` del sistema de diseño (`Modal/Claim` 871:701) con el texto de 1.x, «Your email has been verified. Enjoy the free Wearable!».",
+    "en": "The success screen: design-system `ClaimDialog` (`Modal/Claim` 871:701) with 1.x's copy, “Your email has been verified. Enjoy the free Wearable!”."
+   }
+  },
+  "add-email__reward-claiming": {
+   "group": "reward",
+   "name": {
+    "es": "Recompensa, reclamando",
+    "en": "Reward, claiming"
+   },
+   "state": "na"
+  },
+  "add-email__reward-claimed": {
+   "group": "reward",
+   "name": {
+    "es": "Recompensa, reclamada",
+    "en": "Reward, claimed"
+   },
+   "state": "na"
+  },
+  "add-email__reward-owned": {
+   "group": "reward",
+   "name": {
+    "es": "Recompensa, ya la tenía",
+    "en": "Reward, already owned"
+   },
+   "state": "na"
+  },
+  "add-email__reward-offline": {
+   "group": "reward",
+   "name": {
+    "es": "Recompensa, sin conexión",
+    "en": "Reward, connection failed"
+   },
+   "state": "na"
+  },
+  "add-email__reward-failed": {
+   "group": "reward",
+   "name": {
+    "es": "Recompensa, falló",
+    "en": "Reward, claim failed"
+   },
+   "state": "na"
+  },
+  "add-email__reward-unavailable": {
+   "group": "reward",
+   "name": {
+    "es": "Recompensa, ya no disponible",
+    "en": "Reward, no longer available"
+   },
+   "state": "na",
+   "note": {
+    "es": "Campaña apagada, terminada o sin stock: el botón solo cierra.",
+    "en": "Campaign off, finished or out of stock: the button only closes."
+   }
+  }
+ },
+ "fixes": [
+  {
+   "sev": "visible",
+   "what": {
+    "es": "Posición de los diálogos cortos: el borde superior a 560 de 1600 (antes centrados)",
+    "en": "Short dialogs' position: top at 560 of 1600 (they were centred)"
+   },
+   "figma": {
+    "es": "560 en cerrar sesión, borrar, EMAILBUSY, SUCCESS",
+    "en": "560 in sign out, delete, EMAILBUSY, SUCCESS"
+   },
+   "app": {
+    "es": "regla en `Dialog` (corregido)",
+    "en": "rule in `Dialog` (fixed)"
+   },
+   "where": "rn/packages/ui-native/src/Dialog.tsx"
+  },
+  {
+   "sev": "visible",
+   "what": {
+    "es": "Discover detrás del flujo desenfocado, como debajo de las hojas",
+    "en": "Discover behind the flow blurred, as under the sheets"
+   },
+   "figma": "Modal/Scrim + blur",
+   "app": {
+    "es": "`behindSheet` (Android 12+; en iOS y web solo el oscurecido)",
+    "en": "`behindSheet` (Android 12+; iOS and web only dim)"
+   },
+   "where": "rn/src/app/Shell.tsx"
+  },
+  {
+   "sev": "visible",
+   "what": {
+    "es": "Anillo de foco azul en los campos y alrededor de los casilleros del código",
+    "en": "Blue focus ring on the fields and around the code slots"
+   },
+   "figma": {
+    "es": "sin anillo",
+    "en": "no ring"
+   },
+   "app": {
+    "es": "sin anillo (corregido en `TextField`, `CodeSlots`, `InputChat`)",
+    "en": "no ring (fixed in `TextField`, `CodeSlots`, `InputChat`)"
+   }
+  },
+  {
+   "sev": "designer",
+   "what": {
+    "es": "START centra su tarjeta (571) y los demás diálogos cortos van a 560",
+    "en": "START centres its card (571) while the other short dialogs sit at 560"
+   },
+   "figma": "571 / 560",
+   "app": {
+    "es": "560 para todos",
+    "en": "560 for all"
+   }
+  },
+  {
+   "sev": "small",
+   "what": {
+    "es": "Dirección en el cuerpo del código en Semi Bold (estaba en Bold y cortaba la línea antes)",
+    "en": "Address in the code body in Semi Bold (it was Bold and wrapped the line earlier)"
+   },
+   "figma": {
+    "es": "Semi Bold",
+    "en": "Semi Bold"
+   },
+   "app": {
+    "es": "Semi Bold (corregido)",
+    "en": "Semi Bold (fixed)"
+   },
+   "where": "rn/src/flow/AuthOtpEntercode.tsx"
+  },
+  {
+   "sev": "small",
+   "what": {
+    "es": "Espacio antes de «Resend Code»: 19 px de tinta contra 13 en Figma",
+    "en": "Space before “Resend Code”: 19 px of ink against 13 in Figma"
+   },
+   "figma": {
+    "es": "10 px de separación",
+    "en": "10 px gap"
+   },
+   "app": {
+    "es": "10 px (corregido: se quitó un espacio extra)",
+    "en": "10 px (fixed: an extra space removed)"
+   },
+   "where": "rn/packages/ui-native/src/OtpDialog.tsx"
+  },
+  {
+   "sev": "designer",
+   "what": {
+    "es": "ENTERCODE: «Resend Code» con nota «deshabilitado 2 min»",
+    "en": "ENTERCODE: “Resend Code” with a “disabled 2 min” note"
+   },
+   "figma": {
+    "es": "etiqueta",
+    "en": "label"
+   },
+   "app": {
+    "es": "cuenta regresiva (Message-CodeResent Disable)",
+    "en": "countdown (Message-CodeResent Disable)"
+   }
+  },
+  {
+   "sev": "designer",
+   "what": {
+    "es": "`Icon/Modal` de EMAILBUSY escalado a 98×79",
+    "en": "EMAILBUSY's `Icon/Modal` scaled to 98×79"
+   },
+   "figma": "98×79",
+   "app": {
+    "es": "90×68 del sistema de diseño",
+    "en": "the design system's 90×68"
+   }
+  }
+ ],
+ "sections": [
+  {
+   "tab": "how",
+   "title": {
+    "es": "Cómo leer la página",
+    "en": "How to read this page"
+   },
+   "items": [
+    {
+     "es": "Cada pantalla muestra Figma | app | superposición. El rojo fuera del diálogo es el Discover de fondo (datos de ejemplo y el desenfoque del scrim): **no** es el flujo.",
+     "en": "Each screen shows Figma | app | overlay. The red outside the dialog is the Discover behind it (sample data and the scrim blur): it is **not** the flow."
+    },
+    {
+     "es": "La captura es react-native-web a 360×800 dp (escala 2): un píxel de captura es un píxel del frame. Los frames miden 722×1606, la captura 720×1600: una tarjeta centrada queda 3 px más arriba.",
+     "en": "The capture is react-native-web at 360×800 dp (scale 2): a capture pixel is a frame pixel. The frames are 722×1606 and the capture 720×1600: a centred card sits 3 px higher."
+    },
+    {
+     "es": "La comparación por nodos solo mira el diálogo (lo que está sobre `Modal/Scrim`).",
+     "en": "The node comparison only looks at the dialog (what is above `Modal/Scrim`)."
+    }
+   ]
+  },
+  {
+   "tab": "how",
+   "title": {
+    "es": "Qué se hizo en esta ronda",
+    "en": "What was done this round"
+   },
+   "items": [
+    {
+     "es": "Paso del email con `Dialog` (variante Form nueva) y `TextField` (con `reserveHint` nuevo); código con el `OtpDialog` que ya usa el inicio de sesión; errores y éxito con `Dialog`; recompensa con `ClaimDialog`.",
+     "en": "Email step on `Dialog` (new Form variant) and `TextField` (new `reserveHint`); code on the `OtpDialog` the sign-in already uses; errors and success on `Dialog`; reward on `ClaimDialog`."
+    },
+    {
+     "es": "Dos correcciones del sistema de diseño que también cambian el código del inicio de sesión: la dirección en Semi Bold y el espacio antes de «Resend Code».",
+     "en": "Two design-system fixes that also change the sign-in code dialog: the address in Semi Bold and the space before “Resend Code”."
+    },
+    {
+     "es": "Ronda 2 (decisiones del usuario): el código verificado va directo a la recompensa, que es la pantalla de éxito como en 1.x («You’re all set» solo sin recompensa). El flujo es solo vertical, como los frames: desde Ajustes dentro del mundo el teléfono gira a vertical con Discover detrás y vuelve a horizontal al terminar.",
+     "en": "Round 2 (user decisions): a verified code goes straight to the reward, which is the success screen as in 1.x (“You’re all set” only without a reward). The flow is portrait only, as the frames: from Settings inside the world the phone turns to portrait with Discover behind it and back to landscape when it ends."
+    },
+    {
+     "es": "Ronda 3 (revisión del usuario): los diálogos cortos con el borde superior a 560 de 1600 (regla en `Dialog`); Discover desenfocado debajo del flujo (Android 12+); sin anillo de foco en los campos ni en los casilleros; el cursor del casillero activo ya parpadeaba (`CodeSlots`).",
+     "en": "Round 3 (user review): short dialogs with their top at 560 of 1600 (rule in `Dialog`); Discover blurred under the flow (Android 12+); no focus ring on the fields or the code slots; the active slot's caret already blinked (`CodeSlots`)."
+    },
+    {
+     "es": "Ronda 4 (sin cambios de interfaz del flujo): se recapturó todo y se rehizo la comparación por nodos de los 11 frames sobre el commit actual; el único cambio en `rn` desde la ronda 3 es sacar la propiedad `disabled` de `Notification`, que ninguna pantalla usa ya. El diff por nodos se corta en `Modal/Scrim` en las dos listas (Figma y app): lo de atrás es el Discover de fondo, que no es parte del flujo.",
+     "en": "Round 4 (no flow UI change): everything was recaptured and the node comparison of the 11 frames redone on the current commit; the only `rn` change since round 3 is dropping `Notification`'s `disabled` prop, which no screen uses any more. The node diff is cut at `Modal/Scrim` in both lists (Figma and app): what is behind it is the Discover backdrop, which is not part of the flow."
+    }
+   ]
+  },
+  {
+   "tab": "how",
+   "title": {
+    "es": "Qué no ve esta comparación",
+    "en": "What this comparison cannot see"
+   },
+   "items": [
+    {
+     "es": "El teclado, la burbuja de pegar, el desenfoque (`filter: blur` solo dibuja en Android 12+; la captura web y iOS muestran solo el oscurecido), el parpadeo del cursor y el giro a vertical con Discover detrás cuando el flujo se abre desde Ajustes dentro del mundo: se revisan en el teléfono.",
+     "en": "The keyboard, the paste bubble, the blur (`filter: blur` only draws on Android 12+; the web capture and iOS show only the dim), the caret's blink and the turn to portrait with Discover behind when the flow opens from Settings inside the world: checked on the phone."
+    },
+    {
+     "es": "Las respuestas reales de thirdweb y del servidor de recompensas: la galería usa un API simulado.",
+     "en": "Real thirdweb and rewards-server answers: the gallery uses a mock API."
+    }
+   ]
+  },
+  {
+   "tab": "design",
+   "title": {
+    "es": "Para decidir",
+    "en": "To decide"
+   },
+   "items": [
+    {
+     "es": "No hay frames para: demasiados intentos, no se pudo enviar el código, falla del servidor en el paso del código y la recompensa. La app usa los componentes del sistema de diseño y el texto de 1.x.",
+     "en": "No frames for: too many attempts, the code could not be sent, server failure on the code step, and the reward. The app uses the design-system components and 1.x's copy."
+    },
+    {
+     "es": "Éxito: con una recompensa que entregar, el código verificado va directo al diálogo de la recompensa (como en 1.x); «You’re all set / GOT IT» (2492:50472) solo aparece sin recompensa.",
+     "en": "Success: with a reward to grant, a verified code goes straight to the reward dialog (as in 1.x); “You’re all set / GOT IT” (2492:50472) only shows without one."
+    },
+    {
+     "es": "Cambio respecto de 1.x: OK en «Email ya en uso» y en «No se pudo enviar» vuelve al paso del email (1.x cerraba el flujo).",
+     "en": "Change from 1.x: OK on “Email already in use” and “could not be sent” goes back to the email step (1.x closed the flow)."
+    },
+    {
+     "es": "La tarjeta de Discover promete «un Wearable exclusivo»: ahora se entrega (MobilePet).",
+     "en": "The Discover card promises “an exclusive Wearable”: it is now granted (MobilePet)."
+    }
+   ]
+  }
+ ],
+ "triage": [
+  {
+   "kind": "sample",
+   "why": {
+    "es": "el frame dibuja el teclado (y la burbuja de pegar) y sube la tarjeta; la captura web no tiene teclado",
+    "en": "the frame draws the keyboard (and the paste bubble) and lifts the card; the web capture has no keyboard"
+   },
+   "match": {
+    "screen": "start-focus|entercode-paste"
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "el Discover detrás del diálogo (datos de ejemplo) y las capas de brillo de la tarjeta, que la captura lista como imágenes",
+    "en": "the Discover behind the dialog (sample data) and the card's glow layers, which the capture lists as images"
+   },
+   "match": {
+    "list": "extra"
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "los brillos del `OtpDialog`: Figma desenfoca dos elipses, el sistema de diseño los dibuja como degradés radiales en el relleno",
+    "en": "the `OtpDialog` glows: Figma blurs two ellipses, the design system draws them as radial gradients in the fill"
+   },
+   "match": {
+    "list": "missing",
+    "screen": "entercode|verify|error",
+    "what": "^box$"
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "el `close` del sistema de diseño es la caja del ícono de 26,75 dp con márgenes de −5,45 alrededor del glifo de 31,7 px",
+    "en": "the design system's `close` is the 26.75 dp icon box with −5.45 margins around the 31.7 px glyph"
+   },
+   "match": {
+    "list": "diffs",
+    "what": "^icon$",
+    "diff": "w 31.7 -> 53.5"
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "el `Spinner` del sistema de diseño es un solo SVG con el aro y el arco; Figma los dibuja como dos nodos",
+    "en": "the design system's `Spinner` is one SVG with the ring and the arc; Figma draws them as two nodes"
+   },
+   "match": {
+    "list": "diffs",
+    "screen": "verify",
+    "what": "^icon$",
+    "diff": "s#ff2d55"
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "un círculo de 156 px en los dos (radio 100 en Figma, 78 en la app)",
+    "en": "a 156 px circle in both (radius 100 in Figma, 78 in the app)"
+   },
+   "match": {
+    "list": "diffs",
+    "diff": "radius 100 -> 78"
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "la captura enfoca el campo, así el primer casillero se dibuja como «Typing»; el frame lo muestra en reposo",
+    "en": "the capture focuses the field, so the first slot draws as Typing; the frame shows it idle"
+   },
+   "match": {
+    "list": "diffs",
+    "screen": "entercode",
+    "diff": "stroke \\['#161518'\\] -> \\['#e8b9ff'\\]"
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "el enlace muestra la cuenta regresiva de 2 minutos (`Message-CodeResent` Disable), más angosta que «Resend Code»",
+    "en": "the link shows the 2-minute countdown (`Message-CodeResent` Disable), narrower than “Resend Code”"
+   },
+   "match": {
+    "list": "diffs",
+    "screen": "entercode__",
+    "what": "Didn"
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "código de ejemplo (111111 en Figma, 123456 en la app) y la caja de línea del dígito; el dígito queda centrado en su casillero en los dos",
+    "en": "sample code (111111 in Figma, 123456 in the app) and the digit's line box; the digit is centred in its slot in both"
+   },
+   "match": {
+    "list": "diffs",
+    "screen": "verify|error",
+    "what": "^text \"1\"$"
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "el error usa `status/danger` #FB3B3B, la regla de estados del sistema de diseño (decisión del 2026-11-12); Figma lo dibuja en Ruby",
+    "en": "the error uses `status/danger` #FB3B3B, the design system's States rule (decision of 2026-11-12); Figma draws it in Ruby"
+   },
+   "match": {
+    "list": "diffs",
+    "diff": "colour \\['#ff2d55'\\] -> \\['#fb3b3b'\\]"
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "el campo del sistema de diseño mantiene un borde transparente de 1 dp para que el foco no mueva el texto, y la captura informa el color del texto del campo en lugar del placeholder (Blanco 50%)",
+    "en": "the design-system field keeps a transparent 1 dp border so focus does not move the text, and the capture reports the field's text colour instead of the placeholder's (White 50%)"
+   },
+   "match": {
+    "list": "diffs",
+    "screen": "otp-start__|otp-submit__",
+    "diff": "stroke width 0 -> 2|colour \\['#fcfcfc@0.5'\\] -> \\['#fcfcfc'\\]"
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "el ícono es el `Icon/Modal` de 90×68 del sistema de diseño en su caja de 90; el frame escala la instancia a 98×79. El glifo queda en el mismo lugar",
+    "en": "the icon is the design system's 90×68 `Icon/Modal` in its 90 box; the frame scales the instance to 98×79. The glyph lands in the same place"
+   },
+   "match": {
+    "list": "diffs",
+    "screen": "emailbusy",
+    "what": "^icon$"
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "la caja del cuerpo mide 4 px menos en web con el mismo paso de línea (medido); el ancho es el del texto",
+    "en": "the body box is 4 px shorter on web with the same line pitch (measured); the width is the text's"
+   },
+   "match": {
+    "list": "diffs",
+    "screen": "emailbusy|account-upgrade-success",
+    "diff": "h (108 -> 104|72 -> 68)"
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "diseño: START centra su tarjeta (arriba en 571) y los otros diálogos cortos van con el borde superior a 560 de 1600 (cerrar sesión, borrar cuenta, EMAILBUSY, SUCCESS). El sistema de diseño aplica esa regla a todos, así que START queda 8–11 px más arriba",
+    "en": "design: START centres its card (top at 571) while the other short dialogs put their top at 560 of 1600 (sign out, delete account, EMAILBUSY, SUCCESS). The design system applies that rule to all, so START sits 8–11 px higher"
+   },
+   "match": {
+    "list": "diffs",
+    "screen": "otp-start__|otp-submit__|emailinvalid",
+    "diff": "y [\\d.]+ -> [\\d.]+ \\(-(1[0-3]|[7-9])\\.\\d\\)"
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "el frame mide 1606 px y la captura 1600: la tarjeta queda 2,5–3,5 px corrida; relativo a la tarjeta, cada línea está a ≤2 px",
+    "en": "the frame is 1606 px tall and the capture 1600: the card sits 2.5–3.5 px off; relative to the card every line is within 2 px"
+   },
+   "match": {
+    "list": "diffs",
+    "diff": "^(center x [\\d.]+ -> [\\d.]+ \\([+-][0-3]\\.\\d\\); )?(x [\\d.]+ -> [\\d.]+ \\([+-][0-4]\\.\\d\\); )?y [\\d.]+ -> [\\d.]+ \\([+-][2-5]\\.\\d\\)(; h [\\d.]+ -> [\\d.]+ \\(-4\\.0\\))?$"
+   }
+  }
+ ]
+}
