@@ -1,0 +1,40 @@
+# From "Choose your look" to outside the first world; does nothing on any other screen.
+appId: org.decentraland.godotexplorer
+---
+- runFlow:
+    when:
+      visible: "Choose your look"
+    commands:
+      - assertVisible: "EDIT"
+      - runFlow:
+          file: wait-enabled.yaml
+          env:
+            BUTTON: "NEXT"
+      - tapOn: "NEXT"
+      - extendedWaitUntil:
+          visible: "Pick your Name"
+          timeout: 15000
+      - tapOn: "Random name"
+      - runFlow:
+          file: wait-enabled.yaml
+          env:
+            BUTTON: "Let.s Go"
+      - tapOn: "Let.s Go"
+      # The live list of first-run places decides what follows: a carousel, or with exactly one place the world.
+      - extendedWaitUntil:
+          visible: "JUMP IN|Tap the screen to start exploring|Welcome to Decentraland!|.*FPS.*"
+          timeout: 180000
+      - runFlow:
+          when:
+            visible: "JUMP IN"
+          commands:
+            - tapOn: "JUMP IN"
+            - extendedWaitUntil:
+                visible: "Tap the screen to start exploring|Welcome to Decentraland!|.*FPS.*"
+                timeout: 180000
+      - runFlow: skip-first-world.yaml
+# A new guest ends in the world: leave it.
+- runFlow:
+    when:
+      visible: ".*FPS.*"
+    file: ../../subflows/leave-world.yaml

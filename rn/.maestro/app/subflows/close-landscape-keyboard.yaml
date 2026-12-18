@@ -1,0 +1,9 @@
+# Closes the full-screen keyboard Android shows in landscape, by its Done button. Points of a Galaxy A54.
+appId: org.decentraland.godotexplorer
+---
+- waitForAnimationToEnd
+- tapOn:
+    point: "86%,27%"
+- extendedWaitUntil:
+    notVisible: "Done"
+    timeout: 10000

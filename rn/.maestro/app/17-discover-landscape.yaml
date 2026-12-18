@@ -1,0 +1,289 @@
+appId: org.decentraland.godotexplorer
+name: Discover landscape
+---
+# The Discover panel of the world menu and the way into each section from its rail. Needs an English device.
+# Social is left out (manual: it reaches other players, and Maestro hangs reading it). Nothing is sent: the
+# report forms are only opened and closed, never tap SUBMIT.
+# Places and events are live data, so cards are tapped by position.
+# Fails today wherever the app's native crash hits: it dies some seconds after the world menu is opened.
+- runFlow: subflows/ensure-world.yaml
+- tapOn: "Menu"
+- extendedWaitUntil:
+    visible: "Featured"
+    timeout: 60000
+- assertVisible: "Genesis Plaza"
+- assertVisible: "by Decentraland.*"
+- assertVisible:
+    text: ".+"
+    below: "Featured"
+- assertVisible: "Events"
+
+# A place card opens its modal, which closes with the X or by tapping outside.
+- tapOn:
+    point: "25%,44%"
+- extendedWaitUntil:
+    visible: "JUMP IN"
+    timeout: 15000
+- assertVisible: "By .+"
+- tapOn:
+    point: "80%,25%"
+- extendedWaitUntil:
+    notVisible: "JUMP IN"
+    timeout: 10000
+- tapOn:
+    point: "25%,44%"
+- extendedWaitUntil:
+    visible: "JUMP IN"
+    timeout: 15000
+- tapOn:
+    point: "6%,50%"
+- extendedWaitUntil:
+    notVisible: "JUMP IN"
+    timeout: 10000
+- assertVisible: "Featured"
+
+# An event card opens the same modal, with JUMP IN when live and REMIND ME when upcoming.
+- swipe:
+    start: 30%,80%
+    end: 30%,35%
+- swipe:
+    start: 30%,80%
+    end: 30%,20%
+- assertVisible: "EXPLORE MORE"
+- tapOn:
+    point: "28%,33%"
+- extendedWaitUntil:
+    visible: "JUMP IN|REMIND ME|REMINDER SET"
+    timeout: 15000
+- assertVisible: "By .+"
+- tapOn:
+    point: "80%,25%"
+- extendedWaitUntil:
+    notVisible: "JUMP IN|REMIND ME|REMINDER SET"
+    timeout: 10000
+
+# Closing and reopening the menu.
+- tapOn:
+    point: "75%,25%"
+- extendedWaitUntil:
+    notVisible: "EXPLORE MORE"
+    timeout: 10000
+- tapOn: "Menu"
+- extendedWaitUntil:
+    visible: "Featured"
+    timeout: 30000
+
+# Three dots: share sheet, content report form and bug report.
+- tapOn: "More options"
+- tapOn: "Share"
+- extendedWaitUntil:
+    visible: ".*Join Me At Genesis Plaza.*"
+    timeout: 20000
+- runFlow: subflows/close-external.yaml
+- extendedWaitUntil:
+    visible: "More options"
+    timeout: 30000
+- tapOn: "More options"
+- tapOn: "Report Content"
+- extendedWaitUntil:
+    visible: ".*Report Content Policy.*"
+    timeout: 60000
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "More options"
+    timeout: 30000
+- tapOn: "More options"
+- tapOn: "Report bug"
+- extendedWaitUntil:
+    visible: "Bug Report"
+    timeout: 20000
+- assertVisible: "Issue Type.*"
+- assertVisible: "Description.*"
+- assertVisible: "SUBMIT"
+- tapOn: "CANCEL"
+- extendedWaitUntil:
+    notVisible: "Bug Report"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "More options"
+    timeout: 30000
+
+# Rail: each section opens. Notifications stays in the drawer; the others are pages over the world.
+- tapOn: "Notifications"
+- assertNotVisible: "Featured"
+- assertVisible: "Notifications"
+- tapOn: "Discover"
+- extendedWaitUntil:
+    visible: "Featured"
+    timeout: 20000
+- tapOn: "Backpack"
+- extendedWaitUntil:
+    visible: "BODY"
+    timeout: 60000
+- runFlow: subflows/back-to-world.yaml
+- tapOn: "Menu"
+- tapOn: "Settings"
+- extendedWaitUntil:
+    visible: "Graphics"
+    timeout: 60000
+- runFlow: subflows/back-to-world.yaml
+- tapOn: "Menu"
+- tapOn: "Profile"
+- extendedWaitUntil:
+    visible: "EDIT PROFILE"
+    timeout: 60000
+- runFlow: subflows/back-to-world.yaml
+
+# JUMP IN from a card leaves for that place: the second Featured one, the first being where the player is.
+- tapOn: "Menu"
+- extendedWaitUntil:
+    visible: "Featured"
+    timeout: 30000
+- tapOn:
+    point: "47%,44%"
+- extendedWaitUntil:
+    visible: "JUMP IN"
+    timeout: 15000
+- tapOn: "JUMP IN"
+- extendedWaitUntil:
+    notVisible: "JUMP IN"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "Menu"
+    timeout: 180000
+- tapOn: "Menu"
+- extendedWaitUntil:
+    visible: "Featured"
+    timeout: 60000
+- assertNotVisible:
+    text: "Genesis Plaza"
+    above: "Featured"
+
+# EXPLORE MORE opens Discover full screen, and its back arrow returns to the world.
+- swipe:
+    start: 30%,80%
+    end: 30%,35%
+- swipe:
+    start: 30%,80%
+    end: 30%,20%
+- tapOn: "EXPLORE MORE"
+- extendedWaitUntil:
+    visible: "Last Played|Popular|Jump back in"
+    timeout: 30000
+- tapOn:
+    point: "9%,8%"
+- extendedWaitUntil:
+    visible: ".*FPS.*"
+    timeout: 30000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setOrientation: LANDSCAPE_LEFT
+- extendedWaitUntil:
+    visible: "EXPLORE MORE"
+    timeout: 30000
+
+# Known failures from here on.
+# That Discover is the home one (06-discover.yaml) without the bottom bar. Fails today: it has no search field,
+# Popular, New in Decentraland or categories, and lists placeholder friends. The search icon in its header does
+# nothing yet (pending implementation) and is not tapped.
+- tapOn: "EXPLORE MORE"
+- extendedWaitUntil:
+    visible: "Last Played|Popular|Jump back in"
+    timeout: 30000
+- assertNotVisible: "PlayerName|Place Name|User p name|Username"
+- assertVisible: "Search"
+- assertVisible:
+    text: ".+"
+    below: "Search"
+    above: "Popular"
+- assertVisible:
+    text: "Genesis Plaza"
+    below: "Jump back in"
+    above: "Popular"
+- assertVisible:
+    text: "[0-9]+%"
+    below: "Popular"
+    above: "Friends.*|New in Decentraland"
+- swipe:
+    start: 50%,80%
+    end: 50%,20%
+- swipe:
+    start: 50%,80%
+    end: 50%,20%
+- assertVisible: "New in Decentraland"
+- assertVisible: "SOCIAL"
+- assertVisible: "MUSIC"
+- assertVisible: "GAME"
+- assertVisible: "ART"
+- assertVisible: "FASHION"
+- assertVisible: "Events"
+- assertNotVisible: "explore"
+- tapOn:
+    point: "9%,8%"
+- extendedWaitUntil:
+    visible: ".*FPS.*"
+    timeout: 30000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setOrientation: LANDSCAPE_LEFT
+
+# A reminder stays set after the menu is closed. Only runs when the last event of the rail is upcoming; the
+# reminder is turned off again.
+- swipe:
+    start: 45%,35%
+    end: 18%,35%
+- swipe:
+    start: 45%,35%
+    end: 18%,35%
+- swipe:
+    start: 45%,35%
+    end: 18%,35%
+- swipe:
+    start: 45%,35%
+    end: 18%,35%
+- tapOn:
+    point: "40%,33%"
+- extendedWaitUntil:
+    visible: "JUMP IN|REMIND ME"
+    timeout: 15000
+- runFlow:
+    when:
+      visible: "REMIND ME"
+    commands:
+      - tapOn: "REMIND ME"
+      - assertVisible: "REMINDER SET"
+      - tapOn:
+          point: "80%,25%"
+      - tapOn:
+          point: "75%,25%"
+      - tapOn: "Menu"
+      - swipe:
+          start: 30%,80%
+          end: 30%,35%
+      - swipe:
+          start: 30%,80%
+          end: 30%,20%
+      - swipe:
+          start: 45%,35%
+          end: 18%,35%
+      - swipe:
+          start: 45%,35%
+          end: 18%,35%
+      - swipe:
+          start: 45%,35%
+          end: 18%,35%
+      - swipe:
+          start: 45%,35%
+          end: 18%,35%
+      - tapOn:
+          point: "40%,33%"
+      - extendedWaitUntil:
+          visible: "REMINDER SET"
+          timeout: 15000
+      - tapOn: "REMINDER SET"
+      - assertVisible: "REMIND ME"

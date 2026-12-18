@@ -1,0 +1,25 @@
+# From the account home, plays as guest and ends on Discover. A guest with a published name is greeted with
+# "Welcome back"; otherwise it picks a look and a name, enters the first world and leaves it.
+appId: org.decentraland.godotexplorer
+---
+- tapOn: "PLAY AS GUEST"
+- extendedWaitUntil:
+    visible: "Choose your look|Welcome back"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "Welcome back"
+    commands:
+      - assertVisible: "Use another account"
+      - runFlow:
+          file: wait-enabled.yaml
+          env:
+            BUTTON: "Let.s Go"
+      - tapOn: "Let.s Go"
+      - extendedWaitUntil:
+          visible: "Popular"
+          timeout: 60000
+- runFlow: finish-new-guest.yaml
+- extendedWaitUntil:
+    visible: "Popular"
+    timeout: 60000

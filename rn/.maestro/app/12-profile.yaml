@@ -1,0 +1,273 @@
+appId: org.decentraland.godotexplorer
+name: Profile
+---
+# Needs an English device.
+# The profile is the signed-in account's, so it is checked by structure, not by values. SAVE publishes the profile
+# of the run's guest: the description and profession are cleared again, the dropdowns have no way back to empty,
+# so they have to start on "Select". The username is never saved.
+- runFlow: subflows/ensure-home.yaml
+- tapOn: "profile"
+- extendedWaitUntil:
+    visible: "EDIT PROFILE"
+    timeout: 60000
+- assertVisible: "#[0-9a-fA-F]{4}"
+- assertVisible: "Copy name"
+- assertVisible: "0x[0-9a-fA-F]{3}[.]{3}[0-9a-fA-F]{5}"
+- assertVisible: "Copy address"
+
+- tapOn: "Expand sheet"
+- assertVisible: "Collapse sheet"
+- assertVisible: "EDIT PROFILE"
+
+# Edit form.
+- tapOn: "EDIT PROFILE"
+- assertVisible: "Edit Profile"
+- assertVisible: "Username"
+- assertVisible: "[0-9]+/15"
+- assertVisible: "Description"
+- assertVisible: "[0-9]+/300"
+- assertVisible: "Links"
+- assertVisible: "ADD LINK"
+- assertVisible: "Country"
+- assertVisible: "CANCEL"
+- assertVisible: "SAVE"
+
+# Without changes, CANCEL closes the form straight away.
+- tapOn: "CANCEL"
+- assertNotVisible: "Leave without saving?"
+- assertVisible: "EDIT PROFILE"
+- tapOn: "EDIT PROFILE"
+
+# Typing a name moves the counter.
+- waitForAnimationToEnd
+- tapOn:
+    point: "30%,32%"
+- eraseText: 20
+- inputText: "Tester"
+- assertVisible: "6/15"
+- hideKeyboard
+- waitForAnimationToEnd
+
+# Add Link: an invalid address is refused; a valid one shows as a chip, which can be removed. The SAVE tapped
+# here is the dialog's, and only adds the link to the form.
+- tapOn: "ADD LINK"
+- assertVisible: "Link title"
+- tapOn: "e.g. Instagram"
+- inputText: "Maestro"
+- tapOn: "Link URL.*"
+- inputText: "nope"
+- assertVisible: "Enter a valid URL"
+- eraseText: 10
+- inputText: "https://decentraland.org"
+- assertNotVisible: "Enter a valid URL"
+- assertVisible: "Link title"
+- tapOn:
+    text: "SAVE"
+    enabled: true
+- extendedWaitUntil:
+    notVisible: "Link title"
+    timeout: 10000
+- assertVisible: "Remove Maestro"
+- tapOn: "Remove Maestro"
+- assertNotVisible: "Remove Maestro"
+
+# The rest of the fields.
+- scrollUntilVisible:
+    element: "Pronouns"
+- assertVisible: "Pronouns"
+- scrollUntilVisible:
+    element: "Sexual Orientation"
+- scrollUntilVisible:
+    element: "Hobby"
+- assertVisible: "Hobby"
+
+# CANCEL with changes asks for confirmation: STAY keeps the form.
+- tapOn: "CANCEL"
+- assertVisible: "Leave without saving?"
+- tapOn: "STAY"
+- assertNotVisible: "Leave without saving?"
+- assertVisible: "Edit Profile"
+
+# LEAVE discards the changes.
+- tapOn: "CANCEL"
+- assertVisible: "Leave without saving?"
+- tapOn: "LEAVE"
+- extendedWaitUntil:
+    visible: "EDIT PROFILE"
+    timeout: 10000
+- tapOn: "EDIT PROFILE"
+- assertVisible: "Edit Profile"
+- assertNotVisible: "Tester"
+
+# Every dropdown takes a value, which SAVE keeps along with the text fields.
+- tapOn:
+    text: "Description"
+    index: 1
+- inputText: "Maestro description"
+- hideKeyboard
+# The options are reported to Android with no height, so they are tapped by point. The points are those of a
+# 1080x2340 screen (Galaxy A54) with Country centred; each value is asserted after picking it.
+- scrollUntilVisible:
+    element:
+      text: "Country"
+    centerElement: true
+- waitForAnimationToEnd
+- tapOn:
+    point: "50%,26.3%"
+- waitForAnimationToEnd
+- tapOn:
+    point: "20%,36.2%"
+- waitForAnimationToEnd
+- assertVisible: "Albania"
+- assertNotVisible: "Afghanistan"
+- tapOn:
+    point: "50%,38.2%"
+- waitForAnimationToEnd
+- tapOn:
+    point: "20%,52.9%"
+- waitForAnimationToEnd
+- assertVisible: "They / Them"
+- assertNotVisible: "She / Her"
+- tapOn:
+    point: "50%,50.2%"
+- waitForAnimationToEnd
+- tapOn:
+    point: "20%,60.1%"
+- waitForAnimationToEnd
+- assertVisible: "Male"
+- assertNotVisible: "Female"
+- tapOn:
+    point: "50%,62.2%"
+- waitForAnimationToEnd
+- tapOn:
+    point: "20%,72.1%"
+- waitForAnimationToEnd
+- assertVisible: "Bisexual"
+- assertNotVisible: "Heterosexual"
+- tapOn:
+    point: "50%,74.1%"
+- waitForAnimationToEnd
+- tapOn:
+    point: "20%,59.8%"
+- waitForAnimationToEnd
+- assertVisible: "Engaged"
+- assertNotVisible: "Single"
+- scrollUntilVisible:
+    element:
+      text: "Profession"
+    centerElement: true
+- tapOn:
+    text: "Profession"
+    index: 1
+- inputText: "Maestro job"
+- hideKeyboard
+- tapOn: "SAVE"
+- extendedWaitUntil:
+    visible: "Profile updated"
+    timeout: 60000
+- tapOn: "explore"
+- extendedWaitUntil:
+    visible: "Popular"
+    timeout: 30000
+- waitForAnimationToEnd
+# The profile tab, by point: an element tap can hang on this animated screen.
+- tapOn:
+    point: "78%,95%"
+- extendedWaitUntil:
+    visible: "EDIT PROFILE"
+    timeout: 60000
+- tapOn: "EDIT PROFILE"
+- assertVisible: "Edit Profile"
+- assertVisible: "Maestro description"
+- scrollUntilVisible:
+    element:
+      text: "Albania"
+    centerElement: true
+- scrollUntilVisible:
+    element:
+      text: "They / Them"
+    centerElement: true
+- scrollUntilVisible:
+    element:
+      text: "Male"
+    centerElement: true
+- scrollUntilVisible:
+    element:
+      text: "Bisexual"
+    centerElement: true
+- scrollUntilVisible:
+    element:
+      text: "Engaged"
+    centerElement: true
+- scrollUntilVisible:
+    element:
+      text: "Maestro job"
+    centerElement: true
+
+# The text fields are cleared and saved again.
+- tapOn:
+    text: "Profession"
+    index: 1
+- eraseText: 30
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "Description"
+    direction: UP
+- tapOn:
+    text: "Description"
+    index: 1
+- eraseText: 30
+- hideKeyboard
+- tapOn: "SAVE"
+- extendedWaitUntil:
+    visible: "Profile updated"
+    timeout: 60000
+- tapOn: "explore"
+- extendedWaitUntil:
+    visible: "Popular"
+    timeout: 30000
+- waitForAnimationToEnd
+# The profile tab, by point: an element tap can hang on this animated screen.
+- tapOn:
+    point: "78%,95%"
+- extendedWaitUntil:
+    visible: "EDIT PROFILE"
+    timeout: 60000
+- tapOn: "EDIT PROFILE"
+- assertVisible: "Edit Profile"
+- assertNotVisible: "Maestro description"
+- tapOn: "CANCEL"
+
+# Copy puts the value on the clipboard: it is pasted into a field of the form, which is left without saving.
+- runFlow:
+    file: subflows/copy-and-paste.yaml
+    env:
+      BUTTON: "Copy address"
+      TOAST: "Address copied to clipboard"
+      EXPECTED: "0x[0-9a-fA-F]{40}"
+- runFlow:
+    file: subflows/copy-and-paste.yaml
+    env:
+      BUTTON: "Copy name"
+      TOAST: "Name copied to clipboard"
+      EXPECTED: ".+#[0-9a-fA-F]{4}"
+
+- tapOn: "EDIT PROFILE"
+- assertVisible: "Edit Profile"
+
+# Android's Back asks like CANCEL does. Fails while it leaves the form and drops the changes without asking.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - waitForAnimationToEnd
+      - tapOn:
+          point: "30%,32%"
+      - eraseText: 20
+      - inputText: "Tester"
+      - hideKeyboard
+      - waitForAnimationToEnd
+      - pressKey: back
+      - assertVisible: "Leave without saving?"
+      - tapOn: "STAY"

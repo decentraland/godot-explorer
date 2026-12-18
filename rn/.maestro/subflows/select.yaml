@@ -1,5 +1,5 @@
-# Selects ${ITEM} unless it already is, and checks that it ends up selected. The avatar the entry's Randomize
-# leaves is random, so the flows that choose items start from either state.
+# Selects ${ITEM} unless it already is, and checks that it ends up selected. The entry's avatar comes from a
+# preset of a live service, so the flows that choose items start from either state.
 appId: org.decentraland.godotexplorer
 ---
 - runFlow:

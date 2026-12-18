@@ -1,0 +1,21 @@
+# Waits for the world to load, turns to landscape and closes the controls overlay.
+appId: org.decentraland.godotexplorer
+---
+- extendedWaitUntil:
+    visible: ".*FPS.*"
+    timeout: 180000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setOrientation: LANDSCAPE_LEFT
+# With clean data the first world entry covers the HUD with the controls overlay. It ignores taps for a few
+# seconds, so tap until it closes.
+- repeat:
+    times: 10
+    while:
+      visible: "Tap the screen to start exploring"
+    commands:
+      - tapOn: "Tap the screen to start exploring"
+- assertNotVisible: "Tap the screen to start exploring"
+- assertVisible: ".*FPS.*"
