@@ -465,6 +465,7 @@ branch (the entry flow's avatar picker is on `feat/entry-flow-parity`).
 eight-stop glows, 1.56px Snow border, `shop/names` 28 (`Icon` `shopNames`) over Bold 24 name and
 Regular 18 suffix (`DCL.ETH`). Info: p 10, gap 6, title Semi Bold 16 Snow (two lines, ellipsis),
 `Badge/Credits` (coin 20 + Medium 16, gap 5, py 4); the Name info is fixed 92 with space-between.
+`Credits=Off` (no `price`) drops the badge and fixes the info at 58 on the three types (card 208 tall).
 The profile's equipped strip (`EquippedRow`) uses it: the old rarity tag and category badge are not in
 the node and are gone. The price has no data source yet, so code shows the badge only when `price` is set.
 
