@@ -1,3 +1,4 @@
+import { addEmail } from './addEmail';
 import { backpack } from './backpack';
 import { common } from './common';
 import { discover } from './discover';
@@ -12,6 +13,7 @@ import { push } from './push';
 import { settings } from './settings';
 
 export const table: Record<string, string> = {
+  ...addEmail,
   ...backpack,
   ...common,
   ...discover,

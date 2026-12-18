@@ -150,7 +150,7 @@ cd rn && node scripts/i18n-engine.mjs --check                   # when a port to
 ```
 
 Device QA is not part of a sync unless a port changes something QA can see; then the test plan
-covers it (REVIEW.md §4 format, the `pr-description` skill).
+covers it (the `pr-description` skill, §2.3 format).
 
 ## 7. Draft PR into `2.x`
 
@@ -184,7 +184,7 @@ Rust/RN, Z discarded (GDScript UI 2.x no longer has), W need a person.
 - <item>: why, recommendation.
 
 ## Test plan
-<REVIEW.md §4 cases only for what a port changed visibly; "No QA needed — no behaviour change on 2.x" otherwise>
+<`pr-description` §2.3 cases only for what a port changed visibly; "No QA needed — no behaviour change on 2.x" otherwise>
 ```
 
 ## 8. Keep `plan/` true
