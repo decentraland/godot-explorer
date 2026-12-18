@@ -11,6 +11,7 @@ import { modals } from './modals';
 import { profile } from './profile';
 import { push } from './push';
 import { settings } from './settings';
+import { streak } from './streak';
 
 export const table: Record<string, string> = {
   ...addEmail,
@@ -26,4 +27,5 @@ export const table: Record<string, string> = {
   ...profile,
   ...push,
   ...settings,
+  ...streak,
 };

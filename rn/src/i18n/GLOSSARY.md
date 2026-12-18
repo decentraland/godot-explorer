@@ -59,6 +59,7 @@ beyond a bare `s` (`Wearables`, `Emotes`). One exception: `pt_BR` says `Mochila`
 | Mute / Unmute      | Silenciar / Activar sonido     | Silenciar / Ativar som |
 | Reward             | Recompensa                     | Recompensa             |
 | Claim (a reward)   | Reclamar                       | Resgatar               |
+| Streak (login)     | Racha                          | Sequência              |
 
 ## Mechanical rules
 

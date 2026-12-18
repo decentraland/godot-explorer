@@ -246,6 +246,19 @@ export const claimGradient = [
   { offset: 1, color: colors.ruby },
 ];
 
+/** The streak modals' "Exclusive reward" tag (7-Day-Streak file): a gold radial fill with an amber
+ * inner glow and a Yellow 90% outer one. */
+export const rewardTag = {
+  fill: [
+    { offset: 0.49, color: '#FFDB65' },
+    { offset: 0.745, color: '#FFD13E' },
+    { offset: 0.873, color: '#FECD2A' },
+    { offset: 1, color: colors.gold },
+  ],
+  innerGlow: '#F5A638',
+  outerGlow: 'rgba(255,201,91,0.9)',
+};
+
 /** Figma `Elevation/Down|Up`: one shadow, 0/±4 offset, blur 4, Shadow at 50% — values ÷ 2 for
  * dp. `boxShadow` draws the same on both platforms (Android `elevation` ignores the colour). */
 const shadow = (offsetY: number, blurRadius = u(2), opacity = '80') => ({
