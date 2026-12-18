@@ -1,26 +1,43 @@
 # REVIEW.md
 
-> **Purpose.** This file is the context a Claude reviewer reads before commenting on a PR in `decentraland/godot-explorer`. It should let a model with no prior knowledge of the repo produce a review that matches the tone, priorities, and depth established by the team.
+> **Purpose.** This file is the context a Claude reviewer reads before commenting on a PR in `decentraland/godot-explorer`. It should let a model with no prior knowledge of the repo produce a code review that matches the tone, priorities, and depth established by the team.
 >
 > **Companion files.** Read `CLAUDE.md` (architecture, commands, tooling) before this. This file focuses on *what matters during review*, not how to build.
+>
+> **One file, both lines.** The reviewer reads this file from `main` for every PR, whatever its base. Paths below are `main`'s (`lib/crates/…`, no GDScript); on `1.x` the same Rust lives under `lib/src/` and the UI is GDScript under `godot/src/`.
 >
 > Be decisive. Front-load blockers. Cite file paths and PR numbers. Skip hedging when the codebase has a clear precedent — those are listed below.
 
 ---
 
-## 0. Pre-flight — do this before reviewing
+## 0. Scope — the review is about the code
 
-These are blocking prerequisites. Resolve each one (or explicitly note its status in your review) before reading the diff.
+The reviewer has one job: read the diff and the code around it, and say what is wrong with it. Everything else on a PR has another owner.
 
-1. **Branch must be up to date with `main`.** Run `gh pr view <pr> --json mergeStateStatus,headRefOid,baseRefOid` (or check the PR page). If the PR is behind `main`, **request the author update the branch before a substantive review** — CI signals (especially Android/iOS artifacts) are not trustworthy on a stale base, and recently-merged fixes (autoload ordering, mouse-filter changes, skeleton recycling) frequently invalidate older diffs. A one-line "please rebase / merge `main` and I'll re-review" is the right output if the branch is stale.
-2. **iOS build must be present for platform-sensitive changes.** Mobile builds are gated on the `build` label (alias: `build-ios`) and skipped by default. Check the PR's **📱 Mobile build pipeline** comment (written by the mobile board's GitHub account once the `build` label has run a distribution) for a `🍏 iOS` row reading "✅ TestFlight build N". A row reading "❓ TestFlight result unknown" means CI could not confirm the outcome (the watch timed out or the API call failed), **not** that no build exists — check the linked `godot-asc-deploy` run or Slack before holding on it.
-   - If the PR touches: the iOS host (`rn/ios/**`), `OS.get_name() == "iOS"` branches, deeplinks, virtual keyboard / safe-area / `UIView` paths, audio/video/livekit interop, or anything under `lib/src/comms/` or `lib/src/av/` → **an iOS build is required**.
-   - If no iOS artifact exists, output exactly: *"No iOS build on this PR — a maintainer can add the `build` label to trigger one. I will not approve platform-sensitive iOS changes without a green iOS build."* and hold approval.
-   - If the PR is purely backend / Rust-with-no-platform-branch / docs, an iOS build is **not** required — call that out and proceed.
-3. **Submodule pointer drift.** If `git diff main...HEAD` shows changes to any submodule pointer and the PR description does not mention it, treat it as accidental and ask the author to confirm.
-4. **The description says what and why.** Read `## What` and `## Why`. If they are missing or do not tell you what changed and why in plain language, or it reads as raw AI output (see Section 4 → "PR description shape"), ask the author to rewrite it in their own words before a substantive review. The description is the author's statement of understanding; reverse-engineering it from the diff moves that work onto the reviewer.
+**In scope**
 
-If any of (1) or (2) fail and you proceed anyway, say so explicitly in the review header.
+- The diff at the head commit, plus whatever callers, callees and types are needed to judge it. Open the files; a hunk read alone hides the bug that lives in its caller.
+- Tests in the diff: do they exercise the change, or were they weakened to pass.
+- Workflow, script and build files **when they are in the diff** — `.github/workflows/**` is code: what a job can reach (secrets, `pull_request_target`, code it runs from the PR) is reviewed like any other change.
+- The description, read as a claim about the code. "Fixes X", "no behaviour change", "only affects Y" are checked against the diff; a claim the diff contradicts, or a behaviour change the diff makes and the description does not mention, is a finding about the code.
+
+**Out of scope — do not check, do not report, do not hold a verdict on**
+
+- CI: passing, failing, pending or skipped checks, missing iOS/Android builds, artifacts, the mobile build card. Which checks must be green to merge is set in the branch rulesets, and a red check belongs to the author and to whoever merges.
+- Branch state: behind the base, merge conflicts, mergeability.
+- Labels, assignees, linked issues, draft state.
+- Who approved, who reviewed, whether a promoted PR had a review.
+- The description's shape: `## What` / `## Why`, the AG rule, the test plan, QA cases, changelog wording, version and build-number lines. The author owns those (`pr-description` skill).
+
+The generic review skill has slots for some of these (CI status, review status). Leave them out for this repo, in the GitHub review and in the Slack brief.
+
+**The verdict comes from code findings only**, ranked by Section 3. Never withhold a code review, or an approval, over an item in the out-of-scope list.
+
+**A draft gets the same review.** Post it as a comment and state the verdict it would carry once the PR is ready.
+
+**A review covers one commit.** Name the head SHA you read in the first line. Commits pushed after it are not reviewed: on a re-review, read `git diff <reviewed sha>..<head>` as code before anything else.
+
+**Start with the risk, not the size.** Before reading logic, ask what in the diff handles data the client did not produce (Section 5 → "Trust boundaries"). That part gets the deepest read whatever the diff size.
 
 ---
 
@@ -30,12 +47,15 @@ Decentraland's cross-platform metaverse client — the "Godot Explorer". Three l
 
 | Layer | Language | Role |
 |---|---|---|
-| Engine / rendering / UI / scene tree | **Godot (custom fork)** + Rust nodes (`dcl_engine`) | `godot/` |
-| Core systems (scene runner, comms, content, wallet, avatars) | **Rust** (compiled as GDExtension) | `lib/` |
-| Decentraland SDK7 scene code at runtime | **JavaScript / V8 / deno_core** | per-scene threads driven by `lib/src/scene_runner` |
+| Engine / rendering / scene tree / in-world controls | **Godot (custom fork)** + Rust nodes (`dcl_engine`) | `godot/` |
+| Core systems (scene runner, comms, content, wallet, avatars) | **Rust** (`dcl_engine` GDExtension, engine-free `dcl_core`) | `lib/crates/` |
+| Screens, modals, toasts | **React Native** | `rn/` |
+| Decentraland SDK7 scene code at runtime | **JavaScript / V8 / deno_core** | per-scene threads driven by `dcl_engine/src/scene_runner` |
 | `xtask` build system (doctor / install / build / run / export) | Rust | `src/` |
 
 Target platforms: **Android (API 29+) and iOS are the only actively supported and QA'd targets.** The repo still carries desktop (Linux / Windows / macOS) code paths and CI builds, but those are **legacy remnants, not current distribution targets**. Evaluate every change for **touch input and small screens**; keyboard/mouse parity is not a review requirement. Desktop-only findings are **out of scope** — note them at most as a courtesy, never as a blocker — unless the PR explicitly targets desktop/XR.
+
+**Security is the exception.** The same Rust and the same content pipeline run on phones, and the desktop builds are public CI artifacts anyone can run. A finding under Tier 1 item 1 is never downgraded because it was shown on desktop, or because the worst effect needs a desktop API.
 
 The engine is pinned to a custom Godot fork. The exact version lives in `project.godot` and is documented in `CLAUDE.md` — **do not hardcode the version into reviews**, and **do not suggest upgrading the engine** or using APIs that only exist on upstream Godot beyond the pinned version.
 
@@ -48,31 +68,39 @@ The project converges on visual and behavioral parity with Decentraland's **Unit
 Knowing which directory you're in usually tells you which language and which review lens applies.
 
 ```
-lib/src/
-├── dcl/                  DCL protocol types, SDK bindings, JS runtime glue
-├── scene_runner/         Scene threads, CRDT handling, components, pointer events
+lib/crates/dcl_core/src/     Engine-free core (no `godot` dependency)
+├── deep_link.rs, deep_link_route.rs   Deep-link parsing and what each link is allowed to do
+├── session/, hub/           Wallet, auth chain, sign-in flows and their callbacks
+├── http/, realm.rs, urls/   HTTP queue, realm, service URLs
+└── report/, analytics/, notifications.rs, flags.rs
+
+lib/crates/dcl_engine/src/   The GDExtension (package `dclgodot`)
+├── dcl/                  DCL protocol types, SDK bindings
+│   └── js/               Ops a scene's JavaScript can call (fetch, websocket, restricted actions, …)
+├── scene_runner/         Scene threads, CRDT handling, pointer events
 │   └── components/       Per-SDK-component Rust systems (pointer_events, mesh_renderer, …)
 ├── comms/                LiveKit / WebRTC / voice / chat transports
-├── content/              IPFS + content-server asset loading and caching
-├── avatars/              Wearables, emotes, avatar assembly
-├── profile/              Profile service, deploys
-├── wallet/, auth/        Ethereum / sign-in
-├── analytics/, tools/    Telemetry, scene inspector, dev tools
-└── godot_classes/        GDExtension binding definitions
+├── content/              Content-server asset loading and the on-disk cache
+├── avatars/, profile/    Wearables, emotes, avatar assembly, profile deploys
+├── auth/                 `DclPlayerIdentity` adapter (the logic is in `dcl_core::session`)
+├── analytics/, tools/    Telemetry, scene inspector, debug hub
+└── godot_classes/        GDExtension classes
+
+lib/crates/dcl_host/      The native host's side of the core (Kotlin / Swift)
 
 godot/src/
 ├── decentraland_components/   scenes of the SDK components (the nodes are Rust)
-├── ui/                        HUD, chat, notifications, dialogs, explorer scene
-├── logic/                     Scene fetcher, realm, session, placement
-├── tool/, tools/              Editor-only tools
-└── global.tscn                Session-wide autoload root (native `DclGlobal`)
+├── ui/                        in-world controls only (explorer world, joypad, emote wheel, pointer tooltip)
+├── tool/                      Editor-only tools
+└── global.tscn                Session-wide root (native `DclGlobal`)
 
+rn/src/                 Every screen, modal and toast (React Native)
+rn/android, rn/ios      The native host: push, scene video, device readings (no Godot plugins)
 src/                    xtask commands (doctor, install, build, run, export, …)
 docs/                   Architecture notes — scene-architecture.md is the best starting point
-rn/android, rn/ios      The native host: push, scene video, device readings (no Godot plugins)
 ```
 
-A change inside `lib/src/scene_runner/components/*` almost always has a counterpart in `godot/src/decentraland_components/*` or vice versa. **If a PR changes one side only, ask whether the other side needs to follow** (and why it doesn't).
+A change inside `dcl_engine/src/scene_runner/components/*` almost always has a counterpart in `godot/src/decentraland_components/*` or vice versa. **If a PR changes one side only, ask whether the other side needs to follow** (and why it doesn't).
 
 ---
 
@@ -82,41 +110,41 @@ Apply this order. Everything below "Correctness" is negotiable; the top tier is 
 
 ### Tier 1 — Blockers
 
-1. **Crashes, hangs, and nil-access on autoloads.** `Global` and `DclGlobal` come up frequently in review. Autoload `_ready()` order is load-bearing; the common fix is `call_deferred` (see #1874). If a PR adds an autoload or a new signal connection on one, verify the connected-to node exists by that frame.
-2. **Decentraland SDK contract breaks.** Pointer/proximity events, CRDT state, component IDs, protocol field numbers, scene lifecycle (`SceneInit → OnStart → OnUpdate → SceneShutdown`). If a proto or component behavior changes, existing scenes in production must keep working — flag any breaking wire change.
-3. **Debug prints / commented-out code / dead config left in.** `print("[DEBUG] …")`, `prints(…)`, `print_verbose` left behind, or orphaned `shader_parameter/foo` lines after a shader uniform is removed (see #1823, #1878). Cheap to flag, and the team consistently asks for it.
-4. **Committed `.claude/` memory files.** Files under `.claude/projects/<someone>/memory/*.md` are per-contributor Claude Code state and do not belong in the repo. Call it out whenever it appears (precedent: #1852 existed just to remove them; #1823 was asked to clean them up). If the team eventually adds `.claude/` to `.gitignore`, this check becomes moot — flag that as a worthwhile follow-up if you see the pattern repeat.
-5. **Changes to `project.godot` editor run args, local paths, or personal export presets.** e.g. flipping `--emulate-ios` ↔ `--emulate-android --landscape` is usually someone's local setting that leaked in (#1823). Hardcoded `/Users/<name>/…` absolute paths are always wrong (#1878).
-6. **Non-English code or comments — required for approval.** The codebase is English-only: identifiers, comments, doc comments, and log/diagnostic strings must all be in English. **Any added or modified code that introduces a non-English comment or identifier blocks approval until it is translated** — this is a hard prerequisite, not a nit. Static checks never catch it: `gdlint`/`gdformat`/`clippy` don't read natural language, and comment-only file types (`.gdshader`, `.tscn`, `.tres`, `.glsl`) are invisible to them. Concrete precedent: Spanish comments shipped undetected in `godot/src/ui/components/molecules/button_profile/texture_rect_rounded.gdshader` and `…_rounded_px.gdshader` (`// Radio de las esquinas…`). Scan the diff — including non-`.gd`/`.rs` files — for accented characters (`á é í ó ú ñ ¿ ¡`) and non-English words in comments/identifiers, and hold approval until the author translates them. User-facing UI text that flows through the localization system is exempt (that's translation data, not code); raw string literals and all comments are not.
+1. **Untrusted input reaching a sink — security.** Everything a realm, a scene, another player or a link sends is attacker-controlled: content-server JSON (entity ids, content mappings, hashes, `about`), scene JavaScript and every string in a CRDT component (`src`, text, URLs), comms messages and remote profiles, deep-link and sign-in callback parameters, downloaded archives. A diff that lets one of these reach a file name or path, a Godot resource load, rich text, an archive extraction, a URL open, a signature or a log blocks until the diff shows the value validated or confined — on any platform, at any diff size, and whether or not the PR is about security. Section 5 → "Trust boundaries" lists the sinks and the rule for each. This outranks every other item, and it is the stated exception to Section 1 (desktop is out of scope) and Section 6 (no speculative "what if").
+2. **Crashes, hangs, and nil-access on autoloads.** `Global` and `DclGlobal` come up frequently in review. Autoload `_ready()` order is load-bearing; the common fix is `call_deferred` (see #1874). If a PR adds an autoload or a new signal connection on one, verify the connected-to node exists by that frame.
+3. **Decentraland SDK contract breaks.** Pointer/proximity events, CRDT state, component IDs, protocol field numbers, scene lifecycle (`SceneInit → OnStart → OnUpdate → SceneShutdown`). If a proto or component behavior changes, existing scenes in production must keep working — flag any breaking wire change.
+4. **Debug prints / commented-out code / dead config left in.** `print("[DEBUG] …")`, `prints(…)`, `print_verbose` left behind, or orphaned `shader_parameter/foo` lines after a shader uniform is removed (see #1823, #1878). Cheap to flag, and the team consistently asks for it.
+5. **Committed `.claude/` memory files.** Files under `.claude/projects/<someone>/memory/*.md` are per-contributor Claude Code state and do not belong in the repo. Call it out whenever it appears (precedent: #1852 existed just to remove them; #1823 was asked to clean them up). If the team eventually adds `.claude/` to `.gitignore`, this check becomes moot — flag that as a worthwhile follow-up if you see the pattern repeat.
+6. **Changes to `project.godot` editor run args, local paths, or personal export presets.** e.g. flipping `--emulate-ios` ↔ `--emulate-android --landscape` is usually someone's local setting that leaked in (#1823). Hardcoded `/Users/<name>/…` absolute paths are always wrong (#1878).
+7. **Non-English code or comments — required for approval.** The codebase is English-only: identifiers, comments, doc comments, and log/diagnostic strings must all be in English. **Any added or modified code that introduces a non-English comment or identifier blocks approval until it is translated** — this is a hard prerequisite, not a nit. Static checks never catch it: `gdlint`/`gdformat`/`clippy` don't read natural language, and comment-only file types (`.gdshader`, `.tscn`, `.tres`, `.glsl`) are invisible to them. Concrete precedent: Spanish comments shipped undetected in `godot/src/ui/components/molecules/button_profile/texture_rect_rounded.gdshader` and `…_rounded_px.gdshader` (`// Radio de las esquinas…`). Scan the diff — including non-`.gd`/`.rs` files — for accented characters (`á é í ó ú ñ ¿ ¡`) and non-English words in comments/identifiers, and hold approval until the author translates them. User-facing UI text that flows through the localization system is exempt (that's translation data, not code); raw string literals and all comments are not.
 
 ### Tier 2 — Correctness
 
-7. **No GDScript, no new UI scenes.** CI fails on any `.gd` under `godot/src`. `godot/src/ui/` keeps only the in-world controls the engine owns (explorer world, joypad, emote wheel, pointer tooltip, safe-area layouts, avatar preview). Screens, modals and toasts are React Native in `rn/` (`rn/src/modals/` for dialogs). A PR that adds a Control scene or a modal to `godot/src/ui/` is a hold unless it is one of those engine-owned controls.
+8. **No GDScript, no new UI scenes.** CI fails on any `.gd` under `godot/src`. `godot/src/ui/` keeps only the in-world controls the engine owns (explorer world, joypad, emote wheel, pointer tooltip, safe-area layouts, avatar preview). Screens, modals and toasts are React Native in `rn/` (`rn/src/modals/` for dialogs). A PR that adds a Control scene or a modal to `godot/src/ui/` is a hold unless it is one of those engine-owned controls.
 
-8. **User-facing text must come from the RN catalogue.** Every player-visible string lives in `rn/src/i18n/en/<area>.ts` with its `es` and `pt_BR` counterparts beside it; `rn/__tests__/i18n-coverage.test.ts` fails CI on hardcoded JSX text, missing or unused keys and changed placeholders. Text the Godot engine draws itself goes in the `engine` area and reaches `godot/locale/*.csv` through `node scripts/i18n-engine.mjs`, never by editing the CSV. The test cannot see text assembled at runtime, so read the diff. Reject:
+9. **User-facing text must come from the RN catalogue.** Every player-visible string lives in `rn/src/i18n/en/<area>.ts` with its `es` and `pt_BR` counterparts beside it; `rn/__tests__/i18n-coverage.test.ts` fails CI on hardcoded JSX text, missing or unused keys and changed placeholders. Text the Godot engine draws itself goes in the `engine` area and reaches `godot/locale/*.csv` through `node scripts/i18n-engine.mjs`, never by editing the CSV. The test cannot see text assembled at runtime, so read the diff. Reject:
    - A new literal shown to a player (`// i18n-ignore` only for brand names and dev-only text).
    - A key concatenated with a literal (`t('BODY') + ' Try again.'`) or positional `%s` / `%d` instead of named `{placeholders}`.
    - A new `es` / `pt_BR` entry that changes the placeholders of the English text, or a hand-edited `godot/locale/*.csv`.
    - Spaces or newlines padded into a label for layout — a translated string re-centres and the padding stops lining up.
    See the **i18n** skill and `rn/src/i18n/GLOSSARY.md`.
 
-9. **Cross-platform regressions.** Touch targets, gestures, virtual keyboard sync on Android/iOS, safe-area insets, landscape vs portrait. `DisplayServer.virtual_keyboard_show()` buffer sync after programmatic text insertion is a known class of bug (#1822). Godot `MOUSE_FILTER` behavior differs between `STOP` / `PASS` / `IGNORE` in non-obvious ways — siblings don't propagate (#1875).
-10. **Mouse/input filter and focus stealing.** Buttons that steal focus from a `LineEdit`, containers with fixed `custom_minimum_size` that silently block scene UI underneath, `ScrollContainer` needing dynamic `mouse_filter` based on whether content overflows. Any new UI overlay on the left / bottom of the screen must be tested against SDK-rendered UI underneath.
-11. **Async / race conditions.** Re-entrant `await` inside resize / rotation / teleport handlers (#1823 needed an `_is_switching` guard). Signals connected on a node that hasn't readied yet. Awaits that the caller doesn't `await` on (missing `await` on a coroutine is a real bug class here — see #1851).
-12. **Resource leaks.** Godot does not auto-free bones, nodes outside the tree, or duplicated resources. Historical incident: spring-bone merge never recycled slots across outfit changes → unbounded `Skeleton3D` growth and stale bones silently binding to new meshes (#1849). When you see "add to skeleton / duplicate skin / instantiate on event", ask how it gets removed.
-13. **Persistence.** Blocked users, friends state, profile deploys, per-user settings. Check that state written to disk survives a restart and that load happens before UI reads it (#1872 was an instance of this breaking).
-14. **Log level discipline & Sentry quota.** Every log a PR *adds* has a cost, and the cost depends on its level. Error- and warning-level logs are routed to Godot's error stream and captured by the Sentry SDK in prod/staging builds — each one consumes the shared Sentry **event and attachment quota**, and a mis-leveled log on a hot path (scene-runner update loop, pointer events, per-entity/per-frame scans) can burst into *thousands* of events and exhaust the quota. The team already runs `_before_send` sampling and a `NOISE_PATTERNS` denylist (`godot/src/project_main_loop.gd`) precisely because over-reporting is a recurring problem — review new logs so that machinery doesn't have to. For **every** added log in the diff, ask: *is this an actionable fault a maintainer would want to see as a Sentry issue, or is it expected/recoverable noise?*
-    - **Rust:** `tracing::error!` → Godot error → **Sentry issue**. `tracing::warn!` → Godot warning → Sentry (lower severity). `info!`/`debug!`/`trace!` → plain `godot_print!`, **never** Sentry (see `lib/src/tools/godot_logger.rs`). Debugging/diagnostic output belongs in `tracing::debug!`. Reserve `tracing::error!` for genuine faults we'd actually want paged on. A *missing texture / wearable / optional asset that already has a fallback* is **not** an error — it's a `warn!` (or `debug!` if routine) with a defined `else` branch.
+10. **Cross-platform regressions.** Touch targets, gestures, virtual keyboard sync on Android/iOS, safe-area insets, landscape vs portrait. `DisplayServer.virtual_keyboard_show()` buffer sync after programmatic text insertion is a known class of bug (#1822). Godot `MOUSE_FILTER` behavior differs between `STOP` / `PASS` / `IGNORE` in non-obvious ways — siblings don't propagate (#1875).
+11. **Mouse/input filter and focus stealing.** Buttons that steal focus from a `LineEdit`, containers with fixed `custom_minimum_size` that silently block scene UI underneath, `ScrollContainer` needing dynamic `mouse_filter` based on whether content overflows. Any new UI overlay on the left / bottom of the screen must be tested against SDK-rendered UI underneath.
+12. **Async / race conditions.** Re-entrant `await` inside resize / rotation / teleport handlers (#1823 needed an `_is_switching` guard). Signals connected on a node that hasn't readied yet. Awaits that the caller doesn't `await` on (missing `await` on a coroutine is a real bug class here — see #1851).
+13. **Resource leaks.** Godot does not auto-free bones, nodes outside the tree, or duplicated resources. Historical incident: spring-bone merge never recycled slots across outfit changes → unbounded `Skeleton3D` growth and stale bones silently binding to new meshes (#1849). When you see "add to skeleton / duplicate skin / instantiate on event", ask how it gets removed.
+14. **Persistence.** Blocked users, friends state, profile deploys, per-user settings. Check that state written to disk survives a restart and that load happens before UI reads it (#1872 was an instance of this breaking).
+15. **Log level discipline & Sentry quota.** Every log a PR *adds* has a cost, and the cost depends on its level. Error- and warning-level logs are routed to Godot's error stream and captured by the Sentry SDK in prod/staging builds — each one consumes the shared Sentry **event and attachment quota**, and a mis-leveled log on a hot path (scene-runner update loop, pointer events, per-entity/per-frame scans) can burst into *thousands* of events and exhaust the quota. The team already runs `_before_send` sampling and a `NOISE_PATTERNS` denylist (`godot/src/project_main_loop.gd` on `1.x`) precisely because over-reporting is a recurring problem — review new logs so that machinery doesn't have to. For **every** added log in the diff, ask: *is this an actionable fault a maintainer would want to see as a Sentry issue, or is it expected/recoverable noise?*
+    - **Rust:** `tracing::error!` → Godot error → **Sentry issue**. `tracing::warn!` → Godot warning → Sentry (lower severity). `info!`/`debug!`/`trace!` → plain `godot_print!`, **never** Sentry (see `dcl_engine/src/tools/godot_logger.rs`). Debugging/diagnostic output belongs in `tracing::debug!`. Reserve `tracing::error!` for genuine faults we'd actually want paged on. A *missing texture / wearable / optional asset that already has a fallback* is **not** an error — it's a `warn!` (or `debug!` if routine) with a defined `else` branch.
     - **GDScript:** `push_error` / `printerr` → Godot error → **Sentry**. `push_warning` → warning. `print` / `prints` → console only, not Sentry. Same rule: don't `push_error` for expected-and-handled conditions; use `push_warning` or `print`, and reserve `push_error`/`printerr` for genuinely actionable failures.
 
     See Section 5 → "Logging discipline & Sentry quota" for the routing table and examples. Flag any new `error!`/`push_error`/`printerr` whose condition is expected, recoverable, or already handled by a fallback, and ask the author to downgrade it.
 
 ### Tier 3 — Quality
 
-15. **Dev-only flags live in release builds.** Deep-link params like `fake-owned-wearables`, `disable-profile-deploy`, `dclenv=zone` parse unconditionally today. Acceptable but worth flagging for gating behind `#[cfg(debug_assertions)]` / a feature flag / a loud warning (#1849).
-16. **Dead code / orphan uniforms / unused imports.** Rust `clippy -D warnings` catches most of this, but `.tres` / `.tscn` / `.gdshader` don't — reviewers catch those manually. A shader uniform removed in `.gdshader` should also be removed from every `.tres`/`.tscn` that set it, and from every material that references a different-typed replacement (#1878 had a `Texture2D → samplerCube` mismatch that would render black silently).
-17. **Performance on the hot path.** The scene-runner update loop, pointer-event loop, and shaders are hot. Watch for per-pixel `acos`/`normalize`/`pow` that can be replaced by compares, per-frame `find_node` / `get_node` lookups, unbounded `for x in all_entities` scans inside scene systems, and JSON serialization on the scene thread.
-18. **Description and test plan quality.** PR descriptions in this repo are `## What`, `## Why`, an optional collapsed `## Details`, and a `## Test plan` (see Section 4 → "PR description shape", including the AG rule on AI-generated text). A description with no What/Why, or whose What/Why read as raw AI output, is a rewrite request before code review. A missing or vague test plan is a legitimate review comment, especially for UI changes. Mobile-visible changes should say *which* platform was tested on. **The QA team runs these by hand on a real phone** (builds auto-distribute via TestFlight / Firebase App Distribution) — a case a tester couldn't reproduce cold (steps that don't start from opening the app, no observable expected result, no `- [ ]` to tick, or non-obvious required state left unsaid) is worth holding on. See Section 4 → "Writing test steps QA can execute" for the required format and a worked example.
+16. **Dev-only switches stay out of production.** Deep-link params like `fake-owned-wearables` and `disable-profile-deploy` are parsed in every build and dropped in `dcl_core/src/deep_link_route.rs` when `ctx.production` is set. A new param, flag or debug op follows the same gate. One that changes identity, ownership, environment or what gets deployed and is reachable in a production build is a Tier 1 item 1 finding, not a quality note.
+17. **Dead code / orphan uniforms / unused imports.** Rust `clippy -D warnings` catches most of this, but `.tres` / `.tscn` / `.gdshader` don't — reviewers catch those manually. A shader uniform removed in `.gdshader` should also be removed from every `.tres`/`.tscn` that set it, and from every material that references a different-typed replacement (#1878 had a `Texture2D → samplerCube` mismatch that would render black silently).
+18. **Performance on the hot path.** The scene-runner update loop, pointer-event loop, and shaders are hot. Watch for per-pixel `acos`/`normalize`/`pow` that can be replaced by compares, per-frame `find_node` / `get_node` lookups, unbounded `for x in all_entities` scans inside scene systems, and JSON serialization on the scene thread.
 19. **Comments follow `CLAUDE.md` → "Code hygiene".** Flag comments that restate the code, run past three lines, or describe code that is no longer there ("a prior attempt…", "previously…", "used to live in…") — tombstones; the history lives in git, not the source. Praise the ones that explain a non-obvious Godot quirk or cite a matching Unity file/line.
 20. **File growth.** `communication_manager.rs`, `scene_manager.rs` and `content_provider.rs` are past 3000 lines. Net additions to them are a question, not a nit: could this live in its own file?
 21. **Changed screenshot references.** Every `tests/snapshots/scenes/*.png` in the diff needs a line in the description saying why that picture changed, with the old and new images. Open each one: a reference replaced only to make a failing test pass hides a regression. A replacement the change does not explain, or a bulk regeneration mixed into a fix, is a hold. See `docs/scene-tests.md` → "Change a reference image".
@@ -125,143 +153,68 @@ Apply this order. Everything below "Correctness" is negotiable; the top tier is 
 
 ## 4. Team conventions to uphold
 
-### PR description shape
-
-The description is the author's statement of **what changed and why**, written for whoever reads it — reviewer, QA, another team, someone reading the changelog months later. It is not a summary of the diff. The `pr-description` skill (`.claude/skills/pr-description/`) is the authoring guide; this section is what a reviewer holds it to.
-
-```
-## What
-<What is different after this merges — player, creator, reviewer or build. 1–3 sentences,
- plain language. Reading only What + Why, a teammate on another team understands the change.>
-
-## Why
-<The bug, the request, the measurement, the parity gap. 1–3 sentences, including what the
- change deliberately does NOT do when a reader might assume otherwise.>
-
-Closes #<issue>
-
-## Details
-<details><summary>Expand</summary>
-Root cause, approach and trade-offs, screenshots/video, per-file notes when non-obvious.
-Section omitted entirely when What/Why say it all.
-</details>
-
-## Test plan
-- [ ] <cases per "Writing test steps QA can execute" below — or "No QA needed — no behavior change">
-```
-
-Optional, only when they add clarity: a **Heads-up** line after `## Why` naming which team was told and where; a **Changes** list (file → what it does) inside Details; **Future plans** / **Known gaps** at the end. Commit prefixes follow conventional commits: `feat:`, `fix:`, `chore:`, `refactor:`. Older PRs use `## Summary` bullets in place of What/Why — accept that on existing PRs, ask for the sections on new ones.
-
-**The AG rule — the author owns understanding the change.** The team's guideline for AI-assisted work (messages, PRs, docs, issues) is that anything with your name on it must be at **AG-3 to AG-5**: you read it, you changed what didn't sound right, and you can explain any part of it if asked. AI can help write code faster; it must not make *understanding* the change slower for everyone else. Concretely, a reviewer should hold the PR — before reading the code — when the description:
-
-- **has no `## What` / `## Why`, or they don't actually say it** (opens with a file list, a `## Changes` dump, or "This PR introduces a comprehensive…");
-- **reads as raw AI output** — restates the diff file by file, narrates the work, hedges with filler, or is far longer than the change warrants. Ask for a rewrite in the author's own words; do not reverse-engineer the intent from the diff on their behalf;
-- **hides ride-along behaviour changes** — anything outside the feature's stated scope that changes what a player, creator or build sees must be stated in What/Why, not buried in Details;
-- **touches something another team, service, SDK or workflow depends on with no heads-up** (shared UI components, auth, comms protocol, asset pipeline, mobile-bff contract, CI workflows). The norm is a short message in the relevant shared channel — `#ext-foundation` for cross-org — *before* merging: "I'm planning to merge X, it changes Y and may affect Z. Any concerns?". Ask whether it was posted.
-
-The same rule applies to review comments and replies: keep them short, in your own words, and skip AI-generated explanations that add text without adding clarity.
-
-### Writing test steps QA can execute
-
-The `## Test plan` section is not just a reviewer checkbox — **the QA team runs each case by hand on a real phone**, using the build that is auto-distributed to them (iOS via **TestFlight**, Android via **Firebase App Distribution**). Because of that, the steps do **not** need build-download, version, or device setup — that's a given. **Start every case from opening the app** and describe plain user actions from there. A tester who has never seen the code must still be able to reproduce every case from the description alone; freeform prose like *"hold the joystick and press the buttons — they should respond"* is a hint, not a test step, because it has no starting point and no pass/fail line.
-
-Write **each case** as a short block:
-
-1. **Setup — only when it's non-obvious.** Omit it for the normal case. Add a line only when the case needs a state a tester wouldn't be in by default: a signed-in profile with specific wearables/emotes equipped, a second account to interact with, guest-vs-signed-in when it matters, or a deeplink / feature flag. A real phone, the latest distributed build, and a normal signed-in session are **assumed** — never restate them.
-2. **Steps** — numbered, **one user action per line, starting from opening the app**. Use concrete values — "Enter Genesis Plaza", the on-screen button name, the menu path — never "navigate to the relevant screen" or "trigger the flow".
-3. **Expected result** — the observable outcome, specific enough to mark pass/fail *without reading code*. "The jump button shows its pressed state and a click SFX plays" — not "it works" / "looks correct" / "no crash".
-
-Add a **regression** line whenever the change touches shared code — the case that confirms the *old* path still works. Describe user actions, not internals: QA can't see an `_is_switching` guard, but they can "rotate the device rapidly while a teleport is loading". Only call out a **platform** when a case is iOS- or Android-specific — otherwise both phones are the default. Don't ask QA to run desktop checks; desktop isn't a supported target.
-
-Every case and subcase ends in its Expected or Regression line written as a `- [ ] **Expected:** …` box QA can tick — the text sits on the box, never a bare `- [ ]` under it (GitHub renders an empty task item as a plain `[ ]` bullet, not a checkbox). A block with no box is not a case, and a table row is not one either — GitHub does not render checkboxes inside table cells. Full example:
-
-```markdown
-## Test plan
-
-### Case 1 — Emote wheel fires while a finger is already down
-**Setup:** signed-in profile with at least 2 equipped emotes.
-**Steps:**
-1. Open the app and wait for the explorer to load.
-2. Enter Genesis Plaza.
-3. Press and hold the movement joystick with your left thumb — keep it held.
-4. With a second finger, open the emote wheel and tap an emote slot.
-
-- [ ] **Expected:** the tapped slot highlights, the emote plays on the avatar, and the
-      selection SFX fires — even though the joystick finger never lifted.
-- [ ] **Regression — single touch:** release the joystick, reopen the wheel and tap a slot
-      with one finger. Emote still plays as before.
-```
-
-The simplest cases are just the three lines the team already thinks in — no setup needed:
-
-```markdown
-### Case 2 — Emote plays in Genesis Plaza
-**Steps:**
-1. Open the app.
-2. Enter Genesis Plaza.
-3. Open the emote wheel and play an emote.
-
-- [ ] **Expected:** the emote plays on the avatar and its SFX fires; no stutter or freeze.
-```
-
-Anti-patterns that make a case un-executable — a reviewer should ask the author to fix these (see Tier 3 item 18):
-- **"Tested locally, works."** — no steps, no expected result, not reproducible.
-- **Steps that don't start from the app** — begin at "Open the app", then the in-app actions, so QA never has to guess the entry point.
-- **Restating the obvious** — "download the APK / install the TestFlight build / use a phone running vX". Distribution and device are a given; don't spend steps on them.
-- **Non-obvious state left unsaid** — a case that only repros with specific wearables equipped, as a guest, or with a second user present must say so up front.
-- **Vague expected result** — "the UI looks right", "no crash". State *what* correct looks like.
-- **No box to tick** — a case written as prose, as a "Do this / Expect" table, or with a bare `- [ ]` under a prose Expected gives QA nowhere to record pass/fail. Put the Expected text on the box: `- [ ] **Expected:** …`.
-- **Steps that assume code knowledge** — referencing a private method, signal, or guard by name. Translate it into the user-visible action that exercises it.
-
-### Formatting / linting (must pass CI)
-- Rust: `cd lib && cargo fmt --all && cargo clippy -- -D warnings`.
-- Asset imports: the project runs `tests/check_asset_imports.py`; lossless/`compress_mode` on imported textures matters. PRs that add PNGs should also commit the `.import` file.
-
-### Validation
+### Formatting and generated files
+- Style is whatever `rustfmt`, `clippy -D warnings` and the RN lint leave behind. Static checks own it; do not comment on it.
+- Asset imports: a PR that adds a PNG also commits its `.import` file; lossless / `compress_mode` on imported textures matters (`tests/check_asset_imports.py`).
 - `.tscn` files reference scripts only through native classes; an orphaned `.gd.uid` must go.
 
-### CI gates
-The PR-level workflows a reviewer should expect green before approving:
-- `📊 Static checks` — rustfmt + the no-`.gd` check
-- `Clippy` — `-D warnings`
-- `🐧 Linux`, `🪟 Windows`, `🍎 macOS` builds — build-only smoke checks; desktop is not a distribution target (see Section 1). Keep them green, but a desktop-only runtime issue is not grounds to block.
-- `🤖 Android` builds (APK/AAB posted as a sticky comment on the PR)
-- `🍏 iOS` is **opt-in** — gated on the `build` label (alias: `build-ios`), which also reports every leg to the mobile board; the board posts the Slack build card and keeps a single **📱 Mobile build pipeline** comment on the PR up to date (build number, iOS/Android state, APK/TestFlight links). See Section 0 pre-flight: for platform-sensitive changes the iOS build is *required* and the PR should be held until a maintainer adds the label. For pure-backend / docs PRs, an absent iOS build is fine — say so explicitly.
+### Release candidates and syncs are code
+A `Release Candidate X.Y.Z` (base `release`, head `release-X.Y.Z`) and a `chore: sync …` / merge-back PR are diffs, and they are the last read before the code ships. Review them as code:
 
-### Release flow
-`release` branch is used for production cuts. PRs titled `chore: sync release into main (vX.Y.Z)` / `chore: merge release back into main` appear periodically and should usually be merge-only (no review nits on code that's already been reviewed upstream).
+1. List the range: `git log --oneline origin/<base>..<head>`.
+2. Split it: `git cherry -v origin/<development line> <head>` (`1.x` for a 1.x release, `main` otherwise). A `-` line is a commit whose patch is already on the development line, where its own PR was reviewed: no line-by-line pass and no nits on it.
+3. **Every `+` line gets a full code review, as if it were its own PR** — a hotfix committed straight on the release branch, a cherry-pick that needed changes, a revert. Those have had no review anywhere, and a fix made under release pressure is where an incomplete fix or a second bug hides. Skip a `+` commit only when you already reviewed that same SHA on another PR.
+4. Merge commits in the range: read what the merge itself changed (`git show --remerge-diff <merge>`). A conflict resolution is unreviewed code.
+5. Read the net diff of the range (`git diff origin/<base>...<head>`) on trust-boundary code (Section 5) even when every commit came from a PR.
+6. A new commit on the release branch after your review is a new review of that commit (Section 0).
 
-### Release Candidate PR shape
-A **Release Candidate** promotes `main` (or a cherry-picked subset) into `release`: base `release`, head `release-X.Y.Z`, title `Release Candidate X.Y.Z`. Its description is the release changelog and the QA sheet — it is built from the promoted PRs' own descriptions (which is why the lead-paragraph rule above matters). Review it as a document, not as code — the code was reviewed in the individual PRs:
+Without a clone, steps 1–3 work from the API: `gh api repos/{o}/{r}/compare/{base}...{head} --jq '.commits[].sha'`, then `gh api repos/{o}/{r}/commits/{sha}/pulls` per commit. A commit whose only pull request is the one under review landed straight on the branch: review it in full.
 
-```
-## Release Candidate X.Y.Z
+The changelog, the QA sheet, the version line and commit accounting are the author's (`pr-description` skill §3) and are not reviewed.
 
-<Lead: what is promoted (main sha or cherry-picked set), clean promotion or not,
- what was deliberately excluded, which PR bumped the version; then the release theme in player terms.>
-
-- **Base:** `release` · **Head:** `release-X.Y.Z`
-
-## What's included
-**Features** — one line per PR in player/creator terms, ending in (#PR)
-**Fixes** — the symptom that went away, with the measurement when the PR had one (#PR)
-**Technical** — no QA needed (CI, tooling, back-merges, dependency bumps)
-
-## Test plan
-**Build:** `vX.Y.Z.<build>-<sha>-prod` · one Android + one iPhone.
-- [ ] **Version** — login screen and Settings → About read `vX.Y.Z.<build>-<sha>-prod`
-- [ ] **<Feature>** — one action that proves it on a phone → what QA should see `#PR`
-- [ ] **Regression** — enter a few scenes, chat, change a wearable, play an emote: no crashes
-**Known gap:** anything shipping without a device run, and why
-```
-
-What to check on an RC: every commit in `origin/release..head` is accounted for by a line or explicitly excluded; every Feature/Fix line has a Test plan line and no Technical line does; the **Version** line is present and matches `lib/Cargo.toml` / `godot/export_presets.cfg`; a patch RC stacked on a previous one says so and lists only the additions. Examples: #2787 (clean promotion), #2797 (cherry-picked, stacked on 1.13.0).
+### PR descriptions and test plans
+Not reviewed (Section 0). The shape of a description, the AG rule and how to write test steps QA can execute live in the `pr-description` skill (`.claude/skills/pr-description/`).
 
 ---
 
 ## 5. Recurring patterns to recognize
 
 These come up in almost every review in the history. Knowing them saves you from re-deriving them.
+
+### Trust boundaries — untrusted input and the sinks it must not reach
+
+The client runs content it did not write. Treat these as attacker-controlled, always:
+
+| Source | Where it enters |
+|---|---|
+| Realm / content server: `about`, entity JSON, the content mapping (file → hash), the bytes behind a hash | `dcl_engine/src/content/`, `fetcher/`, `realm/`, `dcl_core/src/realm.rs` |
+| Scene: its JavaScript, every value in a CRDT component, every string it passes to an op | `dcl_engine/src/dcl/js/`, `scene_runner/components/` |
+| Other players: comms packets, chat, remote profiles, wearable and emote metadata | `dcl_engine/src/comms/`, `avatars/`, `profile/` |
+| Links and callbacks: `decentraland://…`, `https://mobile.dclexplorer.com/open?…`, sign-in callbacks | `dcl_core/src/deep_link.rs`, `deep_link_route.rs`, `session/`, `hub/signin.rs` |
+| Downloaded archives and bundles | `dcl_engine/src/content/bundle.rs` |
+
+The sinks, and the rule each one has:
+
+- **File names and paths in the cache.** A name built from remote data goes through `cache_file_name()` / `cache_file_path()` (`content/cache_file_name.rs`), never a `format!` around the raw value. Downloaded files and files the client derives share one folder: a raw download has no extension, and only the client gives a processed file its extension (`.scn`, `.tres`, `.res`, `.zip`, `.tmp`). Check that no name a remote can choose equals a name the client derives. A name inside an archive is validated before a destination path is built from it.
+- **Godot resource loads.** `ResourceLoader`, `load::<T>` / `try_load::<T>`, `PackedScene::instantiate`, `load_resource_pack`. A `.scn` / `.tres` / `.res` can carry a script, so loading one is running code. The path is a constant, or a file the client itself wrote under a name no remote can choose. A scene-provided `src` resolves through the scene's content mapping or is `http(s)://`; it never reaches a loader as `res://`, `user://`, or an absolute or relative path.
+- **Rich text.** Scene and player text shown by a label with BBCode on (`DclRichUiText`, text shapes, any `RichTextLabel`) is escaped (`[` → `[lb]`, `dcl/ui_text_tags.rs`); only the tags the client generates are BBCode. A value interpolated into a generated tag is validated.
+- **Scene ops.** Every op in `dcl/js/` is API handed to arbitrary code. For a new or changed op: what can a hostile scene do with it with no action from the player? Opening a URL, changing realm, teleporting, signing, and reading identity or device data go through a player confirmation or a permission check — compare with the neighbouring ops in `restricted_actions.rs`.
+- **Deep links and callbacks.** A link is one tap from a stranger. A new parameter states what it may do in a production build; one that changes environment, identity or what is deployed is dev-only (`ctx.production` in `deep_link_route.rs`). A sign-in or wallet callback is accepted only when it matches a request this install started.
+- **Signatures and secrets.** Nothing a scene, realm or link supplies is signed without the player seeing what it is. Ephemeral keys, auth chains, verifier values and tokens never reach a log, an analytics event, a URL or a redirect target.
+- **Decoders and sizes.** Length, count and index fields from the wire (CRDT, comms, protos, archives, images) are bounded before they size an allocation, index a buffer or drive a loop. `.unwrap()`, indexing or slicing on remote bytes — or on a `str` at a byte offset that may not be a char boundary — is a remote crash.
+- **Process and shell.** `OS.execute`, `create_process`, `shell_open` take a constant or a validated `http(s)` URL, nothing else.
+
+How to read a diff that touches any of this:
+
+1. For every value the diff reads from a source above, follow it forward to where it is used. Open the callee; the hunk alone does not show the sink.
+2. For every sink the diff adds or changes, follow its argument back to where the value comes from.
+3. Ask what the value looks like when its author is hostile: empty, very long, containing `.`, `/`, `\`, `:`, `[`, a NUL or non-ASCII, or equal to a name the client uses for something else.
+4. A fix is complete only when every path to the sink is closed. `git grep` the sink for sibling call sites, and check the same code on the other line (`1.x` ↔ `main`): a hole fixed on one is still open on the other until it is ported.
+5. A fix ships with a test that fails without it (`dcl_core` and `dcl_engine` both run under `cargo test`).
+
+"No plausible path" does not apply here: when the input is in the table, the path is that someone sends it.
+
+**Where a security finding is written.** A hole in the PR's own new code is flagged in the review like any blocker, in terms of the rule it breaks. A hole you find while tracing, in code that already ships, is not described on GitHub: the repo is public and no release carries a fix yet. Tell the person who asked for the review, in Slack, and say in the review only that you sent them a security note.
 
 ### `call_deferred` for autoload signal wiring
 Autoloads ready in a fixed order (`Global` first). A new autoload that connects to `Global.modal_manager.something` in `_ready()` will crash if it readies before `modal_manager` is built. Fix is `_connect_signals.call_deferred()` — see #1874.
@@ -273,7 +226,7 @@ If an overlay (chat, notifications, modal) blocks underlying scene UI, the culpr
 Spring-bone / wearable merging needs a manual recycle pool — rename stale slots to `__stale_bone_N`, detach (parent = -1), reset rest, and re-allocate from a free pool (#1849). Any PR that adds bones dynamically needs this lifecycle.
 
 ### Proto regeneration
-`lib/build.rs` auto-generates decoder tables + `component_id_to_name` from `.proto` sources. PRs that bump the `decentraland-protocol` submodule should regenerate cleanly without manual edits to generated files.
+`lib/crates/dcl_engine/build.rs` auto-generates decoder tables + `component_id_to_name` from `.proto` sources. PRs that bump the `decentraland-protocol` submodule should regenerate cleanly without manual edits to generated files.
 
 ### Focus stealing on mobile
 A `Button` inside a panel that appears over a `LineEdit` will steal focus → keyboard closes → bad UX. Pattern: use `Control` + `_gui_input` instead of `Button`, set `focus_mode = 0` and `mouse_filter = IGNORE` on the container (#1822).
@@ -286,7 +239,7 @@ After programmatically inserting text into a `LineEdit` on mobile, call `Display
 
 **This is the highest-leverage thing to scan a diff for that static checks will never catch.** Logs are not free: error- and warning-level logs flow into Godot's error stream, which the Sentry SDK captures and ships in prod/staging builds. Every such log added in a PR consumes the shared Sentry **event/attachment quota** for the lifetime of that code — and one mis-leveled log on a hot path can exhaust it.
 
-How a log reaches (or doesn't reach) Sentry — verified against `lib/src/tools/godot_logger.rs` and `godot/src/project_main_loop.gd`:
+How a log reaches (or doesn't reach) Sentry — verified against `dcl_engine/src/tools/godot_logger.rs` and, on `1.x`, `godot/src/project_main_loop.gd`:
 
 | Source | Macro / call | Routes to | In Sentry? |
 |---|---|---|---|
@@ -312,7 +265,7 @@ The rule for any log added in a diff:
 When review cites `SkyboxRenderController.cs:183`, `avatar rotation_y wire convention`, `camera FOV 60°`, or similar, the reference is the **Unity Foundation Client**. The reviewer is comparing byte-for-byte / degree-for-degree, and the PR should match unless it explains why not.
 
 ### Platform detection — prefer `OS.get_name()` over `DclGlobal.is_*`
-The codebase has both `DclGlobal.is_ios`, `is_android`, `is_mobile` (defined in `lib/src/godot_classes/dcl_global.rs`) **and** direct `OS.get_name() == "iOS" / "Android"` checks. The convention in this repo is the latter — `connection_quality_monitor.gd`, `notifications_manager.gd`, and the example scripts all use `OS.get_name()`. **Flag new code that uses `DclGlobal.is_ios()` / `is_android()` / `is_mobile()` and ask for `OS.get_name() == "iOS"` instead** unless there's a specific reason (e.g. the Rust-side flag is already cached and the call is on a hot path). When checking platform branches, also verify the author covered every relevant target — see the red-flag note about incomplete `OS.get_name()` matches.
+The codebase has both `DclGlobal.is_ios`, `is_android`, `is_mobile` (defined in `dcl_engine/src/godot_classes/dcl_global.rs`) **and** direct `OS.get_name() == "iOS" / "Android"` checks. The convention in this repo is the latter — `connection_quality_monitor.gd`, `notifications_manager.gd`, and the example scripts all use `OS.get_name()`. **Flag new code that uses `DclGlobal.is_ios()` / `is_android()` / `is_mobile()` and ask for `OS.get_name() == "iOS"` instead** unless there's a specific reason (e.g. the Rust-side flag is already cached and the call is on a hot path). When checking platform branches, also verify the author covered every relevant target — see the red-flag note about incomplete `OS.get_name()` matches.
 
 ### `_process` vs `_physics_process`
 `_process(delta)` runs at frame rate (variable), `_physics_process(delta)` runs at the fixed physics tick. Camera follows, input polling, and UI animation belong in `_process`; physics integration, character controller updates, and anything that interacts with `move_and_slide` / `RigidBody3D` belong in `_physics_process`. Frame-rate-dependent logic (e.g. `position += velocity * delta` for a kinematic body that participates in collisions) placed in `_process` is a real bug class here — flag it. Conversely, UI tweens or HUD updates running in `_physics_process` will look stuttery on high-refresh displays.
@@ -323,18 +276,20 @@ The codebase has both `DclGlobal.is_ios`, `is_android`, `is_mobile` (defined in 
 
 Tone in merged reviews (see `regenesis-claw` on #1830, #1849, #1878):
 
-- Open with one line acknowledging what's right before listing issues.
+- First line: the head SHA you reviewed. Then one line acknowledging what's right before listing issues.
 - Severity labels (`🔴` blocker, `🟡` suggestion, `nit`) or a markdown table of findings. Use sparingly — on small PRs a bulleted list is fine.
 - For each finding: the *observed* behavior, *why* it's wrong, and the minimal fix. File path + line if applicable.
 - Distinguish "blocks merge" from "follow-up issue welcome" from "nit". Small fixes should rarely be labeled blockers.
+- Say what you traced. When the diff touches trust-boundary code (Section 5), name the values you followed and where they end; when it touches none, say so in one line. Never a bare "No security issues found".
 - End with a short positives list and an explicit `Approving` / `Requesting changes` / `Commenting` recommendation.
-- On re-review after a follow-up commit, produce a *delta* review: table of previous findings with ✅ / ⚠️ / ❌ status, then notes on what's new.
+- On re-review after a follow-up commit, produce a *delta* review: table of previous findings with ✅ / ⚠️ / ❌ status, then a code review of everything pushed since the SHA you last read — new commits are new code, not a status update.
 
 Tone **not** to match:
 - No line-by-line rewrites of working code.
 - No style nits that `gdformat` / `rustfmt` would have caught — assume static checks are authoritative on style.
-- No requests to add tests for code that has no test harness in its directory (much of `godot/` has none). If tests would require building infra, frame it as a follow-up.
-- No speculative "what if the user does X" without a plausible path to X.
+- No requests to add tests for code that has no test harness in its directory (much of `godot/` has none). If tests would require building infra, frame it as a follow-up. A fix for a Tier 1 item 1 finding is the exception: it ships with a regression test.
+- No speculative "what if the user does X" without a plausible path to X. A player is not an attacker: this does not cover input from Section 5 → "Trust boundaries", where the path is that someone sends it.
+- No process findings: CI state, branch state, labels, approvals, description or test-plan format (Section 0).
 - Don't ask for documentation beyond what the PR body / existing docs already provide. Code comments are kept sparse in this repo on purpose (`CLAUDE.md` → "Code hygiene").
 
 Length:
@@ -354,7 +309,12 @@ Where the review goes (Slack vs GitHub):
 
 A reviewer should `grep` / eyeball the diff for these before reading logic:
 
-- The description has no `## What` / `## Why`, or they don't say what changed and why, or read as raw AI output (diff restated file by file, "This PR introduces a comprehensive…", far longer than the change) → ask for a rewrite in the author's words before reviewing code. See Section 4 → "PR description shape".
+- A new or changed `ResourceLoader` / `load::<…>` / `try_load` / `instantiate` / `load_resource_pack` whose path is not a constant → where does the path come from? (Tier 1 #1)
+- `format!` building a file name or path from a hash, an id, a URL or a scene string without `cache_file_name` / `cache_file_path` → collision with a client-derived name, or traversal.
+- A new op under `dcl/js/`, a new deep-link parameter, a new comms or callback handler → what can a hostile sender do with it, with no action from the player?
+- Scene or player text reaching a label with BBCode on (`set_use_bbcode(true)`, `set_bbcode_enabled(true)`, `append_text`) → is `[` escaped?
+- A key, auth chain, token, signature or verifier in a `tracing::*!`, an analytics event or a URL → secret leak, whatever the log level.
+- `OS.execute` / `create_process` / `shell_open` with an argument that is not a constant → Tier 1 #1.
 - `print(` / `prints(` / `print_verbose(` in non-tool GDScript → likely debug leftover.
 - New `tracing::error!` (Rust) or `push_error(` / `printerr(` (GDScript) in the diff → these ship to Sentry and cost quota. Confirm the condition is a genuine, actionable fault. If it's expected/recoverable or already has a fallback (missing texture/asset, optional absent, 404-then-default), ask to downgrade to `warn!`/`push_warning` or `debug!`/`print`. See Section 5.
 - New `tracing::error!` / `tracing::warn!` (or `push_error`/`printerr`) inside a loop, per-entity/per-frame scan, `_process`, or the scene-runner/pointer-event hot path → potential Sentry quota burst; flag even warnings here.
@@ -384,6 +344,8 @@ A reviewer should `grep` / eyeball the diff for these before reading logic:
 
 Match the size of the review to the size of the change. Bug-fix PRs like #1874 (9 lines added) are merged with a one-line `APPROVED` — a 500-word review on a 9-line diff is *noise*, not signal. Conversely, 300+-line feature PRs (#1830, #1841, #1849, #1878) get structured reviews because the surface area earns them.
 
+**Size sets the length of the review, not its depth on trust-boundary code.** A ten-line change to how a cache file is named, a path is built, a resource is loaded or a callback is accepted gets the full trace of Section 5 → "Trust boundaries", and the review says what was traced. The holes that ship are small diffs in that code that looked like plumbing.
+
 If you're unsure whether the PR is "small fix" or "feature":
 - `additions + deletions < 50` and one file → small fix; keep the review short unless you find a blocker.
 - Multiple dirs or >200 lines → feature; give the full treatment.
@@ -392,6 +354,7 @@ If you're unsure whether the PR is "small fix" or "feature":
 
 ## 9. Anti-goals
 
+- Do **not** review the process. CI, branch state, labels, approvals, and the format of the description or the test plan are not findings (Section 0).
 - Do **not** invent missing context. If the PR description or code don't tell you why a decision was made, ask — don't speculate in a blocking tone.
 - Do **not** suggest introducing abstractions ("extract this into a helper class", "generalize to N backends") unless the code already shows duplication the PR is making worse. This repo is consciously non-abstracted.
 - Do **not** suggest rewriting GDScript in Rust (or vice versa) as a review comment. That's an architectural decision, not a PR nit.

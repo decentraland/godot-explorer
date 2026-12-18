@@ -318,6 +318,12 @@ pub fn credits_server() -> String {
     )
 }
 
+// Rewards server. The app's campaigns are production campaigns whose keys only validate there, so
+// every build claims against it.
+pub fn rewards_server() -> &'static str {
+    "https://rewards.decentraland.org"
+}
+
 // Frontend (ungrouped — uses default)
 pub fn host() -> String {
     format!("https://decentraland.{}", default_suffix())

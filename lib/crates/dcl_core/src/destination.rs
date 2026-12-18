@@ -28,6 +28,18 @@ fn scenes(listing: &Value) -> &[Value] {
         .unwrap_or_default()
 }
 
+/// A listed scene's `parcels`, or its entity's `pointers` when the listing leaves them out.
+fn scene_parcels(scene: &Value) -> &[Value] {
+    let listed = scene
+        .get("parcels")
+        .and_then(Value::as_array)
+        .filter(|parcels| !parcels.is_empty());
+    listed
+        .or_else(|| scene.pointer("/entity/pointers").and_then(Value::as_array))
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+}
+
 /// A world's `/about` names only its last deployed scene, so its `/scenes` listing is the only
 /// place the full parcel layout shows up. Maps `"x,y"` to the scene's entity, borrowed: the
 /// entity lists every parcel, so a copy per parcel grows with the square of the world's size.
@@ -39,15 +51,7 @@ pub fn world_parcel_index(listing: &Value) -> BTreeMap<String, &Value> {
             .get("entity")
             .filter(|entity| entity.is_object())
             .unwrap_or(&NO_ENTITY);
-        let listed = scene
-            .get("parcels")
-            .and_then(Value::as_array)
-            .filter(|parcels| !parcels.is_empty());
-        let Some(parcels) = listed.or_else(|| entity.get("pointers").and_then(Value::as_array))
-        else {
-            continue;
-        };
-        for parcel in parcels {
+        for parcel in scene_parcels(scene) {
             index.insert(gd_str(Some(parcel)), entity);
         }
     }
@@ -55,7 +59,8 @@ pub fn world_parcel_index(listing: &Value) -> BTreeMap<String, &Value> {
 }
 
 /// The listing reshaped into the rows the realm stores, so applying a destination re-fetches
-/// nothing. A scene with no entity id is not a row.
+/// nothing: the parcels let the scene under the player be found without fetching every
+/// scene's entity. A scene with no entity id is not a row.
 pub fn world_scene_rows(listing: &Value, base_content_url: &str) -> Vec<realm::EntityUrn> {
     scenes(listing)
         .iter()
@@ -66,6 +71,10 @@ pub fn world_scene_rows(listing: &Value, base_content_url: &str) -> Vec<realm::E
                 urn: format!("urn:decentraland:entity:{entity_id}"),
                 entity_id,
                 base_url: base_content_url.to_string(),
+                parcels: scene_parcels(scene)
+                    .iter()
+                    .map(|parcel| gd_str(Some(parcel)))
+                    .collect(),
             })
         })
         .collect()
@@ -219,6 +228,22 @@ mod tests {
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].urn, "urn:decentraland:entity:bafk1");
         assert_eq!(rows[0].base_url, "https://worlds.example.com/contents/");
+    }
+
+    #[test]
+    fn scene_rows_carry_their_parcels_and_read_pointers_as_a_fallback() {
+        let rows = world_scene_rows(
+            &json!({"scenes": [
+                {"entityId": "bafk1", "parcels": ["0,2", "0,3"], "entity": {"pointers": ["9,9"]}},
+                {"entityId": "bafk2", "parcels": [], "entity": {"pointers": ["-11,3"]}},
+                {"entityId": "bafk3"},
+            ]}),
+            "https://worlds.example.com/contents/",
+        );
+        let parcels: Vec<&[String]> = rows.iter().map(|row| row.parcels.as_slice()).collect();
+        assert_eq!(parcels[0], ["0,2", "0,3"]);
+        assert_eq!(parcels[1], ["-11,3"]);
+        assert!(parcels[2].is_empty());
     }
 
     #[test]

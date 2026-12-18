@@ -1,7 +1,8 @@
-import { ReactNode, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   Animated,
   Easing,
+  ImageSourcePropType,
   Modal,
   Pressable,
   StyleSheet,
@@ -17,6 +18,9 @@ import { u } from './scale';
 import { t } from './i18n';
 
 const rays = require('../assets/claim-rays.webp');
+
+/** The reward's art box in `Modal/Claim` 871:701: 314.64×239.72 px. */
+const ART_BOX = { width: u(157.32), height: u(119.86) };
 
 export type ClaimState = 'default' | 'loading' | 'claimed';
 
@@ -78,8 +82,8 @@ function useClaimedMotion(claimed: boolean) {
 
 /** Figma `Modal/Claim` 871:701: the reward claim modal of wearable campaigns over `Modal/Scrim`, on
  * the `Modal-Background` surface (`surface/modal` + the Dialog glows scaled to its 312×340 card).
- * `reward` is the campaign art. `loading` shows the spinner in its place and dims the button;
- * `claimed` adds the rays, disables the button and closes on a tap anywhere.
+ * `reward` is the campaign art, drawn in the node's art box. `loading` shows the spinner in its place
+ * and dims the button; `claimed` adds the rays, disables the button and closes on a tap anywhere.
  * Figma Modal/Claim: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=871-701
  */
 export function ClaimDialog({
@@ -92,17 +96,20 @@ export function ClaimDialog({
   continueLabel,
   onClaim,
   onRequestClose,
+  onDismiss,
 }: {
   visible: boolean;
   state: ClaimState;
   title: string;
   body: string;
-  reward: ReactNode;
+  reward: ImageSourcePropType;
   buttonLabel: string;
   /** The "Tap to continue" line under the card while `claimed`. */
   continueLabel: string;
   onClaim: () => void;
   onRequestClose: () => void;
+  /** The Modal finished dismissing (iOS only). */
+  onDismiss?: () => void;
 }) {
   const claimed = state === 'claimed';
   const motion = useClaimedMotion(claimed);
@@ -115,6 +122,7 @@ export function ClaimDialog({
       // iOS defaults to portrait and aborts when the screen is locked to landscape (in world).
       supportedOrientations={['portrait', 'landscape']}
       onRequestClose={onRequestClose}
+      onDismiss={onDismiss}
     >
       <View style={styles.scrim}>
         <Pressable
@@ -157,9 +165,10 @@ export function ClaimDialog({
                   <Spinner />
                 </View>
               ) : (
-                <Animated.View style={claimed && motion.reward}>
-                  {reward}
-                </Animated.View>
+                <Animated.Image
+                  source={reward}
+                  style={[styles.art, claimed && motion.reward]}
+                />
               )}
             </View>
             <Button
@@ -230,6 +239,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  art: ART_BOX,
   /** The `Rays` node is 280×277 dp; the export keeps its blur margin (6% each side). */
   rays: { position: 'absolute', width: u(313.66), height: u(310.6) },
   /** The slot pads the spinner 35 top / 45 bottom: it sits 5 dp above centre. */

@@ -242,7 +242,7 @@ pub fn optimized_remote_name(hash: &str, kind: OptimizedKind) -> String {
 /// `{hash}.scn` (same GLB, different structure) while `cache_file_base_name`
 /// still folds it back to `{hash}` for the per-scene size accounting.
 pub fn optimized_cache_name(hash: &str, kind: OptimizedKind) -> String {
-    format!("{}.opt.{}", hash, kind.ext())
+    format!("{}.opt.{}", cache_file_name(hash), kind.ext())
 }
 
 /// Godot path the client (and the baked `.scn` ExtResources) load the asset from.
@@ -1567,7 +1567,19 @@ impl ContentProvider {
 
     #[func]
     pub fn fetch_file_by_url(&mut self, file_hash: GString, url: GString) -> Gd<Promise> {
-        let file_hash = file_hash.to_string();
+        let name = cache_file_name(&file_hash.to_string()).into_owned();
+        self.fetch_named_file(name, url.to_string())
+    }
+
+    /// Only the optimized origin can populate the manifest next to bundled files.
+    #[func]
+    pub fn fetch_optimized_manifest(&mut self, entity: GString) -> Gd<Promise> {
+        let name = format!("{}-optimized.json", cache_file_name(&entity.to_string()));
+        let url = format!("{}/{name}", resolved_optimized_base_url());
+        self.fetch_named_file(name, url)
+    }
+
+    fn fetch_named_file(&mut self, file_hash: String, url: String) -> Gd<Promise> {
         // Namespaced, because this promise resolves with no resource at all —
         // it only guarantees the file is on disk. Sharing the bare hash with a
         // typed fetcher hands it a promise that resolves to null, which is how
@@ -1587,7 +1599,6 @@ impl ContentProvider {
             self.promises.remove(&cache_key);
         }
 
-        let url = url.to_string();
         let (promise, get_promise) = Promise::make_to_async();
         let ctx = self.get_context();
 
@@ -1600,7 +1611,7 @@ impl ContentProvider {
 
             loading_resources.fetch_add(1, Ordering::Relaxed);
 
-            let absolute_file_path = cache_file_path(&ctx.content_folder, &hash_id);
+            let absolute_file_path = format!("{}{}", ctx.content_folder, hash_id);
 
             match ctx
                 .resource_provider
@@ -2899,7 +2910,11 @@ impl ContentProvider {
 
         let mut missing: Vec<String> = Vec::new();
         for name in &bundle.files {
-            let path = cache_file_path(&ctx.content_folder, name);
+            if !super::bundle::validate_entry_name(name) {
+                let _ = tx.send(BundleState::Failed);
+                return;
+            }
+            let path = format!("{}{}", ctx.content_folder, name);
             if !std::path::Path::new(&path).exists() {
                 missing.push(name.clone());
             }
@@ -3124,7 +3139,7 @@ async fn extract_mobile_scn(
     provider.end_local_install(scn_name).await;
     match extracted {
         Ok(_) => {
-            super::bundle::delete_zip(provider, zip_name, &zip_path).await;
+            super::bundle::delete_zip(provider, &zip_path).await;
             true
         }
         Err(e) => {
@@ -3158,7 +3173,10 @@ impl ContentProvider {
         let asset_type = if is_emote { "emote" } else { "wearable" };
 
         // 1. Check if optimized ZIP is already downloaded locally (only if optimized URL is provided)
-        let zip_name = format!("{}-mobile.zip", file_hash);
+        // Non-canonical preview keys can only use runtime processing.
+        let safe_hash = cache_file_name(&file_hash);
+        let optimized_base_url = optimized_base_url.filter(|_| safe_hash == file_hash);
+        let zip_name = format!("{}-mobile.zip", safe_hash);
         let local_zip_path = format!("{}{}", ctx.content_folder, zip_name);
         let scn_name = mobile_scn_name(&file_hash);
         let scn_path = format!("{}{}", ctx.content_folder, scn_name);

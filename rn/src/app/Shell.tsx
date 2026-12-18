@@ -7,6 +7,7 @@ import { visibleRoutes } from './navReducer';
 import { getScreen } from './registry';
 import type { Place } from '../discover/api';
 import { behindSheet, SHEET_ROUTES } from '../discover/SheetShell';
+import { useAddEmailOpen } from '../addEmail/store';
 
 /** Renders the route stack: tab shell at the root, sheets above it, the world replacing both. */
 export function Shell({
@@ -22,6 +23,8 @@ export function Shell({
   const routes = visibleRoutes(state);
   const inWorld = routes[0].name === 'world';
   const Drawer = getScreen('worldDrawer');
+  // The add-email dialogs blur what they cover, as a sheet does.
+  const flowOpen = useAddEmailOpen() !== null;
 
   return (
     <View style={styles.fill} pointerEvents={inWorld ? 'box-none' : 'auto'}>
@@ -33,7 +36,8 @@ export function Shell({
             ? `${i}:${route.name}`
             : `${i}:${route.name}:${locale}`;
         if (route.name === 'home') {
-          const covered = SHEET_ROUTES.includes(routes[i + 1]?.name ?? '');
+          const covered =
+            flowOpen || SHEET_ROUTES.includes(routes[i + 1]?.name ?? '');
           return (
             <View
               key={key}
