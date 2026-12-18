@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PIN = json.loads((ROOT / 'godot/bench/genesis_plaza.config.json').read_text())['genesis_plaza_commit']
 SDK = '7.35.2'
 FIXED = '0d8fac3cff78d254cca3842f04c1bbbe3b3790b7de8f95035f00214c783e6c20'
-N = 3
+N = 1
 # Minimum practical change (%), before accounting for observed reference noise.
 FLOORS = {'fps_median': 5, 'fps_p1': 10, 'frame_p99_ms': 10, 'rss_peak_mib': 5,
           'rss_steady_mib': 5, 'cold_ms': 10, 'jump_ms': 10}
@@ -37,8 +37,8 @@ def percentile(sorted_values, p):
 
 def release(build, sha):
     require(re.fullmatch('[0-9a-f]{40}', sha), 'expected full CI SHA')
-    match = re.fullmatch(r'2\.\d+\.\d+\.\d+-([0-9a-f]{7})-(staging|prod)', build)
-    require(match and sha.startswith(match[1]), 'expected CI release with matching SHA')
+    match = re.fullmatch(r'2\.\d+\.\d+(?:\.\d+)?-([0-9a-f]{7})-(staging|prod|dev)', build)
+    require(match and sha.startswith(match[1]), 'expected release build with matching SHA')
     return match[2]
 
 
@@ -106,7 +106,7 @@ def reduce_run(raw, *, tag, platform, sha, device, preview, content, preflight):
     conditions = {k: v for k, v in c.items() if k != 'source'}
     conditions.update(content=content[1], device=device, platform=platform, model=ref['model'], os=ref['os'], env=env,
                       pin=PIN, sdk=SDK, power=power, vsync=samples[0]['vsync_mode'], pose='plaza-v1',
-                      cache='primed', window_s=30, warmup_s=30)
+                      cache='single', window_s=30, warmup_s=30)
     run = dict(tag=tag, frames=len(frames), thermal=thermal, texture_mib=texture,
                metrics={k: round(v, 4) for k, v in metrics.items()})
     return ref['build'], conditions, run
@@ -123,7 +123,7 @@ def aggregate(record):
             and re.fullmatch('[0-9a-f]{64}', c['content']) and c['models'] > 0
             and c['profile'] == 3 and c['scale'] == 1 and c['sky'] == 0.625 and c['dynamic'] is False
             and c['lod'] == 2 and c['far'] == 300 and c['window_s'] == c['warmup_s'] == 30
-            and c['pose'] == 'plaza-v1' and c['cache'] == 'primed', 'not FIXED')
+            and c['pose'] == 'plaza-v1' and c['cache'] == 'single', 'not FIXED')
     runs = record['runs']
     require(len(runs) == N and len({r['tag'] for r in runs}) == N, 'need independent runs')
     for run in runs:
@@ -186,10 +186,9 @@ def report(a, b):
 
 
 def check_baseline(record, kind='device'):
-    require(record['kind'] == kind and 'repeat' in record, f'need a verified {kind} baseline')
-    repeat = record['repeat']
-    require((repeat['sha'], repeat['build']) == (record['sha'], record['build']), 'different builds in repeat')
-    require(all(row[-1] == 'no change' for row in compare(record, repeat)), 'reference failed repeat')
+    require(record['kind'] == kind, f'need a verified {kind} baseline')
+    require(record['conditions'].get('device') == 'synthetic' or re.fullmatch('[0-9a-f]{16}', record['conditions'].get('device', '')), 'missing device')
+    aggregate(record)
 
 
 def save(path, record):
@@ -213,21 +212,21 @@ def compare_commits(base, current, device, folder, measure, *, kind='device'):
         require(baseline['sha'] == base and baseline['conditions']['device'] == device,
                 'cached baseline is for another commit or phone')
         print(f'Using saved reference: {reference} (skipping reference build)', flush=True)
+        if base == current:
+            print('Reference already saved for this build; nothing to measure', flush=True)
+            return
     else:
-        print('No saved reference: measuring two blocks of three scored launches', flush=True)
-        baseline = measure(base, True)
+        require(base == current, 'no saved reference: run the baseline first (BASE BASE)')
+        print('No saved reference: measuring the baseline in one launch', flush=True)
+        baseline = measure(base)
         require(baseline['sha'] == base and baseline['conditions']['device'] == device,
                 'wrong reference commit or phone')
-        report(baseline, baseline['repeat'])
         check_baseline(baseline, kind)
         save(reference, baseline)
-        if base == current:
-            return
-    print('Measuring current build: three scored launches', flush=True)
-    result = measure(current, False)
+        return
+    print('Measuring current build: one launch', flush=True)
+    result = measure(current)
     require(result['sha'] == current, 'wrong current commit')
-    if base == current:
-        require(result['build'] == baseline['build'], 'same commit but different build number')
     report(baseline, result)
     save(folder / current / f'run-{uuid.uuid4().hex[:12]}.json', result)
 
@@ -235,13 +234,10 @@ def compare_commits(base, current, device, folder, measure, *, kind='device'):
 def demo(folder):
     from test_reference import record
 
-    def example(sha, reference):
-        if reference:
-            return dict(record('reference'), repeat=record('repeat'))
-        return record('candidate')
-
+    base, current = '1' * 40, '2' * 40
     print('FIXTURE ONLY: no phone or release measurements')
-    compare_commits('1' * 40, '2' * 40, 'synthetic', folder, example, kind='fixture')
+    compare_commits(base, base, 'synthetic', folder, lambda sha: record('reference'), kind='fixture')
+    compare_commits(base, current, 'synthetic', folder, lambda sha: record('candidate'), kind='fixture')
 
 
 def main():

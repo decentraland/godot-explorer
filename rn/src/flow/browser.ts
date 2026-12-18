@@ -5,7 +5,7 @@ import { core } from '../core';
 import { onCoreEvents } from '../core/events';
 import { StartKind } from '../core/native';
 import type { Routed } from '../core/native';
-import { trackInitialLink } from './launchLink';
+import { trackInitialLink, trackWarmLaunchLink } from './launchLink';
 
 let started = false;
 let browserOpen = false;
@@ -20,10 +20,15 @@ export function startLinkHandling() {
   }
   started = true;
   onCoreEvents({ openUrl: ({ url }) => openPage(url) });
-  Linking.addEventListener('url', ({ url }) => routeLink(url, StartKind.Warm));
+  Linking.addEventListener('url', ({ url }) => {
+    const routed = routeLink(url, StartKind.Warm);
+    trackWarmLaunchLink(url, routed.effects);
+  });
   trackInitialLink(
     Linking.getInitialURL().then(url =>
-      url ? { url, effects: routeLink(url, StartKind.Cold).effects } : undefined,
+      url
+        ? { url, effects: routeLink(url, StartKind.Cold).effects }
+        : undefined,
     ),
   );
 }

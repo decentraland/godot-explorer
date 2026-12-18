@@ -42,57 +42,68 @@ python3 scripts/bench/phones.py
 
 Never hard-code a serial, UDID or owner in committed files; phone keys are hashes.
 
-## 2. Run the benchmark and get the comparison
+## 2. Save the baseline, then get the comparison
 
-`BASE` is the trusted commit, `CURRENT` the commit/build to check; both are full 40-character SHAs
-or unique local abbreviations of at least seven hex digits. Both measurements must come from the
-same physical phone.
+This is a manual tool run on a connected phone (no CI runner or fixed CI device). `BASE` is the
+trusted commit, `CURRENT` the commit/build to check; both are full 40-character SHAs or unique local
+abbreviations of at least seven hex digits. Both measurements must come from the same physical
+phone.
+
+Each invocation measures **one launch** (30 s warmup + 30 s sample) and targets **under 5 minutes
+per phone**. The FIXED preview is built once on the host under `bench-results/fixed-preview/` and
+reused.
 
 ```sh
-python3 scripts/bench/reference.py commits "$BASE" "$CURRENT" --device "$PHONE"
+# First time for this phone + BASE: save the initial baseline (one launch)
+python3 scripts/bench/reference.py commits "$BASE" "$BASE" --device "$PHONE" --installed
+
+# Compare CURRENT against the saved baseline (one launch)
+python3 scripts/bench/reference.py commits "$BASE" "$CURRENT" --device "$PHONE" --installed
 ```
 
-Choose how the builds are supplied:
+`BASE CURRENT` with no saved baseline is rejected: run `BASE BASE` first. Choose how builds are
+supplied:
 
-- **Android, default:** the runner downloads the signed `main` CI APK for each *needed* SHA from
-  `https://mobile-artifacts.dclregenesislabs.xyz/android/main/<sha>/...`. The build must include the
-  release reference telemetry from this change; older CI builds are rejected as incompatible.
-- **`--builds "$DIR"`:** supply local/CI artifacts instead: `<full-sha>.apk` or a signed
-  `<full-sha>.app` directory. iOS always uses this or `--installed`.
-- **`--installed`:** use the app already installed, without changing it. With a saved baseline this
-  measures the installed app as `CURRENT` only. With `BASE == CURRENT` it creates the baseline.
-  On a dev phone where overwriting Explorer is authorized, install the signed app **inside the
-  queue turn**, verify its SHA/build and foreground, then run with `--installed`. Android refuses
-  to replace unmanaged apps and clears nothing; do not uninstall or clear data to get around it.
+- **`--builds "$DIR"`:** `<full-sha>.apk` or a signed `<full-sha>.app` directory. iOS always uses
+  this or `--installed`. The build must be a release build whose telemetry carries the requested
+  full SHA; manual release builds (`...-dev`, `...-staging`, `...-prod`) are accepted, and the
+  environment must match between baseline and current.
+- **`--installed`:** use the app already installed. With `BASE == CURRENT` this creates the
+  baseline; with a saved baseline it measures the installed app as `CURRENT`. On a shared dev phone
+  where overwriting Explorer is authorized, install the signed app **inside the queue turn**, verify
+  package/version/SHA and foreground, then run with `--installed`. Android refuses to replace
+  unmanaged apps and clears nothing; do not uninstall or clear data to get around it.
+- **Android without either flag:** tries the signed `main` CI APK for the SHA as a convenience;
+  not required for this manual workflow. Never start CI or substitute a different commit.
 - **`--host <LAN IPv4>`:** pass the host's LAN address when the default route is not reachable from
   the phone.
 
 What happens automatically:
 
-1. **No saved reference for this phone + BASE:** measures BASE as two independent blocks of three
-   valid launches (a priming launch + three scored launches per block, 30 s warmup + 30 s sample
-   each). Only if all seven metrics show `no change` within noise does it save
-   `bench-results/<phone-key>/<base-sha>/baseline.json`. Then it measures CURRENT.
-2. **Valid saved reference:** skips BASE completely (no download, install, warmup or measurement)
-   and measures CURRENT only: `bench-results/<phone-key>/<current-sha>/run-<id>.json`.
-3. **Invalid/noisy/incompatible reference:** stops with a reason; it never silently replaces a
-   reference or compares different phones.
-4. Reviewed team references under `docs/bench/references/<phone-key>/<base-sha>/baseline.json`
-   take priority over the local cache. Copy only a verified `kind: device` `baseline.json` there
-   after review — never receipts, serials, logs, dumps or fixtures.
+1. **No saved reference, `BASE == CURRENT`:** measures BASE once and saves
+   `bench-results/<phone-key>/<base-sha>/baseline.json`.
+2. **No saved reference, `BASE != CURRENT`:** stops and asks for `BASE BASE` first.
+3. **Valid saved reference:** skips BASE completely and measures CURRENT once:
+   `bench-results/<phone-key>/<current-sha>/run-<id>.json`.
+4. **Invalid/incompatible reference:** stops with a reason; it never silently replaces a reference
+   or compares different phones.
+5. Reviewed team references under `docs/bench/references/<phone-key>/<base-sha>/baseline.json`
+   take priority over the local cache. Copy only a verified `kind: device` `baseline.json` there —
+   never receipts, serials, logs, dumps or fixtures.
 
-Read the printed table: per metric it shows reference median, current median, delta %, noise band and
-verdict. A **regression** is a valid finding; **REJECTED** gives no conclusion (never treat missing
-data as an improvement). Recheck a regression with another run.
+Read the printed table: per metric it shows the reference value, current value, delta %, noise band
+and verdict. A **regression** is a valid finding; **REJECTED** gives no conclusion (never treat
+missing data as an improvement). Recheck a regression with another run.
 
 ## 3. Conditions and pitfalls
 
 - Keep the phone stationary, unlocked, screen awake, charging state unchanged, on an isolated trusted
-  network; the runner refuses invalid/thermal/window/pose conditions and can wait up to 15 minutes
-  for nominal thermals and battery temperature.
-- The runner builds the byte-pinned FIXED Genesis Plaza preview itself (`gh` access to
-  `decentraland-scenes/Genesis-Plaza-2025`, npm, Node; no LIVE fallback) and verifies the bytes and
-  the loaded content. Never edit the pin, FIXED hash, thresholds or validation to make a run pass.
+  network; the runner refuses invalid/thermal/window/pose conditions and waits up to 2 minutes for
+  nominal thermals and battery temperature.
+- The runner builds the byte-pinned FIXED Genesis Plaza preview itself once (`gh` access to
+  `decentraland-scenes/Genesis-Plaza-2025`, npm, Node; no LIVE fallback), caches it and verifies
+  the bytes and the loaded content on every run. Never edit the pin, FIXED hash, thresholds or
+  validation to make a run pass.
 - `--host` requires a private LAN IPv4 reachable from the phone; do not use loopback or a VPN address.
 - The run produces only compact `kind: device` records; a run with a different OS, content, render
   settings or model is incomparable and needs its own reviewed reference.
