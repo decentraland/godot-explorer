@@ -315,6 +315,7 @@ impl App {
     pub fn sign_out(&mut self) -> Result<(), AppError> {
         self.expect(self.state.is_signed_in(), "sign_out")?;
         if self.state.in_world_flow() {
+            self.set_overlay(false);
             self.send(EngineCommand::ExitWorld);
         }
         if self.state.is_preview() {
@@ -329,6 +330,7 @@ impl App {
     /// Also valid while loading or in a world: it replaces the current destination.
     pub fn enter_world(&mut self, destination: Destination) -> Result<(), AppError> {
         self.expect(self.state.is_signed_in(), "enter_world")?;
+        self.set_overlay(false);
         if self.state.is_preview() {
             self.send(EngineCommand::HideAvatarPreview);
         }
@@ -355,7 +357,10 @@ impl App {
     /// In a world the preview is an overlay and the state stays `InWorld`.
     /// `still`: the shell shows images of the avatar (`avatar_still`), so the surface stays behind.
     pub fn show_avatar_preview(&mut self, rect: Rect, still: bool) -> Result<(), AppError> {
-        if matches!(self.state, State::InWorld { .. }) {
+        // A scene teleport can start loading while the same overlay is still measuring.
+        if matches!(self.state, State::InWorld { .. })
+            || (self.overlay && matches!(self.state, State::Loading { .. }))
+        {
             self.send(EngineCommand::ShowAvatarPreview { rect, still });
             self.preview_still = still;
             self.overlay = true;
