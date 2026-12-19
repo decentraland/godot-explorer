@@ -117,9 +117,7 @@ export function DiscoverCard(
           style,
         ]}
       >
-        {missing && (
-          <ImageNotFound iconSize={28} style={styles.backInImage} />
-        )}
+        {missing && <ImageNotFound iconSize={28} style={styles.backInImage} />}
         <View
           style={[
             styles.image,
