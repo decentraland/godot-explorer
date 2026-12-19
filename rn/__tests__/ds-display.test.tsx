@@ -1,6 +1,6 @@
 import { ReactElement } from 'react';
 import { act, create, ReactTestInstance } from 'react-test-renderer';
-import { Image, StyleSheet, Text, TextInput } from 'react-native';
+import { Image, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Path } from 'react-native-svg';
 import {
   ActionSquareButton,
@@ -10,6 +10,7 @@ import {
   BadgeProfileRow,
   AppText,
   ChatHeader,
+  ChatBox,
   ChatMessage,
   EmoteName,
   LoaderBar,
@@ -53,6 +54,7 @@ import {
   Tabs,
   Tooltip,
   colors,
+  fonts,
   SCALE,
   u,
   indexFromOffset,
@@ -335,6 +337,46 @@ describe('Chat', () => {
     expect(text(tree)).toMatch(/@Bob .*hi/);
   });
 
+  it('ChatMessage draws message parts with their look and taps', () => {
+    const onPress = jest.fn();
+    const tree = render(
+      <ChatMessage
+        sender={{ name: 'Ana' }}
+        message={[
+          { text: '@Bob', kind: 'mention' },
+          { text: ' meet at ' },
+          { text: '10,20', kind: 'link', onPress },
+        ]}
+      />,
+    );
+    const link = tree.root.findAll(
+      n => n.type === Text && n.props.children === '10,20',
+    )[0];
+    expect(StyleSheet.flatten(link.props.style).color).toBe(colors.link);
+    act(() => link.props.onPress());
+    expect(onPress).toHaveBeenCalled();
+    const at = tree.root.findAll(
+      n => n.type === Text && n.props.children === '@Bob',
+    )[0];
+    expect(StyleSheet.flatten(at.props.style).fontFamily).toBe(fonts.bold);
+  });
+
+  it('ChatMessage fill stretches the bubble past its hug width', () => {
+    const box = (fill: boolean) =>
+      StyleSheet.flatten(
+        render(
+          <ChatMessage
+            sender={{ name: 'Ana' }}
+            message="hi"
+            context="typing"
+            fill={fill}
+          />,
+        ).root.findAllByType(View)[0].props.style,
+      ).alignSelf;
+    expect(box(false)).toBe('flex-start');
+    expect(box(true)).toBe('stretch');
+  });
+
   it('ChatMessage system types show the message without a sender', () => {
     const tree = render(
       <ChatMessage message="Unknown command. Type /help" type="systemAlert" />,
@@ -384,6 +426,46 @@ describe('Chat', () => {
     expect(text(tree)).not.toContain('Send');
     act(() => tree.root.findByType(TextInput).props.onFocus());
     expect(text(tree)).toContain('Send');
+    expect(tree.root.findByType(SendButton).props.disabled).toBe(true);
+  });
+
+  it('InputChat enables SEND once there is text, and keeps the landscape keyboard inline', () => {
+    const tree = render(
+      <InputChat
+        value="hola"
+        onChangeText={() => {}}
+        onSend={() => {}}
+        placeholder="Write a message"
+        sendLabel="Send"
+        autoFocus
+      />,
+    );
+    expect(tree.root.findByType(SendButton).props.disabled).toBe(false);
+    expect(tree.root.findByType(TextInput).props.disableFullscreenUI).toBe(
+      true,
+    );
+  });
+
+  it('ChatBox shows the channel header open and drops it while typing', () => {
+    const open = render(
+      <ChatBox title="Nearby" field={<Text>field</Text>}>
+        <Text>messages</Text>
+      </ChatBox>,
+    );
+    expect(text(open)).toMatch(/Nearby.*messages.*field/s);
+    const typing = render(
+      <ChatBox title="Nearby" typing suggestions={<Text>/goto</Text>}>
+        <Text>messages</Text>
+      </ChatBox>,
+    );
+    expect(text(typing)).not.toContain('Nearby');
+    expect(text(typing)).toContain('/goto');
+    const big = render(
+      <ChatBox title="Nearby" typing big>
+        <Text>messages</Text>
+      </ChatBox>,
+    );
+    expect(text(big)).toMatch(/Nearby.*messages/s);
   });
 
   it('SendButton is Lavender, and text/disabled when disabled', () => {
@@ -418,6 +500,7 @@ describe('Chat', () => {
     const icons = (tree: ReturnType<typeof create>) =>
       tree.root.findAllByType(Icon).map(i => i.props.name);
     expect(icons(header())).toEqual(['nameLogo', 'menuDot']);
+    expect(icons(render(<ChatHeader title="Nearby" />))).toEqual(['nameLogo']);
     expect(icons(header('focusPortrait'))).toEqual(['nameLogo', 'chevronDown']);
     const strip = header('focusLandscapeCollapsed');
     expect(icons(strip)).toEqual(['chevronLeft']);
@@ -432,12 +515,12 @@ describe('Chat', () => {
     const onSelect = jest.fn();
     const tree = render(
       <MentionList
-        items={[{ name: 'Ana' }, { name: 'Bob' }]}
+        items={[{ name: 'Ana' }, { name: 'Bob', tag: '#1a2b' }]}
         selected={1}
         onSelect={onSelect}
       />,
     );
-    const bob = tree.root.findByProps({ accessibilityLabel: 'Bob' });
+    const bob = tree.root.findByProps({ accessibilityLabel: 'Bob#1a2b' });
     expect(bob.props.accessibilityState).toEqual({ selected: true });
     act(() => bob.props.onPress());
     expect(onSelect).toHaveBeenCalledWith(1);
@@ -914,6 +997,7 @@ describe('demo props', () => {
       'BadgeDCL',
       'ChatMessage',
       'ChatHeader',
+      'ChatBox',
       'MentionList',
       'CommandList',
       'SendButton',
