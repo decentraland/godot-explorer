@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import {
   AppText,
+  ByLine,
   Button,
   colors,
   DetailRow,
@@ -224,12 +225,12 @@ export const Divider = () => <View style={styles.rule} />;
 
 export function Byline({ creator }: { creator: string }) {
   return creator ? (
-    <AppText variant="B1" style={styles.by}>
-      {t('COMMON_BY')}{' '}
-      <AppText variant="Pill/Large" style={styles.creator}>
-        {creator}
-      </AppText>
-    </AppText>
+    <ByLine
+      label={t('COMMON_BY')}
+      name={creator}
+      variant="pill"
+      style={styles.by}
+    />
   ) : null;
 }
 
@@ -282,10 +283,5 @@ const styles = StyleSheet.create({
     marginTop: space['44'],
     marginBottom: u(17),
   },
-  by: {
-    marginTop: space['18'],
-    lineHeight: u(15.5),
-    color: colors.lavenderLight,
-  },
-  creator: { color: colors.white70 },
+  by: { marginTop: space['18'] },
 });

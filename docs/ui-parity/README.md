@@ -12,6 +12,7 @@ Artifacts open with a work email (`@decentraland.org`, `@dclregenesislabs.xyz`);
 | Discover (portrait) | `DCl-RL-Discover` (`Tz8ekjVNmv2OpkmfZb8KwU`), HI-FI | `discover` | [Discover contra Figma](https://artifacts.dclregenesislabs.xyz/7beb71f3-4949-4d1f-855e-8d41f8dd5e81) (v45; the name predates the skill, its next round renames it `Discover vs Figma`) | 2026-12-09 | #3479 |
 | Discover (in-game landscape) | `HUD-Revamp` (`nxP78pUCEHj3BY0meiXipe`), `1686:6962`; the same frames are in `DCl-RL-Discover` `125:2915` | `menu` | [Discover landscape vs Figma](https://artifacts.dclregenesislabs.xyz/51461536-c1c2-4d55-949a-915e8532c059) (v2) · `docs/ui-parity/discover-landscape/report.json` | 2026-12-14 | #3542, #3561 · issues #3324, #3552, #3558 |
 | Guest Add Email | `DCl-RL-Discover` (`Tz8ekjVNmv2OpkmfZb8KwU`), HI-FI, section Guest user `2471:25318` | `addEmail` | [Guest Add Email vs Figma](https://artifacts.dclregenesislabs.xyz/ddf7f7fe-fa6f-443b-b3e4-b233cba208ae) (v4) · `docs/ui-parity/guest-add-email/report.json` | 2026-12-16 | issue #3500 |
+| Loading screen | `DCL-RL-LoadingScreen` (`mhmvDVAQ2ZaJbfLuJW1VM4`), HiFi `1:60`: `13:11729`, `267:4059`, `267:4101` | `loading` (`rn/src/hud/gallery.tsx`) | [Loading screen vs Figma](https://artifacts.dclregenesislabs.xyz/c44370d0-b257-489f-ac56-2557e521a8b9) (v1) · `docs/ui-parity/loading-screen/report.json` | 2026-12-15 | #3583 · issue #3447 |
 
 ## Found on the host, not yet reconciled
 

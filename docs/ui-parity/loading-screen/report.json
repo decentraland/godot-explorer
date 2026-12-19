@@ -1,0 +1,391 @@
+{
+ "title": {
+  "es": "Pantalla de carga contra Figma",
+  "en": "Loading screen vs Figma"
+ },
+ "lede": {
+  "es": "La pantalla de carga de React Native (al entrar al mundo y al saltar entre lugares) contra los tres frames `Loading-Tip01..03` de DCL-RL-LoadingScreen. Issue #3447.",
+  "en": "The React Native loading screen (entering the world and jumping between places) against the three `Loading-Tip01..03` frames of DCL-RL-LoadingScreen. Issue #3447."
+ },
+ "meta": [
+  {
+   "es": "DCL-RL-LoadingScreen `mhmvDVAQ2ZaJbfLuJW1VM4` · HiFi `1:60`",
+   "en": "DCL-RL-LoadingScreen `mhmvDVAQ2ZaJbfLuJW1VM4` · HiFi `1:60`"
+  },
+  {
+   "es": "rama `feat/loading-screen-figma` · PR #3583",
+   "en": "branch `feat/loading-screen-figma` · PR #3583"
+  }
+ ],
+ "groups": {
+  "tips": {
+   "es": "Pantalla de carga, un frame por consejo",
+   "en": "Loading screen, one frame per tip"
+  }
+ },
+ "screens": {
+  "loading__loading-tip01__13-11729": {
+   "group": "tips",
+   "name": "Loading-Tip01",
+   "state": "same",
+   "note": {
+    "es": "Cajas del DOM contra Figma: cerrar 1466,64 54×54; logo 80,142 58×58; título interlínea 78 desde y 224; «By» y creador en y 392; tarjeta 80,482 600×84,4 (Figma 84: la línea Auto de B3 es 24,2); icono 98,502,2; texto de progreso y 624,6 (Figma 626,5); barra 80,660 1440×16. Colores muestreados: degradado opaco #2C153D exacto, fondo de la tarjeta 1/255. El rojo viene de la imagen: la vista previa dibuja el arte de prueba (`mock:0`, un degradado) donde el frame tiene una foto de ejemplo, que no se incluye en la app; y de la barra al 10 %. Tinta (bandas de píxeles claros): título, «By», creador y consejo a menos de 1 px; los textos de progreso quedan 2–2,5 px más arriba dentro de cajas que coinciden (DOM: fila 622,97 contra 623, texto 626,6 contra 626,5): es dónde cae el glifo en la web, a confirmar en un teléfono.",
+    "en": "DOM boxes against Figma: close 1466,64 54×54; logo 80,142 58×58; title line height 78 from y 224; “By” and creator at y 392; card 80,482 600×84.4 (Figma 84: B3's Auto line is 24.2); icon 98,502.2; progress text y 624.6 (Figma 626.5); bar 80,660 1440×16. Sampled colours: opaque gradient #2C153D exact, card fill within 1/255. The red is the picture: the preview draws the mock art (`mock:0`, a gradient) where the frame has a sample photo, which the app does not bundle; and the bar at 10 %. Ink (bands of light pixels): title, “By”, creator and tip within 1 px; the progress texts sit 2–2.5 px higher inside boxes that match (DOM: row 622.97 vs 623, text 626.6 vs 626.5): where the glyph falls on the web, to confirm on a phone."
+   }
+  },
+  "loading__loading-tip02__267-4059": {
+   "group": "tips",
+   "name": "Loading-Tip02",
+   "state": "same",
+   "note": {
+    "es": "Igual que Tip01; cambia el icono (`Icon/Menu` Friends, el del sistema de diseño) y el texto, con comillas tipográficas como en el frame.",
+    "en": "Same as Tip01; the icon (`Icon/Menu` Friends, the design system's) and the text change, with curly quotes as in the frame."
+   }
+  },
+  "loading__loading-tip03__267-4101": {
+   "group": "tips",
+   "name": "Loading-Tip03",
+   "state": "same",
+   "note": {
+    "es": "Igual que Tip01; cambia el icono (`Icon/Menu` ChatDM) y el texto.",
+    "en": "Same as Tip01; the icon (`Icon/Menu` ChatDM) and the text change."
+   }
+  }
+ },
+ "fixes": [
+  {
+   "sev": "visible",
+   "what": {
+    "es": "Tarjeta del consejo: sin «Tip:», icono `Icon/Menu` del consejo en Lavender Light, texto B3, fondo deep-purple 70 %, borde lavanda 70 % por dentro",
+    "en": "Tip card: no “Tip:”, the tip's `Icon/Menu` in Lavender Light, B3 text, deep-purple 70 % fill, lavender 70 % inside stroke"
+   },
+   "figma": {
+    "es": "600×84, `space/18`, `space.sm`, `radius.sm`",
+    "en": "600×84, `space/18`, `space.sm`, `radius.sm`"
+   },
+   "app": {
+    "es": "antes: 300 dp, «Tip:» en negrita, iconos de trazo, borde de 1 dp",
+    "en": "before: 300 dp, bold “Tip:”, stroke icons, 1 dp border"
+   }
+  },
+  {
+   "sev": "visible",
+   "what": {
+    "es": "Tres consejos, los de los frames (Emotes, amigos, chat); se quitaron los otros tres",
+    "en": "Three tips, the frames' (Emotes, friends, chat); the other three are gone"
+   },
+   "figma": {
+    "es": "Tip01..03",
+    "en": "Tip01..03"
+   },
+   "app": {
+    "es": "antes: seis",
+    "en": "before: six"
+   }
+  },
+  {
+   "sev": "visible",
+   "what": {
+    "es": "Título `Loading/Title` en #F2F0F6 con su sombra, máximo dos líneas; «By» Lavender Light B1 y creador B2",
+    "en": "Title `Loading/Title` in #F2F0F6 with its shadow, two lines at most; “By” Lavender Light B1 and creator B2"
+   },
+   "figma": {
+    "es": "68/78 ExtraBold, 26/34",
+    "en": "68/78 ExtraBold, 26/34"
+   },
+   "app": {
+    "es": "antes: 64 px, Snow, tres líneas",
+    "en": "before: 64 px, Snow, three lines"
+   }
+  },
+  {
+   "sev": "visible",
+   "what": {
+    "es": "Botón cerrar: `Button/Filter` (`IconButton`) con la X de `Icon/Base`",
+    "en": "Close button: `Button/Filter` (`IconButton`) with `Icon/Base` Close"
+   },
+   "figma": {
+    "es": "54×54, negro 40 %, radio 8",
+    "en": "54×54, black 40 %, radius 8"
+   },
+   "app": {
+    "es": "antes: 30 dp, negro 50 %, X de 14 dp",
+    "en": "before: 30 dp, black 50 %, 14 dp X"
+   }
+  },
+  {
+   "sev": "visible",
+   "what": {
+    "es": "Logo `Icon/NameLogo` (SVG del sistema de diseño) en lugar del PNG redondo",
+    "en": "Logo `Icon/NameLogo` (the design system's SVG) instead of the round PNG"
+   },
+   "figma": {
+    "es": "58×58",
+    "en": "58×58"
+   },
+   "app": {
+    "es": "58×58",
+    "en": "58×58"
+   }
+  },
+  {
+   "sev": "visible",
+   "what": {
+    "es": "Fila de progreso: Caption3 y H6 sobre `Loader/Bar` del sistema de diseño, 8 px entre ambos",
+    "en": "Progress row: Caption3 and H6 over the design system's `Loader/Bar`, 8 px apart"
+   },
+   "figma": {
+    "es": "18 / 24 Bold, barra de 16 de alto",
+    "en": "18 / 24 Bold, bar 16 high"
+   },
+   "app": {
+    "es": "antes: 20 px, barra de 14 px propia",
+    "en": "before: 20 px, a bespoke 14 px bar"
+   }
+  },
+  {
+   "sev": "visible",
+   "what": {
+    "es": "Fondo: imagen del lugar en la caja 16:9 del frame apoyada abajo, desenfoque leve, degradado #2C153D → Purple 350 transparente; sin imagen, el `Background` Plain del sistema de diseño (documentado «para carga») en vez del horizonte dibujado a mano",
+    "en": "Background: the place image in the frame's bottom-anchored 16:9 box, a light blur, #2C153D → transparent Purple 350 gradient; without an image, the design system's `Background` Plain (documented “for loading”) instead of the hand-drawn skyline"
+   },
+   "figma": {
+    "es": "Scene-Image 1624×911 en -12,-191; desenfoque 4",
+    "en": "Scene-Image 1624×911 at -12,-191; blur 4"
+   },
+   "app": {
+    "es": "antes: imagen centrada con desenfoque 24 y horizonte dibujado",
+    "en": "before: centred image with a 24 blur and a drawn skyline"
+   }
+  },
+  {
+   "sev": "small",
+   "what": {
+    "es": "Márgenes del frame: 64 arriba, 44 abajo, 80 a los lados, o el área segura si es mayor",
+    "en": "The frame's padding: 64 top, 44 bottom, 80 each side, or the safe area when larger"
+   },
+   "figma": {
+    "es": "`space/64`, `space/44`, 80",
+    "en": "`space/64`, `space/44`, 80"
+   },
+   "app": {
+    "es": "antes: 48 / 22,5 / 40 dp sumados al área segura; ahora `space['64']`, `space['44']` y el nuevo `space['80']`",
+    "en": "before: 48 / 22.5 / 40 dp added to the safe area; now `space['64']`, `space['44']` and the new `space['80']`"
+   }
+  },
+  {
+   "sev": "visible",
+   "what": {
+    "es": "Al saltar dentro del mundo (Discover, `/goto`, enlaces del chat) la pantalla muestra el lugar de destino, buscado por parcela o por nombre de mundo como en 1.x, en vez de «Enjoy your Experience» sin imagen",
+    "en": "Jumping inside the world (Discover, `/goto`, chat links) shows the destination's place, looked up by parcel or world name as 1.x did, instead of “Enjoy your Experience” with no image"
+   },
+   "figma": {
+    "es": "los tres frames muestran el lugar",
+    "en": "all three frames show the place"
+   },
+   "app": {
+    "es": "antes: sin título, creador ni imagen",
+    "en": "before: no title, creator or image"
+   }
+  },
+  {
+   "sev": "small",
+   "what": {
+    "es": "Nada dibujado en la pantalla: la tarjeta del consejo, la línea «Por …», el fondo con imagen y la fila de progreso pasan al sistema de diseño (`Tip`, `ByLine`, `CoverImage`, `LoaderBar` con `caption`/`value`); `ByLine` también dibuja la línea del modal de lugar, sin cambiar un píxel",
+    "en": "Nothing drawn in the screen: the tip card, the “By …” line, the picture background and the progress row move into the design system (`Tip`, `ByLine`, `CoverImage`, `LoaderBar` with `caption`/`value`); `ByLine` also draws the place modal's line, pixel for pixel"
+   },
+   "figma": {
+    "es": "los frames los dibujan como frames sueltos",
+    "en": "the frames draw them as plain frames"
+   },
+   "app": {
+    "es": "componentes de `@dcl/ui-native`",
+    "en": "`@dcl/ui-native` components"
+   }
+  }
+ ],
+ "sections": [
+  {
+   "tab": "how",
+   "title": {
+    "es": "Cómo leer la página",
+    "en": "How to read this page"
+   },
+   "items": [
+    {
+     "es": "Cada pantalla muestra Figma | app | superposición. Aquí el rojo es la imagen (la vista previa dibuja un degradado de prueba donde el frame tiene una foto), la barra (el frame la dibuja al 57 % con la etiqueta en 10 %) y el borde del texto: **no** es la maqueta. Las cajas se juzgan por las medidas.",
+     "en": "Each screen shows Figma | app | overlay. Here the red is the picture (the preview draws a mock gradient where the frame has a photo), the bar (the frame draws it at 57 % with its label at 10 %) and text edges: it is **not** the layout. Boxes are judged by the numbers."
+    },
+    {
+     "es": "La captura es react-native-web a 800×360 dp (escala 1): un píxel de captura es un píxel del frame. La vista previa usa los textos del frame, con el salto de línea a mano del título («Genesis↵Plaza»); la imagen es el arte de prueba de la galería, no la foto del frame. La caja de la imagen se midió antes con esa foto: la recorta como Figma a menos de 3 px.",
+     "en": "The capture is react-native-web at 800×360 dp (scale 1): a capture pixel is a frame pixel. The preview uses the frame's texts, with the title's hand-made line break (“Genesis↵Plaza”); the picture is the gallery's mock art, not the frame's photo. The picture box was measured earlier with that photo: it crops it as Figma does within 3 px."
+    }
+   ]
+  },
+  {
+   "tab": "how",
+   "title": {
+    "es": "Qué se hizo en esta ronda",
+    "en": "What was done this round"
+   },
+   "items": [
+    {
+     "es": "La pantalla se rehízo sobre los tres frames listos para desarrollo, con componentes y tokens del sistema de diseño (`IconButton`, `Icon/NameLogo`, `Icon/Menu`, `LoaderBar`, `AppText` Loading/Title, B1, B2, B3, Caption3, H6).",
+     "en": "The screen was rebuilt on the three ready-for-dev frames, with design-system components and tokens (`IconButton`, `Icon/NameLogo`, `Icon/Menu`, `LoaderBar`, `AppText` Loading/Title, B1, B2, B3, Caption3, H6)."
+    },
+    {
+     "es": "Revisado contra el archivo Design System Mobile: su página Loading solo tiene `Loader/Logo`, `Loader/Spinner` y `Loader/Bar`; la pantalla usa `Loader/Bar`, `Button/Filter`, `Icon/Base` Close, `Icon/Menu` y `Icon/NameLogo`, los mismos componentes que dibujan los frames.",
+     "en": "Checked against the Design System Mobile file: its Loading page has only `Loader/Logo`, `Loader/Spinner` and `Loader/Bar`; the screen uses `Loader/Bar`, `Button/Filter`, `Icon/Base` Close, `Icon/Menu` and `Icon/NameLogo`, the components the frames draw."
+    },
+    {
+     "es": "Consejos como en 1.x: el primero al azar y uno nuevo cada 5 s, en el orden de los frames.",
+     "en": "Tips as on 1.x: a random first one, then a new one every 5 s, in the frames' order."
+    },
+    {
+     "es": "Diferencia nodo a nodo (`spec_diff`) en los tres frames: lo que queda está clasificado abajo con su razón.",
+     "en": "Node-by-node diff (`spec_diff`) on the three frames: what remains is classified below with its reason."
+    }
+   ]
+  },
+  {
+   "tab": "how",
+   "title": {
+    "es": "Qué no puede ver esta comparación",
+    "en": "What this comparison cannot see"
+   },
+   "items": [
+    {
+     "es": "El desenfoque de la imagen en Android e iOS (la web usa un filtro CSS), las áreas seguras de un teléfono con muesca, el fundido al terminar y la rotación de consejos: se revisan en un teléfono con la app completa.",
+     "en": "The image blur on Android and iOS (the web uses a CSS filter), the safe areas of a notched phone, the fade-out and the tip rotation: they are checked on a phone with the full app."
+    },
+    {
+     "es": "Los diálogos de carga lenta y de error no tienen frame en este archivo; se capturan (`extra/loading-slow`, `extra/loading-failed`) pero no se comparan.",
+     "en": "The slow and failed dialogs have no frame in this file; they are captured (`extra/loading-slow`, `extra/loading-failed`) but not compared."
+    }
+   ]
+  },
+  {
+   "tab": "design",
+   "title": {
+    "es": "Para decidir o corregir en el archivo",
+    "en": "To decide or fix in the file"
+   },
+   "items": [
+    {
+     "es": "El título está pintado en #F2F0F6 sin variable (Snow es #FCFCFC). La app usa #F2F0F6 como está dibujado.",
+     "en": "The title is painted #F2F0F6 with no variable (Snow is #FCFCFC). The app uses #F2F0F6 as drawn."
+    },
+    {
+     "es": "El degradado (#2C153D al 20 % → #691FA9 al 0 %) no usa variables, y el sistema de diseño no tiene ninguna para #2C153D ni para el título #F2F0F6 (la más cercana, `color/purple/50` #F3ECF9, difiere 4 unidades). La app los guarda como `colors.loadingOverlay` y `colors.loadingTitle`.",
+     "en": "The gradient (#2C153D at 20 % → #691FA9 at 0 %) uses no variables, and the design system has none for #2C153D or for the #F2F0F6 title (the nearest, `color/purple/50` #F3ECF9, is 4 units off). The app keeps them as `colors.loadingOverlay` and `colors.loadingTitle`."
+    },
+    {
+     "es": "La barra está dibujada al 57 % y la etiqueta dice 10 %; «resouces» le falta una r. La app escribe «resources» y llena la barra según el porcentaje.",
+     "en": "The bar is drawn at 57 % while its label says 10 %; “resouces” is missing an r. The app writes “resources” and fills the bar by the percent."
+    },
+    {
+     "es": "`Scene-Image` tiene un borde Lavender Light de 1 px y radio 8 que cae justo en la última fila de la pantalla. No se dibuja: la imagen va de borde a borde.",
+     "en": "`Scene-Image` carries a 1 px Lavender Light stroke and an 8 radius whose bottom edge lands on the screen's last row. It is not drawn: the image runs edge to edge."
+    },
+    {
+     "es": "Desenfoque de fondo de la tarjeta (12) y del degradado (4): React Native no desenfoca lo que hay detrás de una vista. La app desenfoca la imagen del lugar 2 px y la tarjeta no lleva desenfoque.",
+     "en": "Background blur on the card (12) and on the gradient (4): React Native does not blur what lies behind a view. The app blurs the place image by 2 px and the card has no blur."
+    },
+    {
+     "es": "Sin frame para: un lugar sin imagen (la app pone el `Background` Plain del sistema de diseño bajo el degradado; 1.x usaba Purple 350), el título antes de que lleguen los datos («Enjoy your Experience», de 1.x), títulos o creadores largos (dos líneas y una línea con «…»), cómo cambian los consejos (la app: al azar y cada 5 s, como 1.x) y la versión vertical (solo hay una en Draft; el mundo es horizontal).",
+     "en": "No frame for: a place without an image (the app puts the design system's `Background` Plain under the gradient; 1.x used Purple 350), the title before the data arrives (“Enjoy your Experience”, from 1.x), long titles or creators (two lines and one line with “…”), how tips change (the app: random, every 5 s, as 1.x) and a portrait version (there is one only in Draft; the world is landscape)."
+    },
+    {
+     "es": "Componentes nuevos del sistema de diseño que no están en Figma: `Tip` (la tarjeta del consejo), `ByLine` (la línea «Por …»: cuerpo, énfasis y píldora), `CoverImage` (el fondo con la imagen del lugar y el degradado) y `LoaderBar` con texto y valor encima. Diseño decide si los suma a Design System Mobile.",
+     "en": "New design-system components that are not in Figma: `Tip` (the tip card), `ByLine` (the “By …” line: body, emphasis and pill), `CoverImage` (the place-picture background with its gradient) and `LoaderBar` with its caption and value. Design decides whether to add them to Design System Mobile."
+    }
+   ]
+  }
+ ],
+ "triage": [
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "la interlínea 78 es menor que el alto del glifo de Inter (82): el rango del texto en el DOM sobresale 2 px arriba y abajo; las líneas empiezan en y 224 con 78 px cada una, como en Figma",
+    "en": "the 78 line height is below Inter's glyph height (82): the DOM text range overhangs 2 px above and below; the lines start at y 224, 78 px each, as in Figma"
+   },
+   "match": {
+    "list": "diffs",
+    "what": "Genesis",
+    "diff": "^h 156 -> 160",
+    "screen": "loading__loading-tip0[123]__"
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "el borde interior del frame se dibuja en una capa propia sobre la tarjeta (un borde de RN sumaría alto): la tarjeta mide 600×84,4 y la capa lleva lavanda 70 % y radio 8; la web lo pinta de 2 px (mínimo de 1 px CSS de Chrome), el código dice `u(0.5)`",
+    "en": "the frame's inside stroke is drawn on its own layer over the card (an RN border would add height): the card is 600×84.4 and the layer carries lavender 70 % and radius 8; the web paints it 2 px (Chrome's 1 css px minimum), the code says `u(0.5)`"
+   },
+   "match": {
+    "list": "diffs",
+    "what": "^box$",
+    "diff": "^stroke width 1 -> 0",
+    "screen": "loading__loading-tip0[123]__",
+    "region": [
+     80,
+     482,
+     680,
+     566
+    ]
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "la misma capa del borde interior de la tarjeta",
+    "en": "the same inside-stroke layer of the card"
+   },
+   "match": {
+    "list": "extra",
+    "what": "^box$",
+    "screen": "loading__loading-tip0[123]__",
+    "region": [
+     80,
+     482,
+     680,
+     566
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "píldora en ambos: Figma 999 px, la app `radius.pill` (999 dp = 1998 px)",
+    "en": "a pill in both: Figma 999 px, the app's `radius.pill` (999 dp = 1998 px)"
+   },
+   "match": {
+    "list": "diffs",
+    "diff": "^radius 999 -> 1998",
+    "screen": "loading__loading-tip0[123]__",
+    "region": [
+     80,
+     660,
+     1520,
+     676
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "relleno de la barra: el frame lo dibuja al 57 % con la etiqueta en 10 %; la vista previa sigue la etiqueta, y el degradado del relleno llega al DOM como un SVG",
+    "en": "bar fill: the frame draws it at 57 % with its label at 10 %; the preview follows the label, and the fill's gradient reaches the DOM as an SVG"
+   },
+   "match": {
+    "screen": "loading__loading-tip0[123]__",
+    "region": [
+     80,
+     660,
+     1520,
+     676
+    ]
+   }
+  }
+ ]
+}

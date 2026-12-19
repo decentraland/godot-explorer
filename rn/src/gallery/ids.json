@@ -560,22 +560,17 @@
     "orientation": "landscape"
   },
   {
-    "id": "loading__loading-1__13-11729",
+    "id": "loading__loading-tip01__13-11729",
     "source": "loading",
     "orientation": "landscape"
   },
   {
-    "id": "loading__loading-2-tip-emotes__175-530",
+    "id": "loading__loading-tip02__267-4059",
     "source": "loading",
     "orientation": "landscape"
   },
   {
-    "id": "loading__loading-3-tip-friends__178-21086",
-    "source": "loading",
-    "orientation": "landscape"
-  },
-  {
-    "id": "loading__loading-4-tip-chat__178-21128",
+    "id": "loading__loading-tip03__267-4101",
     "source": "loading",
     "orientation": "landscape"
   },
@@ -1971,6 +1966,11 @@
   },
   {
     "id": "extra/ds-loading",
+    "source": "extra",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/ds-cover-image",
     "source": "extra",
     "orientation": "landscape"
   },

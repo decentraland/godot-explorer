@@ -1,6 +1,9 @@
 export { AvatarCard } from './AvatarCard';
 export { AvatarBackground } from './AvatarBackground';
 export { BrandBackground } from './BrandBackground';
+export { ByLine } from './ByLine';
+export type { ByLineVariant } from './ByLine';
+export { CoverImage } from './CoverImage';
 export {
   DetailRow,
   DISCOVER_CARD,
@@ -111,6 +114,7 @@ export { counterLabel, TextField } from './TextField';
 export { ToastBubble, ToastProvider, toastReducer, useToast } from './Toast';
 export { SendButton } from './SendButton';
 export { Tooltip } from './Tooltip';
+export { Tip } from './Tip';
 export type { TooltipArrow, TooltipSize } from './Tooltip';
 export { Alert } from './Alert';
 export type { AlertBackground } from './Alert';
