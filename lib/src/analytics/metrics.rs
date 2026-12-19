@@ -47,6 +47,9 @@ use super::{
     install_attribution::InstallAttribution,
 };
 
+#[cfg(target_os = "ios")]
+use super::firebase_ios;
+
 #[derive(Clone, Copy)]
 enum MobilePlatform {
     Ios,
@@ -266,6 +269,12 @@ impl INode for Metrics {
             }
         }
 
+        // The deferred `set_eula_accepted(true)` of a returning user can land before this.
+        #[cfg(target_os = "ios")]
+        if self.eula_accepted {
+            self.start_ios_firebase();
+        }
+
         self.device_ids.start();
         self.queue_device_identify_if_changed();
     }
@@ -476,6 +485,8 @@ impl Metrics {
         self.poll_install_attribution();
         self.poll_tenjin_attribution();
         self.refresh_device_ids();
+        #[cfg(target_os = "ios")]
+        self.poll_ios_firebase_instance_id();
 
         // Consent gate: never ship anything until the user has accepted the EULA. Events keep
         // accumulating in `self.events` and will flow through once the gate opens.
@@ -1115,6 +1126,8 @@ impl Metrics {
             if self.tracking_settled() {
                 self.attribution.start(&self.user_id);
             }
+            #[cfg(target_os = "ios")]
+            self.start_ios_firebase();
             self.flush();
         }
     }
@@ -1166,7 +1179,7 @@ impl Metrics {
         self.refresh_device_ids();
     }
 
-    /// Fire an `eula_accepted` event through Firebase Analytics (Android only). Intended to be
+    /// Fire an `eula_accepted` event through Firebase Analytics (mobile only). Intended to be
     /// called from GDScript right after `set_eula_accepted(true)` so this event itself respects
     /// the consent gate (we never log it before the user has actually accepted).
     #[func]
@@ -1177,16 +1190,10 @@ impl Metrics {
         self.attribution.track_event("eula_accepted");
         self.attribution
             .reach_conversion_step(ConversionStep::EulaAccepted);
-        if !matches!(self.mobile_platform, Some(MobilePlatform::Android)) {
-            return;
-        }
-        if self.debug_level > 0 {
-            tracing::debug!("[Metrics] Firebase event 'eula_accepted'");
-        }
-        DclAndroidPlugin::log_firebase_event(GString::from("eula_accepted"), GString::new());
+        self.log_firebase_event("eula_accepted", "");
     }
 
-    /// Fire a `login` event through Firebase Analytics (Android only).
+    /// Fire a `login` event through Firebase Analytics (mobile only).
     /// `dcl_eth_address` and `is_guest` are passed directly from the `wallet_connected` signal
     /// because `common.dcl_eth_address` is only updated later via `update_identity`.
     #[func]
@@ -1195,28 +1202,18 @@ impl Metrics {
             return;
         }
         self.attribution.track_event("login_success");
-        if !matches!(self.mobile_platform, Some(MobilePlatform::Android)) {
-            return;
-        }
         let params = serde_json::json!({
             "is_guest": is_guest,
             "dcl_eth_address": dcl_eth_address,
         });
-        let params_str = params.to_string();
-        if self.debug_level > 0 {
-            tracing::debug!("[Metrics] Firebase event 'login_success': {}", params_str);
-        }
-        DclAndroidPlugin::log_firebase_event(
-            GString::from("login_success"),
-            GString::from(&params_str),
-        );
+        self.log_firebase_event("login_success", &params.to_string());
     }
 
-    /// Fire a one-shot `first_move_in_world` event through Firebase Analytics (Android only).
+    /// Fire a one-shot `first_move_in_world` event through Firebase Analytics (mobile only).
     /// Intended to be called from GDScript the first time the player actually moves after a
     /// `loading_finished`. Returns true when the event was actually dispatched — callers should
     /// persist the `first_move_in_world_sent` config flag ONLY on `true` so we don't burn the
-    /// one-shot on platforms where the event was a no-op (non-Android, pre-EULA).
+    /// one-shot where the event was a no-op (see `one_shot_sent`, pre-EULA).
     #[func]
     pub fn track_first_move_in_world(&mut self) -> bool {
         if !self.eula_accepted {
@@ -1227,28 +1224,16 @@ impl Metrics {
             self.attribution
                 .reach_conversion_step(ConversionStep::FirstMove);
         }
-        if !matches!(self.mobile_platform, Some(MobilePlatform::Android)) {
-            return tenjin_sent;
-        }
         let params = serde_json::json!({
             "position": self.common.position,
             "realm": self.common.realm,
             "is_guest": self.common.dcl_is_guest,
         });
-        let params_str = params.to_string();
-        if self.debug_level > 0 {
-            tracing::debug!(
-                "[Metrics] Firebase event 'first_move_in_world': {}",
-                params_str
-            );
-        }
-        DclAndroidPlugin::log_firebase_event(
-            GString::from("first_move_in_world"),
-            GString::from(&params_str),
-        )
+        let firebase_sent = self.log_firebase_event("first_move_in_world", &params.to_string());
+        self.one_shot_sent(tenjin_sent, firebase_sent)
     }
 
-    /// Fire the `first_social_action` Firebase event (Android only). `action` is one of `emote`,
+    /// Fire the `first_social_action` Firebase event (mobile only). `action` is one of `emote`,
     /// `friend_request`, `friend_accept`, `chat`. Once per install is the caller's job: persist
     /// its flag ONLY on `true`, same contract as `track_first_move_in_world`. `is_guest` comes
     /// from the caller because `common.dcl_is_guest` is false for thirdweb (Play-as-Guest) guests.
@@ -1262,25 +1247,13 @@ impl Metrics {
             self.attribution
                 .reach_conversion_step(ConversionStep::FirstSocial);
         }
-        if !matches!(self.mobile_platform, Some(MobilePlatform::Android)) {
-            return tenjin_sent;
-        }
         let params = serde_json::json!({
             "action": action,
             "is_guest": is_guest,
             "dcl_eth_address": self.common.dcl_eth_address,
         });
-        let params_str = params.to_string();
-        if self.debug_level > 0 {
-            tracing::debug!(
-                "[Metrics] Firebase event 'first_social_action': {}",
-                params_str
-            );
-        }
-        DclAndroidPlugin::log_firebase_event(
-            GString::from("first_social_action"),
-            GString::from(&params_str),
-        )
+        let firebase_sent = self.log_firebase_event("first_social_action", &params.to_string());
+        self.one_shot_sent(tenjin_sent, firebase_sent)
     }
 
     #[func]
@@ -1413,6 +1386,60 @@ impl Metrics {
             || !DclIosPlugin::is_available()
             || DclIosPlugin::get_tracking_authorization_status()
                 .is_none_or(|status| status != "not_determined")
+    }
+
+    /// Logs a Firebase Analytics event through the platform's bridge. False on desktop and when
+    /// Firebase is not in the build, so one-shot callers keep their flag.
+    fn log_firebase_event(&self, name: &str, params_json: &str) -> bool {
+        if self.debug_level > 0 {
+            tracing::debug!("[Metrics] Firebase event '{}': {}", name, params_json);
+        }
+        match self.mobile_platform {
+            Some(MobilePlatform::Android) => DclAndroidPlugin::log_firebase_event(
+                GString::from(name),
+                GString::from(params_json),
+            ),
+            #[cfg(target_os = "ios")]
+            Some(MobilePlatform::Ios) => firebase_ios::log_event(name, params_json),
+            _ => false,
+        }
+    }
+
+    /// Whether a one-shot event counts as sent. Android burns it on the Firebase result, as
+    /// before; elsewhere Tenjin's result decides, so an iOS build without the Firebase plist
+    /// never re-sends the Tenjin event on a later launch.
+    fn one_shot_sent(&self, tenjin_sent: bool, firebase_sent: bool) -> bool {
+        match self.mobile_platform {
+            Some(MobilePlatform::Android) => firebase_sent,
+            _ => tenjin_sent,
+        }
+    }
+
+    /// iOS configures Firebase only once the EULA is accepted, so even its automatic events
+    /// (first_open, session_start) wait for consent. Seeds the user id and `session_id` pivot
+    /// Android sets in `ready()`.
+    #[cfg(target_os = "ios")]
+    fn start_ios_firebase(&mut self) {
+        if !matches!(self.mobile_platform, Some(MobilePlatform::Ios)) || !firebase_ios::configure()
+        {
+            return;
+        }
+        firebase_ios::set_user_id(&self.user_id);
+        firebase_ios::set_user_property("session_id", &self.common.session_id);
+        self.poll_ios_firebase_instance_id();
+    }
+
+    /// Queues `Firebase Init` once iOS Analytics has an app instance id. Android gets a signal;
+    /// iOS only has a getter that stays empty for a moment after configure, so the tick retries.
+    #[cfg(target_os = "ios")]
+    fn poll_ios_firebase_instance_id(&mut self) {
+        if self.firebase_init_queued || !firebase_ios::is_available() {
+            return;
+        }
+        let id = firebase_ios::app_instance_id();
+        if !id.is_empty() {
+            self._on_firebase_app_instance_id_ready(GString::from(&id));
+        }
     }
 
     fn refresh_device_ids(&mut self) {

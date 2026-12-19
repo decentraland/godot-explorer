@@ -7,13 +7,25 @@ deinitialization="unregister_dcl_godot_ios_types"
 
 [dependencies]
 linked=[]
-embedded=["tenjin/TenjinSDK.xcframework"]
+embedded=[
+    "tenjin/TenjinSDK.xcframework",
+    "firebase/FBLPromises.xcframework",
+    "firebase/FirebaseAnalytics.xcframework",
+    "firebase/FirebaseCore.xcframework",
+    "firebase/FirebaseCoreInternal.xcframework",
+    "firebase/FirebaseInstallations.xcframework",
+    "firebase/GoogleAdsOnDeviceConversion.xcframework",
+    "firebase/GoogleAppMeasurement.xcframework",
+    "firebase/GoogleUtilities.xcframework",
+    "firebase/nanopb.xcframework"
+]
 system=["SafariServices", "AuthenticationServices", "Network", "EventKit", "EventKitUI", "DeviceCheck", "Photos", "PhotosUI", "AppTrackingTransparency", "AdSupport", "StoreKit"]
 
 capabilities=[]
 
-; Tenjin is only reached through the Obj-C runtime: -ObjC keeps the linker from dropping its classes.
-linker_flags=["-ObjC"]
+; Tenjin and Firebase are only reached through the Obj-C runtime: -ObjC keeps the linker from dropping
+; their classes. Firebase's static frameworks also need -lc++.
+linker_flags=["-ObjC", "-lc++"]
 
 files=[]
 
@@ -22,6 +34,11 @@ NSCalendarsUsageDescription="This app needs to add events to your calendar for e
 NSPhotoLibraryUsageDescription="Decentraland needs access to your photos so you can attach screenshots to a bug report."
 ; App Tracking Transparency prompt body (#3183). ES / PT-BR are added to the exported InfoPlist.strings by `cargo run -- export`.
 NSUserTrackingUsageDescription="Lets us measure which ads brought you to Decentraland and show you more relevant ones."
+
+; Firebase Analytics: the app sets the SKAdNetwork conversion values itself (Tenjin schema), so
+; Firebase must not register or update them; and it must not swizzle Godot's app delegate.
+GOOGLE_ANALYTICS_REGISTRATION_WITH_AD_NETWORK_ENABLED:boolean=false
+FirebaseAppDelegateProxyEnabled:boolean=false
 
 ; Tenjin receives the SKAdNetwork postbacks for installs it attributes.
 NSAdvertisingAttributionReportEndpoint="https://tenjin-skan.com"

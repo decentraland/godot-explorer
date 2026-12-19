@@ -9,6 +9,23 @@ pub const EXPORTS_FOLDER: &str = "./exports/";
 pub const TENJIN_IOS_VERSION: &str = "1.20.1";
 pub const TENJIN_IOS_FOLDER: &str = "./godot/ios/plugins/dcl_godot_ios/tenjin";
 
+/// Firebase Apple SDK release whose Analytics xcframeworks `dcl_godot_ios.gdip` embeds.
+/// Downloaded, not committed. Bump together with `FIREBASE_IOS_FRAMEWORKS` and the .gdip.
+pub const FIREBASE_IOS_VERSION: &str = "13.3.0";
+pub const FIREBASE_IOS_FOLDER: &str = "./godot/ios/plugins/dcl_godot_ios/firebase";
+/// `GoogleAppMeasurementIdentitySupport` is left out on purpose: it is what reads the IDFA.
+pub const FIREBASE_IOS_FRAMEWORKS: [&str; 9] = [
+    "FBLPromises",
+    "FirebaseAnalytics",
+    "FirebaseCore",
+    "FirebaseCoreInternal",
+    "FirebaseInstallations",
+    "GoogleAdsOnDeviceConversion",
+    "GoogleAppMeasurement",
+    "GoogleUtilities",
+    "nanopb",
+];
+
 /// sentry-godot addon release. Bump both together: the installer replaces
 /// `godot/addons/sentry` whenever its `.version` marker differs from this.
 pub const SENTRY_ADDON_VERSION: &str = "2.1.1";
