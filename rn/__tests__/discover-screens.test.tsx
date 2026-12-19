@@ -432,7 +432,11 @@ describe('CategoryChips', () => {
     const icon = tree.root.find(
       n => n.props.source?.uri === 'https://cdn.test/i.png',
     );
-    await act(async () => icon.props.onError());
+    await act(async () =>
+      icon.props.onError({
+        nativeEvent: { error: 'Failed', responseCode: 404 },
+      }),
+    );
     expect(text(tree)).toContain('"C"');
     // Checked once per season: mounting again (with the service down) keeps the tile.
     const again = await mount(<CategoryChips onOpen={noop} />, {

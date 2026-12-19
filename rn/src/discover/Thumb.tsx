@@ -1,11 +1,11 @@
-import { useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import {
   colors,
   ImageNotFound,
   LinearFill,
   rarityColors,
   u,
+  useRemoteImage,
 } from '@dcl/ui-native';
 
 const PALETTE = [
@@ -56,9 +56,12 @@ export function Thumb({
   /** Off when the caller draws its own frame around the image. */
   bordered?: boolean;
 }) {
-  const [failed, setFailed] = useState(false);
   const mock = uri.startsWith('mock:') ? uri.slice(5) : null;
-  const broken = failed || mock === 'error' || uri === '';
+  const picture = useRemoteImage({
+    uri: mock ? undefined : uri,
+    style: StyleSheet.absoluteFill,
+  });
+  const broken = mock ? mock === 'error' : picture.status === 'failed';
   const colorsFor =
     mock && mock !== 'error' ? PALETTE[Number(mock) % PALETTE.length] : null;
   return (
@@ -70,6 +73,7 @@ export function Thumb({
         broken && styles.broken,
       ]}
     >
+      {!mock && picture.image}
       {broken ? (
         <ImageNotFound
           iconSize={typeof width === 'number' ? (width * 0.2448) / u(1) : 36}
@@ -83,15 +87,7 @@ export function Thumb({
             { offset: 1, color: colorsFor[1] },
           ]}
         />
-      ) : (
-        <Image
-          source={{ uri }}
-          style={styles.fill}
-          resizeMode="cover"
-          resizeMethod="resize"
-          onError={() => setFailed(true)}
-        />
-      )}
+      ) : null}
     </View>
   );
 }
@@ -105,5 +101,4 @@ const styles = StyleSheet.create({
   },
   unframed: { borderWidth: 0 },
   broken: { borderWidth: 0, backgroundColor: 'transparent' },
-  fill: { width: '100%', height: '100%' },
 });

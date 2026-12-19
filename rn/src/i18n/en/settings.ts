@@ -125,6 +125,9 @@ export const settings = {
   SETTINGS_CONNECT: 'CONNECT',
   SETTINGS_PROCESS_TICK_QUOTA: 'Process Tick Quota',
   SETTINGS_TEST_NOTIFICATIONS: 'TEST NOTIFICATIONS',
+  SETTINGS_IMAGE_CACHE: 'Image Cache',
+  SETTINGS_IMAGE_CACHE_STATS:
+    '{memory} of {memoryCap} MB in memory ({images} images) · {disk} of {diskCap} MB on disk',
   SETTINGS_TUTORIAL: 'TUTORIAL',
   SETTINGS_REPLAY_TUTORIAL: 'Replay Tutorial',
   SETTINGS_REPLAY: 'REPLAY',
