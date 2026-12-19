@@ -45,13 +45,13 @@ async function renderTyping(opts: {
 /** The window the panel lays out in, as `useWindowDimensions` reads it. */
 function withWindow(width: number, height: number) {
   const get = Dimensions.get;
-  return jest
-    .spyOn(Dimensions, 'get')
-    .mockImplementation(((dim: 'window' | 'screen') => ({
-      ...get(dim),
-      width,
-      height,
-    })) as never);
+  return jest.spyOn(Dimensions, 'get').mockImplementation(((
+    dim: 'window' | 'screen',
+  ) => ({
+    ...get(dim),
+    width,
+    height,
+  })) as never);
 }
 
 // Events measured on a Galaxy S25 (gesture navigation, 48 dp bar under the window in portrait).
