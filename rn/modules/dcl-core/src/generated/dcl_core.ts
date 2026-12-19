@@ -9582,6 +9582,31 @@ export enum SettingKey {
   FtueTutorialCompleted,
   FtueNewPlayerWallet,
   FirstSocialActionSent,
+  /**
+   * `d1_retained` (#3631): the first launch, per install, and whether the event fired. 1.x
+   * writes the same names under `[config]`.
+   */
+  D1FirstOpenLocalDate,
+  D1FirstOpenUtcOffsetMinutes,
+  D1FirstOpenAt,
+  D1RetainedSent,
+  D1Ineligible,
+  /**
+   * A `d1_retained` 1.x fired that Segment had not confirmed: `{message_id, created_at, event}`.
+   */
+  D1RetainedPending,
+  /**
+   * The Segment batch item of a fired `d1_retained` until it is delivered; empty otherwise.
+   */
+  D1RetainedSegmentItem,
+  /**
+   * Firebase took the `d1_retained`; shared with 1.x.
+   */
+  D1RetainedFirebaseSent,
+  /**
+   * Tenjin took it on 1.x; kept for the Tenjin port, unused until then.
+   */
+  D1RetainedTenjinSent,
 }
 
 const FfiConverterTypeSettingKey = (() => {
@@ -9681,6 +9706,24 @@ const FfiConverterTypeSettingKey = (() => {
           return SettingKey.FtueNewPlayerWallet;
         case 46:
           return SettingKey.FirstSocialActionSent;
+        case 47:
+          return SettingKey.D1FirstOpenLocalDate;
+        case 48:
+          return SettingKey.D1FirstOpenUtcOffsetMinutes;
+        case 49:
+          return SettingKey.D1FirstOpenAt;
+        case 50:
+          return SettingKey.D1RetainedSent;
+        case 51:
+          return SettingKey.D1Ineligible;
+        case 52:
+          return SettingKey.D1RetainedPending;
+        case 53:
+          return SettingKey.D1RetainedSegmentItem;
+        case 54:
+          return SettingKey.D1RetainedFirebaseSent;
+        case 55:
+          return SettingKey.D1RetainedTenjinSent;
         default:
           throw new UniffiInternalError.UnexpectedEnumCase();
       }
@@ -9779,6 +9822,24 @@ const FfiConverterTypeSettingKey = (() => {
           return c.writeI32(45);
         case SettingKey.FirstSocialActionSent:
           return c.writeI32(46);
+        case SettingKey.D1FirstOpenLocalDate:
+          return c.writeI32(47);
+        case SettingKey.D1FirstOpenUtcOffsetMinutes:
+          return c.writeI32(48);
+        case SettingKey.D1FirstOpenAt:
+          return c.writeI32(49);
+        case SettingKey.D1RetainedSent:
+          return c.writeI32(50);
+        case SettingKey.D1Ineligible:
+          return c.writeI32(51);
+        case SettingKey.D1RetainedPending:
+          return c.writeI32(52);
+        case SettingKey.D1RetainedSegmentItem:
+          return c.writeI32(53);
+        case SettingKey.D1RetainedFirebaseSent:
+          return c.writeI32(54);
+        case SettingKey.D1RetainedTenjinSent:
+          return c.writeI32(55);
       }
     }
     allocationSize(value: TypeName): number {

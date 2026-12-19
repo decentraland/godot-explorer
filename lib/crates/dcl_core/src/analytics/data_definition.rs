@@ -1,5 +1,5 @@
 use chrono::{DateTime, SecondsFormat, Utc};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 #[derive(Serialize)]
 pub struct SegmentMetricEventBody {
@@ -200,6 +200,7 @@ pub enum SegmentEvent {
     SceneLocaleRequested(SegmentEventSceneLocaleRequested),
     PushOpened(SegmentEventPushOpened),
     AppOpened(SegmentEventAppOpened),
+    D1Retained(SegmentEventD1Retained),
     /// An event the shell names and fills itself (`Analytics::track`).
     Custom(SegmentEventCustom),
 }
@@ -875,6 +876,26 @@ pub struct SegmentEventAppOpened {
     pub seconds_since_last_seen: i64,
 }
 
+/// D1_RETAINED (#3631): once per install, the first `App Opened` on the local calendar day after
+/// the first launch. Offsets follow `utc_offset_minutes` (`local = utc + offset`). Deserialized
+/// from the event 1.x left pending.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct SegmentEventD1Retained {
+    // YYYY-MM-DD in the device time zone of the first launch.
+    pub first_open_local_date: String,
+    // YYYY-MM-DD in the device time zone of this open.
+    pub return_local_date: String,
+    pub first_open_utc_offset_minutes: i32,
+    // Read at this open, not at process start.
+    pub return_utc_offset_minutes: i32,
+    // Wall clock from the first launch to this open, one decimal.
+    pub hours_since_first_open: f64,
+    // UTC ISO-8601 of the first launch.
+    pub first_open_at: String,
+    // "cold" | "warm", as `App Opened`.
+    pub start_kind: String,
+}
+
 #[derive(Serialize, Clone)]
 pub struct SegmentEventGuestWalletCreation {
     // "success" | "failure".
@@ -1080,6 +1101,11 @@ pub fn build_segment_event_batch_item(
         ),
         SegmentEvent::AppOpened(event) => (
             "App Opened".to_string(),
+            serde_json::to_value(event).unwrap(),
+            None,
+        ),
+        SegmentEvent::D1Retained(event) => (
+            "d1_retained".to_string(),
             serde_json::to_value(event).unwrap(),
             None,
         ),
