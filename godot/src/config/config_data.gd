@@ -271,6 +271,9 @@ var d1_first_open_at: String = ""
 var d1_retained_sent: bool = false
 var d1_ineligible: bool = false
 var d1_retained_pending: String = ""
+# The same moment sent to Tenjin and Firebase (#3633), each once.
+var d1_retained_tenjin_sent: bool = false
+var d1_retained_firebase_sent: bool = false
 
 # Whether settings.cfg had any content when this process started: an install without it is new.
 var settings_existed_at_load: bool = false
@@ -742,6 +745,12 @@ func load_from_settings_file():
 	self.d1_retained_pending = settings_file.get_value(
 		"config", "d1_retained_pending", data_default.d1_retained_pending
 	)
+	self.d1_retained_tenjin_sent = settings_file.get_value(
+		"config", "d1_retained_tenjin_sent", data_default.d1_retained_tenjin_sent
+	)
+	self.d1_retained_firebase_sent = settings_file.get_value(
+		"config", "d1_retained_firebase_sent", data_default.d1_retained_firebase_sent
+	)
 
 	self.local_assets_cache_version = settings_file.get_value(
 		"user", "local_assets_cache_version", data_default.local_assets_cache_version
@@ -880,6 +889,10 @@ func save_to_settings_file():
 	new_settings_file.set_value("config", "d1_retained_sent", self.d1_retained_sent)
 	new_settings_file.set_value("config", "d1_ineligible", self.d1_ineligible)
 	new_settings_file.set_value("config", "d1_retained_pending", self.d1_retained_pending)
+	new_settings_file.set_value("config", "d1_retained_tenjin_sent", self.d1_retained_tenjin_sent)
+	new_settings_file.set_value(
+		"config", "d1_retained_firebase_sent", self.d1_retained_firebase_sent
+	)
 	new_settings_file.set_value(
 		"user", "local_assets_cache_version", self.local_assets_cache_version
 	)
