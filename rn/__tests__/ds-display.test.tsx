@@ -412,6 +412,15 @@ describe('Chat', () => {
     expect(text(tree)).toContain('Unknown command. Type /help');
   });
 
+  it.each([
+    ['systemInfo', '#FFB95B'],
+    ['systemAlert', '#E97177'],
+  ] as const)('ChatMessage %s text is %s', (type, expected) => {
+    const tree = render(<ChatMessage message="Reply" type={type} />);
+    const label = tree.root.findByType(AppText);
+    expect(StyleSheet.flatten(label.props.style).color).toBe(expected);
+  });
+
   it('ChatMessage commandList lists each command under the title', () => {
     const tree = render(
       <ChatMessage

@@ -26,6 +26,10 @@ import { AppText, Button, color, space, u } from '@dcl/ui-native';
 - **Icons are `<Icon name=…>`.** Names are typed (`IconName`, `iconNames`). Glyphs live in
   `iconSvgs.ts`, exported from the Figma `Icon/*` components; a new icon is exported there, never
   drawn by hand.
+- **Read the component's Figma description first.** It has the React Native example and, where it
+  matters, "Use for / Don't use for" and "Accessibility" notes.
+- **Touch areas are at least 44 dp** (`minTouchTarget`). A control drawn smaller keeps its size and
+  extends the area with `hitSlop`.
 - **Network images are `RemoteImage` (or `useRemoteImage` when the frame reacts to the outcome)**,
   never `Image` with a `uri`: it decodes at the drawn size, retries, and gives every view of a URL
   the same outcome. Bundled assets (`require(...)`) stay `Image`.
@@ -51,15 +55,19 @@ import { AppText, Button, color, space, u } from '@dcl/ui-native';
 Prefer `color.*` (what the value is for) over `colors.*` (what it is). `controlHeight` and `iconSize`
 are deprecated aliases of `control` and `icon`; `radii` is the older name set for `radius`.
 
+In Figma, the code name of a variable (Dev Mode) is its token here: `status/warning` is
+`color.status.warning`. A variable without a code name has no token yet.
+
 ## Components
 
 Grouped by what they are for; the doc comment in each file says which Figma component it matches.
 
 - **Text and layout**: `AppText`, `BrandBackground`, `GradientView`, `LinearFill`, `RadialFill`,
-  `ScrollFade`, `Header`, `SectionCollapsible`
+  `ScrollFade`, `Header`, `SectionCollapsible`, `Accordion`, `AvatarBackground`
+- **Icons and images**: `Icon`, `IconProfile`, `ProfilePicture`, `ImageNotFound`
 - **Buttons**: `Button` (tones: primary, secondary, ghost, dark, outline, reminder, claim), `IconButton`, `PillButton`,
   `LinkButton`, `LoginButton`, `ActionSquareButton`, `HudCircleButton`, `ButtonProfileLink`,
-  `ButtonSeeMore`
+  `ButtonSeeMore`, `SendButton`
 - **Inputs**: `TextField`, `SearchField`, `InputUsername`, `Dropdown`, `Checkbox`, `Switch`,
   `Slider`, `CodeSlots`, `HsvSliders`, `Swatch`, `SwatchRow`, `InputChat`
 - **Tags and badges**: `Badge`, `NotificationBadge`, `Chip`, `TagCategory`, `EventBadge`,
@@ -67,14 +75,17 @@ Grouped by what they are for; the doc comment in each file says which Figma comp
   `BadgeProfileRow`, `BadgeBar`
 - **Cards and rows**: `ItemCard`, `SkeletonCard`, `RarityBackground`, `DiscoverCard`,
   `DiscoverCardSkeleton`, `DetailRow`, `AvatarCard`, `ProfileCard`, `SlotTile`, `ScreenshotCard`,
-  `FriendRow`, `NotificationRow`, `LinkRow`, `SettingsRow`
-- **Chat**: `ChatMessage`, `NameChat` (and `InputChat` above)
-- **Navigation**: `BottomNav`, `Tabs`, `MenuNavItem`, `MenuDrawer`, `Menu`, `SnapCarousel`, `PageDots`
+  `FriendRow`, `FriendCard`, `Feature`, `NotificationRow`, `LinkRow`, `SettingsRow`, `EmoteName`
+- **Credits and streak**: `CreditsBadge`, `CreditsPack`, `CreditsImage`, `CreditsPurchaseDialog`,
+  `StreakDay`, `StreakPanel`, `StreakReward`
+- **Chat**: `ChatHeader`, `ChatMessage`, `NameChat`, `MentionList`, `CommandList` (and `InputChat` above)
+- **Navigation**: `BottomNav`, `NavProfile`, `Tabs`, `MenuNavItem`, `MenuDrawer`, `Menu`,
+  `SnapCarousel`, `PageDots`
 - **Dialogs and sheets**: `Dialog`, `ModalSpecial`, `ClaimDialog`, `OtpDialog`, `BugReportDialog`,
   `PlaceModalLandscape`, `Sheet`, `SheetFooter`, `BottomSheet`
 - **Images**: `RemoteImage` / `useRemoteImage`, `ImageNotFound`
-- **Feedback**: `ToastProvider` + `useToast`, `Alert`, `Notification`, `EmptyState`, `ProgressBar`,
-  `Skeleton`, `Spinner`
+- **Feedback**: `ToastProvider` + `useToast`, `ToastBubble`, `Tooltip`, `Alert`, `Notification`,
+  `EmptyState`, `ProgressBar`, `LoaderBar`, `LogoLoader`, `Skeleton`, `Spinner`
 
 ## Adding or changing a component
 

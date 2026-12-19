@@ -7,7 +7,8 @@ use crate::session::{
     review_login,
     thirdweb_flows::{
         perform_delete_guest_account, perform_delete_upgraded_account, perform_email_login,
-        perform_guest_upgraded, perform_thirdweb_guest_login, GuestLoginOutcome,
+        perform_guest_upgraded, perform_link_email, perform_thirdweb_guest_login,
+        GuestLoginOutcome,
     },
     thirdweb_guest::{self, GuestLoginError},
 };
@@ -27,10 +28,17 @@ pub trait SignInBackend: Send + Sync {
     async fn browser_identity(
         &self,
         identity_id: String,
-        verifier: Option<String>,
+        verifier: String,
     ) -> Result<(EphemeralAuthChain, u64), anyhow::Error>;
     /// Whether the guest of this device has linked an email or social login.
     async fn guest_upgraded(&self, device_anchor: String) -> Result<bool, anyhow::Error>;
+    /// Verifies the code sent to `email` and links that email to the guest of this device.
+    async fn link_email(
+        &self,
+        device_anchor: String,
+        email: &str,
+        code: &str,
+    ) -> Result<(), anyhow::Error>;
     /// Removes the guest's thirdweb user, so the device mints a fresh wallet next time.
     async fn unlink_guest(&self, device_anchor: String) -> Result<(), anyhow::Error>;
     /// Removes an upgraded guest's thirdweb user: the guest and every linked login.
@@ -70,13 +78,27 @@ impl SignInBackend for LiveBackend {
     async fn browser_identity(
         &self,
         identity_id: String,
-        verifier: Option<String>,
+        verifier: String,
     ) -> Result<(EphemeralAuthChain, u64), anyhow::Error> {
         complete_mobile_auth(identity_id, verifier).await
     }
 
     async fn guest_upgraded(&self, device_anchor: String) -> Result<bool, anyhow::Error> {
         perform_guest_upgraded(device_anchor).await
+    }
+
+    async fn link_email(
+        &self,
+        device_anchor: String,
+        email: &str,
+        code: &str,
+    ) -> Result<(), anyhow::Error> {
+        // The App Review account has no guest wallet to merge into.
+        if review_login::is_review_email(email) {
+            anyhow::bail!("This account signs in from the Sign in with Email screen.");
+        }
+        perform_link_email(device_anchor, email.to_string(), code.to_string()).await?;
+        Ok(())
     }
 
     async fn unlink_guest(&self, device_anchor: String) -> Result<(), anyhow::Error> {

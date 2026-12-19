@@ -50,7 +50,7 @@ Yellow `#FFC95B`, Melon `#FFA25A`, Violet `#A524B3`, Cloudy Sky `#716B7C`, Grass
 `#E00000` (only as `menuPaths.delete.fill`), Mint `#34C070`, Light Ruby `#FF859C`, Ruby Peach
 `#FFE5EA`, and the **System** scales (Success 100–500 `#C1EECF #65D890 #34CE77 #00B453 #00A146`,
 Error `#FFCDD4 #E97177 #FB3B3B #EC303A #CC1D2C` — 300 is `colors.danger`, Warning `#FFCD88 #FFB95B
-#FE9C2A #F38025 #EC7122`). The palette bar gradient starts at `#FFBC5B`, not Yellow.
+#FE9C2A #F38025 #EC7122`); 200 of both has a token since 2026-12-18, see below. The palette bar gradient starts at `#FFBC5B`, not Yellow.
 Added 11-10: `purple200` `#AE8AD2` (claimed button), `exoticTint` `#CAFF73`, `claimGradient`. Variables with no token
 yet (no RN consumer): `color/aqua` `#34FEE6` (`text/username`), `alpha/shadow-70|90`, `alpha/violet-70`, true
 `alpha/white-30` (#FFFFFF, code `white30` is Snow), `alpha/gray-30`, `alpha/purple-70` (inline in `IconButton`
@@ -71,6 +71,11 @@ and the selected `AvatarCard`). `space/26` exists only as a variable used by `Me
 Full purple scale (50→550): `#F3ECF9 #DCCBEC #C5AADF #AE8AD2 #966AC5 #7F48B7 #691FA9 #57178B #460F6F
 #350854 #24033B`. Full vivid-pink scale (50→550): `#F8BDC8 #FDA0AF #FF8194 #FF5F77 #FF2D55 #DF2447
 #C01C39 #A1132C #840B20 #680415 #4D000B`.
+
+Added 2026-12-18: `colors.warning200` `#FFB95B` = Figma `status/warning` (`color.status.warning`, `Chat/Message`
+SystemInfo) and `colors.error200` `#E97177` = `status/alert` (`color.status.alert`, SystemAlert; `status/danger` stays `#FB3B3B`). Same day in Figma:
+every variable with a token carries its real code name, and components use the semantic variable (`text/primary`,
+`icon/default`, `surface/overlay`…) where they used the primitive or a paint style of the same value.
 
 ## Typography scale (Fonts page)
 
@@ -210,7 +215,8 @@ Audited 2026-11-06: `Icon/Base` 48:3563 (54, Filled=False/True, 41 glyphs → `b
 778:179 added on 11-06 = three 7px dots, code `menuDot`, the old hand-drawn `kebab` is now its alias),
 `Icon/Menu` 42:3274 (22, 47 glyphs → `menuPaths` + 8 multi-path SVG strings; `Location` 732:4783 added
 on 11-06 = `Icon/Base` Location at 25px centred in the 22 box, code `menuLocation` via a `viewBox`), `Icon/NavBar` 17:228
-(82, 7 types × Active → `navBarPaths` + the profile SVGs), `Icon/Settings` 606:112 (32, 6 →
+(82, 8 types × Active → `navBarPaths` + the profile SVGs; `Leave` 1519:442 / 1521:59 added 12-15 →
+`navLeave` / `navLeaveActive`, outline in both, no screen uses it yet), `Icon/Settings` 606:112 (32, 6 →
 `settingsPaths`; Gameplay is hidden in Figma), `Icon/Modal` 562:7607 (90×68, 8 → `modal*Svg`),
 `Logo/Connect` 17:386 (64, 5 → `logoPaths` + SVG strings), `Badge/Notification` 501:24 (22),
 `Icon/Credits` 681:67 (40, multicolour → `creditsSvg`). `Icon/Base` **Edit 852:124, Add 852:131, Copy
@@ -586,13 +592,13 @@ scaled to the view (they are rotated ellipses). The description says Plain is fo
 Engine-Load. No screen uses it yet; Settings and Edit Profile now read `colors.brand` for their own
 gradients. `Background/Avatar` 677:2 is still a PNG export.
 
-## Loader page — `Spinner`; `Loader/Logo` not built
+## Loader page — `Spinner`, `LogoLoader`, `LoaderBar`
 
 `Loader/Spinner` 562:8817: 150×150, a 16px Black 40% ring **centred at radius 53** (outer ≈123, not
 the full box) with a Ruby arc from 141° to 300° (**159°**; both fixed 11-09, code had 75 and 135°) that rotates
 360° every 1s, linear, infinite; slower under Reduce Motion; `ActivityIndicator` in `action/primary`
 is the documented fallback. Code: `Spinner` (`size` in dp, stroke keeps 16/150), used by
-`Button loading`. `Loader/Logo` 562:8818 is a 154×154 raster of the Decentraland logo with a pulse
+`Button loading`. `LogoLoader` draws the `nameLogo` vector. `Loader/Logo` 562:8818 is a 154×154 raster of the Decentraland logo with a pulse
 at `motion.duration.slow` (no value defined on the Motion page, still PROPOSAL); `LoadingCover`
 keeps its own `logo.png` until design exports the vector.
 

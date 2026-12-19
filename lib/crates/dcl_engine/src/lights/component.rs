@@ -603,15 +603,16 @@ impl DclLightSourceComponent {
             }
             return;
         }
-        if path.starts_with("https://") {
+        if path.starts_with("https://") || path.starts_with("http://") {
             self.load_projector_http(path);
             return;
         }
-        if !ResourceLoader::singleton().exists(path) {
+        if path != DEFAULT_PROJECTOR_TEXTURE {
+            self.set_projector("", "");
             return;
         }
         self.projector_texture = ResourceLoader::singleton()
-            .load(path)
+            .load(DEFAULT_PROJECTOR_TEXTURE)
             .and_then(|r| r.try_cast::<Texture2D>().ok());
         self.apply_projector();
     }

@@ -56,11 +56,14 @@ pub fn sign_in_browser(provider: Option<String>) -> Result<(), CoreError> {
         .map_err(CoreError::from)
 }
 
-/// Finishes a browser sign-in with the id from `decentraland://open?signin=<id>`.
+/// Finishes a browser sign-in with the identity and request ids from the callback.
 #[uniffi::export]
-pub async fn complete_browser(identity_id: String) -> Result<(), CoreError> {
+pub async fn complete_browser(
+    identity_id: String,
+    auth_request_id: String,
+) -> Result<(), CoreError> {
     let hub = hub()?;
-    on_core(async move { hub.complete_browser(identity_id, String::new()).await }).await
+    on_core(async move { hub.complete_browser(identity_id, auth_request_id).await }).await
 }
 
 /// The user closed the browser or the wallet before finishing.
@@ -107,6 +110,30 @@ pub fn is_guest() -> Result<bool, CoreError> {
 #[uniffi::export]
 pub fn counts_as_guest() -> Result<bool, CoreError> {
     Ok(hub()?.with_session(|s| s.counts_as_guest()))
+}
+
+/// Whether the signed-in account is a guest that can still add an email; asks thirdweb until the
+/// session knows the guest linked one.
+#[uniffi::export]
+pub async fn guest_needs_email() -> Result<bool, CoreError> {
+    let hub = hub()?;
+    on_core(async move { Ok(hub.guest_needs_email().await) }).await
+}
+
+/// Sends the code that adds `email` to the guest account. Fails with `email_invalid`,
+/// `review_account`, `too_many_attempts` or `email_send_failed`.
+#[uniffi::export]
+pub async fn link_email_start(email: String) -> Result<(), CoreError> {
+    let hub = hub()?;
+    on_core(async move { hub.link_email_start(&email).await }).await
+}
+
+/// Verifies the code and adds the email to the guest's wallet. Fails with `invalid_code`,
+/// `too_many_attempts`, `email_in_use` or `link_failed`; the guest stays as it was.
+#[uniffi::export]
+pub async fn link_email_verify(email: String, code: String) -> Result<(), CoreError> {
+    let hub = hub()?;
+    on_core(async move { hub.link_email_verify(&email, &code).await }).await
 }
 
 /// Routes a deep link. A browser sign-in it carries is finished here; the shell gets the

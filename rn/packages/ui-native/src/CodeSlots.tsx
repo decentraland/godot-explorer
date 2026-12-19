@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, StyleSheet, TextInput, View } from 'react-native';
+import {
+  Animated,
+  Platform,
+  StyleSheet,
+  TextInput,
+  TextStyle,
+  View,
+} from 'react-native';
 import { AppText } from './AppText';
 import { colors, fonts } from './tokens';
 import { u } from './scale';
@@ -154,5 +161,12 @@ const styles = StyleSheet.create({
   digitError: { color: colors.danger },
   caret: { width: u(1.66), height: u(25), backgroundColor: colors.white },
   // Not 'transparent': Android reads an alpha of 0 as unset and draws the text black.
-  input: { ...StyleSheet.absoluteFill, color: 'rgba(0,0,0,0.01)' },
+  input: {
+    ...StyleSheet.absoluteFill,
+    color: 'rgba(0,0,0,0.01)',
+    // The slots mark focus: no browser focus ring around the hidden input on web.
+    ...Platform.select({
+      web: { outlineStyle: 'none' } as unknown as TextStyle,
+    }),
+  },
 });

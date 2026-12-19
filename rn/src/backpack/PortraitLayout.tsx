@@ -42,8 +42,6 @@ const SPOTLIGHT = { top: -u(180.5), scale: 1 };
 const SPOTLIGHT_PEEK = { top: -u(442.5), scale: 2927 / 1372 };
 /** Figma `Emote Wheel`: 16 px above the sheet, half of it the row's own ring padding. */
 const SLOTS_GAP = space.xs;
-/** Figma `Header Content` gap: filter button, pills and credits badge 64 px apart. */
-const FILTER_GAP = space['64'];
 
 export function PortraitLayout({
   controller,
@@ -168,12 +166,7 @@ export function PortraitLayout({
             />
           ) : null}
           {tools ? (
-            <HeaderRow
-              controller={controller}
-              filterGap={FILTER_GAP}
-              filterFirst
-              credits={credits}
-            />
+            <HeaderRow controller={controller} filterFirst credits={credits} />
           ) : null}
         </View>
         {covered && !still ? (
@@ -269,7 +262,7 @@ const styles = StyleSheet.create({
   /** Clipped so the sheet stops at the nav bar instead of running under it. */
   area: { flex: 1, overflow: 'hidden' },
   /** Figma `Header Content`: 48 px from the left edge. */
-  header: { paddingHorizontal: space['2xl'], alignItems: 'flex-start' },
+  header: { paddingHorizontal: space['2xl'] },
   hole: { flex: 1 },
   slots: { position: 'absolute', left: 0, right: 0 },
   unmeasured: { opacity: 0 },
