@@ -261,6 +261,20 @@ var first_move_in_world_sent: bool = false
 # who later signs in to another account must not count as a second conversion.
 var first_social_action_sent: bool = false
 
+# Next-day return (`d1_retained`, #3631), per install. In [config] because that is the section
+# the 2.0 client imports. The first open is stamped once and never re-derived; `d1_ineligible`
+# means this install can never fire (it predates the feature, or its first return came on D+2 or
+# later). `d1_retained_pending` holds a fired event until Segment accepts it.
+var d1_first_open_local_date: String = ""
+var d1_first_open_utc_offset_minutes: int = 0
+var d1_first_open_at: String = ""
+var d1_retained_sent: bool = false
+var d1_ineligible: bool = false
+var d1_retained_pending: String = ""
+
+# Whether settings.cfg had any content when this process started: an install without it is new.
+var settings_existed_at_load: bool = false
+
 var local_assets_cache_version: int = 0
 
 var local_notifications_version: int = 0
@@ -513,6 +527,7 @@ static func _get_profile_suffix() -> String:
 func load_from_settings_file():
 	var data_default := ConfigData.new()
 	data_default.load_from_default()
+	self.settings_existed_at_load = not settings_file.get_sections().is_empty()
 
 	self.process_tick_quota_ms = settings_file.get_value(
 		"config", "process_tick_quota_ms", data_default.process_tick_quota_ms
@@ -709,6 +724,25 @@ func load_from_settings_file():
 		"user", "first_social_action_sent", data_default.first_social_action_sent
 	)
 
+	self.d1_first_open_local_date = settings_file.get_value(
+		"config", "d1_first_open_local_date", data_default.d1_first_open_local_date
+	)
+	self.d1_first_open_utc_offset_minutes = settings_file.get_value(
+		"config", "d1_first_open_utc_offset_minutes", data_default.d1_first_open_utc_offset_minutes
+	)
+	self.d1_first_open_at = settings_file.get_value(
+		"config", "d1_first_open_at", data_default.d1_first_open_at
+	)
+	self.d1_retained_sent = settings_file.get_value(
+		"config", "d1_retained_sent", data_default.d1_retained_sent
+	)
+	self.d1_ineligible = settings_file.get_value(
+		"config", "d1_ineligible", data_default.d1_ineligible
+	)
+	self.d1_retained_pending = settings_file.get_value(
+		"config", "d1_retained_pending", data_default.d1_retained_pending
+	)
+
 	self.local_assets_cache_version = settings_file.get_value(
 		"user", "local_assets_cache_version", data_default.local_assets_cache_version
 	)
@@ -838,6 +872,14 @@ func save_to_settings_file():
 	new_settings_file.set_value("user", "debug_rotate_guest_anchor", self.debug_rotate_guest_anchor)
 	new_settings_file.set_value("user", "first_move_in_world_sent", self.first_move_in_world_sent)
 	new_settings_file.set_value("user", "first_social_action_sent", self.first_social_action_sent)
+	new_settings_file.set_value("config", "d1_first_open_local_date", self.d1_first_open_local_date)
+	new_settings_file.set_value(
+		"config", "d1_first_open_utc_offset_minutes", self.d1_first_open_utc_offset_minutes
+	)
+	new_settings_file.set_value("config", "d1_first_open_at", self.d1_first_open_at)
+	new_settings_file.set_value("config", "d1_retained_sent", self.d1_retained_sent)
+	new_settings_file.set_value("config", "d1_ineligible", self.d1_ineligible)
+	new_settings_file.set_value("config", "d1_retained_pending", self.d1_retained_pending)
 	new_settings_file.set_value(
 		"user", "local_assets_cache_version", self.local_assets_cache_version
 	)

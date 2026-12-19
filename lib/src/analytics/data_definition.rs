@@ -3,7 +3,7 @@ use godot::{
     classes::{Os, Time},
     obj::Singleton,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 #[derive(Serialize)]
 pub struct SegmentMetricEventBody {
@@ -330,7 +330,7 @@ pub struct SegmentEventCommonExplorerFields {
 ///
 /// Not `Time.get_time_zone_from_system()["bias"]`: its minute arithmetic truncates toward zero,
 /// so it reports -90 for Newfoundland (-150) and -510 for the Marquesas (-570).
-fn device_utc_offset_minutes() -> i32 {
+pub(crate) fn device_utc_offset_minutes() -> i32 {
     let time = Time::singleton();
     // Read the local wall clock as if it were UTC — the gap to real UTC is the offset.
     let local_as_utc =
@@ -391,6 +391,7 @@ pub enum SegmentEvent {
     PushOpened(SegmentEventPushOpened),
     AppOpened(SegmentEventAppOpened),
     AttPrompt(SegmentEventAttPrompt),
+    D1Retained(SegmentEventD1Retained),
 }
 
 /// SCENE_LOCALE_REQUESTED (#2707): a scene subscribed to the player's language.
@@ -1107,6 +1108,26 @@ pub struct SegmentEventAttPrompt {
     pub result: String,
 }
 
+/// `d1_retained` (#3631): the install's first open on the local day after its first open. Once
+/// per install; the rule lives in d1_retention.rs.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct SegmentEventD1Retained {
+    // `YYYY-MM-DD` in the device time zone at the first launch.
+    pub first_open_local_date: String,
+    // `YYYY-MM-DD` in the device time zone at this open.
+    pub return_local_date: String,
+    // `local = utc + offset`, as `utc_offset_minutes`.
+    pub first_open_utc_offset_minutes: i32,
+    // Read at this open, not at process start like `utc_offset_minutes`.
+    pub return_utc_offset_minutes: i32,
+    // Wall clock from the first launch to this open, one decimal.
+    pub hours_since_first_open: f64,
+    // UTC ISO-8601 of the first launch.
+    pub first_open_at: String,
+    // "cold" | "warm", as `App Opened`.
+    pub start_kind: String,
+}
+
 #[derive(Serialize, Clone)]
 pub struct SegmentEventGuestWalletCreation {
     // "success" | "failure".
@@ -1335,6 +1356,11 @@ pub fn build_segment_event_batch_item(
         ),
         SegmentEvent::AttPrompt(event) => (
             "ATT Prompt".to_string(),
+            serde_json::to_value(event).unwrap(),
+            None,
+        ),
+        SegmentEvent::D1Retained(event) => (
+            "d1_retained".to_string(),
             serde_json::to_value(event).unwrap(),
             None,
         ),
@@ -1667,5 +1693,31 @@ mod tests {
         assert_eq!(body.traits["limit_ad_tracking"], false);
         assert_eq!(body.traits["tenjin_analytics_installation_id"], "TENJIN");
         assert_eq!(body.context["device"]["advertisingId"], "IDFA");
+    }
+
+    // #3631: the event name is what makes the warehouse table D1_RETAINED.
+    #[test]
+    fn d1_retained_lands_under_its_own_name_with_the_common_fields() {
+        let event = SegmentEvent::D1Retained(SegmentEventD1Retained {
+            first_open_local_date: "2026-12-17".into(),
+            return_local_date: "2026-12-18".into(),
+            first_open_utc_offset_minutes: -180,
+            return_utc_offset_minutes: 540,
+            hours_since_first_open: 23.4,
+            first_open_at: "2026-12-18T01:00:00.000Z".into(),
+            start_kind: "warm".into(),
+        });
+        let body = serde_json::to_value(batch_item(event, None)).unwrap();
+        assert_eq!(body["event"], "d1_retained");
+        let props = &body["properties"];
+        assert_eq!(props["first_open_local_date"], "2026-12-17");
+        assert_eq!(props["return_local_date"], "2026-12-18");
+        assert_eq!(props["first_open_utc_offset_minutes"], -180);
+        assert_eq!(props["return_utc_offset_minutes"], 540);
+        assert_eq!(props["hours_since_first_open"], 23.4);
+        assert_eq!(props["first_open_at"], "2026-12-18T01:00:00.000Z");
+        assert_eq!(props["start_kind"], "warm");
+        assert_eq!(props["utc_offset_minutes"], -180);
+        assert_eq!(props["renderer_version"], "1.0.0");
     }
 }

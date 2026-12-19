@@ -14,6 +14,7 @@ extends RefCounted
 ##   • Firebase one-shot `first_move_in_world` after the player's first real movement.
 ##   • Firebase one-shot `first_social_action` (emote, friend request/accept, chat).
 ##   • iOS SKAdNetwork registration on every launch (conversion value from the saved one-shots).
+##   • Segment `d1_retained` at the first app open on the day after the first open (#3631).
 
 # Horizontal velocity (m/s) above which we consider the player has "really moved" — filters
 # physics drift and small camera corrections from triggering first_move_in_world.
@@ -56,6 +57,10 @@ func setup() -> void:
 	# `_on_wallet_connected` because `track_login` reads the wallet address from the signal arg
 	# (lobby's handler is what calls `metrics.update_identity`, so `common.dcl_eth_address` is
 	# stale at this point). We connect here in Global._ready, before the lobby scene loads.
+	Global.metrics.d1_retained_delivered.connect(_on_d1_retained_delivered)
+	if not config.d1_retained_sent and not config.d1_retained_pending.is_empty():
+		Global.metrics.resend_d1_retained(config.d1_retained_pending)
+
 	Global.player_identity.wallet_connected.connect(_on_wallet_connected_track_login)
 	Global.player_identity.guest_login_outcome.connect(_on_guest_login_outcome)
 	Global.loading_started.connect(_on_loading_started)
@@ -126,6 +131,36 @@ func track_first_social_action(action: String) -> void:
 	if Global.metrics.track_first_social_action(action, is_guest):
 		config.first_social_action_sent = true
 		config.save_to_settings_file()
+
+
+## Called by SessionTracker at every app open it reports as `App Opened` (cold and warm).
+func check_d1_retained(start_kind: String) -> void:
+	if Global.metrics == null:
+		return
+	var config := Global.get_config()
+	if config.d1_retained_sent or config.d1_ineligible or not config.d1_retained_pending.is_empty():
+		return
+	var changes: Dictionary = Global.metrics.check_d1_retained(
+		config.d1_first_open_local_date,
+		config.d1_first_open_utc_offset_minutes,
+		config.d1_first_open_at,
+		config.d1_retained_sent,
+		config.d1_ineligible,
+		config.settings_existed_at_load,
+		start_kind
+	)
+	if changes.is_empty():
+		return
+	for key in changes:
+		config.set(key, changes[key])
+	config.save_to_settings_file()
+
+
+func _on_d1_retained_delivered() -> void:
+	var config := Global.get_config()
+	config.d1_retained_sent = true
+	config.d1_retained_pending = ""
+	config.save_to_settings_file()
 
 
 func _on_loading_started() -> void:

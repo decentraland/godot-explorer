@@ -28,10 +28,11 @@ use crate::{
 
 use super::{
     attribution::{Attribution, ConversionStep},
+    d1_retention::{self, D1State, D1Step, PendingD1Retained},
     data_definition::{
         build_segment_device_identify_body, build_segment_event_batch_item,
-        build_segment_identify_body, PushIdentifyTraits, PushPlatform, SegmentEvent,
-        SegmentEventAcceptFriend, SegmentEventAppOpened, SegmentEventAttPrompt,
+        build_segment_identify_body, device_utc_offset_minutes, PushIdentifyTraits, PushPlatform,
+        SegmentEvent, SegmentEventAcceptFriend, SegmentEventAppOpened, SegmentEventAttPrompt,
         SegmentEventAttestationAttempt, SegmentEventAttestationSessionCacheLoaded,
         SegmentEventBlockUser, SegmentEventChatMessageSent, SegmentEventClickButton,
         SegmentEventCommonExplorerFields, SegmentEventExplorerMoveToParcel,
@@ -142,6 +143,11 @@ pub struct Metrics {
     // /proc/self/smaps on the calling thread (~100 ms on an A54).
     android_pss_mb: Arc<AtomicI32>,
 
+    // Message id of a queued `d1_retained`. The send task clears it once Segment answers 2xx
+    // for a batch holding it; the flush tick then tells GDScript to mark it sent.
+    d1_retained_in_flight: Arc<Mutex<Option<String>>>,
+    d1_retained_awaiting_ack: bool,
+
     base: Base<Node>,
 }
 
@@ -184,6 +190,8 @@ impl INode for Metrics {
             push_flag_resolved: false,
             push_identify_pending: None,
             android_pss_mb: Arc::new(AtomicI32::new(-1)),
+            d1_retained_in_flight: Arc::new(Mutex::new(None)),
+            d1_retained_awaiting_ack: false,
             base,
         }
     }
@@ -477,6 +485,11 @@ impl Metrics {
         self.poll_tenjin_attribution();
         self.refresh_device_ids();
 
+        if self.d1_retained_awaiting_ack && self.d1_retained_in_flight.lock().unwrap().is_none() {
+            self.d1_retained_awaiting_ack = false;
+            self.signals().d1_retained_delivered().emit();
+        }
+
         // Consent gate: never ship anything until the user has accepted the EULA. Events keep
         // accumulating in `self.events` and will flow through once the gate opens.
         if !self.eula_accepted {
@@ -598,6 +611,8 @@ impl Metrics {
             push_flag_resolved: false,
             push_identify_pending: None,
             android_pss_mb: Arc::new(AtomicI32::new(-1)),
+            d1_retained_in_flight: Arc::new(Mutex::new(None)),
+            d1_retained_awaiting_ack: false,
             base,
         })
     }
@@ -697,6 +712,82 @@ impl Metrics {
             seconds_since_last_seen,
         });
         self.queue_event("App Opened", event);
+    }
+
+    /// Segment accepted the queued `d1_retained`; GDScript marks it sent.
+    #[signal]
+    fn d1_retained_delivered();
+
+    /// Applies the `d1_retained` rule (#3631, d1_retention.rs) to one app open. Takes the saved
+    /// `d1_*` keys and returns the ones to write back (empty when nothing changed); a fired event
+    /// comes back as `d1_retained_pending`, owed until `d1_retained_delivered`.
+    #[func]
+    #[allow(clippy::too_many_arguments)]
+    pub fn check_d1_retained(
+        &mut self,
+        first_open_local_date: GString,
+        first_open_utc_offset_minutes: i32,
+        first_open_at: GString,
+        sent: bool,
+        ineligible: bool,
+        existing_install: bool,
+        start_kind: GString,
+    ) -> VarDictionary {
+        let state = D1State {
+            first_open_local_date: first_open_local_date.to_string(),
+            first_open_utc_offset_minutes,
+            first_open_at: first_open_at.to_string(),
+            sent,
+            ineligible,
+        };
+        let now = Utc::now();
+        let step = d1_retention::next_step(
+            &state,
+            existing_install,
+            now,
+            device_utc_offset_minutes(),
+            &start_kind.to_string(),
+        );
+        let mut changes = VarDictionary::new();
+        match step {
+            D1Step::Wait => {}
+            D1Step::StampFirstOpen {
+                local_date,
+                utc_offset_minutes,
+                at,
+            } => {
+                changes.set("d1_first_open_local_date", local_date.as_str());
+                changes.set("d1_first_open_utc_offset_minutes", utc_offset_minutes);
+                changes.set("d1_first_open_at", at.as_str());
+            }
+            D1Step::MarkIneligible => changes.set("d1_ineligible", true),
+            D1Step::Fire(event) => {
+                let pending = PendingD1Retained {
+                    message_id: Uuid::new_v4().to_string(),
+                    created_at: now.to_rfc3339_opts(SecondsFormat::Millis, true),
+                    event,
+                };
+                match serde_json::to_string(&pending) {
+                    Ok(json) => changes.set("d1_retained_pending", json.as_str()),
+                    Err(e) => {
+                        tracing::error!("[Metrics] failed to serialize d1_retained: {}", e);
+                        return changes;
+                    }
+                }
+                self.queue_d1_retained(pending);
+            }
+        }
+        changes
+    }
+
+    /// Re-queues a `d1_retained` an earlier launch fired but Segment never confirmed. Same
+    /// message id, so Segment drops it if the earlier send did land.
+    #[func]
+    pub fn resend_d1_retained(&mut self, pending: GString) {
+        match serde_json::from_str::<PendingD1Retained>(&pending.to_string()) {
+            Ok(pending) => self.queue_d1_retained(pending),
+            Err(e) => tracing::error!("[Metrics] unreadable pending d1_retained: {}", e),
+        }
     }
 
     #[func]
@@ -1357,12 +1448,14 @@ impl Metrics {
                 let write_key = self.write_key.clone();
                 let serialized_events = std::mem::take(&mut self.serialized_events);
                 let retry_buffer = self.retry_buffer.clone();
+                let d1_retained_in_flight = self.d1_retained_in_flight.clone();
                 TokioRuntime::spawn(async move {
                     Self::send_segment_batch(
                         http_requester,
                         &write_key,
                         serialized_events,
                         retry_buffer,
+                        d1_retained_in_flight,
                     )
                     .await;
                 });
@@ -1386,6 +1479,7 @@ impl Metrics {
             let write_key = self.write_key.clone();
             let serialized_events = std::mem::take(&mut self.serialized_events);
             let retry_buffer = self.retry_buffer.clone();
+            let d1_retained_in_flight = self.d1_retained_in_flight.clone();
             tracing::debug!(
                 "Spawning async task to send {} events",
                 serialized_events.len()
@@ -1396,6 +1490,7 @@ impl Metrics {
                     &write_key,
                     serialized_events,
                     retry_buffer,
+                    d1_retained_in_flight,
                 )
                 .await;
             });
@@ -1455,6 +1550,23 @@ impl Metrics {
             event,
             created_at,
             message_id,
+        });
+    }
+
+    /// Queues `d1_retained` with the id and time it fired with, and watches for Segment's answer.
+    fn queue_d1_retained(&mut self, pending: PendingD1Retained) {
+        let created_at = DateTime::parse_from_rfc3339(&pending.created_at)
+            .map(|t| t.with_timezone(&Utc))
+            .unwrap_or_else(|_| Utc::now());
+        tracing::info!("[Metrics] d1_retained queued ({})", pending.message_id);
+        let event = SegmentEvent::D1Retained(pending.event);
+        self.debug_print_event("d1_retained", &event, created_at, &pending.message_id);
+        *self.d1_retained_in_flight.lock().unwrap() = Some(pending.message_id.clone());
+        self.d1_retained_awaiting_ack = true;
+        self.events.push(QueuedSegmentEvent {
+            event,
+            created_at,
+            message_id: pending.message_id,
         });
     }
 
@@ -1644,6 +1756,7 @@ impl Metrics {
         write_key: &str,
         events: Vec<String>,
         retry_buffer: Arc<Mutex<Vec<String>>>,
+        d1_retained_in_flight: Arc<Mutex<Option<String>>>,
     ) {
         // Log the events being sent
         tracing::debug!("Sending segment batch with {} events", events.len());
@@ -1680,7 +1793,20 @@ impl Metrics {
             )])),
             None,
         );
-        if let Err(err) = http_requester.request(request, 0).await {
+        let result = http_requester.request(request, 0).await;
+        if result
+            .as_ref()
+            .is_ok_and(|response| response.status_code.is_success())
+        {
+            let mut in_flight = d1_retained_in_flight.lock().unwrap();
+            if in_flight
+                .as_ref()
+                .is_some_and(|id| events.iter().any(|e| e.contains(id.as_str())))
+            {
+                *in_flight = None;
+            }
+        }
+        if let Err(err) = result {
             // Transport failure (offline, timeout, DNS…). Buffer the events so the next flush
             // retries them instead of dropping data. HTTP 4xx/5xx responses arrive as Ok here and
             // are NOT retried, which avoids spinning forever on a permanently-rejected payload.

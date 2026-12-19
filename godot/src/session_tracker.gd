@@ -173,6 +173,8 @@ func _emit_open(trigger: String) -> void:
 	Global.metrics.track_app_opened(
 		start_kind, trigger, _pending_prev_session_id, _pending_seconds_since
 	)
+	if Global.analytics_controller != null:
+		Global.analytics_controller.check_d1_retained(start_kind)
 
 
 ## Wall clock, because it is the only one that survives the process — which also means it
