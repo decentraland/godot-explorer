@@ -101,11 +101,9 @@ export const colors = {
   aqua: '#34FEE6',
   /** Figma `color/success/300`. */
   success300: '#34CE77',
-  /** Figma `color/warning/300`. */
-  warning300: '#FE9C2A',
-  /** Figma `color/warning/200`: the chat's info replies. */
+  /** Figma `color/warning/200`. */
   warning200: '#FFB95B',
-  /** Figma `color/error/200`: the chat's error replies. */
+  /** Figma `color/error/200`. */
   error200: '#E97177',
   /** Figma `color/mint` (end of the Trending tag gradient). */
   mint: '#34C070',
@@ -217,7 +215,8 @@ export const color = {
   },
   status: {
     success: colors.success300,
-    warning: colors.warning300,
+    warning: colors.warning200,
+    alert: colors.error200,
     online: colors.green,
     danger: colors.danger,
     live: colors.ruby,

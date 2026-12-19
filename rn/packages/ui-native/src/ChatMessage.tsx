@@ -42,8 +42,8 @@ const MAX_WIDTH: Record<Exclude<ChatMessageContext, 'vertical'>, number> = {
 const SYSTEM: Partial<
   Record<ChatMessageType, { icon: IconName; color: string }>
 > = {
-  systemInfo: { icon: 'info', color: colors.warning200 },
-  systemAlert: { icon: 'alert', color: colors.error200 },
+  systemInfo: { icon: 'info', color: color.status.warning },
+  systemAlert: { icon: 'alert', color: color.status.alert },
   systemSuccess: { icon: 'success', color: color.status.success },
 };
 
