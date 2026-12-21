@@ -10,6 +10,8 @@ pub mod randomize_profile;
 pub mod signed_login;
 pub mod sink;
 pub mod voice_chat;
+#[cfg(feature = "use_livekit")]
+pub mod world_scene_adapter;
 
 /// Drops the query string, which on LiveKit connection strings carries the
 /// room token, so an address can be logged or used as a room id.

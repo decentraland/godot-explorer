@@ -36,7 +36,7 @@ const PARCEL_SIZE: f32 = 16.0;
 const PARCEL_HALF_SIZE: f32 = 8.0;
 const ADAPTATION_LAYER_URL: &str =
     "https://renderer-artifacts.decentraland.org/sdk6-adaption-layer/main/index.min.js";
-const INVALID_PARCEL: Vector2i = Vector2i::new(-1000, -1000);
+pub(crate) const INVALID_PARCEL: Vector2i = Vector2i::new(-1000, -1000);
 const NO_SCENE: i32 = -1;
 
 /// How long a deleted model keeps swallowing change events for its own path: just above the
@@ -58,6 +58,8 @@ pub struct SceneItem {
     pub scene_number_id: i32,
     pub parcels: Vec<Vector2i>,
     pub is_global: bool,
+    /// Its boot files did not arrive: fetched again once the network is back, not on every move.
+    pub fetch_failed: bool,
 }
 
 impl SceneItem {
@@ -100,6 +102,8 @@ pub struct SceneFetcher {
     debugging_js_scene_id: String,
     bypass_loading_check: bool,
     teleport_target_parcel: Vector2i,
+    /// Where the realm being committed puts the player: its teleport only runs after the commit.
+    landing_parcel: Option<Vector2i>,
     coordinator_configured: bool,
 
     /// The candidate parcels handed to `islands_manager`, so `is_scene_loaded` and
@@ -142,6 +146,7 @@ impl INode for SceneFetcher {
             debugging_js_scene_id: String::new(),
             bypass_loading_check: false,
             teleport_target_parcel: INVALID_PARCEL,
+            landing_parcel: None,
             coordinator_configured: false,
             candidate_set: Default::default(),
             last_candidate_parcels: Vec::new(),
@@ -301,6 +306,10 @@ impl SceneFetcher {
     #[func]
     pub fn get_current_position(&self) -> Vector2i {
         self.current_position
+    }
+
+    pub fn set_landing_parcel(&mut self, parcel: Vector2i) {
+        self.landing_parcel = Some(parcel);
     }
 
     #[func]
@@ -570,6 +579,13 @@ impl SceneFetcher {
         spawn_local(async_on_desired_scene_changed(self.to_gd()));
     }
 
+    /// The network came back: asks again for the scenes that failed to arrive meanwhile.
+    pub fn network_restored(&mut self) {
+        self.coordinator.bind_mut().retry_failed_requests();
+        self.loaded_scenes.retain(|_, scene| !scene.fetch_failed);
+        self.last_version_updated = -1;
+    }
+
     fn on_realm_changed(&mut self) {
         let global = DclGlobal::singleton();
         let realm = globals::realm();
@@ -627,13 +643,21 @@ impl SceneFetcher {
             .and_then(|c| c.get("scenesUrn"))
             .and_then(|v| v.try_to::<VarArray>().ok())
             .unwrap_or_default();
+        {
+            // A world loads like Genesis City: only the scene under the player, not its list.
+            let realm = realm.bind();
+            let mut coordinator = self.coordinator.bind_mut();
+            if realm.world_scenes().is_empty() {
+                coordinator.set_fixed_desired_entities_urns(scenes_urn);
+            } else {
+                coordinator.set_world_scenes(realm.world_scenes());
+            }
+        }
+        // Not the parcel being left: a world maps it to one of its own scenes and fetches it.
+        let position = self.landing_parcel.take().unwrap_or(self.current_position);
         self.coordinator
             .bind_mut()
-            .set_fixed_desired_entities_urns(scenes_urn);
-        self.coordinator.bind_mut().set_current_position(
-            self.current_position.x as i16,
-            self.current_position.y as i16,
-        );
+            .set_current_position(position.x as i16, position.y as i16);
 
         self.push_global_urns();
         self.kill_loaded_scenes(|_| true);
@@ -661,12 +685,14 @@ impl SceneFetcher {
     }
 
     /// Genesis City ignores scene.json `landscapeTerrain: false`; multi-scene setups keep the
-    /// terrain too (Unity Explorer parity). Only a single loaded world or local-dev scene can
-    /// opt out.
+    /// terrain too (Unity Explorer parity), counted on the realm's scene list since a world
+    /// loads one scene at a time. Only a world's or local-dev realm's only scene can opt out.
     fn should_disable_landscape_terrain(&self) -> bool {
         let realm = globals::realm();
         let realm_name = realm.bind().get_realm_name().to_string();
-        if dcl_core::realm::is_genesis_city(&realm_name) {
+        if dcl_core::realm::is_genesis_city(&realm_name)
+            || self.coordinator.bind().fixed_scene_count() > 1
+        {
             return false;
         }
         let mut scenes = self.loaded_scenes.values().filter(|scene| !scene.is_global);
@@ -1399,6 +1425,7 @@ async fn load_scene(
                 scene_number_id: NO_SCENE,
                 parcels,
                 is_global,
+                fetch_failed: false,
             },
         );
     }
@@ -1521,13 +1548,14 @@ async fn load_scene(
     }
 
     let position = this.bind().current_position;
-    let fail = |this: &Gd<SceneFetcher>, error: &str, message: &str| {
-        // Reported as fetched (with the error) so the loading session can still progress.
+    let fail = |this: &mut Gd<SceneFetcher>, error: &str, message: &str| {
+        if let Some(scene) = this.bind_mut().loaded_scenes.get_mut(&scene_id) {
+            scene.fetch_failed = true;
+        }
         scene_runner()
             .bind_mut()
-            .report_scene_fetched(scene_id.as_str().into());
+            .report_scene_fetch_failed(&scene_id);
         metrics_failed(position, &scene_id, error, message);
-        let _ = this;
     };
 
     if let Some(promise) = script_promise {
@@ -1542,7 +1570,7 @@ async fn load_scene(
             godot_error!(
                 "Scene {scene_id} fail getting the script code content, error message: {error}"
             );
-            fail(&this, "script_fetch_failed", &error);
+            fail(&mut this, "script_fetch_failed", &error);
             return false;
         }
     }
@@ -1559,7 +1587,7 @@ async fn load_scene(
             godot_error!(
                 "Scene {scene_id} fail getting the main crdt content, error message: {error}"
             );
-            fail(&this, "crdt_fetch_failed", &error);
+            fail(&mut this, "crdt_fetch_failed", &error);
             return false;
         }
     }
@@ -1612,7 +1640,7 @@ async fn load_scene(
     // The scene was removed while it was loading.
     if !this.bind().loaded_scenes.contains_key(&scene_id) {
         godot_error!("Scene was removed while loading: {scene_id}");
-        fail(&this, "scene_removed_while_loading", "");
+        fail(&mut this, "scene_removed_while_loading", "");
         return false;
     }
 

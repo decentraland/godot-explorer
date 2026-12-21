@@ -13,6 +13,8 @@ use crate::comms::consts::DISABLE_ARCHIPELAGO;
 #[cfg(feature = "use_livekit")]
 use crate::comms::livekit_room_id;
 use crate::comms::redact_url_query;
+#[cfg(feature = "use_livekit")]
+use crate::comms::world_scene_adapter::{get_world_scene_adapter, WorldSceneAdapterError};
 use crate::{
     comms::{
         adapter::{
@@ -50,6 +52,11 @@ pub enum SceneRoomConnectionRequest {
     Banned {
         scene_id: String,
     },
+    /// The world's shared secret was rejected (it changed since the player entered). Stops
+    /// the scene room without the ban notice.
+    SecretRejected {
+        scene_id: String,
+    },
     /// A reconnect attempt finished without producing a connection (the
     /// gatekeeper request failed). Carries no room change; it only clears the
     /// in-flight marker so the reconnect loop can try again.
@@ -61,6 +68,7 @@ pub enum SceneRoomConnectionRequest {
 #[derive(Debug)]
 enum SceneAdapterError {
     Banned,
+    SecretRejected,
     Other(String),
 }
 
@@ -1013,6 +1021,7 @@ impl CommunicationManager {
         };
         let realm = DclGlobal::singleton().bind().get_realm();
         let realm_name = realm.bind().get_realm_name().to_string();
+        let world_secret = crate::comms::world_scene_adapter::world_secret(&realm);
         let http_requester: Arc<HttpQueueRequester> = DclGlobal::singleton()
             .bind()
             .get_http_requester()
@@ -1026,6 +1035,7 @@ impl CommunicationManager {
                 http_requester,
                 &scene_entity_id,
                 &realm_name,
+                world_secret,
                 &ephemeral_auth_chain,
             )
             .await
@@ -1056,6 +1066,14 @@ impl CommunicationManager {
                     tracing::warn!("🚫 Scene room reconnection denied: user is banned");
                     let _ = connection_sender
                         .send(SceneRoomConnectionRequest::Banned {
+                            scene_id: scene_entity_id,
+                        })
+                        .await;
+                }
+                Err(SceneAdapterError::SecretRejected) => {
+                    tracing::warn!("🔑 Scene room reconnection refused: world secret rejected");
+                    let _ = connection_sender
+                        .send(SceneRoomConnectionRequest::SecretRejected {
                             scene_id: scene_entity_id,
                         })
                         .await;
@@ -2518,6 +2536,21 @@ impl CommunicationManager {
                 self.current_scene_id = None;
                 self.signals().disconnected().emit(2i32);
             }
+            SceneRoomConnectionRequest::SecretRejected { scene_id } => {
+                // Terminal like a ban (every rejected attempt counts against the world's
+                // shared-secret rate limit), but nothing to show: the player is not banned.
+                tracing::warn!(
+                    "🔑 World secret rejected for scene '{}' — scene room stopped",
+                    scene_id
+                );
+                if let Some(scene_room) = &mut self.scene_room {
+                    scene_room.clean();
+                }
+                self.scene_room = None;
+                self.scene_room_reconnect_at = None;
+                self.scene_room_connect_in_flight = None;
+                self.current_scene_id = None;
+            }
             SceneRoomConnectionRequest::Failed { scene_id } => {
                 // A reconnect attempt finished without a connection. Clear the in-flight
                 // marker so the reconnect loop can retry on the next expiry; leave the
@@ -2654,6 +2687,7 @@ impl CommunicationManager {
         let scene_entity_id = scene_entity_id.to_string();
         let realm = DclGlobal::singleton().bind().get_realm();
         let realm_name = realm.bind().get_realm_name().to_string();
+        let world_secret = crate::comms::world_scene_adapter::world_secret(&realm);
         let http_requester: Arc<HttpQueueRequester> = DclGlobal::singleton()
             .bind()
             .get_http_requester()
@@ -2672,6 +2706,7 @@ impl CommunicationManager {
                 http_requester,
                 &scene_entity_id,
                 &realm_name,
+                world_secret,
                 &ephemeral_auth_chain,
             )
             .await
@@ -2721,6 +2756,17 @@ impl CommunicationManager {
                     );
                     let _ = connection_sender
                         .send(SceneRoomConnectionRequest::Banned {
+                            scene_id: scene_entity_id,
+                        })
+                        .await;
+                }
+                Err(SceneAdapterError::SecretRejected) => {
+                    tracing::warn!(
+                        "🔑 Scene room refused for scene '{}': world secret rejected",
+                        scene_entity_id
+                    );
+                    let _ = connection_sender
+                        .send(SceneRoomConnectionRequest::SecretRejected {
                             scene_id: scene_entity_id,
                         })
                         .await;
@@ -3076,8 +3122,26 @@ async fn get_scene_adapter(
     http_requester: Arc<HttpQueueRequester>,
     scene_id: &str,
     realm_name: &str,
+    world_secret: Option<(String, String)>,
     ephemeral_auth_chain: &crate::auth::ephemeral_auth_chain::EphemeralAuthChain,
 ) -> Result<String, SceneAdapterError> {
+    if let Some((realm_url, secret)) = world_secret {
+        return get_world_scene_adapter(
+            http_requester,
+            &realm_url,
+            realm_name,
+            scene_id,
+            secret,
+            ephemeral_auth_chain,
+        )
+        .await
+        .map_err(|e| match e {
+            WorldSceneAdapterError::Banned => SceneAdapterError::Banned,
+            WorldSceneAdapterError::SecretRejected => SceneAdapterError::SecretRejected,
+            WorldSceneAdapterError::Other(e) => SceneAdapterError::Other(e),
+        });
+    }
+
     // Create the request body
 
     use crate::{

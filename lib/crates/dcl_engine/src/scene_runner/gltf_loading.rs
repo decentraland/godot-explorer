@@ -38,7 +38,8 @@ const MAX_CONCURRENT_DOWNLOADS: usize = 24;
 /// (at least one per frame), so a queue of cheap sources drains in a few frames.
 const LOAD_PUMP_BUDGET_USEC: u64 = 12_000;
 
-/// Milliseconds before a container that has not finished is failed.
+/// Milliseconds before a container that has not finished is failed, unless its download is still
+/// queued or in flight (`is_fetching`).
 pub const LOAD_TIMEOUT_MS: u64 = 120_000;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -277,6 +278,20 @@ pub fn request(
         }
         GroupState::Done => {}
     }
+}
+
+/// Whether the shared download of `hash` is queued or in flight. It ends on its own, in the
+/// realize or in `notify_group_error` (the content provider drops a connection that stops
+/// sending), so a slow link must not fail its waiters meanwhile.
+pub fn is_fetching(hash: &str) -> bool {
+    with(|c| {
+        c.groups.get(hash).is_some_and(|group| {
+            matches!(
+                group.borrow().state,
+                GroupState::Pending | GroupState::Downloading
+            )
+        })
+    })
 }
 
 /// Detaches a container (it left the tree or reloads a new src).
