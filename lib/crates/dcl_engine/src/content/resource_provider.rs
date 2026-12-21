@@ -24,18 +24,23 @@ fn temporary_path(dest: &Path) -> PathBuf {
     path.into()
 }
 
-/// Move a finished download into place. `write_all` returns before the bytes are on
-/// disk: without the flush a reader can open a short file, and Godot crashes on it.
+/// Move a finished download into place. `write_all` returns before the write reaches the
+/// filesystem: without the flush a reader can open a short file, and Godot crashes on it.
 async fn publish(mut file: fs::File, tmp: &Path, dest: &Path) -> Result<(), String> {
-    file.flush()
-        .await
-        .map_err(|e| format!("File write error: {:?}", e))?;
-    fs::rename(tmp, dest).await.map_err(|e| {
-        format!(
-            "Failed to rename file: {:?} from: {:?} to: {:?}",
-            e, tmp, dest
-        )
-    })
+    let result = match file.flush().await {
+        Ok(()) => fs::rename(tmp, dest).await.map_err(|e| {
+            format!(
+                "Failed to rename file: {:?} from: {:?} to: {:?}",
+                e, tmp, dest
+            )
+        }),
+        Err(e) => Err(format!("File write error: {:?}", e)),
+    };
+    if result.is_err() {
+        // The cache does not track staging files, so nothing else would free the space.
+        let _ = fs::remove_file(tmp).await;
+    }
+    result
 }
 
 pub struct ResourceProvider {
@@ -808,13 +813,34 @@ mod tests {
     use futures_util::future::join_all;
     use tokio::io::Result;
 
+    fn empty_dir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[tokio::test]
+    async fn publish_moves_the_whole_file() {
+        let dir = empty_dir("publish-whole");
+        let (tmp, dest) = (dir.join("a.tmp"), dir.join("a"));
+        let bytes: Vec<u8> = (0..1 << 20).map(|i| i as u8).collect();
+
+        let mut file = fs::File::create(&tmp).await.unwrap();
+        file.write_all(&bytes).await.unwrap();
+        publish(file, &tmp, &dest).await.unwrap();
+        assert!(std::fs::read(&dest).unwrap() == bytes);
+        assert!(!tmp.exists());
+
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
     /// The reader of a FIFO leaves mid-write, so the write fails only after `write_all`
     /// returned `Ok`. `publish` has to wait for it and keep the broken file out of the cache.
     #[cfg(unix)]
     #[tokio::test]
     async fn publish_waits_for_the_pending_write() {
-        let dir = std::env::temp_dir().join(format!("publish-pending-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
+        let dir = empty_dir("publish-pending");
         let (tmp, dest) = (dir.join("a.tmp"), dir.join("a"));
         let status = std::process::Command::new("mkfifo").arg(&tmp).status();
         assert!(status.unwrap().success());
@@ -825,6 +851,7 @@ mod tests {
         file.write_all(&vec![0; 1 << 20]).await.unwrap();
         assert!(publish(file, &tmp, &dest).await.is_err());
         assert!(!dest.exists());
+        assert!(!tmp.exists());
 
         reader.join().unwrap();
         std::fs::remove_dir_all(dir).unwrap();
