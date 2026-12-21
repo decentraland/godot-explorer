@@ -446,9 +446,7 @@ impl INode for DclGlobal {
         // If --only-no-optimized flag is set, disable optimized wearable/emote loading
         if only_no_optimized {
             tracing::info!("--only-no-optimized: Disabling optimized wearable/emote loading");
-            content_provider
-                .bind_mut()
-                .set_optimized_wearable_base_url(GString::new());
+            content_provider.bind_mut().disable_optimized_wearables();
         }
 
         set_scene_log_enabled(preview_mode || testing_scene_mode || developer_mode);

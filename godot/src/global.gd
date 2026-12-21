@@ -617,6 +617,8 @@ func _ready():
 	if not DirAccess.dir_exists_absolute("user://content/"):
 		DirAccess.make_dir_absolute("user://content/")
 
+	ContentProvider.set_optimized_assets_version(config.optimized_assets_version)
+
 	# Clear cache if needed (startup flag or version changed) - await completion
 	print(
 		"[Startup] global._async_clear_cache start: %dms" % (Time.get_ticks_msec() - _startup_time)

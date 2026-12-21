@@ -267,6 +267,9 @@ var guest_first_discover_visit_address: String = ""
 
 var local_assets_cache_version: int = 0
 
+# Optimized-assets bucket version for this launch; FeatureFlags saves the one for the next.
+var optimized_assets_version: String = "v6"
+
 var local_notifications_version: int = 0
 
 var day1_notification_scheduled: bool = false
@@ -722,6 +725,10 @@ func load_from_settings_file():
 		"user", "local_assets_cache_version", data_default.local_assets_cache_version
 	)
 
+	self.optimized_assets_version = settings_file.get_value(
+		"user", "optimized_assets_version", data_default.optimized_assets_version
+	)
+
 	self.local_notifications_version = settings_file.get_value(
 		"user", "local_notifications_version", data_default.local_notifications_version
 	)
@@ -853,6 +860,7 @@ func save_to_settings_file():
 	new_settings_file.set_value(
 		"user", "local_assets_cache_version", self.local_assets_cache_version
 	)
+	new_settings_file.set_value("user", "optimized_assets_version", self.optimized_assets_version)
 	new_settings_file.set_value(
 		"user", "local_notifications_version", self.local_notifications_version
 	)
