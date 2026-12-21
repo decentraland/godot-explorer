@@ -78,7 +78,7 @@ afterEach(() => setCoreForTests(undefined));
 describe('every Discover preview renders', () => {
   const ids = Object.values(ID).filter(id => getPreview(id));
   it('registers the designed frames', () =>
-    expect(ids.length).toBeGreaterThan(69));
+    expect(ids.length).toBeGreaterThan(66));
   it.each(ids)('%s', async id => {
     const tree = await mount(getPreview(id)!.render());
     await act(async () => {

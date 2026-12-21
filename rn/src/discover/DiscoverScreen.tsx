@@ -34,14 +34,12 @@ function useKeyboardVisible(): boolean {
 }
 
 /**
- * Discover tab: banners and rails, search mode and the category page. `onBack` makes it the pushed
- * variant (chevron, no nav); `footer` is the bottom nav of the tab shell. The `start*` props open it
- * mid-flow for the gallery.
+ * Discover tab: banners and rails, search mode and the category page. `footer` is the bottom nav of the
+ * tab shell. The `start*` props open it mid-flow for the gallery.
  */
 export function DiscoverScreen({
   footer,
   onJumpIn,
-  onBack,
   played,
   now,
   startSearch,
@@ -53,7 +51,6 @@ export function DiscoverScreen({
 }: {
   footer?: ReactNode;
   onJumpIn: (place: Place) => void;
-  onBack?: () => void;
   played?: Place[];
   now?: number;
   startSearch?: Partial<SearchState>;
@@ -134,7 +131,6 @@ export function DiscoverScreen({
         <>
           <DiscoverHeader
             title={t('DISCOVER_DISCOVER')}
-            onBack={onBack}
             onSearch={offline.offline ? undefined : () => setSearching(true)}
           />
           {offline.offline ? (

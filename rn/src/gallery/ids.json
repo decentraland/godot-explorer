@@ -720,21 +720,6 @@
     "orientation": "portrait"
   },
   {
-    "id": "discover__discover-landscape__566-18371",
-    "source": "discover",
-    "orientation": "portrait"
-  },
-  {
-    "id": "discover__discover-landscape__635-18998",
-    "source": "discover",
-    "orientation": "portrait"
-  },
-  {
-    "id": "discover__discover-landscape-loading__635-18547",
-    "source": "discover",
-    "orientation": "portrait"
-  },
-  {
     "id": "discover__discover-connection-lost-01__1582-20007",
     "source": "discover",
     "orientation": "portrait"
@@ -1490,6 +1475,11 @@
     "orientation": "landscape"
   },
   {
+    "id": "extra/menu-exit-modal-1767-20808",
+    "source": "extra",
+    "orientation": "landscape"
+  },
+  {
     "id": "menu__discover-place__1351-15649",
     "source": "menu",
     "orientation": "landscape"
@@ -1653,11 +1643,6 @@
     "id": "extra/menu-notification-generic",
     "source": "extra",
     "orientation": "landscape"
-  },
-  {
-    "id": "menu__discover-ingame__889-4068",
-    "source": "menu",
-    "orientation": "portrait"
   },
   {
     "id": "menu__settings-account__893-16220",
@@ -2026,6 +2011,11 @@
   },
   {
     "id": "extra/nav-rail",
+    "source": "extra",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/nav-rail-exit",
     "source": "extra",
     "orientation": "landscape"
   }
