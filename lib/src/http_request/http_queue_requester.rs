@@ -260,6 +260,9 @@ impl HttpQueueRequester {
                     Ok(()) => file.flush().await,
                     Err(e) => Err(e),
                 };
+                if result.is_err() {
+                    let _ = tokio::fs::remove_file(&file_path).await;
+                }
                 let result = result.map(|_| file_path);
                 ResponseEnum::ToFile(result)
             }
