@@ -84,6 +84,12 @@ static var reload_scene_body := TranslationKey.new("MODAL_RELOAD_SCENE_BODY")
 static var reload_scene_primary := TranslationKey.new("MODAL_RELOAD_SCENE_PRIMARY")
 static var reload_scene_secondary := TranslationKey.new("COMMON_CANCEL")
 
+static var exit_scene_title := TranslationKey.new("MODAL_EXIT_SCENE_TITLE")
+static var exit_scene_body := TranslationKey.new("MODAL_EXIT_SCENE_BODY")
+static var exit_scene_primary := TranslationKey.new("MODAL_EXIT_SCENE_PRIMARY")
+static var exit_scene_secondary := TranslationKey.new("MODAL_EXIT_SCENE_SECONDARY")
+static var exit_scene_name_fallback := TranslationKey.new("MODAL_EXIT_SCENE_NAME_FALLBACK")
+
 static var low_memory_title := TranslationKey.new("MODAL_LOW_MEMORY_TITLE")
 static var low_memory_body := TranslationKey.new("MODAL_LOW_MEMORY_BODY")
 static var low_memory_primary := TranslationKey.new("MODAL_LOW_MEMORY_PRIMARY")
@@ -448,6 +454,7 @@ func async_show_exit_scene_modal(scene_name: String, opened_from: String) -> voi
 	if not await _async_ensure_modal("ModalManager.async_show_exit_scene_modal"):
 		return
 
+	current_modal.close_on_back = true
 	var shown_name: String = (
 		scene_name if not scene_name.is_empty() else exit_scene_name_fallback.text()
 	)
