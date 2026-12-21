@@ -268,7 +268,7 @@ var guest_first_discover_visit_address: String = ""
 var local_assets_cache_version: int = 0
 
 # Optimized-assets bucket version for this launch; FeatureFlags saves the one for the next.
-var optimized_assets_version: String = "v6"
+var optimized_assets_version: int = 6
 
 var local_notifications_version: int = 0
 

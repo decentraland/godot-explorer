@@ -1,7 +1,7 @@
 use std::{
     collections::{HashMap, HashSet, VecDeque},
     sync::{
-        atomic::{AtomicU64, AtomicUsize, Ordering},
+        atomic::{AtomicU32, AtomicU64, Ordering},
         Arc,
     },
 };
@@ -221,13 +221,8 @@ unsafe impl Send for SceneGltfContext {}
 /// takes precedence when set.
 const OPTIMIZED_ASSETS_BUCKET_URL: &str = "https://optimized-assets.dclregenesislabs.xyz";
 
-/// Bake versions this client can load; the first one is the default.
-const OPTIMIZED_ASSETS_VERSIONS: [&str; 2] = ["v6", "v7"];
-static OPTIMIZED_ASSETS_VERSION: AtomicUsize = AtomicUsize::new(0);
-
-fn optimized_assets_version_index(version: &str) -> Option<usize> {
-    OPTIMIZED_ASSETS_VERSIONS.iter().position(|v| *v == version)
-}
+/// Bake version in use: 6 reads the `v6` folder.
+static OPTIMIZED_ASSETS_VERSION: AtomicU32 = AtomicU32::new(6);
 
 /// Which baked artifact an optimized hash resolves to. v6 bakes publish the
 /// Godot resources as plain files (`{hash}.scn` / `{hash}.res`) instead of one
@@ -329,8 +324,8 @@ fn resolved_optimized_base_url() -> String {
     if !override_url.is_empty() {
         return override_url.trim_end_matches('/').to_string();
     }
-    let version = OPTIMIZED_ASSETS_VERSIONS[OPTIMIZED_ASSETS_VERSION.load(Ordering::Relaxed)];
-    format!("{OPTIMIZED_ASSETS_BUCKET_URL}/{version}")
+    let version = OPTIMIZED_ASSETS_VERSION.load(Ordering::Relaxed);
+    format!("{OPTIMIZED_ASSETS_BUCKET_URL}/v{version}")
 }
 
 /// Load a baked texture variant from a mounted resource pack and build a
@@ -2371,21 +2366,11 @@ impl ContentProvider {
         resolved_optimized_base_url().to_godot()
     }
 
-    /// Bucket folder every optimized asset is read from. Call it before anything
+    /// Bake version every optimized asset is read from. Call it before anything
     /// loads: cached files carry no version, so a switch needs the cache cleared.
-    /// Returns false, changing nothing, for a version this client can't load.
     #[func]
-    pub fn set_optimized_assets_version(version: GString) -> bool {
-        let Some(index) = optimized_assets_version_index(&version.to_string()) else {
-            return false;
-        };
-        OPTIMIZED_ASSETS_VERSION.store(index, Ordering::Relaxed);
-        true
-    }
-
-    #[func]
-    pub fn is_optimized_assets_version(version: GString) -> bool {
-        optimized_assets_version_index(&version.to_string()).is_some()
+    pub fn set_optimized_assets_version(version: u32) {
+        OPTIMIZED_ASSETS_VERSION.store(version, Ordering::Relaxed);
     }
 
     #[func]

@@ -57,10 +57,10 @@ const FLAG_RENDER_READY_PROBE := "render-ready-probe"
 # `--no-ftue-skip-to-discover` and the deeplink `ftue-skip-to-discover=true/false` win over the
 # flag, so QA can test both routes without changing it for everyone.
 const FLAG_FTUE_SKIP_TO_DISCOVER := "ftue-skip-to-discover"
-# Folder of the optimized-assets bucket to read, "v6" or "v7". Absent = v6. Takes effect on the
-# next launch, see _save_optimized_assets_version.
+# Optimized-assets version to read, served as a whole number: 7 reads the bucket's v7 folder.
+# Absent = 6. Takes effect on the next launch, see _save_optimized_assets_version.
 const FLAG_OPTIMIZED_ASSETS_VERSION := "optimized-assets-version"
-const DEFAULT_OPTIMIZED_ASSETS_VERSION := "v6"
+const DEFAULT_OPTIMIZED_ASSETS_VERSION := 6
 
 var _flags: Dictionary = {}
 var _loaded := false
@@ -224,25 +224,28 @@ func _apply_flags() -> void:
 	_save_optimized_assets_version()
 
 
-# Saved, not applied: bakes of both versions share their file names on disk, so the switch needs
+# Saved, not applied: bakes of every version share their file names on disk, so the switch needs
 # the cache clear global.gd runs at startup. Resetting local_assets_cache_version asks for it.
 func _save_optimized_assets_version() -> void:
 	var config: ConfigData = Global.get_config()
 	var version := next_optimized_assets_version(config.optimized_assets_version)
 	if version == config.optimized_assets_version:
 		return
-	print("[FeatureFlags] optimized assets: %s from the next launch" % version)
+	print("[FeatureFlags] optimized assets: v%d from the next launch" % version)
 	config.optimized_assets_version = version
 	config.local_assets_cache_version = 0
 	config.save_to_settings_file()
 
 
-# A failed fetch or a version this build can't load keeps the current one.
-func next_optimized_assets_version(current: String) -> String:
+# A failed fetch keeps the current version; a value that is not a whole number from 1 up is
+# the default.
+func next_optimized_assets_version(current: int) -> int:
 	if _flags.is_empty():
 		return current
-	var version := get_text(FLAG_OPTIMIZED_ASSETS_VERSION, DEFAULT_OPTIMIZED_ASSETS_VERSION)
-	return version if ContentProvider.is_optimized_assets_version(version) else current
+	var version := get_number(FLAG_OPTIMIZED_ASSETS_VERSION, DEFAULT_OPTIMIZED_ASSETS_VERSION)
+	if version < 1.0 or version != floorf(version):
+		return DEFAULT_OPTIMIZED_ASSETS_VERSION
+	return int(version)
 
 
 func _update_async_shader_compilation() -> void:
