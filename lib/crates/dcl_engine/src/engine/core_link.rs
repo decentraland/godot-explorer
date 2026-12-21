@@ -234,9 +234,10 @@ impl DclEngine {
                         .init_from_blocking_status(blocked);
                 }
                 EngineCommand::RetryFailedDownloads => {
-                    crate::fetcher::globals::scene_runner()
-                        .bind_mut()
-                        .retry_failed_gltfs();
+                    use crate::fetcher::globals;
+                    globals::scene_runner().bind_mut().retry_failed_gltfs();
+                    globals::scene_fetcher().bind_mut().network_restored();
+                    globals::comms().bind_mut().network_restored();
                 }
                 _ => {}
             }

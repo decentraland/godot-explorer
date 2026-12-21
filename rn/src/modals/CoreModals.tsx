@@ -142,6 +142,15 @@ export function noticeModal(
         actions.askPassword(realm);
         return null;
       }
+      if (reason === EntryRefusal.Unreachable) {
+        // In a world (a teleport): the player stays where they are.
+        return {
+          key: 'entry-unreachable',
+          title: t('LOADING_FAILED_TITLE'),
+          body: t('LOADING_FAILED_BODY'),
+          buttons: [{ label: t('MODAL_ENTRY_UNREACHABLE_PRIMARY') }],
+        };
+      }
       if (reason === EntryRefusal.PrivateWorld) {
         return {
           key: 'private-world',
@@ -295,7 +304,12 @@ export function CoreModals({ ready }: { ready: boolean }) {
           // they stand; a refused entry already put the core back on the menus.
           const inWorld = core().state().tag === 'InWorld';
           if (notice.tag === EngineNotice_Tags.EntryRefused && !inWorld) {
-            reset({ name: 'home' });
+            if (notice.inner.reason !== EntryRefusal.Unreachable) {
+              reset({ name: 'home' });
+            } else if (core().state().tag === 'Loading') {
+              // Still pending: the loading cover offers to try again.
+              return;
+            }
           }
           if (notice.tag === EngineNotice_Tags.DisconnectRecovered) {
             modals.dismiss(RECOVERABLE_KEY);

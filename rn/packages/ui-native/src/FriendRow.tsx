@@ -1,8 +1,9 @@
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
 import { Button } from './Button';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
+import { RemoteImage } from './RemoteImage';
 import { alpha, color, colors, space } from './tokens';
 import { u } from './scale';
 
@@ -48,11 +49,7 @@ export function FriendRow({
       <View style={styles.player}>
         <View style={[styles.avatar, { backgroundColor: avatarBackdrop }]}>
           {avatarUri && (
-            <Image
-              source={{ uri: avatarUri }}
-              style={styles.avatarImage}
-              resizeMethod="resize"
-            />
+            <RemoteImage uri={avatarUri} style={styles.avatarImage} />
           )}
           {offline && <View style={styles.offline} />}
           {blocked && (

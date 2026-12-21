@@ -403,5 +403,6 @@ export const layout = {
   gutter: u(24),
   gap: u(12),
   columns: 3,
-  navHeight: u(77),
+  /** Figma `NavBar` Portrait: a fixed 180 px, the system area included. */
+  navHeight: u(90),
 } as const;

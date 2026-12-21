@@ -236,6 +236,7 @@ fn a_load_the_engine_starts_in_the_world_covers_it_until_it_finishes() {
                 parcel: Some(Parcel::new(52, -52)),
             },
             progress: 0.0,
+            unreachable: false,
         }
     );
     // The world stays up underneath: nothing goes to the engine.
@@ -270,6 +271,7 @@ fn an_entry_keeps_its_destination_when_the_engine_starts_loading() {
         &State::Loading {
             destination: plaza(),
             progress: 0.0,
+            unreachable: false,
         }
     );
 }
@@ -295,6 +297,7 @@ fn a_load_toward_a_spawn_point_keeps_only_the_realm() {
                 parcel: None,
             },
             progress: 0.0,
+            unreachable: false,
         }
     );
 }
@@ -1058,6 +1061,37 @@ fn a_refused_entry_sends_the_player_back_to_the_menus_and_is_announced() {
 
     assert_eq!(*app.state(), State::SignedIn);
     assert_eq!(*notices.seen.lock().unwrap(), vec![refusal]);
+}
+
+#[test]
+fn an_unreachable_entry_stays_pending_for_a_retry() {
+    let notices = Arc::new(Notices::default());
+    let mut app = App::new(notices.clone());
+    app.finish_boot(true).unwrap();
+    app.enter_world(plaza()).unwrap();
+
+    app.engine_event(EngineEvent::Notice(EngineNotice::EntryRefused {
+        reason: EntryRefusal::Unreachable,
+        realm: "main".into(),
+    }));
+
+    assert!(matches!(
+        app.state(),
+        State::Loading { destination, unreachable: true, .. } if *destination == plaza()
+    ));
+    assert_eq!(notices.seen.lock().unwrap().len(), 1);
+
+    app.enter_world(plaza()).unwrap();
+    assert!(
+        matches!(
+            app.state(),
+            State::Loading {
+                unreachable: false,
+                ..
+            }
+        ),
+        "a retry starts clean"
+    );
 }
 
 #[test]

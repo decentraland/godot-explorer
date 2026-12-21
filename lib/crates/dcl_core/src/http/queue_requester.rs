@@ -60,8 +60,7 @@ impl HttpQueueRequester {
     ) -> Self {
         Self {
             client: Arc::new(
-                Client::builder()
-                    .user_agent(crate::USER_AGENT)
+                super::client_builder()
                     .build()
                     .expect("failed to build reqwest client"),
             ),
@@ -227,6 +226,7 @@ impl HttpQueueRequester {
             request_option.url
         );
         let response = request.send().await.map_err(map_err_func)?;
+        crate::connection::note_traffic();
         let status_code = response.status();
         tracing::debug!(
             "[HTTP] {} {} -> {}",

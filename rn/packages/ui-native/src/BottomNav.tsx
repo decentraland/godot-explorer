@@ -16,7 +16,7 @@ import Svg, {
 import { Icon, IconName } from './Icon';
 import { NavProfile } from './NavProfile';
 import { NotificationBadge } from './NotificationBadge';
-import { alpha, colors } from './tokens';
+import { alpha, colors, layout, space } from './tokens';
 import { u } from './scale';
 
 export type NavKey = 'explore' | 'backpack' | 'settings' | 'profile';
@@ -143,7 +143,7 @@ export function BottomNav<K extends RailKey = NavKey>({
       style={[
         landscape
           ? styles.rail
-          : [styles.bar, { paddingBottom: u(20) + bottomInset }],
+          : [styles.bar, { paddingBottom: Math.max(space['40'], bottomInset) }],
         style,
       ]}
     >
@@ -190,13 +190,16 @@ export function BottomNav<K extends RailKey = NavKey>({
 }
 
 const styles = StyleSheet.create({
+  // Figma's bar is a fixed 90 dp, the system area included: the safe-area inset (home indicator,
+  // gesture bar) fills the room under the items instead of adding to it.
   bar: {
+    minHeight: layout.navHeight,
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'center',
-    gap: u(28),
-    paddingTop: u(16),
-    paddingHorizontal: u(32),
+    gap: space['56'],
+    paddingTop: space.xl,
+    paddingHorizontal: space['64'],
     backgroundColor: colors.navbar,
     boxShadow: [
       { offsetX: 0, offsetY: -u(2), blurRadius: u(2), color: colors.black25 },
@@ -206,14 +209,14 @@ const styles = StyleSheet.create({
     width: u(50),
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: u(20),
-    paddingVertical: u(20),
+    gap: space['40'],
+    paddingVertical: space['40'],
     backgroundColor: colors.navbar,
   },
   indicator: { position: 'absolute', overflow: 'hidden' },
   indicatorBar: {
     left: 0,
-    top: -u(16),
+    top: -space.xl,
     width: ITEM_PORTRAIT,
     height: INDICATOR_BAR_HEIGHT,
   },

@@ -55,6 +55,10 @@ export function SearchField({
           placeholder={placeholder}
           placeholderTextColor={colors.white50}
           returnKeyType="search"
+          autoCorrect={false}
+          autoCapitalize="none"
+          spellCheck={false}
+          autoComplete="off"
           autoFocus={autoFocus}
           style={styles.input}
         />

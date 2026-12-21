@@ -30,6 +30,9 @@ import { AppText, Button, color, space, u } from '@dcl/ui-native';
   matters, "Use for / Don't use for" and "Accessibility" notes.
 - **Touch areas are at least 44 dp** (`minTouchTarget`). A control drawn smaller keeps its size and
   extends the area with `hitSlop`.
+- **Network images are `RemoteImage` (or `useRemoteImage` when the frame reacts to the outcome)**,
+  never `Image` with a `uri`: it decodes at the drawn size, retries, and gives every view of a URL
+  the same outcome. Bundled assets (`require(...)`) stay `Image`.
 - **No user-facing text inside the package.** Labels come in as props, already translated. The few
   strings a component writes itself (accessibility labels such as close or clear) are
   `UiNativeKey`s in `i18n.ts`; the app installs its translator with `setTranslator`
@@ -80,6 +83,7 @@ Grouped by what they are for; the doc comment in each file says which Figma comp
   `SnapCarousel`, `PageDots`
 - **Dialogs and sheets**: `Dialog`, `ModalSpecial`, `ClaimDialog`, `OtpDialog`, `BugReportDialog`,
   `PlaceModalLandscape`, `Sheet`, `SheetFooter`, `BottomSheet`
+- **Images**: `RemoteImage` / `useRemoteImage`, `ImageNotFound`
 - **Feedback**: `ToastProvider` + `useToast`, `ToastBubble`, `Tooltip`, `Alert`, `Notification`,
   `EmptyState`, `ProgressBar`, `LoaderBar`, `LogoLoader`, `Skeleton`, `Spinner`
 

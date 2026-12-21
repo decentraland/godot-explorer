@@ -6,6 +6,7 @@ import { DiscoverCardSkeleton } from '@dcl/ui-native';
 import { NavProvider, useNav, Nav } from '../src/app/NavProvider';
 import { getScreen } from '../src/app/registry';
 import { ApiProvider } from '../src/discover/ApiContext';
+import { PlaceCard } from '../src/discover/Cards';
 import { DiscoverScreen } from '../src/discover/DiscoverScreen';
 import { CategoryChips } from '../src/discover/CategoryChips';
 import { FeatureBanners } from '../src/discover/FeatureBanners';
@@ -206,6 +207,30 @@ describe('DiscoverScreen', () => {
     expect(text(tree)).toContain('Discover');
   });
 
+  it('searches without autocorrect, from home and from a category', async () => {
+    const tree = await mount(<DiscoverScreen onJumpIn={noop} played={[]} />);
+    const plain = () =>
+      expect(tree.root.findByType(TextInput).props).toMatchObject({
+        autoCorrect: false,
+        autoCapitalize: 'none',
+        spellCheck: false,
+      });
+    await act(async () =>
+      tree.root.findByProps({ accessibilityLabel: 'Search' }).props.onPress(),
+    );
+    plain();
+    await act(async () =>
+      tree.root.findByProps({ accessibilityLabel: 'Back' }).props.onPress(),
+    );
+    await act(async () =>
+      tree.root.findByProps({ accessibilityLabel: 'GAME' }).props.onPress(),
+    );
+    await act(async () =>
+      tree.root.findByProps({ accessibilityLabel: 'Search' }).props.onPress(),
+    );
+    plain();
+  });
+
   it('suggests the place at typed coordinates', async () => {
     const tree = await mount(<DiscoverScreen onJumpIn={noop} played={[]} />);
     await act(async () =>
@@ -356,6 +381,48 @@ describe('FeatureBanners', () => {
   });
 });
 
+describe('PlaceCard', () => {
+  const stats = async (over: Partial<Place>) => {
+    const tree = await mount(
+      <PlaceCard place={{ ...PLACES[0], ...over }} onPress={noop} />,
+    );
+    const icons = (name: string) =>
+      tree.root.findAll(n => n.props.name === name && n.props.size === 14);
+    const values = tree.root
+      .findAllByType(Text)
+      .map(node => node.props.children)
+      .filter(value => value !== PLACES[0].title);
+    return {
+      players: icons('players').length,
+      likes: icons('like').length,
+      values,
+    };
+  };
+
+  it('shows players and likes only when above 0, as the sheet does', async () => {
+    expect(await stats({ users: 42, likeRate: 0.91 })).toEqual({
+      players: 1,
+      likes: 1,
+      values: ['42', '91%'],
+    });
+    expect(await stats({ users: 0, likeRate: 0.91 })).toEqual({
+      players: 0,
+      likes: 1,
+      values: ['91%'],
+    });
+    expect(await stats({ users: 3, likeRate: 0 })).toEqual({
+      players: 1,
+      likes: 0,
+      values: ['3'],
+    });
+    expect(await stats({ users: 0, likeRate: null })).toEqual({
+      players: 0,
+      likes: 0,
+      values: [],
+    });
+  });
+});
+
 describe('Rail', () => {
   const rail = (state: RailState<Place>, onEnd?: () => void) =>
     mount(
@@ -432,7 +499,11 @@ describe('CategoryChips', () => {
     const icon = tree.root.find(
       n => n.props.source?.uri === 'https://cdn.test/i.png',
     );
-    await act(async () => icon.props.onError());
+    await act(async () =>
+      icon.props.onError({
+        nativeEvent: { error: 'Failed', responseCode: 404 },
+      }),
+    );
     expect(text(tree)).toContain('"C"');
     // Checked once per season: mounting again (with the service down) keeps the tile.
     const again = await mount(<CategoryChips onOpen={noop} />, {
