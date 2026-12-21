@@ -486,9 +486,11 @@ impl AvatarPreview {
         let size = self.base().get_size();
         let (top, mut bottom) = (self.effective_margin_top(), self.effective_margin_bottom());
         // The sheet is an occluder on the bottom edge: what it leaves visible is what the avatar is
-        // framed for, so the camera follows the drawer. No occluder leaves the whole window.
+        // framed for, so the camera follows the drawer. No occluder leaves the whole window. The
+        // scene's bottom margin is for the unoccluded window only: adding it on top of the clip
+        // lifts the feet and shrinks the avatar by that margin.
         if self.visible_height >= 0.0 {
-            bottom += (size.y - self.visible_height).max(0.0);
+            bottom = (size.y - self.visible_height).max(0.0);
         }
         let available = (size.y - top - bottom).max(0.0);
         FitView {
