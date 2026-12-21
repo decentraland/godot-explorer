@@ -54,7 +54,7 @@ const MENTION_BORDER = [
 ];
 
 /** A chat bubble: `NameChat` over the message. `mention` (a message that mentions you) starts with
- * the `@name` in bold `text/link` and the text wraps under it. `system*` types are one row, icon and
+ * the `@name` in `text/link` (bold, regular in `big`) and the text wraps under it. `system*` types are one row, icon and
  * italic message, with no sender. `commandList` is the reply to `/help`: `message` is its title and
  * `commands` go under it, at the context's full width. `big` (28 px text) is for vertical. `fill`
  * stretches the bubble to its container, as the typing chat draws its rows.
@@ -184,14 +184,19 @@ export function ChatMessage({
         style={styles.message}
       >
         {type === 'mention' && !!mention && (
-          <Text style={styles.atName}>{`${mention} `}</Text>
+          <Text style={[styles.atName, big && styles.atNameBig]}>
+            {`${mention} `}
+          </Text>
         )}
         {typeof message === 'string'
           ? message
           : message.map((part, i) => (
               <Text
                 key={`${i}-${part.text}`}
-                style={part.kind && PART_STYLE[part.kind]}
+                style={[
+                  part.kind && PART_STYLE[part.kind],
+                  part.kind === 'mention' && big && styles.atNameBig,
+                ]}
                 onPress={part.onPress}
               >
                 {part.text}
@@ -263,6 +268,8 @@ const styles = StyleSheet.create({
   mention: { backgroundColor: `${colors.modal}CC` },
   message: { color: colors.white },
   atName: { fontFamily: fonts.bold, color: color.text.link },
+  // Figma draws the Big mention's `@name` in Regular, the small ones in Bold.
+  atNameBig: { fontFamily: fonts.regular },
   link: { color: color.text.link },
 });
 

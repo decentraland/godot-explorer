@@ -407,6 +407,26 @@ describe('Chat', () => {
     expect(text(tree)).toMatch(/@Bob .*hi/);
   });
 
+  it('ChatMessage draws the @name in Bold small and Regular big, as Figma does', () => {
+    const at = (size: 'small' | 'big') => {
+      const tree = render(
+        <ChatMessage
+          sender={{ name: 'Ana' }}
+          mention="@Bob"
+          message="hi"
+          type="mention"
+          size={size}
+        />,
+      );
+      const node = tree.root.findAll(
+        n => n.type === Text && n.props.children === '@Bob ',
+      )[0];
+      return StyleSheet.flatten(node.props.style).fontFamily;
+    };
+    expect(at('small')).toBe(fonts.bold);
+    expect(at('big')).toBe(fonts.regular);
+  });
+
   it('ChatMessage draws message parts with their look and taps', () => {
     const onPress = jest.fn();
     const tree = render(
