@@ -1430,6 +1430,11 @@
     "orientation": "landscape"
   },
   {
+    "id": "extra/menu-exit-rail__1765-13404",
+    "source": "extra",
+    "orientation": "landscape"
+  },
+  {
     "id": "menu__discover__1351-15367",
     "source": "menu",
     "orientation": "landscape"
@@ -1475,7 +1480,7 @@
     "orientation": "landscape"
   },
   {
-    "id": "extra/menu-exit-modal-1767-20808",
+    "id": "extra/menu-exit-leave__1767-20808",
     "source": "extra",
     "orientation": "landscape"
   },

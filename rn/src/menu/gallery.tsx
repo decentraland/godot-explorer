@@ -114,6 +114,11 @@ const base = () => drawer('discover', discover());
 const kebab = () => drawer('discover', discover({ initialKebabOpen: true }));
 
 landscape(`${M}discover__367-5030`, 'Discover drawer', base);
+landscape(
+  'extra/menu-exit-rail__1765-13404',
+  'Discover drawer: rail with Exit (1765:13404)',
+  base,
+);
 landscape(`${M}discover__1351-15367`, 'Discover drawer (place next)', base);
 landscape(`${M}discover__888-16872`, 'Discover drawer: scrolled', () =>
   drawer('discover', discover({ scrolledToEnd: true })),
@@ -151,7 +156,7 @@ landscape(
 );
 
 landscape(
-  'extra/menu-exit-modal-1767-20808',
+  'extra/menu-exit-leave__1767-20808',
   'Leave scene modal (1767:20808)',
   () => (
     <>

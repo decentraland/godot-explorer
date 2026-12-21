@@ -1,0 +1,579 @@
+{
+ "title": {
+  "es": "Exit y Leave scene vs Figma",
+  "en": "Exit and Leave scene vs Figma"
+ },
+ "lede": {
+  "es": "El riel landscape del menú del juego con `Exit` como último ítem (sin Perfil) y el modal «Leave scene» que abre, contra HUD-Revamp: `1765:13404` (Discover con la barra de seis ítems), `1767:20808` (Discover-Leave) y el componente del modal `1767:20883`. Se compara la captura web de la galería (react-native-web, 1600×720, un píxel de captura es un píxel del frame).",
+  "en": "The in-game menu's landscape rail with `Exit` as its last item (no Profile) and the «Leave scene» modal it opens, against HUD-Revamp: `1765:13404` (Discover with the six-item navbar), `1767:20808` (Discover-Leave) and the modal component `1767:20883`. Compared on the gallery's web capture (react-native-web, 1600×720, one capture pixel is one frame pixel)."
+ },
+ "meta": [
+  {
+   "es": "Pantallas: HUD-Revamp `nxP78pUCEHj3BY0meiXipe` · página «HI-FI - MENU» · `1765:13404`, `1767:20808`, `1767:20883`. Ninguno tiene estado de desarrollo en Figma (no están Ready for dev).",
+   "en": "Screens: HUD-Revamp `nxP78pUCEHj3BY0meiXipe` · page «HI-FI - MENU» · `1765:13404`, `1767:20808`, `1767:20883`. None has a dev status in Figma (not Ready for dev)."
+  },
+  {
+   "es": "Rama `feat/notifications-landscape-figma` · PR #3579",
+   "en": "Branch `feat/notifications-landscape-figma` · PR #3579"
+  }
+ ],
+ "groups": {
+  "rail": {
+   "es": "Riel",
+   "en": "Rail"
+  },
+  "modal": {
+   "es": "Modal",
+   "en": "Modal"
+  }
+ },
+ "screens": {
+  "menu-exit-rail__1765-13404": {
+   "group": "rail",
+   "name": "Discover",
+   "state": "same",
+   "note": {
+    "es": "Discover con el riel de seis ítems: Explore, Social, Alerts, Backpack, Settings y `Exit` al final. La posición, el tamaño y el color de `Exit` coinciden con el frame (sin líneas de diferencia en ese ítem) y el Perfil ya no está en el riel. El resto del panel es el Discover de la otra página; sus diferencias están clasificadas con las mismas reglas. La vista previa es `extra/menu-exit-rail__1765-13404`. El frame `367:5030` de Figma es hoy una copia píxel por píxel de este.",
+    "en": "Discover with the six-item rail: Explore, Social, Alerts, Backpack, Settings and `Exit` last. `Exit`'s position, size and colour match the frame (no difference lines on that item) and Profile is no longer in the rail. The rest of the panel is the other page's Discover; its differences are triaged with the same rules. The preview is `extra/menu-exit-rail__1765-13404`. Figma's `367:5030` is now a pixel-for-pixel copy of this frame."
+   }
+  },
+  "menu-exit-leave__1767-20808": {
+   "group": "modal",
+   "name": "Discover-Leave",
+   "state": "same",
+   "note": {
+    "es": "El modal «Leave scene»: `Modal/Dialog` de 720×322 centrado, título «Leave {scene}?», texto «You’ll return to Discover.» y los botones STAY (secundario) y LEAVE (primario). El modal coincide con el componente `1767:20883` (la comparación píxel por píxel de la caja da lo mismo contra el frame y contra el componente). La tinta del texto cae 1 px más abajo en la app (medido por filas de píxeles). Detrás, Figma desenfoca el mundo; la app desenfoca el drawer (React Native no puede desenfocar el mundo): ver «Para diseño». El borde azul de la captura es el foco del navegador, solo en web. La vista previa es `extra/menu-exit-leave__1767-20808`.",
+    "en": "The «Leave scene» modal: a centred 720×322 `Modal/Dialog`, title «Leave {scene}?», body «You’ll return to Discover.» and the STAY (secondary) and LEAVE (primary) buttons. The modal matches the `1767:20883` component (the box compared pixel by pixel gives the same against the frame and against the component). Text ink sits 1 px lower in the app (measured on ink pixel rows). Behind it Figma blurs the world; the app blurs the drawer (React Native cannot blur the world): see «For design». The blue edge in the capture is the browser's focus ring, web only. The preview is `extra/menu-exit-leave__1767-20808`."
+   }
+  }
+ },
+ "sections": [
+  {
+   "tab": "how",
+   "title": {
+    "es": "Cómo leerla",
+    "en": "How to read it"
+   },
+   "items": [
+    {
+     "es": "Cada frame es un pliegue: Figma | app | superposición en gris con rojo donde difieren. Debajo, las diferencias nodo por nodo (`spec_diff`, tolerancia 2 px). Las marcadas «aceptada» tienen su motivo; las de datos de ejemplo, el HUD y el mundo del frame, y los nodos dibujados como un SVG están ocultas tras la casilla de arriba.",
+     "en": "Each frame is a fold: Figma | app | a grey overlay with red where they differ. Under it, the node-by-node differences (`spec_diff`, 2 px tolerance). Lines marked «accepted» carry their reason; sample data, the frame's HUD and world, and nodes drawn as one SVG are behind the box at the top."
+    },
+    {
+     "es": "Las capturas no traen imágenes: el mock no tiene fotos, así que las tarjetas muestran el degradado de ejemplo.",
+     "en": "The captures carry no pictures: the mock has no photos, so the cards show the sample gradient."
+    }
+   ]
+  },
+  {
+   "tab": "how",
+   "title": {
+    "es": "Qué se hizo en esta ronda",
+    "en": "What was done this round"
+   },
+   "items": [
+    {
+     "es": "Primera ronda de esta página. `Exit` se agregó al `NavBar` landscape como último ítem y el Perfil salió del riel; abre «Leave scene» (`ExitSceneModal`), que muestra «Leave {scene}?» con STAY y LEAVE.",
+     "en": "First round of this page. `Exit` was added to the landscape `NavBar` as its last item and Profile left the rail; it opens «Leave scene» (`ExitSceneModal`), which shows «Leave {scene}?» with STAY and LEAVE."
+    },
+    {
+     "es": "Se registraron las vistas previas `extra/menu-exit-rail__1765-13404` y `extra/menu-exit-leave__1767-20808` (la segunda era `extra/menu-exit-modal-1767-20808`); `extra/nav-rail-exit` dibuja solo el riel (`1765:13425`).",
+     "en": "The previews `extra/menu-exit-rail__1765-13404` and `extra/menu-exit-leave__1767-20808` were registered (the second was `extra/menu-exit-modal-1767-20808`); `extra/nav-rail-exit` draws the rail alone (`1765:13425`)."
+    }
+   ]
+  },
+  {
+   "tab": "how",
+   "title": {
+    "es": "Qué no se ve aquí",
+    "en": "What this page cannot show"
+   },
+   "items": [
+    {
+     "es": "El desenfoque del mundo detrás del modal: React Native no puede dibujarlo.",
+     "en": "The blur of the world behind the modal: React Native cannot draw it."
+    },
+    {
+     "es": "El estado presionado de los botones y de `Exit`, el cierre con el botón atrás de Android y el toque fuera del modal (no hay frame): se prueban en el teléfono.",
+     "en": "The pressed state of the buttons and of `Exit`, closing with Android back and a tap outside the modal (no frame): checked on the phone."
+    },
+    {
+     "es": "Medido solo en la captura web de la galería; no se probó en un teléfono para esta página.",
+     "en": "Measured on the gallery's web capture only; not checked on a phone for this page."
+    }
+   ]
+  },
+  {
+   "tab": "design",
+   "title": {
+    "es": "Para diseño",
+    "en": "For design"
+   },
+   "items": [
+    {
+     "es": "Estos frames (`1765:13404`, `1767:20808`, `1767:20883`) no tienen estado de desarrollo en Figma: no están marcados Ready for dev. Se implementó lo que dibujan; confirmar que es lo definitivo o marcarlos.",
+     "en": "These frames (`1765:13404`, `1767:20808`, `1767:20883`) have no dev status in Figma: they are not marked Ready for dev. What they draw was implemented; confirm it is final or mark them."
+    },
+    {
+     "es": "El mundo no se puede desenfocar en React Native: la app desenfoca el drawer que queda detrás del scrim, y Figma desenfoca el mundo sin drawer. Decisión, no diferencia de implementación.",
+     "en": "The world cannot be blurred in React Native: the app blurs the drawer behind the scrim, while Figma blurs the world with no drawer. A decision, not an implementation difference."
+    },
+    {
+     "es": "STAY, el botón atrás de Android y tocar fuera del modal hacen lo mismo: quedarse en la escena (el frame solo dibuja los botones). Es una decisión de comportamiento: confirmar.",
+     "en": "STAY, Android back and a tap outside the modal all do the same: stay in the scene (the frame only draws the buttons). A behaviour decision: confirm."
+    },
+    {
+     "es": "Sin Perfil en el riel (como dibuja el frame), ¿cómo abre el jugador su propio perfil? Es una decisión pendiente: el frame no lo dice.",
+     "en": "With no Profile in the rail (as the frame draws it), how does the player open their own profile? A pending decision: the frame does not say."
+    },
+    {
+     "es": "Figma: el frame `367:5030` (Discover) ya dibuja el riel con `Exit` y es idéntico a `1765:13404`; tampoco tiene estado de desarrollo.",
+     "en": "Figma: the `367:5030` (Discover) frame now draws the rail with `Exit` and is identical to `1765:13404`; it has no dev status either."
+    }
+   ]
+  }
+ ],
+ "fixes": [
+  {
+   "sev": "visible",
+   "what": {
+    "es": "El riel landscape terminaba en el Perfil y no había forma de salir de la escena desde el menú",
+    "en": "The landscape rail ended in Profile and there was no way to leave the scene from the menu"
+   },
+   "figma": {
+    "es": "seis ítems: Explore, Social, Alerts, Backpack, Settings y Exit",
+    "en": "six items: Explore, Social, Alerts, Backpack, Settings and Exit"
+   },
+   "app": {
+    "es": "`BottomNav` landscape con `items` (`exit` al final) y sin Perfil",
+    "en": "landscape `BottomNav` with `items` (`exit` last) and no Profile"
+   },
+   "where": "rn/packages/ui-native/src/BottomNav.tsx"
+  },
+  {
+   "sev": "visible",
+   "what": {
+    "es": "Sin confirmación para salir de la escena",
+    "en": "No confirmation before leaving the scene"
+   },
+   "figma": {
+    "es": "`Discover-Leave`: `Modal/Dialog` «Leave [scene name]?» con STAY y LEAVE",
+    "en": "`Discover-Leave`: `Modal/Dialog` «Leave [scene name]?» with STAY and LEAVE"
+   },
+   "app": {
+    "es": "`ExitSceneModal` con `Dialog` del sistema de diseño; STAY, atrás y tocar fuera se quedan",
+    "en": "`ExitSceneModal` on the design system's `Dialog`; STAY, back and a tap outside stay"
+   },
+   "where": "rn/src/menu/ExitSceneModal.tsx"
+  },
+  {
+   "sev": "gallery",
+   "what": {
+    "es": "Faltaban vistas previas con el nodo de cada frame",
+    "en": "Previews carrying each frame's node were missing"
+   },
+   "figma": {
+    "es": "`1765:13404`, `1767:20808`",
+    "en": "`1765:13404`, `1767:20808`"
+   },
+   "app": {
+    "es": "`extra/menu-exit-rail__1765-13404` y `extra/menu-exit-leave__1767-20808`",
+    "en": "`extra/menu-exit-rail__1765-13404` and `extra/menu-exit-leave__1767-20808`"
+   },
+   "where": "rn/src/menu/gallery.tsx"
+  }
+ ],
+ "triage": [
+  {
+   "kind": "sample",
+   "why": {
+    "es": "HUD del frame (joystick y botones): no es del menú",
+    "en": "HUD in the frame (joystick and buttons): not part of the menu"
+   },
+   "match": {
+    "screen": "exit-rail",
+    "region": [
+     1190,
+     380,
+     1600,
+     720
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "la insignia roja es un nodo aparte en la app y parte del ícono en Figma",
+    "en": "the red badge is a separate node in the app and part of the icon in Figma"
+   },
+   "match": {
+    "screen": "exit-rail",
+    "diff": "ff2d55",
+    "region": [
+     100,
+     250,
+     215,
+     350
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "la insignia roja es un nodo aparte en la app y parte del ícono en Figma",
+    "en": "the red badge is a separate node in the app and part of the icon in Figma"
+   },
+   "match": {
+    "screen": "exit-rail",
+    "list": "extra",
+    "region": [
+     160,
+     260,
+     200,
+     300
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "brillo de selección del riel: el sistema de diseño lo dibuja como un solo SVG (línea de 2×68 px y resplandor), Figma como cajas",
+    "en": "rail selection glow: the design system draws it as one SVG (2×68 px line and glow), Figma as boxes"
+   },
+   "match": {
+    "screen": "exit-rail",
+    "region": [
+     100,
+     40,
+     215,
+     140
+    ]
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "un trazo en #ffffff en lugar de Snow #fcfcfc: 3 de 255 por canal, no se ve",
+    "en": "one stroke in #ffffff instead of Snow #fcfcfc: 3 of 255 per channel, not visible"
+   },
+   "match": {
+    "screen": "exit-rail",
+    "what": "icon",
+    "diff": "#ffffff",
+    "region": [
+     100,
+     140,
+     215,
+     340
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "el relleno del panel es un SVG; el contenedor que lo recorta aplica el radio de 8 px",
+    "en": "the panel fill is an SVG; the container that clips it applies the 8 px radius"
+   },
+   "match": {
+    "screen": "exit-rail",
+    "diff": "radius \\[0, 8, 8, 0\\]",
+    "region": [
+     200,
+     25,
+     840,
+     680
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "separación medida desde un título de largo distinto",
+    "en": "gap measured from a title of another length"
+   },
+   "match": {
+    "screen": "exit-rail",
+    "what": "icon",
+    "diff": "gap after text",
+    "region": [
+     740,
+     60,
+     830,
+     140
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "recortada por el borde del panel (la lista se desplaza)",
+    "en": "clipped by the panel edge (the list scrolls)"
+   },
+   "match": {
+    "screen": "exit-rail",
+    "diff": "w (294 -> 250|406 -> 138)"
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "recortada por el borde del panel (la lista se desplaza)",
+    "en": "clipped by the panel edge (the list scrolls)"
+   },
+   "match": {
+    "screen": "exit-rail",
+    "what": "image",
+    "list": "missing",
+    "region": [
+     690,
+     160,
+     1110,
+     830
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "etiqueta Trending dibujada como un solo SVG en la app y punto verde de asistentes como parte de otra etiqueta",
+    "en": "Trending tag drawn as one SVG in the app and the attendees green dot part of another tag"
+   },
+   "match": {
+    "screen": "exit-rail",
+    "list": "missing",
+    "region": [
+     360,
+     170,
+     660,
+     625
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "etiqueta Trending dibujada como un solo SVG en la app",
+    "en": "Trending tag drawn as one SVG in the app"
+   },
+   "match": {
+    "screen": "exit-rail",
+    "list": "extra",
+    "region": [
+     360,
+     170,
+     660,
+     625
+    ]
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "+6 por el marco de título de Events (40 contra 34 px, pendiente de diseño) y +2 dentro de la tarjeta, que es el componente compartido con Discover vertical (sin resolver)",
+    "en": "+6 from the Events title frame (40 vs 34 px, pending design) and +2 inside the card, the component shared with portrait Discover (unresolved)"
+   },
+   "match": {
+    "screen": "exit-rail",
+    "diff": "\\(\\+8\\.0\\)"
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "3,3 px más ancha: medida del texto en la web",
+    "en": "3.3 px wider: text measurement on the web"
+   },
+   "match": {
+    "screen": "exit-rail",
+    "what": "box",
+    "diff": "w 111 -> 114\\.3"
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "medido desde una imagen recortada",
+    "en": "measured from a clipped image"
+   },
+   "match": {
+    "screen": "exit-rail",
+    "diff": "gap after image"
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "marco de título de Events: 40 px en la app, 34 px en Figma (pendiente de diseño)",
+    "en": "Events title frame: 40 px in the app, 34 px in Figma (pending design)"
+   },
+   "match": {
+    "screen": "exit-rail",
+    "diff": "gap after box 55 -> 48"
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "+6 por el marco de título de Events (pendiente de diseño); recortada por el borde del panel",
+    "en": "+6 from the Events title frame (pending design); clipped by the panel edge"
+   },
+   "match": {
+    "screen": "exit-rail",
+    "diff": "h (240 -> 100|74 -> 61)"
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "+6 por el marco de título de Events (40 contra 34 px, pendiente de diseño)",
+    "en": "+6 from the Events title frame (40 vs 34 px, pending design)"
+   },
+   "match": {
+    "screen": "exit-rail",
+    "diff": "\\(\\+6\\.0\\)"
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "+4: +6 del marco de título de Events y −2 de la tinta del texto",
+    "en": "+4: +6 from the Events title frame and −2 of text ink"
+   },
+   "match": {
+    "screen": "exit-rail",
+    "what": "^text",
+    "diff": "\\(\\+4\\.0\\)"
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "tinta del texto 2–3 px más arriba: posición del glifo dentro de su línea; las cajas coinciden",
+    "en": "text ink 2–3 px higher: where the glyph falls inside its line; the boxes match"
+   },
+   "match": {
+    "screen": "exit-rail",
+    "what": "^text",
+    "diff": "y [\\d.]+ -> [\\d.]+ \\(-[23](\\.\\d)?\\)"
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "la app no dibuja la cifra de jugadores cuando es 0 (#3582): el frame dibuja «000» y la fila de «Me gusta» de la segunda tarjeta queda 93 px más a la izquierda en la app (x 614 contra 707)",
+    "en": "the app does not draw the player count when it is 0 (#3582): the frame draws «000», so the second card's like row sits 93 px further left in the app (x 614 against 707)"
+   },
+   "match": {
+    "screen": "exit-rail",
+    "list": "missing",
+    "region": [
+     660,
+     430,
+     780,
+     480
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "el HUD que Figma deja desenfocado detrás del modal (avatar y botón de chat): React Native no lo dibuja y el riel no está en este frame",
+    "en": "the HUD Figma leaves blurred behind the modal (avatar and chat button): React Native does not draw it, and the rail is not in this frame"
+   },
+   "match": {
+    "screen": "exit-leave",
+    "region": [
+     90,
+     20,
+     300,
+     140
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "el HUD de abajo a la izquierda que Figma deja desenfocado; el ícono Exit del riel de la app se empareja con él",
+    "en": "the bottom-left HUD Figma leaves blurred; the app's rail Exit icon gets paired with it"
+   },
+   "match": {
+    "screen": "exit-leave",
+    "region": [
+     100,
+     540,
+     215,
+     690
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "joystick y botones: los dibuja el motor, no React Native (en Figma, desenfocados detrás del modal)",
+    "en": "joystick and buttons: the engine draws them, not React Native (blurred behind the modal in Figma)"
+   },
+   "match": {
+    "screen": "exit-leave",
+    "region": [
+     1190,
+     380,
+     1600,
+     720
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "el fondo del modal es un SVG en la app; en Figma, el relleno de `Modal/Dialog`",
+    "en": "the modal fill is one SVG in the app; in Figma, `Modal/Dialog`'s fill"
+   },
+   "match": {
+    "screen": "exit-leave",
+    "list": "extra",
+    "what": "image",
+    "region": [
+     440,
+     199,
+     1160,
+     521
+    ]
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "texto del modal: la caja mide 32 px y no 36; la tinta medida cae 1 px más abajo en la app (filas de píxeles de la tinta, ambas imágenes). No se ve",
+    "en": "modal text: the box is 32 px, not 36; the measured ink sits 1 px lower in the app (ink pixel rows, both images). Not visible"
+   },
+   "match": {
+    "screen": "exit-leave",
+    "what": "text",
+    "diff": "h 36 -> 32",
+    "region": [
+     440,
+     199,
+     1160,
+     521
+    ]
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "decisión: el mundo no se puede desenfocar en React Native, así que la app desenfoca el drawer que queda detrás del scrim; Figma desenfoca el mundo sin drawer",
+    "en": "decision: the world cannot be blurred in React Native, so the app blurs the drawer behind the scrim; Figma blurs the world with no drawer"
+   },
+   "match": {
+    "screen": "exit-leave",
+    "list": "extra",
+    "region": [
+     100,
+     30,
+     840,
+     680
+    ]
+   }
+  }
+ ]
+}
