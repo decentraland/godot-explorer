@@ -33,8 +33,8 @@ pub enum D1Step {
     Fire(SegmentEventD1Retained),
 }
 
-/// A fired `d1_retained` kept on disk until Segment accepts it, so a later launch re-sends the
-/// same message id and Segment drops the copy if the first send did land.
+/// A fired `d1_retained_client` kept on disk until Segment accepts it, so a later launch re-sends
+/// the same message id and Segment drops the copy if the first send did land.
 #[derive(Serialize, Deserialize)]
 pub struct PendingD1Retained {
     pub message_id: String,

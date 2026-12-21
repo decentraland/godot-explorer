@@ -143,7 +143,7 @@ pub struct Metrics {
     // /proc/self/smaps on the calling thread (~100 ms on an A54).
     android_pss_mb: Arc<AtomicI32>,
 
-    // Message id of a queued `d1_retained`. The send task clears it once Segment answers 2xx
+    // Message id of a queued `d1_retained_client`. The send task clears it once Segment answers 2xx
     // for a batch holding it; the flush tick then tells GDScript to mark it sent.
     d1_retained_in_flight: Arc<Mutex<Option<String>>>,
     d1_retained_awaiting_ack: bool,
@@ -714,7 +714,7 @@ impl Metrics {
         self.queue_event("App Opened", event);
     }
 
-    /// Segment accepted the queued `d1_retained`; GDScript marks it sent.
+    /// Segment accepted the queued `d1_retained_client`; GDScript marks it sent.
     #[signal]
     fn d1_retained_delivered();
 
@@ -780,7 +780,7 @@ impl Metrics {
         changes
     }
 
-    /// Re-queues a `d1_retained` an earlier launch fired but Segment never confirmed. Same
+    /// Re-queues a `d1_retained_client` an earlier launch fired but Segment never confirmed. Same
     /// message id, so Segment drops it if the earlier send did land.
     #[func]
     pub fn resend_d1_retained(&mut self, pending: GString) {
@@ -1553,14 +1553,22 @@ impl Metrics {
         });
     }
 
-    /// Queues `d1_retained` with the id and time it fired with, and watches for Segment's answer.
+    /// Queues `d1_retained_client` with the id and time it fired with, and watches for the answer.
     fn queue_d1_retained(&mut self, pending: PendingD1Retained) {
         let created_at = DateTime::parse_from_rfc3339(&pending.created_at)
             .map(|t| t.with_timezone(&Utc))
             .unwrap_or_else(|_| Utc::now());
-        tracing::info!("[Metrics] d1_retained queued ({})", pending.message_id);
+        tracing::info!(
+            "[Metrics] d1_retained_client queued ({})",
+            pending.message_id
+        );
         let event = SegmentEvent::D1Retained(pending.event);
-        self.debug_print_event("d1_retained", &event, created_at, &pending.message_id);
+        self.debug_print_event(
+            "d1_retained_client",
+            &event,
+            created_at,
+            &pending.message_id,
+        );
         *self.d1_retained_in_flight.lock().unwrap() = Some(pending.message_id.clone());
         self.d1_retained_awaiting_ack = true;
         self.events.push(QueuedSegmentEvent {

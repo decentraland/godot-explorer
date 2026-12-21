@@ -1108,8 +1108,8 @@ pub struct SegmentEventAttPrompt {
     pub result: String,
 }
 
-/// `d1_retained` (#3631): the install's first open on the local day after its first open. Once
-/// per install; the rule lives in d1_retention.rs.
+/// Segment `d1_retained_client` (#3631): the install's first open on the local day after its first
+/// open. Once per install; the rule lives in d1_retention.rs.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct SegmentEventD1Retained {
     // `YYYY-MM-DD` in the device time zone at the first launch.
@@ -1360,7 +1360,7 @@ pub fn build_segment_event_batch_item(
             None,
         ),
         SegmentEvent::D1Retained(event) => (
-            "d1_retained".to_string(),
+            "d1_retained_client".to_string(),
             serde_json::to_value(event).unwrap(),
             None,
         ),
@@ -1695,7 +1695,7 @@ mod tests {
         assert_eq!(body.context["device"]["advertisingId"], "IDFA");
     }
 
-    // #3631: the event name is what makes the warehouse table D1_RETAINED.
+    // #3631: the event name is what makes the warehouse table D1_RETAINED_CLIENT.
     #[test]
     fn d1_retained_lands_under_its_own_name_with_the_common_fields() {
         let event = SegmentEvent::D1Retained(SegmentEventD1Retained {
@@ -1708,7 +1708,7 @@ mod tests {
             start_kind: "warm".into(),
         });
         let body = serde_json::to_value(batch_item(event, None)).unwrap();
-        assert_eq!(body["event"], "d1_retained");
+        assert_eq!(body["event"], "d1_retained_client");
         let props = &body["properties"];
         assert_eq!(props["first_open_local_date"], "2026-12-17");
         assert_eq!(props["return_local_date"], "2026-12-18");

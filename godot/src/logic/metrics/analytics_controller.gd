@@ -14,7 +14,7 @@ extends RefCounted
 ##   • Firebase one-shot `first_move_in_world` after the player's first real movement.
 ##   • Firebase one-shot `first_social_action` (emote, friend request/accept, chat).
 ##   • iOS SKAdNetwork registration on every launch (conversion value from the saved one-shots).
-##   • Segment `d1_retained` at the first app open on the day after the first open (#3631).
+##   • Segment `d1_retained_client` at the first app open on the day after the first open (#3631).
 
 # Horizontal velocity (m/s) above which we consider the player has "really moved" — filters
 # physics drift and small camera corrections from triggering first_move_in_world.
