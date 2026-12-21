@@ -17,13 +17,15 @@ import {
 } from 'react-native';
 import { BrandBackground, colors, RadialFill, u } from '@dcl/ui-native';
 import { core } from '../core';
-import { CameraFocus, Control } from '../core/native';
+import { CameraFocus, Control, CoreError } from '../core/native';
 import { AvatarStill } from './AvatarStill';
 
 const REPORT_INTERVAL_MS = 50;
 /** Avatar windows on screen: a screen that replaces another one with its own window takes the
  * preview over instead of closing and reopening it (the engine takes ~0.5 s to show it again). */
 let mountedHoles = 0;
+// A replacement can unmount before its first measurement. It still owns the previous preview.
+let previewOpen = false;
 /** Figma `Background/Avatar` (1372 x 1475 px): noise, blend modes and blur that React Native cannot
  * render, exported whole as an image as its description asks. */
 const spotlight = require('../assets/backpack-avatar-spotlight.webp');
@@ -155,6 +157,7 @@ export function AvatarHole({
         },
         still,
       );
+      previewOpen = true;
       if (first && focus !== undefined) {
         core().control(new Control.FocusCamera({ focus }));
       }
@@ -190,22 +193,18 @@ export function AvatarHole({
       if (timer.current) {
         clearTimeout(timer.current);
       }
-      const wasOpen = opened.current;
       // Decided after the commit, once a replacing screen has mounted its own window.
       requestAnimationFrame(() => {
-        if (mountedHoles > 0) {
+        if (mountedHoles > 0 || !previewOpen) {
           return;
         }
-        // In world the preview is an overlay the state does not show, so hide it there too.
-        // Entering a world from the preview already closed it, and closing it again is an
-        // invalid call.
-        const tag = core().state().tag;
-        if (tag === 'AvatarPreview' || (tag === 'InWorld' && wasOpen)) {
-          try {
-            core().hideAvatarPreview();
-          } catch {
-            // Already closed by entering the world.
-          }
+        previewOpen = false;
+        // An overlay can outlive InWorld during a scene load. Only the core knows if it's open.
+        try {
+          core().hideAvatarPreview();
+        } catch (error) {
+          // Entering or leaving a world may already have closed it.
+          if (!(error instanceof CoreError.InvalidCall)) throw error;
         }
       });
     };
