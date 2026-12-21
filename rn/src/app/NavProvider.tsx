@@ -1,3 +1,4 @@
+import { backIntercepted } from './backInterceptors';
 import {
   createContext,
   ReactNode,
@@ -35,6 +36,9 @@ export function NavProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (backIntercepted()) {
+        return true;
+      }
       const action = backAction(state);
       if (!action) {
         return false;

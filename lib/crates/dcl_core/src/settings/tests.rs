@@ -163,6 +163,22 @@ fn pseudolocale_only_outside_production() {
 }
 
 #[test]
+fn manual_very_low_survives_reopen() {
+    let (dir, settings, _) = open();
+    settings
+        .set(K::DynamicGraphicsEnabled, V::Bool(false), true)
+        .unwrap();
+    settings.set(K::GraphicProfile, V::Int(0), true).unwrap();
+
+    let saved = reopen(&dir);
+    assert_eq!(saved.get(K::DynamicGraphicsEnabled), V::Bool(false));
+    assert_eq!(saved.get(K::GraphicProfile), V::Int(0));
+    assert_eq!(saved.get(K::LimitFps), V::Int(2));
+    assert_eq!(saved.get(K::ViewDistance), V::Float(100.0));
+    assert_eq!(saved.get(K::ParticleQuality), V::Int(0));
+}
+
+#[test]
 fn profile_rewrites_and_reannounces_its_dependents() {
     let (_dir, settings, rec) = open();
     let out = settings.set(K::GraphicProfile, V::Int(1), false).unwrap();

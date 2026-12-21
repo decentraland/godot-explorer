@@ -169,6 +169,10 @@ impl DclGltfContainer {
     }
 
     pub fn on_load_timeout(&mut self) {
+        if gltf_loading::is_fetching(&self.requested_hash) {
+            gltf_loading::schedule_timeout(&self.to_gd(), gltf_loading::LOAD_TIMEOUT_MS);
+            return;
+        }
         self.finish_with_error("timeout");
     }
 

@@ -27,6 +27,7 @@ export const modals: Partial<Record<keyof typeof en, string>> = {
   MODAL_INVALID_DESTINATION_BODY:
     'Este lugar pode ter sido removido ou não está mais disponível.',
   MODAL_INVALID_DESTINATION_PRIMARY: 'OK',
+  MODAL_ENTRY_UNREACHABLE_PRIMARY: 'OK',
   MODAL_INVALID_DESTINATION_TITLE: 'Lugar não encontrado',
   MODAL_LOW_MEMORY_BODY:
     'Este lugar pode rodar mal no seu aparelho e acabar fechando inesperadamente.',

@@ -1,10 +1,11 @@
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import type { ReactNode } from 'react';
 import { AppText } from './AppText';
 import { Button } from './Button';
 import { ByLine } from './ByLine';
 import { Icon } from './Icon';
 import { t } from './i18n';
+import { RemoteImage } from './RemoteImage';
 import { EventBadge, EventTimeKind, EventTimeTag } from './Tags';
 import { color, radius, space } from './tokens';
 import { u } from './scale';
@@ -54,11 +55,7 @@ export function PlaceModalLandscape({
       <View style={styles.image}>
         {art ??
           (imageUri ? (
-            <Image
-              source={{ uri: imageUri }}
-              style={StyleSheet.absoluteFill}
-              resizeMethod="resize"
-            />
+            <RemoteImage uri={imageUri} style={StyleSheet.absoluteFill} />
           ) : null)}
         {time && (
           <View style={styles.time}>

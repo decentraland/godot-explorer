@@ -1,7 +1,8 @@
 import { ReactNode, useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { BrandBackground } from './BrandBackground';
 import { LinearFill } from './Gradient';
+import { RemoteImage } from './RemoteImage';
 import { colors } from './tokens';
 import { u } from './scale';
 
@@ -22,8 +23,8 @@ export function CoverImage({ uri, art }: { uri?: string; art?: ReactNode }) {
   const picture =
     art ??
     (uri ? (
-      <Image
-        source={{ uri }}
+      <RemoteImage
+        uri={uri}
         style={StyleSheet.absoluteFill}
         resizeMode="cover"
         blurRadius={u(1)}

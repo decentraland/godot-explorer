@@ -1,6 +1,5 @@
-import { ReactNode, useState } from 'react';
+import { ReactNode } from 'react';
 import {
-  Image,
   Pressable,
   StyleProp,
   StyleSheet,
@@ -10,6 +9,7 @@ import {
 import { AppText } from './AppText';
 import { Icon, IconName } from './Icon';
 import { ImageNotFound } from './ImageNotFound';
+import { useRemoteImage } from './RemoteImage';
 import { Skeleton } from './Skeleton';
 import { colors, fonts, radius, space } from './tokens';
 import { u } from './scale';
@@ -72,7 +72,7 @@ type Common = {
   title: string;
   /** Thumbnail URL; empty or failing shows `ImageNotFound`. */
   image?: string;
-  /** Tried once when `image` fails, before `ImageNotFound`. */
+  /** Tried when `image` has failed, before `ImageNotFound`. */
   fallbackImage?: string;
   /** Drawn in place of `image` (mock art). */
   art?: ReactNode;
@@ -88,31 +88,22 @@ type Common = {
 export function DiscoverCard(
   props: Common &
     (
-      | { type: 'place'; users: string; likeRate: string }
+      | { type: 'place'; users?: string; likeRate?: string }
       | { type: 'event'; byLabel: string; creator: string; tags?: ReactNode }
       | { type: 'backIn' }
     ),
 ) {
   const { title, image, fallbackImage, art, onPress, style } = props;
-  const [failed, setFailed] = useState(false);
-  const [retried, setRetried] = useState(false);
-  const [loaded, setLoaded] = useState(false);
   const event = props.type === 'event';
   const size = DISCOVER_CARD[props.type];
-  const missing = !art && (!image || failed);
+  const picture = useRemoteImage({
+    uri: art ? undefined : image,
+    fallbackUri: art ? undefined : fallbackImage,
+    style: styles.fill,
+  });
+  const missing = !art && picture.status === 'failed';
   // Skeleton until the picture is there; the outline and the picture then appear together.
-  const pending = !art && !missing && !loaded;
-  const imageProps = {
-    source: { uri: retried ? fallbackImage : image },
-    style: [styles.fill, pending && styles.invisible],
-    resizeMode: 'cover' as const,
-    resizeMethod: 'resize' as const,
-    // The skeleton covers the wait; Android's default 300 ms fade would delay the picture again.
-    fadeDuration: 0,
-    onLoad: () => setLoaded(true),
-    onError: () =>
-      fallbackImage && !retried ? setRetried(true) : setFailed(true),
-  };
+  const pending = !art && picture.status === 'loading';
   if (props.type === 'backIn') {
     return (
       <Pressable
@@ -126,27 +117,25 @@ export function DiscoverCard(
           style,
         ]}
       >
-        {missing ? (
-          <ImageNotFound iconSize={28} style={styles.backInImage} />
-        ) : (
-          <View
-            style={[
-              styles.image,
-              styles.backInImage,
-              pending && styles.noOutline,
-            ]}
-          >
-            {art ?? <Image {...imageProps} />}
-            {pending && (
-              <Skeleton
-                width="100%"
-                height={DISCOVER_CARD.backIn.image}
-                radius={4}
-                style={styles.fill}
-              />
-            )}
-          </View>
-        )}
+        {missing && <ImageNotFound iconSize={28} style={styles.backInImage} />}
+        <View
+          style={[
+            styles.image,
+            styles.backInImage,
+            pending && styles.noOutline,
+            missing && styles.hiddenPicture,
+          ]}
+        >
+          {art ?? picture.image}
+          {pending && (
+            <Skeleton
+              width="100%"
+              height={DISCOVER_CARD.backIn.image}
+              radius={4}
+              style={styles.fill}
+            />
+          )}
+        </View>
         <View style={styles.backInContent}>
           <AppText numberOfLines={2} style={styles.placeTitle}>
             {title}
@@ -175,7 +164,7 @@ export function DiscoverCard(
             (event ? styles.missingEvent : [styles.missing, styles.lavender50]),
         ]}
       >
-        {art ?? (missing ? null : <Image {...imageProps} />)}
+        {art ?? picture.image}
         {pending && (
           <Skeleton
             width="100%"
@@ -219,14 +208,18 @@ export function DiscoverCard(
             {title}
           </AppText>
           <View style={styles.stats}>
-            <View style={styles.stat}>
-              <Icon name="players" size={14} color={colors.snow} />
-              <AppText style={styles.small}>{props.users}</AppText>
-            </View>
-            <View style={styles.stat}>
-              <Icon name="like" size={14} color={colors.snow} />
-              <AppText style={styles.small}>{props.likeRate}</AppText>
-            </View>
+            {props.users !== undefined && (
+              <View style={styles.stat}>
+                <Icon name="players" size={14} color={colors.snow} />
+                <AppText style={styles.small}>{props.users}</AppText>
+              </View>
+            )}
+            {props.likeRate !== undefined && (
+              <View style={styles.stat}>
+                <Icon name="like" size={14} color={colors.snow} />
+                <AppText style={styles.small}>{props.likeRate}</AppText>
+              </View>
+            )}
           </View>
         </View>
       )}
@@ -285,6 +278,8 @@ export function DiscoverCardSkeleton({
   );
 }
 
+const SMALL_LINE = u(14.5);
+
 const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
   image: {
@@ -295,8 +290,9 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   fill: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
-  invisible: { opacity: 0 },
   noOutline: { borderColor: 'transparent' },
+  // Stays mounted so the picture is asked for again; the failure art takes its place.
+  hiddenPicture: { position: 'absolute', opacity: 0 },
   missing: { backgroundColor: colors.deepPurple50 },
   lavender50: { borderColor: colors.lavender50 },
   missingEvent: { backgroundColor: colors.deepPurple40 },
@@ -362,12 +358,18 @@ const styles = StyleSheet.create({
     lineHeight: u(17),
     color: colors.snow,
   },
-  stats: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  // Without players or likes the row stays, so every card in a rail keeps the same height.
+  stats: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    minHeight: SMALL_LINE,
+  },
   stat: { flexDirection: 'row', alignItems: 'center', gap: space['3xs'] },
   small: {
     fontFamily: fonts.regular,
     fontSize: u(12),
-    lineHeight: u(14.5),
+    lineHeight: SMALL_LINE,
     color: colors.snow,
   },
   creator: { flexDirection: 'row', gap: space['3xs'] },

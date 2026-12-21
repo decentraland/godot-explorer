@@ -59,18 +59,34 @@ describe('FriendCard', () => {
     expect(tree.root.findAllByType(Skeleton)).toHaveLength(0);
   });
 
-  it('falls back to the initial when the picture fails', () => {
-    const tree = render(
-      <FriendCard
-        name="kuruk"
-        avatarUri="https://a/b.png"
-        onPress={jest.fn()}
-      />,
-    );
-    act(() => tree.root.findByType(Image).props.onError());
-    expect(tree.root.findAllByType(Skeleton)).toHaveLength(0);
-    expect(tree.root.findAllByType(Image)).toHaveLength(0);
-    expect(JSON.stringify(tree.toJSON())).toContain('"K"');
+  it('falls back to the initial when the picture keeps failing', () => {
+    jest.useFakeTimers();
+    try {
+      const tree = render(
+        <FriendCard
+          name="kuruk"
+          avatarUri="https://a/b.png"
+          onPress={jest.fn()}
+        />,
+      );
+      const fail = () =>
+        act(() =>
+          tree.root
+            .findByType(Image)
+            .props.onError({ nativeEvent: { error: 'timeout' } }),
+        );
+      fail();
+      act(() => jest.advanceTimersByTime(1000));
+      fail();
+      act(() => jest.advanceTimersByTime(3000));
+      expect(tree.root.findAllByType(Skeleton)).toHaveLength(1);
+      fail();
+      expect(tree.root.findAllByType(Skeleton)).toHaveLength(0);
+      expect(JSON.stringify(tree.toJSON())).toContain('"K"');
+      act(() => tree.unmount());
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('has no skeleton without a picture', () => {

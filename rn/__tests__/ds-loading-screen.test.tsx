@@ -87,7 +87,11 @@ describe('CoverImage', () => {
     const tree = laidOut(<CoverImage uri="https://example.org/p.png" />);
     const image = tree.root.findByType(Image);
     expect(image.props.blurRadius).toBe(u(1));
-    const box = StyleSheet.flatten(image.parent!.props.style);
+    let sceneBox = image.parent!;
+    while (StyleSheet.flatten(sceneBox.props.style)?.height === undefined) {
+      sceneBox = sceneBox.parent!;
+    }
+    const box = StyleSheet.flatten(sceneBox.props.style);
     expect(box).toMatchObject({ bottom: 0, left: -u(6), right: -u(6) });
     expect(box.height).toBeCloseTo(((800 + 2 * u(6)) * 911) / 1624);
   });
