@@ -47,7 +47,6 @@ export function DiscoverScreen({
   startCategorySearch = false,
   bannerIndex,
   startScrolled,
-  backdrop = false,
 }: {
   footer?: ReactNode;
   onJumpIn: (place: Place) => void;
@@ -58,8 +57,6 @@ export function DiscoverScreen({
   startCategorySearch?: boolean;
   bannerIndex?: number;
   startScrolled?: boolean;
-  /** Drawn behind a flow that covers it: its Add email card is not reported as seen. */
-  backdrop?: boolean;
 }) {
   const open = useOpeners();
   const history = usePlayed();
@@ -88,7 +85,6 @@ export function DiscoverScreen({
       bannerIndex={bannerIndex}
       visit={visit}
       startScrolled={startScrolled}
-      backdrop={backdrop}
       onJump={onJumpIn}
       onCategory={setCategory}
       onOffline={(isOffline, reload) =>

@@ -4,8 +4,6 @@ import { useToast } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { maybeAskForReview } from '../notifications/review';
 import { enterPlaceChecked } from '../modals/destination';
-import { closeMenu } from '../menu/drawerState';
-import { setOrientation } from '../platform/orientation';
 import { Place } from './api';
 import { useApi } from './ApiContext';
 import { recordPlayed } from './history';
@@ -15,23 +13,15 @@ import type { EventDetail, Friend, PlaceDetail, VoteState } from './types';
 /** Enters the world at `place` from a sheet route (the Discover tab gets the same via its onJumpIn
  * prop). Resolves whether the player went. */
 export function useJumpIn(): (place: Place) => Promise<boolean> {
-  const { push, pop, state } = useNav();
+  const { push } = useNav();
   const toast = useToast();
-  // Opened from Discover inside the world: teleport there instead of stacking a second world.
-  const inWorld = state.stack.some(route => route.name === 'world');
   return useCallback(
     place =>
       enterPlaceChecked(place)
         .then(entered => {
           if (entered) {
             recordPlayed(place);
-            if (inWorld) {
-              pop();
-              closeMenu();
-              setOrientation('landscape');
-            } else {
-              push({ name: 'world', params: { place } });
-            }
+            push({ name: 'world', params: { place } });
           }
           return entered;
         })
@@ -39,7 +29,7 @@ export function useJumpIn(): (place: Place) => Promise<boolean> {
           toast(t('DISCOVER_ACTION_FAILED'));
           return false;
         }),
-    [push, pop, inWorld, toast],
+    [push, toast],
   );
 }
 

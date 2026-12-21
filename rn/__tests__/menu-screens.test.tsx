@@ -1,4 +1,5 @@
 import { ReactElement } from 'react';
+import { BackHandler } from 'react-native';
 import { act, create, ReactTestInstance } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { getPreview, previewIds } from '../src/gallery/registry';
@@ -27,6 +28,9 @@ import { createMockApi as createDiscoverMockApi } from '../src/discover/mockApi'
 import { shareScene } from '../src/menu/share';
 import { Share, TextInput } from 'react-native';
 import { Dialog, Dropdown } from '@dcl/ui-native';
+
+jest.mock('../src/platform/orientation', () => ({ setOrientation: jest.fn() }));
+const { setOrientation } = jest.requireMock('../src/platform/orientation');
 
 const enterWorld = jest.fn();
 
@@ -267,24 +271,45 @@ describe('MenuDrawer', () => {
     expect(readAll.props.accessibilityState.disabled).toBe(true);
   });
 
-  it('opens the bug report from the kebab and restores landscape on close', async () => {
-    const tree = mount(
-      <ApiProvider api={createDiscoverMockApi()}>
-        <NavProvider>
-          <MenuDrawer navigate={jest.fn()} />
-        </NavProvider>
-      </ApiProvider>,
-    );
-    act(() => openMenu('discover'));
-    await settle();
-    press(tree, 'More options');
-    press(tree, 'Report bug');
-    await settle();
-    expect(json(tree)).toContain('Bug Report');
-    expect(json(tree)).not.toContain(t('DISCOVER_POPULAR'));
-    press(tree, 'CANCEL');
-    expect(json(tree)).not.toContain('Bug Report');
-  });
+  it.each(['cancel', 'android back'])(
+    'opens the bug report from the kebab and restores landscape and the panel on %s',
+    async exit => {
+      let back: (() => boolean) | undefined;
+      jest.spyOn(BackHandler, 'addEventListener').mockImplementation(((
+        _event: string,
+        handler: () => boolean,
+      ) => {
+        back = handler;
+        return { remove: () => (back = undefined) };
+      }) as never);
+      const tree = mount(
+        <ApiProvider api={createDiscoverMockApi()}>
+          <NavProvider>
+            <MenuDrawer navigate={jest.fn()} />
+          </NavProvider>
+        </ApiProvider>,
+      );
+      act(() => openMenu('discover'));
+      await settle();
+      press(tree, 'More options');
+      press(tree, 'Report bug');
+      await settle();
+      expect(json(tree)).toContain('Bug Report');
+      expect(json(tree)).not.toContain('More options');
+      expect(setOrientation).toHaveBeenLastCalledWith('portrait');
+      if (exit === 'cancel') {
+        press(tree, 'CANCEL');
+      } else {
+        act(() => {
+          back?.();
+        });
+      }
+      await settle();
+      expect(json(tree)).not.toContain('Bug Report');
+      expect(json(tree)).toContain('More options');
+      expect(setOrientation).toHaveBeenLastCalledWith('landscape');
+    },
+  );
 
   it('submits the bug report opened from the kebab', async () => {
     const submitBugReport = jest.fn(() => Promise.resolve());

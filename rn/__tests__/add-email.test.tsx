@@ -15,6 +15,7 @@ import {
   linkedEmail,
   startAddEmail,
 } from '../src/addEmail/store';
+import { BrandBackground } from '@dcl/ui-native';
 import { setCoreForTests } from '../src/core';
 import { createMockCore } from '../src/core/mock';
 
@@ -347,7 +348,7 @@ describe('Add email', () => {
     expect(tree.toJSON()).toBeNull();
   });
 
-  it('from the in-world Settings, turns to portrait over Discover and back', async () => {
+  it('from the in-world Settings, turns to portrait over the brand background and back', async () => {
     const { api } = scripted();
     let tree!: ReactTestRenderer;
     act(() => {
@@ -356,12 +357,9 @@ describe('Add email', () => {
     mounted.push(tree);
     turn(800, 360);
     act(() => startAddEmail('settings'));
-    expect(text(tree)).toContain('Discover behind');
-    // The backdrop is there to be looked at: no tap on it while a dialog fades or the flow closes.
-    const backdrop = tree.root.find(
-      n => n.props.backdrop === true && typeof n.props.onJumpIn === 'function',
-    );
-    expect(backdrop.parent?.props.pointerEvents).toBe('none');
+    // No Discover over the live world: the flow turns the phone over the brand background.
+    expect(text(tree)).not.toContain('Discover behind');
+    expect(tree.root.findAllByType(BrandBackground)).toHaveLength(1);
     expect(setOrientation).toHaveBeenLastCalledWith('portrait');
     expect(control).toHaveBeenCalledTimes(1);
 
@@ -449,6 +447,21 @@ describe('Add email', () => {
     });
     mounted.push(tree);
     expect(tree.toJSON()).toBeNull();
+  });
+
+  it('over the world, a flow cut short (sign-out) still gives the landscape world back', () => {
+    const { api } = scripted();
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(<AddEmailFlow api={api} />);
+    });
+    turn(800, 360);
+    act(() => startAddEmail('settings'));
+    expect(setOrientation).toHaveBeenLastCalledWith('portrait');
+    act(() => tree.unmount());
+    expect(setOrientation).toHaveBeenLastCalledWith('landscape');
+    expect(control).toHaveBeenCalledTimes(2);
+    turn(360, 800);
   });
 
   it('from a portrait screen, keeps the screen as it is', async () => {
