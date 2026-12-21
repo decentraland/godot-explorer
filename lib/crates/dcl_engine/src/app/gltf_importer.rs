@@ -76,8 +76,9 @@ impl IGltfDocumentExtension for CustomGltfImporter {
                 .get_additional_data("mappings")
                 .try_to::<VarDictionary>()
                 .unwrap_or_default();
+            let mut ktx2_sources = VarDictionary::new();
             for key in ["images", "buffers"] {
-                for mut entry in entries(&json, key) {
+                for (index, mut entry) in entries(&json, key).into_iter().enumerate() {
                     let uri = uri_of(&entry);
                     if is_external(&uri) {
                         let mut mapped = mappings
@@ -91,7 +92,7 @@ impl IGltfDocumentExtension for CustomGltfImporter {
                             // The importer cannot decode KTX2 from an extension-less cache file; it
                             // gets a 1x1 PNG so the material has a texture, and Rust swaps in the
                             // real image.
-                            entry.set("extras", &vdict! { "dcl_src_uri" => &mapped });
+                            ktx2_sources.set(index as i64, &mapped);
                             entry.set("mimeType", "image/png");
                             mapped = KTX2_PLACEHOLDER_PNG.to_variant();
                         }
@@ -99,6 +100,7 @@ impl IGltfDocumentExtension for CustomGltfImporter {
                     }
                 }
             }
+            state.set_additional_data("ktx2_sources", &ktx2_sources.to_variant());
         }
         Error::OK
     }
