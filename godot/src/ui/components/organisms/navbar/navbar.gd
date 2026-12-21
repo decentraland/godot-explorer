@@ -6,15 +6,6 @@ signal navbar_closed
 
 enum BUTTON { DISCOVER, FRIENDS, NOTIFICATIONS, BACKPACK, SETTINGS }
 
-# The `screen` of a click made while each section is open, in the order of BUTTON.
-const SECTION_SCREENS: Array[String] = [
-	"DISCOVER_IN_GAME",
-	"SOCIAL_PANEL",
-	"NOTIFICATIONS_PANEL",
-	"BACKPACK_IN_GAME",
-	"SETTINGS_IN_GAME",
-]
-
 # Open/close timeline tuning. The navbar dropdown fades its alpha in; the side-panel surface
 # grows from the navbar edge to its full width (scale.x 0 -> 1), leading with the fade.
 const FADE_TIME: float = 0.12
@@ -201,17 +192,24 @@ func _on_button_toggled(toggled_on: bool) -> void:
 		_animate_close()
 
 
-## Exit sits outside the selection group, so the pressed section button is the one open at the tap.
+## The click carries the panel that is open at the tap, or the HUD when the navbar is open alone.
 func _on_exit_requested() -> void:
-	var section: int = 0
-	for index: int in _selection_buttons.size():
-		if _selection_buttons[index].button_pressed:
-			section = index
-	var screen: String = SECTION_SCREENS[section]
-	Global.metrics.track_click_button("exit", screen, "")
 	var explorer = Global.get_explorer()
+	Global.metrics.track_click_button("exit", _open_panel_screen(explorer), "")
 	var scene_name: String = explorer.discover_panel.get_scene_name() if explorer != null else ""
 	Global.modal_manager.async_show_exit_scene_modal(scene_name, ModalManager.EXIT_FROM_NAVBAR)
+
+
+func _open_panel_screen(explorer: Node) -> String:
+	if explorer == null:
+		return "HUD"
+	if explorer.discover_panel.visible:
+		return "DISCOVER_IN_GAME"
+	if explorer.friends_panel.visible:
+		return "SOCIAL_PANEL"
+	if explorer.notifications_panel.visible:
+		return "NOTIFICATIONS_PANEL"
+	return "HUD"
 
 
 ## Set a button as pressed

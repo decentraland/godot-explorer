@@ -22,6 +22,7 @@ const BUG_REPORT_MODAL_SCENE_PATH = "res://src/ui/components/organisms/bug_repor
 
 const EXIT_FROM_NAVBAR := "navbar"
 const EXIT_FROM_EXPLORE_MORE := "explore_more"
+const EXIT_SCENE_NAME_MAX_LENGTH := 48
 
 const REWARD_MODAL_SCENE_PATH = "res://src/ui/components/organisms/reward_modal/reward_modal.tscn"
 const UPGRADE_MODAL_SCENE_PATH = "res://src/ui/components/organisms/upgrade_modal/upgrade_modal.tscn"
@@ -458,6 +459,9 @@ func async_show_exit_scene_modal(scene_name: String, opened_from: String) -> voi
 	var shown_name: String = (
 		scene_name if not scene_name.is_empty() else exit_scene_name_fallback.text()
 	)
+	# The name is author-controlled: cap it so a long one cannot push the buttons off screen.
+	if shown_name.length() > EXIT_SCENE_NAME_MAX_LENGTH:
+		shown_name = shown_name.left(EXIT_SCENE_NAME_MAX_LENGTH - 1) + "…"
 	current_modal.set_title_text(exit_scene_title.format({"scene": shown_name}))
 	current_modal.set_body(exit_scene_body)
 	current_modal.set_primary_button_text(exit_scene_primary)
@@ -1049,6 +1053,8 @@ func _dismiss_chat_input_for_modal() -> void:
 ## before NodeGuard confirmed it: return at once. `site` names the caller for NodeGuard telemetry.
 func _async_ensure_modal(site: String, urgent := false) -> bool:
 	if is_instance_valid(current_modal):
+		# A reused instance must not keep the last modal's Android back behaviour.
+		current_modal.close_on_back = false
 		return true
 	if not await _async_create_modal(urgent):
 		return false
