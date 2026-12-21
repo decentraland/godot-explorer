@@ -1692,7 +1692,8 @@ func _on_discover_open():
 # Doesn't hide the navbar node too — the screen already draws above it by tree order, so the
 # collapsed toggle just stays covered, with no hide/show round trip to flash it for a frame.
 func _enter_menu_screen():
-	navbar.collapse()
+	if navbar.is_open():  # navbar_closed would close the menu this screen opens in (#3598)
+		navbar.collapse()
 	_show_joypad()
 	_close_left_panel(friends_panel)
 	_close_left_panel(notifications_panel)
