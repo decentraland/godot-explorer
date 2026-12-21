@@ -1436,7 +1436,6 @@ func _on_toast_mark_as_read(notification_d: Dictionary) -> void:
 func _on_loading_started() -> void:
 	_is_loading = true
 	_ban_check_generation += 1
-	Global.modal_manager.ban_pre_check_active = false
 	# Drop stale transient system toasts (e.g. copied-to-clipboard) from a previous run.
 	NotificationsManager.clear_system_toasts()
 	_session_hide_main_hud = false
@@ -1458,8 +1457,7 @@ func _on_loading_finished() -> void:
 	_update_version_label()
 	# Drain any toast queued while loading (or orphaned during the lobby before this consumer existed).
 	NotificationsManager.kick_queue()
-	if not Global.modal_manager.ban_pre_check_active:
-		_async_run_ban_check()
+	_async_run_ban_check()
 
 
 func _async_run_ban_check() -> void:
@@ -1482,7 +1480,6 @@ func _async_run_ban_check() -> void:
 
 	var allowed = await Global.async_check_scene_access(scene_id, realm_name)
 	if not allowed and generation == _ban_check_generation:
-		Global.modal_manager.ban_pre_check_active = true
 		Global.modal_manager.async_show_ban_pre_check_modal()
 
 

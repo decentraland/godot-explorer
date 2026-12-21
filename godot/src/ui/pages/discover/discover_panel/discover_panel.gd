@@ -351,9 +351,6 @@ func _on_report_content_pressed() -> void:
 
 func _on_report_bug_pressed() -> void:
 	_close_menu()
-	# Opens the full-screen (portrait) Discover behind the modal; the wiring behind open_discover
-	# already collapses the navbar/this panel and forces portrait.
-	Global.open_discover.emit()
 	_async_open_bug_report()
 
 

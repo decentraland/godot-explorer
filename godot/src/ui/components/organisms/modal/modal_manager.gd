@@ -48,7 +48,6 @@ var upgrade_modal_scene: PackedScene = null
 ## every async_show_upgrade_modal call; UpgradeNudgeCoordinator reads it after awaiting the
 ## modal's own tree_exited to decide whether to advance the nudge's cadence.
 var last_upgrade_show_interrupted_by_loading: bool = false
-var ban_pre_check_active: bool = false
 ## Suppresses a stale ban_kicked_modal triggered by comms after a pre-check was already handled.
 var _suppress_ban_kicked: bool = false
 var _canvas_layer: CanvasLayer = null
@@ -208,7 +207,6 @@ func _ready() -> void:
 		push_error(
 			"ModalManager: Could not load upgrade modal scene at: " + UPGRADE_MODAL_SCENE_PATH
 		)
-	Global.on_menu_close.connect(_on_menu_close_ban_recheck)
 	Global.loading_finished.connect(_on_loading_finished_clear_suppress)
 	Global.loading_started.connect(_on_upgrade_modal_loading_started)
 
@@ -1331,8 +1329,8 @@ func _on_exit_scene_leave() -> void:
 
 
 func _on_scene_crash_back() -> void:
-	Global.open_discover.emit()
 	close_current_modal()
+	Global.return_to_discover()
 
 
 # Low-memory warning (issue #2002) — "Continue anyway": keep the scene running,
@@ -1347,39 +1345,19 @@ func _on_low_memory_continue() -> void:
 
 # Low-memory warning — "Back to Discover": leave the heavy scene.
 func _on_low_memory_back() -> void:
-	Global.open_discover.emit()
 	close_current_modal()
+	Global.return_to_discover()
 
 
 func _on_ban_pre_check_go_to_discover() -> void:
 	close_current_modal()
 	_suppress_ban_kicked = true
-
-	if (
-		Global.realm.get_realm_string().is_empty()
-		and is_instance_valid(Global.get_explorer())
-		and not Global.is_orientation_portrait()
-	):
-		# Case 1: Cold start deep link, landscape — explorer loaded but no realm, open discover
-		_force_hide_loading_screen()
-		Global.set_orientation_portrait()
-		Global.open_discover.emit()
-		# Activate the loop AFTER opening discover, so any on_menu_close signals
-		# fired during the transition don't trigger a premature reshow.
-		ban_pre_check_active = true
-	elif not Global.is_orientation_portrait():
-		# Case 2: In-game command (/world, /goto) — open discover
-		_force_hide_loading_screen()
-		Global.set_orientation_portrait()
-		Global.open_discover.emit()
-		ban_pre_check_active = true
-	# Case 3: Already in discover — modal closed, discover is already behind
+	Global.return_to_discover()
 
 
 func _on_ban_go_to_discover() -> void:
 	close_current_modal()
-	Global.set_orientation_portrait()
-	Global.open_discover.emit()
+	Global.return_to_discover()
 
 
 func _on_modal_tree_exited() -> void:
@@ -1406,22 +1384,6 @@ func _force_hide_loading_screen() -> void:
 	explorer.loading_ui.hide()
 	# Run the normal post-loading path (release comms, restore audio, close navbar, etc.)
 	explorer.loading_ui.loading_screen_progress_logic.hide_loading_screen()
-
-
-func _on_menu_close_ban_recheck() -> void:
-	# Re-show the ban pre-check modal if it is still active and re-open discover
-	if ban_pre_check_active:
-		async_show_ban_pre_check_modal.call_deferred()
-
-
-## Re-shows the ban pre-check modal if it is still keeping the user out of the explorer.
-## Returns true when it was re-shown, so callers can stop their own navigation. The private
-## world modal is intentionally not covered here — its OK button just dismisses.
-func reshow_ban_modal() -> bool:
-	if ban_pre_check_active:
-		async_show_ban_pre_check_modal()
-		return true
-	return false
 
 
 ## Clear suppress flag after loading finishes.
