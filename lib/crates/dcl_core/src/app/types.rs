@@ -90,6 +90,8 @@ pub enum State {
     Loading {
         destination: Destination,
         progress: f32,
+        /// The place could not be reached: the entry waits for the player to retry or leave.
+        unreachable: bool,
     },
     InWorld {
         realm: String,
@@ -144,6 +146,9 @@ pub enum EntryRefusal {
     PrivateWorld,
     NeedsPassword,
     NotFound,
+    /// The place could not be asked about: the network failed or was too slow. Entering is still
+    /// pending, so retrying it is entering the same destination again.
+    Unreachable,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -186,7 +191,7 @@ pub enum EngineCommand {
     /// Everyone the user blocked or was blocked by: the engine hides their avatars and chat.
     SetBlocked(Vec<String>),
     /// The network came back after the connection monitor lost it: the engine loads again what
-    /// failed to download meanwhile.
+    /// failed to download meanwhile and reconnects comms without waiting out their backoff.
     RetryFailedDownloads,
 }
 

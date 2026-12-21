@@ -18,6 +18,7 @@ import { StreakDebugAction } from '../core/native';
 import { I18nKey, t } from '../i18n';
 import { streakDebug } from '../streak/api';
 import { streakChanged } from '../streak/store';
+import { ImageCacheRow } from './ImageCacheRow';
 import { devRealms } from './links';
 import { Group, SectionCaption, ToggleRow } from './rows';
 import type { SettingsModel } from './useSettings';
@@ -99,6 +100,7 @@ export function DevToolsSection({ m }: { m: SettingsModel }) {
           onChange={v => set('process_tick_quota', v, false)}
           onChangeEnd={v => set('process_tick_quota', v)}
         />
+        <ImageCacheRow />
         <Button
           big
           tone="secondary"

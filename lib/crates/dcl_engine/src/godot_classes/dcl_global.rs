@@ -256,8 +256,9 @@ pub struct DclGlobal {
     pub standalone: bool,
     #[var(pub)]
     pub session_id: GString,
-    /// Fixed width (canvas px) of the chat's notifications column, reported by the chat so the
-    /// scene interactable area is computed without hardcoding it. Stable per device.
+    /// Width (viewport px) of the chat column the scene interactable area leaves out: 1.x's fixed
+    /// 328 (`notifications.tscn`), which scenes were laid out against. The RN HUD's chat rows are
+    /// up to 337 wide (`hud/layout.ts`) and it sends no `SetChatWidth` today.
     #[var(pub)]
     pub chat_notifications_width: i32,
     /// The orientation layout state. The RN host owns the device orientation: the engine only
@@ -494,7 +495,7 @@ impl INode for DclGlobal {
             camera_mode_blocked: false,
             standalone: false,
             session_id: GString::new(),
-            chat_notifications_width: 0,
+            chat_notifications_width: 328,
             is_portrait: true,
             signing_out: false,
             logging_selftest: Default::default(),

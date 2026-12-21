@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   BackHandler,
-  Image,
   Keyboard,
   Pressable,
   ScrollView,
@@ -15,6 +14,7 @@ import {
   Dialog,
   Icon,
   LinearFill,
+  RemoteImage,
   TextField,
   u,
 } from '@dcl/ui-native';
@@ -212,7 +212,7 @@ export function EditProfile({
       >
         <View style={styles.avatar}>
           {profile.faceUrl ? (
-            <Image source={{ uri: profile.faceUrl }} style={styles.face} />
+            <RemoteImage uri={profile.faceUrl} style={styles.face} />
           ) : (
             <Icon name="user" size={48} color={colors.purple350} />
           )}

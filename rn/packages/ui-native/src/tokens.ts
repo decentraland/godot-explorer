@@ -101,8 +101,10 @@ export const colors = {
   aqua: '#34FEE6',
   /** Figma `color/success/300`. */
   success300: '#34CE77',
-  /** Figma `color/warning/300`. */
-  warning300: '#FE9C2A',
+  /** Figma `color/warning/200`. */
+  warning200: '#FFB95B',
+  /** Figma `color/error/200`. */
+  error200: '#E97177',
   /** Figma `color/mint` (end of the Trending tag gradient). */
   mint: '#34C070',
   /** Figma `color/orchid`: the NavBar selected-item glow. */
@@ -213,7 +215,8 @@ export const color = {
   },
   status: {
     success: colors.success300,
-    warning: colors.warning300,
+    warning: colors.warning200,
+    alert: colors.error200,
     online: colors.green,
     danger: colors.danger,
     live: colors.ruby,
@@ -411,5 +414,6 @@ export const layout = {
   gutter: u(24),
   gap: u(12),
   columns: 3,
-  navHeight: u(77),
+  /** Figma `NavBar` Portrait: a fixed 180 px, the system area included. */
+  navHeight: u(90),
 } as const;

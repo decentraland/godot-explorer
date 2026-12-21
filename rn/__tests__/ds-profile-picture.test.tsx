@@ -40,10 +40,15 @@ describe('ProfilePicture', () => {
     const none = render();
     expect(none.root.findAllByType(Skeleton)).toHaveLength(0);
     expect(JSON.stringify(none.toJSON())).toContain('"K"');
-    const broken = render({ uri: 'https://f/a.png' });
-    act(() => broken.root.findByType(Image).props.onError());
-    expect(broken.root.findAllByType(Image)).toHaveLength(0);
+    const broken = render({ uri: 'https://f/missing.png' });
+    act(() =>
+      broken.root
+        .findByType(Image)
+        .props.onError({ nativeEvent: { error: 'Failed', responseCode: 404 } }),
+    );
+    expect(broken.root.findAllByType(Skeleton)).toHaveLength(0);
     expect(JSON.stringify(broken.toJSON())).toContain('"K"');
+    act(() => broken.unmount());
   });
 
   it('starts over when the picture changes', () => {

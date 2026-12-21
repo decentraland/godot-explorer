@@ -59,8 +59,7 @@ export const HIDDEN_KEYS: SettingKey[] = [
 
 export const CACHE_SIZES_GB = [1, 2, 4] as const;
 
-/** 1..3 = Low, Medium, High; Very Low and Custom are not offered. */
-export const GRAPHIC_PROFILES = [1, 2, 3] as const;
+export const GRAPHIC_PROFILES = [0, 1, 2, 3] as const;
 
 /** Seconds of day for the Custom Skybox list, in display order. */
 export const SKYBOX_TIMES = [86400, 64800, 43200, 21600] as const;

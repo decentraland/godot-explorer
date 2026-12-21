@@ -1,5 +1,5 @@
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, Icon, u } from '@dcl/ui-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { colors, fonts, Icon, RemoteImage, u } from '@dcl/ui-native';
 import type { ChatProfile } from './types';
 import { fullName } from './useChatFeed';
 
@@ -25,7 +25,7 @@ export function MentionList({
           style={styles.item}
         >
           {p.face ? (
-            <Image source={{ uri: p.face }} style={styles.face} />
+            <RemoteImage uri={p.face} style={styles.face} />
           ) : (
             <View style={[styles.face, styles.facePlaceholder]}>
               <Icon name="user" size={9} color={colors.silver} />
