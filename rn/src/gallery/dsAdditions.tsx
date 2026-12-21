@@ -407,6 +407,15 @@ registerPreview('extra/ds-chat', {
             active
             badge
           />
+          <HudCircleButton
+            icon="chat"
+            activeIcon="chatFilled"
+            label="Chat"
+            size={44}
+            onPress={noop}
+            active
+            badge
+          />
           <NameChat name="NameLongExample" tag="#edea" />
           <NameChat name="NamePlayer" type="claimed" />
           <NameChat name="NamePlayer" type="foundation" />
