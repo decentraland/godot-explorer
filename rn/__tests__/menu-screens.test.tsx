@@ -410,6 +410,11 @@ describe('MenuDrawer', () => {
       expect(trackScreen).toHaveBeenCalledWith('EXIT_MODAL', [
         text('opened_from', 'explore_more'),
       ]);
+      expect(trackClick).toHaveBeenCalledWith(
+        'explore_more',
+        'DISCOVER_IN_GAME',
+        [],
+      );
       expect(trackClick).not.toHaveBeenCalledWith(
         'exit',
         expect.anything(),

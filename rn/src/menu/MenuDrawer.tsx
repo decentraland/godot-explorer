@@ -367,9 +367,10 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
               setOverlay({ kind: 'modal', target: { kind: 'place', place } })
             }
             onEvent={openEvent}
-            onExploreMore={() =>
-              setOverlay({ kind: 'exit', from: 'explore_more' })
-            }
+            onExploreMore={() => {
+              trackClick('explore_more', 'DISCOVER_IN_GAME');
+              setOverlay({ kind: 'exit', from: 'explore_more' });
+            }}
             onRetry={feed.reload}
             onKebab={action => {
               if (action === 'reload') {
