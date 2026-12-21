@@ -57,6 +57,8 @@ beyond a bare `s` (`Wearables`, `Emotes`). One exception: `pt_BR` says `Mochila`
 | Report             | Reportar                       | Denunciar              |
 | Block / Unblock    | Bloquear / Desbloquear         | Bloquear / Desbloquear |
 | Mute / Unmute      | Silenciar / Activar sonido     | Silenciar / Ativar som |
+| Reward             | Recompensa                     | Recompensa             |
+| Claim (a reward)   | Reclamar                       | Resgatar               |
 
 ## Mechanical rules
 

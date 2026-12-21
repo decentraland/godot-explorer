@@ -3,7 +3,13 @@
 //! a modal over the one the player is still standing in.
 
 use super::globals;
-use std::{collections::HashMap, sync::Mutex};
+use std::{
+    collections::HashMap,
+    sync::{
+        atomic::{AtomicU64, Ordering},
+        Mutex,
+    },
+};
 
 use dcl_core::{
     gates::{
@@ -26,6 +32,9 @@ use crate::{engine::local_task::on_core, godot_classes::dcl_global::DclGlobal};
 
 /// Passwords the shell collected for protected worlds, by normalized realm url.
 static WORLD_SECRETS: Mutex<Option<HashMap<String, String>>> = Mutex::new(None);
+
+/// The navigation asked for last. One asked for earlier gives way to it once resolved.
+static LATEST_NAVIGATION: AtomicU64 = AtomicU64::new(0);
 
 pub fn set_world_secret(realm_string: &str, secret: &str) {
     WORLD_SECRETS
@@ -89,11 +98,14 @@ impl Navigation {
     }
 
     /// /reload, scene-crash retry, loading-timeout retry. Not an intent: re-checking a place
-    /// we are already inside would refuse to reload a parcel the player walked to.
-    pub fn reload_current() -> Self {
+    /// we are already inside would refuse to reload a parcel the player walked to. `here` keeps
+    /// a world from sending the player to its spawn point.
+    pub fn reload_current(here: Option<(i32, i32)>) -> Self {
         Self {
+            realm: current_realm(),
+            parcel: here,
             is_intent: false,
-            ..Self::from_input("", None)
+            fallback_to_genesis: false,
         }
     }
 }
@@ -167,6 +179,10 @@ async fn resolve(navigation: &mut Navigation) -> Verdict {
         let secret = world_secret(&navigation.realm);
         resolution = resolve_once(&navigation.realm, navigation.parcel, secret).await;
     }
+    verdict(navigation, resolution)
+}
+
+fn verdict(navigation: &Navigation, resolution: Resolution) -> Verdict {
     let resolved = &resolution.resolved;
     match (resolved.failure, resolved.access) {
         // A restoration never refuses a parcel, nor waits on its lookup: it lands on grass, and
@@ -199,9 +215,16 @@ pub async fn go(mut navigation: Navigation, when: &str) -> bool {
         .loading_begin_episode(when.into(), navigation.realm.as_str().into());
     let started = Time::singleton().get_ticks_msec();
     godot_print!("[NAV] intent {navigation:?} {when}");
+    let attempt = LATEST_NAVIGATION.fetch_add(1, Ordering::Relaxed) + 1;
 
     let verdict = resolve(&mut navigation).await;
     let elapsed = Time::singleton().get_ticks_msec() - started;
+    // A later navigation owns the loading episode now: ending it, going or refusing with a
+    // modal here would answer a question the player no longer asks.
+    if LATEST_NAVIGATION.load(Ordering::Relaxed) != attempt {
+        log_verdict("superseded", &navigation, elapsed, "");
+        return false;
+    }
     match verdict {
         Verdict::Ready(resolution) => {
             log_verdict(
@@ -353,7 +376,7 @@ async fn enter(navigation: &Navigation, resolution: Resolution, when: &str) -> b
             listing: resolution.listing,
             credential: world_secret(&navigation.realm).unwrap_or_default(),
             wants_spawn: navigation.is_intent && navigation.parcel.is_none(),
-            has_parcel: navigation.parcel.is_some(),
+            parcel: navigation.parcel.map(|(x, y)| Vector2i::new(x, y)),
         };
         let realm = globals::realm();
         if !realm_flow::apply(realm, landing).await {
@@ -454,6 +477,42 @@ mod tests {
         set_world_secret("Arena.dcl.eth", "hunter2");
         assert_eq!(world_secret("arena.dcl.eth").as_deref(), Some("hunter2"));
         assert_eq!(world_secret("other.dcl.eth"), None);
+    }
+
+    /// What the resolve answers for a Genesis City parcel that holds no scene.
+    fn parcel_without_scene(failure: ResolveFailure) -> Resolution {
+        let mut resolution = Resolution::timed_out();
+        resolution.resolved.failure = Some(failure);
+        resolution.about = Some(serde_json::json!({}));
+        resolution
+    }
+
+    /// A bare coordinate in Genesis City has nowhere to fall back to: the realm's answer stands.
+    #[test]
+    fn a_teleport_to_a_parcel_without_a_scene_is_refused() {
+        let teleport = Navigation {
+            realm: "https://realm-provider-ea.decentraland.org/main".into(),
+            parcel: Some((-9, -9)),
+            is_intent: true,
+            fallback_to_genesis: true,
+        };
+        for failure in [
+            ResolveFailure::ParcelEmpty,
+            ResolveFailure::ParcelOutOfBounds,
+        ] {
+            let outcome = verdict(&teleport, parcel_without_scene(failure));
+            assert!(matches!(outcome, Verdict::Failed(refused) if refused == failure));
+        }
+    }
+
+    #[test]
+    fn a_restoration_still_lands_on_an_empty_parcel() {
+        let restore = Navigation::restore(
+            "https://realm-provider-ea.decentraland.org/main",
+            Some((-9, -9)),
+        );
+        let outcome = verdict(&restore, parcel_without_scene(ResolveFailure::ParcelEmpty));
+        assert!(matches!(outcome, Verdict::Ready(_)));
     }
 
     #[test]

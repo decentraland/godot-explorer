@@ -7,11 +7,14 @@ mod deletion;
 mod links;
 mod report;
 mod signin;
+mod upgrade;
 
 #[cfg(test)]
 mod deletion_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod upgrade_tests;
 
 use std::sync::{
     atomic::{AtomicBool, Ordering},

@@ -10,6 +10,7 @@ import {
   Notification,
   u,
 } from '@dcl/ui-native';
+import { useNeedsEmail } from '../addEmail/store';
 import { t } from '../i18n';
 import { shortenAddress } from './format';
 import type { SettingsModel } from './useSettings';
@@ -35,6 +36,8 @@ export function AccountSection({
 }) {
   const { account, api } = m;
   const [dialog, setDialog] = useState<DialogKind>(initialDialog);
+  // A guest's card waits for the check, so one that already added an email never sees it flash.
+  const needsEmail = useNeedsEmail(api.needsEmail, 'settings');
 
   const signOut = async () => {
     setDialog(null);
@@ -71,15 +74,17 @@ export function AccountSection({
           {shortenAddress(account.address)}
         </AppText>
         <View style={styles.gap}>
-          {account.guest ? (
-            <Notification
-              title={t('SETTINGS_UNLOCK_TITLE')}
-              body={t('SETTINGS_UNLOCK_BODY')}
-              actionLabel={t('SETTINGS_ADD_EMAIL')}
-              onAction={() => {
-                api.startEmailUpgrade();
-              }}
-            />
+          {account.guest && needsEmail !== false ? (
+            needsEmail && (
+              <Notification
+                title={t('SETTINGS_UNLOCK_TITLE')}
+                body={t('SETTINGS_UNLOCK_BODY')}
+                actionLabel={t('SETTINGS_ADD_EMAIL')}
+                onAction={() => {
+                  api.startEmailUpgrade();
+                }}
+              />
+            )
           ) : (
             <Dropdown
               readOnly

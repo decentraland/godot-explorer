@@ -21,4 +21,7 @@ export type SessionApi = Pick<
   | 'signInWalletComplete'
   | 'signOut'
   | 'handleDeepLink'
+  | 'guestNeedsEmail'
+  | 'linkEmailStart'
+  | 'linkEmailVerify'
 >;

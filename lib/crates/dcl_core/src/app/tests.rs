@@ -790,6 +790,42 @@ fn the_preview_over_a_running_world_is_an_overlay_that_keeps_the_state() {
 }
 
 #[test]
+fn an_overlay_can_relayout_and_close_during_a_scene_load() {
+    let (mut app, engine) = in_a_world(&Arc::new(Facts::default()));
+    app.show_avatar_preview(RECT, true).unwrap();
+    app.engine_event(load_started(1, 2));
+    app.show_avatar_preview(RECT, false).unwrap();
+    app.hide_avatar_preview().unwrap();
+    assert!(matches!(app.state(), State::Loading { .. }));
+    assert_eq!(
+        engine.take().last(),
+        Some(&EngineCommand::HideAvatarPreview)
+    );
+    assert!(app.show_avatar_preview(RECT, false).is_err());
+}
+
+#[test]
+fn replacing_the_world_or_signing_out_releases_the_live_surface() {
+    for sign_out in [false, true] {
+        let (mut app, events) = signed_in();
+        with_engine(&mut app);
+        app.enter_world(plaza()).unwrap();
+        app.engine_event(EngineEvent::LoadingFinished {
+            realm: "main".into(),
+            parcel: Parcel::new(0, 0),
+        });
+        app.show_avatar_preview(RECT, false).unwrap();
+        if sign_out {
+            app.sign_out().unwrap();
+        } else {
+            app.enter_world(plaza()).unwrap();
+        }
+        assert_eq!(*events.preview_modes.lock().unwrap(), vec![true, false]);
+        assert!(app.hide_avatar_preview().is_err());
+    }
+}
+
+#[test]
 fn a_still_overlay_over_a_world_never_raises_the_surface() {
     let recorder = Arc::new(Recorder::default());
     let mut app = App::new(recorder.clone());

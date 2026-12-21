@@ -793,9 +793,12 @@ describe('Backpack layouts', () => {
       act(() => node.props.onLayout({ nativeEvent: { layout: { width } } }));
     const sides = () => {
       const [start, , end] = row.children as ReactTestInstance[];
-      return [start, end].map(
-        side => StyleSheet.flatten(side.props.style).width,
-      );
+      return [start, end].map(side => {
+        const style = StyleSheet.flatten(side.props.style);
+        // A zero flex basis collapses the spacer and puts Wearables under Back on web.
+        expect(style.flex).toBeUndefined();
+        return style.width;
+      });
     };
     const [startSide, , endSide] = row.children as ReactTestInstance[];
     expect(startSide.findAllByType(IconButton)).toHaveLength(1);
