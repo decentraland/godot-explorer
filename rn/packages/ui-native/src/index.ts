@@ -57,7 +57,7 @@ export { GradientView, LinearFill, RadialFill } from './Gradient';
 export { Header } from './Header';
 export { CreditsBadge } from './CreditsBadge';
 export { HudCircleButton } from './HudCircleButton';
-export { ChatHeader } from './ChatHeader';
+export { CHAT_STRIP_WIDTH, ChatHeader } from './ChatHeader';
 export type { ChatHeaderType } from './ChatHeader';
 export { ChatMessage } from './ChatMessage';
 export type {

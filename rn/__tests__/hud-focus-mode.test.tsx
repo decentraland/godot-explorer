@@ -5,7 +5,7 @@ import { setCoreForTests } from '../src/core';
 import { createMockCore } from '../src/core/mock';
 import { Control_Tags } from '../src/core/native';
 import { HINT_MS, pillarWidth } from '../src/hud/FocusMode';
-import { space } from '@dcl/ui-native';
+import { space, u } from '@dcl/ui-native';
 import { Hud } from '../src/hud/Hud';
 import { HudApi, coreHudApi } from '../src/hud/hudApi';
 import { setMenuOpen } from '../src/hud/hudSignals';
@@ -239,5 +239,32 @@ describe('Focus Mode', () => {
     const style = StyleSheet.flatten(controls.props.style);
     expect(style.paddingLeft).toBeCloseTo(space['64'] + 52);
     expect(style.paddingRight).toBeCloseTo(space['64'] + 52);
+  });
+
+  it('lets the side bars give way so a vertical stream keeps both buttons on the row', async () => {
+    landscape();
+    const { api, emit } = fakeApi();
+    const tree = await mount(api);
+    emit({ type: 'focus_mode', data: { aspect: 9 / 16 } });
+    // 9:16 in 744 x 360 would leave 270.75 dp bars, more than the row can spare.
+    expect(pillarWidth({ width: 744, height: 360 }, 9 / 16)).toBeCloseTo(
+      270.75,
+    );
+    const [area] = tree.root.findAll(
+      n => typeof n.props.onLayout === 'function' && !n.props.testID,
+    );
+    act(() =>
+      area.props.onLayout({
+        nativeEvent: { layout: { x: 0, y: 0, width: 744, height: 360 } },
+      }),
+    );
+    const [controls] = tree.root.findAll(
+      n =>
+        n.props.pointerEvents === 'box-none' &&
+        StyleSheet.flatten(n.props.style)?.justifyContent === 'space-between',
+    );
+    const style = StyleSheet.flatten(controls.props.style);
+    const row = 744 - style.paddingLeft - style.paddingRight;
+    expect(row).toBeGreaterThanOrEqual(2 * u(33) + space.md - 1e-6);
   });
 });

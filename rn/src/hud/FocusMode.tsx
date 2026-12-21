@@ -34,6 +34,8 @@ export const CHAT_WIDTH = u(225);
 const STATUS_RESERVE = u(46);
 /** Portrait: 42 px between the header and the video (no Figma variable). */
 const VIDEO_GAP = u(21);
+/** What the landscape control row keeps for itself: the two buttons and the gap between them. */
+const MIN_CONTROLS = 2 * u(BUTTON.landscape) + space.md;
 
 /** The side bars the engine leaves when it fits a stream of this `aspect` in a hole (contain,
  * centred): the stream is never cropped, so a narrow one leaves black on both sides. */
@@ -146,7 +148,11 @@ export function FocusMode({
   );
 
   if (!portrait) {
-    const pillar = pillarWidth(area, aspect);
+    // A narrow stream must not squeeze the buttons off their row: the bars give way first.
+    const pillar = Math.min(
+      pillarWidth(area, aspect),
+      Math.max(0, (area.width - 2 * space['64'] - MIN_CONTROLS) / 2),
+    );
     return (
       <View style={styles.landscape}>
         <View

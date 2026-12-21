@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { u } from '@dcl/ui-native';
+import { CHAT_STRIP_WIDTH } from '@dcl/ui-native';
 import { Insets, registerPreview } from '../gallery/registry';
 import { GodotPlaceholder } from '../godot/GodotPlaceholder';
 import { LoadingCover, CoverPlace } from '../world/LoadingCover';
@@ -263,7 +263,8 @@ function FittedVideo({
 }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const holeWidth = width - (collapsed ? u(36) : CHAT_WIDTH) - insets.right;
+  const holeWidth =
+    width - (collapsed ? CHAT_STRIP_WIDTH : CHAT_WIDTH) - insets.right;
   const videoWidth = Math.min(holeWidth, height * aspect);
   const videoHeight = Math.min(height, holeWidth / aspect);
   return (

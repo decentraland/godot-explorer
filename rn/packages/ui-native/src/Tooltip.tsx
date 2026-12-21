@@ -16,9 +16,12 @@ const OVERLAP = u(0.5);
 
 type Point = [number, number];
 
-function arrowPath(side: Exclude<TooltipArrow, 'none'>) {
+// The Svg box is the arrow plus the overlap strip on the body side, so nothing is painted outside it.
+function arrowShape(side: Exclude<TooltipArrow, 'none'>) {
   const [w, h] =
     side === 'left' || side === 'right' ? [DEPTH, BASE] : [BASE, DEPTH];
+  const [ox, oy] =
+    side === 'right' ? [OVERLAP, 0] : side === 'bottom' ? [0, OVERLAP] : [0, 0];
   const points: Record<typeof side, [Point, Point, Point]> = {
     left: [
       [w, 0],
@@ -41,7 +44,11 @@ function arrowPath(side: Exclude<TooltipArrow, 'none'>) {
       [w, 0],
     ],
   };
-  const [a, tip, b] = points[side];
+  const [a, tip, b] = points[side].map(([x, y]): Point => [x + ox, y + oy]) as [
+    Point,
+    Point,
+    Point,
+  ];
   const toward = (p: Point): Point => {
     const dx = p[0] - tip[0];
     const dy = p[1] - tip[1];
@@ -49,10 +56,17 @@ function arrowPath(side: Exclude<TooltipArrow, 'none'>) {
     return [tip[0] + (dx / len) * TIP_RADIUS, tip[1] + (dy / len) * TIP_RADIUS];
   };
   const [t1, t2] = [toward(a), toward(b)];
+  const strip = {
+    left: { x: w, y: 0, width: OVERLAP, height: h },
+    right: { x: 0, y: 0, width: OVERLAP, height: h },
+    top: { x: 0, y: h, width: w, height: OVERLAP },
+    bottom: { x: 0, y: 0, width: w, height: OVERLAP },
+  }[side];
   return {
-    w,
-    h,
+    w: w + ox + (side === 'left' ? OVERLAP : 0),
+    h: h + oy + (side === 'top' ? OVERLAP : 0),
     d: `M${a} L${t1} Q${tip} ${t2} L${b} Z`,
+    strip,
   };
 }
 
@@ -62,19 +76,6 @@ const ARROW_POSITION: Record<Exclude<TooltipArrow, 'none'>, ViewStyle> = {
   top: { top: -DEPTH, left: '50%', marginLeft: -BASE / 2 },
   bottom: { bottom: -DEPTH, left: '50%', marginLeft: -BASE / 2 },
 };
-
-// A strip under the arrow's base, on the body side.
-function baseStrip(side: Exclude<TooltipArrow, 'none'>) {
-  const [w, h] =
-    side === 'left' || side === 'right' ? [DEPTH, BASE] : [BASE, DEPTH];
-  const rect = {
-    left: { x: w, y: 0, width: OVERLAP, height: h },
-    right: { x: -OVERLAP, y: 0, width: OVERLAP, height: h },
-    top: { x: 0, y: h, width: w, height: OVERLAP },
-    bottom: { x: 0, y: -OVERLAP, width: w, height: OVERLAP },
-  };
-  return rect[side];
-}
 
 /** Figma `Tooltip`: `arrow="none"` is the plain style (1px border; the Figma background blur is
  * not drawn): it hugs the text, is at least 48 high, grows with lines and wraps at 340. The other
@@ -99,11 +100,7 @@ export function Tooltip({
   const shape =
     arrow === 'none'
       ? null
-      : {
-          ...arrowPath(arrow),
-          position: ARROW_POSITION[arrow],
-          strip: baseStrip(arrow),
-        };
+      : { ...arrowShape(arrow), position: ARROW_POSITION[arrow] };
   return (
     <View
       style={[
@@ -146,6 +143,6 @@ const styles = StyleSheet.create({
   small: { paddingVertical: space.sm, paddingHorizontal: space['14'] },
   large: { paddingVertical: space.xs, paddingHorizontal: space.lg },
   plain: { borderWidth: u(0.5), borderColor: colors.purple350 },
-  arrow: { position: 'absolute', overflow: 'visible' },
+  arrow: { position: 'absolute' },
   centred: { textAlign: 'center' },
 });
