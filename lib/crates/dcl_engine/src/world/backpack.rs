@@ -189,14 +189,15 @@ impl Backpack {
     /// previous avatar in the hole.
     async fn clear_preview_control(&self, preview: &Gd<AvatarPreview>) {
         let mut control = preview.clone();
-        control.set_visible(false);
-        set_update_mode(preview, UpdateMode::ALWAYS);
+        // Keep the control visible in the tree so its SubViewport actually renders, but fully
+        // transparent so the stale frame never reaches the hole while it is replaced.
+        control.set_visible(true);
+        control.set_modulate(Color::from_rgba(1.0, 1.0, 1.0, 0.0));
+        set_update_mode(preview, UpdateMode::WHEN_VISIBLE);
         next_frame().await;
         next_frame().await;
-        if !self.is_shown() {
-            return;
-        }
-        let drawn = !self.stills.is_active();
+        control.set_modulate(Color::from_rgba(1.0, 1.0, 1.0, 1.0));
+        let drawn = self.is_shown() && !self.stills.is_active();
         control.set_visible(drawn);
         set_update_mode(
             preview,
