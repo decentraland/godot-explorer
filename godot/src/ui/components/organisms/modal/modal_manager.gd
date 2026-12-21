@@ -20,6 +20,9 @@ const INPUT_MODAL_SCENE_PATH = "res://src/ui/components/organisms/input_modal/in
 const CODE_MODAL_SCENE_PATH = "res://src/ui/components/organisms/code_modal/code_modal.tscn"
 const BUG_REPORT_MODAL_SCENE_PATH = "res://src/ui/components/organisms/bug_report/bug_report_modal.tscn"
 
+const EXIT_FROM_NAVBAR := "navbar"
+const EXIT_FROM_EXPLORE_MORE := "explore_more"
+
 const REWARD_MODAL_SCENE_PATH = "res://src/ui/components/organisms/reward_modal/reward_modal.tscn"
 const UPGRADE_MODAL_SCENE_PATH = "res://src/ui/components/organisms/upgrade_modal/upgrade_modal.tscn"
 
@@ -437,6 +440,29 @@ func async_show_reload_scene_modal() -> void:
 	_disconnect_button_signals()
 	current_modal.button_primary.pressed.connect(_on_reload_scene_primary)
 	current_modal.button_secondary.pressed.connect(close_current_modal)
+
+
+## "Leave {scene}?" over the menu: STAY (or a tap outside, or Android back) closes it, LEAVE
+## returns to Discover. `opened_from` is EXIT_FROM_NAVBAR or EXIT_FROM_EXPLORE_MORE.
+func async_show_exit_scene_modal(scene_name: String, opened_from: String) -> void:
+	if not await _async_ensure_modal("ModalManager.async_show_exit_scene_modal"):
+		return
+
+	var shown_name: String = (
+		scene_name if not scene_name.is_empty() else exit_scene_name_fallback.text()
+	)
+	current_modal.set_title_text(exit_scene_title.format({"scene": shown_name}))
+	current_modal.set_body(exit_scene_body)
+	current_modal.set_primary_button_text(exit_scene_primary)
+	current_modal.set_secondary_button_text(exit_scene_secondary)
+	current_modal.hide_icon()
+	current_modal.hide_url()
+	current_modal.show()
+	Global.metrics.track_screen_viewed("EXIT_MODAL", JSON.stringify({"opened_from": opened_from}))
+
+	_disconnect_button_signals()
+	current_modal.button_primary.pressed.connect(_on_exit_scene_leave)
+	current_modal.button_secondary.pressed.connect(_on_exit_scene_stay)
 
 
 ## Shows a LOW_MEMORY warning modal (issue #2002): the memory monitor detected
@@ -1272,6 +1298,17 @@ func _on_reload_scene_primary() -> void:
 		)
 	Navigator.async_go(Destination.reload_current(), "on_reload")
 	close_current_modal()
+
+
+func _on_exit_scene_stay() -> void:
+	Global.metrics.track_click_button("stay", "EXIT_MODAL", "")
+	close_current_modal()
+
+
+func _on_exit_scene_leave() -> void:
+	Global.metrics.track_click_button("leave", "EXIT_MODAL", "")
+	close_current_modal()
+	Global.return_to_discover()
 
 
 func _on_scene_crash_back() -> void:

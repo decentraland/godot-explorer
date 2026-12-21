@@ -32,6 +32,8 @@ func _ready() -> void:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and visible and not blocker:
+		Global.modal_manager.close_current_modal()
 	if what == NOTIFICATION_VISIBILITY_CHANGED:
 		if visible:
 			# Update size when modal becomes visible
