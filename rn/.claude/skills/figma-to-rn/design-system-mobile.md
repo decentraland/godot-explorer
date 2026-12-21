@@ -267,12 +267,14 @@ Audited 2026-11-02 against `Control/Switch` 562:9023, `Control/Slider` 562:9048,
 | States | Focus/Open: 1px Lavender Light border · Disabled: **Black 30%** bg (`surface/overlayDisabled`, the `DropdownLabeled` Disabled instance since 11-06; the standalone `Input/Dropdown` node still says 20%), White 20% text, label White 30% · ReadOnly: no chevron, Gray text · Error: 1px `status/danger` #FB3B3B (the node has no message row; code draws one, States rule) | `fieldOpen` / `fieldDisabled` (`black30`) + `textDisabled` + `labelDisabled` / `readOnly` prop / `error` prop (`colors.danger`) |
 | Label | `Input/Label`: Medium 30 Snow, gap 20 to the field | `u(15)` medium, `marginBottom: u(10)` |
 | Options list | `surface/menu` #1B002D, 1px border (Down node says `alpha.violet70`, Up node says `border/menu` = Lavender Light 70% — the theme token wins), radius 12, padding 8, gap 8, `Elevation/Down` or `/Up` | `colors.menu`, `colors.lavender70`, `u(6)`/`u(4)`/`u(4)`, `elevation.down|up` |
-| Scroll height | 388 = p 8×2 + 5 rows × 68 + 4 gaps × 8 | `listHeight` counts the gaps (5 rows + 4 × `u(4)`); the gap sits on the `ScrollView` content (it was on the outer list, so rows had none until 11-10) |
+| Scroll height | `1433:175` Auto: 388 = inset 8×2 + 5 rows × 68 + 4 gaps × 8 | The 8 px inset **includes** the stroke. `padding: space.xs - border.thin` keeps the last row fully visible; gaps belong on the `ScrollView` content. |
 | Action=Button / Action=Copy | a `Button/Primary` Medium ("CONNECT", since 11-06; was Secondary Outline) or an `Icon/Menu` copy stretched to the field height after the field, gap 16 | not built (no consumer) |
 | Option | 68 tall, px 16, radius 12; Selected = Black 40% bg + Lavender Light text + `Icon/Base` Check 40 | `row`/`rowSelected`/`textSelected`, check `size={20}` |
 
 The old `variant="settings"` (tighter paddings) is gone: the Figma field already is the tight one.
-`Input/Label` Description (helper, Caption2 Regular 22 Pearl) renders under the field at `u(11)`.
+`Input/Label` Description (Caption2 Regular 22 Pearl) is not the helper **below** a dropdown.
+In Settings `l6t9Qs4ZueQdFhE6Gcp6hZ`, `1397:6516` → `562:6671` is B3 Regular 20, gap 10,
+Gray at 30% when disabled. The enabled helpers in `1397:7138` and `1398:8062` render in Gray.
 
 ## Modals page — `Dialog`
 
@@ -361,10 +363,16 @@ Collapsed (54 = the handle alone). `Sheet/Footer` 841:1039: 200 tall Purple 500,
 row (the description says 20dp of bottom space; the node has 46 px left over — code: `minHeight u(100)`
 and `max(u(20), bottomInset)`). Examples 841:1058: Profile, Backpack (Fixed), Backpack collapsed, Entry
 flow (Handle=Off + footer: `Button/Secondary` hug + `Button/Primary` fill, Large, gap 18) and Discover
-detail (over `Modal/Scrim`). Code: `Sheet` (static, `handle` / `height` / `footer`) and `SheetFooter`;
-`BottomSheet` (draggable) draws the same body and handle itself and exports `SHEET_HANDLE_HEIGHT`
-(`u(32)`); its old `background` / `handleWidth` / `handlePadding` props are gone. Backpack peek = 27dp
-(Collapsed), the Discover detail scrim = Black 60% like `Dialog`.
+detail (over `Modal/Scrim`). Code: `Sheet` (static, `handle` / `height` / `footer`) and `SheetFooter`
+(lays its children out as the button row, gap 18 px);
+`BottomSheet` (draggable) draws the same body and handle itself, with an optional `footer` pinned to the
+screen's bottom and an `enter` slide-up; its old `background` / `handleWidth` / `handlePadding` props are gone. Backpack peek = 27dp
+(Collapsed). `Modal/Scrim` 591:118 is Black 40% with a 12 px background blur → `Scrim` (the screen
+under a Discover sheet blurs itself); `Dialog` uses `Scrim strong`, Black 60%, its no-blur fallback.
+The Discover sheets' own pieces have no Figma component yet: `SheetTitle` ("Name - Fav"), `HeroImage` +
+`DataNotice` ("Image" + "Alets data"), `Description` ("Text"), `Divider` (1 px lines and top strokes:
+Lavender 50, Pearl; White 30 is code's), `EventDateRow` ("Day"), `EventVenueRow` and `FriendHeader`
+("Friend"); `ProfilePicture ring` is `Friend/Card`'s ringed avatar.
 
 ## Tabs page — `Tabs`
 
@@ -403,9 +411,12 @@ whenever `onBack && onTicket`.
 ## NavBar page — `BottomNav`
 
 The page was called "Menu" until 2026-11-06; "Menu" is now the floating context menu (next section).
-`NavBar` 635:211 Portrait 720×180 (fixed; the padding sums to 154, the rest is the home-indicator
-area the code adds as `bottomInset`): pt 32, pb 40 (+ safe-area), px 64, gap 56, items `NavBar/Item`
-82 (`u(41)`), background `surface/navbar` rgba(26,9,37,0.9) (`colors.navbar`) with `NavBar/Portrait`
+`NavBar` 635:211 Portrait 720×180 (fixed, the system area included: the padding sums to 154 and the
+26 px left over are for the home indicator): pt 32, pb 40, px 64, gap 56, items `NavBar/Item`
+82 (`u(41)`); code: `minHeight` `layout.navHeight` (90 dp) and `max(space['40'], bottomInset)` under the
+items, so the safe-area inset fills the 33 dp under the icons instead of adding to it (iPhone 34 → 91 dp at
+scale 1, 90 dp × scale on the phone; Android gesture bar 24 → 90 dp). The set's description still says to
+add the inset below the bar; every frame draws it inside the 180 px, and design flagged the taller iOS bar. Background `surface/navbar` rgba(26,9,37,0.9) (`colors.navbar`) with `NavBar/Portrait`
 (blur 16 + shadow 0/-4/4 **Black 25%** = `colors.black25`; since the designer's 2026-11-03 pass the
 Portrait fill is `surface/navbar` as well — `colors.navbar` in both orientations). Active = the gradient `Icon/NavBar` + the "Selected indicator"
 on the bar edge: a 74×2 `#E8B9FF` line whose ends fade (stops 10%/50%/90%) over a 56×103 ellipse

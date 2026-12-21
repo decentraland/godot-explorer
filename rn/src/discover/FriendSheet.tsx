@@ -1,18 +1,17 @@
 import { StyleSheet, View } from 'react-native';
-import { AppText, colors, u, space } from '@dcl/ui-native';
+import {
+  AppText,
+  colors,
+  FriendHeader,
+  SheetTitle,
+  space,
+} from '@dcl/ui-native';
 import { t } from '../i18n';
 import { SheetShell } from './SheetShell';
-import { FriendAvatar } from './MoreCards';
-import {
-  ActionRow,
-  Byline,
-  Hero,
-  JumpButton,
-  PlaceActions,
-} from './SheetParts';
+import { Byline, Hero, JumpButton, PlaceActions } from './SheetParts';
 import type { Friend, VoteState } from './types';
 
-const FRACTION = 0.605;
+const FRACTION = 0.6025;
 
 /** A friend and the place they are in, with that place's actions. */
 export function FriendSheet({
@@ -40,33 +39,29 @@ export function FriendSheet({
       expandable={false}
       onClose={onClose}
       footer={
-        <ActionRow>
+        <>
           {place && vote !== undefined ? (
             <PlaceActions vote={vote} onShare={onShare} onVote={onVote} />
           ) : null}
           <JumpButton onPress={onJumpIn} />
-        </ActionRow>
+        </>
       }
     >
       {() => (
         <View>
-          <View style={styles.who}>
-            <FriendAvatar friend={friend} size={40} />
-            <AppText variant="Account/Name" style={styles.name}>
-              {friend.name}
-              {friend.tag ? (
-                <AppText
-                  variant="Caption1"
-                  style={styles.tag}
-                >{` ${friend.tag}`}</AppText>
-              ) : null}
-            </AppText>
-          </View>
+          <FriendHeader
+            name={friend.name}
+            tag={friend.tag}
+            avatarUri={friend.picture}
+            avatarBackdrop={friend.color}
+          />
           {place ? (
             <>
-              <AppText variant="title" numberOfLines={2} style={styles.title}>
-                {place.title}
-              </AppText>
+              <SheetTitle
+                title={place.title}
+                numberOfLines={2}
+                style={styles.title}
+              />
               <Byline creator={place.creator} />
               <Hero image={place.image} downloadMb={downloadMb} />
             </>
@@ -82,15 +77,6 @@ export function FriendSheet({
 }
 
 const styles = StyleSheet.create({
-  who: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: space.lg,
-    marginTop: space['3xs'],
-  },
-  name: { fontSize: u(17) },
-  tag: { color: colors.white70 },
-  title: { marginTop: space['40'], lineHeight: u(25.5) },
+  title: { marginTop: space['40'] },
   offline: { marginTop: space['40'], color: colors.white70 },
 });

@@ -3,16 +3,17 @@ import {
   Linking,
   Share,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
 } from 'react-native';
 import {
-  AppText,
   Button,
-  colors,
-  fonts,
+  Description,
+  Divider,
+  EventDateRow,
+  EventVenueRow,
   IconButton,
+  SheetTitle,
   u,
   space,
 } from '@dcl/ui-native';
@@ -21,14 +22,7 @@ import { DiscoverEvent } from './api';
 import { EventBadges } from './Cards';
 import { calendarUrl, eventJumpLink, formatSchedule } from './eventTime';
 import { SheetShell, SheetSnap } from './SheetShell';
-import {
-  ActionRow,
-  Byline,
-  Description,
-  Hero,
-  JumpButton,
-  StatRow,
-} from './SheetParts';
+import { Byline, Hero, JumpButton, StatRow } from './SheetParts';
 import { eventMeta } from './stats';
 
 const COLLAPSED = 0.545;
@@ -93,7 +87,7 @@ export function EventSheet({
       initial={initial}
       onClose={onClose}
       footer={
-        <ActionRow>
+        <>
           <IconButton
             big
             icon="share"
@@ -120,21 +114,17 @@ export function EventSheet({
               />
             </View>
           )}
-        </ActionRow>
+        </>
       }
     >
       {snap => (
         <View>
           <View>
-            <View onLayout={e => setTitleHeight(e.nativeEvent.layout.height)}>
-              <AppText
-                variant="title"
-                numberOfLines={snap === 'expanded' ? undefined : 2}
-                style={styles.title}
-              >
-                {event.title}
-              </AppText>
-            </View>
+            <SheetTitle
+              title={event.title}
+              numberOfLines={snap === 'expanded' ? undefined : 2}
+              onHeight={setTitleHeight}
+            />
             <Byline creator={event.creator} />
           </View>
           <Hero
@@ -156,54 +146,52 @@ export function EventSheet({
           {snap === 'expanded' ? (
             <View style={styles.more}>
               {event.description ? (
-                <View style={[styles.section, styles.about]}>
-                  <Description text={event.description} />
-                </View>
+                <>
+                  <Divider />
+                  <View style={[styles.section, styles.about]}>
+                    <Description
+                      label={t('COMMON_DESCRIPTION')}
+                      text={event.description}
+                    />
+                  </View>
+                </>
               ) : null}
               {upcoming.length ? (
-                <View style={styles.section}>
-                  {upcoming.map((slot, i) => {
-                    const { day, time } = formatSchedule(
-                      slot.start,
-                      slot.end,
-                      offset,
-                    );
-                    return (
-                      <View key={i} style={styles.row}>
-                        <AppText style={styles.line}>
-                          {day} <Text style={styles.accent}>{time}</Text>
-                        </AppText>
-                        <IconButton
-                          big
-                          size={32}
-                          icon="calendar"
-                          accessibilityLabel={t('EVENT_ADD_TO_CALENDAR')}
-                          onPress={() =>
+                <>
+                  <Divider />
+                  <View style={styles.section}>
+                    {upcoming.map((slot, i) => {
+                      const { day, time } = formatSchedule(
+                        slot.start,
+                        slot.end,
+                        offset,
+                      );
+                      return (
+                        <EventDateRow
+                          key={i}
+                          day={day}
+                          time={time}
+                          calendarLabel={t('EVENT_ADD_TO_CALENDAR')}
+                          onAddToCalendar={() =>
                             addToCalendar(event, slot.start, slot.end)
                           }
                         />
-                      </View>
-                    );
-                  })}
-                </View>
+                      );
+                    })}
+                  </View>
+                </>
               ) : null}
-              <View style={[styles.section, styles.row]}>
-                <AppText style={[styles.line, styles.where]} numberOfLines={1}>
-                  {event.venue ? (
-                    <Text style={styles.venue}>{`${event.venue} `}</Text>
-                  ) : null}
-                  <Text style={styles.accent}>
-                    {event.place.world
+              <Divider />
+              <View style={styles.section}>
+                <EventVenueRow
+                  venue={event.venue}
+                  location={
+                    event.place.world
                       ? event.place.location
-                      : `(${event.place.x},${event.place.y})`}
-                  </Text>
-                </AppText>
-                <IconButton
-                  variant="primary"
-                  size={32}
-                  icon="jumpIn"
-                  accessibilityLabel={t('COMMON_JUMP_IN')}
-                  onPress={onJumpIn}
+                      : `(${event.place.x},${event.place.y})`
+                  }
+                  jumpInLabel={t('COMMON_JUMP_IN')}
+                  onJumpIn={onJumpIn}
                 />
               </View>
             </View>
@@ -215,36 +203,14 @@ export function EventSheet({
 }
 
 const styles = StyleSheet.create({
-  // The frame's line, so an emoji in the title does not make it taller.
-  title: { lineHeight: u(25.5) },
   heroCollapsed: { marginTop: u(14) },
   heroExpanded: { marginTop: space['30'] },
   statsCollapsed: { marginTop: space.xl },
   statsExpanded: { marginTop: u(14) },
   remind: { flex: 1 },
   // Figma Dates / location blocks: a top rule, 40 px padding, rows 32 px apart.
-  section: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.lavender50,
-    paddingVertical: space['40'],
-    gap: space.xl,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: space.md,
-  },
-  line: {
-    flexShrink: 1,
-    fontSize: u(11),
-    lineHeight: u(26.75),
-    color: colors.pearl,
-  },
-  accent: { color: colors.lavenderLight },
+  section: { paddingVertical: space['40'], gap: space.xl },
   // Figma More Info: 40 px under the stats, then ruled blocks (description, dates, venue).
   more: { marginTop: space['40'] },
   about: { gap: 0 },
-  where: { flex: 1 },
-  venue: { fontFamily: fonts.semibold },
 });

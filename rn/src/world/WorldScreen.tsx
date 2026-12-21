@@ -53,6 +53,15 @@ export function WorldScreen({
     };
   }, []);
 
+  // The place could not be asked about (no network): the cover offers to try again.
+  const unreachable =
+    coreState.tag === 'Loading' && coreState.inner.unreachable;
+  useEffect(() => {
+    if (unreachable) {
+      dispatch({ type: 'failed' });
+    }
+  }, [unreachable, dispatch]);
+
   const reload = () => {
     dispatch({ type: 'restart' });
     if (arrived && coreState.tag === 'Loading') {

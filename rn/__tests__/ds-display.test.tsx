@@ -82,6 +82,13 @@ function pressable(tree: ReturnType<typeof create>, label: string) {
   return node;
 }
 
+// Fresco's message for an HTTP error (Android); not found is not asked for again.
+const notFound = {
+  nativeEvent: {
+    error: 'Unexpected HTTP code Response{protocol=h2, code=404, message=}',
+  },
+};
+
 describe('tokens', () => {
   it('has the new Figma colours', () => {
     expect(colors.mythic).toBe('#FF4BED');
@@ -152,7 +159,7 @@ describe('Cards_Discover and Cards_Backpack', () => {
     expect(event.root.findAllByProps({ name: 'imageOff' }).length).toBe(0);
   });
 
-  it('DiscoverCard tries fallbackImage once before ImageNotFound', () => {
+  it('DiscoverCard tries fallbackImage when the image is not found, then ImageNotFound', () => {
     const tree = render(
       <DiscoverCard
         type="place"
@@ -164,11 +171,44 @@ describe('Cards_Discover and Cards_Backpack', () => {
       />,
     );
     const image = () => tree.root.findByType(Image);
-    act(() => image().props.onError());
+    act(() => image().props.onError(notFound));
     expect(image().props.source).toEqual({ uri: 'https://example.com/a.png' });
-    act(() => image().props.onError());
-    expect(tree.root.findAllByType(Image).length).toBe(0);
+    expect(tree.root.findAllByProps({ name: 'imageOff' }).length).toBe(0);
+    act(() => image().props.onError(notFound));
+    expect(StyleSheet.flatten(image().props.style).opacity).toBe(0);
     expect(tree.root.findAllByProps({ name: 'imageOff' }).length).toBe(1);
+    act(() => tree.unmount());
+  });
+
+  it('DiscoverCard shows a picture that failed in one rail once another rail drew it', () => {
+    jest.useFakeTimers();
+    try {
+      const card = (
+        <DiscoverCard
+          type="place"
+          title="Genesis Plaza"
+          image="https://thumbs.example/plaza.webp"
+          users="12"
+          likeRate="90%"
+        />
+      );
+      const popular = render(card);
+      const fresh = render(card);
+      const image = (tree: typeof popular) => tree.root.findByType(Image);
+      act(() =>
+        image(popular).props.onError({ nativeEvent: { error: 'timeout' } }),
+      );
+      act(() => image(fresh).props.onLoad());
+      act(() => jest.advanceTimersByTime(1000));
+      act(() => image(popular).props.onLoad());
+      for (const tree of [popular, fresh]) {
+        expect(tree.root.findAllByProps({ name: 'imageOff' })).toHaveLength(0);
+        expect(StyleSheet.flatten(image(tree).props.style).opacity).not.toBe(0);
+        act(() => tree.unmount());
+      }
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('DiscoverCard BackIn shows the title beside the image, or ImageNotFound', () => {
@@ -180,7 +220,36 @@ describe('Cards_Discover and Cards_Backpack', () => {
     act(() => tree.unmount());
   });
 
-  it('Feature tries fallbackImage once before ImageNotFound', () => {
+  it('DiscoverCard BackIn keeps its picture mounted under ImageNotFound, so it heals by itself', () => {
+    jest.useFakeTimers();
+    try {
+      const tree = render(
+        <DiscoverCard
+          type="backIn"
+          title="Genesis Plaza"
+          image="https://a/backin-heal.png"
+        />,
+      );
+      const image = () => tree.root.findByType(Image);
+      const offline = { nativeEvent: { error: 'Unable to resolve host' } };
+      act(() => image().props.onError(offline));
+      act(() => jest.advanceTimersByTime(1000));
+      act(() => image().props.onError(offline));
+      act(() => jest.advanceTimersByTime(3000));
+      act(() => image().props.onError(offline));
+      expect(tree.root.findAllByType(ImageNotFound)).toHaveLength(1);
+      const failed = image();
+      act(() => jest.advanceTimersByTime(30_000));
+      expect(image()).not.toBe(failed);
+      act(() => image().props.onLoad());
+      expect(tree.root.findAllByType(ImageNotFound)).toHaveLength(0);
+      act(() => tree.unmount());
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('Feature tries fallbackImage when the image is not found, then ImageNotFound', () => {
     const tree = render(
       <Feature
         title="Genesis Plaza"
@@ -191,10 +260,11 @@ describe('Cards_Discover and Cards_Backpack', () => {
       />,
     );
     const image = () => tree.root.findByType(Image);
-    act(() => image().props.onError());
+    act(() => image().props.onError(notFound));
     expect(image().props.source).toEqual({ uri: 'https://example.com/a.png' });
-    act(() => image().props.onError());
+    act(() => image().props.onError(notFound));
     expect(tree.root.findAllByType(ImageNotFound).length).toBe(1);
+    act(() => tree.unmount());
   });
 
   it('Feature: the JumpIn square presses, Default is not pressable inside, no image is ImageNotFound', () => {

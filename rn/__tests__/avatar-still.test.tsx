@@ -122,6 +122,7 @@ describe('in-world preview handoff (#3452)', () => {
       new State.Loading({
         destination: {},
         progress: 0,
+        unreachable: false,
       }),
     );
     act(() => tree.unmount());

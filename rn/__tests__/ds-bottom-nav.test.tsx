@@ -1,6 +1,6 @@
 import { act, create } from 'react-test-renderer';
-import { Image, StyleSheet } from 'react-native';
-import { BottomNav, ProfilePicture, RailKey } from '@dcl/ui-native';
+import { Image, StyleSheet, View } from 'react-native';
+import { BottomNav, ProfilePicture, RailKey, u } from '@dcl/ui-native';
 
 function render(
   profilePicture?: string,
@@ -47,6 +47,40 @@ describe('BottomNav profile item', () => {
 
   it('draws the disc without a picture', () => {
     expect(render().root.findAllByType(ProfilePicture)).toHaveLength(0);
+  });
+});
+
+describe('BottomNav portrait height', () => {
+  // No layout engine here: the bar's height is what its styles reserve around the 41 dp items.
+  const height = (bottomInset: number) => {
+    let tree!: ReturnType<typeof create>;
+    act(() => {
+      tree = create(
+        <BottomNav
+          active="explore"
+          bottomInset={bottomInset}
+          onChange={jest.fn()}
+        />,
+      );
+    });
+    const bar = StyleSheet.flatten(
+      tree.root.findAllByType(View)[0].props.style,
+    );
+    return Math.max(
+      Number(bar.minHeight),
+      Number(bar.paddingTop) + u(41) + Number(bar.paddingBottom),
+    );
+  };
+
+  it.each([0, 24, 34])(
+    "is Figma's 90 dp over a %i dp safe-area inset",
+    inset => {
+      expect(height(inset)).toBe(u(90));
+    },
+  );
+
+  it('grows only when the inset needs more room than Figma leaves under the items', () => {
+    expect(height(u(60))).toBe(u(16) + u(41) + u(60));
   });
 });
 
