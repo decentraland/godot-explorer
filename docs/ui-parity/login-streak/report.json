@@ -358,6 +358,10 @@
         {
           "es": "Cuarta ronda (arreglos de la revisión del bot, sin cambios de píxeles): el widget no ofrece CLAIM mientras la racha terminó, como dibujan los frames Missed a day (el WidgetStreak de fondo mide 149 de alto, solo el panel; las variantes con botón miden 255: 349:49172); el CLAIM vuelve al siguiente jump-in. Una celebración en cola se descarta si su recompensa ya se reclamó, se devuelve al core si el diálogo no llegó a dibujarse y el modal se cierra al entrar a un mundo. Cada miniatura de recompensa se muestra por separado. El diálogo de añadir email desde la racha usa el título de 1.x.",
           "en": "Fourth round (fixes from the bot's review, no pixel changes): the widget offers no CLAIM while the streak has ended, as the Missed a day frames draw it (the WidgetStreak behind the modal is 149 high, the panel only; the variants with a button are 255 high: 349:49172); CLAIM returns at the next jump-in. A queued celebration is dropped when its reward was already claimed, is given back to the core if the dialog never rendered, and the modal closes when a world is entered. Each reward thumbnail shows on its own. The add-email dialog from the streak uses 1.x's title."
+        },
+        {
+          "es": "Quinta ronda (verificación en `74a6e3f71`): las 32 capturas de la galería web son idénticas píxel a píxel a la versión anterior y los 30 frames de Figma siguen en «Ready for dev», sin cambios de nombre ni de posición.",
+          "en": "Fifth round (checked at `74a6e3f71`): the 32 web gallery captures are pixel-identical to the previous version and the 30 Figma frames are still Ready for dev, with no renames or moves."
         }
       ]
     },
