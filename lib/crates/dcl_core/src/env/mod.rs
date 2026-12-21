@@ -321,7 +321,38 @@ pub const GATEWAY_ALLOWLIST: &[&str] = &[
     "https://decentraland.zone",
 ];
 
-static CURRENT_GATEWAY: RwLock<Option<String>> = RwLock::new(None);
+#[cfg(not(test))]
+mod selected_gateway {
+    use std::sync::RwLock;
+
+    static CURRENT: RwLock<Option<&'static str>> = RwLock::new(None);
+
+    pub fn get() -> Option<&'static str> {
+        *CURRENT.read().unwrap_or_else(|e| e.into_inner())
+    }
+
+    pub fn set(gateway: Option<&'static str>) {
+        *CURRENT.write().unwrap_or_else(|e| e.into_inner()) = gateway;
+    }
+}
+
+/// Per thread, so the tests running in parallel don't see the gateway one of them selects.
+#[cfg(test)]
+mod selected_gateway {
+    use std::cell::Cell;
+
+    thread_local! {
+        static CURRENT: Cell<Option<&'static str>> = const { Cell::new(None) };
+    }
+
+    pub fn get() -> Option<&'static str> {
+        CURRENT.get()
+    }
+
+    pub fn set(gateway: Option<&'static str>) {
+        CURRENT.set(gateway);
+    }
+}
 
 /// The allow-listed gateway origin `url` names, if any. The match is on the whole origin of
 /// a url without credentials, path, query or fragment, so a lookalike host never passes.
@@ -339,14 +370,32 @@ pub fn allowed_gateway(url: &str) -> Option<&'static str> {
 }
 
 /// The gateway origin the services resolve against, when one was selected.
-pub fn gateway() -> Option<String> {
-    CURRENT_GATEWAY.read().unwrap().clone()
+pub fn gateway() -> Option<&'static str> {
+    selected_gateway::get()
 }
 
 /// Select the gateway from an origin `allowed_gateway` returned.
 pub fn set_gateway(gateway: &'static str) {
     tracing::info!("Gateway set to: {gateway}");
-    *CURRENT_GATEWAY.write().unwrap() = Some(gateway.to_string());
+    selected_gateway::set(Some(gateway));
+}
+
+/// Leaves no gateway selected when dropped: libtest can run the next test on the same thread.
+#[cfg(test)]
+pub(crate) struct GatewayReset;
+
+#[cfg(test)]
+impl Drop for GatewayReset {
+    fn drop(&mut self) {
+        selected_gateway::set(None);
+    }
+}
+
+#[cfg(test)]
+#[must_use]
+pub(crate) fn select_gateway_for_test(gateway: &'static str) -> GatewayReset {
+    set_gateway(gateway);
+    GatewayReset
 }
 
 #[cfg(test)]

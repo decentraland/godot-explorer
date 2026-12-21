@@ -23,19 +23,10 @@ fn default_suffix() -> &'static str {
     env::get_environment().suffix()
 }
 
-/// The selected gateway origin, if any.
-fn gateway() -> Option<String> {
-    #[cfg(test)]
-    if let Some(gateway) = tests::GATEWAY.with(|g| g.borrow().clone()) {
-        return Some(gateway);
-    }
-    env::gateway()
-}
-
 /// `path` on the selected gateway, which mounts each service under a path of one origin
 /// (dcl-one `infra/gateway`).
 fn via_gateway(path: &str) -> Option<String> {
-    gateway().map(|gateway| format!("{gateway}{path}"))
+    env::gateway().map(|gateway| format!("{gateway}{path}"))
 }
 
 // Auth
@@ -105,8 +96,8 @@ pub fn asset_bundle_registry_profiles() -> String {
 
 // Catalyst
 pub fn main_realm() -> String {
-    if let Some(gateway) = gateway() {
-        return gateway;
+    if let Some(gateway) = env::gateway() {
+        return gateway.to_string();
     }
     format!(
         "https://realm-provider-ea.decentraland.{}/main",
@@ -133,8 +124,8 @@ fn peer_base_for(env: DclEnvironment) -> String {
     }
 }
 pub fn peer_base() -> String {
-    if let Some(gateway) = gateway() {
-        return gateway;
+    if let Some(gateway) = env::gateway() {
+        return gateway.to_string();
     }
     peer_base_for(resolved_env(ServiceGroup::Catalyst))
 }
@@ -177,7 +168,7 @@ pub fn identity_content() -> Option<String> {
 #[cfg(feature = "use_pulse")]
 pub fn pulse_server() -> String {
     // The relay dcl.dev pairs with is the deployment's own, not an environment's.
-    if gateway().as_deref() == Some(env::DCL_DEV_GATEWAY) {
+    if env::gateway() == Some(env::DCL_DEV_GATEWAY) {
         return "dcl-one-poc-rt.decentraland.zone".to_string();
     }
     let suffix = match resolved_env(ServiceGroup::Comms) {
@@ -196,6 +187,7 @@ pub fn comms_gatekeeper() -> String {
     )
 }
 pub fn comms_gatekeeper_local() -> String {
+    // A deployment has one gatekeeper, for local scenes too.
     if let Some(url) = via_gateway("/comms-gatekeeper/get-scene-adapter") {
         return url;
     }
@@ -403,8 +395,8 @@ pub fn rewards_server() -> &'static str {
 
 // Frontend (ungrouped — uses default)
 pub fn host() -> String {
-    if let Some(gateway) = gateway() {
-        return gateway;
+    if let Some(gateway) = env::gateway() {
+        return gateway.to_string();
     }
     format!("https://decentraland.{}", default_suffix())
 }
@@ -503,7 +495,7 @@ fn claim_name_path(sf: Storefront) -> &'static str {
 }
 
 fn current_storefront() -> Storefront {
-    if gateway().is_some() {
+    if env::gateway().is_some() {
         return Storefront::Shop;
     }
     storefront(resolved_env(ServiceGroup::Marketplace))
@@ -596,13 +588,15 @@ pub fn open_sea_proxy() -> String {
 /// The realm a launch restores: `stored`, unless it belongs to another deployment than the one
 /// selected, where the main realm stands in.
 pub fn boot_realm(stored: &str) -> String {
+    // It may be saved as a world's name, which every deployment serves.
+    let resolved = crate::realm::resolve_realm_url(stored);
     let under = |origin: &str| {
-        stored
+        resolved
             .strip_prefix(origin)
             .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
     };
-    let foreign = match gateway() {
-        Some(gateway) => !under(&gateway),
+    let foreign = match env::gateway() {
+        Some(gateway) => !under(gateway),
         None => env::GATEWAY_ALLOWLIST.iter().any(|origin| under(origin)),
     };
     if foreign {
@@ -621,19 +615,9 @@ pub fn origin() -> String {
 mod tests {
     use super::*;
 
-    // Per-thread so a test can select a gateway without the others seeing it.
-    thread_local! {
-        pub(super) static GATEWAY: std::cell::RefCell<Option<String>> =
-            const { std::cell::RefCell::new(None) };
-    }
-
-    fn select_gateway(gateway: &str) {
-        GATEWAY.with(|g| *g.borrow_mut() = Some(gateway.to_string()));
-    }
-
     #[test]
     fn test_gateway_serves_services_by_path() {
-        select_gateway(env::DCL_DEV_GATEWAY);
+        let _reset = env::select_gateway_for_test(env::DCL_DEV_GATEWAY);
 
         for (url, expected) in [
             (main_realm(), "https://dcl.dev"),
@@ -686,7 +670,7 @@ mod tests {
 
     #[test]
     fn test_gateway_leaves_unserved_services_on_the_environment() {
-        select_gateway(env::DCL_DEV_GATEWAY);
+        let _reset = env::select_gateway_for_test(env::DCL_DEV_GATEWAY);
 
         assert_eq!(mobile_bff(), "https://mobile-bff.decentraland.org");
         assert_eq!(
@@ -704,9 +688,9 @@ mod tests {
     #[cfg(feature = "use_pulse")]
     #[test]
     fn test_pulse_relay_follows_only_the_dcl_dev_gateway() {
-        select_gateway("https://decentraland.zone");
+        let _reset = env::select_gateway_for_test("https://decentraland.zone");
         assert_eq!(pulse_server(), "pulse-server.decentraland.org");
-        select_gateway(env::DCL_DEV_GATEWAY);
+        env::set_gateway(env::DCL_DEV_GATEWAY);
         assert_eq!(pulse_server(), "dcl-one-poc-rt.decentraland.zone");
     }
 
@@ -722,14 +706,16 @@ mod tests {
         assert_eq!(boot_realm("https://decentraland.org/"), org_main);
         let org_world = "https://worlds-content-server.decentraland.org/world/foo.dcl.eth/";
         assert_eq!(boot_realm(org_world), org_world);
+        assert_eq!(boot_realm("foo.dcl.eth"), "foo.dcl.eth");
         assert_eq!(
             boot_realm("https://dcl.developer.example/"),
             "https://dcl.developer.example/"
         );
 
-        select_gateway(env::DCL_DEV_GATEWAY);
+        let _reset = env::select_gateway_for_test(env::DCL_DEV_GATEWAY);
         assert_eq!(boot_realm(dev_world), dev_world);
         assert_eq!(boot_realm("https://dcl.dev/"), "https://dcl.dev/");
+        assert_eq!(boot_realm("foo.dcl.eth"), "foo.dcl.eth");
         assert_eq!(boot_realm(org_main), "https://dcl.dev");
         assert_eq!(boot_realm(""), "https://dcl.dev");
     }

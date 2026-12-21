@@ -120,7 +120,7 @@ fn select_gateway(link: &Gd<DclParseDeepLink>) {
         return;
     }
     match dcl_core::env::allowed_gateway(&wanted) {
-        Some(gateway) if dcl_core::env::gateway().as_deref() != Some(gateway) => {
+        Some(gateway) if dcl_core::env::gateway() != Some(gateway) => {
             dcl_core::env::set_gateway(gateway);
             godot_print!("[GATEWAY] Services resolve against {gateway}");
         }

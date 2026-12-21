@@ -360,6 +360,16 @@ mod tests {
     }
 
     #[test]
+    fn the_selected_gateway_is_genesis_city_but_its_worlds_are_not() {
+        assert!(!is_genesis_city("https://dcl.dev"));
+        let _reset = crate::env::select_gateway_for_test(crate::env::DCL_DEV_GATEWAY);
+        assert!(is_genesis_city("https://dcl.dev"));
+        assert!(is_genesis_city("dcl.dev/"));
+        assert!(!is_genesis_city("spacerunner.dcl.eth"));
+        assert!(!is_genesis_city("https://dcl2.dev"));
+    }
+
+    #[test]
     fn local_preview_is_an_ip_address() {
         assert!(is_local_preview("http://192.168.1.20:8000"));
         assert!(is_local_preview("HTTPS://10.0.0.1"));
