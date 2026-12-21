@@ -7,7 +7,7 @@ export type NameChatType = 'unclaimed' | 'claimed' | 'foundation';
 export type NameChatSize = 'small' | 'big';
 
 /** The sender line of a chat message: the name in the user's colour, then the `#tag` (unclaimed
- * name) or the verified seal (claimed), plus the Foundation logo. `big` goes with the 32 px message.
+ * name) or the verified seal (claimed), plus the Foundation logo. `big` goes with the 28 px message.
  * Figma NameChat: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=1199-136
  */
 export function NameChat({

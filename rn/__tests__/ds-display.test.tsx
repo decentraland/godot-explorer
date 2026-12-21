@@ -483,6 +483,45 @@ describe('Chat', () => {
     );
   });
 
+  it.each(['default', 'mention', 'systemInfo', 'commandList'] as const)(
+    'ChatMessage big %s text is 28 px',
+    type => {
+      const tree = render(
+        <ChatMessage
+          message="Reply"
+          mention={type === 'mention' ? 'Bob' : undefined}
+          sender={{ name: 'Ana', tag: '#1a2b' }}
+          size="big"
+          type={type}
+          commands={[{ name: '/goto', description: 'Travel to a location.' }]}
+        />,
+      );
+      const sizes = tree.root
+        .findAllByType(Text)
+        .map(node => StyleSheet.flatten(node.props.style)?.fontSize)
+        .filter(size => size !== undefined);
+      expect(sizes.length).toBeGreaterThan(0);
+      expect(new Set(sizes)).toEqual(new Set([u(14)]));
+    },
+  );
+
+  it('InputChat large text is 32 px', () => {
+    const tree = render(
+      <InputChat
+        value=""
+        onChangeText={() => {}}
+        onSend={() => {}}
+        placeholder="Write a message"
+        sendLabel="Send"
+        size="large"
+      />,
+    );
+    const style = StyleSheet.flatten(
+      tree.root.findByType(TextInput).props.style,
+    );
+    expect(style.fontSize).toBe(u(16));
+  });
+
   it('InputChat shows SEND only while focused', () => {
     const tree = render(
       <InputChat
