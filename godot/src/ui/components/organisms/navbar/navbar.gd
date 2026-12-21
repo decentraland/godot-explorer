@@ -6,6 +6,15 @@ signal navbar_closed
 
 enum BUTTON { DISCOVER, FRIENDS, NOTIFICATIONS, BACKPACK, SETTINGS }
 
+# The `screen` of a click made while each section is open, in the order of BUTTON.
+const SECTION_SCREENS: Array[String] = [
+	"DISCOVER_IN_GAME",
+	"SOCIAL_PANEL",
+	"NOTIFICATIONS_PANEL",
+	"BACKPACK_IN_GAME",
+	"SETTINGS_IN_GAME",
+]
+
 # Open/close timeline tuning. The navbar dropdown fades its alpha in; the side-panel surface
 # grows from the navbar edge to its full width (scale.x 0 -> 1), leading with the fade.
 const FADE_TIME: float = 0.12
@@ -13,7 +22,7 @@ const GROW_TIME: float = 0.16
 const GROW_DELAY: float = 0.04
 const CLOSE_TIME: float = 0.1
 
-# Navbar buttons ordered to match Control_Selection1..6 (top to bottom); filled in _ready.
+# Navbar section buttons ordered to match Control_Selection1..5 (top to bottom); filled in _ready.
 var _selection_buttons: Array[BaseButton] = []
 # The side-panel surface (VBoxContainer_LeftPanels) injected by explorer via set_reveal_surface.
 # The navbar owns its reveal/collapse so the fade and the grow stay on one timeline. It is not a
@@ -25,10 +34,10 @@ var _open_tween: Tween = null
 @onready var static_button_friends: TextureButton = %StaticButton_Friends
 @onready var static_button_notifications: TextureButton = %StaticButton_Notifications
 @onready var button: Button = %Button
-@onready var portrait_button_profile: TextureButton = %Portrait_Button_Profile
 @onready var static_button_backpack: TextureButton = %StaticButton_Backpack
 @onready var static_button_settings: TextureButton = %StaticButton_Settings
 @onready var static_button_discover: TextureButton = %StaticButton_Discover
+@onready var static_button_exit: ExitButton = %StaticButton_Exit
 @onready var panel_profile: ProfileIconButton = %Panel_Profile
 
 # The dropdown that fades in (%Control_Menu) and the collapsed profile toggle it swaps with.
@@ -36,7 +45,8 @@ var _open_tween: Tween = null
 @onready var _collapsed: Control = $Control
 
 # One shared selection effect (%Control_Effect) that reparents into the slot of the pressed
-# button. `_selection_buttons` and `_selection_slots` are index-aligned, top-to-bottom.
+# button. `_selection_buttons` and `_selection_slots` are index-aligned, top-to-bottom; the
+# sixth slot in the scene only keeps the Exit row's spacing.
 @onready var _selection_effect: Control = %Control_Effect
 @onready var _selection_slots: Array[Control] = [
 	%Control_Selection1,
@@ -44,27 +54,26 @@ var _open_tween: Tween = null
 	%Control_Selection3,
 	%Control_Selection4,
 	%Control_Selection5,
-	%Control_Selection6,
 ]
 
 
 func _ready() -> void:
 	var btn_group = ButtonGroup.new()
 	btn_group.allow_unpress = false
-	# Ordered to match Control_Selection1..6 in VBoxContainer_Selection (top to bottom).
+	# Ordered to match Control_Selection1..5 in VBoxContainer_Selection (top to bottom).
 	_selection_buttons = [
 		static_button_discover,
 		static_button_friends,
 		static_button_notifications,
 		static_button_backpack,
 		static_button_settings,
-		portrait_button_profile,
 	]
 	for selection_button in _selection_buttons:
 		selection_button.button_group = btn_group
 	# The ButtonGroup with allow_unpress = false ensures one is always pressed; move the shared
 	# selection effect into the pressed button's slot, now and on every change.
 	btn_group.pressed.connect(_on_selection_button_pressed)
+	static_button_exit.exit_requested.connect(_on_exit_requested)
 	var pressed_button: BaseButton = btn_group.get_pressed_button()
 	if pressed_button != null:
 		_on_selection_button_pressed(pressed_button)
@@ -190,6 +199,19 @@ func _on_button_toggled(toggled_on: bool) -> void:
 	else:
 		navbar_closed.emit()
 		_animate_close()
+
+
+## Exit sits outside the selection group, so the pressed section button is the one open at the tap.
+func _on_exit_requested() -> void:
+	var section: int = 0
+	for index: int in _selection_buttons.size():
+		if _selection_buttons[index].button_pressed:
+			section = index
+	var screen: String = SECTION_SCREENS[section]
+	Global.metrics.track_click_button("exit", screen, "")
+	var explorer = Global.get_explorer()
+	var scene_name: String = explorer.discover_panel.get_scene_name() if explorer != null else ""
+	Global.modal_manager.async_show_exit_scene_modal(scene_name, ModalManager.EXIT_FROM_NAVBAR)
 
 
 ## Set a button as pressed

@@ -385,7 +385,6 @@ func _ready():
 
 	Global.open_profile_by_address.connect(_async_open_profile_by_address)
 	Global.open_profile_by_avatar.connect(_async_open_profile_by_avatar)
-	Global.open_own_profile.connect(_on_global_open_own_profile)
 
 	ui_root.grab_focus.call_deferred()
 
@@ -1301,16 +1300,6 @@ func _async_open_profile_by_avatar(avatar: DclAvatar):
 
 
 func _on_control_menu_open_profile() -> void:
-	_open_own_profile()
-
-
-func _on_global_open_own_profile() -> void:
-	if Global.is_orientation_portrait():
-		return
-	friends_panel.hide_panel()
-	notifications_panel.hide_panel()
-	discover_panel.hide_panel()
-	navbar.collapse()
 	_open_own_profile()
 
 
