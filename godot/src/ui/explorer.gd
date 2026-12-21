@@ -1650,8 +1650,12 @@ func _close_all_panels():
 
 
 func _on_discover_open() -> void:
-	if not Global.is_orientation_portrait():
-		_show_discover_panel()
+	if Global.is_orientation_portrait() or discover_panel.visible:
+		return
+	# The panel is laid out by the navbar's reveal: shown with the navbar collapsed it has no width.
+	_show_discover_panel()
+	navbar.open_navbar_silently()
+	navbar.set_button_pressed(navbar.BUTTON.DISCOVER)
 
 
 # Shared cleanup entering a fullscreen menu screen: collapse the navbar, close the side panels.
