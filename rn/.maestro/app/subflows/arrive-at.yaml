@@ -9,6 +9,12 @@ appId: org.decentraland.godotexplorer
       platform: Android
     commands:
       - setOrientation: LANDSCAPE_LEFT
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # The app turns itself to landscape in the world; until the runner is told, it keeps portrait coordinates and taps miss.
+      - setOrientation: LANDSCAPE_RIGHT
 - repeat:
     times: 10
     while:
@@ -19,8 +25,18 @@ appId: org.decentraland.godotexplorer
 - extendedWaitUntil:
     visible: "${PLACE}"
     timeout: 90000
-- tapOn:
-    point: "75%,25%"
+# The menu is closed by its backdrop. On iOS a point is computed against the portrait screen, so the backdrop is tapped by its name.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          point: "75%,25%"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "Close"
 - extendedWaitUntil:
     notVisible: "More options"
     timeout: 10000

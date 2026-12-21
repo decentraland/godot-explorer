@@ -20,16 +20,21 @@ name: Discover home
 - assertVisible: "MUSIC"
 - assertVisible: "ART"
 
-# Last visited: after a world, "Jump back in" lists it. The history lives only while the app is open.
-- runFlow: subflows/ensure-world.yaml
-- runFlow: ../subflows/leave-world.yaml
-- extendedWaitUntil:
-    visible: "Jump back in"
-    timeout: 60000
-- assertVisible:
-    text: "Genesis Plaza"
-    below: "Jump back in"
-    above: "Popular"
+# Last visited: after a world, "Jump back in" lists it. The history lives only while the app is open, and on iOS
+# leaving a world closes the app, so this is not checked there.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - runFlow: subflows/ensure-world.yaml
+      - runFlow: ../subflows/leave-world.yaml
+      - extendedWaitUntil:
+          visible: "Jump back in"
+          timeout: 60000
+      - assertVisible:
+          text: "Genesis Plaza"
+          below: "Jump back in"
+          above: "Popular"
 
 # Popular: a card carries its like rate, so the rail loaded places and not only placeholders.
 - scrollUntilVisible:
@@ -66,9 +71,18 @@ name: Discover home
 - assertNotVisible: "Connection lost|Something went wrong|It seems there is nothing.*"
 
 # The bottom bar reaches each tab and comes back.
-# By position: an element click can hang on this animated screen.
-- tapOn:
-    point: "40%,95%"
+# Android: by position, an element click can hang on this animated screen. iOS has the label.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          point: "40%,95%"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "backpack"
 - assertVisible: "Wearables"
 - tapOn: "settings"
 - assertVisible: "Graphics"
@@ -93,11 +107,25 @@ name: Discover home
     direction: UP
 - assertNotVisible: "Favorites"
 - runFlow: subflows/ensure-home.yaml
-- tapOn:
-    text: "[0-9]+%"
-    below: "Popular"
-    above: "Friends.*|New in Decentraland"
-    index: 0
+# A card is its name on iOS: the like rate inside it is not in the accessibility tree, so the first element of the rail is tapped.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          text: "[0-9]+%"
+          below: "Popular"
+          above: "Friends.*|New in Decentraland"
+          index: 0
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: ".+"
+          below: "Popular"
+          above: "Friends.*|New in Decentraland"
+          index: 0
 - extendedWaitUntil:
     visible: "Expand sheet"
     timeout: 30000
@@ -149,10 +177,22 @@ name: Discover home
       - extendedWaitUntil:
           visible: "Favorites"
           timeout: 20000
-      - tapOn:
-          text: "[0-9]+%"
-          below: "Favorites"
-          index: 0
+      - runFlow:
+          when:
+            platform: Android
+          commands:
+            - tapOn:
+                text: "[0-9]+%"
+                below: "Favorites"
+                index: 0
+      - runFlow:
+          when:
+            platform: iOS
+          commands:
+            - tapOn:
+                text: ".+"
+                below: "Favorites"
+                index: 0
       - extendedWaitUntil:
           visible:
             text: "Favorite"
@@ -165,10 +205,22 @@ name: Discover home
             selected: false
           timeout: 15000
       - assertVisible: "Favorites rail updated without reloading the app"
-- tapOn:
-    text: "[0-9]+%"
-    below: "Favorites"
-    index: 0
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          text: "[0-9]+%"
+          below: "Favorites"
+          index: 0
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: ".+"
+          below: "Favorites"
+          index: 0
 - extendedWaitUntil:
     visible: "Expand sheet"
     timeout: 30000

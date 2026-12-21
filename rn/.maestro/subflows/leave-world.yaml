@@ -32,3 +32,5 @@ appId: org.decentraland.godotexplorer
     commands:
       - stopApp
       - launchApp
+      # The app opens in portrait again.
+      - setOrientation: PORTRAIT

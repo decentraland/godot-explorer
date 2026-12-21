@@ -9,7 +9,19 @@ name: World menu
 # Drawer: it opens on the current place, with live Featured places and Events.
 - tapOn: "Menu"
 - assertVisible: "Genesis Plaza"
-- assertVisible: "by Decentraland.*"
+# iOS lists "by" and the author as two elements.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible: "by Decentraland.*"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          text: "Decentraland.*"
+          rightOf: "by"
 - assertVisible: "Featured"
 - assertVisible:
     text: ".+"

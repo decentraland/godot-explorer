@@ -10,11 +10,25 @@ name: Place sheet
 - scrollUntilVisible:
     element: "New in Decentraland"
     direction: DOWN
-- tapOn:
-    text: "[0-9]+%"
-    below: "Popular"
-    above: "Friends.*|New in Decentraland"
-    index: 0
+# iOS does not expose the like rate; a card is a button named after the place.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          text: "[0-9]+%"
+          below: "Popular"
+          above: "Friends.*|New in Decentraland"
+          index: 0
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: ".+"
+          below: "Popular"
+          above: "Friends.*|New in Decentraland"
+          index: 0
 
 # Half sheet: who made it, its stats (users, like rate, parcel or World name) and the four actions.
 - extendedWaitUntil:
@@ -147,7 +161,20 @@ name: Place sheet
 - extendedWaitUntil:
     visible: ".*decentraland.org/jump.*"
     timeout: 15000
-- runFlow: subflows/close-external.yaml
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - runFlow: subflows/close-external.yaml
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # Tapping outside the iOS share sheet closes the place sheet too; dragging it down closes only the share sheet.
+      - swipe:
+          start: "50%,70%"
+          end: "50%,97%"
+          duration: 400
 - assertVisible: "Expand sheet"
 
 # Dragging the sheet down dismisses it.

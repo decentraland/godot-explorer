@@ -62,8 +62,20 @@ name: Backpack
 # editor, which its header closes.
 - assertVisible: "Custom color"
 - tapOn: "Custom color"
-- assertVisible: "Skin color"
-- tapOn: "Skin color"
+# The editor's header is a button labelled Back with its title inside: iOS exposes only the label, so the editor
+# is told by its sliders and closed by that button.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible: "Skin color"
+      - tapOn: "Skin color"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible: "SATURATION"
+      - tapOn: "Back"
 - assertVisible: "BODY"
 
 # Items below the fold sit behind the bottom bar and are in the hierarchy, so only the first rows are used.
@@ -135,8 +147,18 @@ name: Backpack
 # The custom colour editor opens from the hair slot and its header returns to the tabs.
 - tapOn: "Hair"
 - tapOn: "Custom color"
-- assertVisible: "Hair color"
-- tapOn: "Hair color"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible: "Hair color"
+      - tapOn: "Hair color"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible: "SATURATION"
+      - tapOn: "Back"
 - assertVisible: "FACE"
 
 # CLOTHING: each slot swaps its item.
@@ -241,9 +263,23 @@ name: Backpack
 - tapOn: "backpack"
 - tapOn: "CLOTHING"
 - tapOn: "Legs"
-- assertVisible:
-    text: "Basketball Shorts"
-    selected: true
+# On iOS the selected flag of a reopened list can show a moment late: it is waited for, and the check still fails if it never comes.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible:
+          text: "Basketball Shorts"
+          selected: true
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible:
+            text: "Basketball Shorts"
+            selected: true
+          timeout: 10000
 
 # Emotes: the slots show above the half sheet and the emotes in the grid.
 - tapOn: "Emotes"
@@ -280,8 +316,18 @@ name: Backpack
     file: subflows/equip-emote.yaml
     env:
       ITEM: "Wave"
-- tapOn: "Emote slot 1"
-- assertNotVisible: "UNEQUIP"
+# iOS does not expose the UNEQUIP strip, so the slot's content cannot be read there.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: "Emote slot 1"
+      - assertNotVisible: "UNEQUIP"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "Emote slot 1"
 
 # Unequip: the emote in the selected slot comes off when tapped.
 - tapOn: "Emote slot 2"
@@ -323,7 +369,12 @@ name: Backpack
 - assertVisible:
     text: "Clap"
     selected: true
-- assertVisible: "UNEQUIP"
+# iOS does not expose the UNEQUIP strip: the slot is checked above by the selected emote.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible: "UNEQUIP"
 
 # Back to the wearables.
 - tapOn: "Wearables"

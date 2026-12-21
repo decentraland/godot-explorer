@@ -1,4 +1,4 @@
-# Returns to the app from a browser tab or the system share sheet. The iOS branch has never run.
+# Returns to the app from a browser tab, the Safari app or (Android) the system share sheet. On iOS it does not close the share sheet.
 appId: org.decentraland.godotexplorer
 ---
 - runFlow:
@@ -10,5 +10,19 @@ appId: org.decentraland.godotexplorer
     when:
       platform: iOS
     commands:
-      - launchApp:
-          stopApp: false
+      # A link opens either in a browser tab over the app or in the Safari app. The tab's X is not in the accessibility
+      # tree (only a full-screen Toolbar is), so it is tapped by position, and only when Safari is not the app in front.
+      - runFlow:
+          when:
+            notVisible: "Safari"
+          commands:
+            - tapOn:
+                point: "10%,10%"
+      # Safari is left by opening the app again, which keeps the screen it was on.
+      - runFlow:
+          when:
+            visible: "Safari"
+          commands:
+            - launchApp:
+                appId: org.decentraland.godotexplorer
+                stopApp: false

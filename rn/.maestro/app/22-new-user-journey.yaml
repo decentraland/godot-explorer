@@ -1,0 +1,299 @@
+appId: org.decentraland.godotexplorer
+name: New user journey
+---
+# Happy path of someone who installs the app for the first time: enters as a guest, picks a look, takes the
+# first steps in a world, then explores what the app offers (Discover, search, categories, places, events, backpack,
+# profile and settings) and jumps into Genesis Plaza. Nothing is written to the account: no favorite, like or reminder.
+# Needs an English device and a guest without a published name (19-delete-account leaves the phone that way).
+# Run: cargo run -- maestro 22
+- clearState
+- launchApp
+- setOrientation: PORTRAIT
+
+# 1. Welcome: the first screen, the legal notice and the guest entry.
+- extendedWaitUntil:
+    visible: "PLAY AS GUEST"
+    timeout: 60000
+- assertVisible: "Welcome to Decentraland"
+- assertVisible: "SIGN IN"
+- assertVisible: "By continuing, you agree to.*"
+- tapOn: "PLAY AS GUEST"
+
+# 2. Avatar and name: a new guest picks a look and gets a random name.
+- extendedWaitUntil:
+    visible: "Choose your look"
+    timeout: 90000
+- assertVisible: "EDIT"
+- runFlow:
+    file: subflows/wait-enabled.yaml
+    env:
+      BUTTON: "NEXT"
+- tapOn: "NEXT"
+- extendedWaitUntil:
+    visible: "Pick your Name"
+    timeout: 15000
+- tapOn: "Random name"
+- runFlow:
+    file: subflows/wait-enabled.yaml
+    env:
+      BUTTON: "Let.s Go"
+- tapOn: "Let.s Go"
+
+# 3. First world: a new guest gets the first-run places, or goes straight into the only one.
+- extendedWaitUntil:
+    visible: "JUMP IN|Tap the screen to start exploring|Welcome to Decentraland!|.*FPS.*"
+    timeout: 180000
+- runFlow:
+    when:
+      visible: "JUMP IN"
+    commands:
+      - tapOn: "JUMP IN"
+      - extendedWaitUntil:
+          visible: "Tap the screen to start exploring|Welcome to Decentraland!|.*FPS.*"
+          timeout: 180000
+# The controls overlay and the tutorial are passed the way a player does.
+- runFlow: subflows/skip-first-world.yaml
+- assertVisible: ".*FPS.*"
+
+# 4. In the world: the menu lists the current place with Featured places and Events.
+- tapOn: "Menu"
+- assertVisible: "Featured"
+- assertVisible: "Events"
+- tapOn:
+    point: "75%,25%"
+- extendedWaitUntil:
+    notVisible: "Featured"
+    timeout: 10000
+- runFlow: ../subflows/leave-world.yaml
+
+# 5. Discover: the home with its categories and the live rails.
+- extendedWaitUntil:
+    visible: "Popular"
+    timeout: 60000
+- assertVisible: "Search"
+- assertVisible: "GAME"
+- assertVisible: "SOCIAL"
+- assertVisible: "MUSIC"
+- assertVisible: "ART"
+- scrollUntilVisible:
+    element:
+      text: "[0-9]+%"
+      below: "Popular"
+    direction: DOWN
+- assertNotVisible: "Connection lost|Something went wrong|It seems there is nothing.*"
+
+# 6. Search: type a place, pick the suggestion and read its sheet.
+- scrollUntilVisible:
+    element: "Search"
+    direction: UP
+- tapOn: "Search"
+- inputText: "Genesis Pla"
+- extendedWaitUntil:
+    visible:
+      text: "Genesis Plaza"
+      below: "Clear search"
+    timeout: 20000
+- tapOn:
+    text: "Genesis Plaza"
+    below: "Clear search"
+- extendedWaitUntil:
+    visible: "Featured"
+    timeout: 20000
+- tapOn:
+    text: "Genesis Plaza"
+    below: "Featured"
+    index: 0
+- extendedWaitUntil:
+    visible: "JUMP IN"
+    timeout: 20000
+- assertVisible: "by .+"
+- assertVisible: "Share"
+- assertVisible: "Favorite"
+# Close is the dimmed area behind the sheet.
+- tapOn:
+    point: "50%,8%"
+- extendedWaitUntil:
+    notVisible: "JUMP IN"
+    timeout: 20000
+- tapOn: "Clear search"
+
+# 7. Categories: Social opens a grid of places, and its first card opens a sheet.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - swipe:
+          direction: UP
+      - swipe:
+          direction: UP
+- tapOn: "SOCIAL"
+- extendedWaitUntil:
+    visible: "Social"
+    timeout: 30000
+- assertNotVisible: "Popular|New in Decentraland"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible:
+            text: "[0-9]+%|—"
+            below: "Search"
+          timeout: 30000
+      - tapOn:
+          text: "[0-9]+%|—"
+          below: "Search"
+          index: 0
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible:
+            text: ".+"
+            below: "Search"
+            above: "Horizontal scroll bar.*"
+          timeout: 30000
+      - tapOn:
+          text: ".+"
+          below: "Search"
+          above: "Horizontal scroll bar.*"
+          index: 0
+- extendedWaitUntil:
+    visible: "Expand sheet"
+    timeout: 30000
+- assertVisible: "JUMP IN"
+- swipe:
+    from:
+      text: "Expand sheet"
+    direction: DOWN
+- extendedWaitUntil:
+    notVisible: "Expand sheet"
+    timeout: 20000
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible: "Popular"
+    timeout: 30000
+
+# 8. A Popular place: the sheet expands to the full details and collapses again.
+- scrollUntilVisible:
+    element: "Popular"
+    direction: UP
+- scrollUntilVisible:
+    element: "New in Decentraland"
+    direction: DOWN
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          text: "[0-9]+%"
+          below: "Popular"
+          above: "Friends.*|New in Decentraland"
+          index: 0
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: ".+"
+          below: "Popular"
+          above: "Friends.*|New in Decentraland"
+          index: 0
+- extendedWaitUntil:
+    visible: "Expand sheet"
+    timeout: 30000
+- assertVisible: "Like"
+- assertVisible: "Dislike"
+- swipe:
+    from:
+      text: "Expand sheet"
+    direction: UP
+- extendedWaitUntil:
+    visible: "Collapse sheet"
+    timeout: 15000
+- assertVisible: "(?i)description"
+- tapOn: "Collapse sheet"
+- swipe:
+    from:
+      text: "Expand sheet"
+    direction: DOWN
+- extendedWaitUntil:
+    notVisible: "Expand sheet"
+    timeout: 20000
+
+# 9. Events: the first event shows its schedule and what the player can do with it.
+- swipe:
+    from:
+      text: "Popular"
+    direction: UP
+- swipe:
+    direction: UP
+- tapOn:
+    text: ".+"
+    below: "Events"
+    above: "explore"
+    index: 0
+- extendedWaitUntil:
+    visible: "Expand sheet"
+    timeout: 30000
+- assertVisible: "Once|Daily|Weekly|Monthly"
+- assertVisible: "Share"
+- assertVisible: "Add to calendar"
+- assertVisible: "JUMP IN|REMIND ME|REMINDER SET"
+- swipe:
+    from:
+      text: "Expand sheet"
+    direction: DOWN
+- extendedWaitUntil:
+    notVisible: "Expand sheet"
+    timeout: 20000
+
+# 10. Backpack: the avatar's wearables and emotes.
+- tapOn: "backpack"
+- extendedWaitUntil:
+    visible: "Wearables"
+    timeout: 30000
+- assertVisible: "Emotes"
+- tapOn: "ALL"
+- assertVisible:
+    text: "Man|Woman"
+    selected: true
+
+# 11. Profile: the new guest's name and address.
+- tapOn: "profile"
+- extendedWaitUntil:
+    visible: "EDIT PROFILE"
+    timeout: 60000
+- assertVisible: "#[0-9a-fA-F]{4}"
+- assertVisible: "0x[0-9a-fA-F]{3}[.]{3}[0-9a-fA-F]{5}"
+
+# 12. Settings: its sections open and come back.
+- tapOn: "settings"
+- assertVisible: "Settings"
+- assertVisible: "Version [0-9]+[.][0-9]+[.][0-9]+.*"
+- tapOn: "Graphics"
+- assertVisible: "Dynamic Graphics"
+- tapOn:
+    text: "Back"
+    index: 0
+
+# 13. Back to Discover and into Genesis Plaza, the place every new player starts from.
+- tapOn: "explore"
+- extendedWaitUntil:
+    visible: "Popular"
+    timeout: 30000
+- tapOn: "Genesis Plaza"
+- extendedWaitUntil:
+    visible: "JUMP IN"
+    timeout: 15000
+- tapOn:
+    text: "JUMP IN"
+    below: "by .+"
+- extendedWaitUntil:
+    visible: ".*FPS.*"
+    timeout: 180000
+- runFlow: ../subflows/leave-world.yaml
+- extendedWaitUntil:
+    visible: "Popular"
+    timeout: 30000

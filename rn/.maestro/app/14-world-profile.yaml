@@ -28,14 +28,26 @@ name: World profile
 - tapOn: "EDIT PROFILE"
 - assertNotVisible: "Tester"
 
+# On iOS a field shares its label with the title above it, so it is the third match for Profession and the one below the hint for Description.
 # Description and profession are saved and are there after leaving to the world and coming back.
 - scrollUntilVisible:
     element:
       text: "Description"
     centerElement: true
-- tapOn:
-    text: "Description"
-    index: 1
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          text: "Description"
+          index: 1
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: "Description"
+          below: "Describe yourself.*"
 - runFlow: subflows/close-landscape-keyboard.yaml
 - eraseText: 100
 - inputText: "World description"
@@ -45,9 +57,20 @@ name: World profile
     element:
       text: "Profession"
     centerElement: true
-- tapOn:
-    text: "Profession"
-    index: 1
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          text: "Profession"
+          index: 1
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: "Profession"
+          index: 2
 - runFlow: subflows/close-landscape-keyboard.yaml
 - eraseText: 60
 - inputText: "World job"
@@ -67,9 +90,20 @@ name: World profile
       text: "(?s).*World job.*"
 
 # Cleared again and saved.
-- tapOn:
-    text: "Profession"
-    index: 1
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          text: "Profession"
+          index: 1
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: "Profession"
+          index: 2
 - runFlow: subflows/close-landscape-keyboard.yaml
 - eraseText: 60
 - runFlow: subflows/close-landscape-keyboard-if-open.yaml
@@ -78,9 +112,20 @@ name: World profile
       text: "Description"
     direction: UP
     centerElement: true
-- tapOn:
-    text: "Description"
-    index: 1
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          text: "Description"
+          index: 1
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: "Description"
+          below: "Describe yourself.*"
 - runFlow: subflows/close-landscape-keyboard.yaml
 - eraseText: 100
 - runFlow: subflows/close-landscape-keyboard-if-open.yaml

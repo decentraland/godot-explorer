@@ -40,9 +40,24 @@ name: Guest survives a restart and a sign out
 
 # Sign out, still signed out after closing the app.
 - tapOn: "SIGN OUT"
-- tapOn:
-    text: "SIGN OUT"
-    index: 1
+# The confirmation repeats the label: Android sees both buttons, iOS only the dialog's.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          text: "SIGN OUT"
+          index: 1
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: "You.ll be signed out.*"
+          timeout: 10000
+      - tapOn:
+          text: "SIGN OUT"
+          below: "You.ll be signed out.*"
 - extendedWaitUntil:
     visible: "PLAY AS GUEST"
     timeout: 20000

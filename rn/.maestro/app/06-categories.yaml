@@ -8,25 +8,58 @@ name: Categories
 - runFlow: subflows/ensure-home.yaml
 
 # Social
-- swipe:
-    direction: UP
-- swipe:
-    direction: UP
+# The chips are on screen on iOS; scrolling would take them off it.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - swipe:
+          direction: UP
+      - swipe:
+          direction: UP
 - tapOn: "SOCIAL"
 - extendedWaitUntil:
     visible: "Social"
     timeout: 30000
 - assertNotVisible: "Popular|New in Decentraland"
-- extendedWaitUntil:
-    visible:
-      text: "[0-9]+%|—"
-      below: "Search"
-    timeout: 30000
+# iOS does not expose the like rate; a card is a button named after the place.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible:
+            text: "[0-9]+%|—"
+            below: "Search"
+          timeout: 30000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible:
+            text: ".+"
+            below: "Search"
+            above: "Horizontal scroll bar.*"
+          timeout: 30000
 # What every category screen offers, checked once. A card opens its sheet.
-- tapOn:
-    text: "[0-9]+%|—"
-    below: "Search"
-    index: 0
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          text: "[0-9]+%|—"
+          below: "Search"
+          index: 0
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: ".+"
+          below: "Search"
+          above: "Horizontal scroll bar.*"
+          index: 0
 - extendedWaitUntil:
     visible: "JUMP IN"
     timeout: 20000
@@ -40,9 +73,21 @@ name: Categories
 # Its search narrows the grid, shows the empty state, and Back restores the category.
 - tapOn: "Search"
 - inputText: "zzqxjvk"
-- extendedWaitUntil:
-    visible: "No result found"
-    timeout: 20000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: "No result found"
+          timeout: 20000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # iOS exposes the title and its subtitle as one element.
+      - extendedWaitUntil:
+          visible: "No result found.*Try searching with different keywords.*"
+          timeout: 20000
 - tapOn: "Clear search"
 - inputText: "plaza"
 - extendedWaitUntil:
@@ -50,7 +95,16 @@ name: Categories
       text: "(?i).*plaza.*"
       below: "Clear search"
     timeout: 20000
-- assertNotVisible: "No result found"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertNotVisible: "No result found"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertNotVisible: "No result found.*Try searching with different keywords.*"
 - hideKeyboard
 - tapOn:
     text: "Back"
@@ -58,11 +112,25 @@ name: Categories
 - extendedWaitUntil:
     visible: "Social"
     timeout: 20000
-- extendedWaitUntil:
-    visible:
-      text: "[0-9]+%|—"
-      below: "Search"
-    timeout: 20000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible:
+            text: "[0-9]+%|—"
+            below: "Search"
+          timeout: 20000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible:
+            text: ".+"
+            below: "Search"
+            above: "Horizontal scroll bar.*"
+          timeout: 20000
 - tapOn:
     text: "Back"
     index: 0
@@ -71,20 +139,38 @@ name: Categories
     timeout: 30000
 
 # Music
-- swipe:
-    direction: UP
-- swipe:
-    direction: UP
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - swipe:
+          direction: UP
+      - swipe:
+          direction: UP
 - tapOn: "MUSIC"
 - extendedWaitUntil:
     visible: "Music"
     timeout: 30000
 - assertNotVisible: "Popular|New in Decentraland"
-- extendedWaitUntil:
-    visible:
-      text: "[0-9]+%|—"
-      below: "Search"
-    timeout: 30000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible:
+            text: "[0-9]+%|—"
+            below: "Search"
+          timeout: 30000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible:
+            text: ".+"
+            below: "Search"
+            above: "Horizontal scroll bar.*"
+          timeout: 30000
 - tapOn:
     text: "Back"
     index: 0
@@ -93,20 +179,38 @@ name: Categories
     timeout: 30000
 
 # Game
-- swipe:
-    direction: UP
-- swipe:
-    direction: UP
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - swipe:
+          direction: UP
+      - swipe:
+          direction: UP
 - tapOn: "GAME"
 - extendedWaitUntil:
     visible: "Game"
     timeout: 30000
 - assertNotVisible: "Popular|New in Decentraland"
-- extendedWaitUntil:
-    visible:
-      text: "[0-9]+%|—"
-      below: "Search"
-    timeout: 30000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible:
+            text: "[0-9]+%|—"
+            below: "Search"
+          timeout: 30000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible:
+            text: ".+"
+            below: "Search"
+            above: "Horizontal scroll bar.*"
+          timeout: 30000
 - tapOn:
     text: "Back"
     index: 0
@@ -115,20 +219,38 @@ name: Categories
     timeout: 30000
 
 # Art
-- swipe:
-    direction: UP
-- swipe:
-    direction: UP
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - swipe:
+          direction: UP
+      - swipe:
+          direction: UP
 - tapOn: "ART"
 - extendedWaitUntil:
     visible: "Art"
     timeout: 30000
 - assertNotVisible: "Popular|New in Decentraland"
-- extendedWaitUntil:
-    visible:
-      text: "[0-9]+%|—"
-      below: "Search"
-    timeout: 30000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible:
+            text: "[0-9]+%|—"
+            below: "Search"
+          timeout: 30000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible:
+            text: ".+"
+            below: "Search"
+            above: "Horizontal scroll bar.*"
+          timeout: 30000
 - tapOn:
     text: "Back"
     index: 0

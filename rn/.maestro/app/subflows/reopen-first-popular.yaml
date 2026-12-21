@@ -13,11 +13,25 @@ appId: org.decentraland.godotexplorer
 - scrollUntilVisible:
     element: "New in Decentraland"
     direction: DOWN
-- tapOn:
-    text: "[0-9]+%"
-    below: "Popular"
-    above: "Friends.*|New in Decentraland"
-    index: 0
+# iOS does not expose the like rate; a card is a button named after the place.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          text: "[0-9]+%"
+          below: "Popular"
+          above: "Friends.*|New in Decentraland"
+          index: 0
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: ".+"
+          below: "Popular"
+          above: "Friends.*|New in Decentraland"
+          index: 0
 - extendedWaitUntil:
     visible: "Expand sheet"
     timeout: 30000

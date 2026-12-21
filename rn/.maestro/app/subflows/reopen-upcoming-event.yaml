@@ -7,9 +7,19 @@ appId: org.decentraland.godotexplorer
 - extendedWaitUntil:
     notVisible: "Expand sheet"
     timeout: 20000
-- tapOn:
-    text: "STARTING|IN [0-9]+ .*"
-    index: 0
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          text: "STARTING|IN [0-9]+ .*"
+          index: 0
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # The card has no badge text on iOS: it is found by the title 08 copied from its sheet.
+      - tapOn: "${maestro.copiedText}"
 - extendedWaitUntil:
     visible: "Expand sheet"
     timeout: 30000

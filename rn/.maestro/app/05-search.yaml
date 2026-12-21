@@ -86,10 +86,22 @@ name: Search
 - tapOn: "Search"
 - inputText: "zzqxjvk"
 - pressKey: Enter
-- extendedWaitUntil:
-    visible: "No result found"
-    timeout: 20000
-- assertVisible: "Try searching with different keywords."
+# iOS exposes the title and its subtitle as one element.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: "No result found"
+          timeout: 20000
+      - assertVisible: "Try searching with different keywords."
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: "No result found.*Try searching with different keywords.*"
+          timeout: 20000
 
 # It is not kept in the history.
 - tapOn: "Clear search"
@@ -128,25 +140,26 @@ name: Search
     visible: "Popular"
     timeout: 20000
 
-# Worlds are found too: "kuruk" lists "Mobile Test Scene". The sheet is the one 07 checks; a world saves its
+# Worlds are found too: "cozyfishing" lists "Cozy Fishing", a World by Decentraland Studios that both
+# platforms show (iOS lists only curated scenes). The sheet is the one 07 checks; a world saves its
 # Favorite apart, so only that is turned on and off (it has to start off).
-# The card is picked under "Popular": typing "kuruk" also suggests the same name.
+# The card is picked under "Featured": typing "cozyfishing" also suggests the same name.
 - tapOn: "Search"
-- inputText: "kuruk"
+- inputText: "cozyfishing"
 - pressKey: Enter
 - extendedWaitUntil:
     visible:
-      text: "Mobile Test Scene"
-      below: "Popular"
+      text: "Cozy Fishing"
+      below: "Featured"
     timeout: 30000
 - tapOn:
-    text: "Mobile Test Scene"
-    below: "Popular"
+    text: "Cozy Fishing"
+    below: "Featured"
 - extendedWaitUntil:
     visible: "Expand sheet"
     timeout: 30000
 - assertVisible: "by .+"
-- assertVisible: "kuruk[.]dcl[.]eth"
+- assertVisible: "cozyfishing[.]dcl[.]eth"
 - assertVisible: "JUMP IN"
 - extendedWaitUntil:
     visible:
@@ -174,10 +187,10 @@ name: Search
 # Last: the full name finds the world too, as in 1.x. Fails while the app turns the dots into spaces.
 - runFlow: subflows/ensure-home.yaml
 - tapOn: "Search"
-- inputText: "kuruk.dcl.eth"
+- inputText: "cozyfishing.dcl.eth"
 - pressKey: Enter
 - extendedWaitUntil:
     visible:
-      text: "Mobile Test Scene"
-      below: "Popular"
+      text: "Cozy Fishing"
+      below: "Featured"
     timeout: 30000

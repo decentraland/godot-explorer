@@ -7,6 +7,12 @@ appId: org.decentraland.godotexplorer
       platform: Android
     commands:
       - setOrientation: LANDSCAPE_LEFT
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # The app turns itself to landscape in the world; until the runner is told, it keeps portrait coordinates and taps miss.
+      - setOrientation: LANDSCAPE_RIGHT
 - repeat:
     times: 10
     while:

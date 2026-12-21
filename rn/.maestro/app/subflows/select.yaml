@@ -9,6 +9,20 @@ appId: org.decentraland.godotexplorer
         selected: true
     commands:
       - tapOn: ${ITEM}
-- assertVisible:
-    text: ${ITEM}
-    selected: true
+# On iOS the selected flag shows a moment after the tap, so it is waited for instead of read at once.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible:
+          text: ${ITEM}
+          selected: true
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible:
+            text: ${ITEM}
+            selected: true
+          timeout: 10000

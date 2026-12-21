@@ -2,7 +2,7 @@ appId: org.decentraland.godotexplorer
 name: Deeplinks
 ---
 # A world link and a parcel link, with the app in the background and closed. The destination is read from the
-# place name in the world menu. Android only: it uses the Home key.
+# place name in the world menu.
 - runFlow: subflows/ensure-home.yaml
 
 - pressKey: home

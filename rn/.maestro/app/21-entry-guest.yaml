@@ -201,7 +201,18 @@ name: Guest entry
     point: "62%,18%"
 - eraseText: 20
 - assertVisible: "0/15"
-- hideKeyboard
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # hideKeyboard often fails on iOS: the keyboard is closed by tapping the screen's title.
+      - tapOn: "Pick your Name"
+      - waitForAnimationToEnd
 - assertVisible:
     text: "Let.s Go"
     enabled: false
@@ -211,7 +222,18 @@ name: Guest entry
     point: "62%,18%"
 - inputText: "Bad!"
 - assertVisible: "Letters, numbers and spaces only"
-- hideKeyboard
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # hideKeyboard often fails on iOS: the keyboard is closed by tapping the screen's title.
+      - tapOn: "Pick your Name"
+      - waitForAnimationToEnd
 - assertVisible:
     text: "Let.s Go"
     enabled: false
@@ -222,7 +244,18 @@ name: Guest entry
 - eraseText: 20
 - inputText: " Edge"
 - assertVisible: "No leading or trailing spaces"
-- hideKeyboard
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # hideKeyboard often fails on iOS: the keyboard is closed by tapping the screen's title.
+      - tapOn: "Pick your Name"
+      - waitForAnimationToEnd
 - assertVisible:
     text: "Let.s Go"
     enabled: false
@@ -234,7 +267,18 @@ name: Guest entry
 - inputText: "Abcdefghijklmnopqrs"
 - assertVisible: "Abcdefghijklmno"
 - assertVisible: "15/15"
-- hideKeyboard
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # hideKeyboard often fails on iOS: the keyboard is closed by tapping the screen's title.
+      - tapOn: "Pick your Name"
+      - waitForAnimationToEnd
 - assertVisible: "Let.s Go"
 - assertNotVisible:
     text: "Let.s Go"
@@ -245,7 +289,18 @@ name: Guest entry
 # A valid name goes on.
 - eraseText: 20
 - inputText: "Maestro QA"
-- hideKeyboard
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # hideKeyboard often fails on iOS: the keyboard is closed by tapping the screen's title.
+      - tapOn: "Pick your Name"
+      - waitForAnimationToEnd
 - runFlow:
     file: subflows/wait-enabled.yaml
     env:

@@ -37,11 +37,33 @@ name: Event sheet
 - assertVisible: "(?i)description"
 
 # Add to calendar opens Google Calendar's new-event page in the browser; nothing is saved.
-- tapOn: "Add to calendar"
-- extendedWaitUntil:
-    visible: ".*calendar[.]google[.]com.*"
-    timeout: 30000
-- runFlow: subflows/close-external.yaml
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: "Add to calendar"
+      - extendedWaitUntil:
+          visible: ".*calendar[.]google[.]com.*"
+          timeout: 30000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # The date list under the bar has its own Add to calendar buttons, listed first; the bar's is the one beside Share.
+      - tapOn:
+          text: "Add to calendar"
+          rightOf: "Share"
+      # iOS opens the Safari app, which exposes the page title but not the address.
+      - extendedWaitUntil:
+          visible: "Google Calendar.*"
+          timeout: 30000
+      - launchApp:
+          stopApp: false
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - runFlow: subflows/close-external.yaml
 - extendedWaitUntil:
     visible: "Collapse sheet"
     timeout: 20000
@@ -51,7 +73,20 @@ name: Event sheet
 - extendedWaitUntil:
     visible: ".*decentraland.*"
     timeout: 15000
-- runFlow: subflows/close-external.yaml
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - runFlow: subflows/close-external.yaml
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # Tapping outside the iOS share sheet closes the event sheet too; dragging it down closes only the share sheet.
+      - swipe:
+          start: "50%,70%"
+          end: "50%,97%"
+          duration: 400
 - assertVisible: "Collapse sheet"
 
 # Close returns to the home.
@@ -75,15 +110,106 @@ name: Event sheet
     duration: 600
 - runFlow:
     when:
-      notVisible: "STARTING|IN [0-9]+ .*"
+      platform: Android
     commands:
-      - assertVisible: "No upcoming event in reach to check the reminder with"
-- tapOn:
-    text: "STARTING|IN [0-9]+ .*"
-    index: 0
-- extendedWaitUntil:
-    visible: "Expand sheet"
-    timeout: 30000
+      - runFlow:
+          when:
+            notVisible: "STARTING|IN [0-9]+ .*"
+          commands:
+            - assertVisible: "No upcoming event in reach to check the reminder with"
+      - tapOn:
+          text: "STARTING|IN [0-9]+ .*"
+          index: 0
+      - extendedWaitUntil:
+          visible: "Expand sheet"
+          timeout: 30000
+# iOS shows an event card as one button named after the event, without its STARTING / IN badge: the first
+# upcoming one is the first whose sheet offers REMIND ME (a live one offers JUMP IN), and it is reopened by its title.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: ".+"
+          below: "Events"
+          above: "explore"
+          index: 0
+      - extendedWaitUntil:
+          visible: "Expand sheet"
+          timeout: 30000
+      - runFlow:
+          when:
+            notVisible: "REMIND ME"
+          commands:
+            - tapOn:
+                point: "50%,8%"
+            - extendedWaitUntil:
+                notVisible: "Expand sheet"
+                timeout: 20000
+            - tapOn:
+                text: ".+"
+                below: "Events"
+                above: "explore"
+                index: 1
+            - extendedWaitUntil:
+                visible: "Expand sheet"
+                timeout: 30000
+            - runFlow:
+                when:
+                  notVisible: "REMIND ME"
+                commands:
+                  - tapOn:
+                      point: "50%,8%"
+                  - extendedWaitUntil:
+                      notVisible: "Expand sheet"
+                      timeout: 20000
+                  - tapOn:
+                      text: ".+"
+                      below: "Events"
+                      above: "explore"
+                      index: 2
+                  - extendedWaitUntil:
+                      visible: "Expand sheet"
+                      timeout: 30000
+                  - runFlow:
+                      when:
+                        notVisible: "REMIND ME"
+                      commands:
+                        - tapOn:
+                            point: "50%,8%"
+                        - extendedWaitUntil:
+                            notVisible: "Expand sheet"
+                            timeout: 20000
+                        - tapOn:
+                            text: ".+"
+                            below: "Events"
+                            above: "explore"
+                            index: 3
+                        - extendedWaitUntil:
+                            visible: "Expand sheet"
+                            timeout: 30000
+                        - runFlow:
+                            when:
+                              notVisible: "REMIND ME"
+                            commands:
+                              - tapOn:
+                                  point: "50%,8%"
+                              - extendedWaitUntil:
+                                  notVisible: "Expand sheet"
+                                  timeout: 20000
+                              - tapOn:
+                                  text: ".+"
+                                  below: "Events"
+                                  above: "explore"
+                                  index: 4
+                              - extendedWaitUntil:
+                                  visible: "Expand sheet"
+                                  timeout: 30000
+      - assertVisible: "No upcoming event in reach to check the reminder with|REMIND ME"
+      - copyTextFrom:
+          text: ".+"
+          below: "Expand sheet"
+          index: 0
 - assertVisible: "REMIND ME"
 - tapOn: "REMIND ME"
 # The system may ask to allow notifications the first time.

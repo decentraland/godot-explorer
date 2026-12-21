@@ -41,9 +41,21 @@ name: Sign in
 # Google opens the sign-in page in a browser tab. Closing the tab leaves the app waiting, and Cancel returns
 # to the methods.
 - tapOn: "Google"
-- extendedWaitUntil:
-    visible: ".*(entraland[.]org|google[.]com).*"
-    timeout: 30000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: ".*(entraland[.]org|google[.]com).*"
+          timeout: 30000
+# On iOS the tab's URL and content are not in the accessibility tree, only the tab itself (a full-screen Toolbar).
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: "Toolbar"
+          timeout: 30000
 # The provider's page can redirect, so Back until the tab is gone.
 - repeat:
     times: 4
@@ -73,8 +85,10 @@ name: Sign in
     when:
       platform: iOS
     commands:
+      # The wallet list is a browser tab whose content is not in the accessibility tree: only the tab itself
+      # (a full-screen Toolbar) is visible, so the list is checked by hand in the screenshot.
       - extendedWaitUntil:
-          visible: "Connect Wallet"
+          visible: "Toolbar"
           timeout: 45000
       - takeScreenshot: wallet-list
 
@@ -107,15 +121,42 @@ name: Sign in
 
 # Apple opens a browser tab too.
 - tapOn: "Apple"
-- extendedWaitUntil:
-    visible: ".*(entraland[.]org|apple[.]com).*"
-    timeout: 30000
-# The provider's page can redirect, so Back until the tab is gone.
-- repeat:
-    times: 4
-    while:
-      notVisible: "Cancel"
+- runFlow:
+    when:
+      platform: Android
     commands:
+      - extendedWaitUntil:
+          visible: ".*(entraland[.]org|apple[.]com).*"
+          timeout: 30000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: "Toolbar"
+          timeout: 30000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      # The provider's page can redirect, so Back until the tab is gone.
+      - repeat:
+          times: 4
+          while:
+            notVisible: "Cancel"
+          commands:
+            - runFlow: subflows/close-external.yaml
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # Apple opens the system "Sign in with Apple" sheet over a browser tab, a moment after it. Its close
+      # button is labelled by the phone's language.
+      - extendedWaitUntil:
+          visible: "(?i)(close|cerrar|fechar)"
+          timeout: 30000
+      - tapOn: "(?i)(close|cerrar|fechar)"
+      # Under the sheet the browser tab stays open: close it too.
       - runFlow: subflows/close-external.yaml
 - tapOn: "Cancel"
 - assertVisible: "Continue with email"
@@ -131,7 +172,12 @@ name: Sign in
 - inputText: "tester"
 - tapOn: "NEXT"
 - assertVisible: "Invalid format[.]"
-- hideKeyboard
+# iOS cannot dismiss this keyboard with hideKeyboard, and it does not cover Back.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
 - tapOn: "Back"
 - extendedWaitUntil:
     visible: "Continue with email"

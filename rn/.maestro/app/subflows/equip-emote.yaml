@@ -1,40 +1,71 @@
 # Puts ${ITEM} in the selected emote slot, wherever it was before.
 appId: org.decentraland.godotexplorer
 ---
-- tapOn:
-    text: ${ITEM}
-    below: "Emote slot 1"
 - runFlow:
     when:
-      visible: "EQUIP"
+      platform: Android
     commands:
       - tapOn:
           text: ${ITEM}
           below: "Emote slot 1"
-# Wait for the screen to update before reading it, or the next check taps again.
-- extendedWaitUntil:
-    visible:
-      text: ${ITEM}
-      below: "Emote slot 1"
-      selected: true
-    timeout: 5000
-    optional: true
-# It was already in this slot, so the tap took it off: preview and equip again.
+      - runFlow:
+          when:
+            visible: "EQUIP"
+          commands:
+            - tapOn:
+                text: ${ITEM}
+                below: "Emote slot 1"
+      # Wait for the screen to update before reading it, or the next check taps again.
+      - extendedWaitUntil:
+          visible:
+            text: ${ITEM}
+            below: "Emote slot 1"
+            selected: true
+          timeout: 5000
+          optional: true
+      # It was already in this slot, so the tap took it off: preview and equip again.
+      - runFlow:
+          when:
+            visible:
+              text: ${ITEM}
+              below: "Emote slot 1"
+              selected: false
+          commands:
+            - tapOn:
+                text: ${ITEM}
+                below: "Emote slot 1"
+            - tapOn:
+                text: ${ITEM}
+                below: "Emote slot 1"
+      - assertVisible:
+          text: ${ITEM}
+          below: "Emote slot 1"
+          selected: true
+      - assertVisible: "UNEQUIP"
 - runFlow:
     when:
-      visible:
-        text: ${ITEM}
-        below: "Emote slot 1"
-        selected: false
+      platform: iOS
     commands:
+      # The EQUIP / UNEQUIP strip is inside the card and iOS exposes only the card's name, so the state is read from
+      # `selected`: the first tap previews the emote and the second equips it. Taken off by that first tap when it was in
+      # this slot, so a third tap puts it back.
       - tapOn:
           text: ${ITEM}
           below: "Emote slot 1"
       - tapOn:
           text: ${ITEM}
           below: "Emote slot 1"
-- assertVisible:
-    text: ${ITEM}
-    below: "Emote slot 1"
-    selected: true
-- assertVisible: "UNEQUIP"
+      - runFlow:
+          when:
+            visible:
+              text: ${ITEM}
+              below: "Emote slot 1"
+              selected: false
+          commands:
+            - tapOn:
+                text: ${ITEM}
+                below: "Emote slot 1"
+      - assertVisible:
+          text: ${ITEM}
+          below: "Emote slot 1"
+          selected: true

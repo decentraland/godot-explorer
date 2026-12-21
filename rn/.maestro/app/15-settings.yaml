@@ -82,42 +82,98 @@ name: Settings
 - assertVisible: "Privacy Policy"
 - assertVisible: "Content Policy"
 - assertVisible: "Term Of Service"
+# iOS shows the page in a browser tab that exposes only its toolbar: the address cannot be read, so it is checked that the page was left.
 - tapOn: "Help"
-- extendedWaitUntil:
-    visible: ".*decentraland[.]org/help.*"
-    timeout: 30000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: ".*decentraland[.]org/help.*"
+          timeout: 30000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          notVisible: "LEGAL & POLICIES"
+          timeout: 30000
 - runFlow: subflows/close-external.yaml
 - extendedWaitUntil:
     visible: "LEGAL & POLICIES"
     timeout: 20000
 - tapOn: "Discord"
-- extendedWaitUntil:
-    visible: ".*discord.*"
-    timeout: 30000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: ".*discord.*"
+          timeout: 30000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          notVisible: "LEGAL & POLICIES"
+          timeout: 30000
 - runFlow: subflows/close-external.yaml
 - extendedWaitUntil:
     visible: "LEGAL & POLICIES"
     timeout: 20000
 - tapOn: "Privacy Policy"
-- extendedWaitUntil:
-    visible: ".*decentraland[.]org/privacy.*"
-    timeout: 30000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: ".*decentraland[.]org/privacy.*"
+          timeout: 30000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          notVisible: "LEGAL & POLICIES"
+          timeout: 30000
 - runFlow: subflows/close-external.yaml
 - extendedWaitUntil:
     visible: "LEGAL & POLICIES"
     timeout: 20000
 - tapOn: "Content Policy"
-- extendedWaitUntil:
-    visible: ".*decentraland[.]org/content.*"
-    timeout: 30000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: ".*decentraland[.]org/content.*"
+          timeout: 30000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          notVisible: "LEGAL & POLICIES"
+          timeout: 30000
 - runFlow: subflows/close-external.yaml
 - extendedWaitUntil:
     visible: "LEGAL & POLICIES"
     timeout: 20000
 - tapOn: "Term Of Service"
-- extendedWaitUntil:
-    visible: ".*decentraland[.]org/terms.*"
-    timeout: 30000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: ".*decentraland[.]org/terms.*"
+          timeout: 30000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          notVisible: "LEGAL & POLICIES"
+          timeout: 30000
 - runFlow: subflows/close-external.yaml
 - extendedWaitUntil:
     visible: "LEGAL & POLICIES"
