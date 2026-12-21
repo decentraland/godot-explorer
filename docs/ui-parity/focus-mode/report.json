@@ -60,8 +60,8 @@
       "name": "FocusMode-On-Landscape-ColapsedChat",
       "state": "same",
       "note": {
-        "es": "Sin diferencias de posición: franja de 84 px con el chevron a 1537,333, rotar a 1386,44.",
-        "en": "No position differences: 84 px strip with the chevron at 1537,333, rotate at 1386,44."
+        "es": "Franja de 84 px con el chevron a 1537,333 como Figma. Salir y rotar quedan 161 px hacia adentro (salir 224,44; rotar 1225,44, en Figma 64 y 1386): siguen el rectángulo visible del video, que en la vista previa tiene la proporción del frame vertical (720×434) y no llena el área; en Figma el video la llena. Decisión para diseño.",
+        "en": "84 px strip with the chevron at 1537,333 as in Figma. Exit and rotate sit 161 px further in (exit 224,44; rotate 1225,44, Figma has 64 and 1386): they follow the video's visible rect, which in the preview has the portrait frame's aspect (720×434) and does not fill the area; in Figma the video fills it. A decision for design."
       }
     },
     "focus-mode__portrait__102-2250": {
@@ -254,6 +254,22 @@
   ],
   "triage": [
     {
+      "kind": "accepted",
+      "why": {
+        "es": "los botones siguen el rectángulo visible del video (03bf04470): la vista previa le da al video la proporción del frame vertical (720×434), 597 dp de ancho centrado en el área de 758 dp, y salir/rotar quedan 161 px hacia adentro; en Figma el video llena el área y los botones están en 64 y 1386. Decisión para diseño: con un stream 16:9 la app deja barras laterales",
+        "en": "the buttons follow the video's visible rect (03bf04470): the preview gives the video the portrait frame's aspect (720×434), 597 dp wide centred in the 758 dp area, so exit/rotate sit 161 px further in; in Figma the video fills the area and the buttons are at 64 and 1386. A decision for design: with a 16:9 stream the app leaves side bars"
+      },
+      "match": {
+        "screen": "landscape-collapsed",
+        "region": [
+          0,
+          40,
+          1600,
+          115
+        ]
+      }
+    },
+    {
       "kind": "sample",
       "why": {
         "es": "teclado del sistema dibujado en el frame",
@@ -297,7 +313,7 @@
       "match": {
         "list": "missing",
         "what": "^box$",
-        "screen": "landscape",
+        "screen": "landscape-hint|landscape-writing|landscape__",
         "region": [
           60,
           40,
@@ -315,7 +331,7 @@
       "match": {
         "list": "extra",
         "what": "^icon$",
-        "screen": "landscape",
+        "screen": "landscape-hint|landscape-writing|landscape__",
         "region": [
           60,
           40,
@@ -667,7 +683,7 @@
         "en": "chat (messages, field, keyboard): it is ChatPanel, which #3425 restyles; this PR only places it"
       },
       "match": {
-        "screen": "landscape",
+        "screen": "landscape-hint|landscape-writing|landscape__",
         "region": [
           1150,
           72,
