@@ -227,6 +227,9 @@ func _apply_flags() -> void:
 # Saved, not applied: bakes of every version share their file names on disk, so the switch needs
 # the cache clear global.gd runs at startup. Resetting local_assets_cache_version asks for it.
 func _save_optimized_assets_version() -> void:
+	# The asset server never clears its cache, so it can't change version.
+	if Global.cli.asset_server:
+		return
 	var config: ConfigData = Global.get_config()
 	var version := next_optimized_assets_version(config.optimized_assets_version)
 	if version == config.optimized_assets_version:
