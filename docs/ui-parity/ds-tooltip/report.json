@@ -315,25 +315,25 @@
    }
   },
   {
-   "kind": "accepted",
+   "kind": "sample",
    "why": {
-    "es": "Aceptado, no visible: la caja del Svg ahora incluye la franja de 0,5 dp bajo la base, así que su caja de DOM empieza 1 px antes; la flecha dibujada no se movió.",
-    "en": "Accepted, not visible: the Svg box now includes the 0.5 dp strip under the base, so its DOM box starts 1 px earlier; the drawn arrow did not move."
+    "es": "Verificado en el árbol de Figma: el nodo `Arrow` de esta variante (11,46 × 22,92 px) queda fuera de la caja del frame, así que `figma_spec.js` lo recorta y no lo lista; la flecha se mide contra el recorte del frame y contra la variante Left, que sí aparece.",
+    "en": "Checked in the Figma tree: this variant's `Arrow` node (11.46 × 22.92 px) sits outside the frame box, so `figma_spec.js` clips it and does not list it; the arrow is measured on the frame crop and against the Left variant, which does appear."
    },
    "match": {
-    "list": "diffs",
+    "list": "extra",
     "what": "^icon",
-    "screen": "^ds-tooltip__1163-12$"
+    "screen": "^ds-tooltip__(1163-12|1163-15|1252-21|1252-24|102-1278)$"
    }
   },
   {
    "kind": "accepted",
    "why": {
-    "es": "Es el defecto que corrige el PR: la flecha de antes era el doble de grande, su caja está 6,5 px más afuera.",
-    "en": "This is the defect the PR fixes: the old arrow was twice as big, its box sits 6.5 px further out."
+    "es": "Es el defecto que corrige el PR: la flecha de antes medía 22,9 × 45,8, el doble del frame; el nodo `Arrow` de Figma queda fuera de la caja del frame y no se lista.",
+    "en": "This is the defect the PR fixes: the old arrow was 22.9 × 45.8, twice the frame; Figma's `Arrow` node sits outside the frame box and is not listed."
    },
    "match": {
-    "list": "diffs",
+    "list": "extra",
     "what": "^icon",
     "screen": "^ds-tooltip-before__"
    }
