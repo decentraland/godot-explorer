@@ -147,6 +147,8 @@ export function Dialog({
   onShow,
   onDismiss,
   children,
+  form = false,
+  autoKeyboard = false,
   scrimColor = colors.black60,
   portraitBottomInset = 0,
   formGap,
@@ -164,6 +166,11 @@ export function Dialog({
   /** The Modal finished dismissing (iOS only). */
   onDismiss?: () => void;
   children?: ReactNode;
+  /** Figma `Form=True`: the `children` fields sit 24 px under the title. */
+  form?: boolean;
+  /** The card's field takes the keyboard when it shows: the card starts at the last lift seen
+   * for this window width instead of jumping when the keyboard arrives. */
+  autoKeyboard?: boolean;
   scrimColor?: string;
   /** Reserve space for a footer when centring the card above it. */
   portraitBottomInset?: number;
@@ -185,7 +192,10 @@ export function Dialog({
       onShow={onShow}
       onDismiss={onDismiss}
     >
-      <View
+      <Scrim
+        strong
+        accessibilityLabel={t('APP_DISMISS_DIALOG')}
+        onPress={onRequestClose}
         style={[
           styles.scrim,
           {
@@ -194,11 +204,7 @@ export function Dialog({
           },
         ]}
       >
-        <Pressable
-          accessibilityLabel={t('APP_DISMISS_DIALOG')}
-          style={StyleSheet.absoluteFill}
-          onPress={onRequestClose}
-        />
+        <View style={[styles.space, above]} pointerEvents="none" />
         <View
           style={[
             styles.card,
@@ -233,6 +239,7 @@ export function Dialog({
               style={[
                 styles.content,
                 landscape && styles.contentLandscape,
+                form && styles.contentForm,
                 formGap !== undefined && { gap: formGap },
               ]}
             >
@@ -287,11 +294,8 @@ export function Dialog({
 }
 
 const styles = StyleSheet.create({
-  scrim: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  scrim: { alignItems: 'center' },
+  space: { flex: 1 },
   card: {
     borderRadius: u(8),
     backgroundColor: colors.modal,

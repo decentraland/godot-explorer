@@ -15,7 +15,12 @@ import { setCoreForTests } from '../src/core';
 import type { CoreApi } from '../src/core';
 import { resetCoreEventsForTests } from '../src/core/events';
 import { createMockCore } from '../src/core/mock';
-import { type AppListener, CameraFocus, Control } from '../src/core/native';
+import {
+  type AppListener,
+  CameraFocus,
+  Control,
+  State,
+} from '../src/core/native';
 
 jest.mock('../src/core/hasNativeCore', () => ({
   hasNativeCore: jest.fn(() => true),

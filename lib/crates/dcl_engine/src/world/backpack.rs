@@ -866,7 +866,7 @@ fn same_wearables(a: &[String], b: &[String]) -> bool {
 fn passport_relayout_keeps_the_requested_profile(ctx: &crate::framework::TestContext) {
     use futures_util::FutureExt;
 
-    let backpack = Backpack::new(ctx.scene_tree.clone());
+    let backpack = std::rc::Rc::new(Backpack::new(ctx.scene_tree.clone()));
     let preview = AvatarPreview::new_alloc();
     *backpack.preview.borrow_mut() = Some(preview.clone());
     backpack.preload_pending.set(true);

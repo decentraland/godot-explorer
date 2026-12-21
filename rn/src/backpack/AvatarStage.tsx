@@ -29,7 +29,7 @@ import {
 } from '@dcl/ui-native';
 import { core } from '../core';
 import { onCoreEvents } from '../core/events';
-import { CameraFocus, Control } from '../core/native';
+import { CameraFocus, Control, CoreError } from '../core/native';
 import { AvatarStill } from './AvatarStill';
 
 export const REPORT_INTERVAL_MS = 50;
@@ -235,6 +235,7 @@ export function AvatarHole({
         },
         still,
       );
+      previewOpen = true;
       // Reset inherited framing on open, but don't undo a user's zoom on each measurement.
       if (first && !still) {
         core().control(
@@ -309,22 +310,18 @@ export function AvatarHole({
       if (timer.current) {
         clearTimeout(timer.current);
       }
-      const wasOpen = opened.current;
       // Decided after the commit, once a replacing screen has mounted its own window.
       requestAnimationFrame(() => {
-        if (mountedHoles > 0) {
+        if (mountedHoles > 0 || !previewOpen) {
           return;
         }
-        // In world the preview is an overlay the state does not show, so hide it there too.
-        // Entering a world from the preview already closed it, and closing it again is an
-        // invalid call.
-        const tag = core().state().tag;
-        if (tag === 'AvatarPreview' || (tag === 'InWorld' && wasOpen)) {
-          try {
-            core().hideAvatarPreview();
-          } catch {
-            // Already closed by entering the world.
-          }
+        previewOpen = false;
+        // An overlay can outlive InWorld during a scene load. Only the core knows if it's open.
+        try {
+          core().hideAvatarPreview();
+        } catch (error) {
+          // Entering or leaving a world may already have closed it.
+          if (!(error instanceof CoreError.InvalidCall)) throw error;
         }
       });
     };

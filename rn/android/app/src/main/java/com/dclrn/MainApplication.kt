@@ -17,10 +17,11 @@ class MainApplication : Application(), ReactApplication {
     getDefaultReactHost(
       context = applicationContext,
       packageList =
-          PackageList(this).packages.apply {
+          PackageList(this, MainPackageConfig(ImageCache.pipelineConfig(this))).packages.apply {
             add(DclPushPackage())
             add(DclWalletConnectPackage())
             add(DclGodotSurfacePackage())
+            add(ImageCache.Package())
           },
     )
   }

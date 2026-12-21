@@ -4,21 +4,13 @@
 import { ReactElement } from 'react';
 import { act, create } from 'react-test-renderer';
 import { Modal } from 'react-native';
-import {
-  ClaimDialog,
-  Dialog,
-  ModalSpecial,
-  OtpDialog,
-} from '@dcl/ui-native';
+import { ClaimDialog, Dialog, ModalSpecial, OtpDialog } from '@dcl/ui-native';
 import { MODAL_ORIENTATIONS } from '@dcl/ui-native/src/modalOrientations';
 
 const noop = () => {};
 
 const modals: Array<[string, ReactElement]> = [
-  [
-    'Dialog',
-    <Dialog visible title="t" buttons={[]} onRequestClose={noop} />,
-  ],
+  ['Dialog', <Dialog visible title="t" buttons={[]} onRequestClose={noop} />],
   [
     'ModalSpecial',
     <ModalSpecial
@@ -55,7 +47,7 @@ const modals: Array<[string, ReactElement]> = [
       state="default"
       title="t"
       body="b"
-      reward={<></>}
+      reward={{ uri: 'reward' }}
       buttonLabel="claim"
       continueLabel="tap to continue"
       onClaim={noop}

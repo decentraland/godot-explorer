@@ -1,7 +1,13 @@
-import { useState } from 'react';
 import { useFacePicture } from '../profile/facePicture';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
-import { alpha, colors, Icon, LinearFill, u } from '@dcl/ui-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import {
+  alpha,
+  colors,
+  Icon,
+  LinearFill,
+  RemoteImage,
+  u,
+} from '@dcl/ui-native';
 import { t } from '../i18n';
 import { HUD_SIZES } from './layout';
 
@@ -20,7 +26,6 @@ export function MenuButton({
   onPress: () => void;
 }) {
   const uri = useFacePicture() ?? face;
-  const [failed, setFailed] = useState<string>();
   const size = u(HUD_SIZES.menu / 2);
   const round = { width: size, height: size, borderRadius: size / 2 };
   return (
@@ -38,11 +43,11 @@ export function MenuButton({
               start={{ x: 0.09, y: 0.23 }}
               end={{ x: 0.79, y: 0.92 }}
             />
-            {uri && uri !== failed ? (
-              <Image
-                source={{ uri }}
+            {uri ? (
+              <RemoteImage
+                uri={uri}
                 style={styles.face}
-                onError={() => setFailed(uri)}
+                failure={<Icon name="user" size={22} color={colors.silver} />}
               />
             ) : (
               <Icon name="user" size={22} color={colors.silver} />

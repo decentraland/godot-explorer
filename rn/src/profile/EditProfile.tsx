@@ -16,6 +16,7 @@ import {
   Dialog,
   Icon,
   minTouchTarget,
+  RemoteImage,
   space,
   TextField,
   u,
@@ -129,10 +130,6 @@ export function EditProfile({
       (names.includes(profile.name) ? profile.name : names[0] ?? ''),
   );
   const [dialog, setDialog] = useState(initial?.dialog);
-  // A face snapshot URL can be stale (guests regenerate theirs), so the fallback glyph has to come
-  // back when the download fails instead of leaving an empty ring. Keyed by URI so a late failure
-  // of a superseded snapshot cannot hide the engine's render, and the Image remounts on change.
-  const [failedFace, setFailedFace] = useState<string>();
   // ADR-290 keeps snapshots out of the deployment, so the engine's render is the current one: a
   // `faceUrl` the profile still carries points at a snapshot from before it.
   const renderedFace = useFacePicture();
@@ -254,12 +251,11 @@ export function EditProfile({
         }}
       >
         <View style={styles.avatar}>
-          {face && face !== failedFace ? (
-            <Image
-              key={face}
-              source={{ uri: face }}
+          {face ? (
+            <RemoteImage
+              uri={face}
               style={styles.face}
-              onError={() => setFailedFace(face)}
+              failure={<Icon name="user" size={48} color={colors.purple350} />}
             />
           ) : (
             <Icon name="user" size={48} color={colors.purple350} />

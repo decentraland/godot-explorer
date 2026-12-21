@@ -1,6 +1,6 @@
 import { ReactElement } from 'react';
-import { Image, Keyboard, ScrollView, Text, TextInput } from 'react-native';
-import { BottomSheet, ProfileCard } from '@dcl/ui-native';
+import { Keyboard, ScrollView, Text, TextInput } from 'react-native';
+import { BottomSheet, ProfileCard, RemoteImage } from '@dcl/ui-native';
 import { MenuButton } from '../src/hud/MenuButton';
 import {
   act,
@@ -64,13 +64,13 @@ const pressTab = (tree: ReactTestRenderer, label: string) => {
 const inputs = (tree: ReactTestRenderer) => tree.root.findAllByType(TextInput);
 const noop = () => {};
 
-it('uses the rendered HUD face and restores a fallback if its URL fails', () => {
+it('uses the rendered HUD face and keeps a failure fallback', () => {
   resetFacePictureForTests();
   const tree = mount(<MenuButton face="old.png" onPress={noop} />);
-  act(() => tree.root.findByType(Image).props.onError());
-  expect(tree.root.findAllByType(Image)).toHaveLength(0);
+  expect(tree.root.findByType(RemoteImage).props.uri).toBe('old.png');
+  expect(tree.root.findByType(RemoteImage).props.failure).toBeTruthy();
   act(() => setFacePicture('data:image/png;base64,new'));
-  expect(tree.root.findByType(Image).props.source.uri).toBe(
+  expect(tree.root.findByType(RemoteImage).props.uri).toBe(
     'data:image/png;base64,new',
   );
   act(() => resetFacePictureForTests());
@@ -428,10 +428,9 @@ describe('EditProfile', () => {
     const tree = mount(
       <EditProfile profile={profile} names={[]} onClose={noop} onSave={noop} />,
     );
-    const image = tree.root
-      .findAllByType(Image)
-      .find(node => String(node.props.source?.uri).startsWith('data:image'));
-    expect(image?.props.source.uri).toBe('data:image/png;base64,AQID');
+    expect(tree.root.findByType(RemoteImage).props.uri).toBe(
+      'data:image/png;base64,AQID',
+    );
     resetFacePictureForTests();
   });
 
@@ -445,15 +444,13 @@ describe('EditProfile', () => {
         onSave={noop}
       />,
     );
-    const uris = tree.root
-      .findAllByType(Image)
-      .map(node => String(node.props.source?.uri));
-    expect(uris).toContain('data:image/png;base64,AQID');
-    expect(uris).not.toContain('https://peer/content/old.png');
+    expect(tree.root.findByType(RemoteImage).props.uri).toBe(
+      'data:image/png;base64,AQID',
+    );
     resetFacePictureForTests();
   });
 
-  it('keeps the engine render when a superseded snapshot URL fails late', () => {
+  it('switches the RemoteImage to the engine render when the snapshot changes', () => {
     resetFacePictureForTests();
     const tree = mount(
       <EditProfile
@@ -463,34 +460,24 @@ describe('EditProfile', () => {
         onSave={noop}
       />,
     );
-    const staleImage = tree.root
-      .findAllByType(Image)
-      .find(node => node.props.source?.uri === 'https://peer/content/old.png')!;
-    const staleError = staleImage.props.onError;
+    expect(tree.root.findByType(RemoteImage).props.uri).toBe(
+      'https://peer/content/old.png',
+    );
     act(() => setFacePicture('data:image/png;base64,AQID'));
-    const current = tree.root
-      .findAllByType(Image)
-      .find(node => String(node.props.source?.uri).startsWith('data:image'));
-    expect(current).not.toBe(staleImage);
-    act(() => staleError());
-    const image = tree.root
-      .findAllByType(Image)
-      .find(node => String(node.props.source?.uri).startsWith('data:image'));
-    expect(image).not.toBe(staleImage);
-    expect(image?.props.source.uri).toBe('data:image/png;base64,AQID');
+    const image = tree.root.findByType(RemoteImage);
+    expect(image.props.uri).toBe('data:image/png;base64,AQID');
+    expect(image.props.failure).toBeTruthy();
     resetFacePictureForTests();
   });
 
-  it('shows the fallback glyph when the current face fails and retries a new one', () => {
+  it('shows the fallback glyph when there is no face and follows a new one', () => {
     resetFacePictureForTests();
-    setFacePicture('data:image/png;base64,one');
     const tree = mount(
       <EditProfile profile={profile} names={[]} onClose={noop} onSave={noop} />,
     );
-    act(() => tree.root.findByType(Image).props.onError());
-    expect(tree.root.findAllByType(Image)).toHaveLength(0);
+    expect(tree.root.findAllByType(RemoteImage)).toHaveLength(0);
     act(() => setFacePicture('data:image/png;base64,two'));
-    expect(tree.root.findByType(Image).props.source.uri).toBe(
+    expect(tree.root.findByType(RemoteImage).props.uri).toBe(
       'data:image/png;base64,two',
     );
     resetFacePictureForTests();
