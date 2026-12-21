@@ -224,6 +224,35 @@ describe('ChatRow', () => {
     );
   });
 
+  it('draws the @name of a user no loaded profile names as a mention part, and the bubble as default', () => {
+    const tree = mount(
+      <ChatRow
+        line={{ ...line, message: 'hi @KaelStarfall#0dc1' }}
+        profile={MOCK_PROFILES[1]}
+        ctx={{ names: [], myName: undefined }}
+        context="chatOpen"
+      />,
+    );
+    const props = tree.root.findByType(ChatMessage).props;
+    expect(props.type).toBe('default');
+    expect(props.message).toEqual([
+      { text: 'hi ' },
+      expect.objectContaining({ text: '@KaelStarfall#0dc1', kind: 'mention' }),
+    ]);
+  });
+
+  it('gives the bubble the mention look when the mention is me', () => {
+    const tree = mount(
+      <ChatRow
+        line={{ ...line, message: 'hi @KaelStarfall#0dc1' }}
+        profile={MOCK_PROFILES[1]}
+        ctx={{ names: [], myName: 'KaelStarfall#0dc1' }}
+        context="chatOpen"
+      />,
+    );
+    expect(tree.root.findByType(ChatMessage).props.type).toBe('mention');
+  });
+
   it('shortens long text in notification mode', () => {
     const long = { ...line, message: 'a'.repeat(120) };
     expect(

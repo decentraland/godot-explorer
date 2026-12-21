@@ -118,38 +118,50 @@ function mentionLookup(ctx: TokenizeContext): Map<string, string> {
 const escapeRegex = (text: string): string =>
   text.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
 
+/** `@Name#0dc1`: the tagged form names one user even when no loaded profile does (not nearby, never spoke). */
+const TAGGED_MENTION =
+  /(?<![\p{L}\p{N}_.-])@([\p{L}\p{N}_.-]+#[0-9a-f]{4})(?![\p{L}\p{N}_#])/giu;
+
 function mentionHits(text: string, ctx: TokenizeContext): Hit[] {
   if (!text.includes('@')) {
     return [];
   }
   const lookup = mentionLookup(ctx);
-  if (lookup.size === 0) {
-    return [];
-  }
-  // Longest first so "Lara Fire" wins over a nearby "Lara".
-  const names = [...lookup.keys()]
-    .sort((a, b) => b.length - a.length)
-    .map(escapeRegex);
-  const re = new RegExp(
-    `(?<![\\p{L}\\p{N}_.-])@(${names.join('|')})(?![\\p{L}\\p{N}_#])`,
-    'giu',
-  );
   const hits: Hit[] = [];
-  for (const m of text.matchAll(re)) {
-    const identity = lookup.get(m[1].toLowerCase());
-    if (!identity) {
-      continue;
-    }
+  const add = (start: number, end: number, identity: string) => {
     const segment: Segment = {
       kind: 'mention',
       text: `@${identity}`,
       value: identity,
     };
     hits.push({
-      start: m.index,
-      end: m.index + m[0].length,
+      start,
+      end,
       segment: identity === ctx.myName ? { ...segment, mine: true } : segment,
     });
+  };
+  if (lookup.size > 0) {
+    // Longest first so "Lara Fire" wins over a nearby "Lara".
+    const names = [...lookup.keys()]
+      .sort((a, b) => b.length - a.length)
+      .map(escapeRegex);
+    const re = new RegExp(
+      `(?<![\\p{L}\\p{N}_.-])@(${names.join('|')})(?![\\p{L}\\p{N}_#])`,
+      'giu',
+    );
+    for (const m of text.matchAll(re)) {
+      const identity = lookup.get(m[1].toLowerCase());
+      if (identity) {
+        add(m.index, m.index + m[0].length, identity);
+      }
+    }
+  }
+  for (const m of text.matchAll(TAGGED_MENTION)) {
+    const start = m.index;
+    const end = start + m[0].length;
+    if (!hits.some(h => start < h.end && h.start < end)) {
+      add(start, end, m[1]);
+    }
   }
   return hits;
 }
