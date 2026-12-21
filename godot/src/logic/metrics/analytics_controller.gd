@@ -14,7 +14,8 @@ extends RefCounted
 ##   • Firebase one-shot `first_move_in_world` after the player's first real movement.
 ##   • Firebase one-shot `first_social_action` (emote, friend request/accept, chat).
 ##   • iOS SKAdNetwork registration on every launch (conversion value from the saved one-shots).
-##   • Segment `d1_retained_client` at the first app open on the day after the first open (#3631).
+##   • First app open on the day after the first open, each once: Segment `d1_retained_client`
+##     (#3631), then Tenjin + Firebase `d1_retained` (#3633).
 
 # Horizontal velocity (m/s) above which we consider the player has "really moved" — filters
 # physics drift and small camera corrections from triggering first_move_in_world.
@@ -50,7 +51,8 @@ func setup() -> void:
 	Global.metrics.register_skan_install(
 		config.terms_and_conditions_version > 0,
 		config.first_move_in_world_sent,
-		config.first_social_action_sent
+		config.first_social_action_sent,
+		config.d1_retained_tenjin_sent
 	)
 
 	# Connection order is load-bearing: this handler must run BEFORE lobby.gd's
@@ -74,6 +76,7 @@ func on_eula_accepted_locally() -> void:
 		return
 	Global.metrics.set_eula_accepted(true)
 	Global.metrics.track_eula_accepted()
+	_send_d1_retained_conversions()
 
 
 ## Called by lobby.gd right before `try_recover_account`. Suppresses the next `wallet_connected`
@@ -139,6 +142,7 @@ func check_d1_retained(start_kind: String) -> void:
 		return
 	var config := Global.get_config()
 	if config.d1_retained_sent or config.d1_ineligible or not config.d1_retained_pending.is_empty():
+		_send_d1_retained_conversions()
 		return
 	var changes: Dictionary = Global.metrics.check_d1_retained(
 		config.d1_first_open_local_date,
@@ -154,6 +158,27 @@ func check_d1_retained(start_kind: String) -> void:
 	for key in changes:
 		config.set(key, changes[key])
 	config.save_to_settings_file()
+	_send_d1_retained_conversions()
+
+
+## Tenjin + Firebase `d1_retained`, owed once Segment's fired. Each is retried at later opens
+## until its SDK takes it (Tenjin waits for the EULA and the ATT answer).
+func _send_d1_retained_conversions() -> void:
+	var config := Global.get_config()
+	if not config.d1_retained_sent and config.d1_retained_pending.is_empty():
+		return
+	var changed := false
+	if not config.d1_retained_tenjin_sent and Global.metrics.track_d1_retained_tenjin():
+		config.d1_retained_tenjin_sent = true
+		changed = true
+	if (
+		not config.d1_retained_firebase_sent
+		and Global.metrics.track_d1_retained_firebase(config.d1_first_open_local_date)
+	):
+		config.d1_retained_firebase_sent = true
+		changed = true
+	if changed:
+		config.save_to_settings_file()
 
 
 func _on_d1_retained_delivered() -> void:

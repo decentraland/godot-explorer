@@ -1232,11 +1232,13 @@ impl Metrics {
         eula_accepted: bool,
         first_move: bool,
         first_social: bool,
+        d1_retained: bool,
     ) {
         let reached = [
             (eula_accepted, ConversionStep::EulaAccepted),
             (first_move, ConversionStep::FirstMove),
             (first_social, ConversionStep::FirstSocial),
+            (d1_retained, ConversionStep::D1Retained),
         ];
         self.attribution.register_conversion_value(
             reached
@@ -1374,6 +1376,33 @@ impl Metrics {
         )
     }
 
+    /// Tenjin custom event `d1_retained` (#3633), which also raises the SKAN conversion value
+    /// on iOS. Called by AnalyticsController once Segment's `d1_retained_client` fired; persist the
+    /// flag only on `true` (false until the EULA is accepted and Tenjin has started).
+    #[func]
+    pub fn track_d1_retained_tenjin(&mut self) -> bool {
+        if !self.eula_accepted {
+            return false;
+        }
+        let sent = self.attribution.track_event("d1_retained");
+        if sent {
+            self.attribution
+                .reach_conversion_step(ConversionStep::D1Retained);
+        }
+        sent
+    }
+
+    /// Firebase Analytics event `d1_retained` (#3633). Same contract as
+    /// `track_d1_retained_tenjin`: persist the flag only on `true`.
+    #[func]
+    pub fn track_d1_retained_firebase(&mut self, first_open_local_date: String) -> bool {
+        if !self.eula_accepted {
+            return false;
+        }
+        let params = serde_json::json!({ "first_open_local_date": first_open_local_date });
+        self.log_firebase_event("d1_retained", &params.to_string())
+    }
+
     #[func]
     pub fn set_debug_level(&mut self, level: u8) {
         self.debug_level = level.min(1); // Clamp to 0-1
@@ -1508,6 +1537,21 @@ impl Metrics {
             || !DclIosPlugin::is_available()
             || DclIosPlugin::get_tracking_authorization_status()
                 .is_none_or(|status| status != "not_determined")
+    }
+
+    /// Logs a Firebase Analytics event through the platform's plugin. Android only for now;
+    /// false where there is no Firebase, so one-shot callers keep their flag.
+    fn log_firebase_event(&self, name: &str, params_json: &str) -> bool {
+        if self.debug_level > 0 {
+            tracing::debug!("[Metrics] Firebase event '{}': {}", name, params_json);
+        }
+        match self.mobile_platform {
+            Some(MobilePlatform::Android) => DclAndroidPlugin::log_firebase_event(
+                GString::from(name),
+                GString::from(params_json),
+            ),
+            _ => false,
+        }
     }
 
     fn refresh_device_ids(&mut self) {

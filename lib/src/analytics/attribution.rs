@@ -24,11 +24,13 @@ pub enum ConversionStep {
     EulaAccepted = 1,
     FirstMove = 2,
     FirstSocial = 4,
+    D1Retained = 8,
 }
 
-/// Coarse value for the days 3–35 postbacks and low-volume campaigns: social beats move.
+/// Coarse value for the days 3–35 postbacks and low-volume campaigns: social or a next-day
+/// return beats move.
 fn coarse_value(fine: u8) -> &'static str {
-    if fine & ConversionStep::FirstSocial as u8 != 0 {
+    if fine & (ConversionStep::FirstSocial as u8 | ConversionStep::D1Retained as u8) != 0 {
         "high"
     } else if fine & ConversionStep::FirstMove as u8 != 0 {
         "medium"
@@ -207,5 +209,8 @@ mod tests {
         assert_eq!(coarse_value(3), "medium");
         assert_eq!(coarse_value(5), "high");
         assert_eq!(coarse_value(7), "high");
+        assert_eq!(coarse_value(8), "high");
+        assert_eq!(coarse_value(11), "high");
+        assert_eq!(coarse_value(15), "high");
     }
 }
