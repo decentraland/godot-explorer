@@ -85,18 +85,6 @@ func _ready() -> void:
 
 
 func _on_size_changed():
-	var explorer = Global.get_explorer()
-	if explorer != null:
-		# Check if discover or chat are open - if so, keep hidden
-		if (
-			explorer.control_menu != null
-			and explorer.control_menu.visible
-			and explorer.control_menu.control_discover.instance != null
-			and explorer.control_menu.control_discover.instance.visible
-		):
-			# If discover is open, keep hidden
-			hide()
-			return
 	var window_size: Vector2i = DisplayServer.window_get_size()
 	visible = window_size.x > window_size.y
 

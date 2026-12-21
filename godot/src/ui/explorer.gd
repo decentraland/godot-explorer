@@ -197,9 +197,9 @@ func _ready():
 	Global.open_backpack.connect(_on_backpack_open)
 
 	# Connect deep link router signals for path-based actions
-	Global.deep_link_router.deep_link_jump.connect(_on_deep_link_jump)
-	Global.deep_link_router.deep_link_open_event.connect(_on_deep_link_open_event)
-	Global.deep_link_router.deep_link_open_place.connect(_on_deep_link_open_place)
+	Global.deep_link_router.deep_link_jump.connect(_on_discover_open)
+	Global.deep_link_router.deep_link_open_event.connect(func(_id: String): _on_discover_open())
+	Global.deep_link_router.deep_link_open_place.connect(func(_id: String): _on_discover_open())
 
 	# Connect to loading state signals
 	Global.loading_started.connect(_on_loading_started)
@@ -1589,27 +1589,6 @@ func _notification(what: int) -> void:
 		Global.deep_link_router.route()
 
 
-func _on_deep_link_jump() -> void:
-	control_menu.async_show_discover()
-	if is_instance_valid(control_menu.control_discover.instance):
-		# Only open the sheet when it actually has a place loaded — a deeplink with no
-		# navigation target must land on Discover itself, not an empty "Scene Title" card.
-		if not control_menu.control_discover.instance.jump_in.item_data.is_empty():
-			control_menu.control_discover.instance.jump_in.open_panel()
-
-
-func _on_deep_link_open_event(event_id: String) -> void:
-	control_menu.async_show_discover()
-	if is_instance_valid(control_menu.control_discover.instance):
-		control_menu.control_discover.instance.async_open_event_by_id(event_id)
-
-
-func _on_deep_link_open_place(place_id: String) -> void:
-	control_menu.async_show_discover()
-	if is_instance_valid(control_menu.control_discover.instance):
-		control_menu.control_discover.instance.async_open_place_by_id(place_id)
-
-
 func _on_emote_wheel_emote_wheel_closed() -> void:
 	# Restore the chat messages and the movement joystick hidden while the wheel was open,
 	# unless the main HUD is hidden. The joypad stays visible with the wheel, so it isn't
@@ -1670,8 +1649,9 @@ func _close_all_panels():
 	_show_joypad()
 
 
-func _on_discover_open():
-	_enter_menu_screen()
+func _on_discover_open() -> void:
+	if not Global.is_orientation_portrait():
+		_show_discover_panel()
 
 
 # Shared cleanup entering a fullscreen menu screen: collapse the navbar, close the side panels.
