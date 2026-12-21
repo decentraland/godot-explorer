@@ -261,7 +261,10 @@ impl HttpQueueRequester {
                         id: request_option.id,
                         error_message: e.to_string(),
                     })?;
-                let result = file.write_all(&content).await;
+                let result = match file.write_all(&content).await {
+                    Ok(()) => file.flush().await,
+                    Err(e) => Err(e),
+                };
                 let result = result.map(|_| file_path);
                 ResponseEnum::ToFile(result)
             }

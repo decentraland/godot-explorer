@@ -24,6 +24,20 @@ fn temporary_path(dest: &Path) -> PathBuf {
     path.into()
 }
 
+/// Move a finished download into place. `write_all` returns before the bytes are on
+/// disk: without the flush a reader can open a short file, and Godot crashes on it.
+async fn publish(mut file: fs::File, tmp: &Path, dest: &Path) -> Result<(), String> {
+    file.flush()
+        .await
+        .map_err(|e| format!("File write error: {:?}", e))?;
+    fs::rename(tmp, dest).await.map_err(|e| {
+        format!(
+            "Failed to rename file: {:?} from: {:?} to: {:?}",
+            e, tmp, dest
+        )
+    })
+}
+
 pub struct ResourceProvider {
     cache_folder: PathBuf,
     existing_files: RwLock<CacheIndex>,
@@ -315,12 +329,9 @@ impl ResourceProvider {
             }
         }
 
-        fs::rename(&tmp_dest, dest).await.map_err(|e| {
-            Failed::fatal(format!(
-                "Failed to rename file: {:?} from: {:?} to: {:?}",
-                e, tmp_dest, dest
-            ))
-        })?;
+        publish(file, &tmp_dest, dest)
+            .await
+            .map_err(Failed::fatal)?;
 
         #[cfg(feature = "use_resource_tracking")]
         self.download_tracking.end(file_hash).await;
@@ -402,12 +413,9 @@ impl ResourceProvider {
             }
         }
 
-        fs::rename(&tmp_dest, dest).await.map_err(|e| {
-            Failed::fatal(format!(
-                "Failed to rename file: {:?} from: {:?} to: {:?}",
-                e, tmp_dest, dest
-            ))
-        })?;
+        publish(file, &tmp_dest, dest)
+            .await
+            .map_err(Failed::fatal)?;
 
         #[cfg(feature = "use_resource_tracking")]
         self.download_tracking.end(file_hash.clone()).await;
@@ -555,14 +563,7 @@ impl ResourceProvider {
         file.write_all(bytes)
             .await
             .map_err(|e| format!("File write error: {:?}", e))?;
-        fs::rename(&tmp_dest, &absolute_file_path)
-            .await
-            .map_err(|e| {
-                format!(
-                    "Failed to rename file: {:?} from: {:?} to: {:?}",
-                    e, tmp_dest, absolute_file_path
-                )
-            })?;
+        publish(file, &tmp_dest, &absolute_file_path).await?;
 
         // Update the cache map
         let file_size = bytes.len() as i64;
@@ -806,6 +807,28 @@ mod tests {
     use super::*;
     use futures_util::future::join_all;
     use tokio::io::Result;
+
+    /// The reader of a FIFO leaves mid-write, so the write fails only after `write_all`
+    /// returned `Ok`. `publish` has to wait for it and keep the broken file out of the cache.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn publish_waits_for_the_pending_write() {
+        let dir = std::env::temp_dir().join(format!("publish-pending-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (tmp, dest) = (dir.join("a.tmp"), dir.join("a"));
+        let status = std::process::Command::new("mkfifo").arg(&tmp).status();
+        assert!(status.unwrap().success());
+        let fifo = tmp.clone();
+        let reader = std::thread::spawn(move || drop(std::fs::File::open(fifo).unwrap()));
+
+        let mut file = fs::File::create(&tmp).await.unwrap();
+        file.write_all(&vec![0; 1 << 20]).await.unwrap();
+        assert!(publish(file, &tmp, &dest).await.is_err());
+        assert!(!dest.exists());
+
+        reader.join().unwrap();
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn raw_and_derived_staging_files_are_distinct() {
