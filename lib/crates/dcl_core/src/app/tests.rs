@@ -847,14 +847,23 @@ fn leaving_the_world_closes_the_overlay() {
     let recorder = Arc::new(Recorder::default());
     let mut app = App::new(recorder.clone());
     app.finish_boot(true).unwrap();
-    with_engine(&mut app);
+    let engine = with_engine(&mut app);
     app.enter_world(plaza()).unwrap();
     app.engine_event(EngineEvent::LoadingFinished {
         realm: "main".into(),
         parcel: Parcel::new(0, 0),
     });
     app.show_avatar_preview(RECT, false).unwrap();
+    engine.take();
     app.exit_world().unwrap();
+    assert_eq!(
+        engine.take(),
+        vec![
+            EngineCommand::HideAvatarPreview,
+            EngineCommand::ExitWorld,
+            EngineCommand::SetRendering(false)
+        ]
+    );
     assert_eq!(*recorder.preview_modes.lock().unwrap(), vec![true, false]);
 }
 

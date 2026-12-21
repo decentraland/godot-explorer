@@ -351,6 +351,9 @@ impl App {
     /// Keeps the session: back to the menus.
     pub fn exit_world(&mut self) -> Result<(), AppError> {
         self.expect(self.state.in_world_flow(), "exit_world")?;
+        if self.overlay {
+            self.send(EngineCommand::HideAvatarPreview);
+        }
         self.set_overlay(false);
         self.send(EngineCommand::ExitWorld);
         self.clear_nearby();
