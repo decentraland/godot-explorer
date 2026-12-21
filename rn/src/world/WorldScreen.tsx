@@ -5,6 +5,7 @@ import { Place } from '../discover/api';
 import { useCoreState } from '../core/useCoreState';
 import { useFtueEntry } from '../ftue/useFtueEntry';
 import { setOrientation } from '../platform/orientation';
+import { useWorldCovered } from '../platform/PortraitOverWorld';
 import { getHudApi } from '../hud/activeApi';
 import { Hud } from '../hud/Hud';
 import { VersionFps } from '../hud/VersionFps';
@@ -66,11 +67,12 @@ export function WorldScreen({
     }
   };
 
+  const flowCovers = useWorldCovered();
   const hud = state.phase === 'finished' || arrived;
   return (
     <View style={styles.root} pointerEvents="box-none">
       {hud && <Hud covered={state.phase !== 'finished'} />}
-      {hud && <VersionFps />}
+      {hud && !flowCovers && <VersionFps />}
       <LoadingCover
         place={coverPlace}
         phase={state.phase}

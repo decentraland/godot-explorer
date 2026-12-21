@@ -333,6 +333,8 @@ describe('MenuDrawer', () => {
       }),
     );
     expect(json(tree)).toContain('Bug Report Submitted!');
+    // The form still covers the world: leaving it open would hide the next test's drawer.
+    act(() => tree.unmount());
   });
 
   it('asks before reloading from the kebab and reloads the place on RELOAD', async () => {

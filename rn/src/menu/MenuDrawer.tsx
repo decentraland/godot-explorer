@@ -16,9 +16,13 @@ import { behindSheet } from '../discover/SheetShell';
 import { isReminded, setReminded } from '../discover/catalog';
 import { recordPlayed } from '../discover/history';
 import { toggleEventReminder } from '../discover/reminders';
-import { colors, LinearFill, useToast } from '@dcl/ui-native';
+import { useToast } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { setOrientation } from '../platform/orientation';
+import {
+  PortraitOverWorld,
+  useWorldCovered,
+} from '../platform/PortraitOverWorld';
 import { modalApi } from '../modals/bridge';
 import { leaveWorld } from '../modals/CoreModals';
 import { enterPlaceChecked } from '../modals/destination';
@@ -212,26 +216,16 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
       },
     });
 
-  const leavePortrait = () => {
-    setOverlay(null);
-    setOrientation('landscape');
-  };
-  // The bug form covers the whole world.
+  const closeBug = () => setOverlay(null);
   const inBug = overlay?.kind === 'bug';
-  useEffect(() => {
-    if (!inBug) {
-      return;
-    }
-    // The form hides the whole world: the engine stops drawing it meanwhile.
-    core().control(new Control.WorldCovered({ covered: true }));
-    return () => core().control(new Control.WorldCovered({ covered: false }));
-  }, [inBug]);
+  // Another flow covers the world: the open panel waits, mounted, as it was.
+  const away = useWorldCovered() && !inBug;
   useEffect(() => {
     if (!inBug) {
       return;
     }
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      leavePortrait();
+      closeBug();
       return true;
     });
     return () => sub.remove();
@@ -381,7 +375,6 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
                 openInPortrait(REPORT_CONTENT_URL);
               } else if (action === 'reportBug') {
                 setOverlay({ kind: 'bug' });
-                setOrientation('portrait');
               }
             }}
           />
@@ -397,15 +390,8 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
 
   const renderOverlay = () => {
     if (overlay?.kind === 'bug') {
-      // Portrait has no world to show behind the form.
       return (
-        <View style={StyleSheet.absoluteFill}>
-          <LinearFill
-            stops={[
-              { offset: 0, color: colors.purple450 },
-              { offset: 1, color: colors.purple500 },
-            ]}
-          />
+        <PortraitOverWorld>
           <BugReportModal
             capture={api.captureScreenshot}
             onSubmit={form =>
@@ -415,9 +401,9 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
                 screenshots: form.screenshots,
               })
             }
-            onClose={leavePortrait}
+            onClose={closeBug}
           />
-        </View>
+        </PortraitOverWorld>
       );
     }
     if (overlay?.kind === 'modal') {
@@ -461,7 +447,11 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
   return (
     <>
       <View
-        style={[StyleSheet.absoluteFill, exiting !== null && behindSheet]}
+        style={[
+          StyleSheet.absoluteFill,
+          exiting !== null && behindSheet,
+          away && styles.away,
+        ]}
         pointerEvents="box-none"
       >
         <MenuDrawerView
@@ -477,7 +467,7 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
           {panel()}
         </MenuDrawerView>
       </View>
-      {exiting && (
+      {exiting && !away && (
         <ExitSceneModal
           openedFrom={exiting.from}
           sceneName={
@@ -503,4 +493,7 @@ export function MenuDrawer({ navigate }: { navigate: Navigate }) {
   );
 }
 
-const styles = StyleSheet.create({ none: { height: 0 } });
+const styles = StyleSheet.create({
+  none: { height: 0 },
+  away: { display: 'none' },
+});

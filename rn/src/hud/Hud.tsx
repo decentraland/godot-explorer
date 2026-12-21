@@ -36,6 +36,7 @@ import {
 } from './hudSignals';
 import { HudUiState, hudReducer, initialHud } from './hudState';
 import { HUD_SIZES, hudInsets } from './layout';
+import { useWorldCovered } from '../platform/PortraitOverWorld';
 import { LinkDialogs } from './LinkDialogs';
 import { MenuButton } from './MenuButton';
 import { NotificationList } from './NotificationList';
@@ -70,6 +71,7 @@ export function Hud({
   const [ui, dispatch] = useReducer(hudReducer, initialUi);
   const menuOpen = useMenuOpen();
   const hiddenByApp = useUiHidden();
+  const flowCovers = useWorldCovered();
   const ftue = useFtue();
   // The welcome line would land under the controls overlay's labels.
   const { feed, profiles, own, markRead } = useChatFeed(
@@ -203,6 +205,10 @@ export function Hud({
     setChat('closed');
   };
 
+  // A portrait flow over the world owns the screen: no controls, no "Show UI", no toasts.
+  if (flowCovers) {
+    return null;
+  }
   const gesture = ftue.run !== null && GESTURE_STEPS.includes(ftue.run.step);
   // Hide UI stays on through a replay, but the Chat and Menu steps point at those buttons.
   if (ui.hidden && (ftue.run === null || gesture)) {
