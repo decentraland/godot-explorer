@@ -51,8 +51,8 @@
       "name": "Settings-Help-ReportBug · 128:15290",
       "state": "same",
       "note": {
-        "es": "Lista abierta con las ocho categorías, «Crash» elegida con el check Lavender. Filas 1 px más abajo y 2 px más angostas por lado: el borde de la lista es de 1 dp (2 px) en el sistema de diseño.",
-        "en": "Open list with the eight categories, “Crash” picked with the Lavender check. Rows 1 px lower and 2 px narrower per side: the list border is 1 dp (2 px) in the design system."
+        "es": "Lista abierta con las ocho categorías, «Crash» elegida con el check Lavender. La lista y sus filas coinciden con el frame.",
+        "en": "Open list with the eight categories, “Crash” picked with the Lavender check. The list and its rows match the frame."
       }
     },
     "report-bug-issue-set__135-7163": {
@@ -532,6 +532,24 @@
       }
     },
     {
+      "kind": "sample",
+      "why": {
+        "es": "el anillo de la foto de perfil de la barra de navegación; el frame dibuja Ajustes > Cuenta detrás del selector del sistema",
+        "en": "the navbar profile-picture ring; the frame draws Settings > Account behind the OS picker"
+      },
+      "match": {
+        "screen": "report-bug-photo-picker",
+        "list": "diffs",
+        "what": "^box$",
+        "region": [
+          500,
+          1440,
+          640,
+          1570
+        ]
+      }
+    },
+    {
       "kind": "accepted",
       "why": {
         "es": "los campos del sistema de diseño guardan un borde transparente de 1 dp para foco y error; no se dibuja nada",
@@ -589,23 +607,6 @@
         "list": "diffs",
         "what": "^icon$",
         "diff": "w 31.5 -> 54"
-      }
-    },
-    {
-      "kind": "accepted",
-      "why": {
-        "es": "el borde de la lista es de 1 dp (2 px) en el sistema de diseño: sus filas quedan 1 px más abajo y 2 px más angostas por lado",
-        "en": "the list border is 1 dp (2 px) in the design system: its rows sit 1 px lower and 2 px narrower per side"
-      },
-      "match": {
-        "screen": "issue-open",
-        "list": "diffs",
-        "region": [
-          116,
-          630,
-          604,
-          715
-        ]
       }
     },
     {
