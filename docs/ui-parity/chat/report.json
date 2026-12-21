@@ -409,6 +409,10 @@
     {
      "es": "El teleport mantiene el destino: «You have been teleported to (x, y).» (el ejemplo dice «You have been teleported.»); los enlaces del chat usan `text/link`, sin estilo en el Figma; las burbujas al escribir se estiran al ancho de la columna como dibujan los frames.",
      "en": "The teleport keeps the destination: «You have been teleported to (x, y).» (the sample reads «You have been teleported.»); links in chat use `text/link`, which the Figma has no style for; typing bubbles stretch to the column width as the frames draw them."
+    },
+    {
+     "es": "El `@nombre` de `Chat/Message` Type=Mention, Context=Vertical, Size=Big (`1230:91` en Design-System-Mobile) está en Regular 28; las otras cuatro variantes de mención y el frame Chat-Vertical-Writting-Mention (`492:6825`, instancia `492:6853`: `@PlayerName` en Bold 32, `#A0ABFF`, tarjeta 624 px, relleno 14/20, borde 2 px, radio 12) lo dibujan en Bold. La app dibuja Bold en todas. ¿Se corrige el componente a Bold 28 (como las variantes chicas) o es Regular a propósito?",
+     "en": "The `@name` of `Chat/Message` Type=Mention, Context=Vertical, Size=Big (`1230:91` in Design-System-Mobile) is Regular 28; the other four mention variants and the Chat-Vertical-Writting-Mention frame (`492:6825`, instance `492:6853`: `@PlayerName` in Bold 32, `#A0ABFF`, 624 px card, 14/20 padding, 2 px border, 12 radius) draw it in Bold. The app draws Bold everywhere. Should the component be fixed to Bold 28 (like the small variants) or is Regular intended?"
     }
    ]
   }
