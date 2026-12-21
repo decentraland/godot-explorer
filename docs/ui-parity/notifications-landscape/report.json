@@ -241,6 +241,10 @@
           "en": "v4, design's new page: the frames moved to «HI-FI - MENU -Notification» (`1787:11339`), marked Ready for dev. `1787:11384`, `1787:11400` and `1787:11416` are node for node the same as `426:6356`, `1650:23123` and `1650:23303` (only the sample pictures' antialiasing changes), so the panel does not change. `Notifications-InGame` (`1787:11432`) was added: the notification over the world, new in the app (`NotificationToast`, with `State=InGame` on `NotificationRow`)."
         },
         {
+          "es": "v5, el riel: el Perfil salió del riel landscape y `Exit` (`Leave scene`) es su último ítem, como lo dibujan los frames. Cambió el último ítem del riel en `1787:11384`, `1787:11400` y `1787:11416` (antes la foto de perfil, ahora el ícono de salir); `1787:11432` (sin riel) quedó igual píxel por píxel. Se quitó la regla aceptada «foto de perfil: un ícono en Figma, una imagen en la app»: ya no hay diferencia en esa posición. El modal «Leave scene» tiene su propia página: «Exit and Leave scene vs Figma».",
+          "en": "v5, the rail: Profile left the landscape rail and `Exit` (`Leave scene`) is its last item, as the frames draw it. The rail's last item changed in `1787:11384`, `1787:11400` and `1787:11416` (it was the profile picture, now the exit icon); `1787:11432` (no rail) is pixel for pixel the same. The accepted rule «profile picture: an icon in Figma, an image in the app» was removed: there is no difference at that position any more. The «Leave scene» modal has its own page: «Exit and Leave scene vs Figma»."
+        },
+        {
           "es": "Las capturas `extra/` de la galería se aplanan en la carpeta de trabajo (`extra/x__nodo.png` → `x__nodo.png`) para que el script las empareje con su frame.",
           "en": "The gallery's `extra/` captures are flattened in the work folder (`extra/x__node.png` → `x__node.png`) so the script pairs them with their frame."
         }
@@ -378,11 +382,6 @@
       "kind": "sample",
       "why": { "es": "brillo de selección del riel: el sistema de diseño lo dibuja como un SVG, Figma como cajas", "en": "rail selection glow: the design system draws it as one SVG, Figma as boxes" },
       "match": { "screen": "1787-11384|1787-11400|1787-11416", "list": "extra", "region": [100, 250, 215, 350] }
-    },
-    {
-      "kind": "sample",
-      "why": { "es": "foto de perfil: un ícono en Figma, una imagen en la app (riel compartido con Discover)", "en": "profile picture: an icon in Figma, an image in the app (rail shared with Discover)" },
-      "match": { "screen": "1787-11384|1787-11400|1787-11416", "region": [100, 540, 215, 660] }
     },
     {
       "kind": "accepted",
