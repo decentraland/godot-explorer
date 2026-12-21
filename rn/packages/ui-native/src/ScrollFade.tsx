@@ -1,5 +1,5 @@
 import { ReactNode, useId, useState } from 'react';
-import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { Platform, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import MaskedView from '@react-native-masked-view/masked-view';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { u } from './scale';
@@ -40,6 +40,26 @@ export function ScrollFade({
           { offset: 1, opacity: 0 },
         ]),
   ];
+  // MaskedView.web renders only the mask, dropping the scrollable children.
+  if (Platform.OS === 'web') {
+    const gradient = stops
+      .map(
+        ({ offset, opacity }) =>
+          `${opacity ? 'black' : 'transparent'} ${offset * 100}%`,
+      )
+      .join(', ');
+    const maskImage = `linear-gradient(to ${
+      vertical ? 'bottom' : 'right'
+    }, ${gradient})`;
+    return (
+      <View
+        style={[style, { maskImage } as ViewStyle]}
+        onLayout={event => setSize(event.nativeEvent.layout)}
+      >
+        {children}
+      </View>
+    );
+  }
   return (
     <MaskedView
       style={style}

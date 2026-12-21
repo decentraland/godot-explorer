@@ -41,7 +41,7 @@ struct EnterArgs {
 }
 
 struct Host {
-    backpack: Backpack,
+    backpack: Rc<Backpack>,
     hud: Rc<Hud>,
     nearby: Nearby,
     video_focus: VideoFocus,
@@ -85,7 +85,7 @@ impl INode for EngineHost {
         }
         let me = self.to_gd();
         let host = Rc::new(Host {
-            backpack: Backpack::new(me.clone().upcast()),
+            backpack: Rc::new(Backpack::new(me.clone().upcast())),
             hud: Rc::new(Hud::default()),
             nearby: Nearby::default(),
             video_focus: VideoFocus::new(me.clone().upcast()),
@@ -206,11 +206,10 @@ impl Host {
                     .get("still")
                     .and_then(|v| v.try_to::<bool>().ok())
                     .unwrap_or(false);
-                let me = self.clone();
                 if self.backpack.is_shown() && self.backpack.is_still() == still {
                     self.backpack.place(rect);
                 } else {
-                    spawn_local(async move { me.backpack.open(rect, still).await });
+                    spawn_local(self.backpack.open(rect, still));
                 }
             }
             "hide_avatar_preview" => self.backpack.close(),
