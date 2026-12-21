@@ -9,7 +9,7 @@
  },
  "meta": [
   "DCL-RL-ChatPortrait `a2U7k7484MNHxGvsPUV6XQ` · page HiFi - New `472:1451`",
-  "Vertical: frames `491:5490`, `491:6672`, `561:3015`, `561:3120`, `492:6825`, `543:3082` (all Ready for dev); app at `53c0eeb09`",
+  "Vertical: frames `491:5490`, `491:6672`, `561:3015`, `561:3120`, `492:6825`, `543:3082` (all Ready for dev); app at `8f2ffd973`",
   "Design-System-Mobile `Jis8xv58qaDNy53OCGLeoh` · Chat/Message `1227:22` · Chat/Header `1243:135` · Input/Chat `1212:863`",
   "`feat/chat-figma-commands` · PR #3593"
  ],
@@ -301,8 +301,8 @@
      "en": "Design-system fixes found while measuring: bubble inner gap 4 px (was 5.3), mention fill Modal 80% (was Purple 450), Input/Chat 1 px stroke inside the box (it measured 55 px, now 51), info and error colours on warning/200 and error/200, Chat/Header Default without its button and with an 8 px radius."
     },
     {
-     "es": "Diff nodo a nodo (`spec_diff.py`) en los 15 frames (9 horizontales y 6 verticales) con la app en `051884ccc`; cada línea corregida o clasificada abajo. Los PNG y la especificación de Figma de los frames horizontales son de la ronda anterior (mismo día); la de los 6 verticales se leyó en esta.",
-     "en": "Node-by-node diff (`spec_diff.py`) on the 15 frames (9 landscape, 6 vertical) with the app at `53c0eeb09`; every line fixed or triaged below. The Figma PNGs and node spec of the landscape frames are from the previous round (same day); the 6 vertical ones were read this round."
+     "es": "Diff nodo a nodo (`spec_diff.py`) en los 15 frames (9 horizontales y 6 verticales) con la app en `8f2ffd973`; cada línea corregida o clasificada abajo. Los PNG y la especificación de Figma de los 15 frames se leyeron de nuevo en esta ronda (2026-12-21).",
+     "en": "Node-by-node diff (`spec_diff.py`) on the 15 frames (9 landscape, 6 vertical) with the app at `8f2ffd973`; every line fixed or triaged below. The Figma PNGs and node spec of all 15 frames were read again this round (2026-12-21)."
     },
     {
      "es": "Chat vertical: 6 frames Ready for dev. El mismo `ChatBox`, `ChatMessage` y `InputChat` en tamaño Big; el botón de girar (`Button/HUD` Rotate) y su tooltip nuevo en horizontal.",
@@ -330,8 +330,8 @@
      "en": "`Chat-Open-Scroll` (`497:7243`): the jump-down button shows after scrolling up; a preview cannot stay scrolled. It is checked on the phone."
     },
     {
-     "es": "En la web la lista abierta se detiene 1 px antes del final (redondeo del navegador con alturas fraccionarias): el borde inferior de la última burbuja se corta 2 px. No pasa en el teléfono.",
-     "en": "On the web the open list stops 1 px before its end (browser rounding of fractional heights): the last bubble's bottom edge is cut by 2 px. It does not happen on the phone."
+     "es": "En la web la lista abierta se detiene antes del final (redondeo del navegador con alturas fraccionarias): las burbujas quedan hasta 1,3 px más abajo y la última 0,7 px más corta. No pasa en el teléfono. En los frames verticales escribiendo, el historial de la captura web puede quedar en otro desplazamiento de una captura a otra (en esta ronda la misma pantalla salió desplazada y sin desplazar), así que sus posiciones verticales no se comparan.",
+     "en": "On the web the open list stops short of its end (browser rounding of fractional heights): bubbles sit up to 1.3 px lower and the last one is 0.7 px shorter. It does not happen on the phone. In the vertical typing frames the web capture's history can stop at a different scroll offset from one capture to the next (this round the same screen came out scrolled and not scrolled), so their vertical positions are not compared."
     },
     {
      "es": "Los frames verticales (`Chat-Vertical-*`): el mundo solo se muestra en horizontal en la app.",
@@ -817,8 +817,8 @@
   {
    "kind": "accepted",
    "why": {
-    "es": "redondeo del navegador: la lista abierta se detiene 1 px antes del final, las burbujas quedan 2–3 px más abajo y la última pierde 2 px (no en el teléfono)",
-    "en": "browser rounding: the open list stops 1 px before its end, bubbles sit 2–3 px lower and the last one loses 2 px (not on the phone)"
+    "es": "redondeo del navegador: la lista abierta se detiene antes del final, las burbujas quedan hasta 1,3 px más abajo y la última pierde 0,7 px (no en el teléfono)",
+    "en": "browser rounding: the open list stops short of its end, bubbles sit up to 1.3 px lower and the last one loses 0.7 px (not on the phone)"
    },
    "match": {
     "screen": "chat-open__",
