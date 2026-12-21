@@ -7,7 +7,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import { LinearFill } from './Gradient';
-import { colors, elevation, radius } from './tokens';
+import { colors, elevation, radius, space } from './tokens';
 import { u } from './scale';
 
 export type SheetHeight = 'hug' | 'fixed' | 'collapsed';
@@ -78,7 +78,8 @@ export function SheetGlow() {
 }
 
 /** Figma `Sheet/Footer` 841:1039: 100 dp of Purple 500 with the button row 9 dp from the top; the
- * bottom keeps 20 dp or the safe-area inset, whichever is larger.
+ * bottom keeps 20 dp or the safe-area inset, whichever is larger. `children` are the row's buttons
+ * (a `flex: 1` one fills what the others leave).
  * Figma Sheet/Footer: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=841-1039
  */
 export function SheetFooter({
@@ -92,7 +93,7 @@ export function SheetFooter({
     <View
       style={[styles.footer, { paddingBottom: Math.max(u(20), bottomInset) }]}
     >
-      {children}
+      <View style={styles.footerRow}>{children}</View>
     </View>
   );
 }
@@ -132,4 +133,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: u(24),
     backgroundColor: colors.purple500,
   },
+  footerRow: { flexDirection: 'row', gap: space['18'] },
 });

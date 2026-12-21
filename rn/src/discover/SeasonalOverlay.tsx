@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { useRemoteImage } from '@dcl/ui-native';
 import { core } from '../core';
 import { useSeasonalSkin } from './seasonalSkin';
 
@@ -20,17 +21,25 @@ export function SeasonalOverlay() {
   if (!url || !show) {
     return null;
   }
+  return <Overlay url={url} onFailed={() => setShow(false)} />;
+}
+
+function Overlay({ url, onFailed }: { url: string; onFailed: () => void }) {
+  const { status, image } = useRemoteImage({
+    uri: url,
+    style: StyleSheet.absoluteFill,
+    resizeMode: 'contain',
+  });
+  useEffect(() => {
+    if (status === 'loaded') {
+      loaded = true;
+    } else if (status === 'failed') {
+      onFailed();
+    }
+  }, [status, onFailed]);
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Image
-        source={{ uri: url }}
-        resizeMode="contain"
-        style={StyleSheet.absoluteFill}
-        onLoad={() => {
-          loaded = true;
-        }}
-        onError={() => setShow(false)}
-      />
+      {image}
     </View>
   );
 }

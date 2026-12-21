@@ -76,6 +76,7 @@ describe('enterPlace', () => {
       new State.Loading({
         destination: { realm: MAIN, parcel: undefined },
         progress: 0.2,
+        unreachable: false,
       }),
     );
     enterPlace(place());
