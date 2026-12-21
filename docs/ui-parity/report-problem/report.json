@@ -340,7 +340,7 @@
         },
         {
           "es": "Comparación nodo por nodo (`figma_spec.js` + `spec_diff.py`) en los 13 frames Ready for dev; cada línea está corregida o clasificada.",
-          "en": "Node-by-node comparison (`figma_spec.js` + `spec_diff.py`) on the 11 Ready-for-dev frames; every line is fixed or classified."
+          "en": "Node-by-node comparison (`figma_spec.js` + `spec_diff.py`) on the 13 Ready-for-dev frames; every line is fixed or classified."
         },
         {
           "es": "Frames no marcados Ready for dev (`128:13796`, `135:8378`, `135:8195`, `135:8090`) repiten estados que ya están acá.",
@@ -513,8 +513,8 @@
     {
       "kind": "accepted",
       "why": {
-        "es": "el texto corta donde cabe y su caja web es 4 px más baja; posición y líneas iguales",
-        "en": "the body wraps where it fits and its web box is 4 px shorter; same position and lines"
+        "es": "el texto corta donde cabe y su caja web es 4 px más baja; posición y líneas iguales; en la pantalla vertical `enviado` el cuerpo además baja con la tarjeta (regla del 35%)",
+        "en": "the body wraps where it fits and its web box is 4 px shorter; same position and lines; on the portrait `sent` screen the body also moves up with the card (the 35% rule)"
       },
       "match": {
         "list": "diffs",
