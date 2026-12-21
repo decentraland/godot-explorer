@@ -14,12 +14,14 @@ import { sectionsFor, SectionKey } from './sections';
  * where `selected` marks the open one. */
 export function SectionRows({
   devTools,
+  portrait = false,
   selected,
   guest = false,
   size,
   onSelect,
 }: {
   devTools: boolean;
+  portrait?: boolean;
   selected?: SectionKey | null;
   guest?: boolean;
   size: 'Large' | 'Small';
@@ -27,7 +29,7 @@ export function SectionRows({
 }) {
   return (
     <View style={size === 'Large' ? styles.listRows : styles.tightRows}>
-      {sectionsFor(devTools).map(s => (
+      {sectionsFor(devTools, portrait).map(s => (
         <MenuNavItem
           key={s.key}
           label={t(s.label)}

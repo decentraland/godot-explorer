@@ -73,16 +73,17 @@ describe('rules and sections', () => {
   });
 
   it('adds Dev Tools only outside production', () => {
-    expect(sectionsFor(false).map(s => s.key)).toEqual([
+    expect(sectionsFor(false, true).map(s => s.key)).toEqual([
       'graphics',
       'audio',
       'gameplay',
       'language',
+      'notifications',
       'account',
       'help',
       'storage',
     ]);
-    expect(sectionsFor(true).pop()?.key).toBe('dev');
+    expect(sectionsFor(true, false).pop()?.key).toBe('dev');
   });
 });
 

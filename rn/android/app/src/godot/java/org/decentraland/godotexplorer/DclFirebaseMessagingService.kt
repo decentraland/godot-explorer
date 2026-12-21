@@ -1,6 +1,7 @@
 package org.decentraland.godotexplorer
 
 import android.util.Log
+import com.dclrn.push.NotificationPreferences
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
@@ -44,6 +45,9 @@ class DclFirebaseMessagingService : FirebaseMessagingService() {
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
+        val preferences = NotificationPreferences(applicationContext)
+        val wallet = preferences.activeWallet ?: return
+        if (!preferences.allows()) return
         val data = message.data
         Log.d(TAG, "Push received: keys=${data.keys}")
 
@@ -72,6 +76,8 @@ class DclFirebaseMessagingService : FirebaseMessagingService() {
             Log.w(TAG, "Unknown category '$category', falling back to liveops")
         }
 
+        val image = downloadImage(data["image_url"])
+        if (wallet != preferences.activeWallet || !preferences.allows()) return
         PushNotificationBuilder.show(
             context = applicationContext,
             trayId = PushNotificationBuilder.trayIdForPush(pushId),
@@ -80,7 +86,7 @@ class DclFirebaseMessagingService : FirebaseMessagingService() {
             channelDescription = PushNotificationBuilder.PUSH_CHANNEL_DESCRIPTION,
             title = title,
             body = body,
-            imageBlob = downloadImage(data["image_url"]),
+            imageBlob = image,
             deepLink = data["deep_link"] ?: ""
         )
     }

@@ -1415,6 +1415,26 @@
     "orientation": "portrait"
   },
   {
+    "id": "extra/notifications-entry",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/notifications-denied",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/notifications-granted",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/notifications-muted",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
     "id": "extra/settings-1539-5066",
     "source": "extra",
     "orientation": "portrait"

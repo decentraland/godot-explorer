@@ -44,12 +44,14 @@ export function ToggleRow({
   value,
   onChange,
   disabled = false,
+  dimmed = disabled,
 }: {
   label: string;
   description?: string;
   value: boolean;
   onChange: (value: boolean) => void;
   disabled?: boolean;
+  dimmed?: boolean;
 }) {
   return (
     <View style={styles.toggleRow}>
@@ -57,13 +59,14 @@ export function ToggleRow({
         type={description ? 'SwitchDescription' : 'Switch'}
         label={label}
         description={description}
-        disabled={disabled}
+        disabled={dimmed}
         control={
           <Switch
             label={label}
             value={value}
             onChange={onChange}
             disabled={disabled}
+            dimmed={dimmed}
           />
         }
       />

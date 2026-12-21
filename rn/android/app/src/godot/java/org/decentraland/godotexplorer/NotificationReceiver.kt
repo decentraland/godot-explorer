@@ -4,6 +4,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import androidx.core.app.NotificationManagerCompat
+import com.dclrn.push.NotificationPreferences
 
 /**
  * BroadcastReceiver for handling scheduled local notifications.
@@ -31,6 +33,10 @@ class NotificationReceiver : BroadcastReceiver() {
             Log.w(TAG, "Received unexpected action: ${intent.action}")
             return
         }
+
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
+        val id = intent.getStringExtra(EXTRA_NOTIFICATION_STRING_ID)
+        if (id != null && !NotificationPreferences(context).allows(id)) return
 
         val notificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1)
         val title = intent.getStringExtra(EXTRA_TITLE) ?: "Notification"

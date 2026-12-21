@@ -10,21 +10,28 @@ export function Notification({
   body,
   actionLabel,
   onAction,
+  compactAction = false,
   style,
 }: {
   title: string;
   body: string;
   actionLabel: string;
   onAction: () => void;
+  compactAction?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   return (
-    <View style={[styles.card, style]}>
+    <View style={[styles.card, compactAction && styles.centered, style]}>
       <View style={styles.content}>
         <AppText variant="H3">{title}</AppText>
         <AppText variant="Card/Body">{body}</AppText>
       </View>
-      <Button label={actionLabel} onPress={onAction} small fullWidth />
+      <Button
+        label={actionLabel}
+        onPress={onAction}
+        small
+        fullWidth={!compactAction}
+      />
     </View>
   );
 }
@@ -40,5 +47,6 @@ const styles = StyleSheet.create({
     borderColor: rarityColors.legendary.light,
     backgroundColor: colors.black20,
   },
-  content: { gap: space.xs },
+  centered: { alignItems: 'center' },
+  content: { gap: space.xs, alignSelf: 'stretch' },
 });

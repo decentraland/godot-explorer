@@ -119,7 +119,7 @@ afterEach(() => {
 });
 
 describe('portrait master-detail', () => {
-  it('lists the seven sections and the version, with no Dev Tools', async () => {
+  it('lists the eight sections and the version, with no Dev Tools', async () => {
     const { tree } = await mount();
     const out = text(tree);
     for (const key of [
@@ -127,6 +127,7 @@ describe('portrait master-detail', () => {
       'SETTINGS_AUDIO',
       'SETTINGS_GAMEPLAY',
       'SETTINGS_LANGUAGE',
+      'SETTINGS_NOTIFICATIONS',
       'SETTINGS_ACCOUNT',
       'SETTINGS_HELP_SUPPORT',
       'SETTINGS_STORAGE',
@@ -135,7 +136,7 @@ describe('portrait master-detail', () => {
     }
     expect(out).not.toContain('Dev Tools');
     expect(out).toContain('Version 1.14.0');
-    expect(tree.root.findAllByType(MenuNavItem)).toHaveLength(7);
+    expect(tree.root.findAllByType(MenuNavItem)).toHaveLength(8);
   });
 
   it('goes back from a detail before closing Settings from the root', async () => {

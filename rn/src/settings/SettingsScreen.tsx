@@ -75,10 +75,12 @@ export function SettingsScreen({
   const split = isSplitLayout(width, height);
   const still = useStillAvatarPreview();
   const [section, setSection] = useState<SectionKey | null>(initialSection);
-  const current = split ? section ?? 'graphics' : section;
+  const portrait = height > width;
+  const visible = section === 'notifications' && !portrait ? null : section;
+  const current = split ? visible ?? 'graphics' : visible;
 
   useEffect(() => {
-    if (split || section === null) {
+    if (split || visible === null) {
       return;
     }
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -86,7 +88,7 @@ export function SettingsScreen({
       return true;
     });
     return () => sub.remove();
-  }, [split, section]);
+  }, [split, visible]);
 
   const copyVersion = async () => {
     await m.api.copyText(m.version.full);
@@ -185,7 +187,13 @@ export function SettingsScreen({
     >
       <BrandBackground glow />
       <View style={[styles.portrait, { paddingTop: insets.top + u(17) }]}>
-        <View style={[styles.header, !current && styles.headerRoot]}>
+        <View
+          style={[
+            styles.header,
+            !current && styles.headerRoot,
+            current === 'notifications' && styles.notificationHeader,
+          ]}
+        >
           {goBack && <BackButton size={30} onPress={goBack} />}
           <AppText variant="heading" style={styles.title}>
             {t(current ? sectionLabel(current) : 'SETTINGS_SETTINGS')}
@@ -209,6 +217,7 @@ export function SettingsScreen({
             showsVerticalScrollIndicator={false}
           >
             <SectionRows
+              portrait={portrait}
               devTools={m.env.devTools}
               size="Large"
               onSelect={setSection}
@@ -236,6 +245,7 @@ const styles = StyleSheet.create({
     minHeight: u(34),
   },
   headerRoot: { marginBottom: space['14'] },
+  notificationHeader: { marginBottom: u(29) },
   title: { fontSize: u(24) },
   detailContent: { flexGrow: 1, paddingBottom: u(24) },
   rootVersion: { paddingBottom: u(12), paddingLeft: u(1) },

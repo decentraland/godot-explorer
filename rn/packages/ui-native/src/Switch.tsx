@@ -15,12 +15,15 @@ export function Switch({
   onChange,
   label,
   disabled = false,
+  dimmed = disabled,
   size = 'lg',
 }: {
   value: boolean;
   onChange: (value: boolean) => void;
   label: string;
   disabled?: boolean;
+  /** Some read-only states retain the normal track and knob colours. */
+  dimmed?: boolean;
   size?: 'lg' | 'sm';
 }) {
   const s = SIZES[size];
@@ -37,14 +40,14 @@ export function Switch({
         { width: u(s.width), height: u(s.height), padding: u(s.pad) },
         value ? styles.knobEnd : styles.knobStart,
         value ? styles.on : styles.off,
-        disabled && (value ? styles.onDisabled : styles.offDisabled),
+        dimmed && (value ? styles.onDisabled : styles.offDisabled),
       ]}
     >
       <View
         style={[
           styles.knob,
           { width: u(s.knobW) },
-          disabled && (value ? styles.knobOnDisabled : styles.knobOffDisabled),
+          dimmed && (value ? styles.knobOnDisabled : styles.knobOffDisabled),
         ]}
       />
     </Pressable>
