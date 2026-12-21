@@ -266,7 +266,8 @@ registerPreview('extra/ds-skeleton', {
 });
 
 registerPreview('extra/ds-friend-row', {
-  title: 'DS: FriendRow, FriendRowSkeleton and SectionCollapsible (List/Friend)',
+  title:
+    'DS: FriendRow, FriendRowSkeleton and SectionCollapsible (List/Friend)',
   orientation: 'portrait',
   render: () => (
     <View style={styles.page}>
