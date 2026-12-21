@@ -152,24 +152,10 @@ impl Backpack {
         // while rendering two blank frames: this clears the stale SubViewport texture without
         // showing the world (or the previous avatar) in the hole for a frame.
         self.show_preview(&preview, true);
-        let mut preview_control = preview.clone();
-        preview_control.set_visible(false);
-        set_update_mode(&preview, UpdateMode::ALWAYS);
-        next_frame().await;
-        next_frame().await;
+        self.clear_preview_control(&preview).await;
         if self.closes.get() != closes {
             return;
         }
-        let drawn = !self.stills.is_active();
-        preview_control.set_visible(drawn);
-        set_update_mode(
-            &preview,
-            if drawn {
-                UpdateMode::WHEN_VISIBLE
-            } else {
-                UpdateMode::DISABLED
-            },
-        );
         self.place(rect);
         while self.preload_pending.get() {
             next_frame().await;
@@ -182,7 +168,7 @@ impl Backpack {
         }
         let remote = self.remote_profile.borrow().clone();
         if let Some(address) = remote {
-            self.load_remote(&address).await;
+            self.load_remote(&address, false).await;
         } else if self.refresh_avatar().await
             && self.closes.get() == closes
             && self.remote_profile.borrow().is_none()
@@ -196,6 +182,30 @@ impl Backpack {
         self.emit_avatar();
         self.opening.set(false);
         self.request_still();
+    }
+
+    /// Hides the preview control while it renders blank frames with the overlay mode already
+    /// active: the old SubViewport frame is cleared without ever showing the world or the
+    /// previous avatar in the hole.
+    async fn clear_preview_control(&self, preview: &Gd<AvatarPreview>) {
+        let mut control = preview.clone();
+        control.set_visible(false);
+        set_update_mode(preview, UpdateMode::ALWAYS);
+        next_frame().await;
+        next_frame().await;
+        if !self.is_shown() {
+            return;
+        }
+        let drawn = !self.stills.is_active();
+        control.set_visible(drawn);
+        set_update_mode(
+            preview,
+            if drawn {
+                UpdateMode::WHEN_VISIBLE
+            } else {
+                UpdateMode::DISABLED
+            },
+        );
     }
 
     fn ensure_preview(&self) -> Gd<AvatarPreview> {
@@ -693,7 +703,7 @@ impl Backpack {
             return;
         }
         if let Some(address) = remote {
-            self.load_remote(&address).await;
+            self.load_remote(&address, true).await;
         } else {
             self.thaw();
             self.set_avatar_visible(false);
@@ -704,8 +714,16 @@ impl Backpack {
         }
     }
 
-    async fn load_remote(&self, address: &str) {
+    async fn load_remote(&self, address: &str, clear_frame: bool) {
         self.set_avatar_visible(false);
+        if clear_frame && self.is_drawn() {
+            if let Some(preview) = self.preview() {
+                self.clear_preview_control(&preview).await;
+            }
+            if !self.is_shown() || self.remote_profile.borrow().as_deref() != Some(address) {
+                return;
+            }
+        }
         self.show_spinner(false);
         let promise = globals::content_provider()
             .bind_mut()

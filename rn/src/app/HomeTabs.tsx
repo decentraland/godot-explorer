@@ -7,6 +7,7 @@ import { DiscoverScreen } from '../discover/DiscoverScreen';
 import { AppText, BottomNav, colors, u } from '@dcl/ui-native';
 import { I18nKey, t } from '../i18n';
 import { useOwnPicture } from '../profile/useOwnPicture';
+import { core } from '../core';
 import { useNav } from './NavProvider';
 import { getScreen } from './registry';
 import type { Place } from '../discover/api';
@@ -31,7 +32,19 @@ export function HomeTabs({ onJumpIn }: { onJumpIn: (place: Place) => void }) {
         tab === 'profile' ? Math.max(u(13), insets.bottom) : insets.bottom
       }
       profilePicture={profilePicture}
-      onChange={setTab}
+      onChange={next => {
+        if (next === tab) {
+          return;
+        }
+        // Each tab that shows the avatar owns a differently sized hole: close the preview so the
+        // next tab opens its own instead of stretching the previous rect for a frame.
+        try {
+          core().hideAvatarPreview();
+        } catch {
+          // No preview open on this tab.
+        }
+        setTab(next);
+      }}
     />
   );
 
