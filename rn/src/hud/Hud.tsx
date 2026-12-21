@@ -62,24 +62,29 @@ const FLIP_TIP_MS = 10_000;
 /** The longest the turn waits for the keyboard to hide. */
 const FLIP_KEYBOARD_MS = 400;
 
+let cancelPendingTurn: (() => void) | null = null;
+
 /** Turning with the keyboard up leaves the right-hand controls on the margin taken meanwhile, so the
- * turn waits for the keyboard to go down (the draft stays in the chat). */
+ * turn waits for the keyboard to go down (the draft stays in the chat). A newer turn, or closing the
+ * chat, cancels the one still waiting. */
 function turnWorld(mode: Orientation) {
+  cancelPendingTurn?.();
   if (!Keyboard.isVisible()) {
     setWorldOrientation(mode);
     return;
   }
-  let turned = false;
-  const turn = () => {
-    if (!turned) {
-      turned = true;
-      hide.remove();
-      clearTimeout(timer);
-      setWorldOrientation(mode);
-    }
+  const hide = Keyboard.addListener('keyboardDidHide', () => turn());
+  const timer = setTimeout(() => turn(), FLIP_KEYBOARD_MS);
+  const cancel = () => {
+    hide.remove();
+    clearTimeout(timer);
+    cancelPendingTurn = null;
   };
-  const hide = Keyboard.addListener('keyboardDidHide', turn);
-  const timer = setTimeout(turn, FLIP_KEYBOARD_MS);
+  const turn = () => {
+    cancel();
+    setWorldOrientation(mode);
+  };
+  cancelPendingTurn = cancel;
   Keyboard.dismiss();
 }
 
@@ -240,10 +245,14 @@ export function Hud({
   const setChat = useCallback(
     (mode: HudUiState['chat']) => {
       if (mode === 'closed') {
-        if (portrait) {
+        // The held intent, not the window: the window turns a moment after the lock is asked.
+        if (held === 'portrait') {
           turnWorld('landscape');
-        } else if (writingRef.current) {
-          Keyboard.dismiss();
+        } else {
+          cancelPendingTurn?.();
+          if (writingRef.current) {
+            Keyboard.dismiss();
+          }
         }
       }
       dispatch({ type: 'chat', mode });
@@ -251,7 +260,7 @@ export function Hud({
         markRead();
       }
     },
-    [markRead, portrait],
+    [markRead, held],
   );
 
   const onLink = (segment: Segment) => {

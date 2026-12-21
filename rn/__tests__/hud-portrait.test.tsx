@@ -187,6 +187,8 @@ describe('vertical chat', () => {
       expect(worldOrientation()).toBe('portrait');
       expect(label(tree, 'Switch to horizontal mode')).toHaveLength(0);
       expect(label(tree, 'Switch to vertical mode').length).toBeGreaterThan(0);
+      act(() => label(tree, 'Close chat')[0].props.onPress());
+      expect(worldOrientation()).toBe('landscape');
     } finally {
       landscapeWindow.mockRestore();
       jest.restoreAllMocks();
@@ -309,6 +311,29 @@ describe('landscape flip button', () => {
         jest.advanceTimersByTime(400);
       });
       expect(worldOrientation()).toBe('portrait');
+    } finally {
+      jest.useRealTimers();
+      jest.restoreAllMocks();
+    }
+  });
+
+  it('closing the chat cancels a turn that waits for the keyboard', async () => {
+    jest.useFakeTimers();
+    try {
+      jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true);
+      jest
+        .spyOn(Keyboard, 'addListener')
+        .mockImplementation((() => ({ remove: () => {} })) as never);
+      const tree = await mount(
+        hud({ initialUi: { ...initialHud, chat: 'writing' } }),
+      );
+      flip(tree);
+      act(() => label(tree, 'Close chat')[0].props.onPress());
+      act(() => {
+        jest.advanceTimersByTime(400);
+      });
+      expect(worldOrientation()).toBe('landscape');
+      expect(mockLock.lockToPortrait).not.toHaveBeenCalled();
     } finally {
       jest.useRealTimers();
       jest.restoreAllMocks();

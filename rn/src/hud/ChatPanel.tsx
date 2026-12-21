@@ -57,9 +57,10 @@ export function typingBottom(
   return lift ? lift + gap : restingBottom;
 }
 
-/** The keyboard's distance from the window's bottom, from its top edge (`screenY`, in window
- * coordinates). That is the same whether or not the OS counts the navigation bar in `height`; `height`
- * stands in when the event carries no `screenY`. */
+/** The keyboard's distance from the window's bottom, from its top edge (`screenY`, in screen
+ * coordinates, equal to the window's while the window fills the screen, as on the supported targets).
+ * That is the same whether or not the OS counts the navigation bar in `height`; `height` stands in
+ * when the event carries no `screenY`. */
 export function keyboardLift(
   frame: { screenY?: number; height: number },
   windowHeight: number,
