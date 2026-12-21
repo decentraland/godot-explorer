@@ -49,6 +49,7 @@ const discoverProps: DiscoverPanelProps = {
   now: MOCK_NOW,
   onPlace: noop,
   onEvent: noop,
+  onExploreMore: noop,
   onKebab: noop,
   onRetry: noop,
 };
@@ -157,7 +158,12 @@ landscape(
       <View style={[StyleSheet.absoluteFill, behindSheet]}>
         {drawer('discover', discover())}
       </View>
-      <ExitSceneModal sceneName="Genesis Plaza" onStay={noop} onLeave={noop} />
+      <ExitSceneModal
+        sceneName="Genesis Plaza"
+        openedFrom="navbar"
+        onStay={noop}
+        onLeave={noop}
+      />
     </>
   ),
 );

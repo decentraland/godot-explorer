@@ -29,6 +29,7 @@ function mount(data = feed) {
         now={MOCK_NOW}
         onPlace={jest.fn()}
         onEvent={jest.fn()}
+        onExploreMore={jest.fn()}
         onKebab={jest.fn()}
         onRetry={jest.fn()}
       />,

@@ -2,6 +2,7 @@ import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import {
   AppText,
+  Button,
   colors,
   DiscoverCardSkeleton,
   fonts,
@@ -24,6 +25,7 @@ export type DiscoverPanelProps = {
   now: number;
   onPlace: (place: Place) => void;
   onEvent: (event: DiscoverEvent) => void;
+  onExploreMore: () => void;
   onKebab: (action: KebabAction) => void;
   onRetry: () => void;
   /** Gallery states: kebab already open, list scrolled to the end. */
@@ -75,6 +77,7 @@ export function DiscoverPanel({
   now,
   onPlace,
   onEvent,
+  onExploreMore,
   onKebab,
   onRetry,
   initialKebabOpen = false,
@@ -144,6 +147,14 @@ export function DiscoverPanel({
             )}
           />
         )}
+        <View style={styles.explore}>
+          <Button
+            tone="outline"
+            fullWidth
+            label={t('MENU_EXPLORE_MORE')}
+            onPress={onExploreMore}
+          />
+        </View>
       </>
     );
   };
@@ -227,6 +238,7 @@ const styles = StyleSheet.create({
   list: { marginTop: space.lg },
   section: { gap: space['20'] },
   rail: { gap: space.xl, paddingRight: space['2xl'] },
+  explore: { paddingRight: space['2xl'] },
   content: {
     gap: space.lg,
     paddingLeft: space['2xl'],

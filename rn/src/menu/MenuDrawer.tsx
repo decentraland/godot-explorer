@@ -52,7 +52,7 @@ import { useLoad } from './useLoad';
 type Overlay =
   | { kind: 'modal'; target: ModalTarget }
   | { kind: 'bug' }
-  | { kind: 'exit' }
+  | { kind: 'exit'; from: 'navbar' | 'explore_more' }
   | null;
 
 /** The `screen` of a click made from each section of the menu. */
@@ -116,11 +116,7 @@ function openInPortrait(url: string): void {
 function OpenDrawer({ navigate }: { navigate: Navigate }) {
   const api = getMenuApi();
   const toast = useToast();
-  const {
-    section,
-    socialTab,
-    pending: pendingNotification,
-  } = useDrawerState();
+  const { section, socialTab, pending: pendingNotification } = useDrawerState();
   const now = useMemo(() => Date.now(), []);
   const [overlay, setOverlay] = useState<Overlay>(null);
   const nav = useOptionalNav();
@@ -371,6 +367,9 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
               setOverlay({ kind: 'modal', target: { kind: 'place', place } })
             }
             onEvent={openEvent}
+            onExploreMore={() =>
+              setOverlay({ kind: 'exit', from: 'explore_more' })
+            }
             onRetry={feed.reload}
             onKebab={action => {
               if (action === 'reload') {
@@ -457,11 +456,11 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
   if (inBug || overlay?.kind === 'modal') {
     return <View style={StyleSheet.absoluteFill}>{renderOverlay()}</View>;
   }
-  const exiting = overlay?.kind === 'exit';
+  const exiting = overlay?.kind === 'exit' ? overlay : null;
   return (
     <>
       <View
-        style={[StyleSheet.absoluteFill, exiting && behindSheet]}
+        style={[StyleSheet.absoluteFill, exiting !== null && behindSheet]}
         pointerEvents="box-none"
       >
         <MenuDrawerView
@@ -470,7 +469,7 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
           onSelect={select}
           onExit={() => {
             trackClick('exit', SECTION_SCREEN[section]);
-            setOverlay({ kind: 'exit' });
+            setOverlay({ kind: 'exit', from: 'navbar' });
           }}
           onClose={closeMenu}
         >
@@ -479,6 +478,7 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
       </View>
       {exiting && (
         <ExitSceneModal
+          openedFrom={exiting.from}
           sceneName={
             scene.state.status === 'ready'
               ? scene.state.data.title

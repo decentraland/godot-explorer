@@ -6,16 +6,18 @@ import { t } from '../i18n';
 /** "Leave {scene}?" over the menu; STAY, a tap outside and Android back all keep the player in. */
 export function ExitSceneModal({
   sceneName,
+  openedFrom,
   onStay,
   onLeave,
 }: {
   sceneName: string;
+  openedFrom: 'navbar' | 'explore_more';
   onStay: () => void;
   onLeave: () => void;
 }) {
   useEffect(() => {
-    trackScreen('EXIT_MODAL', { opened_from: 'navbar' });
-  }, []);
+    trackScreen('EXIT_MODAL', { opened_from: openedFrom });
+  }, [openedFrom]);
   return (
     <Dialog
       visible

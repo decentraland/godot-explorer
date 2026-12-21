@@ -342,14 +342,6 @@ describe('MenuDrawer', () => {
     registerModalApi(null);
   });
 
-  it('has no EXPLORE MORE button in the Discover panel', async () => {
-    const tree = mount(<MenuDrawer navigate={jest.fn()} />);
-    act(() => openMenu('discover'));
-    await settle();
-    expect(json(tree)).toContain('Featured');
-    expect(json(tree)).not.toContain('Explore more');
-  });
-
   describe('Exit', () => {
     const trackClick = jest.fn();
     const trackScreen = jest.fn();
@@ -363,7 +355,10 @@ describe('MenuDrawer', () => {
       nav = useNav();
       return null;
     };
-    async function openExit(section: 'discover' | 'social' = 'discover') {
+    async function openExit(
+      section: 'discover' | 'social' = 'discover',
+      from: 'navbar' | 'explore_more' = 'navbar',
+    ) {
       const tree = mount(
         <NavProvider>
           <Probe />
@@ -376,7 +371,7 @@ describe('MenuDrawer', () => {
       act(() => nav.setTab('settings'));
       act(() => openMenu(section));
       await settle();
-      press(tree, 'Exit');
+      press(tree, from === 'navbar' ? 'Exit' : 'Explore more');
       await settle();
       return tree;
     }
@@ -407,6 +402,36 @@ describe('MenuDrawer', () => {
       expect(trackScreen).toHaveBeenCalledWith('EXIT_MODAL', [
         text('opened_from', 'navbar'),
       ]);
+    });
+
+    it('Explore more opens the same modal, reported as explore_more', async () => {
+      const tree = await openExit('discover', 'explore_more');
+      expect(dialog(tree).props.title).toBe('Leave Genesis Plaza PlazaPlaza?');
+      expect(trackScreen).toHaveBeenCalledWith('EXIT_MODAL', [
+        text('opened_from', 'explore_more'),
+      ]);
+      expect(trackClick).not.toHaveBeenCalledWith(
+        'exit',
+        expect.anything(),
+        [],
+      );
+    });
+
+    it('STAY from Explore more returns to the open Discover section', async () => {
+      const tree = await openExit('discover', 'explore_more');
+      act(() => dialog(tree).props.buttons[0].onPress());
+      expect(tree.root.findAllByType(Dialog)).toHaveLength(0);
+      expect(json(tree)).toContain('Featured');
+      expect(json(tree)).toContain('Explore more');
+      expect(exitWorld).not.toHaveBeenCalled();
+    });
+
+    it('LEAVE from Explore more leaves like the navbar path', async () => {
+      const tree = await openExit('discover', 'explore_more');
+      act(() => dialog(tree).props.buttons[1].onPress());
+      expect(exitWorld).toHaveBeenCalledTimes(1);
+      expect(nav.route.name).toBe('home');
+      expect(nav.state.tab).toBe('explore');
     });
 
     it('reports the section that was open when Exit was tapped', async () => {

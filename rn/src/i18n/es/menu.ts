@@ -46,6 +46,7 @@ export const menu: Partial<Record<keyof typeof en, string>> = {
   MENU_BY_MODAL: 'Por',
   MENU_FEATURED: 'Destacados',
   MENU_EVENTS: 'Eventos',
+  MENU_EXPLORE_MORE: 'Explorar más',
   MENU_FRIENDS_COUNT: 'Amigos {count}',
   MENU_KEBAB_SHARE: 'Compartir',
   MENU_KEBAB_REPORT_CONTENT: 'Reportar escena',
