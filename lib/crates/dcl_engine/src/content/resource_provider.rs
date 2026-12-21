@@ -4,7 +4,7 @@ use reqwest::Client;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, MutexGuard, PoisonError};
 use std::time::Duration;
 use tokio::fs;
 use tokio::io::{self, AsyncReadExt, AsyncWriteExt};
@@ -29,7 +29,7 @@ pub struct ResourceProvider {
     existing_files: RwLock<CacheIndex>,
     max_cache_size: AtomicI64,
     downloaded_size: AtomicU64,
-    pending_downloads: RwLock<HashMap<String, Arc<Notify>>>,
+    pending_downloads: std::sync::Mutex<HashMap<String, Arc<Notify>>>,
     client: Client,
     initialized: OnceCell<()>,
     semaphore: Arc<CappedSemaphore>,
@@ -49,6 +49,82 @@ const UPDATE_THRESHOLD: u64 = 1_024 * 1_024; // 1 MB threshold
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
 const RESPONSE_TIMEOUT: Duration = Duration::from_secs(30);
 const IDLE_CHUNK_TIMEOUT: Duration = Duration::from_secs(30);
+const DOWNLOAD_ATTEMPTS: u32 = 3;
+const RETRY_BACKOFF: Duration = Duration::from_secs(2);
+
+/// Why one download attempt failed; `retry` when the network or a busy server was the
+/// problem, not the file.
+struct Failed {
+    error: String,
+    retry: bool,
+}
+
+impl Failed {
+    fn network(error: String) -> Self {
+        Self { error, retry: true }
+    }
+
+    fn fatal(error: String) -> Self {
+        Self {
+            error,
+            retry: false,
+        }
+    }
+
+    fn status(status: reqwest::StatusCode) -> Self {
+        Self {
+            error: format!("Failed to download file: {status:?}"),
+            retry: status.is_server_error() || status == reqwest::StatusCode::TOO_MANY_REQUESTS,
+        }
+    }
+}
+
+/// The `pending_downloads` entry of the fetch that owns a key. Released on drop, so a fetch
+/// cancelled mid-download (a sibling failing in a `try_join_all`) still frees the key and wakes
+/// its waiters.
+struct PendingSlot<'a> {
+    provider: &'a ResourceProvider,
+    key: String,
+}
+
+impl Drop for PendingSlot<'_> {
+    fn drop(&mut self) {
+        self.provider.finish_pending_download(&self.key);
+    }
+}
+
+/// Runs a download again after a timeout, a dropped connection or a busy server, so a short
+/// cut or a congested link does not fail the asset. Each attempt holds the `lanes` only while it
+/// runs: the backoff waits without keeping other files from downloading.
+async fn with_retries<T, F>(
+    url: &str,
+    lanes: &[&CappedSemaphore],
+    mut attempt: impl FnMut() -> F,
+) -> Result<T, String>
+where
+    F: std::future::Future<Output = Result<T, Failed>>,
+{
+    let mut tries = 1;
+    loop {
+        let mut permits = Vec::with_capacity(lanes.len());
+        for lane in lanes {
+            permits.push(lane.acquire().await);
+        }
+        let result = attempt().await;
+        drop(permits);
+        match result {
+            Err(failed) if failed.retry && tries < DOWNLOAD_ATTEMPTS => {
+                tracing::warn!(
+                    "Retrying {url} ({tries}/{DOWNLOAD_ATTEMPTS}): {}",
+                    failed.error
+                );
+                tokio::time::sleep(RETRY_BACKOFF * tries).await;
+                tries += 1;
+            }
+            result => return result.map_err(|failed| failed.error),
+        }
+    }
+}
 
 impl ResourceProvider {
     // Synchronous constructor that sets up the ResourceProvider
@@ -62,12 +138,10 @@ impl ResourceProvider {
             cache_folder: PathBuf::from(cache_folder),
             existing_files: RwLock::new(CacheIndex::default()),
             max_cache_size: AtomicI64::new(max_cache_size),
-            pending_downloads: RwLock::new(HashMap::new()),
-            client: Client::builder()
-                // reqwest sends no User-Agent by default; CDN bot protection
-                // (e.g. arweave.net's CDN77) rate-limits UA-less clients to ~1
-                // request per window, 403ing everything else (#1766).
-                .user_agent(crate::USER_AGENT)
+            pending_downloads: std::sync::Mutex::new(HashMap::new()),
+            // The shared builder sends the User-Agent CDN bot protection needs (#1766) and
+            // pings HTTP/2 connections, so one a network cut left dead is dropped, not reused.
+            client: dcl_core::http::client_builder()
                 .connect_timeout(CONNECT_TIMEOUT)
                 .build()
                 .expect("Failed to build ResourceProvider HTTP client"),
@@ -173,13 +247,15 @@ impl ResourceProvider {
         url: &str,
         dest: &Path,
         #[cfg(feature = "use_resource_tracking")] file_hash: String,
-    ) -> Result<(), String> {
+    ) -> Result<(), Failed> {
         tracing::debug!("[HTTP] GET {}", url);
         let tmp_dest = temporary_path(dest);
         let response = timeout(RESPONSE_TIMEOUT, self.client.get(url).send())
             .await
-            .map_err(|_| format!("Response timeout ({RESPONSE_TIMEOUT:?}): {url}"))?
-            .map_err(|e| format!("Request error: {:?}", e))?;
+            .map_err(|_| {
+                Failed::network(format!("Response timeout ({RESPONSE_TIMEOUT:?}): {url}"))
+            })?
+            .map_err(|e| Failed::network(format!("Request error: {:?}", e)))?;
 
         #[cfg(feature = "use_resource_tracking")]
         self.download_tracking.start(file_hash.clone()).await;
@@ -188,24 +264,29 @@ impl ResourceProvider {
         let mut current_size = 0;
 
         if !response.status().is_success() {
-            return Err(format!("Failed to download file: {:?}", response.status()));
+            return Err(Failed::status(response.status()));
         }
 
         let mut file = fs::File::create(&tmp_dest)
             .await
-            .map_err(|e| format!("File creation error: {:?}", e))?;
+            .map_err(|e| Failed::fatal(format!("File creation error: {:?}", e)))?;
         let mut stream = response.bytes_stream();
 
         let mut accumulated_size = 0;
 
         while let Some(chunk) = timeout(IDLE_CHUNK_TIMEOUT, stream.next())
             .await
-            .map_err(|_| format!("Idle timeout ({IDLE_CHUNK_TIMEOUT:?}) while downloading {url}"))?
+            .map_err(|_| {
+                Failed::network(format!(
+                    "Idle timeout ({IDLE_CHUNK_TIMEOUT:?}) while downloading {url}"
+                ))
+            })?
         {
-            let chunk = chunk.map_err(|e| format!("Stream error: {:?}", e))?;
+            let chunk = chunk.map_err(|e| Failed::network(format!("Stream error: {:?}", e)))?;
+            dcl_core::connection::note_traffic();
             file.write_all(&chunk)
                 .await
-                .map_err(|e| format!("File write error: {:?}", e))?;
+                .map_err(|e| Failed::fatal(format!("File write error: {:?}", e)))?;
 
             accumulated_size += chunk.len() as u64;
             if accumulated_size > UPDATE_THRESHOLD {
@@ -235,10 +316,10 @@ impl ResourceProvider {
         }
 
         fs::rename(&tmp_dest, dest).await.map_err(|e| {
-            format!(
+            Failed::fatal(format!(
                 "Failed to rename file: {:?} from: {:?} to: {:?}",
                 e, tmp_dest, dest
-            )
+            ))
         })?;
 
         #[cfg(feature = "use_resource_tracking")]
@@ -252,16 +333,18 @@ impl ResourceProvider {
         url: &str,
         dest: &Path,
         #[cfg(feature = "use_resource_tracking")] file_hash: String,
-    ) -> Result<Vec<u8>, String> {
+    ) -> Result<Vec<u8>, Failed> {
         tracing::debug!("[HTTP] GET {}", url);
         let tmp_dest = temporary_path(dest);
         let response = timeout(RESPONSE_TIMEOUT, self.client.get(url).send())
             .await
-            .map_err(|_| format!("Response timeout ({RESPONSE_TIMEOUT:?}): {url}"))?
-            .map_err(|e| format!("Request error: {:?}", e))?;
+            .map_err(|_| {
+                Failed::network(format!("Response timeout ({RESPONSE_TIMEOUT:?}): {url}"))
+            })?
+            .map_err(|e| Failed::network(format!("Request error: {:?}", e)))?;
 
         if !response.status().is_success() {
-            return Err(format!("Failed to download file: {:?}", response.status()));
+            return Err(Failed::status(response.status()));
         }
 
         #[cfg(feature = "use_resource_tracking")]
@@ -271,7 +354,7 @@ impl ResourceProvider {
 
         let mut file = fs::File::create(&tmp_dest)
             .await
-            .map_err(|e| format!("File creation error: {:?}", e))?;
+            .map_err(|e| Failed::fatal(format!("File creation error: {:?}", e)))?;
         let mut stream = response.bytes_stream();
         let mut buffer = Vec::new();
 
@@ -279,12 +362,17 @@ impl ResourceProvider {
 
         while let Some(chunk) = timeout(IDLE_CHUNK_TIMEOUT, stream.next())
             .await
-            .map_err(|_| format!("Idle timeout ({IDLE_CHUNK_TIMEOUT:?}) while downloading {url}"))?
+            .map_err(|_| {
+                Failed::network(format!(
+                    "Idle timeout ({IDLE_CHUNK_TIMEOUT:?}) while downloading {url}"
+                ))
+            })?
         {
-            let chunk = chunk.map_err(|e| format!("Stream error: {:?}", e))?;
+            let chunk = chunk.map_err(|e| Failed::network(format!("Stream error: {:?}", e)))?;
+            dcl_core::connection::note_traffic();
             file.write_all(&chunk)
                 .await
-                .map_err(|e| format!("File write error: {:?}", e))?;
+                .map_err(|e| Failed::fatal(format!("File write error: {:?}", e)))?;
             buffer.extend_from_slice(&chunk);
 
             accumulated_size += chunk.len() as u64;
@@ -315,10 +403,10 @@ impl ResourceProvider {
         }
 
         fs::rename(&tmp_dest, dest).await.map_err(|e| {
-            format!(
+            Failed::fatal(format!(
                 "Failed to rename file: {:?} from: {:?} to: {:?}",
                 e, tmp_dest, dest
-            )
+            ))
         })?;
 
         #[cfg(feature = "use_resource_tracking")]
@@ -364,33 +452,45 @@ impl ResourceProvider {
         Ok(buffer)
     }
 
+    /// Each critical section is one insert or remove, so a panic elsewhere cannot leave the map
+    /// half-changed: a poisoned lock is still safe to use, and every later download needs it.
+    fn pending(&self) -> MutexGuard<'_, HashMap<String, Arc<Notify>>> {
+        self.pending_downloads
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Claims `file_hash` for this fetch (`Some`), or waits for the fetch that holds it (`None`).
     async fn handle_pending_download(
         &self,
         file_hash: &String,
         absolute_file_path: &str,
-    ) -> Result<(), String> {
-        let notify = {
-            let mut pending_downloads = self.pending_downloads.write().await;
-            if let Some(notify) = pending_downloads.get(file_hash) {
-                Some(notify.clone())
-            } else {
-                let notify = Arc::new(Notify::new());
-                pending_downloads.insert(file_hash.clone(), notify.clone());
-                None
+    ) -> Result<Option<PendingSlot<'_>>, String> {
+        let notify;
+        let notified;
+        {
+            let mut pending_downloads = self.pending();
+            match pending_downloads.get(file_hash) {
+                Some(owner) => notify = owner.clone(),
+                None => {
+                    pending_downloads.insert(file_hash.clone(), Arc::new(Notify::new()));
+                    return Ok(Some(PendingSlot {
+                        provider: self,
+                        key: file_hash.clone(),
+                    }));
+                }
             }
-        };
-
-        if let Some(notify) = notify {
-            notify.notified().await;
-            let existing_files = self.existing_files.read().await;
-            if existing_files.contains(absolute_file_path) {
-                return Ok(());
-            } else {
-                return Err("File not found after waiting".to_string());
-            }
+            // Registered before the lock goes: a download that finishes in between still wakes it.
+            notified = notify.notified();
         }
+        notified.await;
 
-        Ok(())
+        let existing_files = self.existing_files.read().await;
+        if existing_files.contains(absolute_file_path) {
+            Ok(None)
+        } else {
+            Err("File not found after waiting".to_string())
+        }
     }
 
     /// Reserve `key` in `pending_downloads` for a file that is being produced
@@ -401,7 +501,7 @@ impl ResourceProvider {
     /// Pair with `end_local_install`, AFTER `register_local_file` (waiters
     /// check `existing_files` when woken).
     pub async fn begin_local_install(&self, key: &str) -> bool {
-        let mut pending_downloads = self.pending_downloads.write().await;
+        let mut pending_downloads = self.pending();
         if pending_downloads.contains_key(key) {
             return false;
         }
@@ -411,15 +511,14 @@ impl ResourceProvider {
 
     /// Release a `begin_local_install` reservation and wake its waiters.
     pub async fn end_local_install(&self, key: &str) {
-        self.finish_pending_download(key).await;
+        self.finish_pending_download(key);
     }
 
     /// Release the `pending_downloads` slot for `file_hash`: remove the entry and wake any
-    /// waiters. Must run on EVERY exit path of a fetch (success or failure), otherwise a
-    /// failed download leaks the `Notify` — duplicate waiters hang forever and the hash is
-    /// poisoned permanently so retries can never succeed (RC-2 / F-2).
-    async fn finish_pending_download(&self, file_hash: &str) {
-        let mut pending_downloads = self.pending_downloads.write().await;
+    /// waiters. A slot left behind poisons the hash: its waiters, and every later fetch of it,
+    /// hang (RC-2 / F-2).
+    fn finish_pending_download(&self, file_hash: &str) {
+        let mut pending_downloads = self.pending();
         if let Some(notify) = pending_downloads.remove(file_hash) {
             notify.notify_waiters();
         }
@@ -508,21 +607,22 @@ impl ResourceProvider {
     ) -> Result<(), String> {
         self.ensure_initialized().await?;
 
-        self.handle_pending_download(&file_hash, &absolute_file_path)
+        let slot = self
+            .handle_pending_download(&file_hash, &absolute_file_path)
             .await?;
-
-        let permit = self.semaphore.acquire().await;
 
         // Run the fallible download/cache work, then ALWAYS release the pending-download
         // slot below — success or failure — so a failed download can't poison the hash (F-2).
         let result: Result<(), String> = async {
             if tokio::fs::metadata(&absolute_file_path).await.is_err() {
-                self.download_file(
-                    &url,
-                    Path::new(&absolute_file_path),
-                    #[cfg(feature = "use_resource_tracking")]
-                    file_hash.clone(),
-                )
+                with_retries(&url, &[&self.semaphore], || {
+                    self.download_file(
+                        &url,
+                        Path::new(&absolute_file_path),
+                        #[cfg(feature = "use_resource_tracking")]
+                        file_hash.clone(),
+                    )
+                })
                 .await?;
 
                 let metadata = tokio::fs::metadata(&absolute_file_path)
@@ -542,9 +642,7 @@ impl ResourceProvider {
         }
         .await;
 
-        self.finish_pending_download(&file_hash).await;
-
-        drop(permit);
+        drop(slot);
 
         result
     }
@@ -560,21 +658,22 @@ impl ResourceProvider {
     ) -> Result<(), String> {
         self.ensure_initialized().await?;
 
-        self.handle_pending_download(&file_hash, &absolute_file_path)
+        let slot = self
+            .handle_pending_download(&file_hash, &absolute_file_path)
             .await?;
-
-        let _low_priority_permit = self.low_priority_semaphore.acquire().await;
-        let permit = self.semaphore.acquire().await;
 
         // Always release the pending-download slot below, success or failure (F-2).
         let result: Result<(), String> = async {
             if tokio::fs::metadata(&absolute_file_path).await.is_err() {
-                self.download_file(
-                    &url,
-                    Path::new(&absolute_file_path),
-                    #[cfg(feature = "use_resource_tracking")]
-                    file_hash.clone(),
-                )
+                let lanes = [&*self.low_priority_semaphore, &*self.semaphore];
+                with_retries(&url, &lanes, || {
+                    self.download_file(
+                        &url,
+                        Path::new(&absolute_file_path),
+                        #[cfg(feature = "use_resource_tracking")]
+                        file_hash.clone(),
+                    )
+                })
                 .await?;
 
                 let metadata = tokio::fs::metadata(&absolute_file_path)
@@ -594,9 +693,7 @@ impl ResourceProvider {
         }
         .await;
 
-        self.finish_pending_download(&file_hash).await;
-
-        drop(permit);
+        drop(slot);
 
         result
     }
@@ -610,21 +707,22 @@ impl ResourceProvider {
     ) -> Result<Vec<u8>, String> {
         self.ensure_initialized().await?;
 
-        self.handle_pending_download(file_hash, absolute_file_path)
+        let slot = self
+            .handle_pending_download(file_hash, absolute_file_path)
             .await?;
 
-        let permit = self.semaphore.acquire().await;
         // Always release the pending-download slot below, success or failure (F-2).
         let result: Result<Vec<u8>, String> = async {
             if tokio::fs::metadata(&absolute_file_path).await.is_err() {
-                let data = self
-                    .download_file_with_buffer(
+                let data = with_retries(url, &[&self.semaphore], || {
+                    self.download_file_with_buffer(
                         url,
                         Path::new(absolute_file_path),
                         #[cfg(feature = "use_resource_tracking")]
                         file_hash.clone(),
                     )
-                    .await?;
+                })
+                .await?;
                 let metadata = tokio::fs::metadata(absolute_file_path)
                     .await
                     .map_err(|e| format!("Failed to get metadata: {:?}", e))?;
@@ -640,9 +738,7 @@ impl ResourceProvider {
         }
         .await;
 
-        self.finish_pending_download(file_hash).await;
-
-        drop(permit);
+        drop(slot);
 
         result
     }
@@ -826,7 +922,7 @@ mod tests {
 
         // The pending-download slot must have been released, not leaked.
         {
-            let pending = provider.pending_downloads.read().await;
+            let pending = provider.pending_downloads.lock().unwrap();
             assert!(
                 !pending.contains_key(&file_hash),
                 "failed download leaked its pending_downloads entry (hash poisoned)"
@@ -843,6 +939,95 @@ mod tests {
 
         provider.clear().await;
         let _ = tokio::fs::remove_dir_all(path).await;
+    }
+
+    #[tokio::test]
+    async fn a_cancelled_download_does_not_leave_its_file_pending() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind silent server");
+        let silent_url = format!("http://{}/never.bin", listener.local_addr().unwrap());
+        tokio::spawn(async move {
+            let mut held = Vec::new();
+            while let Ok((socket, _)) = listener.accept().await {
+                held.push(socket);
+            }
+        });
+
+        let dir = std::env::temp_dir().join(format!("dcl-rp-cancel-test-{}", std::process::id()));
+        let path = dir.to_str().expect("temp dir path is valid utf-8");
+        setup_cache_folder(path)
+            .await
+            .expect("Failed to create cache folder");
+        let provider = ResourceProvider::new(
+            path,
+            1024 * 1024,
+            2,
+            #[cfg(feature = "use_resource_tracking")]
+            Arc::new(ResourceDownloadTracking::new()),
+        );
+        let file_hash = "bafkreicancelleddownloadtestfile".to_string();
+        let absolute_file_path = format!("{}/{}", path, file_hash);
+
+        let cancelled = tokio::time::timeout(
+            Duration::from_millis(300),
+            provider.fetch_resource(silent_url, file_hash.clone(), absolute_file_path.clone()),
+        )
+        .await;
+        assert!(cancelled.is_err(), "the silent server never answers");
+        assert!(!provider
+            .pending_downloads
+            .lock()
+            .unwrap()
+            .contains_key(&file_hash));
+
+        provider
+            .fetch_resource(
+                spawn_fake_image_server().await,
+                file_hash,
+                absolute_file_path,
+            )
+            .await
+            .expect("a later fetch of the same file downloads it");
+        let _ = tokio::fs::remove_dir_all(path).await;
+    }
+
+    #[tokio::test]
+    async fn a_download_is_tried_again_after_a_network_failure_only() {
+        let lane = CappedSemaphore::new(1);
+        let lanes = [&lane];
+        let calls = std::cell::Cell::new(0);
+        let failed_once = Notify::new();
+        let flaky = with_retries("url", &lanes, || {
+            calls.set(calls.get() + 1);
+            let call = calls.get();
+            let failed_once = &failed_once;
+            async move {
+                match call {
+                    1 => {
+                        failed_once.notify_one();
+                        Err(Failed::status(reqwest::StatusCode::BAD_GATEWAY))
+                    }
+                    _ => Ok(call),
+                }
+            }
+        });
+        let other_file = async {
+            failed_once.notified().await;
+            timeout(RETRY_BACKOFF / 2, lane.acquire()).await.is_ok()
+        };
+        let (flaky, lane_was_free) = tokio::join!(flaky, other_file);
+        assert_eq!(flaky, Ok(2));
+        assert!(lane_was_free, "the backoff does not hold the download lane");
+
+        calls.set(0);
+        let missing: std::result::Result<(), String> = with_retries("url", &[], || {
+            calls.set(calls.get() + 1);
+            async { Err(Failed::status(reqwest::StatusCode::NOT_FOUND)) }
+        })
+        .await;
+        assert!(missing.is_err());
+        assert_eq!(calls.get(), 1);
     }
 
     /// Arweave images must download through arweave.net's CDN bot protection

@@ -26,6 +26,7 @@ export const modals = {
   MODAL_INVALID_DESTINATION_BODY:
     'This place may have been removed or is no longer available.',
   MODAL_INVALID_DESTINATION_PRIMARY: 'OK',
+  MODAL_ENTRY_UNREACHABLE_PRIMARY: 'OK',
   MODAL_INVALID_DESTINATION_TITLE: 'Place not found',
   MODAL_LOW_MEMORY_BODY:
     'This place may not run smoothly on your device and could close unexpectedly.',
