@@ -345,7 +345,7 @@ func _ready():
 			if not Global.deep_link_obj.preview.is_empty():
 				Global.scene_fetcher.set_preview_url(cmd_realm)
 	else:
-		var boot_realm: String = Global.get_config().last_realm_joined
+		var boot_realm: String = DclUrls.boot_realm(Global.get_config().last_realm_joined)
 		if boot_realm.is_empty():
 			boot_realm = FALLBACK_BOOT_REALM
 		Navigator.async_go(
