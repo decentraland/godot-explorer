@@ -19,6 +19,9 @@ import { u } from './scale';
 export type FriendAction =
   | { kind: 'jumpIn'; label: string; onPress: () => void; disabled?: boolean }
   | { kind: 'addFriend'; label: string; onPress: () => void }
+  | { kind: 'unblock'; label: string; onPress: () => void }
+  /** The friend request you sent and they have not answered yet. */
+  | { kind: 'pending'; label: string; onPress: () => void }
   | {
       kind: 'request';
       acceptLabel: string;
@@ -28,8 +31,7 @@ export type FriendAction =
       /** Draws that button's pressed state without a touch. */
       pressed?: 'accept' | 'decline';
     }
-  | { kind: 'cancel'; label: string; onPress: () => void }
-  | { kind: 'unblock'; label: string; onPress: () => void };
+  | { kind: 'cancel'; label: string; onPress: () => void };
 
 /** Friends list row: avatar, name (+ verified), place and one action. `offline` dims the avatar,
  * `blocked` draws the red ring. The picture is a skeleton until it loads and the backdrop disc
@@ -119,6 +121,15 @@ export function FriendRow({
           variant="outline"
           accentColor={colors.ruby}
           accessibilityLabel={action.label}
+          onPress={action.onPress}
+        />
+      )}
+      {action?.kind === 'pending' && (
+        <Button
+          small
+          tone="secondary"
+          label={action.label}
+          icon="menuPending"
           onPress={action.onPress}
         />
       )}

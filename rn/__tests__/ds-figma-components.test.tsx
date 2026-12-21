@@ -111,6 +111,21 @@ describe('Design system components from Figma', () => {
     expect(texts(tree)).toEqual([]);
   });
 
+  it.each([
+    ['unblock', 'Unblock', 'outline', undefined],
+    ['pending', 'Pending', 'secondary', 'menuPending'],
+  ] as const)('FriendRow %s is a %s button', (kind, label, tone, icon) => {
+    const onPress = jest.fn();
+    const tree = render(
+      <FriendRow name="Ana" action={{ kind, label, onPress }} />,
+    );
+    const button = tree.root.findByType(Button);
+    expect(button.props).toMatchObject({ label, tone, small: true });
+    expect(button.props.icon).toBe(icon);
+    act(() => button.props.onPress());
+    expect(onPress).toHaveBeenCalled();
+  });
+
   it('NotificationRow hides the title for NoTitle and dims read rows', () => {
     const tree = render(
       <NotificationRow
