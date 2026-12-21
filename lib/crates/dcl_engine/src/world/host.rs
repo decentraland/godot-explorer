@@ -66,6 +66,13 @@ pub fn refresh_identity_avatar() {
     spawn_local(async move { host.backpack.on_identity_changed().await });
 }
 
+/// Clears the preview on logout so the next account never sees the previous look or rotation.
+pub fn reset_avatar_preview() {
+    if let Some(host) = host() {
+        host.backpack.reset();
+    }
+}
+
 fn host() -> Option<Rc<Host>> {
     HOST.with(|host| host.borrow().clone())
 }

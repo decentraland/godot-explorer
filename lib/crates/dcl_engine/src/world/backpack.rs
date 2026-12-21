@@ -148,7 +148,28 @@ impl Backpack {
         }
         // The previous frame can belong to another account or to a closed Passport.
         self.set_avatar_visible(false);
+        // Activate the overlay/world-hidden mode first, then keep the preview control off screen
+        // while rendering two blank frames: this clears the stale SubViewport texture without
+        // showing the world (or the previous avatar) in the hole for a frame.
         self.show_preview(&preview, true);
+        let mut preview_control = preview.clone();
+        preview_control.set_visible(false);
+        set_update_mode(&preview, UpdateMode::ALWAYS);
+        next_frame().await;
+        next_frame().await;
+        if self.closes.get() != closes {
+            return;
+        }
+        let drawn = !self.stills.is_active();
+        preview_control.set_visible(drawn);
+        set_update_mode(
+            &preview,
+            if drawn {
+                UpdateMode::WHEN_VISIBLE
+            } else {
+                UpdateMode::DISABLED
+            },
+        );
         self.place(rect);
         while self.preload_pending.get() {
             next_frame().await;
@@ -271,7 +292,9 @@ impl Backpack {
         let Some(mut preview) = self.preview() else {
             return;
         };
-        if visible < 0 {
+        let symmetric = visible == -2;
+        preview.bind_mut().set_symmetric_margins(symmetric);
+        if symmetric || visible < 0 {
             preview.bind_mut().set_visible_height(-1.0);
             return;
         }
@@ -281,6 +304,16 @@ impl Backpack {
         preview
             .bind_mut()
             .set_visible_height(visible as f32 * scale);
+    }
+
+    /// Drops the preview and its avatar when the account logs out; the next session starts clean.
+    pub fn reset(&self) {
+        self.close();
+        self.thaw();
+        self.set_avatar_visible(false);
+        if let Some(mut preview) = self.preview() {
+            preview.bind_mut().reset_avatar_rotation();
+        }
     }
 
     pub fn close(&self) {
@@ -646,6 +679,11 @@ impl Backpack {
         let remote = (!address.is_empty()).then(|| address.to_string());
         if self.remote_profile.replace(remote.clone()) == remote {
             return;
+        }
+        if remote.is_some() {
+            if let Some(mut preview) = self.preview() {
+                preview.bind_mut().reset_avatar_rotation();
+            }
         }
         if self.try_on.borrow_mut().take().is_some() {
             self.thaw();

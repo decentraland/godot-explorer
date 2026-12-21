@@ -1,4 +1,9 @@
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import {
+  PixelRatio,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   AppText,
@@ -32,8 +37,8 @@ const FILTER_GAP = u(48);
 /** Figma `Filter-Menu`: the menu's width, its right edge under the filter button's. */
 const MENU_WIDTH = u(164);
 /** Figma `Avatar`: the space above and below it. */
-const AVATAR_TOP = u(74.5);
-const AVATAR_BOTTOM = u(34);
+const AVATAR_TOP = u(38);
+const AVATAR_BOTTOM = u(14);
 /** Figma `Emote toast`: the space below it, and from the screen's bottom to its top. */
 const TOAST_BOTTOM = u(23.5);
 const TOAST_TOP = u(51.5);
@@ -64,6 +69,8 @@ export function LandscapeLayout({
   const zoomed = !emotes && cameraFocusFor(state.tab) === CameraFocus.Head;
   const belowBody = slotsReady ? TOAST_TOP : AVATAR_BOTTOM;
   const marginBottom = zoomed ? 0 : belowBody;
+  const marginTop = insets.top + AVATAR_TOP;
+  const holeHeight = Math.max(0, window.height - marginTop - marginBottom);
   const right = Math.max(insets.right, u(30));
   const stageWidth = window.width - PANEL_WIDTH - right;
   // Figma `Frame 1`: the pills centred over the avatar, the filter button after them.
@@ -82,10 +89,11 @@ export function LandscapeLayout({
         loading={controller.dressing}
         still={still}
         zoom={zoomed}
+        clip={Math.round(holeHeight * PixelRatio.get())}
         style={[
           styles.hole,
           {
-            marginTop: insets.top + AVATAR_TOP,
+            marginTop,
             marginBottom,
           },
         ]}

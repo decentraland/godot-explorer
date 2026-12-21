@@ -95,6 +95,7 @@ export function ProfileLandscape({
         <AvatarHole
           style={fullscreen ? styles.holeFull : styles.hole}
           profile={avatarProfile}
+          clip={-2}
         />
       )}
       <View

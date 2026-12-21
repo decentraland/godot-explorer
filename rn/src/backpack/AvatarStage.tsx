@@ -189,7 +189,7 @@ export function AvatarHole({
   /**
    * How much of the window a drawer over it leaves visible, in device pixels from its top edge:
    * a focused category is framed inside that strip, so the camera follows the drawer. Left out,
-   * nothing occludes the window.
+   * nothing occludes the window. -2 centers the scene's asymmetric top/bottom margins.
    */
   clip?: number;
   children?: ReactNode;
@@ -219,6 +219,11 @@ export function AvatarHole({
       const local = !still && engineWindowIsHole();
       const originX = local ? 0 : x;
       const originY = local ? 0 : y;
+      // Whose look the window shows has to be known before it opens, or the engine starts its own
+      // look for a frame and the card paints the previous profile until the address arrives.
+      if (profile !== undefined) {
+        core().control(new Control.PreviewProfile({ address: profile }));
+      }
       core().showAvatarPreview(
         {
           x: (originX + padX) * scale,
@@ -235,7 +240,7 @@ export function AvatarHole({
         );
       }
     });
-  }, [inset, ready, still]);
+  }, [inset, profile, ready, still]);
 
   useEffect(() => {
     if (!still) core().control(new Control.PreviewClip({ bottom: clip ?? -1 }));

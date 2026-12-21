@@ -1,13 +1,16 @@
 package com.dclrn
 
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.Region
 import android.os.Bundle
 import android.view.MotionEvent
+import android.view.TextureView
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
+import android.widget.ImageView
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
@@ -29,6 +32,9 @@ class MainActivity : ReactActivity(), GodotHost {
   private var gestureGoesToGodot = false
   /** The engine's view while a hole in the React tree hosts it. */
   private var borrowedEngineView: View? = null
+  /** Last full-screen world frame, drawn under the RN HUD while the borrowed surface returns. */
+  private var worldSnapshot: Bitmap? = null
+  private var snapshotView: ImageView? = null
 
   override fun getMainComponentName(): String = "DclRn"
 
@@ -118,6 +124,8 @@ class MainActivity : ReactActivity(), GodotHost {
   fun borrowEngineViewInto(host: ViewGroup): Boolean {
     if (borrowedEngineView != null) return false
     val engine = godotFragment?.godot?.renderView?.view ?: return false
+    if (snapshotView == null) captureWorldSnapshot(engine)
+    removeSnapshot()
     (engine.parent as? ViewGroup)?.removeView(engine)
     engine.layoutParams =
         FrameLayout.LayoutParams(
@@ -135,11 +143,48 @@ class MainActivity : ReactActivity(), GodotHost {
     runOnUiThread {
       (engine.parent as? ViewGroup)?.removeView(engine)
       val container = findViewById<ViewGroup>(GODOT_CONTAINER_ID) ?: return@runOnUiThread
-      container.addView(
-          engine,
+      val params =
           FrameLayout.LayoutParams(
-              ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+              ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+      container.addView(engine, params)
+      // Re-parenting the TextureView destroys and recreates its SurfaceTexture: keep the last
+      // world frame above it until the new surface has drawn, instead of a blank frame.
+      val bitmap = worldSnapshot
+      if (bitmap != null && !bitmap.isRecycled && snapshotView == null) {
+        val shot =
+            ImageView(this).apply {
+              setImageBitmap(bitmap)
+              scaleType = ImageView.ScaleType.FIT_XY
+              layoutParams = params
+              isClickable = false
+              isFocusable = false
+              importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
+        container.addView(shot)
+        snapshotView = shot
+        shot.postDelayed({ if (snapshotView === shot) removeSnapshot() }, SNAPSHOT_MS)
+      }
     }
+  }
+
+  private fun captureWorldSnapshot(engine: View) {
+    if (engine !is TextureView || !engine.isAvailable) return
+    val width = engine.width
+    val height = engine.height
+    if (width <= 0 || height <= 0) return
+    try {
+      val shot = engine.getBitmap(maxOf(1, width / 2), maxOf(1, height / 2)) ?: return
+      worldSnapshot?.recycle()
+      worldSnapshot = shot
+    } catch (_: Throwable) {
+      // A frame that could not be read only falls back to the raw surface switch.
+    }
+  }
+
+  private fun removeSnapshot() {
+    val shot = snapshotView ?: return
+    snapshotView = null
+    (shot.parent as? ViewGroup)?.removeView(shot)
   }
 
   // Warm deep links reach JS through RN's Linking, which routes them to the core.
@@ -178,6 +223,7 @@ class MainActivity : ReactActivity(), GodotHost {
 
   companion object {
     private const val GODOT_CONTAINER_ID = 0x00D0D0
+    private const val SNAPSHOT_MS = 400L
 
     // The preview is placed inside the React hierarchy, so the engine renders through a TextureView
     // (which composes with the other views) instead of a SurfaceView (its own layer above them).

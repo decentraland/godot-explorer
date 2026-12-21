@@ -124,6 +124,9 @@ pub struct AvatarPreview {
     /// Height of the window the sheet leaves visible, from its top edge. Negative means the whole
     /// container: the framing is then the one the size alone gives.
     visible_height: f32,
+    /// Replaces the scene's asymmetric top/bottom margins with their average, so a full-window
+    /// preview (landscape profile) centers the avatar without changing its size.
+    symmetric_margins: bool,
     lerp_paused: bool,
     touch_points: HashMap<i32, Vector2>,
     pinch_start_distance: f32,
@@ -187,6 +190,7 @@ impl ISubViewportContainer for AvatarPreview {
             target_avatar_rotation_y: 0.0,
             resize_settle: 0.0,
             visible_height: -1.0,
+            symmetric_margins: false,
             lerp_paused: false,
             touch_points: HashMap::new(),
             pinch_start_distance: 0.0,
@@ -484,7 +488,12 @@ impl AvatarPreview {
 
     fn view(&self) -> FitView {
         let size = self.base().get_size();
-        let (top, mut bottom) = (self.effective_margin_top(), self.effective_margin_bottom());
+        let (mut top, mut bottom) = (self.effective_margin_top(), self.effective_margin_bottom());
+        if self.symmetric_margins {
+            let half = (top + bottom) * 0.5;
+            top = half;
+            bottom = half;
+        }
         // The sheet is an occluder on the bottom edge: what it leaves visible is what the avatar is
         // framed for, so the camera follows the drawer. No occluder leaves the whole window. The
         // scene's bottom margin is for the unoccluded window only: adding it on top of the clip
@@ -1048,6 +1057,19 @@ impl AvatarPreview {
             self.refit_focus();
         }
         self.resize_settle = RESIZE_SETTLE_SECONDS;
+    }
+
+    /// Centers the unoccluded framing by averaging the scene's top and bottom margins.
+    #[func]
+    pub fn set_symmetric_margins(&mut self, symmetric: bool) {
+        if self.symmetric_margins == symmetric {
+            return;
+        }
+        self.symmetric_margins = symmetric;
+        if self.visible_height < 0.0 {
+            self.refit_current();
+            self.resize_settle = RESIZE_SETTLE_SECONDS;
+        }
     }
 
     /// How much of the window the occluder on its bottom edge leaves visible, in container units.
