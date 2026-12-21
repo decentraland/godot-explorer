@@ -14,13 +14,14 @@ use super::{
 use crate::{
     app::{Destination, Parcel},
     destination::{self as rules, SceneInfo},
-    gates::fetch::{Fetch, SignedFetchError},
+    gates::fetch::{status_of, Fetch, SignedFetchError},
     realm, urls, world_scenes,
 };
 
 /// The whole resolve, not per request: three sequential calls each under their own timeout is
-/// how the hang this replaces stayed alive.
-pub const DEADLINE: Duration = Duration::from_secs(8);
+/// how the hang this replaces stayed alive. Sized for a slow phone link: Genesis Plaza's
+/// `/entities/active` alone is ~80 KB, several seconds at 400 kbps.
+pub const DEADLINE: Duration = Duration::from_secs(20);
 
 /// A preview server on the LAN answers fast or is not reachable at all (#2684).
 pub const PREVIEW_DEADLINE: Duration = Duration::from_secs(3);
@@ -329,35 +330,47 @@ impl Resolver<'_> {
         }
     }
 
-    async fn about(&self, target: &Target) -> Option<Value> {
+    async fn about(&self, target: &Target) -> Result<Value, String> {
         let url = format!("{}about", realm::normalize_realm_url(&target.realm));
-        self.fetch
-            .get_json(&url)
-            .await
-            .ok()
-            .filter(Value::is_object)
+        let about = self.fetch.get_json(&url).await?;
+        if about.is_object() {
+            Ok(about)
+        } else {
+            Err("not an object".into())
+        }
     }
 
-    /// The scene at `parcel`, `None` when the realm holds none. Always asks the network: a cache
-    /// that answers "" for both "no scene" and "never asked" is how #2473 happened.
-    async fn scene_at(&self, content_base_url: &str, parcel: Parcel) -> Option<SceneInfo> {
+    /// The scene at `parcel`, `Ok(None)` when the realm holds none and `Err` when the content
+    /// server did not answer: an unanswered lookup is not an empty parcel. Always asks the
+    /// network: a cache that answers "" for both "no scene" and "never asked" is how #2473
+    /// happened.
+    async fn scene_at(
+        &self,
+        content_base_url: &str,
+        parcel: Parcel,
+    ) -> Result<Option<SceneInfo>, ()> {
         let url = format!("{}/entities/active", content_base_url.trim_end_matches('/'));
         let body = json!({"pointers": [format!("{},{}", parcel.x, parcel.y)]}).to_string();
-        let response = self.fetch.post_json(&url, body).await.ok()?;
-        let entity = response.as_array()?.first().filter(|e| e.is_object())?;
-        Some(rules::scene_info(entity, content_base_url))
+        let response = self.fetch.post_json(&url, body).await.map_err(|_| ())?;
+        Ok(response
+            .as_array()
+            .and_then(|entities| entities.first())
+            .filter(|e| e.is_object())
+            .map(|entity| rules::scene_info(entity, content_base_url)))
     }
 
     async fn catalyst(&self, target: &Target) -> Resolution {
         let about = match self.about(target).await {
-            Some(about) if realm::about_problem(&about).is_none() => about,
+            Ok(about) if realm::about_problem(&about).is_none() => about,
             _ => return Resolution::of(failed(target, ResolveFailure::FetchFailed)),
         };
         let Some(parcel) = target.parcel else {
             return Resolution::of(ready(target, None)).with_about(&about);
         };
         let content_url = realm::ensure_ends_with_slash(content_public_url(&about));
-        let found = self.scene_at(&content_url, parcel).await;
+        let Ok(found) = self.scene_at(&content_url, parcel).await else {
+            return Resolution::of(failed(target, ResolveFailure::FetchFailed)).with_about(&about);
+        };
         if target.kind == DestinationKind::Genesis {
             let bounds = realm::commit_from_about(&about, &[]);
             let id = found.as_ref().map_or("", |s| s.id.as_str());
@@ -370,10 +383,14 @@ impl Resolver<'_> {
     }
 
     async fn world(&self, target: &Target) -> Resolution {
-        // No status code survives the rejection, so an /about that does not come back is
-        // reported as not found: the dominant cause, and the copy is the same anyway.
-        let Some(about) = self.about(target).await else {
-            return Resolution::of(failed(target, ResolveFailure::WorldNotFound));
+        // Only a 404 says the world does not exist. No answer, or an overloaded server's, is told
+        // to the player as "check your connection".
+        let about = match self.about(target).await {
+            Ok(about) => about,
+            Err(error) if status_of(&error) == Some(404) => {
+                return Resolution::of(failed(target, ResolveFailure::WorldNotFound))
+            }
+            Err(_) => return Resolution::of(failed(target, ResolveFailure::FetchFailed)),
         };
         if realm::about_problem(&about).is_some() {
             return Resolution::of(failed(target, ResolveFailure::FetchFailed));
@@ -469,7 +486,7 @@ impl Resolver<'_> {
         // Anything with an IP host classifies as a preview, so this gate is what keeps a
         // `preview=` link to a server without a usable /about away from the commit.
         let about = match self.about(target).await {
-            Some(about) if realm::about_problem(&about).is_none() => about,
+            Ok(about) if realm::about_problem(&about).is_none() => about,
             _ => return Resolution::of(failed(target, ResolveFailure::PreviewUnreachable)),
         };
         // A local preview serves its own content, so the pointer lookup works on it like any
@@ -477,7 +494,7 @@ impl Resolver<'_> {
         // why the urn read below is the fallback and not the other way round.
         if let Some(parcel) = target.parcel {
             let content_url = realm::ensure_ends_with_slash(content_public_url(&about));
-            if let Some(found) = self.scene_at(&content_url, parcel).await {
+            if let Ok(Some(found)) = self.scene_at(&content_url, parcel).await {
                 return Resolution::of(ready(target, Some(&found))).with_about(&about);
             }
         }

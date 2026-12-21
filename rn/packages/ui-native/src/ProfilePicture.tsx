@@ -2,11 +2,12 @@ import { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useRemoteImage } from './RemoteImage';
 import { Skeleton } from './Skeleton';
+import { colors } from './tokens';
 import { u } from './scale';
 
 /** A person's picture clipped to a circle (or `radius`), on an optional backdrop and border. It is a
  * skeleton until the picture loads, and shows `fallback` (an initial, a silhouette) when there is
- * none or it fails. The backdrop appears together with the picture; rings and other frames are the
+ * none or it fails. The backdrop appears together with the picture; other frames are the
  * consumer's. `size` and `radius` are in design units, like `Icon`.
  */
 export function ProfilePicture({
@@ -16,6 +17,7 @@ export function ProfilePicture({
   radius,
   fallback,
   skeletonTheme = 'dark',
+  ring = false,
 }: {
   uri?: string;
   size: number;
@@ -26,11 +28,13 @@ export function ProfilePicture({
   fallback?: ReactNode;
   /** `light` on a light backdrop. */
   skeletonTheme?: 'dark' | 'light';
+  /** Figma `Friend/Card`'s 2 dp white ring around the picture, which makes it 4 dp wider. */
+  ring?: boolean;
 }) {
   const picture = useRemoteImage({ uri, style: StyleSheet.absoluteFill });
   const pending = picture.status === 'loading';
   const corner = radius ?? size / 2;
-  return (
+  const circle = (
     <View
       style={[
         styles.box,
@@ -51,9 +55,30 @@ export function ProfilePicture({
       )}
     </View>
   );
+  return ring ? (
+    <View
+      style={[
+        styles.ring,
+        {
+          width: u(size + 4),
+          height: u(size + 4),
+          borderRadius: u(corner + 2),
+        },
+      ]}
+    >
+      {circle}
+    </View>
+  ) : (
+    circle
+  );
 }
 
 // The View clips the picture (`overflow: hidden`); the Image just fills it.
 const styles = StyleSheet.create({
   box: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  ring: {
+    borderWidth: u(2),
+    borderColor: colors.white,
+    overflow: 'hidden',
+  },
 });

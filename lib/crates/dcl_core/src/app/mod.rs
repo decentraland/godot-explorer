@@ -340,6 +340,7 @@ impl App {
         self.set_state(State::Loading {
             destination,
             progress: 0.0,
+            unreachable: false,
         });
         Ok(())
     }
@@ -445,6 +446,7 @@ impl App {
                 let next = State::Loading {
                     destination: destination.clone(),
                     progress: 0.0,
+                    unreachable: false,
                 };
                 self.set_state(next);
             }
@@ -457,6 +459,7 @@ impl App {
                         parcel,
                     },
                     progress: 0.0,
+                    unreachable: false,
                 };
                 self.set_state(next);
             }
@@ -464,6 +467,7 @@ impl App {
                 let next = State::Loading {
                     destination: destination.clone(),
                     progress: progress.clamp(0.0, 1.0),
+                    unreachable: false,
                 };
                 self.set_state(next);
             }
@@ -498,11 +502,27 @@ impl App {
             }
             (EngineEvent::Notice(notice), state) => {
                 tracing::debug!("engine notice: {notice:?} in {state:?}");
-                // A refused entry leaves the player where they were: the menus.
-                if matches!(notice, EngineNotice::EntryRefused { .. })
-                    && matches!(state, State::Loading { .. })
+                // A refused entry leaves the player where they were: the menus. An unreachable one
+                // stays pending, for the player to retry or leave.
+                if let (
+                    EngineNotice::EntryRefused { reason, .. },
+                    State::Loading {
+                        destination,
+                        progress,
+                        ..
+                    },
+                ) = (&notice, state)
                 {
-                    self.set_state(State::SignedIn);
+                    let next = if *reason == EntryRefusal::Unreachable {
+                        State::Loading {
+                            destination: destination.clone(),
+                            progress: *progress,
+                            unreachable: true,
+                        }
+                    } else {
+                        State::SignedIn
+                    };
+                    self.set_state(next);
                 }
                 self.events.engine_notice(&notice);
             }
