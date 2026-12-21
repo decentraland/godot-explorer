@@ -13,7 +13,7 @@ import { alpha, border, color, colors, fonts, radius, space } from './tokens';
 import { u } from './scale';
 
 /** The chat message field, built on `Input/Field`: placeholder while closed, and while focused
- * (keyboard open) a darker box with a Lavender border and the SEND action (`SendButton`). `large` is the 38 px
+ * (keyboard open) a darker box with a Lavender border and the SEND action (`SendButton`). `large` is the 32 px
  * version. Width comes from the container.
  * Figma Input/Chat: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=1212-863
  */
@@ -101,5 +101,5 @@ const styles = StyleSheet.create({
       web: { outlineStyle: 'none' } as unknown as TextStyle,
     }),
   },
-  inputLarge: { fontSize: u(19), lineHeight: u(23.5) },
+  inputLarge: { fontSize: u(16), lineHeight: u(20) },
 });
