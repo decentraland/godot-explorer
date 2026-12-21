@@ -191,8 +191,8 @@ describe('tokenize', () => {
 
   describe('a message that mentions @KaelStarfall#0dc1', () => {
     const text = 'hi @KaelStarfall#0dc1';
-    const mentionsOf = (ctx: { names: string[]; myName?: string }) =>
-      tokenize(text, ctx)
+    const mentionsOf = (c: { names: string[]; myName?: string }) =>
+      tokenize(text, c)
         .filter(s => s.kind === 'mention')
         .map(s => [s.text, s.mine ?? false]);
 
