@@ -8,7 +8,7 @@ use std::{
 
 use chrono::{DateTime, SecondsFormat, Utc};
 use godot::{
-    classes::{Os, RenderingServer, Timer},
+    classes::{Input, InputEvent, Os, RenderingServer, Time, Timer},
     prelude::*,
 };
 use uuid::Uuid;
@@ -44,6 +44,7 @@ use super::{
     },
     device_identifiers::DeviceIdentifierReader,
     frame::Frame,
+    input_activity::{InputActivity, InputKind},
     install_attribution::InstallAttribution,
 };
 
@@ -69,6 +70,8 @@ struct QueuedSegmentEvent {
 pub struct Metrics {
     // Frame metrics
     frame: Frame,
+    // Kinds of input the player used, sent with the frame metrics
+    input_activity: InputActivity,
 
     // Config
     user_id: String,
@@ -157,6 +160,10 @@ const MAX_RETRY_BUFFER_EVENTS: usize = 1000;
 const DEFAULT_FLUSH_INTERVAL_SECONDS: f64 = 10.0;
 const MIN_FLUSH_INTERVAL_SECONDS: f64 = 0.5;
 
+fn now_ms() -> u64 {
+    Time::singleton().get_ticks_msec()
+}
+
 #[godot_api]
 impl INode for Metrics {
     fn init(base: Base<Node>) -> Self {
@@ -165,6 +172,7 @@ impl INode for Metrics {
             common: SegmentEventCommonExplorerFields::new("".into()),
             write_key: "".into(),
             frame: Frame::new(),
+            input_activity: InputActivity::default(),
             events: Vec::new(),
             serialized_events: Vec::new(),
             retry_buffer: Arc::new(Mutex::new(Vec::new())),
@@ -199,6 +207,13 @@ impl INode for Metrics {
 
         self.base_mut().add_child(&timer.clone().upcast::<Node>());
         self.flush_timer = Some(timer);
+
+        // The window signal, not `input`: it also sees the events another node marks as handled.
+        if let Some(root) = self.base().get_tree().and_then(|tree| tree.get_root()) {
+            root.signals()
+                .window_input()
+                .connect_other(&self.to_gd(), Self::on_window_input);
+        }
 
         // Check which mobile plugin is available and fetch static device info (checked once)
         if DclIosPlugin::is_available() {
@@ -271,10 +286,20 @@ impl INode for Metrics {
     }
 
     fn process(&mut self, delta: f64) {
+        // Polled: a finger holding the joystick still sends no events while the avatar walks.
+        let movement =
+            Input::singleton().get_vector("ia_left", "ia_right", "ia_forward", "ia_backward");
+        if movement != Vector2::ZERO {
+            self.input_activity.mark(InputKind::Joystick, now_ms());
+        }
+
         // frame.process() returns Some only when 1000 frames have been collected
         if let Some(mut frame_data) = self.frame.process(1000.0 * delta as f32) {
             // Enrich the event with mobile/device/network data
             self.populate_event_metrics(&mut frame_data);
+            if let SegmentEvent::PerformanceMetrics(metrics) = &mut frame_data {
+                self.input_activity.report(now_ms(), metrics);
+            }
             self.queue_event("Performance Metrics", frame_data);
         }
     }
@@ -579,6 +604,7 @@ impl Metrics {
             common: SegmentEventCommonExplorerFields::new(session_id),
             write_key: "EAdAcIyGP6lIQAfpFF2BXpNzpj7XNWMm".into(),
             frame: Frame::new(),
+            input_activity: InputActivity::default(),
             events: Vec::new(),
             serialized_events: Vec::new(),
             retry_buffer: Arc::new(Mutex::new(Vec::new())),
@@ -600,6 +626,24 @@ impl Metrics {
             android_pss_mb: Arc::new(AtomicI32::new(-1)),
             base,
         })
+    }
+
+    /// The player moved or zoomed the camera with a gesture.
+    #[func]
+    pub fn note_camera_input(&mut self) {
+        self.input_activity.mark(InputKind::Camera, now_ms());
+    }
+
+    fn on_window_input(&mut self, event: Gd<InputEvent>) {
+        let kind = if event.is_class("InputEventKey") {
+            InputKind::Keyboard
+        } else if event.is_class("InputEventScreenTouch") || event.is_class("InputEventScreenDrag")
+        {
+            InputKind::Touch
+        } else {
+            return;
+        };
+        self.input_activity.mark(kind, now_ms());
     }
 
     #[func]
@@ -1777,4 +1821,67 @@ fn graphics_api_version(rendering: &Gd<RenderingServer>) -> Option<String> {
         _ => return Some(version),
     };
     Some(format!("{api} {version}"))
+}
+
+// itests live in a non-cfg(test) module so they compile into the extension and register with the
+// Godot test runner.
+mod itest {
+    use godot::classes::{InputEventKey, InputEventMouseMotion, InputEventScreenTouch};
+    use godot::global::Key;
+
+    use super::*;
+
+    /// The kinds the next report carries: touch, joystick, keyboard, camera.
+    fn reported(metrics: &mut Gd<Metrics>) -> [bool; 4] {
+        let mut metrics = metrics.bind_mut();
+        let Some(SegmentEvent::PerformanceMetrics(mut report)) =
+            (0..1000).find_map(|_| Frame::process(&mut metrics.frame, 16.0))
+        else {
+            panic!("1000 frames make a performance report");
+        };
+        metrics.input_activity.report(now_ms(), &mut report);
+        [
+            report.input_touch,
+            report.input_joystick,
+            report.input_keyboard,
+            report.input_camera,
+        ]
+    }
+
+    fn send(event: Gd<InputEvent>) {
+        let mut input = Input::singleton();
+        input.parse_input_event(&event);
+        input.flush_buffered_events();
+    }
+
+    #[godot::test::itest]
+    fn the_report_carries_the_input_the_window_received(ctx: &crate::framework::TestContext) {
+        let mut metrics = Metrics::create_metrics(String::new(), String::new());
+        ctx.scene_tree.clone().add_child(&metrics);
+
+        send(InputEventMouseMotion::new_gd().upcast());
+        assert_eq!(reported(&mut metrics), [false; 4]);
+
+        let mut touch = InputEventScreenTouch::new_gd();
+        touch.set_pressed(true);
+        send(touch.upcast());
+        assert_eq!(reported(&mut metrics), [true, false, false, false]);
+
+        let mut key = InputEventKey::new_gd();
+        key.set_keycode(Key::F9);
+        key.set_pressed(true);
+        send(key.upcast());
+        assert_eq!(reported(&mut metrics), [false, false, true, false]);
+
+        Input::singleton().action_press("ia_forward");
+        metrics.bind_mut().process(0.016);
+        Input::singleton().action_release("ia_forward");
+        assert_eq!(reported(&mut metrics), [false, true, false, false]);
+
+        metrics.bind_mut().note_camera_input();
+        assert_eq!(reported(&mut metrics), [false, false, false, true]);
+        assert_eq!(reported(&mut metrics), [false; 4]);
+
+        metrics.queue_free();
+    }
 }
