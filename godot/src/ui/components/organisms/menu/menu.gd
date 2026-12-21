@@ -21,6 +21,7 @@ var current_screen_name: String = ""
 var _fade_tweens: Dictionary = {}
 var _credits_page: CreditsPage = null
 var _credits_was_portrait: bool = true
+var _credits_opened_menu: bool = false
 var _close_modulate_tween: Tween = null
 var _close_hide_tween: Tween = null
 
@@ -175,6 +176,7 @@ func async_show_credits(source: String = "UNKNOWN"):
 	# entry point reports itself for free.
 	if Global.metrics != null:
 		Global.metrics.track_click_button("OPEN_CREDITS", source, Iap.analytics_context())
+	_credits_opened_menu = not is_open
 	_open()
 	_credits_was_portrait = Global.is_orientation_portrait()
 	Global.set_orientation_portrait()
@@ -192,6 +194,9 @@ func _on_credits_page_closed() -> void:
 		_credits_page = null
 		if not _credits_was_portrait:
 			Global.set_orientation_landscape()
+		if _credits_opened_menu:
+			_credits_opened_menu = false
+			async_close()
 
 
 func async_show_backpack(on_emotes := false):
