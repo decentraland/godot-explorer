@@ -9,7 +9,7 @@
  },
  "meta": [
   "DCL-RL-ChatPortrait `a2U7k7484MNHxGvsPUV6XQ` · page HiFi - New `472:1451`",
-  "Vertical: frames `491:5490`, `491:6672`, `561:3015`, `561:3120`, `492:6825`, `543:3082` (all Ready for dev); app at `8f2ffd973`",
+  "Vertical: frames `491:5490`, `491:6672`, `561:3015`, `561:3120`, `492:6825`, `543:3082` (all Ready for dev); app at `97fb367a5`",
   "Design-System-Mobile `Jis8xv58qaDNy53OCGLeoh` · Chat/Message `1227:22` · Chat/Header `1243:135` · Input/Chat `1212:863`",
   "`feat/chat-figma-commands` · PR #3593"
  ],
@@ -118,8 +118,8 @@
    "name": "Chat-Vertical-Open",
    "state": "same",
    "note": {
-    "es": "Botones Chat y girar de 88 px en (24,122) y (152,122); encabezado de 72 px y caja de 1212 px desde y 252 hasta 64 px del borde inferior: exactos. Mensajes de 624 px centrados (x 48), campo de 87 px (el frame dibuja el placeholder en Bold 32 y 79 px: ver Notas para diseño). Texto de ejemplo: el cuarto mensaje menciona a @You, no a @PlayerName.",
-    "en": "Chat and flip buttons 88 px at (24,122) and (152,122); 72 px header and 1212 px box from y 252 to 64 px above the bottom: exact. 624 px messages centred (x 48), 87 px field (the frame draws the placeholder in Bold 32 at 79 px: see Notes for design). Sample text: the fourth message mentions @You, not @PlayerName."
+    "es": "Botones Chat y girar de 88 px en (24,122) y (152,122); encabezado de 72 px y caja de 1212 px desde y 252 hasta 64 px del borde inferior: exactos. Mensajes de 624 px centrados (x 48), campo de 82 px (el frame dibuja el placeholder en Bold 32 y 79 px: ver Notas para diseño). Nombre y mensaje en 28 px, como el sistema de diseño; los frames los dibujan en 32 (ver Notas para diseño). Texto de ejemplo: el cuarto mensaje menciona a @You, no a @PlayerName.",
+    "en": "Chat and flip buttons 88 px at (24,122) and (152,122); 72 px header and 1212 px box from y 252 to 64 px above the bottom: exact. 624 px messages centred (x 48), 82 px field (the frame draws the placeholder in Bold 32 at 79 px: see Notes for design). Name and message at 28 px, as the design system; the frames draw them at 32 (see Notes for design). Sample text: the fourth message mentions @You, not @PlayerName."
    }
   },
   "chat-vertical-writing__491-6672": {
@@ -235,16 +235,31 @@
   {
    "sev": "designer",
    "what": {
-    "es": "Input/Chat Large en `491:5490`: el placeholder está sobrescrito (Bold 32, 79 px); la variante del sistema de diseño es Medium 38 y 87 px, y es la que dibujan los frames al escribir",
-    "en": "Input/Chat Large in `491:5490`: the placeholder is overridden (Bold 32, 79 px); the design-system variant is Medium 38 and 87 px, which the typing frames draw"
+    "es": "Input/Chat Large en `491:5490`: el placeholder está sobrescrito (Bold 32, 79 px); la variante del sistema de diseño es Medium 32 (desde #3657) y mide 80 (Default) u 87 (Focus, por un cursor de 47 px), y la variante Focus es la que dibujan los frames al escribir",
+    "en": "Input/Chat Large in `491:5490`: the placeholder is overridden (Bold 32, 79 px); the design-system variant is Medium 32 (since #3657) and is 80 px (Default) or 87 px (Focus, because of a 47 px cursor rectangle), and Focus is what the typing frames draw"
    },
    "figma": {
     "es": "79 px",
     "en": "79 px"
    },
    "app": {
-    "es": "87 px (sistema de diseño)",
-    "en": "87 px (design system)"
+    "es": "82 px (medido en la captura web)",
+    "en": "82 px (measured on the web capture)"
+   }
+  },
+  {
+   "sev": "designer",
+   "what": {
+    "es": "Texto del chat vertical: los seis frames dibujan nombre y mensaje en 32 px (el primer mensaje de los frames al escribir, 26 px) y la altura de las burbujas sale de eso; el sistema de diseño (`MessageChat/Big`, `NameChat/Big`) pasó a 28 px con #3657",
+    "en": "Vertical chat text: the six frames draw name and message at 32 px (the first message of the typing frames, 26 px) and the bubble heights follow; the design system (`MessageChat/Big`, `NameChat/Big`) went to 28 px with #3657"
+   },
+   "figma": {
+    "es": "32 px en los frames",
+    "en": "32 px in the frames"
+   },
+   "app": {
+    "es": "28 px, como el sistema de diseño",
+    "en": "28 px, as the design system"
    }
   },
   {
@@ -302,7 +317,7 @@
     },
     {
      "es": "Diff nodo a nodo (`spec_diff.py`) en los 15 frames (9 horizontales y 6 verticales) con la app en `8f2ffd973`; cada línea corregida o clasificada abajo. Los PNG y la especificación de Figma de los 15 frames se leyeron de nuevo en esta ronda (2026-12-21).",
-     "en": "Node-by-node diff (`spec_diff.py`) on the 15 frames (9 landscape, 6 vertical) with the app at `8f2ffd973`; every line fixed or triaged below. The Figma PNGs and node spec of all 15 frames were read again this round (2026-12-21)."
+     "en": "Node-by-node diff (`spec_diff.py`) on the 15 frames (9 landscape, 6 vertical) with the app at `97fb367a5`; every line fixed or triaged below. The Figma PNGs and node spec of all 15 frames were read again this round (2026-12-21)."
     },
     {
      "es": "Chat vertical: 6 frames Ready for dev. El mismo `ChatBox`, `ChatMessage` y `InputChat` en tamaño Big; el botón de girar (`Button/HUD` Rotate) y su tooltip nuevo en horizontal.",
@@ -407,6 +422,10 @@
      "en": "The vertical frames draw no Menu button: it is hidden in portrait. The vertical /help list reads «/go to»; the app lists /goto."
     },
     {
+     "es": "Los frames verticales (`491:5490`, `491:6672`, `561:3015`, `561:3120`, `492:6825`, `543:3082`) siguen con nombre y mensaje en 32 px (el primer mensaje de los frames al escribir, 26 px) y el campo con el cursor de 47 px que lo vuelve de 87 px; `Chat/Message` Big y `Input/Chat` Large pasaron a 28 y 32 px con #3657. La app sigue al sistema de diseño. ¿Se actualizan los frames?",
+     "en": "The vertical frames (`491:5490`, `491:6672`, `561:3015`, `561:3120`, `492:6825`, `543:3082`) still draw name and message at 32 px (the first message of the typing frames, 26 px) and the field with the 47 px cursor rectangle that makes it 87 px; `Chat/Message` Big and `Input/Chat` Large went to 28 and 32 px with #3657. The app follows the design system. Should the frames be updated?"
+    },
+    {
      "es": "El teleport mantiene el destino: «You have been teleported to (x, y).» (el ejemplo dice «You have been teleported.»); los enlaces del chat usan `text/link`, sin estilo en el Figma; las burbujas al escribir se estiran al ancho de la columna como dibujan los frames.",
      "en": "The teleport keeps the destination: «You have been teleported to (x, y).» (the sample reads «You have been teleported.»); links in chat use `text/link`, which the Figma has no style for; typing bubbles stretch to the column width as the frames draw them."
     },
@@ -418,6 +437,122 @@
   }
  ],
  "triage": [
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "los frames dibujan nombre y mensaje del chat grande en 32 px (26 px el primer mensaje de los frames al escribir) y el sistema de diseño los dibuja en 28 px desde #3657; la app sigue al sistema de diseño (decisión, ver notas); los desfases verticales de las pantallas con historial que desborda salen de las burbujas que cada captura muestra (ver las cajas)",
+    "en": "the frames draw the big chat's name and message at 32 px (26 px for the first message of the typing frames) and the design system draws them at 28 px since #3657; the app follows the design system (decision, see notes); where the history overflows, the vertical offsets come from the bubbles each capture shows (see the boxes)"
+   },
+   "match": {
+    "screen": "chat-vertical",
+    "list": "diffs",
+    "what": "^text ",
+    "diff": "font-size (32|26) -> 28"
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "el campo mide 82 px en la captura: el frame `491:5490` lo sobrescribe a 79 px (placeholder en Bold) y la variante del sistema de diseño mide 80 (Default); decisión, ver notas",
+    "en": "the field is 82 px in the capture: frame `491:5490` overrides it to 79 px (Bold placeholder) and the design-system variant is 80 (Default); decision, see notes"
+   },
+   "match": {
+    "screen": "chat-vertical-(open|help-list)",
+    "region": [
+     20,
+     1400,
+     700,
+     1535
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "el borde degradado de la mención, dibujado como SVG aparte",
+    "en": "the mention's gradient border, drawn as a separate SVG"
+   },
+   "match": {
+    "screen": "chat-vertical-open",
+    "list": "diffs",
+    "what": "^box$",
+    "diff": "stroke width 2 -> 0",
+    "region": [
+     40,
+     1200,
+     690,
+     1435
+    ]
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "consecuencia del texto de 28 px: las burbujas son más bajas y lo que sigue sube o baja con ellas (el historial está anclado abajo)",
+    "en": "follows from the 28 px text: the bubbles are shorter and what comes after moves with them (the history is anchored at the bottom)"
+   },
+   "match": {
+    "screen": "chat-vertical-open",
+    "list": "diffs",
+    "what": "^(box|icon)$",
+    "diff": "^((x|y|w|h) [-\\d.]+ -> [-\\d.]+ \\([-+\\d.]+\\)(; )?)+$",
+    "region": [
+     40,
+     150,
+     690,
+     1400
+    ]
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "texto de la mención («@You#edea» por «@PlayerName») y su borde degradado, dibujado como SVG",
+    "en": "the mention's text («@You#edea» for «@PlayerName») and its gradient border, drawn as an SVG"
+   },
+   "match": {
+    "screen": "chat-vertical-open",
+    "what": "@You#edea|^icon$|@PlayerName Hey",
+    "region": [
+     40,
+     1200,
+     690,
+     1435
+    ]
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "el campo mide 82 px donde el frame dibuja 87: los 87 px del frame (y de la variante Focus del sistema de diseño, que mide 87 contra 80 de Default) salen de un cursor de 47 px, más alto que el texto de 40 px; en la app el cursor es el del sistema operativo. El texto queda 2,5 px más abajo, centrado en el campo; el ancho es el del campo entero, no el del texto",
+    "en": "the field is 82 px where the frame draws 87: the frame's 87 px (and the design system's Focus variant, 87 against Default's 80) come from a 47 px cursor rectangle, taller than the 40 px text; in the app the cursor is the OS's. The text sits 2.5 px lower, centred in the field; the width is the whole field's, not the text's"
+   },
+   "match": {
+    "screen": "chat-vertical-writing",
+    "list": "diffs",
+    "what": "text \"(Writing a message|@play|/help|/)\"",
+    "diff": "^y 842.5 -> 845 \\(\\+2.5\\)",
+    "region": [
+     40,
+     830,
+     690,
+     900
+    ]
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "el campo mide 82 px donde el frame dibuja 87 (un cursor de 47 px, más alto que el texto; el del sistema operativo no se dibuja), y el borde inferior coincide: el campo empieza 5 px más abajo",
+    "en": "the field is 82 px where the frame draws 87 (a 47 px cursor, taller than the text; the OS cursor is not drawn), and the bottom edges match: the field starts 5 px lower"
+   },
+   "match": {
+    "screen": "chat-vertical-writing",
+    "list": "diffs",
+    "what": "^box$",
+    "diff": "^y 819 -> 824 \\(\\+5\\.0\\); h 87 -> 82 \\(-5\\.0\\)$"
+   }
+  },
   {
    "kind": "accepted",
    "why": {
@@ -534,22 +669,6 @@
      150,
      690,
      1430
-    ]
-   }
-  },
-  {
-   "kind": "accepted",
-   "why": {
-    "es": "el campo mide 87 px (variante del sistema de diseño) donde el frame `491:5490` lo sobrescribe a 79 px (decisión, ver notas): el historial anclado abajo sube 10 px",
-    "en": "the field is 87 px (the design-system variant) where frame `491:5490` overrides it to 79 px (decision, see notes): the bottom-anchored history moves up 10 px"
-   },
-   "match": {
-    "screen": "chat-vertical-(open|help-list)",
-    "region": [
-     40,
-     600,
-     690,
-     1535
     ]
    }
   },
