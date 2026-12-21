@@ -5,7 +5,8 @@ description: Run the repeatable mobile release benchmark on a connected Android 
 
 # Mobile release benchmark
 
-The runner is `scripts/bench/reference.py`; the measurement contract and every rule live in
+The runner is the `bench` xtask command (`cargo run -- bench ...`); the measurement contract and
+every rule live in
 [`docs/bench/release-reference.md`](../../../docs/bench/release-reference.md). Run everything from the
 repository root with the normal user environment (do **not** source build/isolated-HOME scripts).
 
@@ -29,7 +30,7 @@ reservation turn, never outside it or nested:
 Inside a turn (or on your own USB host without the queue), list connected physical phones:
 
 ```sh
-python3 scripts/bench/phones.py
+cargo run -- bench phones
 ```
 
 - **Android:** use the `adb` serial as `PHONE` and `--platform Android` only if needed. Reject
@@ -55,10 +56,10 @@ reused.
 
 ```sh
 # First time for this phone + BASE: save the initial baseline (one launch)
-python3 scripts/bench/reference.py commits "$BASE" "$BASE" --device "$PHONE" --installed
+cargo run -- bench commits "$BASE" "$BASE" --device "$PHONE" --installed
 
 # Compare CURRENT against the saved baseline (one launch)
-python3 scripts/bench/reference.py commits "$BASE" "$CURRENT" --device "$PHONE" --installed
+cargo run -- bench commits "$BASE" "$CURRENT" --device "$PHONE" --installed
 ```
 
 `BASE CURRENT` with no saved baseline is rejected: run `BASE BASE` first. Choose how builds are
@@ -108,6 +109,6 @@ missing data as an improvement). Recheck a regression with another run.
 - The run produces only compact `kind: device` records; a run with a different OS, content, render
   settings or model is incomparable and needs its own reviewed reference.
 - To reprint a comparison without a phone:
-  `python3 scripts/bench/reference.py compare <baseline.json> <run.json>`.
-- `python3 scripts/bench/reference.py demo --out <dir>` is a synthetic fixture and never a phone
-  baseline. `python3 scripts/bench/reference.py check-content` verifies FIXED bytes on the host only.
+  `cargo run -- bench compare <baseline.json> <run.json>`.
+- `cargo run -- bench demo --out <dir>` is a synthetic fixture and never a phone
+  baseline. `cargo run -- bench check-content` verifies FIXED bytes on the host only.

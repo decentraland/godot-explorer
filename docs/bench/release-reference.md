@@ -10,10 +10,10 @@ or unique local abbreviations of at least seven hex digits. Do not hard-code a m
 
 ```sh
 # 1. Save the initial baseline for this phone and BASE (one launch)
-python3 scripts/bench/reference.py commits "$BASE" "$BASE" --device "$PHONE" --installed
+cargo run -- bench commits "$BASE" "$BASE" --device "$PHONE" --installed
 
 # 2. Measure CURRENT against the saved baseline (one launch)
-python3 scripts/bench/reference.py commits "$BASE" "$CURRENT" --device "$PHONE" --installed
+cargo run -- bench commits "$BASE" "$CURRENT" --device "$PHONE" --installed
 ```
 
 Each invocation measures **one launch** (30 s warmup + 30 s sample after the FIXED scene loads) and
@@ -60,7 +60,8 @@ missing data as an improvement.
   refresh, power mode and charging state unchanged. Do not tap, rotate, lock or background the app.
   On shared hardware, reserve the phone with the lab's queue for the whole turn, without nested
   locks. The runner starts a preview on a free port and cold-restarts the selected app.
-- Use Python 3.11+, Node 24/npm 11, `tar`, and `gh` with read access to
+- Use the Rust toolchain (`cargo run -- bench ...`), Node 24/npm 11, `tar`, and `gh` with read access
+to
   `decentraland-scenes/Genesis-Plaza-2025`. Allow a few GB for the cached preview and temporary
   files, network access to npm/GitHub/guest services, and pass `--host` with the host's LAN IPv4
   reachable from the phone if the default route is unsuitable.
@@ -86,22 +87,28 @@ settings or build environment is incomparable and needs its own baseline.
 To reprint a report without a device:
 
 ```sh
-python3 scripts/bench/reference.py compare "$BASELINE_JSON" "$RUN_JSON"
+cargo run -- bench compare "$BASELINE_JSON" "$RUN_JSON"
+```
+
+List connected phones without touching the device:
+
+```sh
+cargo run -- bench phones
 ```
 
 Try the workflow without a phone:
 
 ```sh
 D=$(mktemp -d)
-python3 scripts/bench/reference.py demo --out "$D"
-python3 scripts/bench/reference.py demo --out "$D"
+cargo run -- bench demo --out "$D"
+cargo run -- bench demo --out "$D"
 ```
 
 The first command saves a **synthetic** baseline and compares a simulated later build; the second
 prints `Using saved reference` and measures only the simulated current build. The JSON is marked
-`fixture` and cannot seed a phone comparison. `python3 scripts/bench/test_reference.py -v` tests
-both paths. `python3 scripts/bench/reference.py check-content` validates the cached FIXED preview on
-the host; it does not benchmark a phone.
+`fixture` and cannot seed a phone comparison. `cargo test --bin xtask bench` tests both paths.
+`cargo run -- bench check-content` validates the cached FIXED preview on the host; it does not
+benchmark a phone. `cargo run -- bench phones` lists physically connected phones and the lab queue.
 
 ## Measurement contract
 
