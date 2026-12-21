@@ -14,14 +14,14 @@ import {
   videoState
 } from './stream'
 
+// Short on purpose: the panel does not scroll, and the stream key and the track list go under these.
 export const STREAM_STEPS = [
-  'Start a stream into this scene (docs/livestream-testing.md). In a world, signed in as its owner or with Streaming permission: tap STREAM KEY and send RTMP to that url and key, with OBS or scripts/livestream-world.sh stream --rtmp <url>/<key>. Locally: scripts/livestream-test.sh.',
-  'Tap Hide and face north: the big screen and the small left one show the same stream, moving smoothly, and both read PLAYING. The sound plays once, not doubled.',
-  'The right screen shows the track listed under current-stream in this panel and reads PLAYING.',
-  'Tap Show, then PAUSE: the three screens turn black and read PAUSED, the sound stops. Tap PLAY: picture and sound are back within 2 seconds.',
-  'Tap MUTE: the sound stops and the picture keeps playing. Tap UNMUTE: the sound is back.',
+  'Start a stream (docs/livestream-testing.md). In a world, STREAM KEY gives the url and key to send it to.',
+  'Tap Hide and face north: the three screens play it smoothly and read PLAYING. The sound is not doubled.',
+  'Tap Show, then PAUSE: the screens turn black and read PAUSED, the sound stops. PLAY: both are back in 2 seconds.',
+  'MUTE stops the sound and not the picture. UNMUTE brings it back.',
   'Walk out of the scene (south): the sound stops. Walk back in: picture and sound return.',
-  'Stop the stream: within 2 seconds every screen turns black and reads LOADING. Start it again: they play again.'
+  'Stop the stream: in 2 seconds the screens turn black and read LOADING. Start it again: they play again.'
 ]
 
 const screens: Entity[] = []
