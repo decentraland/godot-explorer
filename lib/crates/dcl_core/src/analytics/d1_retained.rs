@@ -24,7 +24,7 @@ use crate::{
     Core,
 };
 
-/// The Firebase event; the Segment one has the same name.
+/// The Firebase event, the ad networks' conversion name; the Segment one is `d1_retained_client`.
 pub const FIREBASE_EVENT: &str = "d1_retained";
 /// 1.x's settings file: an install that has one was not born on 2.0.
 const LEGACY_SETTINGS: &str = "settings.cfg";
@@ -568,7 +568,7 @@ mod tests {
         let settings = Settings::open(dir.path());
         assert!(flag(&settings, SettingKey::D1RetainedSent));
         let stored = item(&settings);
-        assert_eq!(stored["event"], "d1_retained");
+        assert_eq!(stored["event"], "d1_retained_client");
         assert_eq!(stored["userId"], "install-1");
         assert_eq!(stored["timestamp"], "2026-12-19T11:00:00.000Z");
         assert_eq!(stored["properties"]["return_local_date"], "2026-12-19");
@@ -668,7 +668,7 @@ d1_retained_pending="{\"message_id\":\"1x-message\",\"created_at\":\"2026-12-19T
         let stored = item(&settings);
         assert_eq!(stored["messageId"], "1x-message");
         assert_eq!(stored["timestamp"], "2026-12-19T13:00:00.000Z");
-        assert_eq!(stored["event"], "d1_retained");
+        assert_eq!(stored["event"], "d1_retained_client");
         assert_eq!(stored["properties"]["start_kind"], "warm");
         assert_eq!(stored["properties"]["hours_since_first_open"], 25.0);
         assert!(flag(&settings, SettingKey::D1RetainedSent));

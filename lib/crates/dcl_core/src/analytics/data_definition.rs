@@ -876,9 +876,9 @@ pub struct SegmentEventAppOpened {
     pub seconds_since_last_seen: i64,
 }
 
-/// D1_RETAINED (#3631): once per install, the first `App Opened` on the local calendar day after
-/// the first launch. Offsets follow `utc_offset_minutes` (`local = utc + offset`). Deserialized
-/// from the event 1.x left pending.
+/// D1_RETAINED_CLIENT (#3631): once per install, the first `App Opened` on the local calendar day
+/// after the first launch. Offsets follow `utc_offset_minutes` (`local = utc + offset`).
+/// Deserialized from the event 1.x left pending.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct SegmentEventD1Retained {
     // YYYY-MM-DD in the device time zone of the first launch.
@@ -1105,7 +1105,7 @@ pub fn build_segment_event_batch_item(
             None,
         ),
         SegmentEvent::D1Retained(event) => (
-            "d1_retained".to_string(),
+            "d1_retained_client".to_string(),
             serde_json::to_value(event).unwrap(),
             None,
         ),
