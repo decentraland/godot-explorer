@@ -28,7 +28,8 @@ import {
   u,
 } from '@dcl/ui-native';
 import { core } from '../core';
-import { CameraFocus, Control, CoreError } from '../core/native';
+import { onCoreEvents } from '../core/events';
+import { CameraFocus, Control } from '../core/native';
 import { AvatarStill } from './AvatarStill';
 
 export const REPORT_INTERVAL_MS = 50;
@@ -196,6 +197,7 @@ export function AvatarHole({
 }) {
   const ref = useRef<ComponentRef<typeof View>>(null);
   const [top, setTop] = useState(0);
+  const [revealed, setRevealed] = useState(!profile);
   const opened = useRef(false);
   const requestedFocus = useRef(focus ?? CameraFocus.Overall);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -256,7 +258,22 @@ export function AvatarHole({
   }, [focus, still]);
 
   // Whose avatar to draw: sent whenever it changes, not only when the hole lays out (the profile
-  // of another player arrives after the first layout).
+  // of another player arrives after the first layout). The remote surface stays hidden until the
+  // engine reports the new look is in place, so the previous card's avatar can never show.
+  useEffect(() => {
+    if (!profile) {
+      setRevealed(true);
+      return undefined;
+    }
+    setRevealed(false);
+    const stop = onCoreEvents({ avatarChanged: () => setRevealed(true) });
+    const fallback = setTimeout(() => setRevealed(true), 1200);
+    return () => {
+      stop();
+      clearTimeout(fallback);
+    };
+  }, [profile]);
+
   useEffect(() => {
     if (profile !== undefined) {
       core().control(new Control.PreviewProfile({ address: profile }));
@@ -329,8 +346,11 @@ export function AvatarHole({
         hasGodotSurface() && (
           <View
             testID="avatar-surface"
-            pointerEvents={loading ? 'none' : 'auto'}
-            style={[StyleSheet.absoluteFill, loading && styles.hidden]}
+            pointerEvents={loading || !revealed ? 'none' : 'auto'}
+            style={[
+              StyleSheet.absoluteFill,
+              (loading || !revealed) && styles.hidden,
+            ]}
           >
             <GodotSurface
               style={StyleSheet.absoluteFill}
@@ -339,7 +359,7 @@ export function AvatarHole({
           </View>
         )
       )}
-      {!still && loading && (
+      {!still && (loading || !revealed) && (
         <View style={styles.loading} pointerEvents="none">
           <Spinner />
         </View>

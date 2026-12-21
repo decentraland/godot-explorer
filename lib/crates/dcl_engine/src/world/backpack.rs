@@ -745,6 +745,7 @@ impl Backpack {
         if self.remote_profile.borrow().as_deref() == Some(address) {
             self.thaw();
             self.set_avatar_visible(true);
+            self.emit_avatar();
         }
     }
 
