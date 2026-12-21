@@ -351,7 +351,7 @@
           "en": "Round 2: Settings uses the design system's `Header` (portrait and landscape) and the `BrandBackground`; section titles are the new `SectionTitle`. The header moved 28 px down and the titles went from 24 to 26 px, as the frames draw them. Review fixes: the issue type list closes the keyboard when it opens, the error clears on edit, an attached screenshot no longer reads as a disabled control."
         },
         {
-          "es": "Ronda 4: la rama incorpora el `Dialog` de #3586 (main), que sube la tarjeta corta con su borde superior al 35% de la pantalla: el diálogo de éxito vertical bajó de 589 a 560 px. El resto de las pantallas quedó igual que en la ronda 3.",
+          "es": "Ronda 4: la rama incorpora el `Dialog` de #3586 (main), que sube la tarjeta corta con su borde superior al 35% de la pantalla: el diálogo de éxito vertical pasó de 589 a 560 px. El resto de las pantallas quedó igual que en la ronda 3.",
           "en": "Round 4: the branch takes the `Dialog` of #3586 (main), which puts a short card's top edge at 35% of the screen: the portrait success dialog went from 589 to 560 px. Every other screen is unchanged from round 3."
         }
       ]
@@ -513,7 +513,7 @@
     {
       "kind": "accepted",
       "why": {
-        "es": "el texto corta donde cabe y su caja web es 4 px más baja; posición y líneas iguales; en la pantalla vertical `enviado` el cuerpo además baja con la tarjeta (regla del 35%)",
+        "es": "el texto corta donde cabe y su caja web es 4 px más baja; posición y líneas iguales; en la pantalla vertical `enviado` el cuerpo además sube con la tarjeta (regla del 35%)",
         "en": "the body wraps where it fits and its web box is 4 px shorter; same position and lines; on the portrait `sent` screen the body also moves up with the card (the 35% rule)"
       },
       "match": {
