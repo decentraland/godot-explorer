@@ -518,6 +518,8 @@ func _async_show_simple_modal(
 			return false
 		if not NodeGuard.is_alive(current_modal, "ModalManager._async_show_simple_modal"):
 			return false
+	else:
+		_reset_reused_modal()
 
 	current_modal.blocker = true
 	if title_values.is_empty():
@@ -1053,12 +1055,16 @@ func _dismiss_chat_input_for_modal() -> void:
 ## before NodeGuard confirmed it: return at once. `site` names the caller for NodeGuard telemetry.
 func _async_ensure_modal(site: String, urgent := false) -> bool:
 	if is_instance_valid(current_modal):
-		# A reused instance must not keep the last modal's Android back behaviour.
-		current_modal.close_on_back = false
+		_reset_reused_modal()
 		return true
 	if not await _async_create_modal(urgent):
 		return false
 	return NodeGuard.is_alive(current_modal, site)
+
+
+## A reused instance must not keep the last modal's Android back behaviour.
+func _reset_reused_modal() -> void:
+	current_modal.close_on_back = false
 
 
 func _async_create_modal(urgent := false) -> Modal:

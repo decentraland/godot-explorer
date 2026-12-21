@@ -194,3 +194,6 @@ godot/src/logic/sentry_seeder.gd	onTrimMemory level=%d
 # every display node is auto_translate_mode = 2, which the scanner skips for scenes; this is
 # the row-number template it still sees in GDScript.
 godot/src/ui/components/organisms/dev_intent_panel/dev_intent_panel.gd	%d. %s
+
+# Metric screen name returned by _open_panel_screen for the exit click, never shown to a user.
+godot/src/ui/components/organisms/navbar/navbar.gd	HUD
