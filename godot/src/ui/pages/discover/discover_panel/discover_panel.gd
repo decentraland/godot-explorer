@@ -3,7 +3,7 @@ extends PanelContainer
 
 ## Landscape side panel opened from the navbar Discover button. Shows the current scene header
 ## (title + creator + actions menu), the featured places carousel and the events carousel, plus an
-## EXPLORE MORE button that opens the full-screen Discover. Mirrors the show/hide contract of
+## EXPLORE MORE button that opens the leave-scene modal. Mirrors the show/hide contract of
 ## NotificationsPanel / FriendsPanel so explorer.gd can dock it in %VBoxContainer_LeftPanels.
 
 signal panel_closed
@@ -351,9 +351,8 @@ func _on_report_content_pressed() -> void:
 
 func _on_report_bug_pressed() -> void:
 	_close_menu()
-	# Same entry point as tapping Discover / EXPLORE MORE: opens the full-screen (portrait) Discover
-	# behind the modal — existing wiring already collapses the navbar/this panel and forces portrait,
-	# so there's nothing extra to do here before showing the modal on top.
+	# Opens the full-screen (portrait) Discover behind the modal; the wiring behind open_discover
+	# already collapses the navbar/this panel and forces portrait.
 	Global.open_discover.emit()
 	_async_open_bug_report()
 
@@ -385,4 +384,14 @@ func _on_bug_report_failed(message: String) -> void:
 
 func _on_explore_more_pressed() -> void:
 	_close_menu()
-	Global.open_discover.emit()
+	Global.metrics.track_click_button("explore_more", "DISCOVER_IN_GAME", "")
+	Global.modal_manager.async_show_exit_scene_modal(
+		get_scene_name(), ModalManager.EXIT_FROM_EXPLORE_MORE
+	)
+
+
+## The name on the current-scene card; the live scene title while the card has not refreshed yet.
+func get_scene_name() -> String:
+	if _last_header_key == _current_header_key() and not label_title.text.is_empty():
+		return label_title.text
+	return _current_scene_title()
