@@ -88,7 +88,7 @@ type Common = {
 export function DiscoverCard(
   props: Common &
     (
-      | { type: 'place'; users: string; likeRate: string }
+      | { type: 'place'; users?: string; likeRate?: string }
       | { type: 'event'; byLabel: string; creator: string; tags?: ReactNode }
       | { type: 'backIn' }
     ),
@@ -219,14 +219,18 @@ export function DiscoverCard(
             {title}
           </AppText>
           <View style={styles.stats}>
-            <View style={styles.stat}>
-              <Icon name="players" size={14} color={colors.snow} />
-              <AppText style={styles.small}>{props.users}</AppText>
-            </View>
-            <View style={styles.stat}>
-              <Icon name="like" size={14} color={colors.snow} />
-              <AppText style={styles.small}>{props.likeRate}</AppText>
-            </View>
+            {props.users !== undefined && (
+              <View style={styles.stat}>
+                <Icon name="players" size={14} color={colors.snow} />
+                <AppText style={styles.small}>{props.users}</AppText>
+              </View>
+            )}
+            {props.likeRate !== undefined && (
+              <View style={styles.stat}>
+                <Icon name="like" size={14} color={colors.snow} />
+                <AppText style={styles.small}>{props.likeRate}</AppText>
+              </View>
+            )}
           </View>
         </View>
       )}
@@ -284,6 +288,8 @@ export function DiscoverCardSkeleton({
     </View>
   );
 }
+
+const SMALL_LINE = u(14.5);
 
 const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
@@ -362,12 +368,18 @@ const styles = StyleSheet.create({
     lineHeight: u(17),
     color: colors.snow,
   },
-  stats: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  // Without players or likes the row stays, so every card in a rail keeps the same height.
+  stats: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    minHeight: SMALL_LINE,
+  },
   stat: { flexDirection: 'row', alignItems: 'center', gap: space['3xs'] },
   small: {
     fontFamily: fonts.regular,
     fontSize: u(12),
-    lineHeight: u(14.5),
+    lineHeight: SMALL_LINE,
     color: colors.snow,
   },
   creator: { flexDirection: 'row', gap: space['3xs'] },
