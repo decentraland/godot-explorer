@@ -1,5 +1,5 @@
-import { Image, StyleSheet, View } from 'react-native';
-import { colors, u } from '@dcl/ui-native';
+import { StyleSheet, View } from 'react-native';
+import { colors, RemoteImage, u } from '@dcl/ui-native';
 import { ArtFill } from './ArtFill';
 
 export function Thumb({
@@ -18,12 +18,7 @@ export function Thumb({
   return (
     <View style={[styles.thumb, { width, height, borderRadius: radius }]}>
       {uri ? (
-        <Image
-          source={{ uri }}
-          style={styles.fill}
-          resizeMode="cover"
-          resizeMethod="resize"
-        />
+        <RemoteImage uri={uri} style={styles.fill} />
       ) : (
         <ArtFill seed={seed} />
       )}

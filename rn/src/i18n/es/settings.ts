@@ -122,4 +122,7 @@ export const settings: Partial<Record<keyof typeof en, string>> = {
   SETTINGS_SCENE_PROCESSING: 'Procesamiento de escenas',
   SETTINGS_CONNECT: 'CONECTAR',
   SETTINGS_TEST_NOTIFICATIONS: 'PROBAR NOTIFICACIONES',
+  SETTINGS_IMAGE_CACHE: 'Caché de imágenes',
+  SETTINGS_IMAGE_CACHE_STATS:
+    '{memory} de {memoryCap} MB en memoria ({images} imágenes) · {disk} de {diskCap} MB en disco',
 };

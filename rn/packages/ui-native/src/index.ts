@@ -104,6 +104,8 @@ export { snapHeights, SWIPE_DP, swipedSnap } from './sheetMath';
 export type { Snap, SnapConfig, SnapHeights } from './sheetMath';
 export { NavProfile } from './NavProfile';
 export { ProfilePicture } from './ProfilePicture';
+export { RemoteImage, useRemoteImage } from './RemoteImage';
+export type { RemoteImageStatus } from './RemoteImage';
 export { Skeleton } from './Skeleton';
 export { SlotTile } from './SlotTile';
 export { Slider, sliderValueFromX } from './Slider';

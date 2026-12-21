@@ -8,6 +8,7 @@ import {
   Dialog,
   Icon,
   LinearFill,
+  RemoteImage,
   u,
 } from '@dcl/ui-native';
 import type { LoadingProgress } from '../hud/types';
@@ -94,8 +95,8 @@ export function LoadingCover({
     >
       <PlaceBackdrop />
       {place?.image ? (
-        <Image
-          source={{ uri: place.image }}
+        <RemoteImage
+          uri={place.image}
           style={StyleSheet.absoluteFill}
           blurRadius={24}
         />
