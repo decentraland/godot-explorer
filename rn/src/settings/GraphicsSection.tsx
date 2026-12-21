@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import {
   Dropdown,
@@ -13,6 +14,7 @@ import { Group, ToggleRow } from './rows';
 import type { SettingsModel } from './useSettings';
 
 const PROFILE_LABELS = {
+  0: 'SETTINGS_GRAPHIC_PROFILE_VERY_LOW',
   1: 'SETTINGS_GRAPHIC_PROFILE_LOW',
   2: 'SETTINGS_GRAPHIC_PROFILE_MEDIUM',
   3: 'SETTINGS_GRAPHIC_PROFILE_HIGH',
@@ -86,13 +88,16 @@ export function GraphicsSection({
   open?: 'profile' | 'skybox' | 'list';
 }) {
   const { values, env, set } = m;
+  const [profileOpen, setProfileOpen] = useState(open === 'profile');
   const dynamicSky = values.dynamic_skybox && !env.skyboxLocked;
   const customSky =
     dynamicSky || env.skyboxLocked ? null : String(values.skybox_time);
   const showPreview = !dynamicSky && !env.skyboxLocked;
 
-  return (
-    <View>
+  const performance = (
+    <View
+      style={profileOpen && !values.dynamic_graphics_enabled && styles.raised}
+    >
       <SectionTitle title={t('SETTINGS_PERFORMANCE')} />
       <Group>
         <ToggleRow
@@ -101,18 +106,29 @@ export function GraphicsSection({
             'SETTINGS_ADJUSTS_GRAPHICS_AUTOMATICALLY_FOR_OPTIMAL_PERFORMANCE',
           )}
           value={values.dynamic_graphics_enabled}
-          onChange={v => set('dynamic_graphics_enabled', v)}
+          onChange={v => {
+            setProfileOpen(false);
+            set('dynamic_graphics_enabled', v);
+          }}
         />
         <Dropdown
+          key={values.dynamic_graphics_enabled ? 'dynamic' : 'manual'}
           label={t('SETTINGS_GRAPHIC_PROFILES')}
           helper={t('SETTINGS_SETS_A_GRAPHICS_QUALITY_PRESET_FOR')}
           value={String(values.graphic_profile)}
           options={profileOptions()}
           disabled={values.dynamic_graphics_enabled}
-          defaultOpen={open === 'profile'}
+          defaultOpen={profileOpen}
+          onOpenChange={setProfileOpen}
           onChange={v => set('graphic_profile', Number(v))}
         />
       </Group>
+    </View>
+  );
+
+  return (
+    <View>
+      {performance}
       <SectionTitle title={t('SETTINGS_VISUAL')} />
       <Group>
         <ToggleRow
@@ -145,6 +161,7 @@ export function GraphicsSection({
 }
 
 const styles = StyleSheet.create({
+  raised: { zIndex: 1 },
   preview: { height: u(175), overflow: 'hidden', borderRadius: u(2) },
   skyline: {
     position: 'absolute',

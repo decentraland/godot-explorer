@@ -1,4 +1,4 @@
-import { Image } from 'react-native';
+import { Image, View } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { AvatarHole } from '../src/backpack/AvatarStage';
 import {
@@ -15,7 +15,7 @@ import { setCoreForTests } from '../src/core';
 import type { CoreApi } from '../src/core';
 import { resetCoreEventsForTests } from '../src/core/events';
 import { createMockCore } from '../src/core/mock';
-import type { AppListener } from '../src/core/native';
+import { State, type AppListener } from '../src/core/native';
 
 jest.mock('../src/core/hasNativeCore', () => ({
   hasNativeCore: jest.fn(() => true),
@@ -66,6 +66,72 @@ const layout = (tree: ReactTestRenderer) =>
 
 const images = (tree: ReactTestRenderer) =>
   tree.root.findAll(n => n.type === Image && n.props.testID === 'avatar-still');
+
+describe('in-world preview handoff (#3452)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest
+      .spyOn(core, 'state')
+      .mockReturnValue(
+        new State.InWorld({ realm: 'mock', parcel: { x: 0, y: 0 } }),
+      );
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  const measurement = (tree: ReactTestRenderer) =>
+    tree.root.findAllByType(View)[0].instance.measureInWindow.mock.calls[0][0];
+
+  it.each([true, false])(
+    'closes after rotation before the new layout (still=%s)',
+    isStill => {
+      let tree!: ReactTestRenderer;
+      act(() => {
+        tree = create(<AvatarHole key="landscape" still={isStill} />);
+      });
+      act(() => measurement(tree)(0, 0, 400, 300));
+      expect(core.showAvatarPreview).toHaveBeenCalledWith(
+        expect.anything(),
+        isStill,
+      );
+
+      act(() =>
+        tree.update(
+          <AvatarHole key="portrait" still={isStill} ready={false} />,
+        ),
+      );
+      act(() => jest.advanceTimersByTime(32));
+      expect(core.hideAvatarPreview).not.toHaveBeenCalled();
+      act(() => tree.unmount());
+      act(() => jest.advanceTimersByTime(32));
+      expect(core.hideAvatarPreview).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('ignores a late measurement and closes only once during a scene load', () => {
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(<AvatarHole key="backpack" still />);
+    });
+    act(() => measurement(tree)(0, 0, 400, 300));
+    act(() => tree.update(<AvatarHole key="profile" />));
+    const late = measurement(tree);
+    jest.mocked(core.state).mockReturnValue(
+      new State.Loading({
+        destination: {},
+        progress: 0,
+        unreachable: false,
+      }),
+    );
+    act(() => tree.unmount());
+    act(() => jest.advanceTimersByTime(32));
+    act(() => late(0, 0, 300, 400));
+    expect(core.showAvatarPreview).toHaveBeenCalledTimes(1);
+    expect(core.hideAvatarPreview).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe('still avatar preview (#3497)', () => {
   it('draws the latest image the engine sends', () => {

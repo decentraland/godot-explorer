@@ -50,7 +50,9 @@ export function IconButton({
   badge?: boolean;
   accentColor?: string;
   /** The square's side in dp, for frames that draw a scaled Discover button or Primary square
-   * (the event sheet's 32 dp rows); corner and glyph keep the variant's proportions. */
+   * (the event sheet's 32 dp rows); corner and glyph keep the variant's proportions. With
+   * `background={false}` it is the glyph's size, and the button is the glyph alone (the place
+   * sheet's favourite heart). */
   size?: number;
   /** `variant="filled"` only: the glyph pops when a tap selects it (like, dislike). */
   popOnSelect?: boolean;
@@ -137,6 +139,7 @@ export function IconButton({
       </PressableBase>
     );
   }
+  const bare = !big && !background && size !== undefined;
   // Filter has one `Tap-Selected` state for both the press and the selection.
   const iconColor = (pressed: boolean) =>
     disabled
@@ -170,6 +173,8 @@ export function IconButton({
                   : colors.glass,
               },
             ]
+          : bare
+          ? null
           : [
               styles.medium,
               background && {
@@ -187,7 +192,9 @@ export function IconButton({
           <Animated.View style={pop.style}>
             <Icon
               name={icon}
-              size={big ? glyph(26, styles.big) : iconSize.iconButton}
+              size={
+                big ? glyph(26, styles.big) : bare ? size : iconSize.iconButton
+              }
               color={iconColor(pressed)}
             />
           </Animated.View>

@@ -23,6 +23,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 #endif
     // Menus are portrait until RN locks a scene to landscape (Android: the manifest).
     Orientation.setOrientation(.portrait)
+    // UI images: decoded ones capped in memory (RCTImageLoader already decodes at the view's size
+    // and loads 4 at a time), downloads kept on disk across launches as their HTTP headers allow.
+    RCTSetImageCacheLimits(4 * 1024 * 1024, 48 * 1024 * 1024)
+    URLCache.shared = URLCache(
+      memoryCapacity: 4 * 1024 * 1024, diskCapacity: 100 * 1024 * 1024, directory: nil)
     let delegate = ReactNativeDelegate()
     let factory = RCTReactNativeFactory(delegate: delegate)
     delegate.dependencyProvider = RCTAppDependencyProvider()

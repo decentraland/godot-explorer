@@ -22,6 +22,7 @@ export const settings = {
   SETTINGS_GRAPHIC_PROFILES: 'Graphic Profiles',
   SETTINGS_SETS_A_GRAPHICS_QUALITY_PRESET_FOR:
     'Sets a graphics quality preset for your device.',
+  SETTINGS_GRAPHIC_PROFILE_VERY_LOW: 'Very Low',
   SETTINGS_GRAPHIC_PROFILE_LOW: 'Low',
   SETTINGS_GRAPHIC_PROFILE_MEDIUM: 'Medium',
   SETTINGS_GRAPHIC_PROFILE_HIGH: 'High',
@@ -124,6 +125,9 @@ export const settings = {
   SETTINGS_CONNECT: 'CONNECT',
   SETTINGS_PROCESS_TICK_QUOTA: 'Process Tick Quota',
   SETTINGS_TEST_NOTIFICATIONS: 'TEST NOTIFICATIONS',
+  SETTINGS_IMAGE_CACHE: 'Image Cache',
+  SETTINGS_IMAGE_CACHE_STATS:
+    '{memory} of {memoryCap} MB in memory ({images} images) · {disk} of {diskCap} MB on disk',
   SETTINGS_TUTORIAL: 'TUTORIAL',
   SETTINGS_REPLAY_TUTORIAL: 'Replay Tutorial',
   SETTINGS_REPLAY: 'REPLAY',

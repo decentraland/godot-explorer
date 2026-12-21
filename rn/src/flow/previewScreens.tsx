@@ -199,7 +199,7 @@ export function AvatarCreate({
       <View style={styles.avatarSheet}>
         <Sheet
           footer={
-            <View style={styles.avatarFooterButtons}>
+            <>
               <View style={styles.avatarEditButton}>
                 <Button
                   big
@@ -217,7 +217,7 @@ export function AvatarCreate({
                   onPress={onContinue}
                 />
               </View>
-            </View>
+            </>
           }
         >
           <View style={styles.avatarContent}>
@@ -406,7 +406,6 @@ const styles = StyleSheet.create({
   },
   presetCardSelected: { backgroundColor: colors.black70 },
   presetThumbnail: { width: '100%', height: '100%' },
-  avatarFooterButtons: { flexDirection: 'row', gap: u(9) },
   avatarEditButton: { width: u(103) },
   avatarNextButton: { flex: 1 },
 });

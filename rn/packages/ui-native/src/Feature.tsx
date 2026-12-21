@@ -1,9 +1,10 @@
-import { ReactNode, useState } from 'react';
-import { Animated, Image, Pressable, StyleSheet, View } from 'react-native';
+import { ReactNode } from 'react';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
 import { LinearFill } from './Gradient';
 import { IconButton } from './IconButton';
 import { ImageNotFound } from './ImageNotFound';
+import { useRemoteImage } from './RemoteImage';
 import { colors, radius, space } from './tokens';
 import { u } from './scale';
 
@@ -35,7 +36,7 @@ export function Feature({
   title: string;
   /** Image URL; empty or failing shows `ImageNotFound`. */
   image?: string;
-  /** Tried once when `image` fails, before `ImageNotFound`. */
+  /** Tried when `image` has failed, before `ImageNotFound`. */
   fallbackImage?: string;
   /** Drawn in place of `image` (mock art). */
   art?: ReactNode;
@@ -49,8 +50,11 @@ export function Feature({
   /** Replaces the name and JumpIn row (a screen that draws its own call to action). */
   action?: ReactNode;
 }) {
-  const [failed, setFailed] = useState(false);
-  const [retried, setRetried] = useState(false);
+  const picture = useRemoteImage({
+    uri: art ? undefined : image,
+    fallbackUri: art ? undefined : fallbackImage,
+    style: styles.fill,
+  });
   const selected = state === 'Selected';
   const shown = progress ?? (selected ? 1 : 0);
   const scale =
@@ -66,20 +70,9 @@ export function Feature({
         onPress={onPress}
         style={styles.card}
       >
-        {!art && (!image || failed) ? (
+        {art ?? picture.image}
+        {!art && picture.status === 'failed' && (
           <ImageNotFound iconSize={FEATURE.width * 0.2448} />
-        ) : (
-          art ?? (
-            <Image
-              source={{ uri: retried ? fallbackImage : image }}
-              style={styles.fill}
-              resizeMode="cover"
-              resizeMethod="resize"
-              onError={() =>
-                fallbackImage && !retried ? setRetried(true) : setFailed(true)
-              }
-            />
-          )
         )}
         <Animated.View
           style={[styles.scrim, { opacity: shown }]}

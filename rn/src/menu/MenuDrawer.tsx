@@ -13,6 +13,7 @@ import { Control } from '../core/native';
 import type { DiscoverEvent, Place } from '../discover/api';
 import { useOptionalNav } from '../app/NavProvider';
 import { DiscoverScreen } from '../discover/DiscoverScreen';
+import { backIntercepted } from '../app/backInterceptors';
 import { behindSheet, SHEET_ROUTES } from '../discover/SheetShell';
 import { isReminded, setReminded } from '../discover/catalog';
 import { recordPlayed } from '../discover/history';
@@ -232,6 +233,9 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
       return;
     }
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (backIntercepted()) {
+        return true;
+      }
       setOverlay(null);
       setOrientation('landscape');
       if (backClosesMenu) {

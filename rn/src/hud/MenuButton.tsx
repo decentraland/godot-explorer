@@ -1,5 +1,12 @@
-import { Image, Pressable, StyleSheet, View } from 'react-native';
-import { alpha, colors, Icon, LinearFill, u } from '@dcl/ui-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import {
+  alpha,
+  colors,
+  Icon,
+  LinearFill,
+  RemoteImage,
+  u,
+} from '@dcl/ui-native';
 import { t } from '../i18n';
 import { HUD_SIZES } from './layout';
 
@@ -35,7 +42,7 @@ export function MenuButton({
               end={{ x: 0.79, y: 0.92 }}
             />
             {face ? (
-              <Image source={{ uri: face }} style={styles.face} />
+              <RemoteImage uri={face} style={styles.face} />
             ) : (
               <Icon name="user" size={22} color={colors.silver} />
             )}

@@ -17,6 +17,7 @@ export const settings: Partial<Record<keyof typeof en, string>> = {
     'Ajusta los gráficos automáticamente para obtener el mejor rendimiento.',
   SETTINGS_SETS_A_GRAPHICS_QUALITY_PRESET_FOR:
     'Define un preajuste de calidad gráfica para tu dispositivo.',
+  SETTINGS_GRAPHIC_PROFILE_VERY_LOW: 'Muy bajo',
   SETTINGS_GRAPHIC_PROFILE_LOW: 'Bajo',
   SETTINGS_GRAPHIC_PROFILE_MEDIUM: 'Medio',
   SETTINGS_GRAPHIC_PROFILE_HIGH: 'Alto',
@@ -120,4 +121,7 @@ export const settings: Partial<Record<keyof typeof en, string>> = {
   SETTINGS_SCENE_PROCESSING: 'Procesamiento de escenas',
   SETTINGS_CONNECT: 'CONECTAR',
   SETTINGS_TEST_NOTIFICATIONS: 'PROBAR NOTIFICACIONES',
+  SETTINGS_IMAGE_CACHE: 'Caché de imágenes',
+  SETTINGS_IMAGE_CACHE_STATS:
+    '{memory} de {memoryCap} MB en memoria ({images} imágenes) · {disk} de {diskCap} MB en disco',
 };
