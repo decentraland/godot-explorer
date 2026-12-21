@@ -2,12 +2,19 @@
 //!
 //! Two layers. Health is a truthful 0..1 score driven only by ping outcomes: a failure lowers it
 //! (a hang more than a quick refusal), a success raises it (a slow one heals less), and separate
-//! enter and exit thresholds keep a single lucky ping from flapping the state. Feedback decides
-//! when to show the toast and the dialog: "retry" only snoozes the dialog (it reconnects nothing),
-//! with a quiet window that backs off on each retry and relaxes during calm; only a real recovery
-//! dismisses it for good.
+//! enter and exit thresholds keep a single lucky ping from flapping the state. A ping that hangs
+//! while downloads keep receiving bytes is a slow link, not a lost one: it can make the connection
+//! poor, never lost. Feedback decides when to show the toast and the dialog: the toast warns of a
+//! poor connection, the dialog of a lost one only. "Retry" only snoozes the dialog (it reconnects
+//! nothing), with a quiet window that backs off on each retry and relaxes during calm; leaving
+//! lost dismisses it for good.
 
-use std::sync::Mutex;
+use std::sync::{
+    atomic::{AtomicU64, Ordering},
+    Mutex,
+};
+
+use crate::analytics::session::monotonic_ms;
 
 pub const FAST_POLL_SECS: f64 = 0.5;
 pub const SLOW_POLL_SECS: f64 = 10.0;
@@ -21,6 +28,12 @@ const BAND_POOR_ENTER: f64 = 0.55;
 const BAND_POOR_EXIT: f64 = 0.65;
 const BAND_LOST_ENTER: f64 = 0.25;
 const BAND_LOST_EXIT: f64 = 0.45;
+/// Where bytes arriving hold the score: poor, and more than one timed-out probe above lost.
+const SLOW_FLOOR: f64 = 0.53;
+const _: () = assert!(
+    BAND_LOST_ENTER + HEALTH_W_TIMEOUT < SLOW_FLOOR && SLOW_FLOOR < BAND_POOR_ENTER,
+    "one timeout from the slow floor must not reach lost"
+);
 
 const SNOOZE_BASE: f64 = 10.0;
 const SNOOZE_GROWTH: f64 = 2.0;
@@ -37,9 +50,26 @@ pub enum Quality {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Sample {
-    Ok { latency_secs: f64 },
+    Ok {
+        latency_secs: f64,
+    },
     Failed,
     TimedOut,
+    /// No reply in time, but bytes arrived from the network while waiting for it.
+    Slow,
+}
+
+/// When bytes last arrived from the network: `monotonic_ms() + 1`, 0 before any did.
+static LAST_TRAFFIC: AtomicU64 = AtomicU64::new(0);
+
+/// A download received bytes: the network is there, however slow.
+pub fn note_traffic() {
+    LAST_TRAFFIC.store(monotonic_ms() + 1, Ordering::Relaxed);
+}
+
+/// Whether bytes arrived at or after `since_ms` (a `monotonic_ms` reading).
+pub fn traffic_since(since_ms: u64) -> bool {
+    LAST_TRAFFIC.load(Ordering::Relaxed) > since_ms
 }
 
 /// What a sample changed, for the shell to show.
@@ -47,11 +77,12 @@ pub enum Sample {
 #[cfg_attr(feature = "ffi", derive(uniffi::Record))]
 pub struct Report {
     pub quality: Quality,
-    /// Degrading from good to poor while in a world: the toast.
+    /// Degrading from good to poor: the toast.
     pub toast: bool,
-    /// Lost (or poor with no world to toast in) and not snoozed: the dialog.
+    /// Lost and not snoozed: the dialog.
     pub alarm: bool,
-    /// Back to good from poor or lost: the dialog goes away for good.
+    /// Out of lost, or back to good from poor: the dialog goes away for good and what failed
+    /// meanwhile is fetched again.
     pub restored: bool,
     pub next_poll_ms: u64,
 }
@@ -128,13 +159,15 @@ impl Monitor {
         inner.quality = Quality::Good;
     }
 
-    /// `now` is seconds on a clock that only moves forward; `in_world` says a toast has a place.
-    pub fn observe(&self, sample: Sample, now: f64, in_world: bool) -> Report {
+    /// `now` is seconds on a clock that only moves forward.
+    pub fn observe(&self, sample: Sample, now: f64) -> Report {
         let mut inner = self.inner();
         let before = inner.quality;
         match sample {
             Sample::Failed => inner.health -= HEALTH_W_FAIL,
             Sample::TimedOut => inner.health -= HEALTH_W_TIMEOUT,
+            // Bytes are arriving: at worst poor, and out of lost.
+            Sample::Slow => inner.health = (inner.health - HEALTH_W_TIMEOUT).max(SLOW_FLOOR),
             Sample::Ok { latency_secs } => {
                 let factor = (1.0 - latency_secs / REQUEST_TIMEOUT_SECS).clamp(0.0, 1.0);
                 inner.health += HEALTH_W_OK * factor;
@@ -144,17 +177,17 @@ impl Monitor {
         inner.quality = classify(before, inner.health);
         let quality = inner.quality;
 
-        let restored = quality == Quality::Good && before != Quality::Good;
+        let restored = (quality == Quality::Good && before != Quality::Good)
+            || (before == Quality::Lost && quality != Quality::Lost);
         if restored {
             // A later, unrelated problem starts fresh.
             inner.snooze_next = SNOOZE_BASE;
             inner.snooze_updated = now;
         }
-        let toast = quality == Quality::Poor && before == Quality::Good && in_world;
-        let alarm_state = quality == Quality::Lost || (quality == Quality::Poor && !in_world);
-        let alarm = alarm_state && !restored && now >= inner.snooze_until;
-        let investigating =
-            matches!(sample, Sample::Failed | Sample::TimedOut) || inner.health < BAND_POOR_EXIT;
+        let toast = quality == Quality::Poor && before == Quality::Good;
+        let alarm = quality == Quality::Lost && now >= inner.snooze_until;
+        let investigating = matches!(sample, Sample::Failed | Sample::TimedOut | Sample::Slow)
+            || inner.health < BAND_POOR_EXIT;
         Report {
             quality,
             toast,
@@ -193,10 +226,10 @@ mod tests {
 
     const OK: Sample = Sample::Ok { latency_secs: 0.1 };
 
-    fn fail(monitor: &Monitor, times: usize, in_world: bool) -> Report {
+    fn fail(monitor: &Monitor, times: usize) -> Report {
         let mut last = None;
         for i in 0..times {
-            last = Some(monitor.observe(Sample::Failed, i as f64, in_world));
+            last = Some(monitor.observe(Sample::Failed, i as f64));
         }
         last.unwrap()
     }
@@ -204,33 +237,72 @@ mod tests {
     #[test]
     fn two_failures_make_it_poor_and_four_make_it_lost() {
         let monitor = Monitor::default();
-        assert_eq!(fail(&monitor, 1, true).quality, Quality::Good);
-        let poor = monitor.observe(Sample::Failed, 1.0, true);
+        assert_eq!(fail(&monitor, 1).quality, Quality::Good);
+        let poor = monitor.observe(Sample::Failed, 1.0);
         assert_eq!(poor.quality, Quality::Poor);
-        assert!(poor.toast, "the first step down in a world warns");
+        assert!(poor.toast, "the first step down warns");
         assert!(!poor.alarm);
-        monitor.observe(Sample::Failed, 2.0, true);
-        let lost = monitor.observe(Sample::Failed, 3.0, true);
+        monitor.observe(Sample::Failed, 2.0);
+        let lost = monitor.observe(Sample::Failed, 3.0);
         assert_eq!(lost.quality, Quality::Lost);
         assert!(lost.alarm && !lost.toast);
     }
 
     #[test]
-    fn with_no_world_to_toast_in_poor_alarms_at_once() {
+    fn a_slow_link_is_poor_and_never_lost() {
         let monitor = Monitor::default();
-        monitor.observe(Sample::Failed, 0.0, false);
-        let report = monitor.observe(Sample::Failed, 1.0, false);
-        assert_eq!(report.quality, Quality::Poor);
-        assert!(report.alarm && !report.toast);
+        let reports: Vec<Report> = (0..20)
+            .map(|t| monitor.observe(Sample::Slow, t as f64))
+            .collect();
+        assert!(reports.iter().any(|r| r.toast));
+        assert!(reports.iter().all(|r| !r.alarm));
+        assert_eq!(reports.last().unwrap().quality, Quality::Poor);
+    }
+
+    #[test]
+    fn bytes_arriving_take_a_lost_connection_out_of_lost_and_the_dialog_away() {
+        let monitor = Monitor::default();
+        assert!(fail(&monitor, 5).alarm);
+        let slow = monitor.observe(Sample::Slow, 10.0);
+        assert_eq!(slow.quality, Quality::Poor);
+        assert!(slow.restored && !slow.alarm && !slow.toast);
+    }
+
+    #[test]
+    fn a_link_alternating_slow_and_timed_out_does_not_flap_the_dialog() {
+        let monitor = Monitor::default();
+        assert!(fail(&monitor, 5).alarm);
+        let reports: Vec<Report> = (0..20)
+            .map(|t| {
+                let sample = if t % 2 == 0 {
+                    Sample::Slow
+                } else {
+                    Sample::TimedOut
+                };
+                monitor.observe(sample, 10.0 + t as f64)
+            })
+            .collect();
+        assert!(reports
+            .iter()
+            .all(|r| r.quality == Quality::Poor && !r.alarm));
+        assert_eq!(reports.iter().filter(|r| r.restored).count(), 1);
+    }
+
+    #[test]
+    fn traffic_counts_from_the_moment_asked_about() {
+        let before = monotonic_ms();
+        note_traffic();
+        assert!(traffic_since(before));
+        assert!(!traffic_since(u64::MAX - 1));
     }
 
     #[test]
     fn a_lucky_ping_does_not_leave_lost_and_two_clean_ones_do() {
         let monitor = Monitor::default();
-        fail(&monitor, 5, true);
-        let one = monitor.observe(OK, 10.0, true);
+        fail(&monitor, 5);
+        let one = monitor.observe(OK, 10.0);
         assert_eq!(one.quality, Quality::Lost, "hysteresis");
-        let two = monitor.observe(OK, 11.0, true);
+        let two = monitor.observe(OK, 11.0);
         assert_eq!(two.quality, Quality::Good);
         assert!(two.restored && !two.alarm);
         assert!(monitor.is_good());
@@ -241,42 +313,42 @@ mod tests {
         let slow = Monitor::default();
         let fast = Monitor::default();
         for monitor in [&slow, &fast] {
-            fail(monitor, 4, true);
+            fail(monitor, 4);
         }
-        slow.observe(Sample::Ok { latency_secs: 2.9 }, 10.0, true);
-        fast.observe(Sample::Ok { latency_secs: 0.05 }, 10.0, true);
+        slow.observe(Sample::Ok { latency_secs: 2.9 }, 10.0);
+        fast.observe(Sample::Ok { latency_secs: 0.05 }, 10.0);
         assert!(slow.inner().health < fast.inner().health);
     }
 
     #[test]
     fn it_polls_fast_while_degraded_and_slowly_when_solidly_good() {
         let monitor = Monitor::default();
-        assert_eq!(monitor.observe(OK, 0.0, true).next_poll_ms, 10_000);
-        assert_eq!(monitor.observe(Sample::Failed, 1.0, true).next_poll_ms, 500);
+        assert_eq!(monitor.observe(OK, 0.0).next_poll_ms, 10_000);
+        assert_eq!(monitor.observe(Sample::Failed, 1.0).next_poll_ms, 500);
         for t in 2..5 {
-            monitor.observe(OK, t as f64, true);
+            monitor.observe(OK, t as f64);
         }
-        assert_eq!(monitor.observe(OK, 6.0, true).next_poll_ms, 10_000);
+        assert_eq!(monitor.observe(OK, 6.0).next_poll_ms, 10_000);
     }
 
     #[test]
     fn retry_snoozes_the_dialog_with_a_growing_window() {
         let monitor = Monitor::default();
-        fail(&monitor, 4, true);
-        assert!(monitor.observe(Sample::Failed, 10.0, true).alarm);
+        fail(&monitor, 4);
+        assert!(monitor.observe(Sample::Failed, 10.0).alarm);
         monitor.retry(10.0);
         assert!(
-            !monitor.observe(Sample::Failed, 19.0, true).alarm,
+            !monitor.observe(Sample::Failed, 19.0).alarm,
             "quiet for 10 s"
         );
-        assert!(monitor.observe(Sample::Failed, 20.0, true).alarm);
+        assert!(monitor.observe(Sample::Failed, 20.0).alarm);
         monitor.retry(20.0);
         // the window doubled to 20 s, less what relaxed during the 10 s of calm in between
         assert!(
-            !monitor.observe(Sample::Failed, 35.0, true).alarm,
+            !monitor.observe(Sample::Failed, 35.0).alarm,
             "longer the second time"
         );
-        assert!(monitor.observe(Sample::Failed, 40.0, true).alarm);
+        assert!(monitor.observe(Sample::Failed, 40.0).alarm);
     }
 
     #[test]

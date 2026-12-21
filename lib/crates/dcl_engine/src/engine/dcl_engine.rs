@@ -13,6 +13,7 @@ use super::scene_requests::{EmulatorSink, PendingResponses, SharedSink};
 
 use super::local_task::spawn_local;
 use crate::avatars::avatar::emote_load::async_play_emote_or_stash;
+use crate::fetcher::api::DclNavigator;
 use crate::godot_classes::dcl_avatar::DclAvatar;
 use crate::godot_classes::dcl_global::DclGlobal;
 
@@ -142,10 +143,11 @@ impl DclEngine {
         });
     }
 
-    /// Something the player has to hear about: `entry_private`, `entry_password` and
-    /// `entry_not_found` (detail: the realm), `disconnected_duplicate`, `disconnected_room_closed`,
-    /// `disconnected_other`, `disconnected_platform_ban`, `disconnect_recovered` (the connection came back
-    /// while its notice was up), `banned` and `low_memory`.
+    /// Something the player has to hear about: `entry_private`, `entry_password`,
+    /// `entry_not_found` and `entry_unreachable` (detail: the realm), `disconnected_duplicate`,
+    /// `disconnected_room_closed`, `disconnected_other`, `disconnected_platform_ban`,
+    /// `disconnect_recovered` (the connection came back while its notice was up), `banned` and
+    /// `low_memory`.
     #[func]
     pub fn report_notice(&self, kind: GString, detail: GString) {
         let realm = detail.to_string();
@@ -160,6 +162,10 @@ impl DclEngine {
             },
             "entry_not_found" => EngineNotice::EntryRefused {
                 reason: EntryRefusal::NotFound,
+                realm,
+            },
+            "entry_unreachable" => EngineNotice::EntryRefused {
+                reason: EntryRefusal::Unreachable,
                 realm,
             },
             "disconnected_duplicate" => EngineNotice::Disconnected {
@@ -420,10 +426,14 @@ impl DclEngine {
 
     // ---- facade for the host (the JSON bridge today, the shell later)
 
-    /// Moves the local player to the centre of `parcel` in the current realm.
+    /// Moves the local player to the centre of `parcel`, resolved like `/goto`: the current realm,
+    /// then Genesis City for a world without it. A parcel without a scene is refused in place.
     #[func]
     pub fn teleport(&self, parcel: Vector2i) {
-        crate::world::api::teleport_to(parcel);
+        if crate::world::state::current().is_none() {
+            return;
+        }
+        DclNavigator::teleport_to(parcel, GString::new());
     }
 
     /// Plays an emote on the local avatar.

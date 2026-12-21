@@ -1,6 +1,12 @@
 import { ReactElement } from 'react';
 import { act, create, ReactTestInstance } from 'react-test-renderer';
-import { Pressable } from 'react-native';
+import {
+  AccessibilityInfo,
+  Animated,
+  Dimensions,
+  Pressable,
+  StyleSheet,
+} from 'react-native';
 import {
   BottomSheet,
   ClaimDialog,
@@ -10,7 +16,8 @@ import {
   OtpDialog,
   OtpState,
   ToastProvider,
-  nearestSnap,
+  SWIPE_DP,
+  swipedSnap,
   snapHeights,
   toastReducer,
   useToast,
@@ -36,6 +43,50 @@ function pressable(tree: ReturnType<typeof create>, label: string) {
   return node;
 }
 
+describe('Dialog placement', () => {
+  it('caps the room above a short card at 35% of the screen', () => {
+    const tree = render(
+      <Dialog visible title="T" buttons={[]} onRequestClose={() => {}} />,
+    );
+    const spaces = tree.root.findAll(
+      n =>
+        typeof n.type === 'string' &&
+        n.props.pointerEvents === 'none' &&
+        StyleSheet.flatten(n.props.style)?.flex === 1,
+    );
+    const { height } = Dimensions.get('window');
+    expect(StyleSheet.flatten(spaces[0].props.style).maxHeight).toBeCloseTo(
+      height * 0.35,
+    );
+    expect(StyleSheet.flatten(spaces[1].props.style).maxHeight).toBeUndefined();
+  });
+});
+
+describe('Dialog placement in landscape', () => {
+  it('centres a short card instead of capping the room above it', () => {
+    const spy = jest
+      .spyOn(Dimensions, 'get')
+      .mockReturnValue({ width: 800, height: 360, scale: 2, fontScale: 1 });
+    try {
+      const tree = render(
+        <Dialog visible title="T" buttons={[]} onRequestClose={() => {}} />,
+      );
+      const spaces = tree.root.findAll(
+        n =>
+          typeof n.type === 'string' &&
+          n.props.pointerEvents === 'none' &&
+          StyleSheet.flatten(n.props.style)?.flex === 1,
+      );
+      expect(spaces).toHaveLength(2);
+      spaces.forEach(space =>
+        expect(StyleSheet.flatten(space.props.style).maxHeight).toBeUndefined(),
+      );
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});
+
 describe('ClaimDialog', () => {
   const claim = (state: ClaimState, onClaim = jest.fn(), onClose = jest.fn()) =>
     render(
@@ -44,7 +95,7 @@ describe('ClaimDialog', () => {
         state={state}
         title="You’re all set"
         body="Enjoy the free wearable!"
-        reward={null}
+        reward={{ uri: 'mock:reward' }}
         buttonLabel="Claim reward"
         continueLabel="Tap to continue"
         onClaim={onClaim}
@@ -277,20 +328,45 @@ describe('snap math', () => {
   it('computes visible heights per snap', () => {
     expect(heights).toEqual({ peek: 100, half: 500, full: 1000 });
   });
+});
 
-  it('picks the nearest snap for a slow release', () => {
-    expect(nearestSnap(120, 0, heights)).toBe('peek');
-    expect(nearestSnap(320, 0, heights)).toBe('half');
-    expect(nearestSnap(800, 0, heights)).toBe('full');
-  });
-
-  it('lets a fast fling carry to the next snap', () => {
-    expect(nearestSnap(500, -2, heights)).toBe('full');
-    expect(nearestSnap(500, 2, heights)).toBe('peek');
+describe('swipedSnap', () => {
+  it('steps one snap on a swipe of SWIPE_DP or more, and none on a shorter one', () => {
+    expect(swipedSnap('half', -SWIPE_DP)).toBe('full');
+    expect(swipedSnap('half', SWIPE_DP)).toBe('peek');
+    expect(swipedSnap('full', 900)).toBe('half');
+    expect(swipedSnap('full', -900)).toBe('full');
+    expect(swipedSnap('peek', 900)).toBe('peek');
+    expect(swipedSnap('half', SWIPE_DP - 1)).toBe('half');
+    expect(swipedSnap('half', 1 - SWIPE_DP)).toBe('half');
   });
 });
 
 describe('BottomSheet', () => {
+  it('moves on the prototype curves and lands on the target, never on a spring', () => {
+    jest.useFakeTimers();
+    const spring = jest.spyOn(Animated, 'spring');
+    const timing = jest.spyOn(Animated, 'timing');
+    try {
+      const sheet = (snap: 'half' | 'full') => (
+        <BottomSheet snap={snap} containerHeight={800} onSnapChange={() => {}}>
+          <Pressable />
+        </BottomSheet>
+      );
+      const tree = render(sheet('half'));
+      act(() => tree.update(sheet('full')));
+      expect(spring).not.toHaveBeenCalled();
+      expect(timing).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ toValue: 0, duration: 200 }),
+      );
+    } finally {
+      spring.mockRestore();
+      timing.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+
   it('renders children and the handle toggles the snap', () => {
     const onSnapChange = jest.fn();
     const tree = render(
@@ -322,6 +398,81 @@ describe('BottomSheet', () => {
     );
     act(() => pressable(tree, 'Collapse sheet').props.onPress());
     expect(onSnapChange).toHaveBeenCalledWith('half');
+  });
+
+  // translateY of the sheet and of its footer (half 480, full 800).
+  const shifts = (tree: ReturnType<typeof create>) => {
+    const moved = tree.root.findAll(
+      n =>
+        typeof n.type === 'string' &&
+        StyleSheet.flatten(n.props.style)?.transform !== undefined,
+    );
+    const y = (n: ReactTestInstance) =>
+      StyleSheet.flatten(n.props.style).transform[0].translateY;
+    const holding = moved.filter(
+      n => n.findAll(c => c.props.accessibilityLabel === 'footer').length,
+    );
+    return { sheet: y(moved[0]), footer: y(holding[holding.length - 1]) };
+  };
+  const withFooter = (snap: 'half' | 'full', enter = false) => (
+    <BottomSheet
+      snap={snap}
+      containerHeight={800}
+      enter={enter}
+      onSnapChange={() => {}}
+      footer={<Pressable accessibilityLabel="footer" />}
+    >
+      <Pressable />
+    </BottomSheet>
+  );
+
+  it('keeps the footer at the container bottom from half up', () => {
+    expect(shifts(render(withFooter('half')))).toEqual({
+      sheet: 320,
+      footer: -320,
+    });
+    expect(shifts(render(withFooter('full')))).toEqual({
+      sheet: 0,
+      footer: 0,
+    });
+  });
+
+  // Frames pass before the Reduce Motion answer: the sheet must not start moving in them.
+  const enterWith = async (reduced: boolean) => {
+    jest
+      .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+      .mockResolvedValueOnce(reduced);
+    const tree = render(withFooter('half', true));
+    act(() => jest.advanceTimersByTime(48));
+    const held = shifts(tree);
+    await act(async () => {});
+    const answered = shifts(tree);
+    act(() => jest.advanceTimersByTime(3000));
+    return { held, answered, settled: shifts(tree) };
+  };
+
+  it('slides up from below on enter, the footer riding with it', async () => {
+    jest.useFakeTimers();
+    try {
+      const { held, answered, settled } = await enterWith(false);
+      expect(held).toEqual({ sheet: 800, footer: -320 });
+      expect(answered.sheet).toBe(800);
+      expect(settled).toEqual({ sheet: 320, footer: -320 });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('with Reduce Motion on, appears in place without sliding first', async () => {
+    jest.useFakeTimers();
+    try {
+      const { held, answered, settled } = await enterWith(true);
+      expect(held.sheet).toBe(800);
+      expect(answered.sheet).toBe(320);
+      expect(settled.sheet).toBe(320);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('reports the end of a move that a new container size cuts short', () => {

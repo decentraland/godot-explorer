@@ -27,8 +27,8 @@ pub struct Landing {
     /// Only a join asks for the spawn point: a named parcel lands there, and a reload leaves
     /// the player standing where they are.
     pub wants_spawn: bool,
-    /// The navigation names a parcel: a world's spawn point must not move the player off it.
-    pub has_parcel: bool,
+    /// The parcel the navigation names: a world's spawn point must not move the player off it.
+    pub parcel: Option<Vector2i>,
 }
 
 fn to_variant(value: &Value) -> Variant {
@@ -61,7 +61,7 @@ async fn commit(mut realm_node: Gd<DclRealm>, landing: Landing) -> bool {
         mut about,
         listing,
         wants_spawn,
-        has_parcel,
+        parcel,
         ..
     } = landing;
 
@@ -101,13 +101,14 @@ async fn commit(mut realm_node: Gd<DclRealm>, landing: Landing) -> bool {
         .set_local_scene_development(commit.serves_local_scenes);
 
     let last_urn = commit.scene_urns.last().cloned();
-    let resolve_position = wants_spawn || (realm::is_dcl_ens(&realm_name) && !has_parcel);
+    let resolve_position = wants_spawn || (realm::is_dcl_ens(&realm_name) && parcel.is_none());
     realm_node.bind_mut().commit(RealmData {
         realm_string,
         realm_url: realm_url.clone(),
         about: realm_about,
         scene_urns: rows(&commit.scene_urns),
         global_scene_urns: rows(&commit.global_scene_urns),
+        world_scenes,
         city_loader_content_base_url: commit.city_loader_content_base_url,
         lambda_server_base_url: commit.lambda_server_base_url,
         realm_name,
@@ -130,6 +131,11 @@ async fn commit(mut realm_node: Gd<DclRealm>, landing: Landing) -> bool {
     );
     globals::metrics().bind_mut().update_realm(realm_url);
 
+    if let Some(parcel) = parcel {
+        globals::scene_fetcher()
+            .bind_mut()
+            .set_landing_parcel(parcel);
+    }
     realm_node.signals().realm_changed().emit();
     true
 }
@@ -202,7 +208,7 @@ pub async fn world_scene_urns(world: &str) -> Option<Vec<String>> {
 /// Makes `realm_string` the current realm with no resolve and no explorer: the offline scene
 /// renderer's entry. Private worlds are refused up front; a failure is announced through
 /// `realm_change_failed`.
-pub async fn set_realm(realm_node: Gd<DclRealm>, realm_string: &str) -> bool {
+pub async fn set_realm(mut realm_node: Gd<DclRealm>, realm_string: &str) -> bool {
     let realm_url = realm::normalize_realm_url(realm_string);
     let world = super::world_access::world_name_from_realm(realm_string);
     if !world.is_empty() {
@@ -226,6 +232,7 @@ pub async fn set_realm(realm_node: Gd<DclRealm>, realm_string: &str) -> bool {
     }
 
     realm_node.signals().realm_changing().emit();
+    realm_node.bind_mut().set_credential("");
     let about = http::get_json(&format!("{realm_url}about")).await;
     let problem = match &about {
         None => Some("invalid response".to_string()),
@@ -250,7 +257,7 @@ pub async fn set_realm(realm_node: Gd<DclRealm>, realm_string: &str) -> bool {
         listing: None,
         credential: String::new(),
         wants_spawn: false,
-        has_parcel: false,
+        parcel: None,
     };
     commit(realm_node, landing).await
 }

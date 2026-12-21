@@ -333,6 +333,7 @@ uniffi_dcl_core_fn_func_mark_notifications_read(RustBuffer ids);
                                                           int8_t only_unread);
 RustBuffer
 uniffi_dcl_core_fn_func_bug_report_issue_types(RustCallStatus *uniffi_out_err);
+/*handle*/ uint64_t uniffi_dcl_core_fn_func_claim_reward(RustBuffer campaign);
 /*handle*/ uint64_t uniffi_dcl_core_fn_func_credits_balance();
 /*handle*/ uint64_t
 uniffi_dcl_core_fn_func_event_attending(RustBuffer event_id);
@@ -389,10 +390,14 @@ void uniffi_dcl_core_fn_func_cancel_sign_in(RustCallStatus *uniffi_out_err);
 uniffi_dcl_core_fn_func_complete_browser(RustBuffer identity_id,
                                          RustBuffer auth_request_id);
 int8_t uniffi_dcl_core_fn_func_counts_as_guest(RustCallStatus *uniffi_out_err);
+/*handle*/ uint64_t uniffi_dcl_core_fn_func_guest_needs_email();
 RustBuffer
 uniffi_dcl_core_fn_func_handle_deep_link(RustBuffer url, RustBuffer start,
                                          RustCallStatus *uniffi_out_err);
 int8_t uniffi_dcl_core_fn_func_is_guest(RustCallStatus *uniffi_out_err);
+/*handle*/ uint64_t uniffi_dcl_core_fn_func_link_email_start(RustBuffer email);
+/*handle*/ uint64_t uniffi_dcl_core_fn_func_link_email_verify(RustBuffer email,
+                                                              RustBuffer code);
 void uniffi_dcl_core_fn_func_sign_in_browser(RustBuffer provider,
                                              RustCallStatus *uniffi_out_err);
 /*handle*/ uint64_t
@@ -609,6 +614,7 @@ uint16_t uniffi_dcl_core_checksum_func_day1_notification();
 uint16_t uniffi_dcl_core_checksum_func_mark_notifications_read();
 uint16_t uniffi_dcl_core_checksum_func_notifications();
 uint16_t uniffi_dcl_core_checksum_func_bug_report_issue_types();
+uint16_t uniffi_dcl_core_checksum_func_claim_reward();
 uint16_t uniffi_dcl_core_checksum_func_credits_balance();
 uint16_t uniffi_dcl_core_checksum_func_event_attending();
 uint16_t uniffi_dcl_core_checksum_func_favorite_places();
@@ -639,8 +645,11 @@ uint16_t uniffi_dcl_core_checksum_func_address();
 uint16_t uniffi_dcl_core_checksum_func_cancel_sign_in();
 uint16_t uniffi_dcl_core_checksum_func_complete_browser();
 uint16_t uniffi_dcl_core_checksum_func_counts_as_guest();
+uint16_t uniffi_dcl_core_checksum_func_guest_needs_email();
 uint16_t uniffi_dcl_core_checksum_func_handle_deep_link();
 uint16_t uniffi_dcl_core_checksum_func_is_guest();
+uint16_t uniffi_dcl_core_checksum_func_link_email_start();
+uint16_t uniffi_dcl_core_checksum_func_link_email_verify();
 uint16_t uniffi_dcl_core_checksum_func_sign_in_browser();
 uint16_t uniffi_dcl_core_checksum_func_sign_in_email_start();
 uint16_t uniffi_dcl_core_checksum_func_sign_in_email_verify();
@@ -5852,6 +5861,17 @@ NativeDclCore::NativeDclCore(
             return this->cpp_uniffi_dcl_core_fn_func_bug_report_issue_types(
                 rt, thisVal, args, count);
           });
+  props["ubrn_uniffi_dcl_core_fn_func_claim_reward"] =
+      jsi::Function::createFromHostFunction(
+          rt,
+          jsi::PropNameID::forAscii(
+              rt, "ubrn_uniffi_dcl_core_fn_func_claim_reward"),
+          1,
+          [this](jsi::Runtime &rt, const jsi::Value &thisVal,
+                 const jsi::Value *args, size_t count) -> jsi::Value {
+            return this->cpp_uniffi_dcl_core_fn_func_claim_reward(rt, thisVal,
+                                                                  args, count);
+          });
   props["ubrn_uniffi_dcl_core_fn_func_credits_balance"] =
       jsi::Function::createFromHostFunction(
           rt,
@@ -6180,6 +6200,17 @@ NativeDclCore::NativeDclCore(
             return this->cpp_uniffi_dcl_core_fn_func_counts_as_guest(
                 rt, thisVal, args, count);
           });
+  props["ubrn_uniffi_dcl_core_fn_func_guest_needs_email"] =
+      jsi::Function::createFromHostFunction(
+          rt,
+          jsi::PropNameID::forAscii(
+              rt, "ubrn_uniffi_dcl_core_fn_func_guest_needs_email"),
+          0,
+          [this](jsi::Runtime &rt, const jsi::Value &thisVal,
+                 const jsi::Value *args, size_t count) -> jsi::Value {
+            return this->cpp_uniffi_dcl_core_fn_func_guest_needs_email(
+                rt, thisVal, args, count);
+          });
   props["ubrn_uniffi_dcl_core_fn_func_handle_deep_link"] =
       jsi::Function::createFromHostFunction(
           rt,
@@ -6201,6 +6232,28 @@ NativeDclCore::NativeDclCore(
                  const jsi::Value *args, size_t count) -> jsi::Value {
             return this->cpp_uniffi_dcl_core_fn_func_is_guest(rt, thisVal, args,
                                                               count);
+          });
+  props["ubrn_uniffi_dcl_core_fn_func_link_email_start"] =
+      jsi::Function::createFromHostFunction(
+          rt,
+          jsi::PropNameID::forAscii(
+              rt, "ubrn_uniffi_dcl_core_fn_func_link_email_start"),
+          1,
+          [this](jsi::Runtime &rt, const jsi::Value &thisVal,
+                 const jsi::Value *args, size_t count) -> jsi::Value {
+            return this->cpp_uniffi_dcl_core_fn_func_link_email_start(
+                rt, thisVal, args, count);
+          });
+  props["ubrn_uniffi_dcl_core_fn_func_link_email_verify"] =
+      jsi::Function::createFromHostFunction(
+          rt,
+          jsi::PropNameID::forAscii(
+              rt, "ubrn_uniffi_dcl_core_fn_func_link_email_verify"),
+          2,
+          [this](jsi::Runtime &rt, const jsi::Value &thisVal,
+                 const jsi::Value *args, size_t count) -> jsi::Value {
+            return this->cpp_uniffi_dcl_core_fn_func_link_email_verify(
+                rt, thisVal, args, count);
           });
   props["ubrn_uniffi_dcl_core_fn_func_sign_in_browser"] =
       jsi::Function::createFromHostFunction(
@@ -7636,6 +7689,17 @@ NativeDclCore::NativeDclCore(
                 ->cpp_uniffi_dcl_core_checksum_func_bug_report_issue_types(
                     rt, thisVal, args, count);
           });
+  props["ubrn_uniffi_dcl_core_checksum_func_claim_reward"] =
+      jsi::Function::createFromHostFunction(
+          rt,
+          jsi::PropNameID::forAscii(
+              rt, "ubrn_uniffi_dcl_core_checksum_func_claim_reward"),
+          0,
+          [this](jsi::Runtime &rt, const jsi::Value &thisVal,
+                 const jsi::Value *args, size_t count) -> jsi::Value {
+            return this->cpp_uniffi_dcl_core_checksum_func_claim_reward(
+                rt, thisVal, args, count);
+          });
   props["ubrn_uniffi_dcl_core_checksum_func_credits_balance"] =
       jsi::Function::createFromHostFunction(
           rt,
@@ -7970,6 +8034,17 @@ NativeDclCore::NativeDclCore(
             return this->cpp_uniffi_dcl_core_checksum_func_counts_as_guest(
                 rt, thisVal, args, count);
           });
+  props["ubrn_uniffi_dcl_core_checksum_func_guest_needs_email"] =
+      jsi::Function::createFromHostFunction(
+          rt,
+          jsi::PropNameID::forAscii(
+              rt, "ubrn_uniffi_dcl_core_checksum_func_guest_needs_email"),
+          0,
+          [this](jsi::Runtime &rt, const jsi::Value &thisVal,
+                 const jsi::Value *args, size_t count) -> jsi::Value {
+            return this->cpp_uniffi_dcl_core_checksum_func_guest_needs_email(
+                rt, thisVal, args, count);
+          });
   props["ubrn_uniffi_dcl_core_checksum_func_handle_deep_link"] =
       jsi::Function::createFromHostFunction(
           rt,
@@ -7990,6 +8065,28 @@ NativeDclCore::NativeDclCore(
           [this](jsi::Runtime &rt, const jsi::Value &thisVal,
                  const jsi::Value *args, size_t count) -> jsi::Value {
             return this->cpp_uniffi_dcl_core_checksum_func_is_guest(
+                rt, thisVal, args, count);
+          });
+  props["ubrn_uniffi_dcl_core_checksum_func_link_email_start"] =
+      jsi::Function::createFromHostFunction(
+          rt,
+          jsi::PropNameID::forAscii(
+              rt, "ubrn_uniffi_dcl_core_checksum_func_link_email_start"),
+          0,
+          [this](jsi::Runtime &rt, const jsi::Value &thisVal,
+                 const jsi::Value *args, size_t count) -> jsi::Value {
+            return this->cpp_uniffi_dcl_core_checksum_func_link_email_start(
+                rt, thisVal, args, count);
+          });
+  props["ubrn_uniffi_dcl_core_checksum_func_link_email_verify"] =
+      jsi::Function::createFromHostFunction(
+          rt,
+          jsi::PropNameID::forAscii(
+              rt, "ubrn_uniffi_dcl_core_checksum_func_link_email_verify"),
+          0,
+          [this](jsi::Runtime &rt, const jsi::Value &thisVal,
+                 const jsi::Value *args, size_t count) -> jsi::Value {
+            return this->cpp_uniffi_dcl_core_checksum_func_link_email_verify(
                 rt, thisVal, args, count);
           });
   props["ubrn_uniffi_dcl_core_checksum_func_sign_in_browser"] =
@@ -9720,6 +9817,15 @@ jsi::Value NativeDclCore::cpp_uniffi_dcl_core_fn_func_bug_report_issue_types(
 
   return uniffi::dcl_core::Bridging<RustBuffer>::toJs(rt, callInvoker, value);
 }
+jsi::Value NativeDclCore::cpp_uniffi_dcl_core_fn_func_claim_reward(
+    jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
+    size_t count) {
+  auto value = uniffi_dcl_core_fn_func_claim_reward(
+      uniffi::dcl_core::Bridging<RustBuffer>::fromJs(rt, callInvoker, args[0]));
+
+  return uniffi_jsi::Bridging</*handle*/ uint64_t>::toJs(rt, callInvoker,
+                                                         value);
+}
 jsi::Value NativeDclCore::cpp_uniffi_dcl_core_fn_func_credits_balance(
     jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
     size_t count) {
@@ -10043,6 +10149,14 @@ jsi::Value NativeDclCore::cpp_uniffi_dcl_core_fn_func_counts_as_guest(
 
   return uniffi_jsi::Bridging<int8_t>::toJs(rt, callInvoker, value);
 }
+jsi::Value NativeDclCore::cpp_uniffi_dcl_core_fn_func_guest_needs_email(
+    jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
+    size_t count) {
+  auto value = uniffi_dcl_core_fn_func_guest_needs_email();
+
+  return uniffi_jsi::Bridging</*handle*/ uint64_t>::toJs(rt, callInvoker,
+                                                         value);
+}
 jsi::Value NativeDclCore::cpp_uniffi_dcl_core_fn_func_handle_deep_link(
     jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
     size_t count) {
@@ -10067,6 +10181,25 @@ jsi::Value NativeDclCore::cpp_uniffi_dcl_core_fn_func_is_guest(
       rt, callInvoker, status, args[count - 1]);
 
   return uniffi_jsi::Bridging<int8_t>::toJs(rt, callInvoker, value);
+}
+jsi::Value NativeDclCore::cpp_uniffi_dcl_core_fn_func_link_email_start(
+    jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
+    size_t count) {
+  auto value = uniffi_dcl_core_fn_func_link_email_start(
+      uniffi::dcl_core::Bridging<RustBuffer>::fromJs(rt, callInvoker, args[0]));
+
+  return uniffi_jsi::Bridging</*handle*/ uint64_t>::toJs(rt, callInvoker,
+                                                         value);
+}
+jsi::Value NativeDclCore::cpp_uniffi_dcl_core_fn_func_link_email_verify(
+    jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
+    size_t count) {
+  auto value = uniffi_dcl_core_fn_func_link_email_verify(
+      uniffi::dcl_core::Bridging<RustBuffer>::fromJs(rt, callInvoker, args[0]),
+      uniffi::dcl_core::Bridging<RustBuffer>::fromJs(rt, callInvoker, args[1]));
+
+  return uniffi_jsi::Bridging</*handle*/ uint64_t>::toJs(rt, callInvoker,
+                                                         value);
 }
 jsi::Value NativeDclCore::cpp_uniffi_dcl_core_fn_func_sign_in_browser(
     jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
@@ -11282,6 +11415,13 @@ NativeDclCore::cpp_uniffi_dcl_core_checksum_func_bug_report_issue_types(
 
   return uniffi_jsi::Bridging<uint16_t>::toJs(rt, callInvoker, value);
 }
+jsi::Value NativeDclCore::cpp_uniffi_dcl_core_checksum_func_claim_reward(
+    jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
+    size_t count) {
+  auto value = uniffi_dcl_core_checksum_func_claim_reward();
+
+  return uniffi_jsi::Bridging<uint16_t>::toJs(rt, callInvoker, value);
+}
 jsi::Value NativeDclCore::cpp_uniffi_dcl_core_checksum_func_credits_balance(
     jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
     size_t count) {
@@ -11496,6 +11636,13 @@ jsi::Value NativeDclCore::cpp_uniffi_dcl_core_checksum_func_counts_as_guest(
 
   return uniffi_jsi::Bridging<uint16_t>::toJs(rt, callInvoker, value);
 }
+jsi::Value NativeDclCore::cpp_uniffi_dcl_core_checksum_func_guest_needs_email(
+    jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
+    size_t count) {
+  auto value = uniffi_dcl_core_checksum_func_guest_needs_email();
+
+  return uniffi_jsi::Bridging<uint16_t>::toJs(rt, callInvoker, value);
+}
 jsi::Value NativeDclCore::cpp_uniffi_dcl_core_checksum_func_handle_deep_link(
     jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
     size_t count) {
@@ -11507,6 +11654,20 @@ jsi::Value NativeDclCore::cpp_uniffi_dcl_core_checksum_func_is_guest(
     jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
     size_t count) {
   auto value = uniffi_dcl_core_checksum_func_is_guest();
+
+  return uniffi_jsi::Bridging<uint16_t>::toJs(rt, callInvoker, value);
+}
+jsi::Value NativeDclCore::cpp_uniffi_dcl_core_checksum_func_link_email_start(
+    jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
+    size_t count) {
+  auto value = uniffi_dcl_core_checksum_func_link_email_start();
+
+  return uniffi_jsi::Bridging<uint16_t>::toJs(rt, callInvoker, value);
+}
+jsi::Value NativeDclCore::cpp_uniffi_dcl_core_checksum_func_link_email_verify(
+    jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
+    size_t count) {
+  auto value = uniffi_dcl_core_checksum_func_link_email_verify();
 
   return uniffi_jsi::Bridging<uint16_t>::toJs(rt, callInvoker, value);
 }

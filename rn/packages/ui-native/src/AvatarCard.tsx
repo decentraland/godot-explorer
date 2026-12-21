@@ -1,6 +1,5 @@
 import { ReactNode, useId } from 'react';
 import {
-  Image,
   Pressable,
   StyleProp,
   StyleSheet,
@@ -8,6 +7,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { RemoteImage } from './RemoteImage';
 import { colors, elevation, lightRainbow, radius } from './tokens';
 import { u } from './scale';
 
@@ -84,8 +84,8 @@ export function AvatarCard({
           )}
           <View style={styles.image}>
             {image ? (
-              <Image
-                source={{ uri: image }}
+              <RemoteImage
+                uri={image}
                 style={styles.fill}
                 resizeMode="contain"
               />

@@ -231,7 +231,7 @@ export function createMockApi(opts: MockOptions = {}): DiscoverApi {
         }
         return { event: found, reminder, downloadMb: null };
       }),
-    isGuest: () => opts.guest === true,
+    needsEmail: async () => opts.guest === true,
     friend: address =>
       run('friend', () => FRIENDS.find(f => f.address === address) ?? null),
     setFavorite: (_id, on) =>
