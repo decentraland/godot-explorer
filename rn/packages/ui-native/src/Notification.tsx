@@ -10,7 +10,6 @@ export function Notification({
   body,
   actionLabel,
   onAction,
-  disabled = false,
   compactAction = false,
   style,
 }: {
@@ -18,7 +17,6 @@ export function Notification({
   body: string;
   actionLabel: string;
   onAction: () => void;
-  disabled?: boolean;
   compactAction?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
@@ -31,7 +29,6 @@ export function Notification({
       <Button
         label={actionLabel}
         onPress={onAction}
-        disabled={disabled}
         small
         fullWidth={!compactAction}
       />

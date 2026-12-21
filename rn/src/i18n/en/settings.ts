@@ -46,8 +46,8 @@ export const settings = {
   SETTINGS_AVATAR_EMOTE_SFX: 'Avatar & Emote SFX',
 
   SETTINGS_CHAT_SOCIAL: 'CHAT & SOCIAL',
-  SETTINGS_CLOSE_CHAT_AFTER_SENDING: 'Close Chat After Sending',
-  SETTINGS_SHOW_OWN_NAMETAG: 'Show My Nametag',
+  SETTINGS_CLOSE_CHAT_AFTER_SENDING: 'Close chat after sending',
+  SETTINGS_SHOW_OWN_NAMETAG: 'Show my nametag',
   SETTINGS_CAMERA: 'CAMERA',
   SETTINGS_CAMERA_MODE: 'Camera Mode',
   SETTINGS_CAMERA_FIRST_PERSON: 'First person',
@@ -55,12 +55,12 @@ export const settings = {
   SETTINGS_THE_CAMERA_MODE_IS_SET_BY:
     'The camera mode is set by the creator. It can’t be changed.',
   SETTINGS_INTERFACE_CAPS: 'INTERFACE',
-  SETTINGS_HIDE_PLAYER_NAMES: 'Hide Player Names',
+  SETTINGS_HIDE_PLAYER_NAMES: 'Hide player names',
   SETTINGS_HIDE_INTERFACE: 'Hide Interface',
   SETTINGS_HIDE_THE_ON_SCREEN_INTERFACE_TO:
     'Hide the on-screen interface to take clean screenshots.',
   SETTINGS_HIDE_VIEW_PROFILE: 'Hide “View Profile”',
-  SETTINGS_HIDE_INTERACTION_PROMPTS: 'Hide Interaction Prompts',
+  SETTINGS_HIDE_INTERACTION_PROMPTS: 'Hide interaction prompts',
 
   SETTINGS_APP_LANGUAGE: 'App Language',
   SETTINGS_LANGUAGE_HELPER:
@@ -102,13 +102,13 @@ export const settings = {
   SETTINGS_DISCORD: 'Discord',
   SETTINGS_PRIVACY_POLICY: 'Privacy Policy',
   SETTINGS_CONTENT_POLICY: 'Content Policy',
-  SETTINGS_TERMS_OF_USE: 'Term Of Service',
+  SETTINGS_TERMS_OF_USE: 'Terms of Use',
 
   SETTINGS_TEMPORARY_FILES: 'TEMPORARY FILES',
-  SETTINGS_CURRENT_CACHE_SIZE: 'Current Cache Size',
+  SETTINGS_CURRENT_CACHE_SIZE: 'Current cache size',
   SETTINGS_CACHE_SIZE_GB: '{size} GB',
   SETTINGS_CACHE_SIZE_MB: '{size} MB',
-  SETTINGS_MAX_CACHE_SIZE: 'Max Cache Size',
+  SETTINGS_MAX_CACHE_SIZE: 'Max cache size',
   SETTINGS_SETS_HOW_MUCH_STORAGE_THE_APP:
     'Sets how much storage the app can use.',
   SETTINGS_CLEAN_CACHE: 'CLEAN CACHE',

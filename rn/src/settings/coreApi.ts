@@ -1,4 +1,10 @@
 import { I18nManager } from 'react-native';
+import { coreAddEmailApi } from '../addEmail/api';
+import {
+  linkedEmail,
+  startAddEmail,
+  subscribeAddEmail,
+} from '../addEmail/store';
 import { core } from '../core';
 import { onCoreEvents } from '../core/events';
 import {
@@ -8,6 +14,7 @@ import {
 } from '../core/native';
 import type { SettingEntry } from '../core/native';
 import { localeFromDevice } from '../i18n';
+import { copyText } from '../platform/clipboard';
 import type { SettingsApi } from './api';
 import {
   defaultEnv,
@@ -86,7 +93,7 @@ export function createCoreSettingsApi(): SettingsApi {
         tag: p.hasClaimedName ? '' : `#${p.address.slice(-GUEST_TAG_LENGTH)}`,
         address: p.address,
         guest: core().isGuest(),
-        email: null,
+        email: linkedEmail(),
       };
     },
     getCacheSize: async () => Number(core().cacheSize().bytes),
@@ -97,9 +104,9 @@ export function createCoreSettingsApi(): SettingsApi {
       const version = core().version();
       return { short: version, full: version };
     },
-    // No clipboard or support-flow functions in the core yet.
-    copyText: async () => {},
-    startEmailUpgrade: async () => {},
+    copyText: async text => copyText(text),
+    needsEmail: coreAddEmailApi.needsEmail,
+    startEmailUpgrade: async () => startAddEmail('settings'),
     signOut: async () => {
       core().signOut();
     },
@@ -114,6 +121,14 @@ export function createCoreSettingsApi(): SettingsApi {
     openBugReport: async () => {},
     openReportContent: async () => {},
     devAction: async () => {},
-    subscribe: listener => onCoreEvents({ settingsChanged: () => listener() }),
+    subscribe: listener => {
+      const offCore = onCoreEvents({ settingsChanged: () => listener() });
+      // The account reloads once the guest adds an email, to show it.
+      const offEmail = subscribeAddEmail(listener);
+      return () => {
+        offCore();
+        offEmail();
+      };
+    },
   };
 }

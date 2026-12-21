@@ -1,10 +1,20 @@
-import { ReactNode, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ReactNode, Ref, useState } from 'react';
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  TextStyle,
+  View,
+} from 'react-native';
 import { AppText } from './AppText';
 import { Icon } from './Icon';
 import { colors, fonts } from './tokens';
 import { u } from './scale';
 import { t } from './i18n';
+
+/** The hint and error line under the box; `reserveHint` keeps this much room while it is empty. */
+const HINT_LINE = u(12);
 
 export const counterLabel = (length: number, max: number): string =>
   `${length}/${max}`;
@@ -34,9 +44,11 @@ export function TextField({
   suffix,
   multilineHeight,
   autoFocus = false,
+  inputRef,
   secureTextEntry = false,
   onFocusChange,
   accessibilityLabel,
+  reserveHint = false,
 }: {
   label: string;
   value: string;
@@ -60,11 +72,15 @@ export function TextField({
   /** Height in dp of a multiline box. */
   multilineHeight?: number;
   autoFocus?: boolean;
+  /** Lets the caller focus the field (a Modal's `onShow`). */
+  inputRef?: Ref<TextInput>;
   secureTextEntry?: boolean;
   /** Told when the field gains or loses focus, for a caller that validates on blur. */
   onFocusChange?: (focused: boolean) => void;
   /** Read by screen readers when the visible label is drawn elsewhere (defaults to `label`). */
   accessibilityLabel?: string;
+  /** Keeps the hint row's height while it is empty, so an error does not move what follows. */
+  reserveHint?: boolean;
 }) {
   const [focused, setFocused] = useState(false);
   const showClear = focused && value.length > 0 && !disabled && !!onClear;
@@ -115,6 +131,7 @@ export function TextField({
         ]}
       >
         <TextInput
+          ref={inputRef}
           accessibilityLabel={accessibilityLabel ?? label}
           value={value}
           onChangeText={onChangeText}
@@ -172,10 +189,14 @@ export function TextField({
           {counter}
         </View>
       ) : (
-        hint && (
+        (!!hint || reserveHint) && (
           <AppText
             variant="caption"
-            style={[styles.hint, !!error && styles.errorText]}
+            style={[
+              styles.hint,
+              reserveHint && styles.hintReserved,
+              !!error && styles.errorText,
+            ]}
           >
             {hint}
           </AppText>
@@ -221,14 +242,20 @@ const styles = StyleSheet.create({
   focused: { borderColor: colors.lavenderLight },
   error: { borderColor: colors.danger },
   input: {
+    // Android scrolls only the focused input above the keyboard, not its surrounding box.
+    alignSelf: 'stretch',
     flex: 1,
     padding: 0,
     fontFamily: fonts.medium,
     fontSize: u(15),
     color: colors.snow,
+    // The field's own border marks focus: no browser focus ring on web (RN types no 'none').
+    ...Platform.select({
+      web: { outlineStyle: 'none' } as unknown as TextStyle,
+    }),
   },
   textDisabled: { color: colors.white20 },
-  inputMultiline: { alignSelf: 'stretch', textAlignVertical: 'top' },
+  inputMultiline: { textAlignVertical: 'top' },
   helperAbove: {
     marginBottom: u(5),
     paddingBottom: u(4),
@@ -249,9 +276,10 @@ const styles = StyleSheet.create({
     marginTop: u(4),
     fontFamily: fonts.regular,
     fontSize: u(10),
-    lineHeight: u(12),
+    lineHeight: HINT_LINE,
     color: colors.pearl,
   },
   hintInRow: { marginTop: 0, flexShrink: 1 },
+  hintReserved: { minHeight: HINT_LINE },
   errorText: { color: colors.danger },
 });

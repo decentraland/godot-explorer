@@ -98,11 +98,14 @@ impl Navigation {
     }
 
     /// /reload, scene-crash retry, loading-timeout retry. Not an intent: re-checking a place
-    /// we are already inside would refuse to reload a parcel the player walked to.
-    pub fn reload_current() -> Self {
+    /// we are already inside would refuse to reload a parcel the player walked to. `here` keeps
+    /// a world from sending the player to its spawn point.
+    pub fn reload_current(here: Option<(i32, i32)>) -> Self {
         Self {
+            realm: current_realm(),
+            parcel: here,
             is_intent: false,
-            ..Self::from_input("", None)
+            fallback_to_genesis: false,
         }
     }
 }
@@ -362,7 +365,7 @@ async fn enter(navigation: &Navigation, resolution: Resolution, when: &str) -> b
             listing: resolution.listing,
             credential: world_secret(&navigation.realm).unwrap_or_default(),
             wants_spawn: navigation.is_intent && navigation.parcel.is_none(),
-            has_parcel: navigation.parcel.is_some(),
+            parcel: navigation.parcel.map(|(x, y)| Vector2i::new(x, y)),
         };
         let realm = globals::realm();
         if !realm_flow::apply(realm, landing).await {

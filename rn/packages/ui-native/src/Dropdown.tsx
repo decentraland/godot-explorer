@@ -62,6 +62,7 @@ export function Dropdown({
     onOpenChange?.(next);
   };
   const selected = options.find(o => o.value === value);
+  const Field = readOnly ? View : Pressable;
   const locked = disabled || readOnly;
   const isOpen = open && !locked;
   const rows = Math.min(options.length, maxVisibleRows);
@@ -76,6 +77,7 @@ export function Dropdown({
       ]}
     >
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         nestedScrollEnabled
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.options}
@@ -123,14 +125,18 @@ export function Dropdown({
           {label}
         </AppText>
       )}
-      <View>
+      <View style={isOpen && styles.fieldLayer}>
         {direction === 'up' && list}
-        <Pressable
-          accessibilityRole="button"
+        <Field
+          accessible
+          accessibilityRole={readOnly ? 'text' : 'button'}
           accessibilityLabel={accessibilityLabel ?? label}
-          accessibilityState={{ expanded: isOpen, disabled: locked }}
-          disabled={locked}
-          onPress={() => setOpen(!open)}
+          accessibilityValue={{ text: selected?.label ?? placeholder }}
+          accessibilityState={
+            readOnly ? undefined : { expanded: isOpen, disabled }
+          }
+          disabled={readOnly ? undefined : disabled}
+          onPress={readOnly ? undefined : () => setOpen(!open)}
           style={[
             styles.field,
             isOpen && styles.fieldOpen,
@@ -162,11 +168,17 @@ export function Dropdown({
               color={disabled ? colors.white20 : colors.snow}
             />
           )}
-        </Pressable>
+        </Field>
         {direction === 'down' && list}
       </View>
       {(error || helper) && (
-        <AppText style={[styles.helper, !!error && styles.errorText]}>
+        <AppText
+          style={[
+            styles.helper,
+            disabled && styles.labelDisabled,
+            !!error && styles.errorText,
+          ]}
+        >
           {error ?? helper}
         </AppText>
       )}
@@ -195,6 +207,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'transparent',
   },
+  fieldLayer: { zIndex: 1 },
   fieldOpen: { borderColor: colors.lavenderLight },
   fieldError: { borderColor: colors.danger },
   fieldDisabled: { backgroundColor: colors.black30 },

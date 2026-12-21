@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   BackHandler,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -11,13 +13,16 @@ import { ReactNode } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   AppText,
+  BrandBackground,
   colors,
   Icon,
-  LinearFill,
   space,
   u,
   useToast,
 } from '@dcl/ui-native';
+import { AvatarHole, BackpackStage } from '../backpack/AvatarStage';
+import { useStillAvatarPreview } from '../backpack/stillPreview';
+import { hasNativeCore } from '../core/hasNativeCore';
 import { t } from '../i18n';
 import { getSettingsApi, SettingsApi } from './api';
 import { isSplitLayout } from './format';
@@ -26,19 +31,7 @@ import { SectionRows, VersionRow } from './SectionList';
 import { SectionKey, sectionLabel } from './sections';
 import { useSettings } from './useSettings';
 
-const BG_STOPS = [
-  { offset: 0, color: '#6B1FA6' },
-  { offset: 0.4, color: colors.brand },
-  { offset: 1, color: colors.brand },
-];
-
-function BackButton({
-  onPress,
-  size = 24,
-}: {
-  onPress: () => void;
-  size?: number;
-}) {
+function BackButton({ onPress, size }: { onPress: () => void; size: number }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -80,6 +73,7 @@ export function SettingsScreen({
   );
   const m = useSettings(api, onSaveError);
   const split = isSplitLayout(width, height);
+  const still = useStillAvatarPreview();
   const [section, setSection] = useState<SectionKey | null>(initialSection);
   const portrait = height > width;
   const visible = section === 'notifications' && !portrait ? null : section;
@@ -96,8 +90,8 @@ export function SettingsScreen({
     return () => sub.remove();
   }, [split, visible]);
 
-  const copyVersion = () => {
-    m.api.copyText(m.version.full);
+  const copyVersion = async () => {
+    await m.api.copyText(m.version.full);
     toast(t('TOAST_VERSION_COPIED'), { icon: 'check' });
   };
   const versionText = m.env.devBuild ? m.version.full : m.version.short;
@@ -110,40 +104,89 @@ export function SettingsScreen({
     />
   );
 
+  const avoidKeyboard = Platform.OS === 'android' && current === 'dev';
+
   if (split) {
+    const account = current === 'account';
+    const left = Math.max(insets.left, u(60));
+    const right = Math.max(insets.right, u(account ? 51 : 54.5));
+    const columnEnd = left + u(188);
+    const avatarWidth = (width - columnEnd - right) / 2 - u(2);
     return (
-      <View style={[styles.root, styles.row]}>
-        <LinearFill stops={BG_STOPS} angle={45} />
+      <KeyboardAvoidingView
+        behavior="padding"
+        enabled={avoidKeyboard}
+        style={[styles.root, styles.row]}
+      >
+        {account ? (
+          <BackpackStage
+            center={columnEnd + avatarWidth / 2}
+            top={height / 2 - u(359)}
+          />
+        ) : (
+          <BrandBackground glow />
+        )}
         <View
-          style={[styles.column, { paddingTop: Math.max(insets.top, u(12)) }]}
+          style={[
+            styles.column,
+            { marginLeft: left, paddingTop: Math.max(insets.top, u(12)) },
+          ]}
         >
           <View style={styles.backRow}>
-            <BackButton onPress={() => onClose?.()} />
+            <BackButton size={25} onPress={() => onClose?.()} />
           </View>
-          <SectionRows
-            devTools={m.env.devTools}
-            selected={current}
-            size="Small"
-            onSelect={setSection}
-          />
-          <View style={styles.spacer} />
-          <VersionRow version={versionText} onCopy={copyVersion} />
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.sectionMenu}
+            showsVerticalScrollIndicator={false}
+          >
+            <SectionRows
+              devTools={m.env.devTools}
+              selected={current}
+              guest={m.account.guest}
+              size="Small"
+              onSelect={setSection}
+            />
+            <VersionRow version={versionText} onCopy={copyVersion} />
+          </ScrollView>
         </View>
+        {account && (
+          <AvatarHole
+            ready={hasNativeCore()}
+            still={still}
+            style={{
+              width: avatarWidth,
+              marginTop: u(46),
+              marginBottom: u(34),
+            }}
+          />
+        )}
         <ScrollView
-          style={styles.pane}
+          key={current}
+          style={[styles.flex, { marginRight: right }, !account && styles.pane]}
+          automaticallyAdjustKeyboardInsets
+          keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.paneContent}
+          contentContainerStyle={[
+            styles.paneContent,
+            account && styles.accountContent,
+          ]}
         >
           {body}
         </ScrollView>
-      </View>
+      </KeyboardAvoidingView>
     );
   }
 
+  const goBack = current ? () => setSection(null) : onClose;
   return (
-    <View style={styles.root}>
-      <LinearFill stops={BG_STOPS} angle={45} />
-      <View style={[styles.portrait, { paddingTop: insets.top + u(3) }]}>
+    <KeyboardAvoidingView
+      behavior="padding"
+      enabled={avoidKeyboard}
+      style={styles.root}
+    >
+      <BrandBackground glow />
+      <View style={[styles.portrait, { paddingTop: insets.top + u(17) }]}>
         <View
           style={[
             styles.header,
@@ -151,33 +194,34 @@ export function SettingsScreen({
             current === 'notifications' && styles.notificationHeader,
           ]}
         >
-          {current && (
-            <BackButton
-              size={current === 'notifications' ? 30 : 24}
-              onPress={() => setSection(null)}
-            />
-          )}
+          {goBack && <BackButton size={30} onPress={goBack} />}
           <AppText variant="heading" style={styles.title}>
             {t(current ? sectionLabel(current) : 'SETTINGS_SETTINGS')}
           </AppText>
         </View>
         {current ? (
           <ScrollView
+            key={current}
             style={styles.flex}
+            automaticallyAdjustKeyboardInsets
+            keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.detailContent}
           >
             {body}
           </ScrollView>
         ) : (
-          <ScrollView key="sections" contentContainerStyle={styles.rootList}>
+          <ScrollView
+            style={styles.flex}
+            contentContainerStyle={styles.sectionMenu}
+            showsVerticalScrollIndicator={false}
+          >
             <SectionRows
               portrait={portrait}
               devTools={m.env.devTools}
               size="Large"
               onSelect={setSection}
             />
-            <View style={styles.spacer} />
             <View style={styles.rootVersion}>
               <VersionRow version={versionText} onCopy={copyVersion} />
             </View>
@@ -185,35 +229,40 @@ export function SettingsScreen({
         )}
       </View>
       {footer}
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   root: { ...StyleSheet.absoluteFill, backgroundColor: colors.purple450 },
   flex: { flex: 1 },
-  spacer: { flex: 1 },
-  rootList: { flexGrow: 1 },
-  portrait: { flex: 1, paddingHorizontal: u(24) },
+  portrait: { flex: 1, paddingHorizontal: space['2xl'] },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: u(14),
-    marginBottom: u(30),
+    gap: space.xs,
+    marginBottom: space['56'],
     minHeight: u(34),
   },
-  headerRoot: { marginBottom: u(6) },
-  notificationHeader: { gap: space.xs, marginBottom: u(29) },
+  headerRoot: { marginBottom: space['14'] },
+  notificationHeader: { marginBottom: u(29) },
   title: { fontSize: u(24) },
   detailContent: { flexGrow: 1, paddingBottom: u(24) },
-  rootVersion: { paddingBottom: u(32), paddingLeft: u(1) },
+  rootVersion: { paddingBottom: u(12), paddingLeft: u(1) },
+  sectionMenu: { flexGrow: 1, justifyContent: 'space-between' },
   row: { flexDirection: 'row' },
   column: {
     width: u(188),
-    marginLeft: u(60),
-    paddingBottom: u(26),
+    paddingBottom: u(13),
   },
-  backRow: { height: u(36), justifyContent: 'center', marginBottom: u(10) },
-  pane: { flex: 1, marginLeft: u(72), marginRight: u(55) },
-  paneContent: { flexGrow: 1, paddingTop: u(55), paddingBottom: u(24) },
+  backRow: {
+    height: u(33),
+    justifyContent: 'center',
+    alignSelf: 'flex-start',
+    marginLeft: -space.sm,
+    marginBottom: space['26'],
+  },
+  pane: { marginLeft: u(71.5) },
+  paneContent: { flexGrow: 1, paddingTop: u(58), paddingBottom: u(24) },
+  accountContent: { paddingBottom: space['20'] },
 });
