@@ -168,7 +168,10 @@ test('physics-push: the QA jump pad launches a player who steps on it', async fu
   let highest = 0
   for (let tick = 0; tick < 90; tick++) {
     await context.helpers.waitNTicks(1)
-    highest = Math.max(highest, height() - ground)
+    const above = height() - ground
+    highest = Math.max(highest, above)
+    // Only the first flight: falling back into the pad launches again, from higher up.
+    if (above < highest - 0.2) break
   }
   near(highest, LEGACY_IMPULSE_10_PEAK, 0.3, 'pad launch peak (m)')
   await restart(context)
