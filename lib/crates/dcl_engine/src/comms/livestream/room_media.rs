@@ -11,7 +11,7 @@ use livekit::{
     },
 };
 use tokio::{
-    runtime::Runtime,
+    runtime::Handle,
     sync::mpsc::{unbounded_channel, UnboundedReceiver},
     task::JoinHandle,
 };
@@ -105,7 +105,7 @@ impl RoomMedia {
             })
     }
 
-    pub fn command(&mut self, runtime: &Runtime, command: MediaControl) {
+    pub fn command(&mut self, runtime: &Handle, command: MediaControl) {
         match command {
             MediaControl::Subscribe { sid, sink } => {
                 let Some(publication) = self.publications.get(&sid).cloned() else {
@@ -131,7 +131,7 @@ impl RoomMedia {
     /// Returns false for a track that is not a stream (voice chat handles it).
     pub fn subscribed(
         &mut self,
-        runtime: &Runtime,
+        runtime: &Handle,
         track: RemoteTrack,
         publication: &RemoteTrackPublication,
     ) -> bool {
@@ -165,7 +165,7 @@ impl RoomMedia {
         }
     }
 
-    fn start(&mut self, runtime: &Runtime, sid: &str, track: RemoteTrack) {
+    fn start(&mut self, runtime: &Handle, sid: &str, track: RemoteTrack) {
         self.stop(sid);
         let task = match (self.sinks.get(sid), track) {
             (Some(MediaSink::Video(slot)), RemoteTrack::Video(video)) => {
