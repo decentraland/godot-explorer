@@ -11,7 +11,7 @@ import '../menu/gallery';
 import '../profile/gallery';
 import '../settings/gallery';
 import { StyleSheet, View } from 'react-native';
-import { BottomNav, colors, Menu } from '@dcl/ui-native';
+import { BottomNav, colors, Menu, type RailKey } from '@dcl/ui-native';
 import './dsButtons';
 import './dsCards';
 import './dsAdditions';
@@ -68,6 +68,20 @@ registerPreview('extra/nav-rail', {
         landscape
         active="backpack"
         badges={{ explore: true }}
+        onChange={noop}
+      />
+    </View>
+  ),
+});
+registerPreview('extra/nav-rail-exit', {
+  title: 'NavBar: landscape rail with Exit (1765:13425)',
+  orientation: 'landscape',
+  render: () => (
+    <View style={styles.navRail}>
+      <BottomNav<RailKey>
+        landscape
+        active="explore"
+        items={['explore', 'social', 'alerts', 'backpack', 'settings', 'exit']}
         onChange={noop}
       />
     </View>
