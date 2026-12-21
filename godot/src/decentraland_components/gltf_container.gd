@@ -8,8 +8,8 @@ enum GltfContainerLoadingState {
 	FINISHED = 4,
 }
 
-## Milliseconds before a container that has not finished is failed, unless its download is still
-## queued or in flight (GltfLoadingCoordinator.is_fetching).
+## Milliseconds before a container that has not finished is failed, unless its shared load is
+## still queued or running (GltfLoadingCoordinator.is_loading).
 const LOAD_TIMEOUT_MS := 120_000
 
 var dcl_gltf_hash := ""
@@ -552,7 +552,7 @@ func force_reload_gltf() -> void:
 ## Invoked from GltfLoadTimeoutCoalescer when the load-timeout deadline
 ## elapses (replacement for the per-container Timer node's `timeout` signal).
 func _on_load_timeout():
-	if GltfLoadingCoordinator.is_fetching(_requested_hash):
+	if GltfLoadingCoordinator.is_loading(_requested_hash):
 		Global.get_gltf_load_timeout_coalescer().schedule(self, LOAD_TIMEOUT_MS)
 		return
 	_finish_with_error("timeout")

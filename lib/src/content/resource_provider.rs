@@ -145,7 +145,7 @@ where
         drop(permits);
         match result {
             Err(failed) if failed.retry && tries < DOWNLOAD_ATTEMPTS => {
-                tracing::warn!(
+                tracing::debug!(
                     "Retrying {url} ({tries}/{DOWNLOAD_ATTEMPTS}): {}",
                     failed.error
                 );

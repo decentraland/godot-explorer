@@ -229,8 +229,8 @@ func _classify_state() -> State:
 func _async_update_feedback(prev_state: State) -> void:
 	var has_explorer := Global.get_explorer() != null
 
-	# Warn only while degrading (GOOD → POOR); never on the way back up.
-	if _state == State.POOR and prev_state == State.GOOD and has_explorer:
+	# On the way down, and when a cut ends on a link that is still poor.
+	if _state == State.POOR and prev_state != State.POOR and has_explorer:
 		_on_poor_connection()
 
 	# Leaving LOST (or back to GOOD) is the ONLY thing that dismisses the modal for real.
