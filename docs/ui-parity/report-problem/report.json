@@ -87,8 +87,8 @@
       "name": "Settings-Help-ReportBug · 135:7827",
       "state": "same",
       "note": {
-        "es": "El mismo diálogo pasa a «Bug Report Submitted!» (un solo modal). Tarjeta, título, texto y CLOSE exactos; el ícono de éxito mide 90 (el del sistema de diseño) donde el frame lo dibuja de 98.",
-        "en": "The same dialog turns into “Bug Report Submitted!” (one modal). Card, title, body and CLOSE exact; the success icon is 90 (the design system's) where the frame draws 98."
+        "es": "El mismo diálogo pasa a «Bug Report Submitted!» (un solo modal). Título, texto y CLOSE iguales al frame, pero toda la tarjeta queda 29 px más arriba: el `Dialog` compartido apoya la tarjeta corta al 35% de la pantalla (560) y el frame la centra (589). El ícono de éxito mide 90 (el del sistema de diseño) donde el frame lo dibuja de 98.",
+        "en": "The same dialog turns into “Bug Report Submitted!” (one modal). Title, body and CLOSE match the frame, but the whole card sits 29 px higher: the shared `Dialog` rests a short card at 35% of the screen (560) and the frame centres it (589). The success icon is 90 (the design system's) where the frame draws 98."
       }
     },
     "report-bug-photo-picker__128-4848": {
@@ -339,7 +339,7 @@
           "en": "Both entry points use the design system's `BugReportDialog`: category, description (300), up to two screenshots, sending with a spinner, an inline error and the same dialog thanking the player at the end. Settings' “Report bug” now opens the form (it did nothing before)."
         },
         {
-          "es": "Comparación nodo por nodo (`figma_spec.js` + `spec_diff.py`) en los 11 frames Ready for dev; cada línea está corregida o clasificada.",
+          "es": "Comparación nodo por nodo (`figma_spec.js` + `spec_diff.py`) en los 13 frames Ready for dev; cada línea está corregida o clasificada.",
           "en": "Node-by-node comparison (`figma_spec.js` + `spec_diff.py`) on the 11 Ready-for-dev frames; every line is fixed or classified."
         },
         {
@@ -349,6 +349,10 @@
         {
           "es": "Ronda 2: Ajustes usa el `Header` del sistema de diseño (vertical y horizontal) y el fondo `BrandBackground`; los títulos de sección son el nuevo `SectionTitle`. El encabezado bajó 28 px y los títulos pasaron de 24 a 26 px, como en los frames. Correcciones del review: la lista de tipos cierra el teclado al abrirse, el error se borra al editar, una captura adjunta ya no se anuncia como control deshabilitado.",
           "en": "Round 2: Settings uses the design system's `Header` (portrait and landscape) and the `BrandBackground`; section titles are the new `SectionTitle`. The header moved 28 px down and the titles went from 24 to 26 px, as the frames draw them. Review fixes: the issue type list closes the keyboard when it opens, the error clears on edit, an attached screenshot no longer reads as a disabled control."
+        },
+        {
+          "es": "Ronda 4: la rama incorpora el `Dialog` de #3586 (main), que sube la tarjeta corta con su borde superior al 35% de la pantalla: el diálogo de éxito vertical bajó de 589 a 560 px. El resto de las pantallas quedó igual que en la ronda 3.",
+          "en": "Round 4: the branch takes the `Dialog` of #3586 (main), which puts a short card's top edge at 35% of the screen: the portrait success dialog went from 589 to 560 px. Every other screen is unchanged from round 3."
         }
       ]
     },
@@ -395,6 +399,10 @@
         {
           "es": "Ícono de éxito en tres tamaños (98 vertical, 84 horizontal, 90 en el sistema de diseño); la app usa 90.",
           "en": "Success icon at three sizes (98 portrait, 84 landscape, 90 in the design system); the app uses 90."
+        },
+        {
+          "es": "Éxito vertical: el frame centra la tarjeta (arriba en 589); el `Dialog` compartido apoya toda tarjeta corta con su borde superior al 35% (560), como dibujan los otros frames. ¿Se centra o se apoya al 35%?",
+          "en": "Portrait success: the frame centres the card (top at 589); the shared `Dialog` rests every short card with its top at 35% (560), as the other frames draw it. Centred, or 35%?"
         },
         {
           "es": "Éxito horizontal: el diálogo está 23 px sobre el centro y el texto lleva un salto manual después de «Decentraland.»; la app lo centra y corta donde cabe (un solo texto para las dos orientaciones).",
@@ -707,6 +715,28 @@
       },
       "match": {
         "screen": "report-bug-(menu|shot-removed)"
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "el frame dibuja Ajustes > Cuenta detrás del selector de fotos del sistema; la vista previa muestra el formulario listo sobre Ayuda (el selector no está en este PR)",
+        "en": "the frame draws Settings > Account behind the OS photo picker; the preview shows the ready form over Help (the picker is not in this PR)"
+      },
+      "match": {
+        "screen": "report-bug-photo-picker"
+      }
+    },
+    {
+      "kind": "accepted",
+      "why": {
+        "es": "el `Dialog` compartido apoya la tarjeta corta al 35% de la pantalla (560) y el frame la centra (589); nota para diseño",
+        "en": "the shared `Dialog` rests a short card at 35% of the screen (560) and the frame centres it (589); note for design"
+      },
+      "match": {
+        "screen": "report-bug-sent__",
+        "list": "diffs",
+        "diff": "^y \\d+(\\.5)? -> \\d+(\\.5)? \\(-29\\.[05]\\)$"
       }
     }
   ]
