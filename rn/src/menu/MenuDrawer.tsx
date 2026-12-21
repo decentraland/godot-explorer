@@ -12,21 +12,21 @@ import { core } from '../core';
 import { Control } from '../core/native';
 import type { DiscoverEvent, Place } from '../discover/api';
 import { useOptionalNav } from '../app/NavProvider';
-import { DiscoverScreen } from '../discover/DiscoverScreen';
-import { behindSheet, SHEET_ROUTES } from '../discover/SheetShell';
+import { behindSheet } from '../discover/SheetShell';
 import { isReminded, setReminded } from '../discover/catalog';
 import { recordPlayed } from '../discover/history';
 import { toggleEventReminder } from '../discover/reminders';
-import { useToast } from '@dcl/ui-native';
+import { colors, LinearFill, useToast } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { setOrientation } from '../platform/orientation';
-import { useOwnPicture } from '../profile/useOwnPicture';
 import { modalApi } from '../modals/bridge';
+import { leaveWorld } from '../modals/CoreModals';
 import { enterPlaceChecked } from '../modals/destination';
 import { getMenuApi } from './api';
 import { GuestError } from './coreNotificationsApi';
 import { BugReportModal } from './BugReportModal';
 import { DiscoverPanel } from './DiscoverPanel';
+import { ExitSceneModal } from './ExitSceneModal';
 import {
   clearPending,
   closeMenu,
@@ -52,11 +52,20 @@ import { useLoad } from './useLoad';
 type Overlay =
   | { kind: 'modal'; target: ModalTarget }
   | { kind: 'bug' }
-  | { kind: 'discover' }
+  | { kind: 'exit' }
   | null;
 
+/** The `screen` of a click made from each section of the menu. */
+const SECTION_SCREEN: Record<MenuSection, string> = {
+  discover: 'DISCOVER_IN_GAME',
+  social: 'SOCIAL_IN_GAME',
+  notifications: 'NOTIFICATIONS_IN_GAME',
+  backpack: 'BACKPACK_IN_GAME',
+  settings: 'SETTINGS_IN_GAME',
+};
+
 /** Pages that replace the drawer; the shell owns the route stack, so it hands us the navigator. */
-export type Navigate = (page: 'backpack' | 'settings' | 'profile') => void;
+export type Navigate = (page: 'backpack' | 'settings') => void;
 
 export function jumpTo(place: Place): void {
   closeMenu();
@@ -114,6 +123,7 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
   } = useDrawerState();
   const now = useMemo(() => Date.now(), []);
   const [overlay, setOverlay] = useState<Overlay>(null);
+  const nav = useOptionalNav();
   const [, refresh] = useReducer((n: number) => n + 1, 0);
   const edits = useRef(0);
   // The modal of an event asks the service whether the player has its reminder, as 1.x did.
@@ -145,7 +155,6 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
   const scene = useLoad<SceneInfo>(api.scene);
   const feed = useLoad(api.discover);
   const notes = useLoad(api.notifications);
-  const ownPicture = useOwnPicture();
   const [social, dispatch] = useReducer(socialReducer, { status: 'loading' });
   // Edits not yet in the lists the service returns: a reload after one write, read before the next
   // write landed, would otherwise bring that row back for a moment.
@@ -207,44 +216,30 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
       },
     });
 
-  const withPortrait = (next: Overlay) => {
-    setOverlay(next);
-    setOrientation('portrait');
-  };
   const leavePortrait = () => {
     setOverlay(null);
     setOrientation('landscape');
   };
-  // Explore more hands the screen back to the world, not to the drawer it was opened from.
-  const leaveDiscover = () => {
-    leavePortrait();
-    closeMenu();
-  };
-  // Discover, and the bug form over it, cover the whole world.
-  const inDiscover = overlay?.kind === 'discover' || overlay?.kind === 'bug';
-  const backClosesMenu = overlay?.kind === 'discover';
+  // The bug form covers the whole world.
+  const inBug = overlay?.kind === 'bug';
   useEffect(() => {
-    if (!inDiscover) {
+    if (!inBug) {
       return;
     }
-    // Discover hides the whole world: the engine stops drawing it meanwhile.
+    // The form hides the whole world: the engine stops drawing it meanwhile.
     core().control(new Control.WorldCovered({ covered: true }));
     return () => core().control(new Control.WorldCovered({ covered: false }));
-  }, [inDiscover]);
+  }, [inBug]);
   useEffect(() => {
-    if (!inDiscover) {
+    if (!inBug) {
       return;
     }
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      setOverlay(null);
-      setOrientation('landscape');
-      if (backClosesMenu) {
-        closeMenu();
-      }
+      leavePortrait();
       return true;
     });
     return () => sub.remove();
-  }, [inDiscover, backClosesMenu]);
+  }, [inBug]);
 
   const select = (next: MenuSection) => {
     // The icon of the panel that is open closes the menu, like a tap outside it.
@@ -252,7 +247,7 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
       closeMenu();
       return;
     }
-    if (next === 'backpack' || next === 'settings' || next === 'profile') {
+    if (next === 'backpack' || next === 'settings') {
       closeMenu();
       navigate(next);
       return;
@@ -376,7 +371,6 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
               setOverlay({ kind: 'modal', target: { kind: 'place', place } })
             }
             onEvent={openEvent}
-            onExploreMore={() => withPortrait({ kind: 'discover' })}
             onRetry={feed.reload}
             onKebab={action => {
               if (action === 'reload') {
@@ -386,7 +380,8 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
               } else if (action === 'reportContent') {
                 openInPortrait(REPORT_CONTENT_URL);
               } else if (action === 'reportBug') {
-                withPortrait({ kind: 'bug' });
+                setOverlay({ kind: 'bug' });
+                setOrientation('portrait');
               }
             }}
           />
@@ -394,28 +389,23 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
     }
   };
 
-  const sheetOpen = SHEET_ROUTES.includes(useOptionalNav()?.route.name ?? '');
-  const discover = (
-    <View style={[StyleSheet.absoluteFill, sheetOpen && behindSheet]}>
-      <DiscoverScreen
-        onBack={leaveDiscover}
-        onJumpIn={place => {
-          setOrientation('landscape');
-          jumpTo(place);
-        }}
-      />
-    </View>
-  );
+  const exitScene = () => {
+    closeMenu();
+    leaveWorld(nav?.reset ?? (() => undefined));
+    nav?.setTab('explore');
+  };
 
   const renderOverlay = () => {
-    if (overlay?.kind === 'discover') {
-      return discover;
-    }
     if (overlay?.kind === 'bug') {
-      // Portrait has no world to show behind the form: Discover stands in for it.
+      // Portrait has no world to show behind the form.
       return (
         <View style={StyleSheet.absoluteFill}>
-          {discover}
+          <LinearFill
+            stops={[
+              { offset: 0, color: colors.purple450 },
+              { offset: 1, color: colors.purple500 },
+            ]}
+          />
           <BugReportModal
             capture={api.captureScreenshot}
             onSubmit={form =>
@@ -461,23 +451,44 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
     return null;
   };
 
-  // Discover covers the whole screen: the drawer under it would only hold its images in memory.
+  // The bug form covers the whole screen: the drawer under it would only hold its images in memory.
   // As 1.x collapsed the navbar before the teleport modal: the card's modal stands alone over the
   // world, and closing it leaves the menu closed.
-  if (inDiscover || overlay?.kind === 'modal') {
+  if (inBug || overlay?.kind === 'modal') {
     return <View style={StyleSheet.absoluteFill}>{renderOverlay()}</View>;
   }
+  const exiting = overlay?.kind === 'exit';
   return (
-    <MenuDrawerView
-      avatarUri={ownPicture}
-      section={section}
-      unreadNotifications={unreadCount(items) > 0}
-      onSelect={select}
-      onClose={closeMenu}
-      overlay={renderOverlay()}
-    >
-      {panel()}
-    </MenuDrawerView>
+    <>
+      <View
+        style={[StyleSheet.absoluteFill, exiting && behindSheet]}
+        pointerEvents="box-none"
+      >
+        <MenuDrawerView
+          section={section}
+          unreadNotifications={unreadCount(items) > 0}
+          onSelect={select}
+          onExit={() => {
+            trackClick('exit', SECTION_SCREEN[section]);
+            setOverlay({ kind: 'exit' });
+          }}
+          onClose={closeMenu}
+        >
+          {panel()}
+        </MenuDrawerView>
+      </View>
+      {exiting && (
+        <ExitSceneModal
+          sceneName={
+            scene.state.status === 'ready'
+              ? scene.state.data.title
+              : t('MENU_UNKNOWN_SCENE')
+          }
+          onStay={() => setOverlay(null)}
+          onLeave={exitScene}
+        />
+      )}
+    </>
   );
 }
 

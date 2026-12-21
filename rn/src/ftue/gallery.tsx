@@ -56,6 +56,7 @@ function step(title: string, at: TutorialStep, menu = false) {
             section="discover"
             unreadNotifications={false}
             onSelect={noop}
+            onExit={noop}
             onClose={noop}
           >
             <View />

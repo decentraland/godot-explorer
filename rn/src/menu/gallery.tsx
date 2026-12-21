@@ -1,14 +1,12 @@
 import '../settings/gallery';
 import { ReactElement, ReactNode } from 'react';
-import { NavProvider } from '../app/NavProvider';
-import { ApiProvider } from '../discover/ApiContext';
-import { DiscoverScreen } from '../discover/DiscoverScreen';
-import { createMockApi } from '../discover/mockApi';
+import { behindSheet } from '../discover/SheetShell';
 import { registerAlias, registerPreview } from '../gallery/registry';
 import { t } from '../i18n';
 import { Backdrop } from './Backdrop';
 import { BugReportModal } from './BugReportModal';
 import { DiscoverPanel, DiscoverPanelProps } from './DiscoverPanel';
+import { ExitSceneModal } from './ExitSceneModal';
 import { MenuDrawerView } from './MenuDrawerView';
 import {
   mockEvents,
@@ -51,7 +49,6 @@ const discoverProps: DiscoverPanelProps = {
   now: MOCK_NOW,
   onPlace: noop,
   onEvent: noop,
-  onExploreMore: noop,
   onKebab: noop,
   onRetry: noop,
 };
@@ -87,18 +84,14 @@ const notificationsProps = (result: Loaded<NotificationsResult>) => ({
   onRetry: noop,
 });
 
-const drawer = (
-  section: MenuSection,
-  panel: ReactNode,
-  overlay?: ReactNode,
-) => (
+const drawer = (section: MenuSection, panel: ReactNode) => (
   <Backdrop>
     <MenuDrawerView
       section={section}
       unreadNotifications
       onSelect={noop}
+      onExit={noop}
       onClose={noop}
-      overlay={overlay}
     >
       {panel}
     </MenuDrawerView>
@@ -153,6 +146,19 @@ landscape(
         ]}
       />
     </Backdrop>
+  ),
+);
+
+landscape(
+  'extra/menu-exit-modal-1767-20808',
+  'Leave scene modal (1767:20808)',
+  () => (
+    <>
+      <View style={[StyleSheet.absoluteFill, behindSheet]}>
+        {drawer('discover', discover())}
+      </View>
+      <ExitSceneModal sceneName="Genesis Plaza" onStay={noop} onLeave={noop} />
+    </>
   ),
 );
 
@@ -374,19 +380,6 @@ landscape(
   'Notification: generic fallback',
   card(byType('other')),
 );
-
-registerPreview(`${M}discover-ingame__889-4068`, {
-  title: 'Discover in game (portrait)',
-  orientation: 'portrait',
-  render: () => (
-    <ApiProvider api={createMockApi()}>
-      <NavProvider>
-        <DiscoverScreen onBack={noop} onJumpIn={noop} now={MOCK_NOW} />
-      </NavProvider>
-    </ApiProvider>
-  ),
-  settleMs: 1500,
-});
 
 const bug =
   (sent = false) =>

@@ -4,14 +4,13 @@ import { notificationTarget } from './notifications';
 import type { SocialTab } from './social';
 import type { MenuNotification } from './types';
 
-/** Rail items; the last three leave the drawer for fullscreen pages. */
+/** Rail items; the last two leave the drawer for fullscreen pages. */
 export type MenuSection =
   | 'discover'
   | 'social'
   | 'notifications'
   | 'backpack'
-  | 'settings'
-  | 'profile';
+  | 'settings';
 
 export type DrawerState = {
   open: boolean;
