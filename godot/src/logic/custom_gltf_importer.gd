@@ -24,7 +24,10 @@ func _import_preflight(state: GLTFState, _extensions: PackedStringArray) -> Erro
 		var base_path = state.get_additional_data("base_path")
 		if base_path != null:
 			var mappings = state.get_additional_data("mappings")
-			for image in state.json.get("images", []):
+			var ktx2_sources := {}
+			var images: Array = state.json.get("images", [])
+			for i in images.size():
+				var image = images[i]
 				var uri = image.get("uri", "")
 				if not uri.is_empty() and not uri.begins_with("data:"):
 					var mapped = mappings.get(uri, uri)
@@ -34,10 +37,11 @@ func _import_preflight(state: GLTFState, _extensions: PackedStringArray) -> Erro
 					):
 						# The importer cannot decode KTX2 from an extension-less cache file; it gets a
 						# 1x1 PNG so the material has a texture, and Rust swaps in the real image.
-						image["extras"] = {"dcl_src_uri": mapped}
+						ktx2_sources[i] = mapped
 						image["mimeType"] = "image/png"
 						mapped = KTX2_PLACEHOLDER_PNG
 					image["uri"] = mapped
+			state.set_additional_data("ktx2_sources", ktx2_sources)
 			for buf in state.json.get("buffers", []):
 				var uri = buf.get("uri", "")
 				if not uri.is_empty() and not uri.begins_with("data:"):

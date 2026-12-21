@@ -245,7 +245,7 @@ func apply_toon_material(node_to_apply: Node, authored_emission := false) -> voi
 		var mat = node_to_apply.mesh.surface_get_material(surface_idx)
 		if mat == null or not (mat is BaseMaterial3D):
 			continue
-		var key: int = mat.get_instance_id()
+		var key := [mat.get_instance_id(), authored_emission]
 		var cached = _toon_material_cache.get(key)
 		if cached == null or not is_instance_valid(cached):
 			cached = _convert_to_toon(mat, authored_emission)
