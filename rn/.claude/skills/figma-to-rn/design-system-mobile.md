@@ -267,12 +267,14 @@ Audited 2026-11-02 against `Control/Switch` 562:9023, `Control/Slider` 562:9048,
 | States | Focus/Open: 1px Lavender Light border · Disabled: **Black 30%** bg (`surface/overlayDisabled`, the `DropdownLabeled` Disabled instance since 11-06; the standalone `Input/Dropdown` node still says 20%), White 20% text, label White 30% · ReadOnly: no chevron, Gray text · Error: 1px `status/danger` #FB3B3B (the node has no message row; code draws one, States rule) | `fieldOpen` / `fieldDisabled` (`black30`) + `textDisabled` + `labelDisabled` / `readOnly` prop / `error` prop (`colors.danger`) |
 | Label | `Input/Label`: Medium 30 Snow, gap 20 to the field | `u(15)` medium, `marginBottom: u(10)` |
 | Options list | `surface/menu` #1B002D, 1px border (Down node says `alpha.violet70`, Up node says `border/menu` = Lavender Light 70% — the theme token wins), radius 12, padding 8, gap 8, `Elevation/Down` or `/Up` | `colors.menu`, `colors.lavender70`, `u(6)`/`u(4)`/`u(4)`, `elevation.down|up` |
-| Scroll height | 388 = p 8×2 + 5 rows × 68 + 4 gaps × 8 | `listHeight` counts the gaps (5 rows + 4 × `u(4)`); the gap sits on the `ScrollView` content (it was on the outer list, so rows had none until 11-10) |
+| Scroll height | `1433:175` Auto: 388 = inset 8×2 + 5 rows × 68 + 4 gaps × 8 | The 8 px inset **includes** the stroke. `padding: space.xs - border.thin` keeps the last row fully visible; gaps belong on the `ScrollView` content. |
 | Action=Button / Action=Copy | a `Button/Primary` Medium ("CONNECT", since 11-06; was Secondary Outline) or an `Icon/Menu` copy stretched to the field height after the field, gap 16 | not built (no consumer) |
 | Option | 68 tall, px 16, radius 12; Selected = Black 40% bg + Lavender Light text + `Icon/Base` Check 40 | `row`/`rowSelected`/`textSelected`, check `size={20}` |
 
 The old `variant="settings"` (tighter paddings) is gone: the Figma field already is the tight one.
-`Input/Label` Description (helper, Caption2 Regular 22 Pearl) renders under the field at `u(11)`.
+`Input/Label` Description (Caption2 Regular 22 Pearl) is not the helper **below** a dropdown.
+In Settings `l6t9Qs4ZueQdFhE6Gcp6hZ`, `1397:6516` → `562:6671` is B3 Regular 20, gap 10,
+Gray at 30% when disabled. The enabled helpers in `1397:7138` and `1398:8062` render in Gray.
 
 ## Modals page — `Dialog`
 
