@@ -539,6 +539,7 @@ impl Player {
             mount.rotate_x((-relative.y).to_radians() * VERTICAL_SENS);
         }
         self.clamp_camera_rotation();
+        globals::metrics().bind_mut().note_camera_input();
     }
 
     /// Pinch-to-zoom (mobile): begin, then apply per frame, then end, around a two-finger pinch.
@@ -557,6 +558,7 @@ impl Player {
             return;
         }
         self.pinch_accumulated_delta += pixel_delta;
+        globals::metrics().bind_mut().note_camera_input();
         let mode = self.current_camera_mode();
         let viewport_size = self
             .base()
