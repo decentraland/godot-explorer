@@ -9,8 +9,8 @@
   },
   "meta": [
     {
-      "es": "Ronda 2 · captura web (react-native-web, 800×360 / 360×800 dp a 2x) en e337801b9 · sin teléfono",
-      "en": "Round 2 · web capture (react-native-web, 800×360 / 360×800 dp at 2x) at e337801b9 · no phone"
+      "es": "Ronda 3 · captura web (react-native-web, 800×360 / 360×800 dp a 2x) en d4a5eb623 · sin teléfono",
+      "en": "Round 3 · web capture (react-native-web, 800×360 / 360×800 dp at 2x) at d4a5eb623 · no phone"
     },
     {
       "es": "Rama feat/focus-mode-2x",
@@ -33,8 +33,8 @@
       "name": "FocusMode-On-Landscape-tooltip",
       "state": "same",
       "note": {
-        "es": "Salir (64,44 66×66), pista (146,53, la flecha coincide fila por fila y el violeta #691fa9 es el mismo), rotar (1020,44) y la columna (x 1150, 450 de ancho, encabezado de 72) en el mismo lugar. Tinta del glifo de salir idéntica (86–109 × 60–95). La pista mide 167 px contra 157 por la errata de Figma. El centro de la pista cae 1 px más abajo en los píxeles (54 contra 53), medio píxel de redondeo. Mensajes y campo: ChatPanel (#3593), medidos en la regla.",
-        "en": "Exit (64,44 66×66), hint (146,53, the arrow matches row by row and the violet #691fa9 is the same), rotate (1020,44) and the column (x 1150, 450 wide, 72 header) sit at the same place. The exit glyph ink is identical (86–109 × 60–95). The hint is 167 px wide against 157 because of Figma's typo. The hint draws 1 px lower in the pixels (54 against 53), half a pixel of rounding. Messages and field: ChatPanel (#3593), measured in the rule."
+        "es": "Salir (64,44 66×66), pista (146,53, la flecha coincide fila por fila y el violeta #691fa9 es el mismo), rotar (1020,44) y la columna (x 1150, 450 de ancho, encabezado de 72) en el mismo lugar. Tinta del glifo de salir idéntica (86–109 × 60–95). La pista mide 167 px contra 157 por la errata de Figma. El centro de la pista cae 1 px más abajo en los píxeles (54 contra 53), medio píxel de redondeo. Mensajes y campo: ver el marco horizontal.",
+        "en": "Exit (64,44 66×66), hint (146,53, the arrow matches row by row and the violet #691fa9 is the same), rotate (1020,44) and the column (x 1150, 450 wide, 72 header) sit at the same place. The exit glyph ink is identical (86–109 × 60–95). The hint is 167 px wide against 157 because of Figma's typo. The hint draws 1 px lower in the pixels (54 against 53), half a pixel of rounding. Messages and field: see the landscape frame."
       }
     },
     "focus-mode__landscape__102-1975": {
@@ -42,17 +42,17 @@
       "name": "FocusMode-On-Landscape",
       "state": "same",
       "note": {
-        "es": "Como el frame con pista, sin pista (se va a los 5 s). Botones y columna en los mismos puntos; chat: ChatPanel (#3593).",
-        "en": "As the hint frame, without the hint (it goes after 5 s). Buttons and column at the same points; chat: ChatPanel (#3593)."
+        "es": "Botones y columna en los mismos puntos; encabezado de 72, caja Black 40 %, campo Input/Chat Small de 53 px (51 en Figma) a 16 px del borde inferior: dentro de la tolerancia. Las tarjetas miden 85.3 contra 87.3 (el archivo del chat dibuja 86), de ahí la deriva de 5.7 a −3.6 px; el texto de ejemplo del campo cambia.",
+        "en": "Buttons and column at the same points; 72 header, Black 40 % box, Input/Chat Small field 53 px (51 in Figma) 16 px from the bottom edge: within tolerance. The cards are 85.3 against 87.3 (the chat file draws 86), hence the drift from 5.7 to −3.6 px; the field's sample text differs."
       }
     },
     "focus-mode__landscape-writing__102-2071": {
       "group": "landscape",
       "name": "FocusMode-On-Landscape-writing",
-      "state": "os",
+      "state": "same",
       "note": {
-        "es": "El teclado es del sistema y la web no lo dibuja. Figma estira el campo sobre el video (x 110 a 1504, sobre el teclado); la app lo deja dentro de la columna del chat (x 1216 a 1534), donde lo pone el ChatPanel: diferencia abierta, decisión para diseño y para #3593.",
-        "en": "The keyboard is the system's and the web does not draw it. Figma stretches the field over the video (x 110 to 1504, above the keyboard); the app keeps it inside the chat column (x 1216 to 1534), where ChatPanel puts it: an open difference, a decision for design and for #3593."
+        "es": "El teclado es del sistema y la web no lo dibuja. Campo Input/Chat Small con SEND de 60 px a 8 px sobre el teclado (302), flotando de margen a margen del HUD (1384 px de ancho contra 1394: márgenes de 108 contra 110/96 del teclado de ejemplo); la columna conserva su campo en reposo. El cursor es el del sistema.",
+        "en": "The keyboard is the system's and the web does not draw it. A 60 px Input/Chat Small field with SEND 8 px above the keyboard (302), floating from HUD margin to HUD margin (1384 px wide against 1394: 108 margins against the sample keyboard's 110/96); the column keeps its resting field. The cursor is the OS's."
       }
     },
     "focus-mode__landscape-collapsed__102-2164": {
@@ -69,17 +69,17 @@
       "name": "FocusMode-On-Portrait",
       "state": "same",
       "note": {
-        "es": "Botones (24,122 y 608,122; 88×88), video (252, 720×434) y encabezado del chat (686, 72 de alto, esquinas iguales) coinciden; tinta del glifo de salir 53–85 × 139–187 contra 53–84 × 139–187 y rotar idéntica (antes el glifo de salir caía 3 px más abajo). Los mensajes y el campo son del ChatPanel (#3593).",
-        "en": "Buttons (24,122 and 608,122; 88×88), video (252, 720×434) and chat header (686, 72 high, equal corners) match; the exit glyph ink is 53–85 × 139–187 against 53–84 × 139–187 and rotate is identical (the exit glyph used to sit 3 px lower). Messages and field are ChatPanel's (#3593)."
+        "es": "Botones (24,122 y 608,122; 88×88), video (252, 720×434) y encabezado del chat (686, de 72, esquinas iguales) coinciden; fondo del chat idéntico en 5 puntos. Tarjetas de 624 px a 24 px del borde y campo Input/Chat Large de 672 px; el texto de las tarjetas es de 28 px (Chat/Message Big) contra 32 en el marco, y el campo mide 82 contra 79 (el marco lo pisa con Bold 32).",
+        "en": "Buttons (24,122 and 608,122; 88×88), video (252, 720×434) and chat header (686, 72 high, equal corners) match; chat background identical at 5 points. 624 px cards 24 px from the edge and a 672 px Input/Chat Large field; the cards' text is 28 px (Chat/Message Big) against 32 in the frame, and the field is 82 against 79 (the frame overrides it with Bold 32)."
       }
     },
     "focus-mode__portrait-writing__102-2522": {
       "group": "portrait",
       "name": "FocusMode-On-Portrait-writing",
-      "state": "os",
+      "state": "same",
       "note": {
-        "es": "El teclado es del sistema: en la web el chat no se achica. En el teléfono el ChatPanel sube el campo sobre el teclado (no verificado: sin teléfono). El borde azul del campo es el foco del navegador.",
-        "en": "The keyboard is the system's: on the web the chat does not shrink. On the phone ChatPanel lifts the field above the keyboard (not verified: no phone). The field's blue border is the browser's focus ring."
+        "es": "El teclado es del sistema. Campo Input/Chat Large con SEND a 24 px de los bordes y 14 px sobre el teclado (el campo termina en 904), historial con su borde inferior sobre el campo y sin margen superior, como el marco; el campo mide 82 contra 87 (el cursor de 47 px de Figma no se dibuja). En el teléfono el chat sube con el teclado (no verificado: sin teléfono).",
+        "en": "The keyboard is the system's. An Input/Chat Large field with SEND 24 px from the edges and 14 px above the keyboard (it ends at 904), the history's lower edge over the field with no top padding, as the frame; the field is 82 against 87 (Figma's 47 px cursor is not drawn). On the phone the chat rises with the keyboard (not verified: no phone)."
       }
     },
     "focus-mode__portrait-collapsed__102-2614": {
@@ -158,10 +158,26 @@
       "where": "rn/src/hud/gallery.tsx"
     },
     {
+      "sev": "visible",
+      "what": {
+        "es": "Campo del chat y SEND",
+        "en": "Chat field and SEND"
+      },
+      "figma": {
+        "es": "Input/Chat (Small/Large) con SEND, sin botón de borrar ni flecha redonda",
+        "en": "Input/Chat (Small/Large) with SEND, no clear button and no round arrow"
+      },
+      "app": {
+        "es": "el ChatPanel viejo: flecha redonda, X de borrar",
+        "en": "the old ChatPanel: a round arrow and an X to clear"
+      },
+      "where": "rn/src/hud/ChatPanel.tsx (docked), rn/src/hud/Hud.tsx"
+    },
+    {
       "sev": "designer",
       "what": {
-        "es": "Mensajes, campo y escritura del chat",
-        "en": "Chat messages, field and typing"
+        "es": "Chat: tamaños de Chat/Message Big, campo con foco y copy",
+        "en": "Chat: Chat/Message Big sizes, the focused field and the copy"
       },
       "figma": {
         "es": "Chat/Message (Size=Big en vertical, tarjetas de 624 px, texto de 32 px), Input/Chat de 79 px",
@@ -204,20 +220,24 @@
       },
       "items": [
         {
-          "es": "Ronda 2, auditoría completa: los 7 frames releídos de Figma (todos Ready for dev), captura web en e337801b9, spec_diff y diferencia de píxeles por pantalla con las reglas sacadas, y cada línea decidida.",
-          "en": "Round 2, full audit: the 7 frames re-read from Figma (all Ready for dev), a web capture at e337801b9, spec_diff and a pixel diff per screen with the rules removed, and every line decided."
+          "es": "Ronda 3, el chat: se fusionó #3593 (Input/Chat con SEND, Chat/Message, ChatBox) y Focus Mode dibuja ese chat. Los marcos con campo son 102:1975, 102:2071, 102:2250 y 102:2522; ninguno dibuja un botón de borrar ni una flecha redonda. Las reglas «aceptadas» que escondían el chat se quitaron.",
+          "en": "Round 3, the chat: #3593 (Input/Chat with SEND, Chat/Message, ChatBox) was merged and Focus Mode draws that chat. The frames with a field are 102:1975, 102:2071, 102:2250 and 102:2522; none draws a clear button or a round arrow. The «accepted» rules that hid the chat were dropped."
         },
         {
-          "es": "Se corrigió: el glifo de los botones HUD (la web lo pintaba debajo del disco, apagado), la posición del glifo de salir, las esquinas de la franja vertical colapsada y las vistas previas (proporción del video y barra de gestos).",
-          "en": "Fixed: the HUD button glyph (the web painted it under the disc, dimmed), the exit glyph position, the collapsed portrait strip corners and the previews (video aspect and gesture-bar inset)."
+          "es": "Cambiado: el campo es `InputChat` del sistema de diseño (Small en horizontal, Large en vertical) con su SEND; al escribir en horizontal el campo (60 px) flota sobre el teclado de margen a margen del HUD y la columna conserva su campo en reposo, como 102:2071; en vertical el campo (Large con SEND) queda sobre el teclado y el historial muestra su borde inferior sin margen superior, como 102:2522; márgenes de 24 px, tarjetas de 624 px.",
+          "en": "Changed: the field is the design system's `InputChat` (Small in landscape, Large in portrait) with its SEND; typing in landscape the 60 px field floats over the keyboard from HUD margin to HUD margin and the column keeps its resting field, as 102:2071; in portrait the field (Large with SEND) sits on the keyboard and the history shows its lower edge with no top padding, as 102:2522; 24 px margins, 624 px cards."
         },
         {
-          "es": "Las 27 reglas de la ronda 1 se descartaron; las de esta ronda son más angostas y cada una cita su medición.",
-          "en": "The 27 round-1 rules were dropped; this round's are narrower and each one cites its measurement."
+          "es": "Las previews de escritura usan el teclado de los marcos (410 y 682 px), el texto escrito del marco y los mensajes del archivo del chat.",
+          "en": "The writing previews use the frames' keyboard (410 and 682 px), the frame's typed text and the chat file's messages."
         },
         {
-          "es": "El frame del aviso en el mundo (FocusMode-InteractionPropt 99:917, Ready for dev) no está en esta página: lo dibuja Godot (pill \"Focus Mode\" con el ícono de toque); no se auditó.",
-          "en": "The in-world prompt frame (FocusMode-InteractionPropt 99:917, Ready for dev) is not on this page: Godot draws it (the \"Focus Mode\" pill with the tap icon); it was not audited."
+          "es": "Verificado con spec_diff y con diferencia de píxeles por región (encabezados 1–2/255, tira plegada 0.3–0.9/255); lo que queda está en las reglas, cada una con su medición.",
+          "en": "Checked with spec_diff and a pixel diff per region (headers 1–2/255, collapsed strips 0.3–0.9/255); what is left is in the rules, each with its measurement."
+        },
+        {
+          "es": "El marco de la hint de salida (99:917, Godot) sigue sin estar en esta página.",
+          "en": "The in-world prompt frame (99:917, Godot) is still not on this page."
         }
       ]
     },
@@ -241,8 +261,12 @@
           "en": "The real safe areas (notch, gesture bar): the frames have none and this page's previews use 0; separate notch previews exist, with no frame."
         },
         {
-          "es": "El spec de Figma de esta ronda lo escribió un subagente a mano desde la salida de la herramienta (la herramienta no la guarda): se usó solo como pista y cada afirmación se comprobó contra los PNG de Figma.",
-          "en": "This round's Figma spec was typed to disk by a subagent from the tool output (the tool does not save it): it was used only as a lead and each claim was checked against the Figma PNGs."
+          "es": "Esta ronda el spec de Figma lo escribí yo desde la salida de la herramienta (no la guarda); cada marco se verificó contra sumas de control calculadas en Figma por el mismo script (cantidad de nodos, suma de cajas, textos y letras): las 7 coinciden.",
+          "en": "This round's Figma spec was written by hand from the tool output (it does not save it); each frame was checked against checksums computed in Figma by the same script (node count, box sum, texts and characters): all 7 match."
+        },
+        {
+          "es": "La fuente del texto (28 contra 32 px en las tarjetas verticales) y el cursor (la caja de 47 px de Figma) se miden, pero el cursor del sistema no se dibuja en la web.",
+          "en": "The message text (28 against 32 px in the vertical cards) and the cursor (Figma's 47 px box) are measured, but the OS cursor is not drawn on the web."
         }
       ]
     },
@@ -270,12 +294,24 @@
           "en": "The exit and rotate buttons sit 64 px from the video's edge: in Figma the video fills the area, cropped; the app shows the whole stream with black bars, and with a 16:9 in the chat-less area (1516×720) the buttons follow the visible video (118 px further in) instead of sitting over the black bar. Is the whole hole preferred, as the frame draws the margin?"
         },
         {
-          "es": "Escribiendo en horizontal, Figma estira el campo sobre el video (x 110 a 1504). Es una decisión de ubicación que necesita el campo de #3593; hoy queda en la columna.",
-          "en": "Typing in landscape, Figma stretches the field over the video (x 110 to 1504). It is a placement decision that needs #3593's field; today it stays in the column."
-        },
-        {
           "es": "No hay frame para un stream vertical (9:16): la app limita el video a la mitad de la pantalla para que el chat siga usable.",
           "en": "There is no frame for a vertical (9:16) stream: the app caps the video at half the screen so the chat stays usable."
+        },
+        {
+          "es": "Chat/Message Big: estos marcos lo dibujan a 32 px (y su descripción dice Body/Large 32); el archivo del chat y el componente usan 28. En horizontal las tarjetas miden 87.3 px aquí y 86 en el archivo del chat. ¿Cuál vale?",
+          "en": "Chat/Message Big: these frames draw it at 32 px (and its description says Body/Large 32); the chat file and the component use 28. In landscape the cards are 87.3 px high here and 86 in the chat file. Which one holds?"
+        },
+        {
+          "es": "Input/Chat con teclado: el estado Focus mide 60 px (Small) y 87 (Large), contra 51 y 79 sin foco, por un rectángulo de cursor de 27 y 47 px más alto que el texto; en la app el cursor es el del sistema y el campo mide 53 y 82. El campo vertical sin foco dibuja el texto en Bold 32 en el marco y el sistema lo da en 500.",
+          "en": "Input/Chat with the keyboard: the Focus state is 60 px (Small) and 87 (Large) against 51 and 79 without focus, from a 27 and 47 px cursor rectangle taller than the text; in the app the cursor is the OS's and the field is 53 and 82. The unfocused vertical field draws its text in Bold 32 in the frame and the system gives 500."
+        },
+        {
+          "es": "Escribiendo en horizontal el campo flota de x 110 a 1504 (alineado con el teclado de ejemplo: márgenes de 110 y 96); la app lo pone de margen a margen del HUD (108 y 108), como el chat de #3593.",
+          "en": "Typing in landscape the field floats from x 110 to 1504 (lined up with the sample keyboard: 110 and 96 margins); the app puts it from HUD margin to HUD margin (108 and 108), as #3593's chat."
+        },
+        {
+          "es": "El texto de ejemplo del campo es «Write a message»; la app usa «Message Nearby…» (el texto de #3593).",
+          "en": "The field's sample text is «Write a message»; the app uses «Message Nearby…» (#3593's copy)."
         }
       ]
     }
@@ -670,30 +706,30 @@
     {
       "kind": "accepted",
       "why": {
-        "es": "campo del chat estirado sobre el video al escribir (x 110 a 1504, sobre el teclado): en la app el campo queda en la columna, que es del ChatPanel (#3593); decisión abierta, ver Notas para diseño",
-        "en": "chat field stretched over the video while typing (x 110 to 1504, above the keyboard): in the app the field stays in the column, which is ChatPanel's (#3593); open decision, see Notes for design"
+        "es": "tarjetas de Chat/Message Small: 85.3 px de alto contra 87.3 en este marco (el archivo del chat dibuja 86, y el componente es de #3593); mismo hueco de 8 px, de ahí la deriva de 5.7 a −3.6 px; el borde degradado de la mención es un SVG; el texto de ejemplo menciona a @You",
+        "en": "Chat/Message Small cards: 85.3 px high against 87.3 in this frame (the chat file draws 86, and the component is #3593's); the same 8 px gap, hence the drift from 5.7 to −3.6 px; the mention's gradient border is an SVG; the sample text mentions @You"
       },
       "match": {
-        "screen": "landscape-writing",
+        "screen": "landscape-hint|landscape__|landscape-writing",
         "region": [
-          100,
-          230,
-          1510,
-          310
+          1150,
+          280,
+          1600,
+          645
         ]
       }
     },
     {
       "kind": "accepted",
       "why": {
-        "es": "chat horizontal (mensajes, campo, íconos de verificado): es el ChatPanel actual; #3593 lo rediseña con Chat/Message e Input/Chat. Medido: filas de 337 px contra 434, texto 18.7 contra 18, nombre sobre el texto en Figma y al costado en la app, campo de 48 px contra 51 y a 10 px del borde contra 16",
-        "en": "landscape chat (messages, field, verified seals): it is the current ChatPanel; #3593 restyles it with Chat/Message and Input/Chat. Measured: rows 337 px wide against 434, text 18.7 against 18, name above the text in Figma and beside it in the app, field 48 px against 51 and 10 px from the edge against 16"
+        "es": "texto de ejemplo del campo en reposo: «Write a message» a 50 % en Figma, «Message Nearby…» (copy de #3593) en el color del marcador; la app mide el campo entero",
+        "en": "the resting field's sample text: «Write a message» at 50 % in Figma, «Message Nearby…» (#3593's copy) in the placeholder colour; the app measures the whole field"
       },
       "match": {
         "screen": "landscape-hint|landscape__|landscape-writing",
         "region": [
           1150,
-          72,
+          646,
           1600,
           720
         ]
@@ -702,14 +738,46 @@
     {
       "kind": "accepted",
       "why": {
-        "es": "chat vertical (mensajes, campo, íconos de verificado): es el ChatPanel actual; #3593 lo rediseña (Size=Big, texto de 32 px, tarjetas de 624 px, campo de 79 px a 24 px de los bordes). Medido: filas de 337 px, texto 18.7, campo de 48 px a 10 px",
-        "en": "portrait chat (messages, field, verified seals): it is the current ChatPanel; #3593 restyles it (Size=Big, 32 px text, 624 px cards, a 79 px field 24 px from the edges). Measured: rows 337 px wide, 18.7 text, a 48 px field 10 px from the edges"
+        "es": "campo al escribir en horizontal: 1384 px contra 1394 (márgenes del HUD de 108 y 108 contra 110 y 96 del teclado de ejemplo, como el chat de #3593), SEND sigue al borde derecho, el texto lo mide entero la app y el cursor es del sistema",
+        "en": "typing field in landscape: 1384 px against 1394 (HUD margins of 108 and 108 against the sample keyboard's 110 and 96, as #3593's chat), SEND follows the right edge, the app measures the whole text field and the cursor is the OS's"
+      },
+      "match": {
+        "screen": "landscape-writing",
+        "region": [
+          100,
+          235,
+          1510,
+          310
+        ]
+      }
+    },
+    {
+      "kind": "accepted",
+      "why": {
+        "es": "tarjetas de Chat/Message Big: texto de 28 px (el componente) contra 32 en este marco, de ahí las alturas y la deriva vertical; el borde degradado de la mención es un SVG; el texto de ejemplo menciona a @You; el fondo del chat es idéntico (medido en 5 puntos)",
+        "en": "Chat/Message Big cards: 28 px text (the component) against 32 in this frame, hence the heights and the vertical drift; the mention's gradient border is an SVG; the sample text mentions @You; the chat background is identical (sampled at 5 points)"
       },
       "match": {
         "screen": "portrait__|portrait-writing",
         "region": [
           0,
-          590,
+          740,
+          720,
+          1470
+        ]
+      }
+    },
+    {
+      "kind": "accepted",
+      "why": {
+        "es": "campo vertical: 82 px contra 79 sin foco (el marco lo pisa con Bold 32; el sistema da 500) y contra 87 con foco (el cursor de 47 px de Figma, que el sistema no dibuja); el texto lo mide entero la app; el cursor es del sistema",
+        "en": "vertical field: 82 px against 79 unfocused (the frame overrides it with Bold 32; the system gives 500) and against 87 focused (Figma's 47 px cursor, which the OS does not draw); the app measures the whole text field; the cursor is the OS's"
+      },
+      "match": {
+        "screen": "portrait__|portrait-writing",
+        "region": [
+          0,
+          1470,
           720,
           1600
         ]
@@ -718,16 +786,32 @@
     {
       "kind": "accepted",
       "why": {
-        "es": "campo vertical con el teclado abierto: el teclado es del sistema; Figma deja el campo a 24 px de los bordes sobre el teclado, la app a 10 px (ChatPanel, #3593)",
-        "en": "portrait field with the keyboard up: the keyboard is the system's; Figma puts the field 24 px from the edges above the keyboard, the app 10 px (ChatPanel, #3593)"
+        "es": "campo vertical con el teclado: ver la regla del campo vertical; termina a 14 px sobre el teclado como el marco",
+        "en": "vertical field with the keyboard: see the vertical field rule; it ends 14 px above the keyboard as the frame"
       },
       "match": {
         "screen": "portrait-writing",
         "region": [
           0,
-          590,
+          800,
           720,
-          1600
+          918
+        ]
+      }
+    },
+    {
+      "kind": "accepted",
+      "why": {
+        "es": "la tarjeta de la mención, desplazada arriba del borde del historial: en Figma su recuadro de 194 px sube bajo el encabezado y se ve el último tramo; en la app el historial lo recorta en su borde (24 px de margen, mismo punto del campo); el texto es de 28 px contra 32",
+        "en": "the mention card, scrolled above the history's edge: in Figma its 194 px box rises under the header and only its last stretch shows; the app clips the history at its edge (same 24 px margin, same point over the field); the text is 28 px against 32"
+      },
+      "match": {
+        "screen": "portrait-writing",
+        "region": [
+          300,
+          690,
+          400,
+          740
         ]
       }
     }
