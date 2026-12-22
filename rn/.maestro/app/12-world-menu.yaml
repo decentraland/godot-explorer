@@ -2,7 +2,7 @@ appId: org.decentraland.godotexplorer
 name: World menu
 ---
 # Only the React Native layer over the world is checked. Nothing here reaches other players: no friend or
-# notification action is tapped. Chat is checked by hand. The Social panel is left out: its people are mock data
+# notification action is tapped. Chat is 23-chat's. The Social panel is left out: its people are mock data
 # and Maestro hangs reading it. Needs an English device.
 - runFlow: subflows/ensure-world.yaml
 

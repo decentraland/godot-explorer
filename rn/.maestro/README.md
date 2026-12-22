@@ -66,7 +66,7 @@ favorites, and cannot be undone; the flows after it start as a new account. It r
 | `09-discover-landscape` | World menu Discover panel (cards, three dots, rail, JUMP IN), Explore More with the home layout, reminder |
 | `10-backpack` | Wearable and emote slots, filters, a change kept after restarting the app |
 | `11-profile` | Edit form, links, dropdowns and text saved and kept after a restart, Copy name and address, leaving with changes |
-| `12-world-menu` | Drawer, Backpack / Settings / Profile from the world. Chat is checked by hand |
+| `12-world-menu` | Drawer, Backpack / Settings / Profile from the world |
 | `13-world-backpack` | Backpack from a world: landscape, skin colour (ends on a preset), hair and eye colour (put back), glasses, an emote slot, the filter, kept after leaving. The world coming back is checked by hand (#3452) |
 | `14-world-profile` | Edit Profile from a world: name typed and discarded, description and profession saved and cleared |
 | `15-settings` | Every section's controls, the Help & Support links, Report Bug and Report Content, Copy version |
@@ -76,29 +76,33 @@ favorites, and cannot be undone; the flows after it start as a new account. It r
 | `19-delete-account` | **Destructive.** Deletes the phone's guest and returns to the account home |
 | `20-entry-resume` | Closing the app halfway through the entry comes back to the avatars |
 | `21-entry-guest` | Legal links, avatar editor and its dialogs, name rules, first world (carousel `JUMP IN` or straight in), name and look applied; needs a guest without a published name |
+| `23-chat` | Nearby chat in the `kuruk.dcl.eth` world: opening and closing, the send button, the draft, Back and leaving the app. Nothing is sent; received messages, mentions and links are checked by hand |
 
-`20-entry-resume` and `21-entry-guest` need a new account: they run last, after `19-delete-account`, and fail on a
+`20-entry-resume` and `21-entry-guest` need a new account: they run after `19-delete-account`, and fail on a
 phone whose guest already has a published name. `app/subflows/` holds the steps these flows share.
 
 ### Known limits
 
-Failing in the last full run (2026-12-14, build 3056, Android):
+Failing on build 2.0.0.3164 (2026-12-21, Android), after rerunning the flows that needed it:
 
 | Flow | Stops at |
 | --- | --- |
-| `02-sign-in` | "Cancel" after MetaMask sometimes does nothing (flaky) |
-| `05-search` | A World is not found by its full name, `kuruk.dcl.eth` ([#3488](https://github.com/decentraland/godot-explorer/issues/3488)) |
-| `08-event-sheet` | The reminder is not shown when the sheet is reopened ([#3564](https://github.com/decentraland/godot-explorer/issues/3564)) |
-| `09-discover-landscape` | The X of a place card does not close it ([#3499](https://github.com/decentraland/godot-explorer/issues/3499)) |
+| `05-search` | A World is not found by its full name ([#3488](https://github.com/decentraland/godot-explorer/issues/3488)) |
+| `09-discover-landscape` | After closing a place card the card does not open again, and the world shows without the menu (no issue, cause not confirmed) |
 | `11-profile` | Copy shows its toast and the clipboard stays empty ([#3266](https://github.com/decentraland/godot-explorer/issues/3266)) |
-| `13-world-backpack` | An unequipped emote comes back after reopening the Backpack ([#3491](https://github.com/decentraland/godot-explorer/issues/3491)) |
+| `13-world-backpack` | An unequipped emote comes back ([#3491](https://github.com/decentraland/godot-explorer/issues/3491)) |
+| `14-world-profile` | Saving from a world never shows "Profile updated" and the texts are not kept (no issue) |
 | `15-settings` | Report Bug does nothing ([#3266](https://github.com/decentraland/godot-explorer/issues/3266)) |
-| `16-settings-toggles` | "Very Low" is not offered and should be ([#3569](https://github.com/decentraland/godot-explorer/issues/3569)) |
-| `18-deeplinks` | A link opened while in a World or Genesis City ends on Discover ([#3568](https://github.com/decentraland/godot-explorer/issues/3568)) |
+| `16-settings-toggles` | "Very Low" is not offered ([#3569](https://github.com/decentraland/godot-explorer/issues/3569), closed after that build and not rerun) |
+| `18-deeplinks` | A link opened while in a world ends on Discover ([#3568](https://github.com/decentraland/godot-explorer/issues/3568)) |
+
+Flaky: in `02-sign-in` "Cancel" after MetaMask sometimes does nothing; in `23-chat` the panel's X did not close the
+chat in 2 of 7 runs.
 
 No flow checks the duration or the start time of recurring events ([#3565](https://github.com/decentraland/godot-explorer/issues/3565)).
 
-- Written for Android. A first run on iOS (2026-12-03) failed most flows; they are not adapted yet.
+- The flows carry iOS steps, but there is no full iOS run on a single build yet. `23-chat` passed on an iPhone
+  without clearing the app's data.
 - maestro-runner could hang on an element tap on animated screens; a full run on 2026-12-14 without
   `MAESTRO_WAIT_FOR_IDLE_TIMEOUT=0` did not. Set it if a tap hangs.
 - In landscape Android opens a full-screen keyboard, and `eraseText` and `inputText` do nothing while it is open (the
