@@ -299,6 +299,7 @@ export function ChatPanel({
         placeholder={t('CHAT_MESSAGE_NEARBY')}
         sendLabel={t('CHAT_SEND')}
         size={portrait ? 'large' : 'small'}
+        style={typing && !portrait ? styles.typingInput : undefined}
         selection={typing ? forced : undefined}
         onSelectionChange={
           typing
@@ -315,6 +316,7 @@ export function ChatPanel({
         style={[
           styles.fill,
           portrait ? styles.dockedBig : styles.docked,
+          writing && portrait && styles.dockedWriting,
           writing && portrait && { marginBottom: keyboard },
         ]}
       >
@@ -324,7 +326,7 @@ export function ChatPanel({
           importantForAccessibility="no-hide-descendants"
           style={[styles.relayout, { height: 1 + (relayout % 2) }]}
         />
-        <View style={styles.fill}>
+        <View style={[styles.fill, portrait && styles.dockedHistory]}>
           {history('chatOpen')}
           {writing && !!(commands.length || mentions.length) && (
             <View style={styles.dockedSuggestions}>
@@ -541,8 +543,10 @@ const styles = StyleSheet.create({
     gap: space.md,
     paddingTop: space['40'],
     paddingHorizontal: space.lg,
-    paddingBottom: space['14'],
+    paddingBottom: space['40'],
   },
+  dockedWriting: { paddingTop: 0, paddingBottom: space['14'] },
+  dockedHistory: { marginLeft: -space.xs, marginRight: space['40'] },
   dockedSuggestions: {
     position: 'absolute',
     left: 0,

@@ -386,8 +386,8 @@ export function Hud({
               keyboardHeight={keyboardHeight}
               portrait={window.height > window.width}
               fieldBox={{
-                left: -(window.width - device.right - CHAT_WIDTH - device.left),
-                right: 0,
+                left: ins.left - (window.width - device.right - CHAT_WIDTH),
+                right: Math.max(0, ins.right - device.right),
               }}
               mode={focusChat}
               lines={feed.lines}

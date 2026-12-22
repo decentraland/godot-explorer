@@ -7,6 +7,7 @@ import { Control_Tags } from '../src/core/native';
 import { CHAT_WIDTH, HINT_MS, pillarWidth } from '../src/hud/FocusMode';
 import { InputChat, space, u } from '@dcl/ui-native';
 import { Hud } from '../src/hud/Hud';
+import { HUD_SIZES, hudInsets } from '../src/hud/layout';
 import { HudApi, coreHudApi } from '../src/hud/hudApi';
 import { setMenuOpen } from '../src/hud/hudSignals';
 import { MOCK_PROFILES } from '../src/hud/mockProfiles';
@@ -217,8 +218,14 @@ describe('Focus Mode', () => {
         StyleSheet.flatten(n.props.style)?.left < -100,
     )[0];
     const style = StyleSheet.flatten(overlay.props.style);
-    expect(style.left).toBeCloseTo(-(800 - CHAT_WIDTH));
-    expect(style.right).toBe(0);
+    // From the HUD's margin to the HUD's margin, as the typing chat's field.
+    expect(style.left).toBeCloseTo(
+      hudInsets(metrics.insets).left - (800 - CHAT_WIDTH),
+    );
+    expect(style.right).toBeCloseTo(hudInsets(metrics.insets).right);
+    expect(
+      StyleSheet.flatten(overlay.props.children.props.style).height,
+    ).toBeCloseTo(u(HUD_SIZES.chatTypingInputHeight / 2));
     expect(style.bottom).toBeCloseTo(space.xs);
   });
 
