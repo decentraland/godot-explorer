@@ -371,7 +371,7 @@ func _calculate_native_effective_volume() -> float:
 	var config = Global.get_config()
 	var master_volume: float = config.audio_general_volume / 100.0
 	var scene_volume: float = config.audio_scene_volume / 100.0
-	return master_volume * scene_volume * dcl_volume
+	return master_volume * scene_volume * dcl_volume * _spatial_gain()
 
 
 ## Update volume for native player (ExoPlayer or AVPlayer)
@@ -401,9 +401,12 @@ func _update_av_player_volume():
 
 
 ## LiveKit uses Godot's AudioStreamPlayer which goes through audio buses
-## Godot buses handle master/scene volume, we only apply video's own volume
+## Godot buses handle master/scene volume, we only apply video's own volume.
+## The node is a 2D player, so the spatial rolloff is applied here as well.
 func _update_livekit_volume():
-	var effective_volume: float = 0.0 if (dcl_muted or not _is_playing) else dcl_volume
+	var effective_volume: float = (
+		0.0 if (dcl_muted or not _is_playing) else dcl_volume * _spatial_gain()
+	)
 
 	if absf(effective_volume - _last_effective_volume) < 0.001:
 		return
@@ -413,6 +416,30 @@ func _update_livekit_volume():
 		-80.0 if effective_volume <= 0.0 else maxf(-80.0, linear_to_db(effective_volume))
 	)
 	self.volume_db = db_volume
+
+
+## Unity's linear rolloff for spatial media, folded into the volume because no
+## backend reaches a Godot AudioStreamPlayer3D: ExoPlayer and AVPlayer mix outside
+## Godot's audio graph and the LiveKit path runs through a 2D player (#2800).
+## Panning needs the decoded PCM in a 3D player, which none of them has.
+func _spatial_gain() -> float:
+	return spatial_gain(_listener_distance())
+
+
+## Distance to the audio listener, resolved the way Godot's own 3D players do it.
+## Zero when it cannot be resolved, which leaves the video at full volume.
+func _listener_distance() -> float:
+	if not is_inside_tree():
+		return 0.0
+
+	var listener: Node3D = get_viewport().get_audio_listener_3d()
+	if listener == null:
+		listener = get_viewport().get_camera_3d()
+	var source := get_parent() as Node3D
+	if listener == null or source == null:
+		return 0.0
+
+	return source.global_position.distance_to(listener.global_position)
 
 
 ## Update video state variables based on current backend state

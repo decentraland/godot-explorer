@@ -1,4 +1,6 @@
-use crate::av::backend::BackendType;
+use crate::{
+    av::backend::BackendType, scene_runner::components::media_spatial_audio::MediaSpatialAudio,
+};
 use godot::classes::{AudioStreamPlayer, ImageTexture};
 use godot::prelude::*;
 
@@ -63,6 +65,9 @@ pub struct DclVideoPlayer {
     /// on desktop too.
     #[var]
     dcl_playing: bool,
+
+    /// Resolved `spatial*` fields of `PBVideoPlayer`.
+    spatial_audio: MediaSpatialAudio,
 }
 
 #[godot_api]
@@ -134,6 +139,19 @@ impl DclVideoPlayer {
     #[func]
     pub fn get_backend_type(&self) -> i32 {
         self.backend_type.to_gd_int()
+    }
+
+    /// Gain for a listener at `distance`. ExoPlayer and AVPlayer mix outside
+    /// Godot's audio graph and the LiveKit path runs through a 2D player, so
+    /// neither can position itself; GDScript folds the gain into the volume it
+    /// sets on them.
+    #[func]
+    pub fn spatial_gain(&self, distance: f32) -> f32 {
+        self.spatial_audio.gain_at(distance)
+    }
+
+    pub fn set_spatial_audio(&mut self, value: MediaSpatialAudio) {
+        self.spatial_audio = value;
     }
 
     /// Check if this is a LiveKit backend
