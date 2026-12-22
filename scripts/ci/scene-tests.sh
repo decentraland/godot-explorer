@@ -103,6 +103,8 @@ curl -fs "$REALM/about" >/dev/null || { echo "the scene-test realm did not come 
 ARGS=(--path "$ROOT/godot" --fixed-fps 60)
 [ "$HEADLESS" = 1 ] && ARGS+=(--headless)
 ARGS+=(--scene-test "$PARCELS" --realm "$REALM" --snapshot-folder "$ROOT/tests/snapshots/scenes")
+# Off by default behind a remote flag; its scene test needs it.
+ARGS+=(--avatar-movement)
 ARGS+=(${EXTRA[@]+"${EXTRA[@]}"})
 
 echo "Running the scene tests: $PARCELS"

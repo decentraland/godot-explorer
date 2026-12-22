@@ -18,8 +18,8 @@ use crate::{
     },
     godot_classes::{
         dcl_avatar::DclAvatar, dcl_camera_3d::DclCamera3D, dcl_global::DclGlobal,
-        dcl_locomotion_settings::DclLocomotionSettings, dcl_ui_control::DclUiControl,
-        dcl_virtual_camera::DclVirtualCamera,
+        dcl_locomotion_settings::DclLocomotionSettings, dcl_player_movement::DclPlayerMovement,
+        dcl_ui_control::DclUiControl, dcl_virtual_camera::DclVirtualCamera,
         rpc_sender::take_and_compare_snapshot_response::DclRpcSenderTakeAndCompareSnapshotResponse,
     },
     realm::dcl_scene_entity_definition::DclSceneEntityDefinition,
@@ -45,6 +45,7 @@ use tokio::sync::mpsc::error::TrySendError;
 
 use super::{
     components::{
+        avatar_movement::MovementFrame,
         pointer_events::{
             entity_player_distance, event_info_in_range, find_active_proximity_entity,
             get_entity_pointer_event, pointer_events_system,
@@ -60,6 +61,7 @@ use super::{
     input::InputState,
     loading_funnel::{LoadingBeginContext, LoadingFunnel},
     loading_session::{LoadingPhase, LoadingSession},
+    player_movement::PlayerMovement,
     pool_manager::PoolManager,
     scene::{
         Dirty, GlobalSceneType, GodotDclRaycastResult, RaycastResult, Scene, SceneState, SceneType,
@@ -83,7 +85,7 @@ pub struct SceneManager {
     // Safe rect: device safe area + the HUD margins, WITHOUT the chat column.
     safe_area: Rect2i,
 
-    scenes: HashMap<SceneId, Scene>,
+    pub(super) scenes: HashMap<SceneId, Scene>,
 
     // The Player (avatar/body) dies with the Explorer on teardown while the
     // SceneManager autoload survives. Nullable + validity-filtered getters so a
@@ -123,7 +125,7 @@ pub struct SceneManager {
     cached_raycast_query: Gd<PhysicsRayQueryParameters3D>,
 
     player_position: Vector2i,
-    current_parcel_scene_id: SceneId,
+    pub(super) current_parcel_scene_id: SceneId,
     last_current_parcel_scene_id: SceneId,
 
     thread_sender_to_main: std::sync::mpsc::SyncSender<SceneResponse>,
@@ -131,7 +133,7 @@ pub struct SceneManager {
 
     total_time_seconds_time: f32,
     pause: bool,
-    begin_time: Instant,
+    pub(super) begin_time: Instant,
     sorted_scene_ids: Vec<SceneId>,
     dying_scene_ids: Vec<SceneId>,
     crashed_scene_ids: Vec<SceneId>,
@@ -153,7 +155,7 @@ pub struct SceneManager {
     // so we can observe how far it gets before an eventual OOM. Session-scoped.
     memory_warning_dismissed: bool,
 
-    input_state: InputState,
+    pub(super) input_state: InputState,
     // Entity currently in the "active hover" state (raycast target AND within its
     // interaction range), with the hit captured when it became active. Drives cursor
     // HOVER_ENTER/LEAVE so they respond to distance changes, not just target changes.
@@ -209,6 +211,8 @@ pub struct SceneManager {
     // Foreground apply time already spent this frame (kick + collect), µs.
     frame_apply_spent_us: i64,
     frame_sync_stats: FrameSyncStats,
+
+    pub(super) player_movement: PlayerMovement,
 }
 
 /// Renderer state captured once per frame at the kick and handed to every scene
@@ -220,6 +224,7 @@ struct FrameContext {
     camera_mode: i32,
     primary_pointer_info: Option<PbPrimaryPointerInfo>,
     frames_count: u64,
+    movement: Option<MovementFrame>,
 }
 
 /// Whole-runner frame-sync counters (see `get_frame_sync_stats`).
@@ -1802,6 +1807,7 @@ impl SceneManager {
             camera_mode,
             primary_pointer_info,
             frames_count,
+            movement: self.build_movement_frame(),
         }
     }
 
@@ -1850,6 +1856,7 @@ impl SceneManager {
             apply_only,
             self.bench_disable_tweens,
             self.bench_disable_transforms,
+            ctx.movement.as_ref(),
         )
     }
 
@@ -2216,14 +2223,16 @@ impl SceneManager {
     /// Waits, within the frame's leftover slack (`collect_deadline`), for the
     /// outputs of the kicked foreground scenes, applies them, and syncs the
     /// PLAYER/CAMERA reflector nodes against the final camera pose. A scene that
-    /// misses the deadline does not delay the frame.
-    pub(crate) fn frame_sync_collect_phase(&mut self) {
+    /// misses the deadline does not delay the frame. Returns the movement to hand to the
+    /// player node when a scene drives it.
+    pub(crate) fn frame_sync_collect_phase(&mut self) -> Option<Gd<DclPlayerMovement>> {
         let collect_start = Instant::now();
         self.receive_from_thread();
 
         let foreground = self.frame_sync_stats.foreground.clone();
         let mut waited_us: u64 = 0;
         let mut missed: HashSet<SceneId> = HashSet::new();
+        let mut movement = None;
 
         let kicked_frame = match (self.pause, self.frame_kick_start, self.frame_ctx.take()) {
             (false, Some(kick_start), Some(ctx)) => Some((kick_start, ctx)),
@@ -2270,6 +2279,7 @@ impl SceneManager {
             for scene_id in foreground.iter() {
                 self.apply_foreground_outputs(scene_id, &ctx);
             }
+            movement = self.drive_player(&foreground);
         }
 
         for scene_id in missed.iter() {
@@ -2303,6 +2313,7 @@ impl SceneManager {
         self.emit_tick_perf_warnings();
         self.log_frame_sync_health();
         self.sync_player_camera_reflectors();
+        movement
     }
 
     /// One info line per ~minute of frames: rendered frames vs scene ticks,
@@ -3373,6 +3384,15 @@ impl SceneManager {
     #[signal]
     pub fn locomotion_settings_changed(settings: Gd<DclLocomotionSettings>);
 
+    /// A scene moved the player this frame (`movement.driven`), or just stopped doing it.
+    #[signal]
+    pub fn player_moved_by_scene(movement: Gd<DclPlayerMovement>);
+
+    /// Lets scenes drive the player with `AvatarMovement` and read `AvatarMovementInfo`.
+    pub fn set_avatar_movement_enabled(&mut self, enabled: bool) {
+        self.player_movement.enabled = enabled;
+    }
+
     pub fn get_all_scenes_mut(&mut self) -> &mut HashMap<SceneId, Scene> {
         &mut self.scenes
     }
@@ -3874,6 +3894,7 @@ impl INode for SceneManager {
             frame_ctx: None,
             frame_apply_spent_us: 0,
             frame_sync_stats: FrameSyncStats::default(),
+            player_movement: Default::default(),
         }
     }
 
@@ -3969,7 +3990,9 @@ impl INode for SceneManager {
         // Note: Trigger area collision detection is now handled via PhysicsServer3D monitor callbacks
         // (area_set_monitor_callback). ENTER/EXIT events are processed in update_trigger_area.
 
-        let changed_inputs = self.input_state.get_new_inputs();
+        let changed_inputs = self
+            .input_state
+            .get_new_inputs(self.player_movement.driven_player_focused());
         let current_raycast = self.get_current_mouse_entity();
 
         // Extract scene entity result for pointer events system
@@ -4279,6 +4302,8 @@ impl INode for SceneManager {
             return;
         };
 
+        self.player_movement.start_frame(delta as f32);
+
         let kick_start = Instant::now();
         let start_time_us = (kick_start - self.begin_time).as_micros() as i64;
         self.total_time_seconds_time += delta as f32;
@@ -4301,6 +4326,8 @@ impl INode for SceneManager {
         }
 
         self.frame_kick_start = Some(kick_start);
+        // The replies cast rays from entities that hang from the player and the camera.
+        self.sync_player_camera_reflectors();
         let foreground = self.foreground_scene_ids();
         let mut scene_to_remove: HashSet<SceneId> = HashSet::new();
         for scene_id in foreground.iter() {

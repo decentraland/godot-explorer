@@ -418,6 +418,33 @@ if elapsed_from_kill_us > 10 * 1e6 as i64 {
 
 **Additional**: VM_HANDLES entries are now properly cleaned up when scenes are removed.
 
+## Player Movement by a Scene
+
+A scene drives the player by writing `AvatarMovement` on `PlayerEntity` in every update. It reads
+what happened from `AvatarMovementInfo` in the reply. Without such a scene, the native controller
+(`player/body.rs`) moves the player.
+
+```
+KICK     reply: AvatarMovementInfo + player/camera transforms + input + raycast results
+           ↓ scene onUpdate
+COLLECT  output: AvatarMovement → SceneManager::drive_player (player_movement.rs)
+           ↓ carry by the moving ground, slide, clamp to the realm floor
+         signal player_moved_by_scene → scene_driven.rs (avatar flags, FOV, emotes)
+```
+
+- **Who drives**: the scene of the current parcel, else the global scene that started last. A scene
+  whose latest update did not write the component lets go of the player.
+- **Missed frames**: a scene that answers late keeps moving the player with its last velocity.
+- **Teleports**: a velocity computed before a teleport is not applied after it.
+- **Animations**: the scene names a clip; `scene_driven.rs` maps the clips of the movement
+  scene to the avatar's own animations. Other names fall back to the speed and the ground.
+- **Flags**: `avatar-movement` turns the components on. `movement-scene` names the world whose scene
+  drives the player by default. For a local run:
+
+```bash
+cargo run -- run -- --avatar-movement --movement-scene movecontroller.dcl.eth
+```
+
 ## Performance Considerations
 
 1. **Channel Capacity**: Main→Thread channel has capacity 1, preventing queue buildup

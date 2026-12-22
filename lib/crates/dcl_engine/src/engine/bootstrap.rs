@@ -7,7 +7,8 @@ use godot::prelude::*;
 use crate::analytics::metrics::Metrics;
 use crate::app::{
     analytics_controller::AnalyticsController, feature_flags::FeatureFlags,
-    gltf_importer::CustomGltfImporter, music_player::MusicPlayer, snapshot::Snapshot,
+    gltf_importer::CustomGltfImporter, movement_scene::MovementSceneLoader,
+    music_player::MusicPlayer, snapshot::Snapshot,
 };
 use crate::engine::local_task::defer;
 use crate::fetcher::scene_fetcher::SceneFetcher;
@@ -131,6 +132,9 @@ pub fn create_extra_services(global: &mut Gd<DclGlobal>) {
     flags.set_name("feature_flags");
     global.add_child(&flags);
     global.bind_mut().feature_flags = Some(flags);
+    let mut movement_scene = MovementSceneLoader::new_alloc();
+    movement_scene.set_name("movement_scene");
+    global.add_child(&movement_scene);
 
     let late: Vec<Gd<Node>> = {
         let g = global.bind();

@@ -101,6 +101,7 @@ fn state_name(state: &super::scene::SceneUpdateState) -> &'static str {
         S::AvatarLocomotionSettings => "AvatarLocomotionSettings",
         S::PhysicsCombinedForce => "PhysicsCombinedForce",
         S::PhysicsCombinedImpulse => "PhysicsCombinedImpulse",
+        S::AvatarMovement => "AvatarMovement",
         S::CameraModeArea => "CameraModeArea",
         S::InputModifier => "InputModifier",
         S::TouchScreenControls => "TouchScreenControls",
@@ -126,6 +127,7 @@ use super::{
         avatar_data::update_avatar_scene_updates,
         avatar_locomotion_settings::update_avatar_locomotion_settings,
         avatar_modifier_area::update_avatar_modifier_area,
+        avatar_movement::{update_avatar_movement, write_avatar_movement_info, MovementFrame},
         avatar_shape::update_avatar_shape,
         billboard::update_billboard,
         camera_mode_area::update_camera_mode_area,
@@ -142,7 +144,7 @@ use super::{
         particle_system::update_particle_system,
         physics_combined::{update_physics_combined_force, update_physics_combined_impulse},
         pointer_events::update_scene_pointer_events,
-        raycast::update_raycasts,
+        raycast::{run_raycasts, update_raycasts},
         realm_info::sync_realm_info,
         skybox::update_skybox,
         skybox_time::update_skybox_time,
@@ -208,6 +210,7 @@ pub fn _process_scene(
     apply_only: bool,
     bench_disable_tweens: bool,
     bench_disable_transforms: bool,
+    movement_frame: Option<&MovementFrame>,
 ) -> bool {
     let crdt = scene.dcl_scene.scene_crdt.clone();
 
@@ -548,6 +551,10 @@ pub fn _process_scene(
                     update_physics_combined_impulse(scene, crdt_state, current_parcel_scene_id);
                     false
                 }
+                SceneUpdateState::AvatarMovement => {
+                    update_avatar_movement(scene, crdt_state);
+                    false
+                }
                 SceneUpdateState::CameraModeArea => {
                     update_camera_mode_area(scene, crdt_state);
                     false
@@ -603,6 +610,10 @@ pub fn _process_scene(
                 }
                 SceneUpdateState::ComputeCrdtState => {
                     update_avatar_scene_updates(scene, crdt_state);
+                    run_raycasts(scene, crdt_state);
+                    if let Some(movement_frame) = movement_frame {
+                        write_avatar_movement_info(scene, crdt_state, movement_frame);
+                    }
 
                     if scene.godot_dcl_scene.hierarchy_changed_3d {
                         scene
@@ -629,9 +640,13 @@ pub fn _process_scene(
                         let stored_player_transform = transform_mut
                             .get(&SceneEntityId::PLAYER)
                             .and_then(|value| value.value.as_ref());
-                        if stored_player_transform.map(|value| &value.translation)
-                            != Some(&player_transform.translation)
-                        {
+                        let player_moved = stored_player_transform.is_none_or(|stored| {
+                            stored.translation != player_transform.translation
+                                // The scene in control turns the avatar from where it faces.
+                                || (movement_frame.is_some()
+                                    && stored.rotation != player_transform.rotation)
+                        });
+                        if player_moved {
                             transform_mut.put(SceneEntityId::PLAYER, Some(player_transform));
                         }
 

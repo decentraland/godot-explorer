@@ -9,7 +9,8 @@
 //! callback of the frame (`SceneFrameSyncCollector`, `process_priority =
 //! i32::MAX`) it COLLECTS: it waits for the outputs of the scenes it kicked, but
 //! only for the frame's leftover slack (see `SceneManager::collect_deadline`),
-//! applies them to the Godot nodes and returns, so a scene that keeps up draws
+//! applies them to the Godot nodes, moves the player if a scene drives it
+//! (`player_movement.rs`) and returns, so a scene that keeps up draws
 //! its reaction to this frame's input in this frame.
 //!
 //! A slow scene never lowers the fps (same as the Bevy and Unity explorers): the
@@ -143,7 +144,11 @@ impl INode for SceneFrameSyncCollector {
         let Ok(mut manager) = parent.try_cast::<SceneManager>() else {
             return;
         };
-        manager.bind_mut().frame_sync_collect_phase();
+        let movement = manager.bind_mut().frame_sync_collect_phase();
+        // Emitted with the manager free, so the player can call it back.
+        if let Some(movement) = movement {
+            manager.signals().player_moved_by_scene().emit(&movement);
+        }
     }
 }
 

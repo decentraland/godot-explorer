@@ -22,6 +22,7 @@
     { "path": "54,-66-ui-dropdown" },
     { "path": "54,-68-nft-shape" },
     { "path": "54,-76-scene-wearables" },
-    { "path": "56,-53-avatar-shape-motion" }
+    { "path": "56,-53-avatar-shape-motion" },
+    { "path": "58,-53-avatar-movement" }
   ]
 }

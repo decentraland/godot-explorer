@@ -12,5 +12,6 @@ pub mod movement_systems;
 pub mod outline_system;
 pub mod pinch_zone;
 pub mod rig;
+pub(crate) mod scene_driven;
 pub mod step_up;
 pub mod stuck_detector;

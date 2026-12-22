@@ -16,6 +16,7 @@ use super::{
     },
     outline_system::OutlineSystem,
     rig::{self, resolve_is_grounded, rig_targets},
+    scene_driven::SceneDriven,
     stuck_detector::StuckDetector,
 };
 use crate::{
@@ -24,7 +25,7 @@ use crate::{
     fetcher::globals,
     godot_classes::{
         dcl_avatar::DclAvatar, dcl_camera_3d::DclCamera3D, dcl_global::DclGlobal,
-        dcl_locomotion_settings::DclLocomotionSettings,
+        dcl_locomotion_settings::DclLocomotionSettings, dcl_player_movement::DclPlayerMovement,
     },
 };
 
@@ -179,7 +180,7 @@ fn smoothstep(edge0: f32, edge1: f32, x: f32) -> f32 {
 pub struct Player {
     base: Base<CharacterBody3D>,
 
-    last_position: Vector3,
+    pub(super) last_position: Vector3,
     #[var(pub)]
     pub actual_velocity_xz: f32,
 
@@ -199,9 +200,9 @@ pub struct Player {
     hard_landing_cooldown: f32,
 
     #[var(pub)]
-    jump_count: i32,
+    pub(super) jump_count: i32,
     #[var(pub)]
-    glide_state: i32,
+    pub(super) glide_state: i32,
 
     #[var(pub)]
     camera_mode_change_blocked: bool,
@@ -210,28 +211,28 @@ pub struct Player {
     #[var(pub)]
     pub(super) current_direction: Vector3,
     #[var(pub)]
-    time_falling: f32,
+    pub(super) time_falling: f32,
     #[var(pub)]
     current_profile_version: i32,
 
     /// Persistent velocity accumulating scene-driven impulses (full XYZ) and forces (XZ only:
     /// force.y feeds gravity). Decays via drag each tick.
     #[var(pub)]
-    external_velocity: Vector3,
+    pub(super) external_velocity: Vector3,
 
-    hard_landing_timer: f32,
+    pub(super) hard_landing_timer: f32,
     locomotion_settings: Option<Gd<DclLocomotionSettings>>,
     jump_buffer: f32,
     accel_weight: f32,
     glide_timer: f32,
-    time_since_last_jump: f32,
-    time_since_glide_end: f32,
+    pub(super) time_since_last_jump: f32,
+    pub(super) time_since_glide_end: f32,
     air_jump_delay_timer: f32,
     air_jump_direction: Vector3,
-    ground_distance: f32,
+    pub(super) ground_distance: f32,
     /// `supported || in_coyote` of the last physics tick: the jump icon reads it so it agrees with
     /// the press (#2960).
-    jump_action_grounded: bool,
+    pub(super) jump_action_grounded: bool,
     /// True while AvatarRaycast is aimed at the crosshair (mobile, non-cinematic): gates the
     /// restore-to-default so it does not write constants every tick.
     avatar_raycast_crosshair_active: bool,
@@ -246,6 +247,7 @@ pub struct Player {
     /// RIDs excluded from the ground and step probes: the body and the avatar's colliders.
     pub(super) raycast_exclude: Array<Rid>,
     pub(super) movement: MovementSystems,
+    pub(super) scene_driven: SceneDriven,
 
     // Pinch-to-zoom (mobile).
     pinch_accumulated_delta: f32,
@@ -316,6 +318,7 @@ impl ICharacterBody3D for Player {
             crosshair_prev_mode: CameraMode::ThirdPerson,
             raycast_exclude: Array::new(),
             movement: MovementSystems::default(),
+            scene_driven: SceneDriven::default(),
             pinch_accumulated_delta: 0.0,
             pinch_start_mode: CameraMode::ThirdPerson,
             camera_mode_tween: None,
@@ -428,6 +431,10 @@ impl ICharacterBody3D for Player {
             .connect_other(&this, |this: &mut Self, settings| {
                 this.set_locomotion_settings(settings)
             });
+        runner
+            .signals()
+            .player_moved_by_scene()
+            .connect_other(&this, Self::on_moved_by_scene);
         self.on_scene_changed();
 
         // Reset the pinch zoom on a deliberate transition only.
@@ -460,6 +467,11 @@ impl ICharacterBody3D for Player {
     }
 
     fn physics_process(&mut self, dt: f64) {
+        if self.scene_driven.active {
+            self.update_crosshair_screen_position(dt as f32);
+            self.update_avatar_raycast_to_crosshair();
+            return;
+        }
         self.physics_tick(dt as f32);
     }
 }
@@ -781,16 +793,8 @@ impl Player {
     pub fn move_to(&mut self, target: Vector3, #[opt(default = true)] check_stuck: bool) {
         self.base_mut().set_global_position(target);
         self.base_mut().set_velocity(Vector3::ZERO);
-        // A teleport mid-glide (or mid-air-jump hover) must not carry the glider lift or the
-        // frozen gravity into the destination: back to a grounded-idle baseline, which the next
-        // tick re-derives.
-        self.jump_count = 0;
-        self.glide_state = GLIDE_CLOSED;
-        self.glide_timer = 0.0;
-        self.jump_buffer = 0.0;
-        self.air_jump_delay_timer = 0.0;
-        // Landing at the destination: a teleport down is not a fall.
-        self.movement.fall_apex_y = target.y;
+        DclPlayerMovement::notify_teleport();
+        self.reset_airborne_state(target.y);
         if check_stuck {
             if let Some(detector) = &mut self.stuck_detector {
                 detector.bind_mut().check_stuck();
@@ -800,6 +804,19 @@ impl Player {
 }
 
 impl Player {
+    /// A teleport mid-glide (or mid-air-jump hover) must not carry the glider lift or the frozen
+    /// gravity into the destination: back to a grounded-idle baseline, which the next tick
+    /// re-derives.
+    pub(super) fn reset_airborne_state(&mut self, ground_y: f32) {
+        self.jump_count = 0;
+        self.glide_state = GLIDE_CLOSED;
+        self.glide_timer = 0.0;
+        self.jump_buffer = 0.0;
+        self.air_jump_delay_timer = 0.0;
+        // Landing at the destination: a teleport down is not a fall.
+        self.movement.fall_apex_y = ground_y;
+    }
+
     pub(super) fn current_camera_mode(&self) -> CameraMode {
         self.camera
             .as_ref()
@@ -948,7 +965,7 @@ impl Player {
     /// only, so wearables, triggers and scene gadgets do not collapse the
     /// reading; the exclude list is a belt-and-suspenders for avatar colliders that might
     /// briefly share the world mask.
-    fn measure_ground_distance(&mut self) -> f32 {
+    pub(super) fn measure_ground_distance(&mut self) -> f32 {
         let Some(world) = self.base().get_world_3d() else {
             return 0.0;
         };

@@ -405,12 +405,26 @@ fn main() -> io::Result<()> {
                     .find(|(file, _, _)| Some(*file) == file_name.as_deref());
                 if file_name.as_deref() == Some("avatar_emote_command.proto") {
                     proto_files.push(patched_avatar_emote_command_proto());
+                } else if file_name.as_deref() == Some("raycast.proto") {
+                    proto_files.push(patched_raycast_proto());
                 } else if let Some((_, message, field)) = font_src_patch {
                     proto_files.push(patched_font_src_proto(&entry.path(), message, field));
                 } else {
                     proto_files.push(entry.path());
                 }
             }
+        }
+    }
+
+    // Only when the pinned @dcl/protocol build lacks them.
+    for (id, name, source) in AVATAR_MOVEMENT_PROTOS {
+        if !proto_components.iter().any(|c| c.snake_name == *name) {
+            proto_components.push(Component {
+                id: *id,
+                pascal_name: snake_to_pascal(name),
+                snake_name: name.to_string(),
+            });
+            proto_files.push(added_component_proto(name, source));
         }
     }
 
@@ -494,6 +508,9 @@ fn main() -> io::Result<()> {
     // `cargo run -- install` updating @dcl/protocol leaves codegen stale.
     println!(
         "cargo:rerun-if-changed={PROTO_FILES_BASE_DIR}decentraland/sdk/components/avatar_emote_command.proto"
+    );
+    println!(
+        "cargo:rerun-if-changed={PROTO_FILES_BASE_DIR}decentraland/sdk/components/raycast.proto"
     );
 
     #[cfg(feature = "use_livekit")]
@@ -622,6 +639,115 @@ fn patched_avatar_emote_command_proto() -> std::path::PathBuf {
         .join(REL);
     fs::create_dir_all(dest.parent().unwrap()).expect("create proto_patched dir");
     fs::write(&dest, source).expect("write patched avatar_emote_command.proto");
+    dest
+}
+
+/// `PBAvatarMovement` and `PBAvatarMovementInfo`, written when the pinned @dcl/protocol build
+/// does not carry them. Copied from the protocol of dcl-one; field semantics are documented there.
+const AVATAR_MOVEMENT_PROTOS: &[(u32, &str, &str)] = &[
+    (
+        1501,
+        "avatar_movement",
+        r#"syntax = "proto3";
+package decentraland.sdk.components;
+import "decentraland/sdk/components/common/id.proto";
+import "decentraland/common/vectors.proto";
+option (common.ecs_component_id) = 1501;
+message PBAvatarMovement {
+  decentraland.common.Vector3 velocity = 1;
+  float orientation = 2;
+  optional decentraland.common.Vector3 ground_direction = 3;
+  optional bool walk_success = 4;
+  optional MovementAnimation animation = 5;
+  optional float tilt_pitch = 6;
+  optional float tilt_roll = 7;
+}
+message MovementAnimation {
+  string src = 1;
+  bool loop = 2;
+  float speed = 3;
+  bool idle = 4;
+  optional float transition_seconds = 5;
+  optional float playback_time = 6;
+  repeated string sounds = 7;
+}
+"#,
+    ),
+    (
+        1500,
+        "avatar_movement_info",
+        r#"syntax = "proto3";
+package decentraland.sdk.components;
+import "decentraland/sdk/components/common/id.proto";
+import "decentraland/common/vectors.proto";
+import "decentraland/sdk/components/avatar_locomotion_settings.proto";
+import "decentraland/sdk/components/input_modifier.proto";
+option (common.ecs_component_id) = 1500;
+message PBAvatarMovementInfo {
+  float step_time = 1;
+  float previous_step_time = 2;
+  decentraland.common.Vector3 requested_velocity = 3;
+  decentraland.common.Vector3 actual_velocity = 4;
+  decentraland.common.Vector3 external_velocity = 5;
+  decentraland.sdk.components.PBAvatarLocomotionSettings active_avatar_locomotion_settings = 6;
+  decentraland.sdk.components.PBInputModifier active_input_modifier = 7;
+  optional decentraland.common.Vector3 walk_target = 8;
+  optional float walk_threshold = 9;
+  optional AvatarAnimationState active_animation_state = 10;
+  optional decentraland.common.Vector3 legacy_impulse = 11;
+  optional decentraland.common.Vector3 legacy_force = 12;
+  optional decentraland.common.Vector3 physics_impulse = 13;
+  optional decentraland.common.Vector3 physics_force = 14;
+  optional decentraland.common.Vector3 collider_velocity = 15;
+  bool controlled = 16;
+  optional decentraland.common.Vector2 move_stick = 17;
+}
+message AvatarAnimationState {
+  string src = 1;
+  bool loop = 2;
+  float speed = 3;
+  bool idle = 4;
+  float playback_time = 5;
+  float duration = 6;
+  uint32 loop_count = 7;
+}
+"#,
+    ),
+];
+
+fn added_component_proto(name: &str, source: &str) -> std::path::PathBuf {
+    let rel = format!("decentraland/sdk/components/{name}.proto");
+    let dest = patched_proto_root().join(&rel);
+    fs::create_dir_all(dest.parent().unwrap()).expect("create proto_patched dir");
+    fs::write(&dest, source).unwrap_or_else(|_| panic!("write {rel}"));
+    println!("cargo:rerun-if-changed={PROTO_FILES_BASE_DIR}{rel}");
+    dest
+}
+
+/// Adds `PBRaycast.shape` and `include_world`, which the movement scenes cast with, when the
+/// pinned @dcl/protocol build does not carry them. The enum is at FILE scope as upstream (see
+/// `patched_avatar_emote_command_proto`).
+fn patched_raycast_proto() -> std::path::PathBuf {
+    const REL: &str = "decentraland/sdk/components/raycast.proto";
+    let mut source = fs::read_to_string(format!("{PROTO_FILES_BASE_DIR}{REL}"))
+        .expect("read raycast.proto (run `cargo run -- install` to fetch protos)");
+
+    if !source.contains("RaycastShape") {
+        // The message holds a `oneof`, so its own closing brace is the one before the next enum.
+        let close = source
+            .find("enum RaycastQueryType")
+            .and_then(|end| source[..end].rfind('}'))
+            .expect("proto patch: end of PBRaycast not found, update the patch in build.rs");
+        source.insert_str(
+            close,
+            "  optional RaycastShape shape = 11;\n  optional bool include_world = 12;\n",
+        );
+        source.push_str("\nenum RaycastShape {\n  RS_RAY = 0;\n  RS_AVATAR = 1;\n}\n");
+    }
+
+    let dest = patched_proto_root().join(REL);
+    fs::create_dir_all(dest.parent().unwrap()).expect("create proto_patched dir");
+    fs::write(&dest, source).expect("write patched raycast.proto");
     dest
 }
 

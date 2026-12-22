@@ -33,5 +33,6 @@ pub fn scene_test_args() -> anyhow::Result<Vec<String>> {
         format!("{REALM_BASE_URL}/{realm}"),
         "--snapshot-folder".to_string(),
         snapshot_folder.to_string_lossy().to_string(),
+        "--avatar-movement".to_string(),
     ])
 }
