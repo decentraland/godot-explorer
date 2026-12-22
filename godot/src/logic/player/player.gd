@@ -493,6 +493,8 @@ func apply_look_delta(relative: Vector2) -> void:
 	rotate_y(deg_to_rad(-relative.x) * MobileCameraInput.HORIZONTAL_SENS)
 	mount_camera.rotate_x(deg_to_rad(-relative.y) * MobileCameraInput.VERTICAL_SENS)
 	clamp_camera_rotation()
+	if Global.metrics:
+		Global.metrics.note_camera_input()
 
 
 # Pure grounded-flag resolution, extracted for regression testing (#2732).
@@ -530,6 +532,8 @@ func apply_pinch_zoom(pixel_delta: float) -> void:
 	if camera_mode_change_blocked:
 		return
 	_pinch_accumulated_delta += pixel_delta
+	if Global.metrics:
+		Global.metrics.note_camera_input()
 	var mode: Global.CameraMode = camera.get_camera_mode() as Global.CameraMode
 	var toggle: float = PinchGestureHelpers.toggle_spread(get_viewport().get_visible_rect().size)
 	match PinchGestureHelpers.toggle_direction(_pinch_accumulated_delta, toggle):
