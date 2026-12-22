@@ -446,18 +446,13 @@ registerPreview(
   }),
 );
 
-const FIGMA_MESSAGE =
-  'Hey! Is anyone heading to the Genesis Plaza event tonight? Meet me by the fountain.';
-/** The messages of the Focus Mode frames. */
-const FOCUS_LINES: ChatLine[] = [
-  line(1, NAME_PLAYER.address, FIGMA_MESSAGE),
-  line(2, NAME_PLAYER.address, 'Hey! Is anyone heading'),
-  line(3, ME.address, FIGMA_MESSAGE),
-  line(
-    4,
-    PLAYER_NAME.address,
-    '@PlayerName Hey! Is anyone heading to the Genesis Plaza event tonight?',
-  ),
+/** The messages of the Focus Mode frames: the chat file's. */
+const FOCUS_LINES = OPEN_LINES;
+const FOCUS_PORTRAIT_LINES: ChatLine[] = [
+  line(1, NAME_PLAYER.address, HEY),
+  line(2, YOU.address, HEY),
+  line(3, NAME_PLAYER.address, HEY),
+  OPEN_LINES[3],
 ];
 
 /** The frames' video panels: 720 x 434 px in portrait, and in landscape the whole area beside the
@@ -467,6 +462,8 @@ const FRAME_VIDEO_ASPECT = {
   landscape: 1150 / 720,
   landscapeCollapsed: 1516 / 720,
 };
+/** The writing frames: the typed sample. */
+const FRAME_DRAFT = 'Write a message';
 /** A 16:9 stream is narrower than the video area once the chat is folded: side bars. */
 const FOCUS_FITTED_ASPECT = 16 / 9;
 
@@ -524,7 +521,10 @@ function focusPreview(
           />
         )}
         <Hud
-          api={staticApi(FOCUS_LINES, [NAME_PLAYER, ME, PLAYER_NAME])}
+          api={staticApi(
+            orientation === 'portrait' ? FOCUS_PORTRAIT_LINES : FOCUS_LINES,
+            CHAT_PEOPLE,
+          )}
           initialFocus={{
             aspect: fitted
               ? FOCUS_FITTED_ASPECT
@@ -541,6 +541,14 @@ function focusPreview(
           rowLifetimeMs={Infinity}
           welcome={false}
           animate={false}
+          draft={focus.chat === 'writing' ? FRAME_DRAFT : undefined}
+          keyboardHeight={
+            focus.chat === 'writing'
+              ? orientation === 'portrait'
+                ? KEYBOARD_VERTICAL
+                : KEYBOARD
+              : undefined
+          }
         />
       </View>
     ),
