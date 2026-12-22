@@ -26,6 +26,9 @@ import { setOrientation } from '../platform/orientation';
 
 /** The exit hint shows this long after Focus Mode opens (the Figma note on the landscape frames). */
 export const HINT_MS = 5000;
+/** The exit glyph sits 1 px low in the landscape frames and 3 px high in the portrait ones
+ * (their glyph boxes, 102:1975 and 102:2250); the rotate glyph is centred in both. */
+const EXIT_GLYPH = { landscape: u(0.5), portrait: -u(1.5) } as const;
 /** Button/HUD: 66 px over the landscape video, 88 px in the portrait header. */
 const BUTTON = { landscape: 33, portrait: 44 } as const;
 /** The chat column beside the landscape video: 450 of 1600 px. */
@@ -107,6 +110,7 @@ export function FocusMode({
         icon="focusExit"
         label={t('FOCUS_MODE_EXIT')}
         size={size}
+        glyphOffset={portrait ? EXIT_GLYPH.portrait : EXIT_GLYPH.landscape}
         onPress={onExit}
       />
       {hinting && (
@@ -220,7 +224,9 @@ export function FocusMode({
           {chat}
         </View>
       )}
-      {collapsed && header('focusPortraitCollapsed')}
+      {collapsed && (
+        <View style={styles.canvas}>{header('focusPortraitCollapsed')}</View>
+      )}
       <View
         style={[
           collapsed ? styles.column : styles.canvas,
