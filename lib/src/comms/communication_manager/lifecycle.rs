@@ -123,6 +123,8 @@ impl CommunicationManager {
                 .map(|error| error.chars().take(200).collect()),
             failed_attempts: self.recovery.failures,
             pulse_state: room.state_name().to_owned(),
+            // Filled by Metrics, which owns the platform plugins.
+            network_type: None,
         };
         let mut metrics = DclGlobal::singleton().bind().metrics.clone();
         let mut metrics = metrics.bind_mut();

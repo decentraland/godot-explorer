@@ -387,6 +387,7 @@ pub enum SegmentEvent {
     LoginStreakClaim(SegmentEventLoginStreakClaim),
     RequestResult(SegmentEventRequestResult),
     PulseDisconnected(SegmentEventPulseDisconnected),
+    ConnectionLost(SegmentEventConnectionLost),
     SceneLocaleRequested(SegmentEventSceneLocaleRequested),
     PushOpened(SegmentEventPushOpened),
     AppOpened(SegmentEventAppOpened),
@@ -507,7 +508,7 @@ pub struct SegmentEventPerformanceMetrics {
     // Battery charging state (unknown/unplugged/plugged/usb/wireless/full)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub charging_state: Option<String>,
-    // Network type (WiFi, Carrier 3G, Carrier 4G, Carrier 5G)
+    // "wifi" | "cellular" | "ethernet" | "vpn" | "other" | "none" (see Metrics::network_type)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub network_type: Option<String>,
     // Peak network speed in Mbps
@@ -1175,6 +1176,41 @@ pub struct SegmentEventPulseDisconnected {
     pub failed_attempts: u32,
     // The connection state when it was reported ("dead", "awaiting_response", "down", ...).
     pub pulse_state: String,
+    // "wifi" | "cellular" | ... ; null when the platform cannot tell (desktop).
+    pub network_type: Option<String>,
+}
+
+// The "Connection lost" dialog: the HEAD to the realm's /about kept failing. "shown" each time
+// the dialog opens, "restored" once the check recovers after it opened. Pulse and this dialog
+// fail apart (UDP vs HTTP), so both report their state.
+#[derive(Serialize, Clone)]
+pub struct SegmentEventConnectionLost {
+    // "shown" | "restored".
+    pub trigger: String,
+    // "wifi" | "cellular" | ... ; null when the platform cannot tell (desktop).
+    pub network_type: Option<String>,
+    // Connection health, 0 to 1 (the dialog opens below 0.25).
+    pub health: f32,
+    // Checks that failed in a row before this report.
+    pub failed_checks: u32,
+    // "timeout", or the request error of the last failed check, at most 200 characters.
+    pub last_error: Option<String>,
+    // How long the last check took, in ms.
+    pub last_check_ms: u32,
+    // Seconds since a check last succeeded; null when none did since the realm was set.
+    pub seconds_since_ok: Option<f32>,
+    // Host of the checked /about: the realm, or the peer before a realm is set.
+    pub probe_host: String,
+    // The player was in a world (false: lobby, Discover, backpack...).
+    pub in_world: bool,
+    // Pulse connection state at that moment ("established", "awaiting_response", "off"...).
+    pub pulse_state: Option<String>,
+    // Times the dialog opened since the connection was lost, counting this one.
+    pub shown_count: u32,
+    // RETRY presses since the connection was lost.
+    pub retries: u32,
+    // Seconds since the dialog first opened for this loss (0 on the first "shown").
+    pub lost_seconds: f32,
 }
 
 pub fn build_segment_event_batch_item(
@@ -1323,6 +1359,11 @@ pub fn build_segment_event_batch_item(
             serde_json::to_value(event).unwrap(),
             None,
         ),
+        SegmentEvent::ConnectionLost(event) => (
+            "Connection Lost".to_string(),
+            serde_json::to_value(event).unwrap(),
+            None,
+        ),
         SegmentEvent::PushOpened(event) => (
             "Push Opened".to_string(),
             serde_json::to_value(event).unwrap(),
@@ -1403,6 +1444,7 @@ mod tests {
             error: None,
             failed_attempts: 3,
             pulse_state: "awaiting_response".into(),
+            network_type: None,
         });
 
         let body = build_segment_event_batch_item(
@@ -1421,6 +1463,45 @@ mod tests {
         assert_eq!(props["failed_attempts"], 3);
         assert!(props["reason"].is_null());
         assert!(props["error"].is_null());
+        assert!(props["network_type"].is_null());
+    }
+
+    #[test]
+    fn connection_lost_sends_unknowns_as_null() {
+        let event = SegmentEvent::ConnectionLost(SegmentEventConnectionLost {
+            trigger: "shown".into(),
+            network_type: Some("wifi".into()),
+            health: 0.2,
+            failed_checks: 4,
+            last_error: None,
+            last_check_ms: 3000,
+            seconds_since_ok: None,
+            probe_host: "realm-provider-ea.decentraland.org".into(),
+            in_world: true,
+            pulse_state: None,
+            shown_count: 1,
+            retries: 0,
+            lost_seconds: 0.0,
+        });
+
+        let body = build_segment_event_batch_item(
+            "user".into(),
+            &common(),
+            event,
+            Utc::now(),
+            "message".into(),
+            None,
+        );
+        let props = body.properties.as_object().unwrap();
+
+        assert_eq!(body.event, "Connection Lost");
+        assert_eq!(props["trigger"], "shown");
+        assert_eq!(props["network_type"], "wifi");
+        assert_eq!(props["failed_checks"], 4);
+        assert_eq!(props["in_world"], true);
+        for key in ["last_error", "seconds_since_ok", "pulse_state"] {
+            assert!(props[key].is_null(), "{key} must be an explicit null");
+        }
     }
 
     // #3033: a warehouse column is only typed and IS NULL-filterable if every unknown lands as an

@@ -183,6 +183,17 @@ impl DclAndroidPlugin {
         Some(DclMobileMetrics::from_dictionary(dict))
     }
 
+    /// Transport of the active network ("wifi", "cellular", "none", ...); empty if unknown.
+    pub(crate) fn get_network_type() -> String {
+        let Some(mut singleton) = Self::try_get_singleton() else {
+            return String::new();
+        };
+        Self::timed_jni_call(&mut singleton, "getNetworkType", &[])
+            .try_to::<GString>()
+            .map(|s| s.to_string())
+            .unwrap_or_default()
+    }
+
     /// Get thermal and charging state in a single, cheap JNI call
     /// (`getThermalAndChargingState`: battery sticky intent only — unlike
     /// `getMobileMetrics` it does NOT walk /proc/self/smaps for PSS, which

@@ -18,6 +18,8 @@ import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
@@ -918,6 +920,31 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
             }
         }
         return metrics
+    }
+
+    /**
+     * Transport of the active network: "wifi", "cellular", "ethernet", "vpn", "other", or
+     * "none" when offline; "" when it cannot be read. Wi-Fi and cellular win over VPN, which
+     * also lists the transport under it.
+     */
+    @UsedByGodot
+    fun getNetworkType(): String {
+        val ctx = activity ?: return ""
+        return try {
+            val manager = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            val capabilities = manager.activeNetwork?.let { manager.getNetworkCapabilities(it) }
+                ?: return "none"
+            when {
+                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
+                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "cellular"
+                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "ethernet"
+                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> "vpn"
+                else -> "other"
+            }
+        } catch (e: Exception) {
+            Log.e(pluginName, "Error reading the network type: ${e.message}")
+            ""
+        }
     }
 
     @UsedByGodot
