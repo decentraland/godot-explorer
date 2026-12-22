@@ -172,11 +172,15 @@ func get_movement_scene() -> String:
 	return "" if world == "none" else world
 
 
-# Not on production: anyone can send a link, and this one picks code that drives the player.
 func _movement_deep_link_param(param: String) -> String:
-	if Global.is_production() or Global.deep_link_obj == null:
+	if Global.deep_link_obj == null:
 		return ""
-	return str(Global.deep_link_obj.params.get(param, ""))
+	return movement_link_param(Global.deep_link_obj.params, param, Global.is_production())
+
+
+# Not on production: anyone can send a link, and this one picks code that drives the player.
+static func movement_link_param(params: Dictionary, param: String, production: bool) -> String:
+	return "" if production else str(params.get(param, ""))
 
 
 # Dev Tools are always on outside production. On production only for a signed-in wallet listed

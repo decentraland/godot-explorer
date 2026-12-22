@@ -11,6 +11,11 @@ var execution_time_seconds := 0.0
 
 func run() -> bool:
 	var start := Time.get_ticks_usec()
+	var link := {"movement-scene": "some.dcl.eth"}
+	for build in [[false, "some.dcl.eth"], [true, ""]]:
+		var value := FeatureFlags.movement_link_param(link, "movement-scene", build[0])
+		_expect("link with production %s" % build[0], value, build[1])
+	# and the build that runs the test applies its own side
 	var accepted := not Global.is_production()
 	var saved: DclParseDeepLink = Global.deep_link_obj
 	var flags := FeatureFlags.new()

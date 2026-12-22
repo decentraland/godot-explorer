@@ -120,7 +120,7 @@ pub struct InputState {
     pub state: HashMap<InputAction, bool>, // for now, only support bool states
     stick: MoveStick,
     /// The stick in the last frame, for the scene that drives the player: None also when no scene
-    /// does and while a panel has the focus.
+    /// does, while a panel has the focus and while the walk key is held, which sets the speed.
     pub move_stick: Option<Vector2>,
 }
 
@@ -182,7 +182,7 @@ impl InputState {
         self.move_stick = self
             .stick
             .read(&input)
-            .filter(|_| driven_player_focused == Some(true));
+            .filter(|_| driven_player_focused == Some(true) && !input.is_action_pressed("ia_walk"));
         let player_input = driven_player_focused.map(|focused| {
             let strength = |action| {
                 self.dcl_to_action

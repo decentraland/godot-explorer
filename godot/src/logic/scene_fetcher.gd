@@ -45,6 +45,9 @@ var last_scene_group_hash: String = ""
 var base_floor_manager: BaseFloorManager = null
 
 var desired_portable_experiences_urns: Array[String] = []
+# Global scenes the client runs for itself. Not portable experiences: no scene asked for them, so
+# none is told when they start or stop, and scenes do not see them listed.
+var client_scenes_urns: Array[String] = []
 
 # Dynamic loading mode: enables continuous scene loading/unloading without terrain generation
 # Used for deep links to custom realms - provides smooth loading without freezes
@@ -346,7 +349,11 @@ func _async_on_desired_scene_changed():
 	# This ensures we don't lose the flag if coordinator hasn't discovered scenes yet
 	var is_reloading_now := _is_reloading
 	var is_hot_reloading_now := _is_hot_reloading
-	if not loadable_scenes.is_empty():
+	# A global scene that runs already has nothing to load
+	var scenes_wanted := loadable_scenes.filter(
+		func(scene_id): return not _is_running_global(loaded_scenes.get(scene_id))
+	)
+	if not scenes_wanted.is_empty():
 		_is_reloading = false
 		_is_hot_reloading = false
 
@@ -357,8 +364,8 @@ func _async_on_desired_scene_changed():
 	# - Either NOT in dynamic loading mode, OR this is a teleport (user expects to wait)
 	# - NOT a hot reload (preview WebSocket) — hot reloads skip loading screen
 	var new_loading = (
-		loaded_scenes.is_empty()
-		and not loadable_scenes.is_empty()
+		loaded_scenes.values().all(_is_running_global)
+		and not scenes_wanted.is_empty()
 		and is_using_floating_islands()
 		and (not _use_dynamic_loading or is_reloading_now)
 		and not is_hot_reloading_now
@@ -376,7 +383,7 @@ func _async_on_desired_scene_changed():
 		else:
 			# Check if scene is actually loaded or still loading (scene_number_id == -1)
 			var scene: SceneItem = loaded_scenes[scene_id]
-			if scene.scene_number_id != -1:
+			if scene.scene_number_id != -1 and not scene.is_global:
 				# Scene is fully loaded
 				new_loading = false
 
@@ -580,7 +587,18 @@ func _on_realm_changed():
 
 	_clear_floating_islands_state()
 
-	loaded_scenes = {}
+	_forget_all_but_running_globals()
+
+
+# Global scenes go on running in the next place: off the list, a second copy would start.
+func _forget_all_but_running_globals() -> void:
+	for scene_id in loaded_scenes.keys():
+		if not _is_running_global(loaded_scenes[scene_id]):
+			loaded_scenes.erase(scene_id)
+
+
+func _is_running_global(scene: SceneItem) -> bool:
+	return scene != null and scene.is_global and scene.scene_number_id != -1
 
 
 func set_portable_experiences_urns(urns: Array[String]) -> void:
@@ -590,7 +608,20 @@ func set_portable_experiences_urns(urns: Array[String]) -> void:
 
 	desired_portable_experiences_urns = urns
 	global_scenes_urns.append_array(desired_portable_experiences_urns)
+	global_scenes_urns.append_array(client_scenes_urns)
 	scene_entity_coordinator.set_fixed_desired_entities_global_urns(global_scenes_urns)
+
+
+# Also starts again one that died.
+func run_client_scene(urn: String) -> void:
+	if not client_scenes_urns.has(urn):
+		client_scenes_urns.push_back(urn)
+	set_portable_experiences_urns(desired_portable_experiences_urns)
+
+
+func drop_client_scene(urn: String) -> void:
+	client_scenes_urns.erase(urn)
+	set_portable_experiences_urns(desired_portable_experiences_urns)
 
 
 func get_scene_by_req_id(request_id: int):
@@ -637,6 +668,7 @@ func reset_for_logout() -> void:
 	last_version_checked = -1
 	last_scene_group_hash = ""
 	desired_portable_experiences_urns.clear()
+	client_scenes_urns.clear()
 
 	if is_instance_valid(islands_manager):
 		islands_manager.clear_all()
@@ -901,7 +933,7 @@ func update_position(new_position: Vector2i, is_teleport: bool) -> void:
 				if base_floor_manager:
 					base_floor_manager.remove_scene_floors(scene.id)
 
-		loaded_scenes.clear()
+		_forget_all_but_running_globals()
 
 		# Clear floating island hash to force regeneration on next load
 		last_scene_group_hash = ""

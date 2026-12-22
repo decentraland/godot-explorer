@@ -4,12 +4,17 @@ extends Node
 # Turns AvatarMovement on by feature flag and runs the global scene that moves the player with it
 # by default (the movement scene). Without that scene, or if it dies, player.gd keeps the control.
 
+# How many times a scene that dies is started again in a realm: one that dies as it starts would
+# go on forever.
+const MAX_RESTARTS := 3
+
 var _loading := false
 # The world whose scene runs and the scene, "" for none.
 var _world := ""
 var _urn := ""
 # Entity ids of the scenes that were replaced while they still loaded.
 var _replaced: Array[String] = []
+var _restarts := 0
 
 
 func _ready() -> void:
@@ -19,6 +24,7 @@ func _ready() -> void:
 	# A new session starts without global scenes, so every realm asks for it again.
 	Global.realm.realm_changed.connect(_async_apply)
 	Global.scene_runner.scene_spawned.connect(_on_scene_spawned)
+	Global.scene_runner.scene_killed.connect(_on_scene_killed)
 
 
 func _async_apply() -> void:
@@ -38,18 +44,17 @@ func _async_apply() -> void:
 			return
 	# A world that does not answer again keeps the scene it already gave.
 	if urn.is_empty() and world == _world:
-		return
+		urn = _urn
 	if urn != _urn:
 		_unload()
 	_world = world
 	_urn = urn
-	var portables: PortableExperienceController = Global.portable_experience_controller
 	var parsed = Realm.parse_urn(urn)
 	if parsed == null:
 		return
 	_replaced.erase(parsed.entityId)
-	if not portables.desired_portable_experiences.has(urn):
-		portables.async_spawn_portable_experience(urn)
+	_restarts = 0
+	Global.scene_fetcher.run_client_scene(urn)
 
 
 func _wanted_world() -> String:
@@ -64,9 +69,11 @@ func _unload() -> void:
 	var parsed = Realm.parse_urn(_urn)
 	if parsed == null:
 		return
-	Global.portable_experience_controller.kill_portable_experience(_urn)
+	Global.scene_fetcher.drop_client_scene(_urn)
 	var scene: SceneFetcher.SceneItem = Global.scene_fetcher.loaded_scenes.get(parsed.entityId)
-	if scene != null and scene.scene_number_id != -1:
+	if scene == null:
+		return
+	if scene.scene_number_id != -1:
 		Global.scene_runner.kill_scene(scene.scene_number_id)
 	else:
 		_replaced.append(parsed.entityId)
@@ -76,6 +83,17 @@ func _on_scene_spawned(scene_id: int, entity_id: String) -> void:
 	if _replaced.has(entity_id):
 		_replaced.erase(entity_id)
 		Global.scene_runner.kill_scene(scene_id)
+
+
+# The fetcher looks for scenes to load when the realm or the parcel to load changes, not when one
+# dies. player.gd drives the player until the scene is back.
+func _on_scene_killed(_scene_id: int, entity_id: String) -> void:
+	var parsed = Realm.parse_urn(_urn)
+	if parsed == null or parsed.entityId != entity_id or _restarts >= MAX_RESTARTS:
+		return
+	if Global.scene_fetcher.client_scenes_urns.has(_urn):
+		_restarts += 1
+		Global.scene_fetcher.run_client_scene(_urn)
 
 
 # The scene of `world`, a name or a realm URL such as the preview server of a scene under
