@@ -248,8 +248,13 @@ const FOCUS_LINES: ChatLine[] = [
   ),
 ];
 
-/** The portrait frames' video panel is 720 x 434 px; the app takes the stream's own aspect. */
-const FRAME_VIDEO_ASPECT = 720 / 434;
+/** The frames' video panels: 720 x 434 px in portrait, and in landscape the whole area beside the
+ * chat (1150 x 720) or beside its strip (1516 x 720): the stream fills them, so no side bars. */
+const FRAME_VIDEO_ASPECT = {
+  portrait: 720 / 434,
+  landscape: 1150 / 720,
+  landscapeCollapsed: 1516 / 720,
+};
 /** A 16:9 stream is narrower than the video area once the chat is folded: side bars. */
 const FOCUS_FITTED_ASPECT = 16 / 9;
 
@@ -309,7 +314,13 @@ function focusPreview(
         <Hud
           api={staticApi(FOCUS_LINES, [NAME_PLAYER, ME, PLAYER_NAME])}
           initialFocus={{
-            aspect: fitted ? FOCUS_FITTED_ASPECT : FRAME_VIDEO_ASPECT,
+            aspect: fitted
+              ? FOCUS_FITTED_ASPECT
+              : orientation === 'portrait'
+              ? FRAME_VIDEO_ASPECT.portrait
+              : focus.collapsed
+              ? FRAME_VIDEO_ASPECT.landscapeCollapsed
+              : FRAME_VIDEO_ASPECT.landscape,
             collapsed: false,
             chat: 'open',
             hint: false,
@@ -346,21 +357,37 @@ registerPreview(
     collapsed: true,
   }),
 );
+// The portrait frames have no safe-area insets (the notch is a reference drawing).
+const FRAME_INSETS = { top: 0, left: 0, right: 0, bottom: 0 };
 registerPreview(
   'extra/focus-mode__portrait__102-2250',
-  focusPreview('Focus Mode: portrait', '102:2250', 'portrait'),
+  focusPreview(
+    'Focus Mode: portrait',
+    '102:2250',
+    'portrait',
+    {},
+    FRAME_INSETS,
+  ),
 );
 registerPreview(
   'extra/focus-mode__portrait-writing__102-2522',
-  focusPreview('Focus Mode: portrait writing', '102:2522', 'portrait', {
-    chat: 'writing',
-  }),
+  focusPreview(
+    'Focus Mode: portrait writing',
+    '102:2522',
+    'portrait',
+    { chat: 'writing' },
+    FRAME_INSETS,
+  ),
 );
 registerPreview(
   'extra/focus-mode__portrait-collapsed__102-2614',
-  focusPreview('Focus Mode: portrait, chat collapsed', '102:2614', 'portrait', {
-    collapsed: true,
-  }),
+  focusPreview(
+    'Focus Mode: portrait, chat collapsed',
+    '102:2614',
+    'portrait',
+    { collapsed: true },
+    FRAME_INSETS,
+  ),
 );
 
 // An iPhone with a notch and the home indicator, in dp.
