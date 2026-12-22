@@ -5,6 +5,7 @@ import {
   ButtonProfileLink,
   ButtonSeeMore,
   color,
+  Icon,
   IconProfile,
   InputUsername,
   MenuNavItem,
@@ -68,6 +69,9 @@ describe('Figma components added to the DS', () => {
         .props.onPress(),
     );
     expect(onRemove).toHaveBeenCalled();
+    const [link, close] = edit.root.findAllByType(Icon);
+    expect(close.props).toMatchObject({ name: 'close', size: 16 });
+    expect(close.props.color).toBe(link.props.color);
   });
 
   it('ProfileAttribute hides an empty field', () => {

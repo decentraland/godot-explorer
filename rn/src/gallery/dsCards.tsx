@@ -124,6 +124,18 @@ registerPreview('extra/ds-cards-backpack', {
           nameSuffix="DCL.ETH"
           price="0"
         />
+        <ProfileCard
+          title="Item Name Item Name Item Name"
+          rarity="epic"
+          art={art}
+        />
+        <ProfileCard type="emote" title="Item Name" rarity="epic" art={art} />
+        <ProfileCard
+          type="name"
+          title="NAME"
+          name="Name"
+          nameSuffix="DCL.ETH"
+        />
       </View>
       <Label>Avatar-Card</Label>
       <View style={styles.row}>

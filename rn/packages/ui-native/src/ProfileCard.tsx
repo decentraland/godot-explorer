@@ -31,7 +31,7 @@ const PEACH = glow(
 );
 
 /** Figma `Card-Profile` 825:7523 (75 dp wide): a wearable or emote `Cards-Wearables` tile, or the
- * NAME tile, over an info plate with the title and the credits price.
+ * NAME tile, over an info plate with the title and the credits price (`Credits=Off` without `price`).
  * Figma Card-Profile: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=825-7523
  */
 export function ProfileCard({
@@ -100,7 +100,13 @@ export function ProfileCard({
       ) : (
         <ItemCard thumbnail={thumbnail} rarity={rarity} art={art} />
       )}
-      <View style={[styles.info, isName && styles.infoName]}>
+      <View
+        style={[
+          styles.info,
+          isName && styles.infoName,
+          price === undefined && styles.infoNoCredits,
+        ]}
+      >
         <AppText numberOfLines={2} style={styles.title}>
           {title}
         </AppText>
@@ -140,6 +146,7 @@ const styles = StyleSheet.create({
   nameSuffix: { fontSize: u(9), color: colors.snow },
   info: { padding: u(5), gap: u(3) },
   infoName: { height: u(46), justifyContent: 'space-between' },
+  infoNoCredits: { height: u(29) },
   title: { fontFamily: fonts.semibold, fontSize: u(8), color: colors.snow },
   price: {
     flexDirection: 'row',

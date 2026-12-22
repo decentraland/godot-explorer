@@ -6,7 +6,7 @@ import { color, minTouchTarget, radius, space } from './tokens';
 import { u } from './scale';
 
 /** Chip link for a profile link (website, socials): icon and label in Text/link on Surface/overlay.
- * `onRemove` shows the close X of the edit mode, with no background.
+ * `onRemove` shows the close X of the edit mode, in the same color with no background.
  * Figma Button/ProfileLink: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=1003-232
  */
 export function ButtonProfileLink({
@@ -42,12 +42,12 @@ export function ButtonProfileLink({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('APP_REMOVE')}
-          hitSlop={(minTouchTarget - u(10)) / 2}
+          hitSlop={(minTouchTarget - u(16)) / 2}
           onPress={onRemove}
           style={styles.remove}
         >
           <View>
-            <Icon name="close" size={7} color={color.icon.default} />
+            <Icon name="close" size={16} color={color.text.link} />
           </View>
         </Pressable>
       )}
@@ -68,8 +68,7 @@ const styles = StyleSheet.create({
   },
   label: { color: color.text.link },
   remove: {
-    height: u(10),
-    paddingHorizontal: u(2),
+    height: u(16),
     justifyContent: 'center',
   },
 });
