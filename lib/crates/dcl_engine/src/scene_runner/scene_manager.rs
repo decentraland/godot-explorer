@@ -637,6 +637,14 @@ impl SceneManager {
         }
     }
 
+    pub fn report_scene_fetch_failed(&mut self, scene_entity_id: &str) {
+        if let Some(session) = &mut self.current_loading_session {
+            session.report_scene_fetch_failed(scene_entity_id);
+            self.check_loading_phase_transition();
+            self.emit_loading_progress();
+        }
+    }
+
     /// Reset per-state CPU timing buckets used by the GP benchmark to measure
     /// where steady-state per-frame work goes (call right before sampling).
     #[func]

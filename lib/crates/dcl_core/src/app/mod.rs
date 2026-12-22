@@ -326,6 +326,7 @@ impl App {
     pub fn sign_out(&mut self) -> Result<(), AppError> {
         self.expect(self.state.is_signed_in(), "sign_out")?;
         if self.state.in_world_flow() {
+            self.set_overlay(false);
             self.send(EngineCommand::ExitWorld);
         }
         if self.state.is_preview() {
@@ -340,6 +341,7 @@ impl App {
     /// Also valid while loading or in a world: it replaces the current destination.
     pub fn enter_world(&mut self, destination: Destination) -> Result<(), AppError> {
         self.expect(self.state.is_signed_in(), "enter_world")?;
+        self.set_overlay(false);
         if self.state.is_preview() {
             self.send(EngineCommand::HideAvatarPreview);
         }
@@ -349,6 +351,7 @@ impl App {
         self.set_state(State::Loading {
             destination,
             progress: 0.0,
+            unreachable: false,
         });
         Ok(())
     }
@@ -366,7 +369,10 @@ impl App {
     /// In a world the preview is an overlay and the state stays `InWorld`.
     /// `still`: the shell shows images of the avatar (`avatar_still`), so the surface stays behind.
     pub fn show_avatar_preview(&mut self, rect: Rect, still: bool) -> Result<(), AppError> {
-        if matches!(self.state, State::InWorld { .. }) {
+        // A scene teleport can start loading while the same overlay is still measuring.
+        if matches!(self.state, State::InWorld { .. })
+            || (self.overlay && matches!(self.state, State::Loading { .. }))
+        {
             self.send(EngineCommand::ShowAvatarPreview { rect, still });
             self.preview_still = still;
             self.overlay = true;
@@ -451,6 +457,7 @@ impl App {
                 let next = State::Loading {
                     destination: destination.clone(),
                     progress: 0.0,
+                    unreachable: false,
                 };
                 self.set_state(next);
             }
@@ -463,6 +470,7 @@ impl App {
                         parcel,
                     },
                     progress: 0.0,
+                    unreachable: false,
                 };
                 self.set_state(next);
             }
@@ -470,6 +478,7 @@ impl App {
                 let next = State::Loading {
                     destination: destination.clone(),
                     progress: progress.clamp(0.0, 1.0),
+                    unreachable: false,
                 };
                 self.set_state(next);
             }
@@ -504,11 +513,27 @@ impl App {
             }
             (EngineEvent::Notice(notice), state) => {
                 tracing::debug!("engine notice: {notice:?} in {state:?}");
-                // A refused entry leaves the player where they were: the menus.
-                if matches!(notice, EngineNotice::EntryRefused { .. })
-                    && matches!(state, State::Loading { .. })
+                // A refused entry leaves the player where they were: the menus. An unreachable one
+                // stays pending, for the player to retry or leave.
+                if let (
+                    EngineNotice::EntryRefused { reason, .. },
+                    State::Loading {
+                        destination,
+                        progress,
+                        ..
+                    },
+                ) = (&notice, state)
                 {
-                    self.set_state(State::SignedIn);
+                    let next = if *reason == EntryRefusal::Unreachable {
+                        State::Loading {
+                            destination: destination.clone(),
+                            progress: *progress,
+                            unreachable: true,
+                        }
+                    } else {
+                        State::SignedIn
+                    };
+                    self.set_state(next);
                 }
                 self.events.engine_notice(&notice);
             }

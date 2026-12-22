@@ -1,14 +1,18 @@
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
 import { Button } from './Button';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
+import { RemoteImage } from './RemoteImage';
 import { alpha, color, colors, space } from './tokens';
 import { u } from './scale';
 
 export type FriendAction =
   | { kind: 'jumpIn'; label: string; onPress: () => void }
   | { kind: 'addFriend'; label: string; onPress: () => void }
+  | { kind: 'unblock'; label: string; onPress: () => void }
+  /** The friend request you sent and they have not answered yet. */
+  | { kind: 'pending'; label: string; onPress: () => void }
   | {
       kind: 'request';
       acceptLabel: string;
@@ -48,11 +52,7 @@ export function FriendRow({
       <View style={styles.player}>
         <View style={[styles.avatar, { backgroundColor: avatarBackdrop }]}>
           {avatarUri && (
-            <Image
-              source={{ uri: avatarUri }}
-              style={styles.avatarImage}
-              resizeMethod="resize"
-            />
+            <RemoteImage uri={avatarUri} style={styles.avatarImage} />
           )}
           {offline && <View style={styles.offline} />}
           {blocked && (
@@ -92,6 +92,23 @@ export function FriendRow({
           small
           label={action.label}
           icon="menuAddFriend"
+          onPress={action.onPress}
+        />
+      )}
+      {action?.kind === 'unblock' && (
+        <Button
+          small
+          tone="outline"
+          label={action.label}
+          onPress={action.onPress}
+        />
+      )}
+      {action?.kind === 'pending' && (
+        <Button
+          small
+          tone="secondary"
+          label={action.label}
+          icon="menuPending"
           onPress={action.onPress}
         />
       )}

@@ -1955,6 +1955,11 @@
     "orientation": "portrait"
   },
   {
+    "id": "extra/ds-sheet-parts",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
     "id": "extra/ds-claim-default",
     "source": "extra",
     "orientation": "portrait"
@@ -2056,6 +2061,11 @@
   },
   {
     "id": "extra/nav-bar",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/nav-bar-insets",
     "source": "extra",
     "orientation": "portrait"
   },

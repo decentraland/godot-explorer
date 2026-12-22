@@ -74,6 +74,20 @@ async fn an_empty_or_out_of_bounds_parcel_is_refused() {
 }
 
 #[tokio::test]
+async fn an_unanswered_parcel_lookup_is_a_fetch_failure_not_an_empty_parcel() {
+    let fetch = FakeFetch::default().get(&main_about_url(), Ok(about()));
+    let resolution = resolve_intent(&fetch, ADDRESS, &parse_input("3,3").unwrap(), None).await;
+    assert_eq!(
+        resolution.resolved.failure,
+        Some(ResolveFailure::FetchFailed)
+    );
+    assert!(
+        resolution.about.is_some(),
+        "the realm is known, only the scene is not"
+    );
+}
+
+#[tokio::test]
 async fn a_realm_that_does_not_describe_itself_is_a_fetch_failure() {
     let offline = FakeFetch::default();
     assert_eq!(
@@ -187,11 +201,31 @@ async fn a_world_url_is_the_same_world_as_its_name() {
 }
 
 #[tokio::test]
-async fn a_world_that_does_not_answer_is_not_found() {
-    let fetch = FakeFetch::default();
+async fn a_world_the_server_does_not_know_is_not_found() {
+    let fetch = FakeFetch::with_get(Err("HTTP 404 Not Found".into()));
     assert_eq!(
         go(&fetch, "ghost.dcl.eth").await.failure,
         Some(ResolveFailure::WorldNotFound)
+    );
+}
+
+#[tokio::test]
+async fn a_world_server_that_fails_is_a_fetch_failure_not_a_missing_world() {
+    for status in ["HTTP 503 Service Unavailable", "HTTP 429 Too Many Requests"] {
+        let fetch = FakeFetch::with_get(Err(status.into()));
+        assert_eq!(
+            go(&fetch, "ghost.dcl.eth").await.failure,
+            Some(ResolveFailure::FetchFailed),
+            "{status}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_world_that_does_not_answer_is_a_fetch_failure() {
+    assert_eq!(
+        go(&FakeFetch::default(), "ghost.dcl.eth").await.failure,
+        Some(ResolveFailure::FetchFailed)
     );
 }
 

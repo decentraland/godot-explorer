@@ -337,6 +337,19 @@ describe('SearchField', () => {
     expect(onBack).toHaveBeenCalled();
   });
 
+  it('takes the query as typed: no autocorrect, capitals or suggestions', () => {
+    const tree = render(<SearchField value="" onChangeText={() => {}} />);
+    const input = tree.root
+      .findAll(node => typeof node.props.onSubmitEditing === 'function')
+      .at(-1)!;
+    expect(input.props).toMatchObject({
+      autoCorrect: false,
+      autoCapitalize: 'none',
+      spellCheck: false,
+      autoComplete: 'off',
+    });
+  });
+
   it('renders the framed variant', () => {
     const tree = render(
       <SearchField framed value="x" onChangeText={() => {}} />,

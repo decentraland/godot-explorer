@@ -1,6 +1,8 @@
 //! Owns the single avatar preview the shell's screens draw through a hole.
 
 use std::cell::{Cell, RefCell};
+use std::future::Future;
+use std::rc::Rc;
 
 use godot::classes::control::{LayoutPreset, MouseFilter};
 use godot::classes::sub_viewport::UpdateMode;
@@ -102,7 +104,18 @@ impl Backpack {
         self.preload_pending.set(false);
     }
 
-    pub async fn open(&self, rect: Rect2, still: bool) {
+    // Snapshot at dispatch: a hide in the same command batch runs before spawn_local's first poll.
+    pub fn open(self: &Rc<Self>, rect: Rect2, still: bool) -> impl Future<Output = ()> + 'static {
+        let closes = self.closes.get();
+        let me = self.clone();
+        async move {
+            if me.closes.get() == closes {
+                me.open_now(rect, still).await;
+            }
+        }
+    }
+
+    async fn open_now(&self, rect: Rect2, still: bool) {
         let preview = self.ensure_preview();
         if self.shown.get() {
             self.close();
@@ -115,14 +128,17 @@ impl Backpack {
         // A look being dressed is what the screen shows, not the one it replaces.
         while self.applying.get() {
             next_frame().await;
-        }
-        if self.closes.get() != closes {
-            return;
+            if self.closes.get() != closes {
+                return;
+            }
         }
         self.show_preview(&preview, true);
         self.place(rect);
         while self.preload_pending.get() {
             next_frame().await;
+            if self.closes.get() != closes {
+                return;
+            }
         }
         let preloaded = *self.preloaded_for.borrow() == Self::address();
         self.preloaded_for.borrow_mut().clear();
@@ -618,6 +634,35 @@ fn same_wearables(a: &[String], b: &[String]) -> bool {
     left.sort();
     right.sort();
     left == right
+}
+
+#[godot::test::itest]
+fn close_before_first_poll_cancels_the_preview(ctx: &crate::framework::TestContext) {
+    use futures_util::FutureExt;
+
+    let backpack = Rc::new(Backpack::new(ctx.scene_tree.clone()));
+    let preview = AvatarPreview::new_alloc();
+    *backpack.preview.borrow_mut() = Some(preview.clone());
+    backpack.preload_pending.set(true);
+    for still in [false, true] {
+        let open = backpack.open(Rect2::default(), still);
+        backpack.close();
+        let result = open.now_or_never();
+        assert!(!backpack.is_shown());
+        assert!(!backpack.is_still());
+        assert!(result.is_some());
+
+        // A fresh request reaches the preload wait, with only the live preview on screen.
+        assert!(backpack
+            .open(Rect2::default(), still)
+            .now_or_never()
+            .is_none());
+        assert!(backpack.is_shown());
+        assert_eq!(preview.is_visible(), !still);
+        backpack.close();
+        assert!(!preview.is_visible());
+    }
+    preview.free();
 }
 
 #[cfg(test)]

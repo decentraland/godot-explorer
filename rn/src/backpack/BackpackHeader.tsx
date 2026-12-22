@@ -42,10 +42,7 @@ export function BackpackHeader({
   // free space, which would push the pills off centre even when the side's content fits.
   const free = rowWidth - 2 * PILL_WIDTH - pillGap;
   const end = Math.max(free / 2, endWidth);
-  const sides = rowWidth > 0 && {
-    start: { flex: 0, width: free - end },
-    end: { flex: 0, width: end },
-  };
+  const measured = rowWidth > 0;
   const filter = (
     <IconButton
       icon="filter"
@@ -60,7 +57,9 @@ export function BackpackHeader({
       style={styles.row}
       onLayout={event => setRowWidth(event.nativeEvent.layout.width)}
     >
-      <View style={[styles.side, sides && sides.start]}>
+      <View
+        style={[styles.side, measured ? { width: free - end } : styles.fill]}
+      >
         {filterFirst && filter}
       </View>
       <View style={[styles.row, { gap: pillGap }]}>
@@ -82,7 +81,11 @@ export function BackpackHeader({
         />
       </View>
       <View
-        style={[styles.side, filterFirst && styles.end, sides && sides.end]}
+        style={[
+          styles.side,
+          filterFirst && styles.end,
+          measured ? { width: end } : styles.fill,
+        ]}
       >
         <View
           style={styles.row}
@@ -100,7 +103,8 @@ export function BackpackHeader({
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
-  /** Both sides share the leftover space equally (until the row is measured). */
-  side: { flex: 1, flexDirection: 'row', alignItems: 'center' },
+  side: { flexDirection: 'row', alignItems: 'center' },
+  // Only before measurement: even flex: 0 overrides an explicit width on web.
+  fill: { flex: 1 },
   end: { justifyContent: 'flex-end' },
 });
