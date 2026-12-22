@@ -177,6 +177,14 @@ func request(
 			container._on_shared_load_error("shared load failed")
 
 
+## Whether the shared load of `hash` is still queued or running. It ends on its own (the content
+## provider drops a connection that stops sending, and the load pump drains its queue), so a slow
+## link must not fail its waiters.
+func is_loading(hash: String) -> bool:
+	var group: LoadGroup = _groups.get(hash)
+	return group != null and group.state not in [STATE_DONE, STATE_ERROR]
+
+
 ## Detach a container (e.g. it left the tree or is reloading a new src).
 func unregister(container, hash: String) -> void:
 	var group: LoadGroup = _groups.get(hash)
