@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import {
+  Platform,
   StyleProp,
   StyleSheet,
   TextInput,
+  TextStyle,
   View,
   ViewStyle,
 } from 'react-native';
@@ -11,7 +13,7 @@ import { alpha, border, color, colors, fonts, radius, space } from './tokens';
 import { u } from './scale';
 
 /** The chat message field, built on `Input/Field`: placeholder while closed, and while focused
- * (keyboard open) a darker box with a Lavender border and the SEND action (`SendButton`). `large` is the 38 px
+ * (keyboard open) a darker box with a Lavender border and the SEND action (`SendButton`). `large` is the 32 px
  * version. Width comes from the container.
  * Figma Input/Chat: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=1212-863
  */
@@ -94,6 +96,10 @@ const styles = StyleSheet.create({
     fontSize: u(11),
     lineHeight: u(13.5),
     color: colors.snow,
+    // The field's own border marks focus: no browser focus ring on web (RN types no 'none').
+    ...Platform.select({
+      web: { outlineStyle: 'none' } as unknown as TextStyle,
+    }),
   },
-  inputLarge: { fontSize: u(19), lineHeight: u(23.5) },
+  inputLarge: { fontSize: u(16), lineHeight: u(20) },
 });

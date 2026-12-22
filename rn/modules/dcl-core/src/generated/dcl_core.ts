@@ -354,6 +354,60 @@ export async function captureScreenshot(asyncOpts_?: {
 }
 
 /**
+ * Claims the reward of the campaign named `campaign` (`MobilePet`) for the signed-in wallet and
+ * reports the attempt.
+ */
+export async function claimReward(
+  campaign: string,
+  asyncOpts_?: { signal: AbortSignal },
+): Promise<RewardClaim> /*throws*/ {
+  const __stack = uniffiIsDebug ? new Error().stack : undefined;
+  try {
+    return await uniffiRustCallAsync(
+      /*rustCaller:*/ uniffiCaller,
+      /*rustFutureFunc:*/ () => {
+        return nativeModule().ubrn_uniffi_dcl_core_fn_func_claim_reward(
+          FfiConverterString.lower(campaign, nativeModule().rustbuffer_alloc),
+        );
+      },
+      /*pollFunc:*/ nativeModule()
+        .ubrn_ffi_dcl_core_rust_future_poll_rust_buffer,
+      /*cancelFunc:*/ nativeModule()
+        .ubrn_ffi_dcl_core_rust_future_cancel_rust_buffer,
+      /*completeFunc:*/ nativeModule()
+        .ubrn_ffi_dcl_core_rust_future_complete_rust_buffer,
+      /*freeFunc:*/ nativeModule()
+        .ubrn_ffi_dcl_core_rust_future_free_rust_buffer,
+      // Async returns always go through the JS-side converter: the
+      // FFI symbol returns the future handle (u64), and the user-level
+      // RustBuffer comes back via the shared `rust_future_complete_*`
+      // export. The bytes the runtime hands back must be deserialized
+      // here using the per-callable return-type converter.
+      // Borrowed view over foreign memory: the call site owns the free,
+      // as on the sync paths. Unconditional — a no-op where buffers are
+      // already JS-owned.
+      /*liftFunc:*/ __rb => {
+        try {
+          return FfiConverterTypeRewardClaim.lift(__rb);
+        } finally {
+          nativeModule().rustbuffer_free(__rb);
+        }
+      },
+      /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+      /*asyncOpts:*/ asyncOpts_,
+      /*errorHandler:*/ FfiConverterTypeCoreError.lift.bind(
+        FfiConverterTypeCoreError,
+      ),
+    );
+  } catch (__error: any) {
+    if (uniffiIsDebug && __error instanceof Error) {
+      __error.stack = __stack;
+    }
+    throw __error;
+  }
+}
+
+/**
  * Empties the content cache and returns the bytes it still holds.
  */
 export async function clearCache(asyncOpts_?: {
@@ -1253,6 +1307,45 @@ export function ftueTuning(): FtueTuning {
 }
 
 /**
+ * Whether the signed-in account is a guest that can still add an email; asks thirdweb until the
+ * session knows the guest linked one.
+ */
+export async function guestNeedsEmail(asyncOpts_?: {
+  signal: AbortSignal;
+}): Promise<boolean> /*throws*/ {
+  const __stack = uniffiIsDebug ? new Error().stack : undefined;
+  try {
+    return await uniffiRustCallAsync(
+      /*rustCaller:*/ uniffiCaller,
+      /*rustFutureFunc:*/ () => {
+        return nativeModule().ubrn_uniffi_dcl_core_fn_func_guest_needs_email();
+      },
+      /*pollFunc:*/ nativeModule().ubrn_ffi_dcl_core_rust_future_poll_i8,
+      /*cancelFunc:*/ nativeModule().ubrn_ffi_dcl_core_rust_future_cancel_i8,
+      /*completeFunc:*/ nativeModule()
+        .ubrn_ffi_dcl_core_rust_future_complete_i8,
+      /*freeFunc:*/ nativeModule().ubrn_ffi_dcl_core_rust_future_free_i8,
+      // Async returns always go through the JS-side converter: the
+      // FFI symbol returns the future handle (u64), and the user-level
+      // RustBuffer comes back via the shared `rust_future_complete_*`
+      // export. The bytes the runtime hands back must be deserialized
+      // here using the per-callable return-type converter.
+      /*liftFunc:*/ FfiConverterBool.lift.bind(FfiConverterBool),
+      /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+      /*asyncOpts:*/ asyncOpts_,
+      /*errorHandler:*/ FfiConverterTypeCoreError.lift.bind(
+        FfiConverterTypeCoreError,
+      ),
+    );
+  } catch (__error: any) {
+    if (uniffiIsDebug && __error instanceof Error) {
+      __error.stack = __stack;
+    }
+    throw __error;
+  }
+}
+
+/**
  * Routes a deep link. A browser sign-in it carries is finished here; the shell gets the
  * navigation, the settings the engine owns and the analytics to record.
  */
@@ -1379,6 +1472,82 @@ export function jumpRealmUrl(realm: string): string {
     return FfiConverterString.lift(__rb);
   } finally {
     nativeModule().rustbuffer_free(__rb);
+  }
+}
+
+/**
+ * Sends the code that adds `email` to the guest account. Fails with `email_invalid`,
+ * `review_account`, `too_many_attempts` or `email_send_failed`.
+ */
+export async function linkEmailStart(
+  email: string,
+  asyncOpts_?: { signal: AbortSignal },
+): Promise<void> /*throws*/ {
+  const __stack = uniffiIsDebug ? new Error().stack : undefined;
+  try {
+    return await uniffiRustCallAsync(
+      /*rustCaller:*/ uniffiCaller,
+      /*rustFutureFunc:*/ () => {
+        return nativeModule().ubrn_uniffi_dcl_core_fn_func_link_email_start(
+          FfiConverterString.lower(email, nativeModule().rustbuffer_alloc),
+        );
+      },
+      /*pollFunc:*/ nativeModule().ubrn_ffi_dcl_core_rust_future_poll_void,
+      /*cancelFunc:*/ nativeModule().ubrn_ffi_dcl_core_rust_future_cancel_void,
+      /*completeFunc:*/ nativeModule()
+        .ubrn_ffi_dcl_core_rust_future_complete_void,
+      /*freeFunc:*/ nativeModule().ubrn_ffi_dcl_core_rust_future_free_void,
+      /*liftFunc:*/ _v => {},
+      /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+      /*asyncOpts:*/ asyncOpts_,
+      /*errorHandler:*/ FfiConverterTypeCoreError.lift.bind(
+        FfiConverterTypeCoreError,
+      ),
+    );
+  } catch (__error: any) {
+    if (uniffiIsDebug && __error instanceof Error) {
+      __error.stack = __stack;
+    }
+    throw __error;
+  }
+}
+
+/**
+ * Verifies the code and adds the email to the guest's wallet. Fails with `invalid_code`,
+ * `too_many_attempts`, `email_in_use` or `link_failed`; the guest stays as it was.
+ */
+export async function linkEmailVerify(
+  email: string,
+  code: string,
+  asyncOpts_?: { signal: AbortSignal },
+): Promise<void> /*throws*/ {
+  const __stack = uniffiIsDebug ? new Error().stack : undefined;
+  try {
+    return await uniffiRustCallAsync(
+      /*rustCaller:*/ uniffiCaller,
+      /*rustFutureFunc:*/ () => {
+        return nativeModule().ubrn_uniffi_dcl_core_fn_func_link_email_verify(
+          FfiConverterString.lower(email, nativeModule().rustbuffer_alloc),
+          FfiConverterString.lower(code, nativeModule().rustbuffer_alloc),
+        );
+      },
+      /*pollFunc:*/ nativeModule().ubrn_ffi_dcl_core_rust_future_poll_void,
+      /*cancelFunc:*/ nativeModule().ubrn_ffi_dcl_core_rust_future_cancel_void,
+      /*completeFunc:*/ nativeModule()
+        .ubrn_ffi_dcl_core_rust_future_complete_void,
+      /*freeFunc:*/ nativeModule().ubrn_ffi_dcl_core_rust_future_free_void,
+      /*liftFunc:*/ _v => {},
+      /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+      /*asyncOpts:*/ asyncOpts_,
+      /*errorHandler:*/ FfiConverterTypeCoreError.lift.bind(
+        FfiConverterTypeCoreError,
+      ),
+    );
+  } catch (__error: any) {
+    if (uniffiIsDebug && __error instanceof Error) {
+      __error.stack = __stack;
+    }
+    throw __error;
   }
 }
 
@@ -1816,7 +1985,7 @@ export async function placeUserState(
 }
 
 /**
- * One HEAD to the health url, scored. `in_world` follows the state the core is in.
+ * One HEAD to the health url, scored.
  */
 export async function probeConnection(asyncOpts_?: {
   signal: AbortSignal;
@@ -6602,15 +6771,16 @@ const FfiConverterTypeQuality = (() => {
 export type Report = {
   quality: Quality;
   /**
-   * Degrading from good to poor while in a world: the toast.
+   * Degrading from good to poor: the toast.
    */
   toast: boolean;
   /**
-   * Lost (or poor with no world to toast in) and not snoozed: the dialog.
+   * Lost and not snoozed: the dialog.
    */
   alarm: boolean;
   /**
-   * Back to good from poor or lost: the dialog goes away for good.
+   * Out of lost, or back to good from poor: the dialog goes away for good and what failed
+   * meanwhile is fetched again.
    */
   restored: boolean;
   nextPollMs: bigint;
@@ -10409,6 +10579,89 @@ const FfiConverterTypeCameraFocus = (() => {
   return new FFIConverter();
 })();
 
+/**
+ * Why a claim granted nothing. Only `Network` changes what the player reads.
+ */
+export enum ClaimFailure {
+  WalletRequired,
+  /**
+   * The campaign is disabled, finished or unknown to the server.
+   */
+  NotAvailable,
+  OutOfStock,
+  /**
+   * Accepted, but no item came back: the wallet's limit was used or the stock ran out.
+   */
+  NothingGranted,
+  /**
+   * The server could not verify the player's session on the catalyst.
+   */
+  SessionUnverified,
+  Network,
+  ServerError,
+  /**
+   * The server refused the request itself: a setup problem on our side.
+   */
+  Rejected,
+  Unknown,
+}
+
+const FfiConverterTypeClaimFailure = (() => {
+  type TypeName = ClaimFailure;
+  class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+    readFromCursor(c: Cursor): TypeName {
+      switch (c.readI32()) {
+        case 1:
+          return ClaimFailure.WalletRequired;
+        case 2:
+          return ClaimFailure.NotAvailable;
+        case 3:
+          return ClaimFailure.OutOfStock;
+        case 4:
+          return ClaimFailure.NothingGranted;
+        case 5:
+          return ClaimFailure.SessionUnverified;
+        case 6:
+          return ClaimFailure.Network;
+        case 7:
+          return ClaimFailure.ServerError;
+        case 8:
+          return ClaimFailure.Rejected;
+        case 9:
+          return ClaimFailure.Unknown;
+        default:
+          throw new UniffiInternalError.UnexpectedEnumCase();
+      }
+    }
+    writeIntoCursor(value: TypeName, c: Cursor): void {
+      switch (value) {
+        case ClaimFailure.WalletRequired:
+          return c.writeI32(1);
+        case ClaimFailure.NotAvailable:
+          return c.writeI32(2);
+        case ClaimFailure.OutOfStock:
+          return c.writeI32(3);
+        case ClaimFailure.NothingGranted:
+          return c.writeI32(4);
+        case ClaimFailure.SessionUnverified:
+          return c.writeI32(5);
+        case ClaimFailure.Network:
+          return c.writeI32(6);
+        case ClaimFailure.ServerError:
+          return c.writeI32(7);
+        case ClaimFailure.Rejected:
+          return c.writeI32(8);
+        case ClaimFailure.Unknown:
+          return c.writeI32(9);
+      }
+    }
+    allocationSize(value: TypeName): number {
+      return 4;
+    }
+  }
+  return new FFIConverter();
+})();
+
 export enum ColorTarget {
   Skin,
   Hair,
@@ -12343,6 +12596,11 @@ export enum EntryRefusal {
   PrivateWorld,
   NeedsPassword,
   NotFound,
+  /**
+   * The place could not be asked about: the network failed or was too slow. Entering is still
+   * pending, so retrying it is entering the same destination again.
+   */
+  Unreachable,
 }
 
 const FfiConverterTypeEntryRefusal = (() => {
@@ -12356,6 +12614,8 @@ const FfiConverterTypeEntryRefusal = (() => {
           return EntryRefusal.NeedsPassword;
         case 3:
           return EntryRefusal.NotFound;
+        case 4:
+          return EntryRefusal.Unreachable;
         default:
           throw new UniffiInternalError.UnexpectedEnumCase();
       }
@@ -12368,6 +12628,8 @@ const FfiConverterTypeEntryRefusal = (() => {
           return c.writeI32(2);
         case EntryRefusal.NotFound:
           return c.writeI32(3);
+        case EntryRefusal.Unreachable:
+          return c.writeI32(4);
       }
     }
     allocationSize(value: TypeName): number {
@@ -12760,6 +13022,161 @@ const FfiConverterTypeRail = (() => {
     }
     allocationSize(value: TypeName): number {
       return 4;
+    }
+  }
+  return new FFIConverter();
+})();
+
+// Enum: RewardClaim
+export enum RewardClaim_Tags {
+  Granted = 'Granted',
+  AlreadyOwned = 'AlreadyOwned',
+  Failed = 'Failed',
+}
+export const RewardClaim = (() => {
+  type Granted__interface = {
+    tag: RewardClaim_Tags.Granted;
+  };
+  class Granted_ extends UniffiEnum implements Granted__interface {
+    /**
+     * @private
+     * This field is private and should not be used, use `tag` instead.
+     */
+    readonly [uniffiTypeNameSymbol] = 'RewardClaim';
+    readonly tag = RewardClaim_Tags.Granted;
+    constructor() {
+      super('RewardClaim', 'Granted');
+    }
+
+    static new(): Granted_ {
+      return new Granted_();
+    }
+
+    static instanceOf(obj: any): obj is Granted_ {
+      return obj.tag === RewardClaim_Tags.Granted;
+    }
+  }
+
+  type AlreadyOwned__interface = {
+    tag: RewardClaim_Tags.AlreadyOwned;
+  };
+  class AlreadyOwned_ extends UniffiEnum implements AlreadyOwned__interface {
+    /**
+     * @private
+     * This field is private and should not be used, use `tag` instead.
+     */
+    readonly [uniffiTypeNameSymbol] = 'RewardClaim';
+    readonly tag = RewardClaim_Tags.AlreadyOwned;
+    constructor() {
+      super('RewardClaim', 'AlreadyOwned');
+    }
+
+    static new(): AlreadyOwned_ {
+      return new AlreadyOwned_();
+    }
+
+    static instanceOf(obj: any): obj is AlreadyOwned_ {
+      return obj.tag === RewardClaim_Tags.AlreadyOwned;
+    }
+  }
+
+  type Failed__interface = {
+    tag: RewardClaim_Tags.Failed;
+    inner: Readonly<{ reason: ClaimFailure }>;
+  };
+  class Failed_ extends UniffiEnum implements Failed__interface {
+    /**
+     * @private
+     * This field is private and should not be used, use `tag` instead.
+     */
+    readonly [uniffiTypeNameSymbol] = 'RewardClaim';
+    readonly tag = RewardClaim_Tags.Failed;
+    readonly inner: Readonly<{ reason: ClaimFailure }>;
+    constructor(inner: { reason: ClaimFailure }) {
+      super('RewardClaim', 'Failed');
+
+      this.inner = Object.freeze(inner);
+    }
+    static new(inner: { reason: ClaimFailure }): Failed_ {
+      return new Failed_(inner);
+    }
+
+    static instanceOf(obj: any): obj is Failed_ {
+      return obj.tag === RewardClaim_Tags.Failed;
+    }
+  }
+
+  function instanceOf(obj: any): obj is RewardClaim {
+    return obj[uniffiTypeNameSymbol] === 'RewardClaim';
+  }
+
+  return Object.freeze({
+    instanceOf,
+    Granted: Granted_,
+    AlreadyOwned: AlreadyOwned_,
+    Failed: Failed_,
+  });
+})();
+export type RewardClaim = InstanceType<
+  (typeof RewardClaim)['Granted' | 'AlreadyOwned' | 'Failed']
+>;
+
+// FfiConverter for enum RewardClaim
+const FfiConverterTypeRewardClaim = (() => {
+  type TypeName = RewardClaim;
+  class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+    readFromCursor(c: Cursor): TypeName {
+      switch (c.readI32()) {
+        case 1:
+          return new RewardClaim.Granted();
+        case 2:
+          return new RewardClaim.AlreadyOwned();
+        case 3:
+          return new RewardClaim.Failed({
+            reason: FfiConverterTypeClaimFailure.readFromCursor(c),
+          });
+        default:
+          throw new UniffiInternalError.UnexpectedEnumCase();
+      }
+    }
+    writeIntoCursor(value: TypeName, c: Cursor): void {
+      switch (value.tag) {
+        case RewardClaim_Tags.Granted: {
+          c.writeI32(1);
+          return;
+        }
+        case RewardClaim_Tags.AlreadyOwned: {
+          c.writeI32(2);
+          return;
+        }
+        case RewardClaim_Tags.Failed: {
+          c.writeI32(3);
+          const inner = value.inner;
+          FfiConverterTypeClaimFailure.writeIntoCursor(inner.reason, c);
+          return;
+        }
+        default:
+          // Throwing from here means that RewardClaim_Tags hasn't matched an ordinal.
+          throw new UniffiInternalError.UnexpectedEnumCase();
+      }
+    }
+    allocationSize(value: TypeName): number {
+      switch (value.tag) {
+        case RewardClaim_Tags.Granted: {
+          return 4;
+        }
+        case RewardClaim_Tags.AlreadyOwned: {
+          return 4;
+        }
+        case RewardClaim_Tags.Failed: {
+          const inner = value.inner;
+          let size = 4;
+          size += FfiConverterTypeClaimFailure.allocationSize(inner.reason);
+          return size;
+        }
+        default:
+          throw new UniffiInternalError.UnexpectedEnumCase();
+      }
     }
   }
   return new FFIConverter();
@@ -13390,7 +13807,11 @@ export const State = (() => {
 
   type Loading__interface = {
     tag: State_Tags.Loading;
-    inner: Readonly<{ destination: Destination; progress: number }>;
+    inner: Readonly<{
+      destination: Destination;
+      progress: number;
+      unreachable: boolean;
+    }>;
   };
   class Loading_ extends UniffiEnum implements Loading__interface {
     /**
@@ -13399,8 +13820,16 @@ export const State = (() => {
      */
     readonly [uniffiTypeNameSymbol] = 'State';
     readonly tag = State_Tags.Loading;
-    readonly inner: Readonly<{ destination: Destination; progress: number }>;
-    constructor(inner: { destination: Destination; progress: number }) {
+    readonly inner: Readonly<{
+      destination: Destination;
+      progress: number;
+      unreachable: boolean;
+    }>;
+    constructor(inner: {
+      destination: Destination;
+      progress: number;
+      unreachable: boolean;
+    }) {
       super('State', 'Loading');
 
       this.inner = Object.freeze(inner);
@@ -13408,6 +13837,7 @@ export const State = (() => {
     static new(inner: {
       destination: Destination;
       progress: number;
+      unreachable: boolean;
     }): Loading_ {
       return new Loading_(inner);
     }
@@ -13494,6 +13924,7 @@ const FfiConverterTypeState = (() => {
           return new State.Loading({
             destination: FfiConverterTypeDestination.readFromCursor(c),
             progress: FfiConverterFloat32.readFromCursor(c),
+            unreachable: FfiConverterBool.readFromCursor(c),
           });
         case 7:
           return new State.InWorld({
@@ -13536,6 +13967,7 @@ const FfiConverterTypeState = (() => {
           const inner = value.inner;
           FfiConverterTypeDestination.writeIntoCursor(inner.destination, c);
           FfiConverterFloat32.writeIntoCursor(inner.progress, c);
+          FfiConverterBool.writeIntoCursor(inner.unreachable, c);
           return;
         }
         case State_Tags.InWorld: {
@@ -13579,6 +14011,7 @@ const FfiConverterTypeState = (() => {
           let size = 4;
           size += FfiConverterTypeDestination.allocationSize(inner.destination);
           size += FfiConverterFloat32.allocationSize(inner.progress);
+          size += FfiConverterBool.allocationSize(inner.unreachable);
           return size;
         }
         case State_Tags.InWorld: {
@@ -14847,6 +15280,13 @@ function uniffiEnsureInitialized() {
     );
   }
   if (
+    nativeModule().ubrn_uniffi_dcl_core_checksum_func_claim_reward() !== 8674
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      'uniffi_dcl_core_checksum_func_claim_reward',
+    );
+  }
+  if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_func_clear_cache() !== 6642
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
@@ -15071,6 +15511,14 @@ function uniffiEnsureInitialized() {
     );
   }
   if (
+    nativeModule().ubrn_uniffi_dcl_core_checksum_func_guest_needs_email() !==
+    14146
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      'uniffi_dcl_core_checksum_func_guest_needs_email',
+    );
+  }
+  if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_func_handle_deep_link() !==
     59962
   ) {
@@ -15117,6 +15565,22 @@ function uniffiEnsureInitialized() {
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_func_jump_realm_url',
+    );
+  }
+  if (
+    nativeModule().ubrn_uniffi_dcl_core_checksum_func_link_email_start() !==
+    43222
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      'uniffi_dcl_core_checksum_func_link_email_start',
+    );
+  }
+  if (
+    nativeModule().ubrn_uniffi_dcl_core_checksum_func_link_email_verify() !==
+    42201
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      'uniffi_dcl_core_checksum_func_link_email_verify',
     );
   }
   if (
@@ -15198,7 +15662,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_func_probe_connection() !==
-    23905
+    3455
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_func_probe_connection',
@@ -15768,6 +16232,7 @@ export default Object.freeze({
     FfiConverterTypeCatalogItem,
     FfiConverterTypeChatLine,
     FfiConverterTypeChatProfile,
+    FfiConverterTypeClaimFailure,
     FfiConverterTypeColorTarget,
     FfiConverterTypeConfigParam,
     FfiConverterTypeControl,
@@ -15827,6 +16292,7 @@ export default Object.freeze({
     FfiConverterTypeReportVerdict,
     FfiConverterTypeResolveFailure,
     FfiConverterTypeResolvedDestination,
+    FfiConverterTypeRewardClaim,
     FfiConverterTypeRouted,
     FfiConverterTypeSceneEntryFtue,
     FfiConverterTypeSceneRequest,

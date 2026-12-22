@@ -19,7 +19,7 @@ key is a core function; public GETs stay in RN; hosts from `core.urls()`.
 - [ ] `godot/android` and `dcl_build_plugin` are removed: replace Godot's Gradle build with `--export-pack` plus xtask copies.
 - [x] The engine leaves `GODOT_USE_BRANCH` (1 Dec 2026): decentraland/godotengine#29 squash-merged into `4.6.2` as `ceb589e11`, `GODOT_BUILD_SHA` bumped to it.
 - [ ] Each feature behind a feature flag from the core, on by default in the RC.
-- [ ] Each feature has its parity-checklist rows (4.16) and a QA script in the `REVIEW.md` §4 format.
+- [ ] Each feature has its parity-checklist rows (4.16) and a QA script in the `pr-description` skill §2.3 format.
 - [ ] No new `.gd`, no hardcoded host, no engine command from RN: the branch rules hold.
 - [ ] Crash-free sessions on the RC, from the daily Sentry KPI, at or above the 1.15 baseline over
       the last seven days before the RC.

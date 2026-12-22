@@ -35,6 +35,7 @@ pub struct ReportPayload {
 impl Hub {
     /// What the tags are made of: the device and build facts only the host and engine know.
     pub fn set_report_context(&self, context: ReportContext, environment: BuildEnvironment) {
+        self.set_production(environment == BuildEnvironment::Production);
         let mut policy = self.report.lock().unwrap_or_else(|e| e.into_inner());
         policy.0 = crate::report::ReportPolicy::with_thread_random(environment);
         let attach_log = policy.0.attach_log();

@@ -132,6 +132,7 @@ export function noticeModal(
     signOut: () => void;
     askPassword: (realm: string) => void;
   },
+  inWorld = false,
 ): ModalSpec | null {
   const back = (primary: string) => [{ label: primary, onPress: actions.home }];
   switch (notice.tag) {
@@ -140,6 +141,15 @@ export function noticeModal(
       if (reason === EntryRefusal.NeedsPassword) {
         actions.askPassword(realm);
         return null;
+      }
+      if (reason === EntryRefusal.Unreachable) {
+        // In a world (a teleport): the player stays where they are.
+        return {
+          key: 'entry-unreachable',
+          title: t('LOADING_FAILED_TITLE'),
+          body: t('LOADING_FAILED_BODY'),
+          buttons: [{ label: t('MODAL_ENTRY_UNREACHABLE_PRIMARY') }],
+        };
       }
       if (reason === EntryRefusal.PrivateWorld) {
         return {
@@ -153,7 +163,10 @@ export function noticeModal(
         key: 'invalid-destination',
         title: t('MODAL_INVALID_DESTINATION_TITLE'),
         body: t('MODAL_INVALID_DESTINATION_BODY'),
-        buttons: back(t('MODAL_INVALID_DESTINATION_PRIMARY')),
+        // A refused teleport leaves the player where they stand.
+        buttons: inWorld
+          ? [{ label: t('MODAL_INVALID_DESTINATION_PRIMARY') }]
+          : back(t('MODAL_INVALID_DESTINATION_PRIMARY')),
       };
     }
     case EngineNotice_Tags.Banned:
@@ -287,19 +300,31 @@ export function CoreModals({ ready }: { ready: boolean }) {
           ),
         engineNotice: notice => {
           const leave = () => leaveWorld(reset);
-          if (notice.tag === EngineNotice_Tags.EntryRefused) {
-            reset({ name: 'home' });
+          // A refusal inside the world (a teleport) leaves the core `InWorld` and the player where
+          // they stand; a refused entry already put the core back on the menus.
+          const inWorld = core().state().tag === 'InWorld';
+          if (notice.tag === EngineNotice_Tags.EntryRefused && !inWorld) {
+            if (notice.inner.reason !== EntryRefusal.Unreachable) {
+              reset({ name: 'home' });
+            } else if (core().state().tag === 'Loading') {
+              // Still pending: the loading cover offers to try again.
+              return;
+            }
           }
           if (notice.tag === EngineNotice_Tags.DisconnectRecovered) {
             modals.dismiss(RECOVERABLE_KEY);
             return;
           }
-          const modal = noticeModal(notice, {
-            home: leave,
-            reconnect: () => core().control(new Control.Reconnect()),
-            signOut: () => core().signOut(),
-            askPassword: realm => askWorldPassword(modals, realm),
-          });
+          const modal = noticeModal(
+            notice,
+            {
+              home: leave,
+              reconnect: () => core().control(new Control.Reconnect()),
+              signOut: () => core().signOut(),
+              askPassword: realm => askWorldPassword(modals, realm),
+            },
+            inWorld,
+          );
           if (modal) {
             modals.show(modal);
           }

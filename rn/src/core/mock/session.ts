@@ -12,9 +12,11 @@ export function createMockSession(
   bus: MockBus = createMockBus(new State.SignedOut()),
 ): SessionApi {
   let wallet: string | undefined;
+  let emailLinked = false;
   const emit = (next: State) => bus.setState(next);
   const signedIn = (address: string) => {
     wallet = address;
+    emailLinked = false;
     emit(new State.SignedIn());
   };
   const needSignedOut = () => {
@@ -30,7 +32,8 @@ export function createMockSession(
     state: () => bus.state(),
     address: () => wallet,
     isGuest: () => wallet?.startsWith('0xguest') ?? false,
-    countsAsGuest: () => wallet?.startsWith('0xguest') ?? false,
+    countsAsGuest: () =>
+      !emailLinked && (wallet?.startsWith('0xguest') ?? false),
     installs: () => 1,
     addListener: listener => bus.add(listener),
     removeListener: id => bus.remove(id),
@@ -109,6 +112,22 @@ export function createMockSession(
         signedIn('0xbrowser0000000000000000000000000000000003');
       }
       return { navigation: undefined, effects: [] };
+    },
+    guestNeedsEmail: async () =>
+      !emailLinked && (wallet?.startsWith('0xguest') ?? false),
+    linkEmailStart: async () => {
+      await sleep(STEP_MS);
+    },
+    // The same code as the sign-in mock links; any other is rejected as the core would.
+    linkEmailVerify: async (_email, code) => {
+      await sleep(STEP_MS);
+      if (code !== '123456') {
+        throw new CoreError.SignIn({
+          code: 'invalid_code',
+          detail: 'wrong code',
+        });
+      }
+      emailLinked = true;
     },
     signOut: () => {
       wallet = undefined;

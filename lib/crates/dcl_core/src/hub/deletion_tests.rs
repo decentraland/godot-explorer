@@ -47,6 +47,22 @@ async fn an_upgraded_guest_goes_to_the_server_unless_a_dev_link_allows_deleting_
 }
 
 #[tokio::test]
+async fn the_build_environment_decides_whether_the_dev_link_takes_effect() {
+    use crate::report::{BuildEnvironment, ReportContext};
+    for (environment, plan) in [
+        (BuildEnvironment::Production, DeletionPlan::Server),
+        (BuildEnvironment::Staging, DeletionPlan::UpgradedGuest),
+        (BuildEnvironment::Development, DeletionPlan::UpgradedGuest),
+    ] {
+        let s = signed_in_guest(Some(true)).await;
+        s.hub
+            .set_report_context(ReportContext::default(), environment);
+        s.hub.allow_upgraded_deletion();
+        assert_eq!(s.hub.deletion_plan().await, plan, "{environment:?}");
+    }
+}
+
+#[tokio::test]
 async fn a_failed_upgrade_check_never_turns_a_recoverable_account_into_a_plain_guest() {
     let s = signed_in_guest(None).await;
     s.hub.with_session(|x| x.is_thirdweb_guest_upgraded = true);
