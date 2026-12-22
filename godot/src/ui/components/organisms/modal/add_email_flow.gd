@@ -20,6 +20,10 @@ signal flow_concluded(upgraded: bool)
 ## apart into two differently-spelled literals.
 const SOURCE_LOGIN_STREAK := "login_streak"
 
+## Add Email is portrait-only; over the landscape world the flow rotates and gives it back when it
+## concludes, whichever way. The upgrade nudge is held off while the app is portrait for it.
+const NUDGE_SUPPRESS_TAG := "add_email"
+
 static var _add_email_regex: RegEx = RegEx.create_from_string("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
 
 
@@ -42,6 +46,11 @@ func async_start_add_email_flow(
 	var title_key := (
 		"MODAL_ADD_EMAIL_TITLE_STREAK" if source == SOURCE_LOGIN_STREAK else "MODAL_ADD_EMAIL_TITLE"
 	)
+	var portrait_scope := PortraitScope.new()
+	Global.upgrade_nudge_coordinator.suppress_until_cleared(NUDGE_SUPPRESS_TAG, self)
+	portrait_scope.enter()
+	flow_concluded.connect(_on_flow_concluded.bind(portrait_scope), CONNECT_ONE_SHOT)
+	await ModalTransitionGate.async_wait_until_settled()
 	var modal = await Global.modal_manager.async_show_input_modal(
 		TranslationKey.new(title_key),
 		TranslationKey.new("MODAL_ADD_EMAIL_SUBTITLE"),
@@ -61,6 +70,11 @@ func async_start_add_email_flow(
 		modal.cancelled.connect(_on_flow_cancelled)
 	else:
 		flow_concluded.emit(false)
+
+
+func _on_flow_concluded(_upgraded: bool, portrait_scope: PortraitScope) -> void:
+	portrait_scope.exit()
+	Global.upgrade_nudge_coordinator.resume(NUDGE_SUPPRESS_TAG, self)
 
 
 # Cancel at either the email or code step — whichever is actually open gets cleaned up properly
