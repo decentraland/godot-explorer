@@ -64,6 +64,9 @@ impl HttpQueueRequester {
             client: Arc::new(
                 Client::builder()
                     .user_agent(crate::USER_AGENT)
+                    // A pooled connection a network cut left dead is dropped instead of reused.
+                    .http2_keep_alive_interval(std::time::Duration::from_secs(10))
+                    .http2_keep_alive_timeout(std::time::Duration::from_secs(10))
                     .build()
                     .expect("failed to build reqwest client"),
             ),

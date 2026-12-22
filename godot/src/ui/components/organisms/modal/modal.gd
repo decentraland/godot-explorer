@@ -9,6 +9,8 @@ const MODAL_SUCCESS_ICON = preload("res://assets/ui/modal-success-icon.svg")
 
 # When true, the modal cannot be dismissed and consumes all input behind it.
 var blocker: bool = false
+## Android back closes this modal, as a tap outside does. Off by default: only some modals want it.
+var close_on_back: bool = false
 
 @onready var margin_container_content: MarginContainer = %MarginContainer_Content
 @onready var label_title: Label = %Label_Title
@@ -32,6 +34,8 @@ func _ready() -> void:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and visible and close_on_back:
+		Global.modal_manager.close_current_modal()
 	if what == NOTIFICATION_VISIBILITY_CHANGED:
 		if visible:
 			# Update size when modal becomes visible

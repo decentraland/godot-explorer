@@ -677,6 +677,12 @@ impl ContentProvider {
         GString::from(format!("user://content/{}", name).as_str())
     }
 
+    /// Milliseconds since a download last received bytes, or -1 before any did.
+    #[func]
+    pub fn get_last_traffic_age_ms(&self) -> i64 {
+        super::resource_provider::last_traffic_age_ms()
+    }
+
     // =========================================================================
     // Wearable GLTF Loading Functions (Promise-based)
     // =========================================================================

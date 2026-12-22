@@ -311,12 +311,6 @@ func _async_on_upgrade_required() -> void:
 	config.ftue_tutorial_reward_pending_wallet = _wallet()
 	config.save_to_settings_file()
 	_close_reward()
-	# Add Email is portrait-only: Discover turns the app to portrait, as the Settings card does.
-	Global.open_discover.emit()
-	var frames := 0
-	while not Global.is_orientation_portrait() and frames < 30:
-		await get_tree().process_frame
-		frames += 1
 	Global.add_email_flow.async_start_add_email_flow()
 
 

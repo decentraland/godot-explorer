@@ -3,6 +3,20 @@ use super::*;
 use crate::analytics::data_definition::SegmentEventPulseDisconnected;
 
 impl CommunicationManager {
+    /// The connection monitor saw the network come back: Pulse and a dropped scene room stop
+    /// waiting out their backoff.
+    pub(super) fn retry_rooms_now(&mut self) {
+        #[cfg(feature = "use_pulse")]
+        if let Some(room) = self.pulse_room.as_mut() {
+            room.retry_now(Instant::now());
+        }
+        #[cfg(feature = "use_livekit")]
+        if self.scene_room_reconnect_at.is_some() {
+            self.scene_room_reconnect_backoff_secs = SCENE_ROOM_RECONNECT_BASE_SECS;
+            self.scene_room_reconnect_at = Some(Instant::now());
+        }
+    }
+
     pub(super) fn stop_comms(&mut self, reason: i32) {
         if self.block_auto_reconnect {
             return;

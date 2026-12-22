@@ -220,25 +220,9 @@ func _async_on_add_email_pressed() -> void:
 	Global.metrics.track_click_button(
 		"UPGRADE_NOTICE_TAP", "UPGRADE_NOTICE_SHOW", JSON.stringify({"shown_in": _get_shown_in()})
 	)
-	# In-game the Settings panel is landscape but the Add Email modal is portrait-only, so route the
-	# guest through Discover first (which closes Settings and switches the app to portrait) before
-	# starting the flow, so the modal renders in portrait like everywhere else (issue #2403).
-	if shown_in == "settings" and Global.get_explorer():
-		Global.open_discover.emit()
-		await _async_wait_for_portrait()
 	# The full Add Email → OTP → reward flow lives in the modal manager so this notice and the
 	# aspirational upgrade modal share one identical experience (issues #2377 / #2372).
 	await Global.add_email_flow.async_start_add_email_flow()
-
-
-# Discover switches the app to portrait asynchronously; wait a few frames so the Add Email modal is
-# created at the portrait size instead of mid-rotation. Bail out after a short cap so we never hang
-# if the orientation never changes.
-func _async_wait_for_portrait() -> void:
-	var frames: int = 0
-	while not Global.is_orientation_portrait() and frames < 30:
-		await get_tree().process_frame
-		frames += 1
 
 
 # The shared flow emits guest_upgrade_state_refreshed(true) once the guest upgrades — hide the
