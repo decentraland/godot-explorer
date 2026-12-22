@@ -122,15 +122,7 @@ impl IControl for MobileCameraInput {
     fn input(&mut self, event: Gd<InputEvent>) {
         let touch = event.clone().try_cast::<InputEventScreenTouch>().ok();
 
-        // GUI capture can be lost before release. A new press reusing the index also ends the old touch.
-        if let Some(touch) = &touch {
-            if self.cinematic_finger == Some(touch.get_index()) {
-                if !touch.is_pressed() {
-                    crate::world::set_cursor_position(touch.get_position());
-                }
-                self.release_cinematic_pointer();
-            }
-        }
+        self.track_touch(&event);
 
         // A safety net: an adopted scene-UI finger is drag-captured by its control, which
         // normally forwards the release; end the gesture here too in case that control was
@@ -179,9 +171,7 @@ impl IControl for MobileCameraInput {
             return;
         }
 
-        if let Some(touch) = touch {
-            // pressed
-            self.touches.insert(touch.get_index(), touch.get_position());
+        if touch.is_some() {
             // Deferred, not immediate: for a press landing in the joystick's active area, the
             // joystick's OWN gui_input (which updates is_pressed/touch_index for this same
             // press) runs after input returns, later in this frame. Checking the candidates
@@ -190,7 +180,6 @@ impl IControl for MobileCameraInput {
             self.run_deferred(|this| this.on_touch_count_changed());
         } else if let Ok(drag) = event.try_cast::<InputEventScreenDrag>() {
             let index = drag.get_index();
-            self.touches.insert(index, drag.get_position());
             if self.pinch_active {
                 if index == self.pinch_a || index == self.pinch_b {
                     self.update_pinch();
@@ -564,6 +553,33 @@ impl MobileCameraInput {
         self.look_engaged = false;
         if let Some(player) = &mut self.player {
             player.bind_mut().end_pinch_zoom();
+        }
+    }
+
+    /// Tracks every finger, and ends the scene pointer's drag when its finger lifts (GUI capture can
+    /// be lost by then) or when that release can no longer come: its index is pressed again, or an
+    /// index never pressed shows up (iOS renumbers the fingers still down when it cancels one).
+    fn track_touch(&mut self, event: &Gd<InputEvent>) {
+        if let Ok(touch) = event.clone().try_cast::<InputEventScreenTouch>() {
+            let (index, position) = (touch.get_index(), touch.get_position());
+            let aiming = self.cinematic_finger == Some(index);
+            if touch.is_pressed() {
+                self.touches.insert(index, position);
+                if aiming {
+                    self.release_cinematic_pointer();
+                }
+            } else if aiming || !self.touches.contains_key(&index) {
+                // iOS lifts a cancelled touch at (-1, -1): the aim stays where it was.
+                if aiming && position.x >= 0.0 && position.y >= 0.0 {
+                    crate::world::set_cursor_position(position);
+                }
+                self.release_cinematic_pointer();
+            }
+        } else if let Ok(drag) = event.clone().try_cast::<InputEventScreenDrag>() {
+            let last = self.touches.insert(drag.get_index(), drag.get_position());
+            if last.is_none() {
+                self.release_cinematic_pointer();
+            }
         }
     }
 
