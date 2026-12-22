@@ -460,9 +460,9 @@ func has_profile() -> bool:
 	return not is_avatar_shape or AvatarExcludeIdMatcher.is_address(avatar_id)
 
 
-## The scene's AvatarShape.id. It drives AvatarModifierArea.excludeIds; an eth-address
+## The scene's AvatarShape.id. It identifies the shape's click area; an eth-address
 ## id also takes the impostor from the catalyst body texture instead of an off-screen render.
-## A cleared id is applied too, or excludeIds would keep matching the old one.
+## A cleared id is applied too.
 func _apply_shape_id(shape_id: String) -> void:
 	if avatar_id != shape_id:
 		avatar_id = shape_id
@@ -481,6 +481,12 @@ func _on_set_avatar_modifier_area(areas: Array):
 		_set_click_area_enabled(true)
 	passport_disabled = false
 	nametag_hidden = false
+
+	# Unity's AvatarModifierArea only acts on entities with a player Profile; a scene
+	# AvatarShape has none, so areas never hide or relabel it.
+	if is_avatar_shape:
+		_apply_nickname_visibility()
+		return
 
 	for area in areas:
 		if AvatarExcludeIdMatcher.is_excluded(avatar_id, area.exclude_ids):
