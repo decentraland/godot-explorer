@@ -93,33 +93,44 @@ export function PersonRow({
 }) {
   const Row = onPress ? Pressable : View;
   return (
-    <Row style={styles.row} {...(onPress ? { onPress } : {})}>
-      <Avatar uri={person.avatar} />
-      <View style={styles.texts}>
-        <View style={styles.nameRow}>
-          <AppText
-            variant="button"
-            numberOfLines={1}
-            style={[styles.name, { color: person.color }]}
-          >
-            {person.name}
-          </AppText>
-          {person.claimed && (
-            <Icon name="seal" size={11} color={VERIFIED} strokeWidth={2.4} />
+    <View style={styles.row}>
+      <Row
+        style={styles.identity}
+        {...(onPress
+          ? {
+              onPress,
+              accessibilityRole: 'button' as const,
+              accessibilityLabel: person.name,
+            }
+          : {})}
+      >
+        <Avatar uri={person.avatar} />
+        <View style={styles.texts}>
+          <View style={styles.nameRow}>
+            <AppText
+              variant="button"
+              numberOfLines={1}
+              style={[styles.name, { color: person.color }]}
+            >
+              {person.name}
+            </AppText>
+            {person.claimed && (
+              <Icon name="seal" size={11} color={VERIFIED} strokeWidth={2.4} />
+            )}
+          </View>
+          {!!subtitle && (
+            <AppText
+              variant="body"
+              numberOfLines={1}
+              style={[styles.subtitle, dim && styles.dim]}
+            >
+              {subtitle}
+            </AppText>
           )}
         </View>
-        {!!subtitle && (
-          <AppText
-            variant="body"
-            numberOfLines={1}
-            style={[styles.subtitle, dim && styles.dim]}
-          >
-            {subtitle}
-          </AppText>
-        )}
-      </View>
+      </Row>
       {right}
-    </Row>
+    </View>
   );
 }
 
@@ -215,6 +226,13 @@ const styles = StyleSheet.create({
     height: '60%',
     borderRadius: 999,
     backgroundColor: '#3C2A5A',
+  },
+  identity: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: u(9),
+    height: '100%',
   },
   row: {
     height: u(54),

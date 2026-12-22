@@ -1,4 +1,11 @@
-import { useEffect, useReducer, useRef, useState } from 'react';
+import {
+  useEffect,
+  useReducer,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
+import { socialSession, subscribeSocial } from '../social';
 import { t } from '../i18n';
 import type { HudApi } from './hudApi';
 import { chatFeedReducer, initialChatFeed } from './chatFeed';
@@ -15,6 +22,19 @@ export function useChatFeed(api: HudApi, chatOpen: boolean, welcome = true) {
   const seq = useRef(0);
   const welcomed = useRef(false);
   open.current = chatOpen;
+
+  const session = useSyncExternalStore(subscribeSocial, socialSession);
+  useEffect(() => {
+    dispatch({ type: 'filter', hidden: () => true });
+    setProfiles({});
+    setOwn(null);
+    welcomed.current = false;
+    return subscribeSocial(change => {
+      if (session && change === 'friends') {
+        dispatch({ type: 'filter', hidden: session.hidesChat });
+      }
+    });
+  }, [session]);
 
   useEffect(() => {
     let alive = true;
@@ -46,13 +66,19 @@ export function useChatFeed(api: HudApi, chatOpen: boolean, welcome = true) {
         },
       });
     }
-    const stop = api.subscribe(event => {
+    const stop = api.subscribe(async event => {
       if (event.type === 'chat') {
+        const chatWasOpen = open.current;
+        if (session && !session.mutesReady && event.data.address !== 'system') {
+          await session.loadMutes().catch(() => undefined);
+          if (!alive) return;
+        }
         seq.current += 1;
         const { address, message, timestamp, profile } = event.data;
+        if (session !== socialSession() || session?.hidesChat(address)) return;
         dispatch({
           type: 'line',
-          chatOpen: open.current,
+          chatOpen: chatWasOpen || open.current,
           line: {
             id: `${timestamp}-${seq.current}`,
             address,
@@ -68,15 +94,16 @@ export function useChatFeed(api: HudApi, chatOpen: boolean, welcome = true) {
             .then(remember)
             .catch(() => {});
         }
-      } else if (event.type === 'unread_chat') {
-        dispatch({ type: 'unread', count: event.data.count });
+      } else if (event.type === 'unread_chat' && event.data.count === 0) {
+        // Positive engine totals include muted senders; only delivered lines count here.
+        dispatch({ type: 'read' });
       }
     });
     return () => {
       alive = false;
       stop();
     };
-  }, [api, welcome]);
+  }, [api, welcome, session]);
 
   return { feed, profiles, own, markRead: () => dispatch({ type: 'read' }) };
 }

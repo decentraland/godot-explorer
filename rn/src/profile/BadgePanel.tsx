@@ -38,7 +38,13 @@ type Result<T> =
   | { status: 'loading' | 'error' }
   | { status: 'ready'; items: T[] };
 
-export function useBadges(address?: string) {
+type Source = {
+  data: Result<Achievement>;
+  retry: () => void;
+  scenes?: SceneGroup[];
+};
+
+export function useBadges(address?: string): Source {
   const [attempt, retry] = useState(0);
   const [result, setResult] = useState<{
     address: string;
@@ -65,8 +71,6 @@ export function useBadges(address?: string) {
   return { data, retry: () => retry(n => n + 1) };
 }
 
-type Source = ReturnType<typeof useBadges>;
-
 function Message({
   status,
   retry,
@@ -91,7 +95,9 @@ export function BadgeShelf({
   source,
   select,
   selected,
+  player,
 }: {
+  player?: boolean;
   source: Source;
   select: (id: string) => void;
   selected?: string;
@@ -107,7 +113,8 @@ export function BadgeShelf({
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.shelf}
+      style={player && styles.playerShelf}
+      contentContainerStyle={[styles.shelf, player && styles.squareShelf]}
     >
       {Array.from({ length: 6 }, (_, i) => {
         const badge = earned[i];
@@ -124,7 +131,7 @@ export function BadgeShelf({
   );
 }
 
-function Preview({ badge }: { badge: Achievement }) {
+function Preview({ badge, wide }: { badge: Achievement; wide?: boolean }) {
   const { tiers, steps, next } = badge;
   const reached = tiers.filter(tier => tier.criteria.steps <= steps);
   const [index, setIndex] = useState(Math.max(0, reached.length - 1));
@@ -141,12 +148,12 @@ function Preview({ badge }: { badge: Achievement }) {
   return (
     <ScrollView
       key={badge.id}
-      style={styles.preview}
+      style={[styles.preview, wide && styles.playerPreview]}
       contentContainerStyle={styles.previewContent}
     >
       <Image
         source={{ uri: tier?.assets['2d'].normal ?? badge.image }}
-        style={[styles.art, locked && styles.locked]}
+        style={[styles.art, wide && styles.playerArt, locked && styles.locked]}
       />
       <AppText variant="H4" style={styles.center}>
         {badge.name}
@@ -195,15 +202,19 @@ function Preview({ badge }: { badge: Achievement }) {
 export function BadgePanel({
   source,
   own,
+  widePlayer,
+  initialCategory = 'All',
   initial,
   onJump,
 }: {
   source: Source;
   own: boolean;
+  widePlayer?: boolean;
+  initialCategory?: Category;
   initial?: string;
   onJump?: (place: Place) => void;
 }) {
-  const [category, setCategory] = useState<Category>('All');
+  const [category, setCategory] = useState<Category>(initialCategory);
   const [id, setId] = useState(initial);
   const [scenes, setScenes] = useState<Result<SceneGroup>>({
     status: 'loading',
@@ -212,6 +223,10 @@ export function BadgePanel({
   const { data } = source;
   useEffect(() => {
     if (category !== 'Scene' || data.status !== 'ready') return;
+    if (source.scenes) {
+      setScenes({ status: 'ready', items: source.scenes });
+      return;
+    }
     const request = new AbortController();
     setScenes({ status: 'loading' });
     loadScenes(data.items, request.signal)
@@ -222,7 +237,7 @@ export function BadgePanel({
         if (!request.signal.aborted) setScenes({ status: 'error' });
       });
     return () => request.abort();
-  }, [category, data, attempt]);
+  }, [category, data, attempt, source.scenes]);
   if (data.status !== 'ready')
     return <Message status={data.status} retry={source.retry} />;
   const groups =
@@ -254,9 +269,11 @@ export function BadgePanel({
     </View>
   );
   return (
-    <View style={styles.panel}>
-      {selected && <Preview key={selected.id} badge={selected} />}
-      <View style={styles.browser}>
+    <View style={[styles.panel, widePlayer && styles.widePanel]}>
+      {selected && (
+        <Preview key={selected.id} wide={widePlayer} badge={selected} />
+      )}
+      <View style={[styles.browser, widePlayer && styles.wideBrowser]}>
         {own && (
           <View>
             <BadgeShelf
@@ -273,13 +290,16 @@ export function BadgePanel({
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.categories}
+            contentContainerStyle={[
+              styles.categories,
+              widePlayer && styles.playerCategories,
+            ]}
           >
             {CATEGORIES.map(c => (
               <PillButton
                 key={c}
                 selected={category === c}
-                color="Ruby"
+                color={widePlayer ? 'Lavender' : 'Ruby'}
                 label={t(LABEL[c])}
                 onPress={() => {
                   setCategory(c);
@@ -353,8 +373,24 @@ export function BadgePanel({
 
 const styles = StyleSheet.create({
   panel: { flex: 1, flexDirection: 'row', gap: u(12) },
+  widePanel: { marginLeft: -u(265.5), gap: 0 },
+  playerPreview: {
+    width: u(265.5),
+    marginTop: -u(103),
+    paddingTop: u(41),
+    backgroundColor: 'transparent',
+  },
+  playerArt: { width: u(125), height: u(125) },
   browser: { flex: 1 },
+  wideBrowser: {
+    backgroundColor: colors.black20,
+    paddingHorizontal: space.xl,
+    borderTopLeftRadius: u(7),
+    borderTopRightRadius: u(7),
+  },
   message: { paddingVertical: u(10), alignItems: 'center', gap: u(8) },
+  playerShelf: { backgroundColor: colors.black20 },
+  squareShelf: { borderRadius: 0 },
   shelf: {
     flexGrow: 1,
     justifyContent: 'space-between',
@@ -383,6 +419,7 @@ const styles = StyleSheet.create({
     gap: u(5),
     paddingVertical: u(4),
   },
+  playerCategories: { gap: space['30'], paddingVertical: space.xl },
   categories: { gap: u(6), paddingVertical: u(8) },
   list: { paddingBottom: u(16) },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },

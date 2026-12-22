@@ -21,6 +21,20 @@ export type BlockingStatus = {
   blockedByUsers: string[];
 };
 
+// social-service-ea GetFriendshipStatus200OkResponse, indexed by the wire code.
+const relationships = [
+  'sent',
+  'received',
+  'none',
+  'friends',
+  'none',
+  'none',
+  'blocked',
+  'none',
+  'blockedBy',
+] as const;
+export type Relationship = (typeof relationships)[number];
+
 type Intention = 'accepted' | 'rejected' | 'cancelled';
 
 const PAGE = 100;
@@ -120,6 +134,40 @@ export function createSocialApi(
   };
 
   return {
+    async relationship(address: string): Promise<Relationship> {
+      const data = await request<{ status: number }>(
+        'GET',
+        `/v1/users/${segment(address)}/friendship-status`,
+      );
+      if (
+        !data ||
+        !Number.isInteger(data.status) ||
+        !relationships[data.status]
+      ) {
+        throw new Error('Invalid friendship status');
+      }
+      return relationships[data.status];
+    },
+    mutual: (address: string) =>
+      request<{ results: AddressEntry[]; total: number }>(
+        'GET',
+        `/v2/users/${segment(address)}/mutual-friends`,
+        { query: { limit: 3, offset: 0 } },
+      ),
+    mutes: () => all<AddressEntry>('/v1/mutes'),
+    async setMuted(address: string, muted: boolean) {
+      await request(muted ? 'POST' : 'DELETE', '/v1/mutes', {
+        body: { muted_address: segment(address) },
+      });
+    },
+    async block(address: string) {
+      await request('POST', '/v1/blocks', {
+        body: { address: segment(address) },
+      });
+    },
+    async unfriend(address: string) {
+      await request('DELETE', `/v1/friends/${segment(address)}`);
+    },
     friends: () => all<AddressEntry>('/v2/friends'),
     requests: (direction: 'received' | 'sent') =>
       all<RequestEntry>('/v2/friendship-requests', { direction }),

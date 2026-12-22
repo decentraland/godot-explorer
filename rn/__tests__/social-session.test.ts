@@ -21,6 +21,7 @@ function service() {
     sent: [DAN],
     blocks: [EVE],
     blockedBy: [FOX],
+    mutes: [GUS],
     peers: [] as { address: string; parcel: [number, number] }[],
   };
   const writes: string[] = [];
@@ -57,6 +58,10 @@ function service() {
           ? page(state.friends.map(address => ({ address })))
           : path === '/v2/blocks'
           ? page(state.blocks.map(address => ({ address })))
+          : path.endsWith('/friendship-status')
+          ? { data: { status: 7 } }
+          : path === '/v1/mutes'
+          ? page(entries(state.mutes))
           : path === '/v1/blocking-status'
           ? {
               data: {
@@ -148,6 +153,30 @@ const flush = async () => {
 };
 
 describe('social session', () => {
+  it('keeps text mutes out of engine blocks and rejects writes after sign-out', async () => {
+    const { session, blocked, server } = setup();
+    session.start();
+    await session.current();
+    await session.loadMutes();
+    expect(session.hidesChat(GUS)).toBe(true);
+    expect(session.hidesChat(FOX)).toBe(true);
+    await session.setMuted(GUS, false);
+    expect(session.hidesChat(GUS)).toBe(false);
+    await session.setMuted(ANA, true);
+    expect(session.hidesChat(ANA)).toBe(true);
+    expect(blocked.flat()).not.toContain(ANA);
+    session.stop();
+    await session.block(BEN);
+    expect(server.writes).toEqual(['DELETE /v1/mutes', 'POST /v1/mutes']);
+  });
+
+  it('checks blocks even for someone with no friendship history', async () => {
+    const { session } = setup();
+    expect(await session.relationship(EVE)).toBe('blocked');
+    expect(await session.relationship(FOX)).toBe('blockedBy');
+    expect(await session.relationship(HAL)).toBe('none');
+  });
+
   it('loads the lists with profiles and hides both directions of a block', async () => {
     const { session, blocked } = setup();
     session.start();

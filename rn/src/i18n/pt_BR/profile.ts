@@ -1,6 +1,25 @@
 import type { profile as en } from '../en/profile';
 
 export const profile: Partial<Record<keyof typeof en, string>> = {
+  PROFILE_PENDING: 'Pendente',
+  PROFILE_BLOCKED: 'Bloqueado',
+  PROFILE_MUTUAL: '{count} amigos em comum',
+  PROFILE_MUTUAL_ONE: '1 amigo em comum',
+  PROFILE_MUTE: 'Silenciar chat',
+  PROFILE_UNMUTE: 'Reativar chat',
+  PROFILE_BLOCK: 'Bloquear',
+  PROFILE_UNBLOCK: 'Desbloquear',
+  PROFILE_UNFRIEND: 'Desfazer amizade',
+  PROFILE_REPORT: 'Denunciar',
+  PROFILE_BLOCK_TITLE: 'Bloquear {name}?',
+  PROFILE_BLOCK_BODY:
+    'Você não verá nem poderá interagir com esse jogador no Decentraland.',
+  PROFILE_UNFRIEND_TITLE: 'Desfazer amizade com {name}?',
+  PROFILE_UNFRIEND_BODY:
+    'Vocês deixarão de ser amigos e não aparecerão mais nas listas de amigos um do outro.',
+  PROFILE_REPORT_TITLE: 'Denunciar {name}?',
+  PROFILE_REPORT_BODY:
+    'Um formulário será aberto no navegador para você contar o que aconteceu.',
   BADGES_OVERVIEW: 'VISÃO GERAL',
   BADGES_TAB: 'EMBLEMAS',
   BADGES_ALL: 'Todos',

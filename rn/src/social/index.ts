@@ -67,13 +67,13 @@ function sync(state: State) {
   }
   session = createSocialSession({
     urls: () => core().urls(),
-    sign: async (method, url) =>
-      Object.fromEntries(
-        (await core().socialSignedHeaders(method, url)).map(h => [
-          h.name,
-          h.value,
-        ]),
-      ),
+    sign: async (method, url) => {
+      const headers = await core().socialSignedHeaders(method, url);
+      if (owner !== account || core().address()?.toLowerCase() !== account) {
+        throw new Error('Social account changed');
+      }
+      return Object.fromEntries(headers.map(h => [h.name, h.value]));
+    },
     setBlocked: addresses => core().setBlockedUsers(addresses),
     nearby: () => core().nearbyPlayers(),
     onNearby: listener => onCoreEvents({ nearby: listener }),
