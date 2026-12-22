@@ -156,7 +156,7 @@ pub struct SceneManager {
     // so we can observe how far it gets before an eventual OOM. Session-scoped.
     memory_warning_dismissed: bool,
 
-    input_state: InputState,
+    pub(super) input_state: InputState,
     // Entity currently in the "active hover" state (raycast target AND within its
     // interaction range), with the hit captured when it became active. Drives cursor
     // HOVER_ENTER/LEAVE so they respond to distance changes, not just target changes.

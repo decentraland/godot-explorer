@@ -316,6 +316,7 @@ impl SceneManager {
             animation: movement
                 .clock
                 .state(movement.report.bind().animation_duration),
+            move_stick: self.input_state.move_stick,
         })
     }
 

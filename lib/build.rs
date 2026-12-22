@@ -749,6 +749,7 @@ message PBAvatarMovementInfo {
   optional decentraland.common.Vector3 physics_force = 14;
   optional decentraland.common.Vector3 collider_velocity = 15;
   bool controlled = 16;
+  optional decentraland.common.Vector2 move_stick = 17;
 }
 message AvatarAnimationState {
   string src = 1;

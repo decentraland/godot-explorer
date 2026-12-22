@@ -61,6 +61,38 @@ impl PlayerInput {
     }
 }
 
+/// Strength under which an axis at rest is taken as still.
+const STICK_NOISE: f32 = 0.05;
+
+/// The stick that moves the player, read from the four direction actions.
+#[derive(Default)]
+struct MoveStick {
+    in_use: bool,
+}
+
+impl MoveStick {
+    /// Whether a stick, not keys, holds the actions. A key is all or nothing; a stick pushed all
+    /// the way along an axis looks like one, so it stays a stick until it is let go.
+    fn update(&mut self, strengths: [f32; 4]) -> bool {
+        let held = |strength: &f32| *strength > STICK_NOISE;
+        self.in_use = strengths.iter().any(held)
+            && (self.in_use || strengths.iter().any(|s| held(s) && *s < 1.0));
+        self.in_use
+    }
+
+    /// x to the right and y forward, up to a length of 1: what `player.gd` steers with, dead zone
+    /// included. None at rest and when keys move the player.
+    fn read(&mut self, input: &Gd<Input>) -> Option<Vector2> {
+        const ACTIONS: [&str; 4] = ["ia_left", "ia_right", "ia_forward", "ia_backward"];
+        if !self.update(ACTIONS.map(|action| input.get_action_raw_strength(action))) {
+            return None;
+        }
+        let [left, right, forward, backward] = ACTIONS;
+        let stick = input.get_vector(left, right, forward, backward);
+        (stick != Vector2::ZERO).then(|| Vector2::new(stick.x, -stick.y))
+    }
+}
+
 /// Maps a DCL `InputAction` to the corresponding Godot input action name (`ia_*`).
 /// Returns `None` for meta/query actions with no concrete binding (`IaAny`) and for `IaModifier`,
 /// which UI cannot be bound to. Shared by the input poller and UI input binding (`DclUiControl`).
@@ -86,6 +118,10 @@ pub fn input_action_to_godot_action(action: InputAction) -> Option<&'static str>
 pub struct InputState {
     dcl_to_action: HashMap<InputAction, StringName>,
     pub state: HashMap<InputAction, bool>, // for now, only support bool states
+    stick: MoveStick,
+    /// The stick in the last frame, for the scene that drives the player: None also when no scene
+    /// does and while a panel has the focus.
+    pub move_stick: Option<Vector2>,
 }
 
 impl InputState {
@@ -117,6 +153,8 @@ impl InputState {
         Self {
             dcl_to_action,
             state,
+            stick: MoveStick::default(),
+            move_stick: None,
         }
     }
 
@@ -141,6 +179,10 @@ impl InputState {
     ) -> HashSet<(InputAction, bool)> {
         let mut result = HashSet::new();
         let input: Gd<Input> = Input::singleton();
+        self.move_stick = self
+            .stick
+            .read(&input)
+            .filter(|_| driven_player_focused == Some(true));
         let player_input = driven_player_focused.map(|focused| {
             let strength = |action| {
                 self.dcl_to_action
@@ -199,6 +241,23 @@ mod tests {
         let (right, forward) = degrees.to_radians().sin_cos();
         let input = PlayerInput::new(true, right * length, forward * length);
         (input.right, input.forward)
+    }
+
+    #[test]
+    fn keys_and_a_stick_at_rest_are_not_a_stick() {
+        let mut stick = MoveStick::default();
+        assert!(!stick.update([0.0, 0.0, 0.0, 0.0]));
+        assert!(!stick.update([0.0, 1.0, 1.0, 0.0]));
+        assert!(!stick.update([0.0, 0.03, 1.0, 0.0]));
+    }
+
+    #[test]
+    fn a_stick_on_an_axis_is_a_stick_until_it_is_let_go() {
+        let mut stick = MoveStick::default();
+        assert!(stick.update([0.0, 0.26, 0.97, 0.0]));
+        assert!(stick.update([0.0, 0.0, 1.0, 0.0]));
+        assert!(!stick.update([0.0, 0.0, 0.0, 0.0]));
+        assert!(!stick.update([0.0, 0.0, 1.0, 0.0]));
     }
 
     #[test]

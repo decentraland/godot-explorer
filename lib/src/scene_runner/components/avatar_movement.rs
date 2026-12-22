@@ -2,13 +2,13 @@
 //! PLAYER entity. A scene that writes `AvatarMovement` in every update drives the player with
 //! it; `player_movement.rs` picks that scene and applies the velocity.
 
-use godot::builtin::Vector3;
+use godot::builtin::{Vector2, Vector3};
 
 use crate::{
     dcl::{
         components::{
             proto_components::{
-                common::Vector3 as ProtoVector3,
+                common::{Vector2 as ProtoVector2, Vector3 as ProtoVector3},
                 sdk::components::{
                     AvatarAnimationState, MovementAnimation, PbAvatarLocomotionSettings,
                     PbAvatarMovement, PbAvatarMovementInfo, PbInputModifier,
@@ -140,6 +140,8 @@ pub struct MovementFrame {
     pub locomotion: Option<PbAvatarLocomotionSettings>,
     pub input_modifier: Option<PbInputModifier>,
     pub animation: Option<AvatarAnimationState>,
+    /// See `InputState::move_stick`.
+    pub move_stick: Option<Vector2>,
 }
 
 /// Reads the `AvatarMovement` of the output being applied.
@@ -201,6 +203,10 @@ fn movement_info(
         physics_force: None,
         collider_velocity: None,
         controlled: frame.controller == Some(scene_id),
+        move_stick: frame.move_stick.map(|stick| ProtoVector2 {
+            x: stick.x,
+            y: stick.y,
+        }),
     }
 }
 
