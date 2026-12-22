@@ -43,6 +43,7 @@ pub struct Metrics {
     frame: Frame,
     // Kinds of input the player used, sent with the frame metrics
     input_activity: InputActivity,
+    frames_until_joystick_check: u32,
 
     // Events waiting to ship, the user/session fields they carry and the batching
     queue: EventQueue,
@@ -83,6 +84,8 @@ pub struct Metrics {
 // set_flush_interval so onboarding/auth events ship fast; the rest of the app batches at 10s.
 const DEFAULT_FLUSH_INTERVAL_SECONDS: f64 = 10.0;
 const MIN_FLUSH_INTERVAL_SECONDS: f64 = 0.5;
+// A joystick hold lasts far longer than this, so checking less often misses none.
+const JOYSTICK_CHECK_INTERVAL_FRAMES: u32 = 10;
 
 fn now_ms() -> u64 {
     Time::singleton().get_ticks_msec()
@@ -95,6 +98,7 @@ impl INode for Metrics {
             queue: EventQueue::new("".into(), "".into(), common_fields("".into())),
             frame: Frame::new(),
             input_activity: InputActivity::default(),
+            frames_until_joystick_check: 0,
             mobile_platform: None,
             device_info: None,
             debug_level: 0,
@@ -154,11 +158,15 @@ impl INode for Metrics {
 
     fn process(&mut self, delta: f64) {
         // Polled: a finger holding the joystick still sends no events while the avatar walks.
-        let movement =
-            Input::singleton().get_vector("ia_left", "ia_right", "ia_forward", "ia_backward");
-        if movement != Vector2::ZERO {
-            self.input_activity.mark(InputKind::Joystick, now_ms());
+        if self.frames_until_joystick_check == 0 {
+            self.frames_until_joystick_check = JOYSTICK_CHECK_INTERVAL_FRAMES;
+            let movement =
+                Input::singleton().get_vector("ia_left", "ia_right", "ia_forward", "ia_backward");
+            if movement != Vector2::ZERO {
+                self.input_activity.mark(InputKind::Joystick, now_ms());
+            }
         }
+        self.frames_until_joystick_check -= 1;
 
         // frame.process() returns Some only when 1000 frames have been collected
         if let Some(mut frame_data) = self.frame.process(1000.0 * delta as f32) {
@@ -296,6 +304,7 @@ impl Metrics {
             ),
             frame: Frame::new(),
             input_activity: InputActivity::default(),
+            frames_until_joystick_check: 0,
             mobile_platform: None,
             device_info: None,
             debug_level: 0,
@@ -1259,7 +1268,9 @@ mod itest {
         assert_eq!(reported(&mut metrics), [false, false, true, false]);
 
         Input::singleton().action_press("ia_forward");
-        metrics.bind_mut().process(0.016);
+        for _ in 0..JOYSTICK_CHECK_INTERVAL_FRAMES {
+            metrics.bind_mut().process(0.016);
+        }
         Input::singleton().action_release("ia_forward");
         assert_eq!(reported(&mut metrics), [false, true, false, false]);
 
