@@ -160,7 +160,10 @@ describe('HudCircleButton', () => {
           onPress={() => {}}
         />,
       );
-      const box = views(tree).find(n => flat(n).transform)!;
+      const box = views(tree).find(
+        n =>
+          (flat(n).transform as { scale?: number }[] | undefined)?.[0]?.scale,
+      )!;
       return {
         scale: (flat(box).transform as { scale: number }[])[0].scale,
         top: flat(box).top,
