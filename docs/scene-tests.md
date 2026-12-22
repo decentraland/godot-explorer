@@ -72,6 +72,9 @@ pixel coordinates (`52,-72-touch-controls` is the example):
   and holds it 60 frames.
 - `look(context, { x: 300, y: 0 }, 20)` drags one finger across the camera area.
 - `pinch(context, 200, 20)` spreads two fingers apart over the avatar (negative closes them).
+- `touch(context, 'press', 0, { x: 0.6, y: 0.35 })` is one event (`press`, `drag`, `lift`) of one
+  finger at a fraction of the screen, for sequences the others cannot play; `loseFocus(context)` is
+  the app going to the background.
 
 ### App commands and engine queries
 

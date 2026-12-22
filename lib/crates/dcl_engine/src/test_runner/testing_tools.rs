@@ -5,8 +5,8 @@
 use godot::classes::node::ProcessMode;
 use godot::classes::sub_viewport::UpdateMode;
 use godot::classes::{
-    Camera3D, Control, DirAccess, FileAccess, Image, Input, InputEventScreenDrag,
-    InputEventScreenTouch, Node, Node3D, RenderingServer, SubViewport,
+    notify::ControlNotification, Camera3D, Control, DirAccess, FileAccess, Image, Input,
+    InputEventScreenDrag, InputEventScreenTouch, Node, Node3D, RenderingServer, SubViewport,
 };
 use godot::prelude::*;
 
@@ -286,8 +286,9 @@ const PINCH_START_SPREAD: f32 = 0.3;
 /// A named touch gesture for a scene test, played through the real mobile controls as touch
 /// events: `joystick` pushes the stick toward `x,y` by `strength` and holds it `frames` frames;
 /// `look` drags one finger by `x,y` pixels over `frames`; `pinch` spreads two fingers by `x`
-/// pixels (negative closes them) over `frames`.
-pub fn simulate_gesture(kind: &str, x: f32, y: f32, strength: f32, frames: u32) {
+/// pixels (negative closes them) over `frames`. `press`, `drag` and `lift` are one event of one
+/// `finger` at `x,y`, a fraction of the screen; `focus_out` is the app losing focus.
+pub fn simulate_gesture(kind: &str, x: f32, y: f32, strength: f32, frames: u32, finger: i32) {
     let Some(ui) = globals::explorer()
         .and_then(|explorer| explorer.upcast::<Node>().get_node_or_null("UI"))
         .and_then(|node| node.try_cast::<Control>().ok())
@@ -297,8 +298,20 @@ pub fn simulate_gesture(kind: &str, x: f32, y: f32, strength: f32, frames: u32) 
     };
     let size = ui.get_viewport_rect().size;
     let at = |(fx, fy): (f32, f32)| Vector2::new(size.x * fx, size.y * fy);
+    // Touches arrive in window pixels; the viewport maps them back to the canvas the UI lives in.
+    let to_window = ui.get_viewport_transform();
     let frames = frames.max(1);
     let gesture = match kind {
+        "press" | "drag" | "lift" => {
+            simulate_touch(kind, GESTURE_TOUCH + finger, to_window * at((x, y)));
+            return;
+        }
+        "focus_out" => {
+            if let Some(mut root) = ui.get_tree().get_root() {
+                root.propagate_notification(ControlNotification::APPLICATION_FOCUS_OUT.into());
+            }
+            return;
+        }
         "joystick" => {
             let Some(joystick) = ui.get_node_or_null("VirtualJoystick_Left") else {
                 tracing::warn!("simulateGesture: no joystick in the explorer UI");
@@ -345,9 +358,23 @@ pub fn simulate_gesture(kind: &str, x: f32, y: f32, strength: f32, frames: u32) 
             return;
         }
     };
-    // Touches arrive in window pixels; the viewport maps them back to the canvas the UI lives in.
-    let to_window = ui.get_viewport_transform();
     spawn_local(play_gesture(gesture, to_window));
+}
+
+fn simulate_touch(kind: &str, index: i32, position: Vector2) {
+    let mut input = Input::singleton();
+    if kind == "drag" {
+        let mut drag = InputEventScreenDrag::new_gd();
+        drag.set_index(index);
+        drag.set_position(position);
+        input.parse_input_event(&drag);
+    } else {
+        let mut touch = InputEventScreenTouch::new_gd();
+        touch.set_index(index);
+        touch.set_position(position);
+        touch.set_pressed(kind == "press");
+        input.parse_input_event(&touch);
+    }
 }
 
 struct Gesture {
