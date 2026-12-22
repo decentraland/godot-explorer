@@ -141,7 +141,11 @@ pub fn post_import_process(node_to_inspect: Gd<Node>, state: &mut TextureBakeSta
                             if should_compress {
                                 create_compressed_texture(&mut image, state.max_size)
                             } else {
-                                if resize_image(&mut image, state.max_size) {
+                                // A 1x1 texture may be the importer's KTX2 placeholder.
+                                if resize_image(&mut image, state.max_size)
+                                    || (texture_image.get_width(), texture_image.get_height())
+                                        == (1, 1)
+                                {
                                     texture_image.set_image(&image);
                                 }
                                 texture_image.clone().upcast()
@@ -179,6 +183,7 @@ fn decode_gltf_source_images(
         return HashMap::new();
     }
     let buffer_views = state.get_buffer_views();
+    let ktx2_sources = ktx2_sources(state);
 
     let mut out = HashMap::new();
     for (index, entry) in images_json.iter_shared().enumerate() {
@@ -194,29 +199,51 @@ fn decode_gltf_source_images(
         let Ok(dict) = entry.try_to::<VarDictionary>() else {
             continue;
         };
-        let bytes: Option<Vec<u8>> =
-            if let Some(uri) = dict.get("uri").and_then(|v| v.try_to::<GString>().ok()) {
-                let uri = uri.to_string();
-                if let Some(data) = uri.strip_prefix("data:") {
-                    data.split_once(',').and_then(|(_, b64)| {
-                        use base64::Engine as _;
-                        base64::engine::general_purpose::STANDARD.decode(b64).ok()
-                    })
-                } else {
-                    std::fs::read(format!("{}{}", base_path, uri)).ok()
-                }
-            } else if let Some(view) = dict.get("bufferView").and_then(|v| v.try_to::<i64>().ok()) {
-                buffer_views
-                    .get(view as usize)
-                    .map(|bv| bv.load_buffer_view_data(&*state).to_vec())
+        let source_uri = image_source_uri(&dict, index, &ktx2_sources);
+        let bytes: Option<Vec<u8>> = if let Some(uri) = source_uri {
+            let uri = uri.to_string();
+            if let Some(data) = uri.strip_prefix("data:") {
+                data.split_once(',').and_then(|(_, b64)| {
+                    use base64::Engine as _;
+                    base64::engine::general_purpose::STANDARD.decode(b64).ok()
+                })
             } else {
-                None
-            };
+                std::fs::read(format!("{}{}", base_path, uri)).ok()
+            }
+        } else if let Some(view) = dict.get("bufferView").and_then(|v| v.try_to::<i64>().ok()) {
+            buffer_views
+                .get(view as usize)
+                .map(|bv| bv.load_buffer_view_data(&*state).to_vec())
+        } else {
+            None
+        };
         if let Some(image) = bytes.and_then(|b| decode_image_bytes(&b)) {
             out.insert(texture.instance_id(), image);
         }
     }
     out
+}
+
+/// The real file of each KTX2 image by its index in `json["images"]`, where the importer only
+/// sees a placeholder PNG. `custom_gltf_importer.gd` keeps it out of the JSON, which the scene
+/// author controls.
+fn ktx2_sources(state: &mut Gd<GltfState>) -> VarDictionary {
+    state
+        .get_additional_data("ktx2_sources")
+        .try_to::<VarDictionary>()
+        .unwrap_or_default()
+}
+
+/// Where a glTF image's bytes live: its KTX2 file, otherwise the image's own `uri`.
+fn image_source_uri(
+    dict: &VarDictionary,
+    index: usize,
+    ktx2_sources: &VarDictionary,
+) -> Option<GString> {
+    ktx2_sources
+        .get(index as i64)
+        .and_then(|v| v.try_to::<GString>().ok())
+        .or_else(|| dict.get("uri").and_then(|v| v.try_to::<GString>().ok()))
 }
 
 /// Decode by content like `GLTFDocument::_parse_image_bytes_into_image` (plus
@@ -236,7 +263,9 @@ fn decode_image_bytes(bytes: &[u8]) -> Option<Gd<Image>> {
     } else if is_webp {
         image.load_webp_from_buffer(&PackedByteArray::from(bytes))
     } else if is_ktx {
-        image.load_ktx_from_buffer(&PackedByteArray::from(bytes))
+        image.load_ktx_from_buffer(&PackedByteArray::from(
+            crate::utils::infer_mime::ktx2_keep_srgb_bytes(bytes).as_ref(),
+        ))
     } else {
         return None;
     };
@@ -309,13 +338,14 @@ fn map_gltf_images_to_hashes(
     let Some(images_json) = json.get("images").and_then(|v| v.try_to::<VarArray>().ok()) else {
         return HashMap::new();
     };
+    let ktx2_sources = ktx2_sources(state);
 
     let mut out = HashMap::new();
     for (index, entry) in images_json.iter_shared().enumerate() {
         let Ok(dict) = entry.try_to::<VarDictionary>() else {
             continue;
         };
-        let Some(uri) = dict.get("uri").and_then(|v| v.try_to::<GString>().ok()) else {
+        let Some(uri) = image_source_uri(&dict, index, &ktx2_sources) else {
             continue;
         };
         let Some(hash) = name_to_hash.get(&uri.to_string()) else {

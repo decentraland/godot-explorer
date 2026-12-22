@@ -397,7 +397,7 @@ func _notification(what: int) -> void:
 ## - For remote avatars: entity_id=assigned entity from avatar_scene.rs
 func apply_toon_material_to(node: Node) -> void:
 	if _mesh_assembler != null:
-		_mesh_assembler.apply_toon_material_recursive(node)
+		_mesh_assembler.apply_toon_material_recursive(node, true)
 
 
 func setup_trigger_detection(p_entity_id: int) -> void:
