@@ -39,6 +39,23 @@ const glows = (tree: ReturnType<typeof create>) =>
   views(tree).filter(n => Array.isArray(flat(n).boxShadow));
 
 describe('HudCircleButton', () => {
+  it('moves only the glyph when a frame draws it off the centre', () => {
+    const tree = render(
+      <HudCircleButton
+        icon="focusExit"
+        label="Exit"
+        size={44}
+        glyphOffset={-u(1.5)}
+        onPress={noop}
+      />,
+    );
+    const [glyph] = tree.root.findAll(
+      n => flat(n).transform?.[0]?.translateY === -u(1.5),
+    );
+    expect(glyph).toBeDefined();
+    expect(iconNames(tree)).toContain('focusExit');
+  });
+
   it.each([33, 40, 44, 66])(
     'is a circle at size %i: width, height, radius',
     size => {

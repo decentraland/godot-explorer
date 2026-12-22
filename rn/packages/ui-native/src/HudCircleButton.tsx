@@ -40,6 +40,7 @@ export function HudCircleButton({
   badge,
   active = false,
   size = 40,
+  glyphOffset = 0,
 }: {
   icon: IconName;
   activeIcon?: IconName;
@@ -48,6 +49,8 @@ export function HudCircleButton({
   badge?: boolean | number;
   active?: boolean;
   size?: number;
+  /** Moves the glyph down by this many dp, for a frame that draws it off the button's centre. */
+  glyphOffset?: number;
 }) {
   const round = { borderRadius: u(size / 2) };
   return (
@@ -85,11 +88,15 @@ export function HudCircleButton({
             {pressed && (
               <View style={[styles.outline, round]} pointerEvents="none" />
             )}
-            <Icon
-              name={active ? activeIcon : icon}
-              size={(size * (GLYPH_BOX[active ? activeIcon : icon] ?? 46)) / 66}
-              color={color.icon.hud}
-            />
+            <View style={{ transform: [{ translateY: glyphOffset }] }}>
+              <Icon
+                name={active ? activeIcon : icon}
+                size={
+                  (size * (GLYPH_BOX[active ? activeIcon : icon] ?? 46)) / 66
+                }
+                color={color.icon.hud}
+              />
+            </View>
             {badge !== undefined && badge !== false && (
               <View
                 style={typeof badge === 'number' ? styles.count : styles.dot}
