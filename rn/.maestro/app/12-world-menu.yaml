@@ -14,7 +14,10 @@ name: World menu
     when:
       platform: Android
     commands:
-      - assertVisible: "by Decentraland.*"
+      # "by" and the creator are two texts side by side.
+      - assertVisible:
+          text: "Decentraland.*"
+          rightOf: "by"
 - runFlow:
     when:
       platform: iOS
