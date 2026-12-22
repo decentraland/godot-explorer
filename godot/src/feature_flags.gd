@@ -57,6 +57,14 @@ const FLAG_RENDER_READY_PROBE := "render-ready-probe"
 # `--no-ftue-skip-to-discover` and the deeplink `ftue-skip-to-discover=true/false` win over the
 # flag, so QA can test both routes without changing it for everyone.
 const FLAG_FTUE_SKIP_TO_DISCOVER := "ftue-skip-to-discover"
+# AvatarMovement: scenes can drive the player and read AvatarMovementInfo. Fail-closed: absent =
+# the component is ignored. CLI `--avatar-movement` / `--no-avatar-movement` and the deeplink
+# `avatar-movement=true/false` win over the flag.
+const FLAG_AVATAR_MOVEMENT := "avatar-movement"
+# World whose scene moves the player by default, such as "movecontroller.dcl.eth". Absent = the
+# native controller. Needs FLAG_AVATAR_MOVEMENT. CLI `--movement-scene <world or realm URL>` and
+# the deeplink `movement-scene=` win over the flag; "none" there keeps the native controller.
+const FLAG_MOVEMENT_SCENE := "movement-scene"
 # Optimized-assets version to read, served as a whole number: 7 reads the bucket's v7 folder.
 # Absent = 6. Takes effect on the next launch, see _save_optimized_assets_version.
 const FLAG_OPTIMIZED_ASSETS_VERSION := "optimized-assets-version"
@@ -139,6 +147,26 @@ func is_ftue_skip_to_discover_enabled() -> bool:
 	if not local_override.is_empty():
 		return local_override == "true"
 	return is_enabled(FLAG_FTUE_SKIP_TO_DISCOVER, false)
+
+
+# The remote flag, with the local override on top (see FLAG_AVATAR_MOVEMENT).
+func is_avatar_movement_enabled() -> bool:
+	var local_override := _local_override(
+		"--avatar-movement", "--no-avatar-movement", "avatar-movement"
+	)
+	if not local_override.is_empty():
+		return local_override == "true"
+	return is_enabled(FLAG_AVATAR_MOVEMENT, false)
+
+
+# World or realm URL of the movement scene, "" for the native controller (see FLAG_MOVEMENT_SCENE).
+func get_movement_scene() -> String:
+	var world: String = Global.cli.get_arg("--movement-scene")
+	if world.is_empty() and Global.deep_link_obj != null:
+		world = str(Global.deep_link_obj.params.get("movement-scene", ""))
+	if world.is_empty():
+		world = get_text(FLAG_MOVEMENT_SCENE, "")
+	return "" if world == "none" else world
 
 
 # Dev Tools are always on outside production. On production only for a signed-in wallet listed

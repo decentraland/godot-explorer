@@ -16,9 +16,54 @@ use crate::{
 /// IaLeft / IaRight events to scenes.
 const ANALOG_ACTION_THRESHOLD: f32 = 0.5;
 
+/// The actions that move the player while a scene drives it, read as `player.gd` reads them: the
+/// dead zone is on the length of the stick vector, and nothing is pressed while a panel has the
+/// focus. The direction is one of eight, all the actions can tell.
+struct PlayerInput {
+    focused: bool,
+    right: i8,
+    forward: i8,
+    /// Tilted by less than half of its range: the native controller goes slower there.
+    half_tilt: bool,
+}
+
+impl PlayerInput {
+    fn new(focused: bool, right: f32, forward: f32) -> Self {
+        /// Sine of half a sector (22.5 degrees).
+        const HALF_SECTOR: f32 = 0.382_683_43;
+        let length = right.hypot(forward);
+        let moves = focused && length > ANALOG_ACTION_THRESHOLD;
+        let axis = |value: f32| match value / length {
+            _ if !moves => 0,
+            share if share > HALF_SECTOR => 1,
+            share if share < -HALF_SECTOR => -1,
+            _ => 0,
+        };
+        Self {
+            focused,
+            right: axis(right),
+            forward: axis(forward),
+            half_tilt: moves && length < (1.0 + ANALOG_ACTION_THRESHOLD) * 0.5,
+        }
+    }
+
+    /// None for the actions that do not move the player. `held` is the state of the action.
+    fn is_pressed(&self, action: &InputAction, held: bool) -> Option<bool> {
+        match action {
+            InputAction::IaRight => Some(self.right > 0),
+            InputAction::IaLeft => Some(self.right < 0),
+            InputAction::IaForward => Some(self.forward > 0),
+            InputAction::IaBackward => Some(self.forward < 0),
+            InputAction::IaWalk => Some(self.focused && (held || self.half_tilt)),
+            InputAction::IaJump | InputAction::IaModifier => Some(self.focused && held),
+            _ => None,
+        }
+    }
+}
+
 /// Maps a DCL `InputAction` to the corresponding Godot input action name (`ia_*`).
-/// Returns `None` for meta/query actions with no concrete binding (`IaAny`, `IaModifier`).
-/// Shared by the input poller and UI input binding (`DclUiControl`).
+/// Returns `None` for meta/query actions with no concrete binding (`IaAny`) and for `IaModifier`,
+/// which UI cannot be bound to. Shared by the input poller and UI input binding (`DclUiControl`).
 pub fn input_action_to_godot_action(action: InputAction) -> Option<&'static str> {
     Some(match action {
         InputAction::IaPointer => "ia_pointer",
@@ -46,8 +91,7 @@ pub struct InputState {
 impl InputState {
     pub fn default() -> Self {
         // Derive the action-name map from the single source of truth
-        // (`input_action_to_godot_action`) so the two can't drift apart. `IaAny` / `IaModifier`
-        // have no binding and are filtered out.
+        // (`input_action_to_godot_action`) so the two can't drift apart.
         let dcl_to_action: HashMap<InputAction, StringName> = [
             InputAction::IaPointer,
             InputAction::IaPrimary,
@@ -65,6 +109,7 @@ impl InputState {
         ]
         .into_iter()
         .filter_map(|a| input_action_to_godot_action(a).map(|name| (a, StringName::from(name))))
+        .chain([(InputAction::IaModifier, StringName::from("ia_sprint"))])
         .collect();
 
         let state = HashMap::from_iter(dcl_to_action.keys().map(|k| (*k, false)));
@@ -85,9 +130,26 @@ impl InputState {
         )
     }
 
-    pub fn get_new_inputs(&mut self) -> HashSet<(InputAction, bool)> {
+    /// `driven_player_focused`: None unless a scene drives the player, else whether the world has
+    /// the focus.
+    pub fn get_new_inputs(
+        &mut self,
+        driven_player_focused: Option<bool>,
+    ) -> HashSet<(InputAction, bool)> {
         let mut result = HashSet::new();
         let input: Gd<Input> = Input::singleton();
+        let player_input = driven_player_focused.map(|focused| {
+            let strength = |action| {
+                self.dcl_to_action
+                    .get(&action)
+                    .map_or(0.0, |name| input.get_action_strength(name))
+            };
+            PlayerInput::new(
+                focused,
+                strength(InputAction::IaRight) - strength(InputAction::IaLeft),
+                strength(InputAction::IaForward) - strength(InputAction::IaBackward),
+            )
+        });
 
         // Desktop: Skip the actions when you´re without the pointer locked,
         // it means that you are interacting with the UI.
@@ -100,12 +162,17 @@ impl InputState {
         // open, forward action buttons but never WASD/analog movement — typing
         // with an unlocked mouse must not steer the avatar into scenes.
         for (input_action, action_string) in self.dcl_to_action.iter() {
+            let player_action = player_input.as_ref().and_then(|player| {
+                player.is_pressed(input_action, input.is_action_pressed(action_string))
+            });
             let forward =
                 forward_all || (joypad_window_open && !Self::is_movement_action(input_action));
-            if !forward {
+            if !forward && player_action.is_none() {
                 continue;
             }
-            let current_state = if Self::is_movement_action(input_action) {
+            let current_state = if let Some(pressed) = player_action {
+                pressed
+            } else if Self::is_movement_action(input_action) {
                 // Use strength threshold for movement actions so that tiny
                 // analog stick displacements don't send SDK events.
                 input.get_action_strength(action_string) > ANALOG_ACTION_THRESHOLD
@@ -118,5 +185,54 @@ impl InputState {
             }
         }
         result
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn stick(degrees: f32, length: f32) -> (i8, i8) {
+        let (right, forward) = degrees.to_radians().sin_cos();
+        let input = PlayerInput::new(true, right * length, forward * length);
+        (input.right, input.forward)
+    }
+
+    #[test]
+    fn the_stick_has_eight_equal_directions() {
+        assert_eq!(stick(0.0, 1.0), (0, 1));
+        assert_eq!(stick(22.0, 1.0), (0, 1));
+        assert_eq!(stick(23.0, 1.0), (1, 1));
+        assert_eq!(stick(67.0, 1.0), (1, 1));
+        assert_eq!(stick(68.0, 1.0), (1, 0));
+        assert_eq!(stick(135.0, 1.0), (1, -1));
+        assert_eq!(stick(180.0, 1.0), (0, -1));
+        assert_eq!(stick(-90.0, 1.0), (-1, 0));
+    }
+
+    #[test]
+    fn a_half_tilted_diagonal_walks_and_a_touch_does_not_move() {
+        assert_eq!(stick(45.0, 0.6), (1, 1));
+        assert_eq!(stick(45.0, 0.5), (0, 0));
+        assert_eq!(stick(0.0, 0.0), (0, 0));
+        let walks =
+            |length| PlayerInput::new(true, 0.0, length).is_pressed(&InputAction::IaWalk, false);
+        assert_eq!(walks(0.4), Some(false));
+        assert_eq!(walks(0.6), Some(true));
+        assert_eq!(walks(1.0), Some(false));
+    }
+
+    #[test]
+    fn a_panel_with_the_focus_releases_the_keys_that_move_the_player() {
+        let input = PlayerInput::new(false, 0.0, 1.0);
+        for action in [
+            InputAction::IaForward,
+            InputAction::IaJump,
+            InputAction::IaModifier,
+            InputAction::IaWalk,
+        ] {
+            assert_eq!(input.is_pressed(&action, true), Some(false));
+        }
+        assert_eq!(input.is_pressed(&InputAction::IaPrimary, true), None);
     }
 }

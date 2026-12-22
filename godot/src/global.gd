@@ -768,6 +768,7 @@ func _ready():
 	self.feature_flags = FeatureFlags.new()
 	self.feature_flags.set_name("feature_flags")
 	add_child(self.feature_flags)
+	add_child(MovementSceneLoader.new())
 	# Reads off the flags above once they arrive — see seasonal_skin_manager.gd.
 	self.seasonal_skin_manager = SeasonalSkinManager.new()
 	self.seasonal_skin_manager.set_name("seasonal_skin_manager")

@@ -36,6 +36,8 @@ pub fn update_avatar_locomotion_settings(
         SceneCrdtStateProtoComponents::get_avatar_locomotion_settings(crdt_state);
     let player_settings = locomotion_component.get(&SceneEntityId::PLAYER);
 
+    scene.movement.locomotion = player_settings.and_then(|entry| entry.value.clone());
+
     // A missing entry or a cleared value means the scene removed the component:
     // fall back to the engine defaults.
     let mut settings = scene.locomotion_settings.bind_mut();
