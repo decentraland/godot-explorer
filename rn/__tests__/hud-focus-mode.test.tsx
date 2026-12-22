@@ -4,8 +4,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { setCoreForTests } from '../src/core';
 import { createMockCore } from '../src/core/mock';
 import { Control_Tags } from '../src/core/native';
-import { HINT_MS, pillarWidth } from '../src/hud/FocusMode';
-import { space, u } from '@dcl/ui-native';
+import { CHAT_WIDTH, HINT_MS, pillarWidth } from '../src/hud/FocusMode';
+import { InputChat, space, u } from '@dcl/ui-native';
 import { Hud } from '../src/hud/Hud';
 import { HudApi, coreHudApi } from '../src/hud/hudApi';
 import { setMenuOpen } from '../src/hud/hudSignals';
@@ -108,7 +108,7 @@ describe('Focus Mode', () => {
     expect(labelled(tree, 'Rotate screen').length).toBeGreaterThan(0);
     expect(labelled(tree, 'Menu')).toHaveLength(0);
     expect(text(tree)).toContain('Nearby');
-    expect(text(tree)).toContain('Write a message');
+    expect(text(tree)).toContain('Message Nearby…');
     // The docked chat has no close button of its own: the header folds it.
     expect(labelled(tree, 'Close chat')).toHaveLength(0);
   });
@@ -170,9 +170,9 @@ describe('Focus Mode', () => {
     const tree = await mount(api);
     emit(open);
     press(tree, 'Hide chat');
-    expect(text(tree)).not.toContain('Write a message');
+    expect(text(tree)).not.toContain('Message Nearby…');
     press(tree, 'Show chat');
-    expect(text(tree)).toContain('Write a message');
+    expect(text(tree)).toContain('Message Nearby…');
   });
 
   it('lays the chat under the video in portrait, folding it down', async () => {
@@ -184,8 +184,69 @@ describe('Focus Mode', () => {
     // The video takes the stream's aspect over the full width.
     expect(video.props.style.height).toBeCloseTo(360 / (16 / 9));
     press(tree, 'Hide chat');
-    expect(text(tree)).not.toContain('Write a message');
+    expect(text(tree)).not.toContain('Message Nearby…');
     expect(text(tree)).toContain('Nearby');
+  });
+
+  it('draws the field as the DS Input/Chat, SEND only while writing', async () => {
+    const { api, emit } = fakeApi();
+    const tree = await mount(api);
+    emit(open);
+    const fields = () => tree.root.findAllByType(InputChat);
+    expect(fields().map(f => f.props.size)).toEqual(['small']);
+    expect(labelled(tree, 'SEND')).toHaveLength(0);
+    press(tree, 'Message Nearby…');
+    // Landscape: the column keeps its resting field and the typing one floats over the keyboard.
+    expect(fields().map(f => f.props.editable)).toEqual([false, true]);
+    expect(labelled(tree, 'SEND').length).toBeGreaterThan(0);
+    expect(fields()[1].props.autoFocus).toBe(true);
+    // No round arrow, no clear button.
+    expect(labelled(tree, 'Close input')).toHaveLength(0);
+    expect(labelled(tree, 'Send message')).toHaveLength(0);
+  });
+
+  it('floats the landscape typing field across the window above the keyboard', async () => {
+    const { api, emit } = fakeApi();
+    const tree = await mount(api);
+    emit(open);
+    press(tree, 'Message Nearby…');
+    const overlay = tree.root.findAll(
+      n =>
+        StyleSheet.flatten(n.props.style)?.position === 'absolute' &&
+        StyleSheet.flatten(n.props.style)?.bottom === space.xs &&
+        StyleSheet.flatten(n.props.style)?.left < -100,
+    )[0];
+    const style = StyleSheet.flatten(overlay.props.style);
+    expect(style.left).toBeCloseTo(-(800 - CHAT_WIDTH));
+    expect(style.right).toBe(0);
+    expect(style.bottom).toBeCloseTo(space.xs);
+  });
+
+  it('writes in the large field in portrait, with SEND and no overlay', async () => {
+    portrait();
+    const { api, emit } = fakeApi();
+    const tree = await mount(api);
+    emit(open);
+    expect(tree.root.findAllByType(InputChat).map(f => f.props.size)).toEqual([
+      'large',
+    ]);
+    press(tree, 'Message Nearby…');
+    const [field] = tree.root.findAllByType(InputChat);
+    expect(field.props.size).toBe('large');
+    expect(field.props.editable).toBe(true);
+    expect(labelled(tree, 'SEND').length).toBeGreaterThan(0);
+  });
+
+  it('has no header or Back handler of its own while docked', async () => {
+    const add = jest.spyOn(BackHandler, 'addEventListener');
+    const { api, emit } = fakeApi();
+    const tree = await mount(api);
+    emit(open);
+    add.mockClear();
+    press(tree, 'Message Nearby…');
+    expect(labelled(tree, 'Close chat')).toHaveLength(0);
+    // Only Focus Mode's own Back (leave / stop writing) is registered, never the chat's.
+    expect(add.mock.calls.length).toBeLessThanOrEqual(1);
   });
 
   it('leaves on the hardware back button', async () => {

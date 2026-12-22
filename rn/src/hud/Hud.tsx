@@ -30,7 +30,7 @@ import {
 import { getSettingsApi } from '../settings/api';
 import { getHudApi } from './activeApi';
 import { ChatPanel } from './ChatPanel';
-import { FocusMode } from './FocusMode';
+import { CHAT_WIDTH, FocusMode } from './FocusMode';
 import { Segment } from './chatModel';
 import { isHelpCommand } from './commands';
 import { ControlsOverlay } from '../ftue/ControlsOverlay';
@@ -381,6 +381,14 @@ export function Hud({
           chat={
             <ChatPanel
               docked
+              insets={ins}
+              draft={draft}
+              keyboardHeight={keyboardHeight}
+              portrait={window.height > window.width}
+              fieldBox={{
+                left: -(window.width - device.right - CHAT_WIDTH - device.left),
+                right: 0,
+              }}
               mode={focusChat}
               lines={feed.lines}
               profiles={profiles}

@@ -153,6 +153,8 @@ export function ChatPanel({
   keyboardHeight = 0,
   portrait = false,
   closeOnSend = false,
+  docked = false,
+  fieldBox = { left: 0, right: 0 },
   onMode,
   onSend,
   onLink,
@@ -169,6 +171,10 @@ export function ChatPanel({
   /** The vertical chat: full width under the buttons, in the big sizes. */
   portrait?: boolean;
   closeOnSend?: boolean;
+  /** Focus Mode: fills its container under a header the host draws, which also owns Back. */
+  docked?: boolean;
+  /** Docked and landscape: how far the typing field reaches past the container, to the window edges. */
+  fieldBox?: { left: number; right: number };
   onMode: (mode: ChatMode) => void;
   onSend: (text: string) => void;
   onLink: (segment: Segment) => void;
@@ -194,12 +200,15 @@ export function ChatPanel({
   >();
 
   useEffect(() => {
+    if (docked) {
+      return undefined;
+    }
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       onMode(writing ? 'open' : 'closed');
       return true;
     });
     return () => sub.remove();
-  }, [writing, onMode]);
+  }, [docked, writing, onMode]);
 
   // Each mode mounts its own history, which starts at the latest line.
   useEffect(() => {
@@ -239,7 +248,7 @@ export function ChatPanel({
     <ScrollView
       ref={scroll}
       style={
-        portrait
+        portrait || docked
           ? styles.fill
           : writing
           ? styles.typingMessages
@@ -277,6 +286,95 @@ export function ChatPanel({
       ))}
     </ScrollView>
   );
+
+  if (docked) {
+    const overlay = writing && !portrait;
+    const field = (typing: boolean) => (
+      <InputChat
+        autoFocus={typing}
+        editable={typing}
+        value={typing ? text : ''}
+        onChangeText={typing ? setText : noop}
+        onSend={typing ? submit : noop}
+        placeholder={t('CHAT_MESSAGE_NEARBY')}
+        sendLabel={t('CHAT_SEND')}
+        size={portrait ? 'large' : 'small'}
+        selection={typing ? forced : undefined}
+        onSelectionChange={
+          typing
+            ? e => {
+                setCaret(e.nativeEvent.selection.start);
+                setForced(undefined);
+              }
+            : undefined
+        }
+      />
+    );
+    return (
+      <View
+        style={[
+          styles.fill,
+          portrait ? styles.dockedBig : styles.docked,
+          writing && portrait && { marginBottom: keyboard },
+        ]}
+      >
+        <View
+          testID="keyboard-relayout"
+          pointerEvents="none"
+          importantForAccessibility="no-hide-descendants"
+          style={[styles.relayout, { height: 1 + (relayout % 2) }]}
+        />
+        <View style={styles.fill}>
+          {history('chatOpen')}
+          {writing && !!(commands.length || mentions.length) && (
+            <View style={styles.dockedSuggestions}>
+              {commands.length ? (
+                <CommandList
+                  items={commands}
+                  size={size}
+                  onSelect={i => fillInput(applyCommand(text, commands[i]))}
+                />
+              ) : (
+                <MentionList
+                  size={size}
+                  items={mentions.map(p => ({
+                    name: p.name,
+                    tag: p.tag,
+                    type: p.claimed ? 'claimed' : 'unclaimed',
+                    nameColor: p.color,
+                  }))}
+                  onSelect={i =>
+                    fillInput(applyMention(text, caret, fullName(mentions[i])))
+                  }
+                />
+              )}
+            </View>
+          )}
+        </View>
+        {writing && portrait ? (
+          field(true)
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('CHAT_MESSAGE_NEARBY')}
+            onPress={() => onMode('writing')}
+          >
+            <View pointerEvents="none">{field(false)}</View>
+          </Pressable>
+        )}
+        {overlay && (
+          <View
+            style={[
+              styles.dockedOverlay,
+              { bottom: keyboard + space.xs, ...fieldBox },
+            ]}
+          >
+            {field(true)}
+          </View>
+        )}
+      </View>
+    );
+  }
 
   if (writing) {
     return (
@@ -433,5 +531,26 @@ const styles = StyleSheet.create({
   relayout: { position: 'absolute', left: 0, top: 0, width: 1 },
   typingBox: { flex: 1, width: u(HUD_SIZES.chatTypingWidth / 2) },
   typingMessages: { flex: 1 },
+  docked: {
+    gap: space.md,
+    paddingTop: space.xs,
+    paddingHorizontal: space.xs,
+    paddingBottom: space.md,
+  },
+  dockedBig: {
+    gap: space.md,
+    paddingTop: space['40'],
+    paddingHorizontal: space.lg,
+    paddingBottom: space['14'],
+  },
+  dockedSuggestions: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    maxHeight: '100%',
+    overflow: 'hidden',
+  },
+  dockedOverlay: { position: 'absolute' },
   typingInput: { height: u(HUD_SIZES.chatTypingInputHeight / 2) },
 });
