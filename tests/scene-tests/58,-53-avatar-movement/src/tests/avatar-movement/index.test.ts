@@ -5,7 +5,7 @@ import { assert } from 'testing-library/src/testing/assert'
 import { type TestFunctionContext } from 'testing-library/src/testing/types'
 import { assertMovePlayerTo } from 'testing-library/src/utils/helpers'
 import { hold, joystick } from 'testing-library/src/utils/input'
-import { JOG_SPEED, WALK_SPEED } from '../../drive'
+import { JOG_SPEED, RUN_SPEED, WALK_SPEED } from '../../drive'
 import { movementInfo } from '../../movement'
 import { PLATFORM, WALL } from '../../playground'
 
@@ -98,10 +98,11 @@ test("avatar-movement: the joystick's push sets the speed", async function (cont
         stick: movementInfo()?.moveStick,
         speed: horizontal(movementInfo()?.actualVelocity)
       }),
+      // Shorter than the half second after which a full push runs.
       // Not straight: a push that starts at full strength on one axis is what a key does, and is
       // reported as one.
       async () => {
-        await joystick(context, toTheRight(5), strength, 40)
+        await joystick(context, toTheRight(5), strength, 25)
       }
     )
     const push = top(
@@ -119,6 +120,17 @@ test("avatar-movement: the joystick's push sets the speed", async function (cont
       `speed with the stick pushed ${strength} (m/s)`
     )
   }
+})
+
+test('avatar-movement: holding the joystick at its edge runs with the scene too', async function (context) {
+  await start(context, STICK_ZONE)
+  const speeds = await watch(
+    () => horizontal(movementInfo()?.actualVelocity),
+    async () => {
+      await joystick(context, toTheRight(5), 1, 90)
+    }
+  )
+  near(top(speeds), RUN_SPEED, 0.3, 'speed (m/s)')
 })
 
 test('avatar-movement: the stick points anywhere, not in eight directions', async function (context) {

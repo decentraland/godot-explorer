@@ -16,6 +16,7 @@ import { zoneAt, type ZoneName } from './zones'
 
 export const WALK_SPEED = 1.5
 export const JOG_SPEED = 8
+export const RUN_SPEED = 10
 export const FLY_SPEED = 9
 const ICE_ACCELERATION = 5
 const ICE_BRAKING = 1.5
@@ -96,6 +97,13 @@ function fly(stick: Stick, camera: Quaternion, dt: number): Vector3 {
   return velocity
 }
 
+/** The touch joystick sprints when it is held at its edge, as the explorer's controller does. */
+function groundSpeed(push: number): number {
+  return inputSystem.isPressed(InputAction.IA_MODIFIER)
+    ? RUN_SPEED
+    : WALK_SPEED + (JOG_SPEED - WALK_SPEED) * push
+}
+
 function walk(
   stick: Stick,
   camera: Quaternion,
@@ -107,7 +115,7 @@ function walk(
   const forward = Vector3.rotate(Vector3.Forward(), camera)
   const heading =
     Math.atan2(forward.x, forward.z) + Math.atan2(stick.x, stick.y)
-  const speed = size > 0 ? WALK_SPEED + (JOG_SPEED - WALK_SPEED) * size : 0
+  const speed = size > 0 ? groundSpeed(size) : 0
   const wanted = Vector3.create(
     Math.sin(heading) * speed,
     0,

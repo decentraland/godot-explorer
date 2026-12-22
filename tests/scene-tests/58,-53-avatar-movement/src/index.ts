@@ -10,7 +10,7 @@ export function main(): void {
   if (isQaMode) showHud()
   showQaSteps('Avatar Movement', [
     'The panel on the left says who moves you: "the explorer" here. A red message there means the client was opened without &avatar-movement=true.',
-    'Walk into the blue zone: the panel turns to "this scene". Push the joystick a little, then all the way: the avatar speeds up with the push and goes exactly where you point. Walk out: nothing jumps or stops.',
+    'Walk into the blue zone: the panel turns to "this scene". Push the joystick a little, then all the way: the avatar speeds up with the push, runs if you hold it there, and goes exactly where you point. Walk out: nothing jumps or stops.',
     'In the blue zone: the wall stops you and you slide along it, you walk up and down the ramp, and the grey platform carries you.',
     'Step on the yellow, orange and green pads outside the blue zone, then on the same ones inside: each throws you about as far.',
     'White zone: you speed up slowly and keep sliding after you let the joystick go.',
