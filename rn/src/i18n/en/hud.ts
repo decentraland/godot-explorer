@@ -39,8 +39,6 @@ export const hud = {
   FOCUS_MODE_ROTATE: 'Rotate screen',
   FOCUS_MODE_HIDE_CHAT: 'Hide chat',
   FOCUS_MODE_SHOW_CHAT: 'Show chat',
-  CHAT_WRITE_A_MESSAGE: 'Write a message',
-  CHAT_WRITE_A_MESSAGE_ELLIPSIS: 'Write a message...',
   CHAT_MESSAGE_NEARBY: 'Message Nearby…',
   CHAT_SEND: 'SEND',
   CHAT_JUMP_TO_LATEST: 'Go to the latest messages',

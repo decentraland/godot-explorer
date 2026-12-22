@@ -19,8 +19,6 @@ export const hud: Partial<Record<keyof typeof en, string>> = {
   FOCUS_MODE_ROTATE: 'Girar tela',
   FOCUS_MODE_HIDE_CHAT: 'Ocultar chat',
   FOCUS_MODE_SHOW_CHAT: 'Mostrar chat',
-  CHAT_WRITE_A_MESSAGE: 'Digite mensagem',
-  CHAT_WRITE_A_MESSAGE_ELLIPSIS: 'Digite mensagem...',
   CHAT_SYSTEM_WELCOME: 'Digite /help para ver os comandos disponíveis.',
   CHAT_HEADER_NEARBY: 'Por perto',
   CHAT_MESSAGE_NEARBY: 'Mensagem para Por perto…',
