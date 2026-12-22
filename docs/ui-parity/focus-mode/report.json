@@ -9,8 +9,8 @@
   },
   "meta": [
     {
-      "es": "Ronda 1 · captura web (react-native-web, 800×360 / 360×800 dp a 2x) · sin teléfono todavía",
-      "en": "Round 1 · web capture (react-native-web, 800×360 / 360×800 dp at 2x) · no phone yet"
+      "es": "Ronda 2 · captura web (react-native-web, 800×360 / 360×800 dp a 2x) en e337801b9 · sin teléfono",
+      "en": "Round 2 · web capture (react-native-web, 800×360 / 360×800 dp at 2x) at e337801b9 · no phone"
     },
     {
       "es": "Rama feat/focus-mode-2x",
@@ -33,8 +33,8 @@
       "name": "FocusMode-On-Landscape-tooltip",
       "state": "same",
       "note": {
-        "es": "Botones de salir y rotar, pista y columna del chat medidos en el DOM: coinciden (salir 64,44 66×66; pista 146,53; rotar 1020,44; columna desde x 1150, encabezado 72 alto). La pista es 10 px más ancha: dice \"focus\" donde Figma dice \"fous\". Los mensajes y el campo son del ChatPanel, que rediseña #3425.",
-        "en": "Exit and rotate buttons, hint and chat column measured in the DOM: they match (exit 64,44 66×66; hint 146,53; rotate 1020,44; column from x 1150, header 72 high). The hint is 10 px wider: it says \"focus\" where Figma says \"fous\". The messages and the field are ChatPanel's, which #3425 restyles."
+        "es": "Salir (64,44 66×66), pista (146,53, la flecha coincide fila por fila y el violeta #691fa9 es el mismo), rotar (1020,44) y la columna (x 1150, 450 de ancho, encabezado de 72) en el mismo lugar. Tinta del glifo de salir idéntica (86–109 × 60–95). La pista mide 167 px contra 157 por la errata de Figma. El centro de la pista cae 1 px más abajo en los píxeles (54 contra 53), medio píxel de redondeo. Mensajes y campo: ChatPanel (#3593), medidos en la regla.",
+        "en": "Exit (64,44 66×66), hint (146,53, the arrow matches row by row and the violet #691fa9 is the same), rotate (1020,44) and the column (x 1150, 450 wide, 72 header) sit at the same place. The exit glyph ink is identical (86–109 × 60–95). The hint is 167 px wide against 157 because of Figma's typo. The hint draws 1 px lower in the pixels (54 against 53), half a pixel of rounding. Messages and field: ChatPanel (#3593), measured in the rule."
       }
     },
     "focus-mode__landscape__102-1975": {
@@ -42,8 +42,8 @@
       "name": "FocusMode-On-Landscape",
       "state": "same",
       "note": {
-        "es": "Igual que el frame con pista, sin la pista (se va a los 5 s). Botones y columna coinciden; los mensajes son del ChatPanel (#3425).",
-        "en": "Same as the hint frame, without the hint (it goes after 5 s). Buttons and column match; the messages are ChatPanel's (#3425)."
+        "es": "Como el frame con pista, sin pista (se va a los 5 s). Botones y columna en los mismos puntos; chat: ChatPanel (#3593).",
+        "en": "As the hint frame, without the hint (it goes after 5 s). Buttons and column at the same points; chat: ChatPanel (#3593)."
       }
     },
     "focus-mode__landscape-writing__102-2071": {
@@ -51,8 +51,8 @@
       "name": "FocusMode-On-Landscape-writing",
       "state": "os",
       "note": {
-        "es": "El teclado es del sistema y la web no lo dibuja. Figma estira el campo sobre el video (x 110 a 1504); la app lo deja en la columna del chat, donde lo pone el ChatPanel: decisión para diseño y para #3425.",
-        "en": "The keyboard is the system's and the web does not draw it. Figma stretches the field over the video (x 110 to 1504); the app keeps it in the chat column, where ChatPanel puts it: a decision for design and for #3425."
+        "es": "El teclado es del sistema y la web no lo dibuja. Figma estira el campo sobre el video (x 110 a 1504, sobre el teclado); la app lo deja dentro de la columna del chat (x 1216 a 1534), donde lo pone el ChatPanel: diferencia abierta, decisión para diseño y para #3593.",
+        "en": "The keyboard is the system's and the web does not draw it. Figma stretches the field over the video (x 110 to 1504, above the keyboard); the app keeps it inside the chat column (x 1216 to 1534), where ChatPanel puts it: an open difference, a decision for design and for #3593."
       }
     },
     "focus-mode__landscape-collapsed__102-2164": {
@@ -60,8 +60,8 @@
       "name": "FocusMode-On-Landscape-ColapsedChat",
       "state": "same",
       "note": {
-        "es": "Franja de 84 px con el chevron a 1537,333 como Figma. Salir y rotar quedan 161 px hacia adentro (salir 224,44; rotar 1225,44, en Figma 64 y 1386): siguen el rectángulo visible del video, que en la vista previa tiene la proporción del frame vertical (720×434) y no llena el área; en Figma el video la llena. Decisión para diseño.",
-        "en": "84 px strip with the chevron at 1537,333 as in Figma. Exit and rotate sit 161 px further in (exit 224,44; rotate 1225,44, Figma has 64 and 1386): they follow the video's visible rect, which in the preview has the portrait frame's aspect (720×434) and does not fill the area; in Figma the video fills it. A decision for design."
+        "es": "Salir en 64,44 y rotar en 1386,44 (66×66), como Figma; antes la vista previa le daba al video la proporción del frame vertical y los botones quedaban 161 px hacia adentro (224,44 y 1225,44). La franja de 84 px y su chevron coinciden (diferencia media de píxeles 0.27/255). Con un stream 16:9 de verdad los botones siguen el video visible y no el hueco: ver Notas para diseño.",
+        "en": "Exit at 64,44 and rotate at 1386,44 (66×66), as Figma; before, the preview gave the video the portrait frame's aspect and the buttons sat 161 px inward (224,44 and 1225,44). The 84 px strip and its chevron match (mean pixel difference 0.27/255). With a real 16:9 stream the buttons follow the visible video, not the hole: see Notes for design."
       }
     },
     "focus-mode__portrait__102-2250": {
@@ -69,8 +69,8 @@
       "name": "FocusMode-On-Portrait",
       "state": "same",
       "note": {
-        "es": "Encabezado (botones a 122), video (252, 720×434) y encabezado del chat (686) coinciden. La galería usa la proporción del frame (720×434); la app usa la del stream (16:9 da 405 de alto). Los mensajes son del ChatPanel (#3425).",
-        "en": "Header (buttons at 122), video (252, 720×434) and chat header (686) match. The gallery uses the frame's aspect (720×434); the app uses the stream's (16:9 gives 405 high). The messages are ChatPanel's (#3425)."
+        "es": "Botones (24,122 y 608,122; 88×88), video (252, 720×434) y encabezado del chat (686, 72 de alto, esquinas iguales) coinciden; tinta del glifo de salir 53–85 × 139–187 contra 53–84 × 139–187 y rotar idéntica (antes el glifo de salir caía 3 px más abajo). Los mensajes y el campo son del ChatPanel (#3593).",
+        "en": "Buttons (24,122 and 608,122; 88×88), video (252, 720×434) and chat header (686, 72 high, equal corners) match; the exit glyph ink is 53–85 × 139–187 against 53–84 × 139–187 and rotate is identical (the exit glyph used to sit 3 px lower). Messages and field are ChatPanel's (#3593)."
       }
     },
     "focus-mode__portrait-writing__102-2522": {
@@ -78,8 +78,8 @@
       "name": "FocusMode-On-Portrait-writing",
       "state": "os",
       "note": {
-        "es": "El teclado es del sistema: en la web el chat no se achica. En el teléfono el ChatPanel sube el campo por encima del teclado. El borde azul del campo es el foco del navegador, no está en el teléfono.",
-        "en": "The keyboard is the system's: on the web the chat does not shrink. On the phone ChatPanel lifts the field above the keyboard. The field's blue border is the browser's focus ring; the phone has none."
+        "es": "El teclado es del sistema: en la web el chat no se achica. En el teléfono el ChatPanel sube el campo sobre el teclado (no verificado: sin teléfono). El borde azul del campo es el foco del navegador.",
+        "en": "The keyboard is the system's: on the web the chat does not shrink. On the phone ChatPanel lifts the field above the keyboard (not verified: no phone). The field's blue border is the browser's focus ring."
       }
     },
     "focus-mode__portrait-collapsed__102-2614": {
@@ -87,59 +87,75 @@
       "name": "FocusMode-On-Portrait-Collapsed",
       "state": "same",
       "note": {
-        "es": "El video queda centrado en la pantalla (583 a 1017, como Figma). El encabezado del chat queda 32 px más arriba: la vista previa reserva 16 dp de barra de gestos que el frame no tiene.",
-        "en": "The video sits centred on the screen (583 to 1017, as in Figma). The chat header sits 32 px higher: the preview keeps a 16 dp gesture-bar inset the frame does not have."
+        "es": "El video queda centrado (583 a 1017) y la franja del chat en 1528, 72 de alto, pegada al borde como en Figma (antes 32 px más arriba por la barra de gestos de la vista previa, que el frame no tiene); sus esquinas dejan ver el lienzo (22,21,24) y no el motor. \"Nearby\" pesa más en la captura web (698 contra 901 píxeles claros) aunque el spec y el DOM dicen Semi Bold 28 en los dos: sin aislar, se confirma en el teléfono.",
+        "en": "The video sits centred (583 to 1017) and the chat strip at 1528, 72 high, flush with the edge as in Figma (before 32 px higher because of the preview's gesture-bar inset, which the frame lacks); its corners show the canvas (22,21,24), not the engine. \"Nearby\" is heavier in the web capture (698 against 901 light pixels) although the spec and the DOM both say Semi Bold 28: not isolated, to be confirmed on the phone."
       }
     }
   },
   "fixes": [
     {
-      "sev": "visible",
+      "sev": "bug",
       "what": {
-        "es": "Glifo de rotar del botón HUD",
-        "en": "Rotate glyph of the HUD button"
+        "es": "Glifo de los botones HUD apagado en la web",
+        "en": "HUD button glyph dim on the web"
       },
       "figma": {
-        "es": "Button/HUD Type=Rotate dibuja el glifo a 60 de 66 px",
-        "en": "Button/HUD Type=Rotate draws its glyph at 60 of 66 px"
+        "es": "Glifo #fcfcfc / #dfd0ff a plena opacidad sobre el disco",
+        "en": "Glyph #fcfcfc / #dfd0ff at full opacity over the disc"
       },
       "app": {
-        "es": "Corregido: HudCircleButton lo dibujaba a 46 como Chat y Close",
-        "en": "Fixed: HudCircleButton drew it at 46 like Chat and Close"
+        "es": "Corregido: en la web el disco (opacidad 0.8, posicionado) se pintaba encima del glifo y lo dejaba en #6c6772; ahora el glifo va en su propia vista (252 contra 108 de brillo máximo). Es el mismo componente del botón de chat y de menú del HUD",
+        "en": "Fixed: on the web the disc (opacity 0.8, positioned) painted over the glyph and left it at #6c6772; the glyph now has its own view (peak brightness 252 against 108). Same component as the HUD chat and menu buttons"
       },
       "where": "rn/packages/ui-native/src/HudCircleButton.tsx"
     },
     {
       "sev": "visible",
       "what": {
-        "es": "Margen izquierdo del encabezado vertical del chat",
-        "en": "Left padding of the portrait chat header"
+        "es": "Posición del glifo de salir",
+        "en": "Exit glyph position"
       },
       "figma": {
-        "es": "Chat/Header FocusPortrait: 24 px a cada lado",
-        "en": "Chat/Header FocusPortrait: 24 px each side"
+        "es": "Caja del glifo en (10,11) a 66 px y en (13.3,11) a 88 px: 1 px abajo en horizontal y 3 px arriba en vertical respecto del centro",
+        "en": "Glyph box at (10,11) at 66 px and (13.3,11) at 88 px: 1 px low in landscape and 3 px high in portrait against the centre"
       },
       "app": {
-        "es": "Corregido: quedaba en 12 px (el paddingLeft de la barra le ganaba al paddingHorizontal)",
-        "en": "Fixed: it stayed at 12 px (the bar's paddingLeft won over paddingHorizontal)"
-      },
-      "where": "rn/packages/ui-native/src/ChatHeader.tsx"
-    },
-    {
-      "sev": "small",
-      "what": {
-        "es": "Pista de salir alineada arriba",
-        "en": "Exit hint aligned to the top"
-      },
-      "figma": {
-        "es": "Centrada con el botón (y 53)",
-        "en": "Centred on the button (y 53)"
-      },
-      "app": {
-        "es": "Corregido: el Tooltip trae alignSelf flex-start; Focus Mode lo centra",
-        "en": "Fixed: Tooltip carries alignSelf flex-start; Focus Mode centres it"
+        "es": "Corregido con la propiedad glyphOffset (+0.5 dp horizontal, −1.5 dp vertical); tinta medida igual (±1 px de borde)",
+        "en": "Fixed with the glyphOffset prop (+0.5 dp landscape, −1.5 dp portrait); ink measured equal (±1 px at the edge)"
       },
       "where": "rn/src/hud/FocusMode.tsx"
+    },
+    {
+      "sev": "visible",
+      "what": {
+        "es": "Franja del chat vertical colapsado",
+        "en": "Collapsed portrait chat strip"
+      },
+      "figma": {
+        "es": "Pegada al borde inferior (y 1528, 72 de alto), con el lienzo detrás de las esquinas",
+        "en": "Flush with the bottom edge (y 1528, 72 high), the canvas behind its corners"
+      },
+      "app": {
+        "es": "Corregido: las esquinas redondeadas dejaban ver el motor; ahora hay lienzo detrás. La vista previa ya no reserva 16 dp de barra de gestos que el frame no tiene",
+        "en": "Fixed: the rounded corners showed the engine; the canvas is now behind them. The preview no longer keeps a 16 dp gesture-bar inset the frame lacks"
+      },
+      "where": "rn/src/hud/FocusMode.tsx"
+    },
+    {
+      "sev": "gallery",
+      "what": {
+        "es": "Vista previa horizontal con el video de otra proporción",
+        "en": "Landscape preview with the video in another aspect"
+      },
+      "figma": {
+        "es": "El video llena el área junto al chat (1150×720) o junto a la franja (1516×720)",
+        "en": "The video fills the area beside the chat (1150×720) or beside the strip (1516×720)"
+      },
+      "app": {
+        "es": "Corregido en la galería: se le daba la proporción del frame vertical (720×434), el motor dejaba franjas y los botones, que siguen el video visible, quedaban 161 px hacia adentro en el frame colapsado",
+        "en": "Fixed in the gallery: it got the portrait frame's aspect (720×434), the engine left side bars and the buttons, which follow the visible video, sat 161 px inward on the collapsed frame"
+      },
+      "where": "rn/src/hud/gallery.tsx"
     },
     {
       "sev": "designer",
@@ -148,12 +164,12 @@
         "en": "Chat messages, field and typing"
       },
       "figma": {
-        "es": "Chat/Message, Input/Chat del diseño nuevo",
-        "en": "The new design's Chat/Message and Input/Chat"
+        "es": "Chat/Message (Size=Big en vertical, tarjetas de 624 px, texto de 32 px), Input/Chat de 79 px",
+        "en": "Chat/Message (Size=Big in portrait, 624 px cards, 32 px text), a 79 px Input/Chat"
       },
       "app": {
-        "es": "ChatPanel actual; #3425 lo rediseña. Este PR solo lo ubica",
-        "en": "Current ChatPanel; #3425 restyles it. This PR only places it"
+        "es": "Diferencia abierta: ChatPanel actual (filas de 337 px, texto 18.7, campo de 48 px). La rediseña #3593 (en revisión); este PR solo ubica la columna, que coincide",
+        "en": "Open difference: the current ChatPanel (337 px rows, 18.7 text, a 48 px field). #3593 (in review) restyles it; this PR only places the column, which matches"
       },
       "where": "rn/src/hud/ChatPanel.tsx"
     }
@@ -175,8 +191,8 @@
           "en": "The purple \"Focused video (Godot)\" rectangle is the space where the engine draws the video on the phone: the web has no engine."
         },
         {
-          "es": "Todo lo de adentro de la columna del chat (mensajes, campo, teclado) es el ChatPanel, que rediseña #3425: no se cuenta como diferencia de este PR.",
-          "en": "Everything inside the chat column (messages, field, keyboard) is ChatPanel, which #3425 restyles: it is not counted as a difference of this PR."
+          "es": "Las líneas con el motivo en cursiva son diferencias aceptadas (siguen visibles); las de \"datos de ejemplo\" se ocultan solo donde se midió que no es una diferencia, cada una con su pantalla, su zona y su medición. Ninguna regla es general.",
+          "en": "Lines with the reason in italics are accepted differences (still visible); the \"sample data\" ones are hidden only where it was measured not to be a difference, each with its screen, region and measurement. No rule is blanket."
         }
       ]
     },
@@ -188,16 +204,20 @@
       },
       "items": [
         {
-          "es": "Pantalla de Focus Mode en RN con los componentes del sistema de diseño (Button/HUD, Tooltip, Chat/Header Focus*); el chat es el ChatPanel ubicado en la columna.",
-          "en": "Focus Mode screen in RN from design-system components (Button/HUD, Tooltip, Chat/Header Focus*); the chat is ChatPanel placed in the column."
+          "es": "Ronda 2, auditoría completa: los 7 frames releídos de Figma (todos Ready for dev), captura web en e337801b9, spec_diff y diferencia de píxeles por pantalla con las reglas sacadas, y cada línea decidida.",
+          "en": "Round 2, full audit: the 7 frames re-read from Figma (all Ready for dev), a web capture at e337801b9, spec_diff and a pixel diff per screen with the rules removed, and every line decided."
         },
         {
-          "es": "Comparación nodo por nodo (spec_diff) de los 7 frames; se corrigieron el glifo de rotar, el margen del encabezado vertical y la alineación de la pista.",
-          "en": "Node-by-node comparison (spec_diff) of the 7 frames; the rotate glyph, the portrait header padding and the hint alignment were fixed."
+          "es": "Se corrigió: el glifo de los botones HUD (la web lo pintaba debajo del disco, apagado), la posición del glifo de salir, las esquinas de la franja vertical colapsada y las vistas previas (proporción del video y barra de gestos).",
+          "en": "Fixed: the HUD button glyph (the web painted it under the disc, dimmed), the exit glyph position, the collapsed portrait strip corners and the previews (video aspect and gesture-bar inset)."
         },
         {
-          "es": "El frame del aviso en el mundo (FocusMode-InteractionPropt 99:917) lo dibuja Godot: el pill de interacción con el ícono de toque y \"Focus Mode\". No está en la galería; se revisa en el teléfono.",
-          "en": "The in-world prompt frame (FocusMode-InteractionPropt 99:917) is drawn by Godot: the interaction pill with the tap icon and \"Focus Mode\". It is not in the gallery; it is checked on the phone."
+          "es": "Las 27 reglas de la ronda 1 se descartaron; las de esta ronda son más angostas y cada una cita su medición.",
+          "en": "The 27 round-1 rules were dropped; this round's are narrower and each one cites its measurement."
+        },
+        {
+          "es": "El frame del aviso en el mundo (FocusMode-InteractionPropt 99:917, Ready for dev) no está en esta página: lo dibuja Godot (pill \"Focus Mode\" con el ícono de toque); no se auditó.",
+          "en": "The in-world prompt frame (FocusMode-InteractionPropt 99:917, Ready for dev) is not on this page: Godot draws it (the \"Focus Mode\" pill with the tap icon); it was not audited."
         }
       ]
     },
@@ -209,16 +229,20 @@
       },
       "items": [
         {
-          "es": "El video real, su audio, la rotación del teléfono y el teclado: se ven en la pasada en el teléfono.",
-          "en": "The real video, its audio, the phone's rotation and the keyboard: they are seen in the phone pass."
+          "es": "El video real, su audio, la rotación del teléfono y el teclado: se ven en la pasada en el teléfono (no hecha en esta ronda).",
+          "en": "The real video, its audio, the phone's rotation and the keyboard: they are seen in the phone pass (not done this round)."
         },
         {
-          "es": "Los botones HUD se ven apagados en la captura web: pasa igual con el botón de chat del HUD (componente compartido, no este PR); en el DOM el glifo es #dfd0ff y #fcfcfc como en Figma.",
-          "en": "The HUD buttons look dim in the web capture: the HUD chat button does the same (shared component, not this PR); in the DOM the glyph is #dfd0ff and #fcfcfc as in Figma."
+          "es": "Sobre el video los discos HUD no son comparables píxel a píxel (el fondo es el placeholder); se compara la tinta del glifo y la posición, y el disco se mide en vertical, donde el fondo es el lienzo.",
+          "en": "Over the video the HUD discs are not comparable pixel by pixel (the background is the placeholder); glyph ink and position are compared, and the disc is measured in portrait, where the background is the canvas."
         },
         {
-          "es": "Las zonas seguras reales (muesca, barra de gestos): la vista previa usa márgenes fijos.",
-          "en": "The real safe areas (notch, gesture bar): the preview uses fixed insets."
+          "es": "Las zonas seguras reales (muesca, barra de gestos): los frames no las tienen y las vistas previas de la página usan 0; hay vistas con muesca aparte, sin frame.",
+          "en": "The real safe areas (notch, gesture bar): the frames have none and this page's previews use 0; separate notch previews exist, with no frame."
+        },
+        {
+          "es": "El spec de Figma de esta ronda lo escribió un subagente a mano desde la salida de la herramienta (la herramienta no la guarda): se usó solo como pista y cada afirmación se comprobó contra los PNG de Figma.",
+          "en": "This round's Figma spec was typed to disk by a subagent from the tool output (the tool does not save it): it was used only as a lead and each claim was checked against the Figma PNGs."
         }
       ]
     },
@@ -230,20 +254,24 @@
       },
       "items": [
         {
-          "es": "La pista dice \"Exit fous mode\": la app dice \"Exit focus mode\".",
-          "en": "The hint reads \"Exit fous mode\": the app says \"Exit focus mode\"."
+          "es": "La pista dice \"Exit fous mode\" (errata); la app dice \"Exit focus mode\".",
+          "en": "The hint reads \"Exit fous mode\" (typo); the app says \"Exit focus mode\"."
         },
         {
-          "es": "El ícono de salir no está en el sistema de diseño (Button/HUD tiene Chat, Close, Rotate y Emote) y es de dos tonos: la flecha en icon/hud (#dfd0ff), la puerta y el trazo en snow. Los demás botones HUD son de un solo tono. Se implementó como está dibujado; ¿se suma al sistema y en qué color?",
-          "en": "The exit icon is not in the design system (Button/HUD has Chat, Close, Rotate and Emote) and is two-tone: the arrow in icon/hud (#dfd0ff), the door and the stroke in snow. The other HUD buttons are one tone. It was built as drawn; does it join the system, and in which colour?"
+          "es": "El glifo de salir está en otra posición según el tamaño: a 66 px (horizontal) cae 1 px bajo el centro, como el Chat del sistema; a 88 px (vertical) cae 3 px sobre el centro (caja en y=11 en lugar de 14.7). Se implementó cada frame como está dibujado; ¿cuál vale?",
+          "en": "The exit glyph sits in a different place by size: at 66 px (landscape) it is 1 px below the centre, like the system's Chat; at 88 px (portrait) it is 3 px above the centre (box at y=11 instead of 14.7). Each frame was built as drawn; which one is right?"
         },
         {
-          "es": "Figma llena el área con el stream recortándolo; la app lo muestra entero con franjas negras, para no cortar diapositivas ni subtítulos. En vertical el panel toma la proporción del stream (16:9 da 405 px de alto, el frame dibuja 434).",
-          "en": "Figma fills the area with the stream, cropping it; the app shows it whole with black bars so slides and subtitles are not cut. In portrait the panel takes the stream's aspect (16:9 gives 405 px high, the frame draws 434)."
+          "es": "El ícono de salir no está en el sistema de diseño (Button/HUD tiene Chat, Close, Rotate y Emote) y es de dos tonos: la flecha en icon/hud (#dfd0ff), la puerta y el trazo en snow. Se implementó como está dibujado; ¿se suma al sistema y en qué color?",
+          "en": "The exit icon is not in the design system (Button/HUD has Chat, Close, Rotate and Emote) and is two-tone: the arrow in icon/hud (#dfd0ff), the door and the stroke in snow. It was built as drawn; does it join the system, and in which colour?"
         },
         {
-          "es": "Escribiendo en horizontal, Figma estira el campo sobre el video. El campo es del ChatPanel (#3425); en esta versión queda en la columna del chat.",
-          "en": "Typing in landscape, Figma stretches the field over the video. The field is ChatPanel's (#3425); in this version it stays in the chat column."
+          "es": "Los botones salir y rotar están a 64 px del borde del video: en Figma el video llena el área recortado; la app muestra el stream entero con franjas negras, y con un 16:9 en el área sin chat (1516×720) los botones siguen el video visible (118 px más adentro) en lugar de quedar sobre la franja negra. ¿Se prefiere el hueco entero, como se dibuja el margen en el frame?",
+          "en": "The exit and rotate buttons sit 64 px from the video's edge: in Figma the video fills the area, cropped; the app shows the whole stream with black bars, and with a 16:9 in the chat-less area (1516×720) the buttons follow the visible video (118 px further in) instead of sitting over the black bar. Is the whole hole preferred, as the frame draws the margin?"
+        },
+        {
+          "es": "Escribiendo en horizontal, Figma estira el campo sobre el video (x 110 a 1504). Es una decisión de ubicación que necesita el campo de #3593; hoy queda en la columna.",
+          "en": "Typing in landscape, Figma stretches the field over the video (x 110 to 1504). It is a placement decision that needs #3593's field; today it stays in the column."
         },
         {
           "es": "No hay frame para un stream vertical (9:16): la app limita el video a la mitad de la pantalla para que el chat siga usable.",
@@ -254,163 +282,111 @@
   ],
   "triage": [
     {
-      "kind": "accepted",
-      "why": {
-        "es": "los botones siguen el rectángulo visible del video (03bf04470): la vista previa le da al video la proporción del frame vertical (720×434), 597 dp de ancho centrado en el área de 758 dp, y salir/rotar quedan 161 px hacia adentro; en Figma el video llena el área y los botones están en 64 y 1386. Decisión para diseño: con un stream 16:9 la app deja barras laterales",
-        "en": "the buttons follow the video's visible rect (03bf04470): the preview gives the video the portrait frame's aspect (720×434), 597 dp wide centred in the 758 dp area, so exit/rotate sit 161 px further in; in Figma the video fills the area and the buttons are at 64 and 1386. A decision for design: with a 16:9 stream the app leaves side bars"
-      },
-      "match": {
-        "screen": "landscape-collapsed",
-        "region": [
-          0,
-          40,
-          1600,
-          115
-        ]
-      }
-    },
-    {
       "kind": "sample",
       "why": {
-        "es": "teclado del sistema dibujado en el frame",
-        "en": "system keyboard drawn in the frame"
+        "es": "el video es del motor: la imagen \"Game\" de ejemplo de Figma (caja de 1259×720 que sobresale del frame)",
+        "en": "the video is the engine's: Figma's sample \"Game\" image (a 1259×720 box that overflows the frame)"
       },
       "match": {
         "list": "missing",
-        "what": "^image$",
-        "screen": "writing",
+        "what": "^box$",
+        "screen": "landscape-hint|landscape__|landscape-writing",
         "region": [
-          -10,
+          500,
           300,
-          1600,
-          1600
-        ]
-      }
-    },
-    {
-      "kind": "accepted",
-      "why": {
-        "es": "campo estirado sobre el video al escribir: es del ChatPanel (#3425), decisión para diseño",
-        "en": "field stretched over the video while typing: ChatPanel's (#3425), a decision for design"
-      },
-      "match": {
-        "list": "missing",
-        "screen": "landscape-writing",
-        "region": [
-          100,
-          230,
-          1510,
-          300
+          620,
+          420
         ]
       }
     },
     {
       "kind": "sample",
       "why": {
-        "es": "fondo del botón HUD: degradé radial en Figma, SVG en la app (medido en el DOM en el mismo lugar)",
-        "en": "HUD button back: a radial gradient in Figma, an SVG in the app (measured in the DOM at the same place)"
+        "es": "el video es del motor: la imagen \"Game\" de ejemplo de Figma",
+        "en": "the video is the engine's: Figma's sample \"Game\" image"
       },
       "match": {
         "list": "missing",
         "what": "^box$",
-        "screen": "landscape-hint|landscape-writing|landscape__",
+        "screen": "portrait__|portrait-writing",
         "region": [
-          60,
-          40,
-          1460,
-          115
+          300,
+          400,
+          400,
+          500
         ]
       }
     },
     {
       "kind": "sample",
       "why": {
-        "es": "fondo del botón HUD dibujado como SVG (dos capas)",
-        "en": "HUD button back drawn as an SVG (two layers)"
-      },
-      "match": {
-        "list": "extra",
-        "what": "^icon$",
-        "screen": "landscape-hint|landscape-writing|landscape__",
-        "region": [
-          60,
-          40,
-          1460,
-          115
-        ]
-      }
-    },
-    {
-      "kind": "sample",
-      "why": {
-        "es": "botones HUD: en el DOM están en el mismo lugar (salir 37.3,135.3 61×61, rotar 612,126 80×80); el emparejador usó sus capas en otro par",
-        "en": "HUD buttons: in the DOM they sit at the same place (exit 37.3,135.3 61×61, rotate 612,126 80×80); the matcher used their layers in another pair"
+        "es": "el video es del motor: la imagen \"Game\" de ejemplo de Figma",
+        "en": "the video is the engine's: Figma's sample \"Game\" image"
       },
       "match": {
         "list": "missing",
-        "screen": "portrait",
+        "what": "^box$",
+        "screen": "portrait-collapsed",
         "region": [
-          0,
-          110,
-          720,
-          220
+          300,
+          730,
+          400,
+          840
         ]
       }
     },
     {
       "kind": "sample",
       "why": {
-        "es": "fondo del botón HUD: degradé radial en Figma, vista con opacidad 0.8 y SVG en la app",
-        "en": "HUD button back: a radial gradient in Figma, a 0.8-opacity view and an SVG in the app"
-      },
-      "match": {
-        "list": "diffs",
-        "what": "^box$",
-        "diff": "radius 44 -> 0",
-        "screen": "portrait"
-      }
-    },
-    {
-      "kind": "sample",
-      "why": {
-        "es": "fondo del botón HUD dibujado como SVG",
-        "en": "HUD button back drawn as an SVG"
+        "es": "placeholder de Godot de la galería, donde el motor dibuja el video (su mitad inferior)",
+        "en": "the gallery's Godot placeholder, where the engine draws the video (its lower half)"
       },
       "match": {
         "list": "extra",
-        "what": "^icon$",
-        "screen": "portrait",
+        "what": "^box$",
         "region": [
-          0,
-          110,
-          720,
-          220
-        ]
-      }
-    },
-    {
-      "kind": "accepted",
-      "why": {
-        "es": "la app centra el glifo en el botón; el Button/HUD de Figma lo baja 1 px (a 66 px)",
-        "en": "the app centres the glyph in the button; Figma's Button/HUD sits it 1 px lower (at 66 px)"
-      },
-      "match": {
-        "list": "diffs",
-        "what": "^icon$",
-        "screen": "portrait",
-        "region": [
-          30,
-          125,
-          110,
-          205
-        ]
+          700,
+          500,
+          900,
+          620
+        ],
+        "screen": "landscape"
       }
     },
     {
       "kind": "sample",
       "why": {
-        "es": "la muesca que dibuja el frame: es la del teléfono",
-        "en": "the notch the frame draws: it is the phone's own"
+        "es": "placeholder de Godot de la galería, donde el motor dibuja el video (su mitad inferior)",
+        "en": "the gallery's Godot placeholder, where the engine draws the video (its lower half)"
+      },
+      "match": {
+        "list": "extra",
+        "what": "^box$",
+        "region": [
+          300,
+          1200,
+          420,
+          1280
+        ],
+        "screen": "portrait-collapsed"
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "rótulos del placeholder de Godot de la galería",
+        "en": "labels of the gallery's Godot placeholder"
+      },
+      "match": {
+        "list": "extra",
+        "what": "Focused video|Godot engine not linked"
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "la muesca de referencia que dibuja el frame (pastilla negra 234×68): es la del teléfono",
+        "en": "the reference notch the frame draws (a 234×68 black pill): it is the phone's own"
       },
       "match": {
         "list": "missing",
@@ -427,142 +403,215 @@
     {
       "kind": "sample",
       "why": {
-        "es": "el video es del motor: el stream de ejemplo de Figma y el placeholder de Godot de la galería",
-        "en": "the video is the engine's: Figma's sample stream and the gallery's Godot placeholder"
+        "es": "teclado del sistema dibujado en el frame (imagen de 1394×405 / 720×682)",
+        "en": "system keyboard drawn in the frame (a 1394×405 / 720×682 image)"
       },
       "match": {
         "list": "missing",
-        "what": "^(box|image)$",
+        "what": "^image$",
+        "screen": "writing"
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "botón HUD sobre el video: la elipse \"Back\" de Figma son dos capas SVG en la app, en la misma caja; la tinta del glifo coincide (salir 86–109 × 60–95 en las dos; rotar a 1 px, ruido del redondeo de un glifo de 60 px) y el disco queda sobre el video del motor, que la captura no tiene",
+        "en": "HUD button over the video: Figma's \"Back\" ellipse is two SVG layers in the app, in the same box; the glyph ink matches (exit 86–109 × 60–95 in both; rotate within 1 px, the rounding of a 60 px glyph) and the disc sits over the engine video, which the capture does not have"
+      },
+      "match": {
+        "what": "^(box|icon)$",
+        "screen": "landscape-hint|landscape__|landscape-writing",
         "region": [
-          -2000,
-          -200,
-          1150,
-          1100
-        ],
-        "screen": "landscape-hint|landscape-writing|landscape__"
-      }
-    },
-    {
-      "kind": "sample",
-      "why": {
-        "es": "el video es del motor: el stream de ejemplo de Figma y el placeholder de Godot de la galería",
-        "en": "the video is the engine's: Figma's sample stream and the gallery's Godot placeholder"
-      },
-      "match": {
-        "list": "missing",
-        "what": "^(box|image)$",
-        "region": [
-          -2000,
-          150,
-          720,
-          700
-        ],
-        "screen": "portrait__|portrait-writing"
-      }
-    },
-    {
-      "kind": "sample",
-      "why": {
-        "es": "el video es del motor: el stream de ejemplo de Figma y el placeholder de Godot de la galería",
-        "en": "the video is the engine's: Figma's sample stream and the gallery's Godot placeholder"
-      },
-      "match": {
-        "list": "missing",
-        "what": "^(box|image)$",
-        "region": [
-          -2000,
-          500,
-          720,
-          1100
-        ],
-        "screen": "portrait-collapsed"
-      }
-    },
-    {
-      "kind": "sample",
-      "why": {
-        "es": "el video es del motor: el stream de ejemplo de Figma",
-        "en": "the video is the engine's: Figma's sample stream"
-      },
-      "match": {
-        "list": "missing",
-        "what": "^(box|image)$",
-        "screen": "landscape-collapsed"
-      }
-    },
-    {
-      "kind": "sample",
-      "why": {
-        "es": "placeholder de Godot de la galería, donde el motor dibuja el video",
-        "en": "the gallery's Godot placeholder, where the engine draws the video"
-      },
-      "match": {
-        "list": "extra",
-        "what": "Focused video|Godot engine not linked"
-      }
-    },
-    {
-      "kind": "sample",
-      "why": {
-        "es": "mitad inferior del placeholder de Godot",
-        "en": "lower half of the Godot placeholder"
-      },
-      "match": {
-        "list": "extra",
-        "what": "^box$",
-        "region": [
-          0,
-          390,
-          1600,
-          1600
-        ],
-        "screen": "landscape|portrait-collapsed__"
-      }
-    },
-    {
-      "kind": "sample",
-      "why": {
-        "es": "fondo de la columna del chat bajo el encabezado y la franja: la caja se pinta dos veces",
-        "en": "the chat column's background under the header and the strip: the box is painted twice"
-      },
-      "match": {
-        "list": "extra",
-        "what": "^box$",
-        "screen": "landscape",
-        "region": [
-          1150,
-          0,
-          1600,
-          720
+          60,
+          40,
+          134,
+          114
         ]
       }
     },
     {
       "kind": "sample",
       "why": {
-        "es": "fondo canvas pintado alrededor del hueco del video (Figma lo pinta como fondo del frame)",
-        "en": "canvas background painted around the video's space (Figma paints it as the frame background)"
+        "es": "botón HUD sobre el video: la elipse \"Back\" de Figma son dos capas SVG en la app, en la misma caja; la tinta del glifo coincide (salir 86–109 × 60–95 en las dos; rotar a 1 px, ruido del redondeo de un glifo de 60 px) y el disco queda sobre el video del motor, que la captura no tiene",
+        "en": "HUD button over the video: Figma's \"Back\" ellipse is two SVG layers in the app, in the same box; the glyph ink matches (exit 86–109 × 60–95 in both; rotate within 1 px, the rounding of a 60 px glyph) and the disc sits over the engine video, which the capture does not have"
+      },
+      "match": {
+        "what": "^(box|icon)$",
+        "screen": "landscape-hint|landscape__|landscape-writing",
+        "region": [
+          1016,
+          40,
+          1090,
+          114
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "botón HUD sobre el video: la elipse \"Back\" de Figma son dos capas SVG en la app, en la misma caja; la tinta del glifo coincide (salir 86–109 × 60–95 en las dos; rotar a 1 px, ruido del redondeo de un glifo de 60 px) y el disco queda sobre el video del motor, que la captura no tiene",
+        "en": "HUD button over the video: Figma's \"Back\" ellipse is two SVG layers in the app, in the same box; the glyph ink matches (exit 86–109 × 60–95 in both; rotate within 1 px, the rounding of a 60 px glyph) and the disc sits over the engine video, which the capture does not have"
+      },
+      "match": {
+        "what": "^(box|icon)$",
+        "screen": "landscape-collapsed",
+        "region": [
+          60,
+          40,
+          134,
+          114
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "botón HUD sobre el video: la elipse \"Back\" de Figma son dos capas SVG en la app, en la misma caja; la tinta del glifo coincide (salir 86–109 × 60–95 en las dos; rotar a 1 px, ruido del redondeo de un glifo de 60 px) y el disco queda sobre el video del motor, que la captura no tiene",
+        "en": "HUD button over the video: Figma's \"Back\" ellipse is two SVG layers in the app, in the same box; the glyph ink matches (exit 86–109 × 60–95 in both; rotate within 1 px, the rounding of a 60 px glyph) and the disc sits over the engine video, which the capture does not have"
+      },
+      "match": {
+        "what": "^(box|icon)$",
+        "screen": "landscape-collapsed",
+        "region": [
+          1382,
+          40,
+          1456,
+          114
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "botón HUD sobre el canvas: la elipse \"Back\" de Figma son dos capas SVG en la app, en la misma caja (88×88); píxel a píxel dentro del disco la diferencia media es 3.4/255 (salir) y 2.0/255 (rotar), la tinta del glifo coincide (salir 53–85 × 139–187 contra 53–84 × 139–187, rotar idéntico) y el radio 44 y la opacidad 0.8 son del SVG, no de una caja",
+        "en": "HUD button over the canvas: Figma's \"Back\" ellipse is two SVG layers in the app, in the same 88×88 box; pixel by pixel inside the disc the mean difference is 3.4/255 (exit) and 2.0/255 (rotate), the glyph ink matches (exit 53–85 × 139–187 against 53–84 × 139–187, rotate identical), and radius 44 and opacity 0.8 belong to the SVG, not to a box"
+      },
+      "match": {
+        "what": "^(box|icon)$",
+        "screen": "portrait",
+        "region": [
+          20,
+          118,
+          116,
+          214
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "botón HUD sobre el canvas: la elipse \"Back\" de Figma son dos capas SVG en la app, en la misma caja (88×88); píxel a píxel dentro del disco la diferencia media es 3.4/255 (salir) y 2.0/255 (rotar), la tinta del glifo coincide (salir 53–85 × 139–187 contra 53–84 × 139–187, rotar idéntico) y el radio 44 y la opacidad 0.8 son del SVG, no de una caja",
+        "en": "HUD button over the canvas: Figma's \"Back\" ellipse is two SVG layers in the app, in the same 88×88 box; pixel by pixel inside the disc the mean difference is 3.4/255 (exit) and 2.0/255 (rotate), the glyph ink matches (exit 53–85 × 139–187 against 53–84 × 139–187, rotate identical), and radius 44 and opacity 0.8 belong to the SVG, not to a box"
+      },
+      "match": {
+        "what": "^(box|icon)$",
+        "screen": "portrait",
+        "region": [
+          604,
+          118,
+          700,
+          214
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "el encabezado del chat vertical colapsado se emparejó con la caja del lienzo que lo rodea; píxeles: diferencia media 1.2/255 en la franja (peso de \"Nearby\" y bordes del chevron), esquinas iguales (22,21,24)",
+        "en": "the collapsed portrait chat strip was paired with the canvas box around it; pixels: mean difference 1.2/255 over the strip (weight of \"Nearby\" and chevron edges), corners equal (22,21,24)"
+      },
+      "match": {
+        "what": "^box$",
+        "screen": "portrait-collapsed",
+        "region": [
+          0,
+          1520,
+          720,
+          1600
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "fondo canvas pintado como fondo del frame en Figma y como cajas en la app; muestreado en 7 puntos del encabezado, el hueco y la franja: colores iguales",
+        "en": "canvas painted as the frame background in Figma and as boxes in the app; sampled at 7 points of the header, gap and strip: equal colours"
       },
       "match": {
         "list": "extra",
         "what": "^box$",
         "screen": "portrait-collapsed",
         "region": [
-          0,
-          0,
-          720,
-          1500
+          300,
+          100,
+          420,
+          410
         ]
       }
     },
     {
       "kind": "sample",
       "why": {
-        "es": "el logo de Nearby es un SVG en la app y vectores sueltos en Figma",
-        "en": "the Nearby logo is one SVG in the app and loose vectors in Figma"
+        "es": "fondo canvas pintado como fondo del frame en Figma y como cajas en la app; muestreado: colores iguales",
+        "en": "canvas painted as the frame background in Figma and as boxes in the app; sampled: equal colours"
+      },
+      "match": {
+        "list": "extra",
+        "what": "^box$",
+        "screen": "portrait-collapsed",
+        "region": [
+          300,
+          1240,
+          420,
+          1280
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "columna del chat: la caja se pinta dos veces en la app; muestreada en 7 puntos fuera de los mensajes (encabezado, cuerpo, bordes): colores iguales",
+        "en": "chat column: the box is painted twice in the app; sampled at 7 points outside the messages (header, body, edges): equal colours"
+      },
+      "match": {
+        "list": "extra",
+        "what": "^box$",
+        "screen": "landscape-hint|landscape__|landscape-writing",
+        "region": [
+          1360,
+          350,
+          1390,
+          370
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "franja del chat colapsado: caja en la app y marco sin pintar en Figma; diferencia media de píxeles 0.27/255 (solo el borde del chevron)",
+        "en": "collapsed chat strip: a box in the app and an unpainted frame in Figma; mean pixel difference 0.27/255 (only the chevron edge)"
+      },
+      "match": {
+        "list": "extra",
+        "what": "^box$",
+        "screen": "landscape-collapsed",
+        "region": [
+          1540,
+          340,
+          1580,
+          380
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "el logo de Nearby es un SVG en la app y vectores sueltos en Figma; diferencia media de píxeles 2.2/255 (máx 84, 65 px) sobre la caja del logo",
+        "en": "the Nearby logo is one SVG in the app and loose vectors in Figma; mean pixel difference 2.2/255 (max 84, 65 px) over the logo box"
       },
       "match": {
         "what": "^icon$",
+        "screen": "landscape-hint|landscape__|landscape-writing",
         "region": [
           1160,
           15,
@@ -574,16 +623,16 @@
     {
       "kind": "sample",
       "why": {
-        "es": "el logo de Nearby es un SVG en la app y vectores sueltos en Figma",
-        "en": "the Nearby logo is one SVG in the app and loose vectors in Figma"
+        "es": "el logo de Nearby es un SVG en la app y vectores sueltos en Figma; diferencia media de píxeles 2.4/255 (máx 84) sobre la caja del logo",
+        "en": "the Nearby logo is one SVG in the app and loose vectors in Figma; mean pixel difference 2.4/255 (max 84) over the logo box"
       },
       "match": {
         "what": "^icon$",
-        "screen": "portrait",
+        "screen": "portrait__|portrait-writing",
         "region": [
           20,
           700,
-          60,
+          64,
           745
         ]
       }
@@ -591,16 +640,16 @@
     {
       "kind": "sample",
       "why": {
-        "es": "el logo de Nearby es un SVG en la app y vectores sueltos en Figma",
-        "en": "the Nearby logo is one SVG in the app and loose vectors in Figma"
+        "es": "el logo de Nearby es un SVG en la app y vectores sueltos en Figma; diferencia media de píxeles 2.2/255 (máx 84) sobre la caja del logo",
+        "en": "the Nearby logo is one SVG in the app and loose vectors in Figma; mean pixel difference 2.2/255 (max 84) over the logo box"
       },
       "match": {
         "what": "^icon$",
         "screen": "portrait-collapsed",
         "region": [
           20,
-          1540,
-          60,
+          1545,
+          64,
           1590
         ]
       }
@@ -608,82 +657,40 @@
     {
       "kind": "accepted",
       "why": {
-        "es": "la vista previa reserva 16 dp de barra de gestos bajo el chat; el frame no tiene esa zona",
-        "en": "the preview keeps a 16 dp gesture-bar inset under the chat; the frame has no such area"
-      },
-      "match": {
-        "list": "extra",
-        "what": "^box$",
-        "screen": "portrait",
-        "region": [
-          0,
-          1560,
-          720,
-          1600
-        ]
-      }
-    },
-    {
-      "kind": "accepted",
-      "why": {
-        "es": "la vista previa reserva 16 dp de barra de gestos bajo el encabezado; el frame no tiene esa zona",
-        "en": "the preview keeps a 16 dp gesture-bar inset under the header; the frame has no such area"
-      },
-      "match": {
-        "screen": "portrait-collapsed",
-        "region": [
-          0,
-          1490,
-          720,
-          1600
-        ]
-      }
-    },
-    {
-      "kind": "accepted",
-      "why": {
-        "es": "texto: \"Exit focus mode\" en la app, \"Exit fous mode\" (errata) en Figma: una letra más",
-        "en": "copy: \"Exit focus mode\" in the app, \"Exit fous mode\" (typo) in Figma: one letter more"
+        "es": "copy: \"Exit focus mode\" en la app, \"Exit fous mode\" (errata) en Figma: una letra más; se conserva el de la app",
+        "en": "copy: \"Exit focus mode\" in the app, \"Exit fous mode\" (typo) in Figma: one letter more; the app's is kept"
       },
       "match": {
         "list": "diffs",
         "what": "^box$",
         "diff": "^w ",
-        "screen": "landscape-hint",
-        "region": [
-          140,
-          50,
-          310,
-          105
-        ]
+        "screen": "landscape-hint"
       }
     },
     {
-      "kind": "sample",
+      "kind": "accepted",
       "why": {
-        "es": "flecha de la pista: la tinta coincide (violeta desde x 126 en la app, 125 en Figma); la caja del SVG es más ancha que el dibujo",
-        "en": "hint arrow: the ink matches (purple from x 126 in the app, 125 in Figma); the SVG's box is wider than its drawing"
+        "es": "campo del chat estirado sobre el video al escribir (x 110 a 1504, sobre el teclado): en la app el campo queda en la columna, que es del ChatPanel (#3593); decisión abierta, ver Notas para diseño",
+        "en": "chat field stretched over the video while typing (x 110 to 1504, above the keyboard): in the app the field stays in the column, which is ChatPanel's (#3593); open decision, see Notes for design"
       },
       "match": {
-        "list": "diffs",
-        "what": "^icon$",
-        "screen": "landscape-hint",
+        "screen": "landscape-writing",
         "region": [
-          130,
-          60,
-          150,
-          95
+          100,
+          230,
+          1510,
+          310
         ]
       }
     },
     {
       "kind": "accepted",
       "why": {
-        "es": "chat (mensajes, campo, teclado): es el ChatPanel, que rediseña #3425; este PR solo lo ubica",
-        "en": "chat (messages, field, keyboard): it is ChatPanel, which #3425 restyles; this PR only places it"
+        "es": "chat horizontal (mensajes, campo, íconos de verificado): es el ChatPanel actual; #3593 lo rediseña con Chat/Message e Input/Chat. Medido: filas de 337 px contra 434, texto 18.7 contra 18, nombre sobre el texto en Figma y al costado en la app, campo de 48 px contra 51 y a 10 px del borde contra 16",
+        "en": "landscape chat (messages, field, verified seals): it is the current ChatPanel; #3593 restyles it with Chat/Message and Input/Chat. Measured: rows 337 px wide against 434, text 18.7 against 18, name above the text in Figma and beside it in the app, field 48 px against 51 and 10 px from the edge against 16"
       },
       "match": {
-        "screen": "landscape-hint|landscape-writing|landscape__",
+        "screen": "landscape-hint|landscape__|landscape-writing",
         "region": [
           1150,
           72,
@@ -695,14 +702,30 @@
     {
       "kind": "accepted",
       "why": {
-        "es": "chat (mensajes, campo, teclado): es el ChatPanel, que rediseña #3425; este PR solo lo ubica",
-        "en": "chat (messages, field, keyboard): it is ChatPanel, which #3425 restyles; this PR only places it"
+        "es": "chat vertical (mensajes, campo, íconos de verificado): es el ChatPanel actual; #3593 lo rediseña (Size=Big, texto de 32 px, tarjetas de 624 px, campo de 79 px a 24 px de los bordes). Medido: filas de 337 px, texto 18.7, campo de 48 px a 10 px",
+        "en": "portrait chat (messages, field, verified seals): it is the current ChatPanel; #3593 restyles it (Size=Big, 32 px text, 624 px cards, a 79 px field 24 px from the edges). Measured: rows 337 px wide, 18.7 text, a 48 px field 10 px from the edges"
       },
       "match": {
         "screen": "portrait__|portrait-writing",
         "region": [
           0,
-          600,
+          590,
+          720,
+          1600
+        ]
+      }
+    },
+    {
+      "kind": "accepted",
+      "why": {
+        "es": "campo vertical con el teclado abierto: el teclado es del sistema; Figma deja el campo a 24 px de los bordes sobre el teclado, la app a 10 px (ChatPanel, #3593)",
+        "en": "portrait field with the keyboard up: the keyboard is the system's; Figma puts the field 24 px from the edges above the keyboard, the app 10 px (ChatPanel, #3593)"
+      },
+      "match": {
+        "screen": "portrait-writing",
+        "region": [
+          0,
+          590,
           720,
           1600
         ]
