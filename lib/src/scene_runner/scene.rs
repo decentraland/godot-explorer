@@ -38,8 +38,9 @@ use crate::{
 
 use super::{
     components::{
-        asset_load::AssetLoadState, gltf_node_modifiers::GltfNodeModifierState,
-        particle_system::ParticleSystemItem, trigger_area::TriggerAreaState, tween::Tween,
+        asset_load::AssetLoadState, avatar_cast::AvatarCast, avatar_movement::SceneMovement,
+        gltf_node_modifiers::GltfNodeModifierState, particle_system::ParticleSystemItem,
+        trigger_area::TriggerAreaState, tween::Tween,
     },
     godot_dcl_scene::GodotDclScene,
 };
@@ -131,6 +132,7 @@ pub enum SceneUpdateState {
     AvatarLocomotionSettings,
     PhysicsCombinedForce,
     PhysicsCombinedImpulse,
+    AvatarMovement,
     CameraModeArea,
     InputModifier,
     TouchScreenControls,
@@ -178,7 +180,8 @@ impl SceneUpdateState {
             Self::AvatarModifierArea => Self::AvatarLocomotionSettings,
             Self::AvatarLocomotionSettings => Self::PhysicsCombinedForce,
             Self::PhysicsCombinedForce => Self::PhysicsCombinedImpulse,
-            Self::PhysicsCombinedImpulse => Self::CameraModeArea,
+            Self::PhysicsCombinedImpulse => Self::AvatarMovement,
+            Self::AvatarMovement => Self::CameraModeArea,
             Self::CameraModeArea => Self::InputModifier,
             Self::InputModifier => Self::TouchScreenControls,
             Self::TouchScreenControls => Self::SkyboxTime,
@@ -247,6 +250,10 @@ pub struct Scene {
         crate::dcl::components::proto_components::sdk::components::PbTriggerAreaResult,
     )>,
     pub continuos_raycast: HashSet<SceneEntityId>,
+    /// One-shot raycasts for the next reply.
+    pub pending_raycasts: HashSet<SceneEntityId>,
+    /// Created by the first `RS_AVATAR` raycast.
+    pub avatar_cast: Option<AvatarCast>,
 
     pub current_dirty: Dirty,
     pub enqueued_dirty: Vec<Dirty>,
@@ -327,6 +334,8 @@ pub struct Scene {
     /// One-shot impulses from this scene's `PBPhysicsCombinedImpulse`, drained
     /// each physics tick by the player controller.
     pub pending_impulses: Vec<Vector3>,
+    /// `AvatarMovement` of this scene and what `AvatarMovementInfo` tells it.
+    pub movement: SceneMovement,
 
     pub paused: bool,
 
@@ -596,6 +605,8 @@ impl Scene {
             pointer_events_result: Vec::new(),
             trigger_area_results: Vec::new(),
             continuos_raycast: HashSet::new(),
+            pending_raycasts: HashSet::new(),
+            avatar_cast: None,
             start_time: Instant::now(),
             materials: HashMap::new(),
             dirty_materials: false,
@@ -631,6 +642,7 @@ impl Scene {
             locomotion_settings: Default::default(),
             active_external_force: Vector3::ZERO,
             pending_impulses: Vec::new(),
+            movement: Default::default(),
             deno_memory_stats: None,
             stuck_frames: 0,
             frame_sync: Default::default(),
@@ -709,6 +721,8 @@ impl Scene {
             pointer_events_result: Vec::new(),
             trigger_area_results: Vec::new(),
             continuos_raycast: HashSet::new(),
+            pending_raycasts: HashSet::new(),
+            avatar_cast: None,
             start_time: Instant::now(),
             materials: HashMap::new(),
             dirty_materials: false,
@@ -744,6 +758,7 @@ impl Scene {
             locomotion_settings: Default::default(),
             active_external_force: Vector3::ZERO,
             pending_impulses: Vec::new(),
+            movement: Default::default(),
             deno_memory_stats: None,
             stuck_frames: 0,
             frame_sync: Default::default(),

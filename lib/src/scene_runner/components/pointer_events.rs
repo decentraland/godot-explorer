@@ -26,6 +26,13 @@ use crate::{
 };
 
 impl crate::dcl::components::proto_components::sdk::components::common::RaycastHit {
+    /// The collider's node name, without everything that is after `_colgen`.
+    pub fn mesh_name_of(collider: &Gd<godot::classes::Object>) -> Option<String> {
+        let node = collider.clone().try_cast::<Node3D>().ok()?;
+        let name = node.get_name().to_string();
+        Some(name.split("_colgen").next().unwrap_or(&name).to_string())
+    }
+
     pub fn from_godot_raycast(
         scene_position: godot::prelude::Vector3,
         raycast_from: godot::prelude::Vector3,
@@ -44,18 +51,10 @@ impl crate::dcl::components::proto_components::sdk::components::common::RaycastH
 
         let distance = global_origin.distance_to(position);
 
-        // Get node name from the collider, and remove everything that is after `_colgen`
-        let mesh_name: Option<String> = raycast_result
+        let mesh_name = raycast_result
             .get("collider")
-            .and_then(|collider| collider.try_to::<Gd<Node3D>>().ok())
-            .map(|mesh| mesh.get_name().to_string())
-            .map(|mesh_name| {
-                mesh_name
-                    .split("_colgen")
-                    .next()
-                    .unwrap_or(&mesh_name)
-                    .to_string()
-            });
+            .and_then(|collider| collider.try_to::<Gd<godot::classes::Object>>().ok())
+            .and_then(|collider| Self::mesh_name_of(&collider));
 
         Some(Self {
             // the intersection point in global coordinates
@@ -293,6 +292,12 @@ pub fn find_active_proximity_entity(
     best_entity
 }
 
+/// Running past an entity that takes any button must not trigger it: `IaModifier` only reaches
+/// the entities that name it.
+fn answers_modifier(pointer_event_button: i32) -> bool {
+    pointer_event_button == InputAction::IaModifier as i32
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn pointer_events_system(
     scenes: &mut HashMap<SceneId, Scene>,
@@ -407,6 +412,9 @@ fn proximity_events_system(
                 };
                 let pe_button = info.button.unwrap_or(InputAction::IaAny as i32);
                 for (input_action, state) in changed_inputs.iter() {
+                    if *input_action == InputAction::IaModifier && !answers_modifier(pe_button) {
+                        continue;
+                    }
                     let matches_button = *input_action as i32 == pe_button
                         || pe_button == InputAction::IaAny as i32
                         || *input_action == InputAction::IaAny;
@@ -612,6 +620,9 @@ fn pointer_events_system_without_proximity(
         }
 
         for (input_action, state) in changed_inputs {
+            if *input_action == InputAction::IaModifier && !answers_modifier(pointer_event_button) {
+                continue;
+            }
             if claimed_pointer && *input_action == InputAction::IaPointer {
                 continue;
             }

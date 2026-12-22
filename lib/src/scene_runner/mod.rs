@@ -7,6 +7,7 @@ pub(crate) mod input;
 pub mod loading_funnel;
 pub mod loading_session;
 pub mod object_pool;
+pub mod player_movement;
 pub mod pool_manager;
 mod rpc_calls;
 pub mod scene;

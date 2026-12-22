@@ -243,6 +243,7 @@ var _step_pending := false
 # inside the coyote window. get_jump_action() reads it so the icon matches the
 # press: a one-tick is_on_floor() drop still fires a ground jump.
 var _jump_action_grounded := true
+var _scene_driven: SceneDrivenMovement = null
 
 @onready var mount_camera := $Mount
 @onready var camera: DclCamera3D = $Mount/CameraArm/Camera3D
@@ -404,6 +405,7 @@ func _ready():
 	# Local player only — a remote avatar's emote lifetime is driven by its own client.
 	Global.scene_runner.on_change_scene_id.connect(avatar.on_current_scene_changed)
 	Global.scene_runner.locomotion_settings_changed.connect(_on_locomotion_settings_changed)
+	_scene_driven = SceneDrivenMovement.new(self)
 	_on_scene_changed(Global.scene_runner.get_current_parcel_scene_id())
 
 	# Reset the pinch zoom on a deliberate transition only (see _on_loading_finished).
@@ -568,6 +570,11 @@ func _reset_zoom_to_default() -> void:
 
 
 func _physics_process(dt: float) -> void:
+	if _scene_driven.active:
+		_update_crosshair_screen_position(dt)
+		_update_avatar_raycast_to_crosshair()
+		return
+
 	# Sample scene-driven physics before gravity — force.y feeds effective_gravity below.
 	var scene_external_force: Vector3 = Global.scene_runner.get_active_external_force()
 	var scene_pending_impulses: PackedVector3Array = Global.scene_runner.consume_pending_impulses()
@@ -1795,9 +1802,43 @@ func can_toggle_glide() -> bool:
 	return true
 
 
+# A scene moved the player this frame: the state that the HUD, the camera and comms read here.
+func follow_scene_movement(new_velocity: Vector3, state: Dictionary, delta: float) -> void:
+	velocity = new_velocity
+	if state["jump_count"] > jump_count:
+		_time_since_last_jump = 0.0
+	if glide_state != GLIDE_CLOSED and state["glide_state"] == GLIDE_CLOSED:
+		_time_since_glide_end = 0.0
+	jump_count = state["jump_count"]
+	glide_state = state["glide_state"]
+	_time_since_last_jump = minf(_time_since_last_jump + delta, 1000.0)
+	_time_since_glide_end = minf(_time_since_glide_end + delta, 1000.0)
+	_jump_action_grounded = state["grounded"]
+	time_falling = 0.0 if state["grounded"] else time_falling + delta
+	_ground_distance = 0.0 if state["grounded"] else _measure_ground_distance()
+	camera.set_target_fov(SPRINTING_CAMERA_FOV if state["gait"] == 3 else DEFAULT_CAMERA_FOV)
+
+
+# The scene let go of the player: the native controller goes on from where it is.
+func resume_native_movement(new_velocity: Vector3) -> void:
+	velocity = new_velocity
+	external_velocity = Vector3.ZERO
+	_hard_landing_timer = 0.0
+	_platform = null
+	last_position = global_position
+	_reset_airborne_state(global_position.y)
+
+
 func move_to(target: Vector3, check_stuck: bool = true):
 	global_position = target
 	velocity = Vector3.ZERO
+	DclPlayerMovement.notify_teleport()
+	_reset_airborne_state(target.y)
+	if check_stuck and stuck_detector:
+		stuck_detector.check_stuck()
+
+
+func _reset_airborne_state(ground_y: float) -> void:
 	# teleports mid-glide (or mid-air-jump hover) must not carry the
 	# glider lift / frozen gravity into the destination. Reset everything to a
 	# grounded-idle baseline; _physics_process will re-derive on the next tick.
@@ -1807,9 +1848,7 @@ func move_to(target: Vector3, check_stuck: bool = true):
 	_jump_buffer = 0.0
 	_air_jump_delay_timer = 0.0
 	# Landing at the destination: a teleport down is not a fall.
-	_fall_apex_y = target.y
-	if check_stuck and stuck_detector:
-		stuck_detector.check_stuck()
+	_fall_apex_y = ground_y
 
 
 # Distance from feet to ground for glide entry/close gating. A ray miss reads as

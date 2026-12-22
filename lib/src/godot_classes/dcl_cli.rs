@@ -836,6 +836,24 @@ impl DclCli {
                 category: "Testing".to_string(),
             },
             ArgDefinition {
+                name: "--avatar-movement".to_string(),
+                description: "Let scenes drive the player with AvatarMovement even when the server feature flag is absent or off".to_string(),
+                arg_type: ArgType::Flag,
+                category: "Testing".to_string(),
+            },
+            ArgDefinition {
+                name: "--no-avatar-movement".to_string(),
+                description: "Ignore AvatarMovement for this run, whatever the server feature flag says".to_string(),
+                arg_type: ArgType::Flag,
+                category: "Testing".to_string(),
+            },
+            ArgDefinition {
+                name: "--movement-scene".to_string(),
+                description: "World or realm URL of the scene that moves the player by default (needs --avatar-movement); \"none\" keeps the native controller".to_string(),
+                arg_type: ArgType::Value("<WORLD>".to_string()),
+                category: "Testing".to_string(),
+            },
+            ArgDefinition {
                 name: "--ftue-skip-to-discover".to_string(),
                 description: "Send a new player with no campaign to Discover instead of the FTUE, even when the server feature flag is absent or off".to_string(),
                 arg_type: ArgType::Flag,

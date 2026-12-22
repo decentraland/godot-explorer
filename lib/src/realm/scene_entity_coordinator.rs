@@ -252,6 +252,12 @@ impl SceneEntityCoordinator {
             return;
         };
 
+        // Dropped while it downloaded. A global scene is no longer known as one here, so it would
+        // take the parcel of its definition from the scene that is there.
+        if !self.reloadable_entity_bases.contains_key(&entity_base.hash) {
+            return;
+        }
+
         let is_global_scene = self.global_desired_entities.contains(&entity_base);
 
         let entity_definition_json = match SceneEntityDefinition::from_json_ex(
@@ -833,6 +839,55 @@ impl INode for SceneEntityCoordinator {
         } else {
             SceneEntityCoordinator::new("".into(), "".into(), false, None, None)
         }
+    }
+}
+
+#[cfg(test)]
+mod late_response_tests {
+    use super::*;
+
+    const GLOBAL: &str = "urn:decentraland:entity:global?=&baseUrl=http://localhost/";
+
+    /// A coordinator with a scene on 0,0 and the global scene's definition, also for 0,0, on its
+    /// way as request 1.
+    fn waiting_for_global() -> SceneEntityCoordinator {
+        let url = "http://localhost/".to_string();
+        let mut coordinator =
+            SceneEntityCoordinator::new(url.clone(), url.clone(), true, None, None);
+        coordinator
+            .cache_city_pointers
+            .insert(Coord(0, 0), "plaza".to_string());
+        let global = EntityBase::from_urn(GLOBAL, &url).unwrap();
+        coordinator
+            .reloadable_entity_bases
+            .insert(global.hash.clone(), global.clone());
+        coordinator.global_desired_entities.push(global.clone());
+        coordinator.requested_entity.insert(1, global);
+        coordinator
+    }
+
+    fn definition() -> serde_json::Value {
+        serde_json::json!({
+            "type": "scene", "pointers": ["0,0"], "timestamp": 0, "content": [],
+            "metadata": {"main": "bin/index.js", "scene": {"base": "0,0", "parcels": ["0,0"]}}
+        })
+    }
+
+    #[test]
+    fn a_global_scene_leaves_the_parcels_alone() {
+        let mut coordinator = waiting_for_global();
+        coordinator.handle_scene_data(1, definition());
+        assert_eq!(coordinator.cache_city_pointers[&Coord(0, 0)], "plaza");
+        assert!(coordinator.cache_scene_data.contains_key("global"));
+    }
+
+    #[test]
+    fn a_global_scene_dropped_while_it_downloads_leaves_the_parcels_alone() {
+        let mut coordinator = waiting_for_global();
+        coordinator._set_fixed_desired_entities_global_urns(vec![]);
+        coordinator.handle_scene_data(1, definition());
+        assert_eq!(coordinator.cache_city_pointers[&Coord(0, 0)], "plaza");
+        assert!(!coordinator.cache_scene_data.contains_key("global"));
     }
 }
 

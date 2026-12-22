@@ -250,6 +250,8 @@ func _update_joystick(touch_position: Vector2) -> void:
 	if vector.length_squared() > deadzone_size * deadzone_size:
 		is_pressed = true
 		output = (vector - (vector.normalized() * deadzone_size)) / (clampzone_size - deadzone_size)
+		# Each action is capped at 1 on its own, which would bend a push past the edge to the diagonal.
+		output = output.limit_length(1.0)
 	else:
 		is_pressed = false
 		output = Vector2.ZERO
