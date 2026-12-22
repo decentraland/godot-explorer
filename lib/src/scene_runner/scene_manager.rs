@@ -4497,7 +4497,7 @@ impl INode for SceneManager {
             return;
         };
 
-        self.player_movement.delta = delta as f32;
+        self.player_movement.start_frame(delta as f32);
 
         let kick_start = Instant::now();
         let start_time_us = (kick_start - self.begin_time).as_micros() as i64;

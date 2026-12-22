@@ -26,6 +26,9 @@ use crate::{
     godot_classes::{dcl_global::DclGlobal, dcl_player_movement::DclPlayerMovement},
 };
 
+/// Longest frame (s) that moves the player whole, as many physics steps as Godot runs in one
+/// (8 at 60 Hz). After a longer hitch the player falls behind, as with the native controller.
+const MAX_STEP: f32 = 8.0 / 60.0;
 /// Gap (m) the sweeps keep between the capsule and what it touches.
 const SKIN: f32 = 0.005;
 /// Sweeps per frame at most: enough to settle in a corner.
@@ -124,8 +127,8 @@ impl AnimationClock {
 pub struct PlayerMovement {
     /// Off: scenes can neither drive the player nor read `AvatarMovementInfo`.
     pub enabled: bool,
-    /// Rendered seconds of the current frame.
-    pub delta: f32,
+    /// Seconds the player moves in the current frame.
+    delta: f32,
     controller: Option<SceneId>,
     /// `DclPlayerMovement::teleports` as of the last frame.
     teleports: u32,
@@ -156,6 +159,10 @@ impl Default for PlayerMovement {
 }
 
 impl PlayerMovement {
+    pub fn start_frame(&mut self, delta: f32) {
+        self.delta = bounded_step(delta);
+    }
+
     /// Whether the world has the focus; None unless a scene moved the player in the last frame.
     pub fn driven_player_focused(&self) -> Option<bool> {
         self.controller?;
@@ -258,6 +265,10 @@ impl PlayerMovement {
     }
 }
 
+fn bounded_step(delta: f32) -> f32 {
+    delta.min(MAX_STEP)
+}
+
 /// The same angle within half a turn of zero, which is what comms and the avatar expect.
 fn wrap_angle(angle: f32) -> f32 {
     use std::f32::consts::{PI, TAU};
@@ -342,7 +353,7 @@ impl SceneManager {
         };
 
         let scene = self.get_scene(&controller)?;
-        let request = scene.movement.request.clone()?;
+        let request = scene.movement.live_request()?.clone();
         let request_id = scene.movement.request_id;
         let from_before_teleport =
             scene.movement.request_teleports != self.player_movement.teleports;
@@ -414,7 +425,7 @@ impl SceneManager {
         }
         pick_controller(foreground.iter().filter_map(|id| {
             let scene = self.get_scene(id)?;
-            scene.movement.request.as_ref()?;
+            scene.movement.live_request()?;
             let started = scene
                 .start_time
                 .saturating_duration_since(self.begin_time)
@@ -426,7 +437,7 @@ impl SceneManager {
     fn record_step(&mut self, foreground: &[SceneId], step: &MovementStep) {
         for id in foreground {
             if let Some(scene) = self.scenes.get_mut(id) {
-                scene.movement.period.record(step);
+                scene.movement.record(step);
             }
         }
     }
@@ -533,6 +544,12 @@ mod tests {
             })
         });
         assert!(sweeps <= MAX_SWEEPS);
+    }
+
+    #[test]
+    fn a_long_hitch_moves_the_player_a_bounded_step() {
+        assert_eq!(bounded_step(1.0 / 18.0), 1.0 / 18.0);
+        assert_eq!(bounded_step(2.0), MAX_STEP);
     }
 
     #[test]

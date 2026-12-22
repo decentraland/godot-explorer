@@ -27,6 +27,9 @@ use crate::{
 
 /// Cap (m/s) on the velocity a scene can ask for, on the horizontal and vertical speeds apart.
 pub const MAX_REQUESTED_SPEED: f32 = 50.0;
+/// Rendered seconds without an update after which a scene lets go of the player: its last
+/// velocity would go on, without gravity, until the scene is killed.
+const MAX_SILENCE: f32 = 0.5;
 /// Bound on each component of a push reported to scenes.
 const MAX_PUSH: f32 = 1e6;
 
@@ -107,9 +110,25 @@ pub struct SceneMovement {
     /// Teleports the scene knew of when it made `request`.
     pub request_teleports: u32,
     replied_teleports: u32,
-    pub period: MovementPeriod,
+    /// Rendered seconds since the scene's latest update.
+    silence: f32,
+    period: MovementPeriod,
     /// The scene's own `AvatarLocomotionSettings`, reported back in the info.
     pub locomotion: Option<PbAvatarLocomotionSettings>,
+}
+
+impl SceneMovement {
+    /// The request that can drive the player, if the scene still answers.
+    pub fn live_request(&self) -> Option<&MovementRequest> {
+        self.request
+            .as_ref()
+            .filter(|_| self.silence <= MAX_SILENCE)
+    }
+
+    pub fn record(&mut self, step: &MovementStep) {
+        self.silence += step.delta;
+        self.period.record(step);
+    }
 }
 
 /// The part of `AvatarMovementInfo` every scene shares in a frame.
@@ -140,6 +159,7 @@ pub fn update_avatar_movement(scene: &mut Scene, crdt_state: &SceneCrdtState) {
         })
         .flatten();
     scene.movement.request_id += 1;
+    scene.movement.silence = 0.0;
     scene.movement.request_teleports = scene.movement.replied_teleports;
 }
 
@@ -248,6 +268,25 @@ mod tests {
             velocity: Some(ProtoVector3 { x, y, z }),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn a_scene_that_stops_answering_lets_go_until_it_answers_again() {
+        let mut movement = SceneMovement {
+            request: Some(MovementRequest::default()),
+            ..Default::default()
+        };
+        let frame = MovementStep {
+            delta: 0.2,
+            ..Default::default()
+        };
+        movement.record(&frame);
+        movement.record(&frame);
+        assert!(movement.live_request().is_some());
+        movement.record(&frame);
+        assert!(movement.live_request().is_none());
+        movement.silence = 0.0;
+        assert!(movement.live_request().is_some());
     }
 
     #[test]

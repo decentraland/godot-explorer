@@ -120,6 +120,7 @@ impl InputState {
         }
     }
 
+    /// The actions that only steer the avatar, the gait keys among them (Shift is one).
     fn is_movement_action(action: &InputAction) -> bool {
         matches!(
             action,
@@ -127,6 +128,8 @@ impl InputState {
                 | InputAction::IaBackward
                 | InputAction::IaLeft
                 | InputAction::IaRight
+                | InputAction::IaWalk
+                | InputAction::IaModifier
         )
     }
 

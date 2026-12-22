@@ -36,14 +36,14 @@ func _async_scene_urn(world: String) -> String:
 	var promise: Promise = Global.http_requester.request_json(url, HTTPClient.METHOD_GET, "", {})
 	var response = await PromiseUtils.async_awaiter(promise)
 	if response is PromiseError:
-		printerr("movement scene: no answer from ", url, ": ", response.get_error())
+		push_warning("movement scene: no answer from ", url, ": ", response.get_error())
 		return ""
 	var about = response.get_string_response_as_json()
 	if not about is Dictionary:
-		printerr("movement scene: invalid answer from ", url)
+		push_warning("movement scene: invalid answer from ", url)
 		return ""
 	var urns: Array = about.get("configurations", {}).get("scenesUrn", [])
 	if urns.size() != 1:
-		printerr("movement scene: ", world, " has ", urns.size(), " scenes instead of one")
+		push_warning("movement scene: ", world, " has ", urns.size(), " scenes instead of one")
 		return ""
 	return urns[0]

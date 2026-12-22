@@ -9,6 +9,7 @@ const BeforeSendFreedInstanceTest = preload(
 )
 const BeforeSendScrubTest = preload("res://src/test/sentry/before_send_scrub_test.gd")
 const ForceBackfaceCullingTest = preload("res://src/test/gltf/test_force_backface_culling.gd")
+const MovementDeepLinkTest = preload("res://src/test/player/movement_deep_link_test.gd")
 const SceneDrivenMovementTest = preload("res://src/test/player/scene_driven_movement_test.gd")
 const SceneSkyboxTest = preload("res://src/test/environment/test_scene_skybox.gd")
 
@@ -23,6 +24,7 @@ func start():
 		ForceBackfaceCullingTest.new(),
 		SceneSkyboxTest.new(),
 		SceneDrivenMovementTest.new(),
+		MovementDeepLinkTest.new(),
 	]
 	var success: bool = rust_test_runner.run_all_tests(gdscript_tests, 0, true, self)
 
