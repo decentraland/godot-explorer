@@ -29,6 +29,8 @@ class SceneItem:
 	var scene_number_id: int = -1
 	var parcels: Array[Vector2i] = []
 	var is_global: bool = false
+	# Its boot files did not arrive: fetched again once the network is back, not on every move.
+	var fetch_failed: bool = false
 
 
 var current_position: Vector2i = INVALID_PARCEL
@@ -529,6 +531,21 @@ func _async_on_desired_scene_changed():
 	# Always emit new_loading=false when done=true to properly dismiss the loading screen
 	report_scene_load.emit(true, false, loadable_scenes.size())
 	parcels_processed.emit(parcel_filled, empty_parcels_coords)
+
+
+## The network came back: asks again for the scenes that failed to arrive meanwhile.
+func network_restored() -> void:
+	scene_entity_coordinator.retry_failed_requests()
+	for scene_id in loaded_scenes.keys():
+		if loaded_scenes[scene_id].fetch_failed:
+			loaded_scenes.erase(scene_id)
+	last_version_updated = -1
+
+
+func _mark_fetch_failed(scene_entity_id: String) -> void:
+	if loaded_scenes.has(scene_entity_id):
+		loaded_scenes[scene_entity_id].fetch_failed = true
+	Global.scene_runner.report_scene_fetch_failed(scene_entity_id)
 
 
 func _on_realm_changed():
@@ -1084,8 +1101,7 @@ func async_load_scene(
 				" fail getting the script code content, error message: ",
 				script_res.get_error()
 			)
-			# Still report as fetched (with error) so loading session can progress
-			Global.scene_runner.report_scene_fetched(scene_entity_id)
+			_mark_fetch_failed(scene_entity_id)
 
 			send_scene_failed_metrics(
 				scene_entity_id, "script_fetch_failed", script_res.get_error()
@@ -1105,8 +1121,7 @@ func async_load_scene(
 				" fail getting the main crdt content, error message: ",
 				res.get_error()
 			)
-			# Still report as fetched (with error) so loading session can progress
-			Global.scene_runner.report_scene_fetched(scene_entity_id)
+			_mark_fetch_failed(scene_entity_id)
 
 			send_scene_failed_metrics(scene_entity_id, "crdt_fetch_failed", res.get_error())
 
@@ -1158,8 +1173,7 @@ func async_load_scene(
 	# the scene was removed while it was loading...
 	if not loaded_scenes.has(scene_entity_id):
 		printerr("Scene was removed while loading:", scene_entity_id)
-		# Still report as fetched so loading session can progress
-		Global.scene_runner.report_scene_fetched(scene_entity_id)
+		Global.scene_runner.report_scene_fetch_failed(scene_entity_id)
 		send_scene_failed_metrics(scene_entity_id, "scene_removed_while_loading")
 		return PromiseUtils.resolved(false)
 

@@ -20,6 +20,10 @@ const INPUT_MODAL_SCENE_PATH = "res://src/ui/components/organisms/input_modal/in
 const CODE_MODAL_SCENE_PATH = "res://src/ui/components/organisms/code_modal/code_modal.tscn"
 const BUG_REPORT_MODAL_SCENE_PATH = "res://src/ui/components/organisms/bug_report/bug_report_modal.tscn"
 
+const EXIT_FROM_NAVBAR := "navbar"
+const EXIT_FROM_EXPLORE_MORE := "explore_more"
+const EXIT_SCENE_NAME_MAX_LENGTH := 48
+
 const REWARD_MODAL_SCENE_PATH = "res://src/ui/components/organisms/reward_modal/reward_modal.tscn"
 const UPGRADE_MODAL_SCENE_PATH = "res://src/ui/components/organisms/upgrade_modal/upgrade_modal.tscn"
 
@@ -44,7 +48,6 @@ var upgrade_modal_scene: PackedScene = null
 ## every async_show_upgrade_modal call; UpgradeNudgeCoordinator reads it after awaiting the
 ## modal's own tree_exited to decide whether to advance the nudge's cadence.
 var last_upgrade_show_interrupted_by_loading: bool = false
-var ban_pre_check_active: bool = false
 ## Suppresses a stale ban_kicked_modal triggered by comms after a pre-check was already handled.
 var _suppress_ban_kicked: bool = false
 var _canvas_layer: CanvasLayer = null
@@ -81,6 +84,12 @@ static var reload_scene_body := TranslationKey.new("MODAL_RELOAD_SCENE_BODY")
 static var reload_scene_primary := TranslationKey.new("MODAL_RELOAD_SCENE_PRIMARY")
 static var reload_scene_secondary := TranslationKey.new("COMMON_CANCEL")
 
+static var exit_scene_title := TranslationKey.new("MODAL_EXIT_SCENE_TITLE")
+static var exit_scene_body := TranslationKey.new("MODAL_EXIT_SCENE_BODY")
+static var exit_scene_primary := TranslationKey.new("MODAL_EXIT_SCENE_PRIMARY")
+static var exit_scene_secondary := TranslationKey.new("MODAL_EXIT_SCENE_SECONDARY")
+static var exit_scene_name_fallback := TranslationKey.new("MODAL_EXIT_SCENE_NAME_FALLBACK")
+
 static var low_memory_title := TranslationKey.new("MODAL_LOW_MEMORY_TITLE")
 static var low_memory_body := TranslationKey.new("MODAL_LOW_MEMORY_BODY")
 static var low_memory_primary := TranslationKey.new("MODAL_LOW_MEMORY_PRIMARY")
@@ -98,6 +107,8 @@ static var invalid_destination_title := TranslationKey.new("MODAL_INVALID_DESTIN
 static var invalid_destination_body := TranslationKey.new("MODAL_INVALID_DESTINATION_BODY")
 static var invalid_destination_primary := TranslationKey.new("MODAL_INVALID_DESTINATION_PRIMARY")
 
+static var place_unreachable_title := TranslationKey.new("MODAL_PLACE_UNREACHABLE_TITLE")
+static var place_unreachable_body := TranslationKey.new("MODAL_PLACE_UNREACHABLE_BODY")
 static var preview_unreachable_title := TranslationKey.new("MODAL_PREVIEW_UNREACHABLE_TITLE")
 static var preview_unreachable_body := TranslationKey.new("MODAL_PREVIEW_UNREACHABLE_BODY")
 
@@ -198,7 +209,6 @@ func _ready() -> void:
 		push_error(
 			"ModalManager: Could not load upgrade modal scene at: " + UPGRADE_MODAL_SCENE_PATH
 		)
-	Global.on_menu_close.connect(_on_menu_close_ban_recheck)
 	Global.loading_finished.connect(_on_loading_finished_clear_suppress)
 	Global.loading_started.connect(_on_upgrade_modal_loading_started)
 
@@ -439,6 +449,33 @@ func async_show_reload_scene_modal() -> void:
 	current_modal.button_secondary.pressed.connect(close_current_modal)
 
 
+## "Leave {scene}?" over the menu: STAY (or a tap outside, or Android back) closes it, LEAVE
+## returns to Discover. `opened_from` is EXIT_FROM_NAVBAR or EXIT_FROM_EXPLORE_MORE.
+func async_show_exit_scene_modal(scene_name: String, opened_from: String) -> void:
+	if not await _async_ensure_modal("ModalManager.async_show_exit_scene_modal"):
+		return
+
+	current_modal.close_on_back = true
+	var shown_name: String = (
+		scene_name if not scene_name.is_empty() else exit_scene_name_fallback.text()
+	)
+	# The name is author-controlled: cap it so a long one cannot push the buttons off screen.
+	if shown_name.length() > EXIT_SCENE_NAME_MAX_LENGTH:
+		shown_name = shown_name.left(EXIT_SCENE_NAME_MAX_LENGTH - 1) + "…"
+	current_modal.set_title_text(exit_scene_title.format({"scene": shown_name}))
+	current_modal.set_body(exit_scene_body)
+	current_modal.set_primary_button_text(exit_scene_primary)
+	current_modal.set_secondary_button_text(exit_scene_secondary)
+	current_modal.hide_icon()
+	current_modal.hide_url()
+	current_modal.show()
+	Global.metrics.track_screen_viewed("EXIT_MODAL", JSON.stringify({"opened_from": opened_from}))
+
+	_disconnect_button_signals()
+	current_modal.button_primary.pressed.connect(_on_exit_scene_leave)
+	current_modal.button_secondary.pressed.connect(_on_exit_scene_stay)
+
+
 ## Shows a LOW_MEMORY warning modal (issue #2002): the memory monitor detected
 ## critical pressure with nothing left to evict but the current scene. Rather
 ## than kill it, let the user choose. Reuses the crash modal design (alert icon).
@@ -481,6 +518,8 @@ func _async_show_simple_modal(
 			return false
 		if not NodeGuard.is_alive(current_modal, "ModalManager._async_show_simple_modal"):
 			return false
+	else:
+		_reset_reused_modal()
 
 	current_modal.blocker = true
 	if title_values.is_empty():
@@ -534,13 +573,18 @@ func async_show_private_world_modal(world_name: String) -> void:
 ## which needs its own instructions to be of any use (#2684).
 func async_show_invalid_destination_modal(failure: Destination.Failure) -> void:
 	_force_hide_loading_screen()
-	var is_preview := failure == Destination.Failure.PREVIEW_UNREACHABLE
+	var title := invalid_destination_title
+	var body := invalid_destination_body
+	match failure:
+		Destination.Failure.PREVIEW_UNREACHABLE:
+			title = preview_unreachable_title
+			body = preview_unreachable_body
+		# No answer is not "not found": the player is told to check the connection.
+		Destination.Failure.TIMEOUT, Destination.Failure.FETCH_FAILED, Destination.Failure.OFFLINE:
+			title = place_unreachable_title
+			body = place_unreachable_body
 	await _async_show_simple_modal(
-		preview_unreachable_title if is_preview else invalid_destination_title,
-		preview_unreachable_body if is_preview else invalid_destination_body,
-		invalid_destination_primary,
-		Modal.MODAL_ALERT_ICON,
-		close_current_modal
+		title, body, invalid_destination_primary, Modal.MODAL_ALERT_ICON, close_current_modal
 	)
 
 	if Global.metrics != null:
@@ -1016,10 +1060,16 @@ func _dismiss_chat_input_for_modal() -> void:
 ## before NodeGuard confirmed it: return at once. `site` names the caller for NodeGuard telemetry.
 func _async_ensure_modal(site: String, urgent := false) -> bool:
 	if is_instance_valid(current_modal):
+		_reset_reused_modal()
 		return true
 	if not await _async_create_modal(urgent):
 		return false
 	return NodeGuard.is_alive(current_modal, site)
+
+
+## A reused instance must not keep the last modal's Android back behaviour.
+func _reset_reused_modal() -> void:
+	current_modal.close_on_back = false
 
 
 func _async_create_modal(urgent := false) -> Modal:
@@ -1274,9 +1324,20 @@ func _on_reload_scene_primary() -> void:
 	close_current_modal()
 
 
-func _on_scene_crash_back() -> void:
-	Global.open_discover.emit()
+func _on_exit_scene_stay() -> void:
+	Global.metrics.track_click_button("stay", "EXIT_MODAL", "")
 	close_current_modal()
+
+
+func _on_exit_scene_leave() -> void:
+	Global.metrics.track_click_button("leave", "EXIT_MODAL", "")
+	close_current_modal()
+	Global.return_to_discover()
+
+
+func _on_scene_crash_back() -> void:
+	close_current_modal()
+	Global.return_to_discover()
 
 
 # Low-memory warning (issue #2002) — "Continue anyway": keep the scene running,
@@ -1291,39 +1352,19 @@ func _on_low_memory_continue() -> void:
 
 # Low-memory warning — "Back to Discover": leave the heavy scene.
 func _on_low_memory_back() -> void:
-	Global.open_discover.emit()
 	close_current_modal()
+	Global.return_to_discover()
 
 
 func _on_ban_pre_check_go_to_discover() -> void:
 	close_current_modal()
 	_suppress_ban_kicked = true
-
-	if (
-		Global.realm.get_realm_string().is_empty()
-		and is_instance_valid(Global.get_explorer())
-		and not Global.is_orientation_portrait()
-	):
-		# Case 1: Cold start deep link, landscape — explorer loaded but no realm, open discover
-		_force_hide_loading_screen()
-		Global.set_orientation_portrait()
-		Global.open_discover.emit()
-		# Activate the loop AFTER opening discover, so any on_menu_close signals
-		# fired during the transition don't trigger a premature reshow.
-		ban_pre_check_active = true
-	elif not Global.is_orientation_portrait():
-		# Case 2: In-game command (/world, /goto) — open discover
-		_force_hide_loading_screen()
-		Global.set_orientation_portrait()
-		Global.open_discover.emit()
-		ban_pre_check_active = true
-	# Case 3: Already in discover — modal closed, discover is already behind
+	Global.return_to_discover()
 
 
 func _on_ban_go_to_discover() -> void:
 	close_current_modal()
-	Global.set_orientation_portrait()
-	Global.open_discover.emit()
+	Global.return_to_discover()
 
 
 func _on_modal_tree_exited() -> void:
@@ -1350,22 +1391,6 @@ func _force_hide_loading_screen() -> void:
 	explorer.loading_ui.hide()
 	# Run the normal post-loading path (release comms, restore audio, close navbar, etc.)
 	explorer.loading_ui.loading_screen_progress_logic.hide_loading_screen()
-
-
-func _on_menu_close_ban_recheck() -> void:
-	# Re-show the ban pre-check modal if it is still active and re-open discover
-	if ban_pre_check_active:
-		async_show_ban_pre_check_modal.call_deferred()
-
-
-## Re-shows the ban pre-check modal if it is still keeping the user out of the explorer.
-## Returns true when it was re-shown, so callers can stop their own navigation. The private
-## world modal is intentionally not covered here — its OK button just dismisses.
-func reshow_ban_modal() -> bool:
-	if ban_pre_check_active:
-		async_show_ban_pre_check_modal()
-		return true
-	return false
 
 
 ## Clear suppress flag after loading finishes.

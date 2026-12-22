@@ -1,7 +1,7 @@
 use std::{
     collections::{HashMap, HashSet, VecDeque},
     sync::{
-        atomic::{AtomicU64, Ordering},
+        atomic::{AtomicU32, AtomicU64, Ordering},
         Arc,
     },
 };
@@ -176,8 +176,8 @@ pub struct ContentProvider {
     // Set of optimized hashes that we know that exists...
     optimized_assets: HashSet<String>,
     optimized_original_size: HashMap<String, ImageSize>,
-    // URL base for optimized wearable/emote assets (e.g., "http://127.0.0.1:9090/")
-    optimized_wearable_base_url: Option<String>,
+    // Off with --only-no-optimized: every wearable/emote is processed at runtime.
+    optimized_wearables_enabled: bool,
     pub(crate) scene_wearables: SceneWearableRegistry,
 }
 
@@ -216,9 +216,13 @@ pub struct SceneGltfContext {
 
 unsafe impl Send for SceneGltfContext {}
 
-/// Default optimized-assets bucket. The CLI `--optimized-content-base-url`
-/// override (see `optimized_url_override`) takes precedence when set.
-const ASSET_OPTIMIZED_BASE_URL: &str = "https://optimized-assets.dclregenesislabs.xyz/v6";
+/// Default optimized-assets bucket, one folder per bake version. The CLI
+/// `--optimized-content-base-url` override (see `optimized_url_override`)
+/// takes precedence when set.
+const OPTIMIZED_ASSETS_BUCKET_URL: &str = "https://optimized-assets.dclregenesislabs.xyz";
+
+/// Bake version in use: 6 reads the `v6` folder.
+static OPTIMIZED_ASSETS_VERSION: AtomicU32 = AtomicU32::new(6);
 
 /// Which baked artifact an optimized hash resolves to. v6 bakes publish the
 /// Godot resources as plain files (`{hash}.scn` / `{hash}.res`) instead of one
@@ -320,7 +324,8 @@ fn resolved_optimized_base_url() -> String {
     if !override_url.is_empty() {
         return override_url.trim_end_matches('/').to_string();
     }
-    ASSET_OPTIMIZED_BASE_URL.to_string()
+    let version = OPTIMIZED_ASSETS_VERSION.load(Ordering::Relaxed);
+    format!("{OPTIMIZED_ASSETS_BUCKET_URL}/v{version}")
 }
 
 /// Load a baked texture variant from a mounted resource pack and build a
@@ -416,9 +421,7 @@ impl INode for ContentProvider {
             }),
             optimized_assets: HashSet::default(),
             optimized_original_size: HashMap::default(),
-            // Default to the same URL used for scene optimized assets (CLI
-            // override first, then the prod bucket).
-            optimized_wearable_base_url: Some(format!("{}/", resolved_optimized_base_url())),
+            optimized_wearables_enabled: true,
             scene_wearables: SceneWearableRegistry::default(),
         }
     }
@@ -674,6 +677,12 @@ impl ContentProvider {
         GString::from(format!("user://content/{}", name).as_str())
     }
 
+    /// Milliseconds since a download last received bytes, or -1 before any did.
+    #[func]
+    pub fn get_last_traffic_age_ms(&self) -> i64 {
+        super::resource_provider::last_traffic_age_ms()
+    }
+
     // =========================================================================
     // Wearable GLTF Loading Functions (Promise-based)
     // =========================================================================
@@ -713,7 +722,7 @@ impl ContentProvider {
             .asset_id(&file_path_str, &content_mapping_ref);
         let optimized_base_url = match scene_asset_id {
             Some(_) => None,
-            None => self.optimized_wearable_base_url.clone(),
+            None => self.optimized_wearable_base_url(),
         };
         let cache_id = scene_asset_id.unwrap_or_else(|| file_hash.clone());
 
@@ -913,7 +922,7 @@ impl ContentProvider {
         };
 
         let file_hash_clone = file_hash.clone();
-        let optimized_base_url = self.optimized_wearable_base_url.clone();
+        let optimized_base_url = self.optimized_wearable_base_url();
         let opt_wearable_counter = self.optimized_wearable_count.clone();
         let rt_wearable_counter = self.runtime_wearable_count.clone();
 
@@ -2363,35 +2372,16 @@ impl ContentProvider {
         resolved_optimized_base_url().to_godot()
     }
 
-    /// Set the base URL for optimized wearable/emote assets.
-    /// When set, load_wearable_gltf and load_emote_gltf will check for
-    /// pre-optimized ZIPs at this URL before falling back to runtime processing.
-    /// Example: "http://127.0.0.1:9090/" or "https://cdn.example.com/optimized/"
+    /// Bake version every optimized asset is read from. Call it before anything
+    /// loads: cached files carry no version, so a switch needs the cache cleared.
     #[func]
-    pub fn set_optimized_wearable_base_url(&mut self, url: GString) {
-        let url_str = url.to_string();
-        if url_str.is_empty() {
-            self.optimized_wearable_base_url = None;
-            tracing::info!("Optimized wearable base URL cleared");
-        } else {
-            // Ensure URL ends with slash
-            let url_with_slash = if url_str.ends_with('/') {
-                url_str
-            } else {
-                format!("{}/", url_str)
-            };
-            tracing::info!("Optimized wearable base URL set to: {}", url_with_slash);
-            self.optimized_wearable_base_url = Some(url_with_slash);
-        }
+    pub fn set_optimized_assets_version(version: u32) {
+        OPTIMIZED_ASSETS_VERSION.store(version, Ordering::Relaxed);
     }
 
-    /// Get the configured optimized wearable base URL, if any.
     #[func]
-    pub fn get_optimized_wearable_base_url(&self) -> GString {
-        match &self.optimized_wearable_base_url {
-            Some(url) => GString::from(url.as_str()),
-            None => GString::new(),
-        }
+    pub fn disable_optimized_wearables(&mut self) {
+        self.optimized_wearables_enabled = false;
     }
 
     /// Check if a remote file exists using a HEAD request.
@@ -2882,6 +2872,13 @@ impl ContentProvider {
 }
 
 impl ContentProvider {
+    /// Base URL of the wearable/emote bakes, resolved per load so the version and
+    /// the CLI/deeplink override set after `init` apply. None = runtime processing.
+    fn optimized_wearable_base_url(&self) -> Option<String> {
+        self.optimized_wearables_enabled
+            .then(|| format!("{}/", resolved_optimized_base_url()))
+    }
+
     pub(crate) fn get_context(&self) -> ContentProviderContext {
         ContentProviderContext {
             content_folder: self.content_folder.clone(),

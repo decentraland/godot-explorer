@@ -12,22 +12,22 @@ extends Node
 ##      A fail lowers it (a hang/timeout more than a quick refusal); a success raises it
 ##      (a slow success heals less than a fast one). The UI NEVER alters this score, so it
 ##      always reflects the real network. Separate enter/exit thresholds mean a single lucky
-##      ping cannot move the state out of LOST, so the modal cannot flap.
+##      ping cannot move the state out of LOST, so the modal cannot flap. A ping that hangs
+##      while downloads keep receiving bytes is a slow link, not a lost one: POOR, never LOST.
 ##
 ##   2. Feedback policy — decides WHEN to show/re-show the toast & modal. The "Retry" button
 ##      is cosmetic (it does not reconnect anything — see modal_manager._on_connection_lost_primary),
 ##      so here Retry only SNOOZES the modal: it hides it and stays quiet for a window while the
 ##      connection stays objectively LOST underneath. The snooze window backs off (grows) on each
 ##      successive retry and decays back toward its base during calm; a genuine recovery resets it.
-##      Only real health recovery dismisses the modal for good.
+##      Only leaving LOST dismisses the modal for good.
 ##
 ## Polling:
 ##   - Slow (10s): happy path, when health is solidly good
 ##   - Fast (0.5s): investigation mode, while degraded or still recovering
 ##
 ## Feedback (consumes health state):
-##   - With explorer UI:    POOR → poor connection toast, LOST → connection lost modal
-##   - Without explorer UI: POOR → connection lost modal (no toast stage)
+##   - POOR → poor connection toast (in the explorer), LOST → connection lost modal
 
 enum State { GOOD, POOR, LOST }
 
@@ -48,6 +48,9 @@ const BAND_POOR_ENTER: float = 0.55  # GOOD → POOR
 const BAND_POOR_EXIT: float = 0.65  # POOR → GOOD  (exit > enter ⇒ hysteresis)
 const BAND_LOST_ENTER: float = 0.25  # → LOST
 const BAND_LOST_EXIT: float = 0.45  # leave LOST only once health climbs back above this
+# Where arriving bytes hold health: POOR, and more than one timed-out ping above LOST
+# (BAND_LOST_ENTER + HEALTH_W_TIMEOUT < SLOW_FLOOR < BAND_POOR_ENTER).
+const SLOW_FLOOR: float = 0.53
 
 # --- Snooze tunables (layer 2): exponential backoff with time decay --------
 const SNOOZE_BASE: float = 10.0  # quiet window the first retry buys
@@ -153,6 +156,9 @@ func _async_check_connection() -> void:
 	var timed_out := not promise.is_resolved()
 	var ok := promise.is_resolved() and not (result is PromiseError)
 	var latency_seconds := elapsed_ms / 1000.0
+	# Downloads kept receiving bytes while the ping hung: the link is slow, not gone.
+	var traffic_age_ms: int = Global.content_provider.get_last_traffic_age_ms()
+	var slow := timed_out and traffic_age_ms >= 0 and traffic_age_ms <= elapsed_ms
 
 	if not ok:
 		if timed_out:
@@ -172,7 +178,7 @@ func _async_check_connection() -> void:
 
 	# Layer 1: update truthful health, then derive the new state.
 	var prev_state := _state
-	_observe_health(ok, latency_seconds, timed_out)
+	_observe_health(ok, latency_seconds, timed_out, slow)
 
 	# Investigate fast while degraded or still recovering; slow only when solidly good.
 	if not ok or _health < BAND_POOR_EXIT:
@@ -186,8 +192,10 @@ func _async_check_connection() -> void:
 
 
 # --- Layer 1: connection health --------------------------------------------
-func _observe_health(ok: bool, latency_seconds: float, timed_out: bool) -> void:
-	if not ok:
+func _observe_health(ok: bool, latency_seconds: float, timed_out: bool, slow: bool) -> void:
+	if slow:
+		_health = maxf(_health - HEALTH_W_TIMEOUT, SLOW_FLOOR)
+	elif not ok:
 		_health -= HEALTH_W_TIMEOUT if timed_out else HEALTH_W_FAIL
 	else:
 		var latency_factor := clampf(1.0 - latency_seconds / REQUEST_TIMEOUT_SECONDS, 0.0, 1.0)
@@ -221,20 +229,23 @@ func _classify_state() -> State:
 func _async_update_feedback(prev_state: State) -> void:
 	var has_explorer := Global.get_explorer() != null
 
-	# Warn only while degrading (GOOD → POOR); never on the way back up.
-	if _state == State.POOR and prev_state == State.GOOD and has_explorer:
+	# On the way down, and when a cut ends on a link that is still poor.
+	if _state == State.POOR and prev_state != State.POOR and has_explorer:
 		_on_poor_connection()
 
-	# Genuine recovery is the ONLY thing that dismisses the modal for real.
-	if _state == State.GOOD and prev_state != State.GOOD:
+	# Leaving LOST (or back to GOOD) is the ONLY thing that dismisses the modal for real.
+	var restored := (
+		(_state == State.GOOD and prev_state != State.GOOD)
+		or (prev_state == State.LOST and _state != State.LOST)
+	)
+	if restored:
 		_on_connection_restored()
 		_snooze_next = SNOOZE_BASE  # clean slate: a later, unrelated problem starts fresh
 		_snooze_last_update = _now()
 		return
 
-	# "Lost enough to alarm": LOST, or POOR when there is no toast stage.
-	var alarm := _state == State.LOST or (_state == State.POOR and not has_explorer)
-	if alarm and not _showing_our_modal and _now() >= _snooze_until:
+	# Only LOST alarms: a POOR connection gets the toast, never the modal.
+	if _state == State.LOST and not _showing_our_modal and _now() >= _snooze_until:
 		await _async_on_connection_lost()
 
 
@@ -282,6 +293,11 @@ func _async_on_connection_lost() -> void:
 
 func _on_connection_restored() -> void:
 	_ios_retry_used = false
+	if Global.get_explorer() != null:
+		# What failed while the network was down is asked again now, not on the next move.
+		Global.scene_runner.retry_failed_gltfs()
+		Global.scene_fetcher.network_restored()
+		Global.comms.network_restored()
 	if _showing_our_modal:
 		_showing_our_modal = false
 		Global.modal_manager.close_current_modal()

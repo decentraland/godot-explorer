@@ -1495,6 +1495,12 @@ impl CommunicationManager {
         let _ = enabled;
     }
 
+    /// The connection monitor saw the network come back.
+    #[func]
+    pub fn network_restored(&mut self) {
+        self.retry_rooms_now();
+    }
+
     #[func]
     pub fn is_livekit_enabled(&self) -> bool {
         #[cfg(feature = "use_livekit")]

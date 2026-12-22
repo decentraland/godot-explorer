@@ -136,7 +136,7 @@ pub struct DclCli {
     // Override the default optimized-content base URL. When set, runtime
     // fetches `<base_url>/<hash>-mobile.zip` instead of the hardcoded
     // production endpoint. Empty = use default
-    // (https://optimized-assets.dclregenesislabs.xyz/v6).
+    // (the bucket folder picked by `ContentProvider::set_optimized_assets_version`).
     //
     // Custom setter mirrors the value into a thread-safe static
     // (`OPTIMIZED_URL_OVERRIDE` in content_provider.rs) because tokio

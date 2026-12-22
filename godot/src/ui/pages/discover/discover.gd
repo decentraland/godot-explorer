@@ -40,7 +40,7 @@ var _visit_counted: bool = false
 @onready var places_favorites: VBoxContainer = %PlacesFavorites
 @onready var places_my_places: VBoxContainer = %PlacesMyPlaces
 @onready var search_container: SearchSuggestions = %SearchSugestionsContainer
-@onready var button_back_to_explorer: Button = %Button_BackToExplorer
+@onready var button_back: Button = %Button_Back
 @onready var label_title: Label = %Label_Title
 @onready var container_content: ScrollRubberContainer = %ScrollContainer_Content
 @onready var friend_jump_in: SidePanelWrapper = %FriendJumpIn
@@ -59,7 +59,7 @@ static var _device_support_modal_resolved_this_session: bool = false
 
 func _ready():
 	UiSounds.install_audio_recusirve(self)
-	button_back_to_explorer.hide()
+	button_back.hide()
 	jump_in.hide()
 	event_details.hide()
 	search_bar.close_searchbar()
@@ -308,9 +308,6 @@ func _on_visibility_changed():
 			"DISCOVER", JSON.stringify({"location": get_ui_location()})
 		)
 		_show_low_spec_warning_if_needed()
-		if Global.get_explorer():
-			if button_back_to_explorer:
-				button_back_to_explorer.show()
 		# Before the seasonal swap, which keeps the lobby track as the one to restore.
 		Global.music_player.enter_discover()
 		# Fire-and-forget, no-op after the first call — see async_request_assets().
@@ -518,7 +515,7 @@ func _show_low_spec_warning_if_needed():
 
 
 func _on_search_bar_opened() -> void:
-	button_back_to_explorer.show()
+	button_back.show()
 	label_title.hide()
 	search_container.show()
 	container_content.hide()
@@ -832,7 +829,7 @@ func _async_on_keyword_selected(keyword: SearchSuggestions.Keyword) -> void:
 	container_content.show()
 
 
-func _on_button_back_to_explorer_pressed() -> void:
+func _on_button_back_pressed() -> void:
 	if not search_bar.closed:
 		Global.metrics.track_click_button("SEARCH_GOBACK", "SEARCH_CLICK", "")
 		search_bar.close_searchbar()
@@ -844,12 +841,4 @@ func _on_button_back_to_explorer_pressed() -> void:
 		label_title.show()
 		if button_credits:
 			button_credits.visible = Iap.is_available()
-		if not Global.get_explorer():
-			button_back_to_explorer.hide()
-		return
-
-	if Global.get_explorer():
-		if Global.modal_manager.reshow_ban_modal():
-			return
-		Global.close_menu.emit()
-		Global.set_orientation_landscape()
+		button_back.hide()
