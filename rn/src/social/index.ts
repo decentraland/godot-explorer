@@ -75,6 +75,10 @@ function sync(state: State) {
       return Object.fromEntries(headers.map(h => [h.name, h.value]));
     },
     setBlocked: addresses => core().setBlockedUsers(addresses),
+    setChatMutes: addresses => {
+      if (core().address()?.toLowerCase() === account)
+        core().setChatMutes(addresses);
+    },
     nearby: () => core().nearbyPlayers(),
     onNearby: listener => onCoreEvents({ nearby: listener }),
   });

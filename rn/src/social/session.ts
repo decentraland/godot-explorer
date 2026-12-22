@@ -50,6 +50,7 @@ export type SocialDeps = {
   urls: () => SocialUrls;
   sign: Signer;
   setBlocked: (addresses: string[]) => void;
+  setChatMutes: (addresses: string[]) => void;
   nearby: () => NearbyPlayer[];
   onNearby: (listener: () => void) => () => void;
   fetch?: typeof fetch;
@@ -105,6 +106,7 @@ export function createSocialSession(deps: SocialDeps) {
       .then(rows => {
         if (stopped) return;
         mutes = new Set(rows.map(row => lower(row.address)));
+        deps.setChatMutes([...mutes]);
         if (mutes.size) notify('friends');
       })
       .finally(() => {
@@ -360,6 +362,7 @@ export function createSocialSession(deps: SocialDeps) {
       if (stopped) return;
       if (muted) mutes.add(lower(address));
       else mutes.delete(lower(address));
+      deps.setChatMutes([...mutes]);
       notify('friends');
       playerListeners.forEach(listener => listener(lower(address)));
     },

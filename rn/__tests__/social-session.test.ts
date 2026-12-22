@@ -88,11 +88,13 @@ function setup(nearby: NearbyPlayer[] = []) {
   const server = service();
   const sockets: SocketLike[] = [];
   const blocked: string[][] = [];
+  const textMutes: string[][] = [];
   let nearbyListener = () => {};
   const session = createSocialSession({
     urls: () => URLS,
     sign: async () => ({}),
     setBlocked: list => blocked.push(list),
+    setChatMutes: list => textMutes.push(list),
     nearby: () => nearby,
     onNearby: listener => {
       nearbyListener = listener;
@@ -138,6 +140,7 @@ function setup(nearby: NearbyPlayer[] = []) {
     server,
     session,
     blocked,
+    textMutes,
     changes,
     receive,
     event,
@@ -154,7 +157,7 @@ const flush = async () => {
 
 describe('social session', () => {
   it('keeps text mutes out of engine blocks and rejects writes after sign-out', async () => {
-    const { session, blocked, server } = setup();
+    const { session, blocked, server, textMutes } = setup();
     session.start();
     await session.current();
     await session.loadMutes();
@@ -165,6 +168,7 @@ describe('social session', () => {
     await session.setMuted(ANA, true);
     expect(session.hidesChat(ANA)).toBe(true);
     expect(blocked.flat()).not.toContain(ANA);
+    expect(textMutes).toEqual([[GUS], [], [ANA]]);
     session.stop();
     await session.block(BEN);
     expect(server.writes).toEqual(['DELETE /v1/mutes', 'POST /v1/mutes']);

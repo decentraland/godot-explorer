@@ -1236,6 +1236,22 @@ fn blocked_users_wait_for_the_engine_without_starting_it() {
 }
 
 #[test]
+fn text_mutes_are_account_scoped_and_never_sent_as_engine_blocks() {
+    let (mut app, _) = signed_in();
+    let engine = with_engine(&mut app);
+    engine.take();
+    app.set_chat_mutes(vec!["0xB".into()]);
+    assert!(app.chat_muted("0xb"));
+    assert!(!app.chat_muted("0xa"));
+    app.set_chat_mutes(Vec::new());
+    assert!(!app.chat_muted("0xB"));
+    app.set_chat_mutes(vec!["0xb".into()]);
+    assert!(engine.take().is_empty());
+    app.sign_out().unwrap();
+    assert!(!app.chat_muted("0xb"));
+}
+
+#[test]
 fn signing_out_forgets_the_blocked_users() {
     let (mut app, _) = signed_in();
     app.set_blocked(vec!["0xa".into()]);

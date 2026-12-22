@@ -49,6 +49,7 @@ export function createMockCore(options: { signedIn?: boolean } = {}): CoreApi {
     connectionHealthy: () => true,
     socialSignedHeaders: async () => [],
     setBlockedUsers: () => {},
+    setChatMutes: () => {},
     nearbyPlayers: () => [],
     seasonalSkin: () => undefined,
     seasonalSkinTakeFetchAttempt: () => true,
