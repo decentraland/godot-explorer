@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/test/logic/test_cold_reload_gate.gd" id="1_coldreload"]
+
+[node name="TestColdReloadGate" type="Node"]
+script = ExtResource("1_coldreload")
