@@ -1,4 +1,5 @@
-import type { ChatLine, ChatProfile } from './types';
+import { parseBbcode } from './bbcode';
+import type { ChatLine, ChatProfile, SystemKind } from './types';
 
 export const MAX_REDUCED_CHARS = 80;
 const WORLD_LIMIT = 150;
@@ -32,18 +33,6 @@ const NICK_COLORS = [
   '#F6C1FF',
   '#73FFAF',
 ] as const;
-
-export function splitName(full: string): {
-  nickname: string;
-  tag: string;
-  claimed: boolean;
-} {
-  const parts = full.split('#').filter(Boolean);
-  if (parts.length > 1) {
-    return { nickname: parts[0], tag: `#${parts[1]}`, claimed: false };
-  }
-  return { nickname: full, tag: '', claimed: true };
-}
 
 /** Stand-in for `DclAvatar.get_nickname_color` until Godot sends the colour with the profile. */
 export function nameColor(name: string): string {
@@ -129,38 +118,50 @@ function mentionLookup(ctx: TokenizeContext): Map<string, string> {
 const escapeRegex = (text: string): string =>
   text.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
 
+/** `@Name#0dc1`: the tagged form names one user even when no loaded profile does (not nearby, never spoke). */
+const TAGGED_MENTION =
+  /(?<![\p{L}\p{N}_.-])@([\p{L}\p{N}_.-]+#[0-9a-f]{4})(?![\p{L}\p{N}_#])/giu;
+
 function mentionHits(text: string, ctx: TokenizeContext): Hit[] {
   if (!text.includes('@')) {
     return [];
   }
   const lookup = mentionLookup(ctx);
-  if (lookup.size === 0) {
-    return [];
-  }
-  // Longest first so "Lara Fire" wins over a nearby "Lara".
-  const names = [...lookup.keys()]
-    .sort((a, b) => b.length - a.length)
-    .map(escapeRegex);
-  const re = new RegExp(
-    `(?<![\\p{L}\\p{N}_.-])@(${names.join('|')})(?![\\p{L}\\p{N}_#])`,
-    'giu',
-  );
   const hits: Hit[] = [];
-  for (const m of text.matchAll(re)) {
-    const identity = lookup.get(m[1].toLowerCase());
-    if (!identity) {
-      continue;
-    }
+  const add = (start: number, end: number, identity: string) => {
     const segment: Segment = {
       kind: 'mention',
       text: `@${identity}`,
       value: identity,
     };
     hits.push({
-      start: m.index,
-      end: m.index + m[0].length,
+      start,
+      end,
       segment: identity === ctx.myName ? { ...segment, mine: true } : segment,
     });
+  };
+  if (lookup.size > 0) {
+    // Longest first so "Lara Fire" wins over a nearby "Lara".
+    const names = [...lookup.keys()]
+      .sort((a, b) => b.length - a.length)
+      .map(escapeRegex);
+    const re = new RegExp(
+      `(?<![\\p{L}\\p{N}_.-])@(${names.join('|')})(?![\\p{L}\\p{N}_#])`,
+      'giu',
+    );
+    for (const m of text.matchAll(re)) {
+      const identity = lookup.get(m[1].toLowerCase());
+      if (identity) {
+        add(m.index, m.index + m[0].length, identity);
+      }
+    }
+  }
+  for (const m of text.matchAll(TAGGED_MENTION)) {
+    const start = m.index;
+    const end = start + m[0].length;
+    if (!hits.some(h => start < h.end && h.start < end)) {
+      add(start, end, m[1]);
+    }
   }
   return hits;
 }
@@ -237,13 +238,35 @@ export function tokenize(text: string, ctx: TokenizeContext): Segment[] {
   return out.length ? out : [{ kind: 'text', text }];
 }
 
+export const SYSTEM_ADDRESS = 'system';
+
+const SYSTEM_TAG = /^\[(info|error|success|help)\]([\s\S]*)\[\/\1\]$/;
+
+/** An engine system line, `[error]Unknown command[/error]`, as its kind and plain text (`[help]` is the
+ * command list); an untagged line is info. Leftover BBCode is dropped: the chat draws each kind in
+ * one colour. */
+export function systemLine(message: string): {
+  kind: SystemKind;
+  message: string;
+} {
+  const tagged = SYSTEM_TAG.exec(message);
+  const kind = (tagged?.[1] ?? 'info') as SystemKind;
+  const body = tagged ? tagged[2] : message;
+  return {
+    kind,
+    message: parseBbcode(body)
+      .map(run => run.text)
+      .join(''),
+  };
+}
+
 export type RowKind = 'system' | 'own' | 'other';
 
 export function rowKind(
   line: ChatLine,
   profile: ChatProfile | undefined,
 ): RowKind {
-  if (line.address === 'system') {
+  if (line.address === SYSTEM_ADDRESS) {
     return 'system';
   }
   return profile?.own ? 'own' : 'other';

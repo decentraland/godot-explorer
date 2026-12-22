@@ -4,10 +4,17 @@ import {
   isSafeUrl,
   nameColor,
   rowKind,
-  splitName,
+  systemLine,
   tokenize,
   truncateReduced,
 } from '../src/hud/chatModel';
+import {
+  applyCommand,
+  commandQuery,
+  isHelpCommand,
+  matchCommands,
+} from '../src/hud/commands';
+import { applyMention } from '../src/hud/mentions';
 
 describe('parseBbcode', () => {
   it('turns color and bold tags into styled runs', () => {
@@ -27,20 +34,58 @@ describe('parseBbcode', () => {
   });
 });
 
-describe('splitName', () => {
-  it('splits unclaimed names into nickname and tag', () => {
-    expect(splitName('Clara#1f0a')).toEqual({
-      nickname: 'Clara',
-      tag: '#1f0a',
-      claimed: false,
+describe('systemLine', () => {
+  it('reads the kind the engine wraps the line in', () => {
+    expect(systemLine('[error]Unknown command. Type /help[/error]')).toEqual({
+      kind: 'error',
+      message: 'Unknown command. Type /help',
+    });
+    expect(systemLine('[success]You have been teleported.[/success]')).toEqual({
+      kind: 'success',
+      message: 'You have been teleported.',
     });
   });
-  it('treats a name without tag as claimed', () => {
-    expect(splitName('Clara')).toEqual({
-      nickname: 'Clara',
-      tag: '',
-      claimed: true,
+
+  it('treats an untagged line as info and drops its BBCode', () => {
+    expect(
+      systemLine('[color=#cfc][b]Position (DCL)[/b][/color]\nRealm: main'),
+    ).toEqual({ kind: 'info', message: 'Position (DCL)\nRealm: main' });
+    expect(systemLine('[error]unbalanced[/info]').kind).toBe('info');
+  });
+});
+
+describe('commands', () => {
+  it('queries only while the caret is in a first word that starts with /', () => {
+    expect(commandQuery('/', 1)).toBe('/');
+    expect(commandQuery('/GO', 3)).toBe('/go');
+    expect(commandQuery('/goto 0,0', 9)).toBeNull();
+    expect(commandQuery('/goto 0,0', 2)).toBe('/goto');
+    expect(commandQuery('hi /go', 6)).toBeNull();
+  });
+
+  it('matches command names by prefix', () => {
+    expect(matchCommands('/')).toEqual(['/goto', '/world', '/reload', '/help']);
+    expect(matchCommands('/r')).toEqual(['/reload']);
+    expect(matchCommands('/x')).toEqual([]);
+    expect(matchCommands('/help')).toEqual([]);
+  });
+
+  it('fills the picked command and keeps the arguments', () => {
+    expect(applyCommand('/wo', '/world')).toEqual({
+      text: '/world ',
+      caret: 7,
     });
+    expect(applyCommand('/g 0,0', '/goto')).toEqual({
+      text: '/goto 0,0',
+      caret: 6,
+    });
+  });
+
+  it('recognises /help in any case, alone or with words after it', () => {
+    expect(isHelpCommand('/help')).toBe(true);
+    expect(isHelpCommand('/HELP me')).toBe(true);
+    expect(isHelpCommand('/helpme')).toBe(false);
+    expect(isHelpCommand('help')).toBe(false);
   });
 });
 
@@ -142,6 +187,60 @@ describe('tokenize', () => {
         .map(s => s.value);
     expect(found('@Bob hi')).toEqual([]);
     expect(found('@Bob#c3d4 hi')).toEqual(['Bob#c3d4']);
+  });
+
+  describe('a message that mentions @KaelStarfall#0dc1', () => {
+    const text = 'hi @KaelStarfall#0dc1';
+    const mentionsOf = (c: { names: string[]; myName?: string }) =>
+      tokenize(text, c)
+        .filter(s => s.kind === 'mention')
+        .map(s => [s.text, s.mine ?? false]);
+
+    it('resolves against the nearby profiles, in any case', () => {
+      expect(mentionsOf({ names: ['KaelStarfall#0dc1'] })).toEqual([
+        ['@KaelStarfall#0dc1', false],
+      ]);
+      expect(
+        tokenize('hi @kaelstarfall#0DC1', { names: ['KaelStarfall#0dc1'] })[1],
+      ).toMatchObject({ kind: 'mention', text: '@KaelStarfall#0dc1' });
+    });
+
+    it('is mine when KaelStarfall is the own profile, loaded or not nearby', () => {
+      expect(mentionsOf({ names: [], myName: 'KaelStarfall#0dc1' })).toEqual([
+        ['@KaelStarfall#0dc1', true],
+      ]);
+    });
+
+    it('is still a mention when the profile is not nearby and the own one is not loaded', () => {
+      expect(mentionsOf({ names: [] })).toEqual([
+        ['@KaelStarfall#0dc1', false],
+      ]);
+      expect(mentionsOf({ names: ['Otam#edea'] })).toEqual([
+        ['@KaelStarfall#0dc1', false],
+      ]);
+    });
+
+    it('is mine when the typed tag is the own one even if only the own profile is known', () => {
+      expect(
+        mentionsOf({ names: ['Otam#edea'], myName: 'KaelStarfall#0dc1' }),
+      ).toEqual([['@KaelStarfall#0dc1', true]]);
+    });
+
+    it('does not turn an email or a bare name into a mention', () => {
+      expect(
+        tokenize('mail kael@KaelStarfall#0dc1 or @ghost', { names: [] }).some(
+          s => s.kind === 'mention',
+        ),
+      ).toBe(false);
+    });
+
+    it('keeps the name a claimed profile is picked with from the suggestions', () => {
+      expect(
+        tokenize(applyMention('hi @Kae', 7, 'Kael').text, { names: ['Kael'] })
+          .filter(s => s.kind === 'mention')
+          .map(s => s.text),
+      ).toEqual(['@Kael']);
+    });
   });
 
   it('does not link unsafe urls', () => {

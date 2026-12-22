@@ -64,11 +64,13 @@ export { Header } from './Header';
 export { CreditsBadge } from './CreditsBadge';
 export { HudCircleButton } from './HudCircleButton';
 export { CHAT_STRIP_WIDTH, ChatHeader } from './ChatHeader';
+export { ChatBox } from './ChatBox';
 export type { ChatHeaderType } from './ChatHeader';
 export { ChatMessage } from './ChatMessage';
 export type {
   ChatCommand,
   ChatMessageContext,
+  ChatMessagePart,
   ChatMessageType,
 } from './ChatMessage';
 export { EmoteName, EMOTE_NAME_MAX } from './EmoteName';

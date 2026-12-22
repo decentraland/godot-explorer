@@ -147,4 +147,26 @@ describe('HudCircleButton', () => {
     expect(u(16)).toBeLessThan(minTouchTarget);
     expect(u(16) + 2 * pressable.props.hitSlop).toBeCloseTo(minTouchTarget);
   });
+
+  // Figma Button/HUD: a 16 px dot on the 66 px button, the same dot at 4/3 on the 88 px one.
+  it('scales the unread dot with the button, from its top right', () => {
+    const dotScale = (size: number) => {
+      const tree = render(
+        <HudCircleButton
+          icon="chat"
+          label="Chat"
+          size={size}
+          badge
+          onPress={() => {}}
+        />,
+      );
+      const box = views(tree).find(n => flat(n).transform)!;
+      return {
+        scale: (flat(box).transform as { scale: number }[])[0].scale,
+        top: flat(box).top,
+      };
+    };
+    expect(dotScale(33)).toEqual({ scale: 1, top: 0 });
+    expect(dotScale(44).scale).toBeCloseTo(4 / 3);
+  });
 });

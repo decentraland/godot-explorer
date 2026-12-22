@@ -41,10 +41,14 @@ export type HudEvent =
   /** The video the player tapped (`null`: Focus Mode ended without the player). */
   | { type: 'focus_mode'; data: { aspect: number } | null };
 
-/** A line in the chat model: `system` lines come from the engine with BBCode in `message`. */
+/** How the chat draws a `system` line: the engine's info, error and success replies, and `/help`. */
+export type SystemKind = 'info' | 'error' | 'success' | 'help';
+
+/** A line in the chat model: `system` lines carry their `kind` and plain text. */
 export type ChatLine = {
   id: string;
   address: string;
   message: string;
   timestamp: number;
+  kind?: SystemKind;
 };

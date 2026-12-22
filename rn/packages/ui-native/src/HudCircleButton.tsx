@@ -23,6 +23,9 @@ const SHINE = [
 /** The glyph's box in the 66 px button by Figma `Type`: 46, but Rotate draws its glyph at 60. */
 const GLYPH_BOX: Partial<Record<IconName, number>> = { rotate: 60 };
 
+/** The badge is drawn for the 33 dp landscape button; the vertical one (44 dp) scales it with the button. */
+const BADGE_BASE_SIZE = 33;
+
 /** Paint opacity of the back by Figma `State`. */
 const BACK_OPACITY = { default: 0.8, pressed: 1, selected: 0.9 } as const;
 
@@ -53,6 +56,11 @@ export function HudCircleButton({
   glyphOffset?: number;
 }) {
   const round = { borderRadius: u(size / 2) };
+  const scale = size / BADGE_BASE_SIZE;
+  const badgeBox =
+    typeof badge === 'number'
+      ? { top: -u(2 * scale), right: -u(2 * scale) }
+      : { top: 0, right: u(0.5 * scale) };
   return (
     <Pressable
       accessibilityRole="button"
@@ -99,7 +107,7 @@ export function HudCircleButton({
             </View>
             {badge !== undefined && badge !== false && (
               <View
-                style={typeof badge === 'number' ? styles.count : styles.dot}
+                style={[styles.badge, badgeBox, { transform: [{ scale }] }]}
               >
                 <Badge count={typeof badge === 'number' ? badge : undefined} />
               </View>
@@ -145,6 +153,5 @@ const styles = StyleSheet.create({
       },
     ],
   },
-  count: { position: 'absolute', top: -u(2), right: -u(2) },
-  dot: { position: 'absolute', top: 0, right: u(0.5) },
+  badge: { position: 'absolute', transformOrigin: 'top right' },
 });
