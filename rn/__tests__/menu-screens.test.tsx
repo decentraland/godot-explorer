@@ -452,7 +452,7 @@ describe('SocialPanel', () => {
       [friend, sent, received, stranger].map(p => p.place),
     );
     act(() => rows[1].props.action.onPress());
-    expect(actions.cancel).toHaveBeenCalledWith(sent.address);
+    expect(actions.cancel).not.toHaveBeenCalled();
     act(() => rows[3].props.action.onPress());
     expect(actions.add).toHaveBeenCalledWith(stranger.address);
     act(() => rows[2].props.action.onAccept());

@@ -274,7 +274,8 @@ export function SocialPanel({
       return {
         kind: 'pending',
         label: t('MENU_SOCIAL_PENDING'),
-        onPress: () => actions.cancel(p.address),
+        // Inert until design rules whether Pending is a status or a cancel; Requests > Sent cancels.
+        onPress: () => undefined,
       };
     }
     return {
