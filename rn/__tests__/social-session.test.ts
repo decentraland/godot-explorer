@@ -220,7 +220,7 @@ describe('social session', () => {
     jest.useRealTimers();
   });
 
-  it('lists the nearby players with no tie yet and tells listeners when they change', async () => {
+  it('lists the nearby players but the blocked, and tells listeners when they change', async () => {
     const player = (address: string, picture = ''): NearbyPlayer => ({
       address,
       name: `p-${address.slice(-1)}`,
@@ -238,6 +238,8 @@ describe('social session', () => {
     session.start();
 
     expect(await session.nearby()).toEqual([
+      { address: ANA, name: 'p-1', claimed: false, picture: '' },
+      { address: CAT, name: 'p-3', claimed: false, picture: '' },
       {
         address: GUS,
         name: 'p-7',

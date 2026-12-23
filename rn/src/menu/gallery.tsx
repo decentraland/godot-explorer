@@ -281,6 +281,28 @@ landscape(
   'Social: empty sections start collapsed',
   () => socialDrawer(socialProps(frame({ friends: [online, samePlace] }))),
 );
+// Nearby shows everyone: a friend has no button, a sent request shows Pending, the rest Add Friend.
+const [nearbyFriend, nearbySent] = [mockFriends[0], mockRequests[2]];
+landscape('extra/menu-social-nearby-states', 'Social: nearby row states', () =>
+  socialDrawer(
+    socialProps(
+      frame({
+        nearby: [
+          { ...nearbyFriend, place: 'Genesis Plaza' },
+          { ...nearbySent, place: 'Genesis Plaza' },
+          { ...mockNearby[0], place: 'Genesis Plaza' },
+          { ...mockNearby[1], place: 'Genesis Plaza' },
+        ],
+      }),
+      { initialTab: 'nearby' },
+    ),
+  ),
+);
+landscape(
+  'extra/menu-social-friend-scene',
+  'Social: friend in the same scene',
+  () => socialDrawer(socialProps(frame({ friends: [online, samePlace] }))),
+);
 landscape('extra/menu-social-offline', 'Social: offline friends', () =>
   socialDrawer(socialProps(social(), { initialCollapsed: ['online'] })),
 );

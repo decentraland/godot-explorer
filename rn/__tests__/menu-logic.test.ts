@@ -155,7 +155,11 @@ describe('social', () => {
     expect(tabBadges(removed).requests).toBe(1);
     const nearby = mockSocial.nearby[0].address;
     const sent = socialReducer(ready, { type: 'requested', address: nearby });
-    expect(tabBadges(sent).nearby).toBe(9);
+    expect(tabBadges(sent).nearby).toBe(10);
+    expect(
+      sent.status === 'ready' &&
+        sent.requests.find(r => r.address === nearby)?.direction,
+    ).toBe('sent');
     const blocked = mockSocial.friends.find(f => f.status === 'blocked')!;
     const un = socialReducer(ready, {
       type: 'unblocked',
@@ -207,15 +211,16 @@ describe('social', () => {
       data: mockSocial,
       pending,
     });
-    expect(tabBadges(stale)).toEqual({ requests: 0, nearby: 9 });
+    expect(tabBadges(stale)).toEqual({ requests: 0, nearby: 10 });
     const moved = socialReducer(stale, {
       type: 'nearby',
       nearby: mockSocial.nearby,
       pending,
     });
     expect(
-      moved.status === 'ready' && moved.nearby.some(p => p.address === person),
-    ).toBe(false);
+      moved.status === 'ready' &&
+        moved.requests.filter(r => r.address === person).map(r => r.direction),
+    ).toEqual(['sent']);
   });
 
   it('drops an edit once the lists show it', () => {
@@ -379,7 +384,12 @@ describe('mockApi', () => {
     await api.acceptRequest(mockSocial.requests[0].address);
     expect((await api.social()).requests).toHaveLength(2);
     await api.sendRequest(mockSocial.nearby[0].address);
-    expect((await api.social()).nearby).toHaveLength(9);
+    expect((await api.social()).nearby).toHaveLength(10);
+    expect(
+      (await api.social()).requests.some(
+        r => r.address === mockSocial.nearby[0].address,
+      ),
+    ).toBe(true);
     await api.unblock(mockSocial.friends[4].address);
     await api.markAllRead();
     const result = await api.notifications();

@@ -232,21 +232,15 @@ export function createSocialSession(deps: SocialDeps) {
         everyone.filter(a => online.has(a)),
       );
     },
-    /** The players in the world the user has no tie with yet, with a face where one is known. */
+    /** The players around, friends and requests included but not the blocked, with a face where one is known. */
     nearby: async (): Promise<SocialProfile[]> => {
-      const known = await current();
-      const tied = new Set(
-        [
-          ...known.friends,
-          ...known.blocked,
-          ...known.received.map(r => r.profile),
-          ...known.sent.map(r => r.profile),
-        ].map(p => p.address),
+      const blocked = new Set(
+        (await current()).blocked.map(p => lower(p.address)),
       );
       const players = deps
         .nearby()
         .map(p => ({ ...p, address: lower(p.address) }))
-        .filter(p => !tied.has(p.address) && !blockedBy.has(p.address));
+        .filter(p => !blockedBy.has(p.address) && !blocked.has(p.address));
       const faceless = players
         .filter(p => !p.profilePictureUrl)
         .map(p => p.address);

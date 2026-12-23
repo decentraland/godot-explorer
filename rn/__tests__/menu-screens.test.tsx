@@ -1,4 +1,4 @@
-import { ReactElement } from 'react';
+import { ReactElement, useReducer } from 'react';
 import { act, create, ReactTestInstance } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { getPreview, previewIds } from '../src/gallery/registry';
@@ -16,7 +16,13 @@ import {
   resetDrawerForTests,
 } from '../src/menu/drawerState';
 import { createMockApi } from '../src/menu/mockApi';
-import { mockFriends, mockSocial } from '../src/menu/mockData';
+import {
+  mockFriends,
+  mockNearby,
+  mockRequests,
+  mockSocial,
+} from '../src/menu/mockData';
+import { socialReducer, type SocialState } from '../src/menu/social';
 import { SocialPanel } from '../src/menu/SocialPanel';
 import '../src/menu/register';
 import { getScreen } from '../src/app/registry';
@@ -25,7 +31,7 @@ import { t } from '../src/i18n';
 import { ApiProvider } from '../src/discover/ApiContext';
 import { createMockApi as createDiscoverMockApi } from '../src/discover/mockApi';
 import { shareScene } from '../src/menu/share';
-import { Share } from 'react-native';
+import { ScrollView, Share } from 'react-native';
 import { FriendRow } from '@dcl/ui-native';
 
 const enterWorld = jest.fn();
@@ -399,6 +405,115 @@ describe('SocialPanel', () => {
     press(tree, 'REQUESTS');
     expect(rows().every(r => r.props.onPress === undefined)).toBe(true);
     expect(onProfile).toHaveBeenCalledTimes(1);
+  });
+
+  it('never says "Same place": the line under a name is the scene or world the player is in', () => {
+    const tree = mount(
+      <SocialPanel
+        state={{ status: 'ready', ...mockSocial }}
+        actions={actions}
+      />,
+    );
+    const [elsewhere, here] = tree.root
+      .findAllByType(FriendRow)
+      .filter(r => r.props.action?.kind === 'jumpIn');
+    expect(elsewhere.props.place).toBe('Place Name');
+    expect(here.props.place).toBe('Genesis Plaza');
+    expect(here.props.action.disabled).toBe(true);
+    expect(json(tree)).not.toMatch(/same place/i);
+    press(tree, 'NEARBY');
+    expect(json(tree)).not.toMatch(/same place/i);
+  });
+
+  it('lists every nearby player: friends without a button, others to add, sent ones pending', () => {
+    const [friend] = mockFriends;
+    const sent = mockRequests.find(r => r.direction === 'sent')!;
+    const received = mockRequests[0];
+    const [stranger] = mockNearby;
+    const tree = mount(
+      <SocialPanel
+        state={{
+          status: 'ready',
+          ...mockSocial,
+          nearby: [friend, sent, received, stranger],
+        }}
+        actions={actions}
+        initialTab="nearby"
+      />,
+    );
+    const rows = tree.root.findAllByType(FriendRow);
+    expect(rows.map(r => r.props.action?.kind)).toEqual([
+      undefined,
+      'pending',
+      'request',
+      'addFriend',
+    ]);
+    expect(rows.map(r => r.props.place)).toEqual(
+      [friend, sent, received, stranger].map(p => p.place),
+    );
+    act(() => rows[1].props.action.onPress());
+    expect(actions.cancel).toHaveBeenCalledWith(sent.address);
+    act(() => rows[3].props.action.onPress());
+    expect(actions.add).toHaveBeenCalledWith(stranger.address);
+    act(() => rows[2].props.action.onAccept());
+    expect(actions.accept).toHaveBeenCalledWith(received.address);
+  });
+
+  it('keeps the row after Add Friend and flips its button to Pending', async () => {
+    const api = createMockApi();
+    const person = mockNearby[0];
+    const Harness = () => {
+      const [state, dispatch] = useReducer(socialReducer, {
+        status: 'ready',
+        ...mockSocial,
+      } as SocialState);
+      return (
+        <SocialPanel
+          state={state}
+          initialTab="nearby"
+          actions={{
+            ...actions,
+            add: address => {
+              dispatch({ type: 'requested', address });
+              api.sendRequest(address);
+            },
+          }}
+        />
+      );
+    };
+    const tree = mount(<Harness />);
+    const action = () =>
+      tree.root
+        .findAllByType(FriendRow)
+        .find(r => r.props.name === person.name && r.props.action)!.props.action
+        .kind;
+    expect(tree.root.findAllByType(FriendRow)).toHaveLength(10);
+    expect(action()).toBe('addFriend');
+    act(() => tree.root.findAllByType(FriendRow)[0].props.action.onPress());
+    expect(tree.root.findAllByType(FriendRow)).toHaveLength(10);
+    expect(tree.root.findAllByType(FriendRow)[0].props.action.kind).toBe(
+      'pending',
+    );
+    expect(json(tree)).toContain('NEARBY');
+    expect(json(tree)).toContain('10');
+  });
+
+  it('scrolls back to the top when the tab changes', () => {
+    const tree = mount(
+      <SocialPanel
+        state={{ status: 'ready', ...mockSocial }}
+        actions={actions}
+      />,
+    );
+    const scrollTo = jest.fn();
+    const list = tree.root.findByType(ScrollView);
+    (list.instance as unknown as { scrollTo: typeof scrollTo }).scrollTo =
+      scrollTo;
+    scrollTo.mockClear();
+    press(tree, 'NEARBY');
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: false });
+    press(tree, 'REQUESTS');
+    expect(scrollTo).toHaveBeenCalledTimes(2);
   });
 
   it('keeps the tab when a reload brings the first friend', () => {

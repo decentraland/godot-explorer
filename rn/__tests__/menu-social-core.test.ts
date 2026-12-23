@@ -88,7 +88,7 @@ describe('menu social from the core session', () => {
     expect(
       data.friends.map(f => [f.name, f.status, f.place, f.samePlace]),
     ).toEqual([
-      ['friend1', 'online', 'Place plaza', true],
+      ['friend1', 'online', 'Plaza', true],
       ['friend2', 'online', 'Place party', undefined],
       ['friend3', 'online', undefined, undefined],
       ['friend4', 'offline', undefined, undefined],
@@ -103,10 +103,35 @@ describe('menu social from the core session', () => {
       ['friend5', 'received'],
       ['friend7', 'sent'],
     ]);
-    expect(data.nearby.map(p => [p.name, p.claimed])).toEqual([
-      ['friend8', false],
+    expect(data.nearby.map(p => [p.name, p.claimed, p.place])).toEqual([
+      ['friend8', false, 'Plaza'],
     ]);
     expect(await coreSocialApi.socialNearby()).toEqual(data.nearby);
+  });
+
+  it('names the world the user is in for the players around and the friends there', async () => {
+    setCoreForTests({
+      currentScene: async () => ({
+        title: '',
+        creator: '',
+        parcel: { x: 0, y: 0 },
+        realm: 'https://worlds.test/world/party.dcl.eth',
+        genesis: false,
+      }),
+    } as unknown as CoreApi);
+
+    const data = await coreSocialApi.social();
+
+    expect(data.nearby.map(p => p.place)).toEqual([
+      'https://worlds.test/world/party',
+    ]);
+    expect(data.friends.map(f => [f.name, f.place, f.samePlace])).toEqual([
+      ['friend1', 'Place plaza', undefined],
+      ['friend2', 'https://worlds.test/world/party', true],
+      ['friend3', undefined, undefined],
+      ['friend4', undefined, undefined],
+      ['friend6', undefined, undefined],
+    ]);
   });
 
   it('loads one at a time, and the calls made meanwhile share one more load', async () => {

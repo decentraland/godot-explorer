@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import {
   AppText,
@@ -131,6 +131,10 @@ export function SocialPanel({
     Object.fromEntries(initialCollapsed.map(key => [key, false])),
   );
   const badges = tabBadges(state);
+  const scroll = useRef<ScrollView>(null);
+  useLayoutEffect(() => {
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  }, [tab]);
 
   const section = (key: string, title: I18nKey, rows: ReactNode[]) => {
     const expanded = toggled[key] ?? rows.length > 0;
@@ -166,7 +170,6 @@ export function SocialPanel({
           <Row
             key={f.address}
             person={f}
-            place={f.samePlace ? t('MENU_SOCIAL_SAME_PLACE') : f.place}
             action={{
               kind: 'jumpIn',
               label: t('MENU_JUMP_TO_FRIEND', { name: f.name }),
@@ -250,6 +253,37 @@ export function SocialPanel({
     ];
   };
 
+  const nearbyAction = (
+    s: Extract<SocialState, { status: 'ready' }>,
+    p: Person,
+  ): FriendAction | undefined => {
+    if (s.friends.some(f => f.address === p.address)) {
+      return undefined;
+    }
+    const request = s.requests.find(r => r.address === p.address);
+    if (request?.direction === 'received') {
+      return {
+        kind: 'request',
+        acceptLabel: t('MENU_ACCEPT'),
+        declineLabel: t('MENU_DECLINE'),
+        onAccept: () => actions.accept(p.address),
+        onDecline: () => actions.decline(p.address),
+      };
+    }
+    if (request) {
+      return {
+        kind: 'pending',
+        label: t('MENU_SOCIAL_PENDING'),
+        onPress: () => actions.cancel(p.address),
+      };
+    }
+    return {
+      kind: 'addFriend',
+      label: t('MENU_SOCIAL_ADD_FRIEND'),
+      onPress: () => actions.add(p.address),
+    };
+  };
+
   const nearby = (s: Extract<SocialState, { status: 'ready' }>) => {
     if (s.nearby.length === 0) {
       return (
@@ -264,11 +298,7 @@ export function SocialPanel({
       <Row
         key={p.address}
         person={p}
-        action={{
-          kind: 'addFriend',
-          label: t('MENU_SOCIAL_ADD_FRIEND'),
-          onPress: () => actions.add(p.address),
-        }}
+        action={nearbyAction(s, p)}
         onPress={onProfile ? () => onProfile(p.address) : undefined}
       />
     ));
@@ -325,6 +355,7 @@ export function SocialPanel({
         onChange={setPicked}
       />
       <ScrollView
+        ref={scroll}
         showsVerticalScrollIndicator={false}
         removeClippedSubviews={false}
         contentContainerStyle={styles.list}

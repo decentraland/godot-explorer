@@ -68,7 +68,7 @@ export const menu: Partial<Record<keyof typeof en, string>> = {
   MENU_SOCIAL_BLOCKED: 'Bloqueados',
   MENU_SOCIAL_RECEIVED: 'Recebidos',
   MENU_SOCIAL_SENT: 'Enviados',
-  MENU_SOCIAL_SAME_PLACE: 'No mesmo lugar',
+  MENU_SOCIAL_PENDING: 'PENDENTE',
   MENU_SOCIAL_OFFLINE_NOW: 'Offline',
   MENU_SOCIAL_ADD_FRIEND: 'ADICIONAR AMIGO',
   MENU_SOCIAL_UNBLOCK: 'DESBLOQUEAR',
