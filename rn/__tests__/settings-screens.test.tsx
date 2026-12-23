@@ -286,11 +286,14 @@ describe('Language, Help, Storage', () => {
     expect(rows).toHaveLength(7);
   });
 
-  it('files a bug report from Help; outside a world it has no screenshot', async () => {
+  it('files a bug report from Help; outside a world both slots are +', async () => {
     const { api, tree } = await mount({}, 'help');
     await press(tree, 'Report bug');
     expect(text(tree)).toContain('Bug Report');
-    expect(text(tree)).not.toContain('Screenshot');
+    expect(text(tree)).toContain('Screenshot');
+    expect(
+      tree.root.findAllByProps({ accessibilityLabel: 'Add screenshot' }).length,
+    ).toBeGreaterThanOrEqual(2);
     const submit = () =>
       tree.root.findAllByType(Button).find(b => b.props.label === 'SUBMIT')!
         .props;

@@ -8,7 +8,7 @@ import { TextField } from './TextField';
 import { color, space } from './tokens';
 
 export const BUG_DESCRIPTION_MAX = 300;
-/** Two cards fill the row of the portrait card; the add card goes once both are taken. */
+/** Two cards fill the row of the portrait card: every free slot is a + tile. */
 export const BUG_SCREENSHOTS_MAX = 2;
 
 /** Bug report form: the Bug dialog with an issue type, a description (300 characters) and up to
@@ -60,8 +60,8 @@ export function BugReportDialog({
   description: string;
   onDescriptionChange: (text: string) => void;
   screenshots: ImageSourcePropType[];
-  /** Without it there is nothing to attach: the Screenshot block shows only what is attached. */
-  onAddScreenshot?: () => void;
+  /** The "+" tile, shown while fewer than two are attached. */
+  onAddScreenshot: () => void;
   onRemoveScreenshot: (index: number) => void;
   submitting?: boolean;
   /** Why the last submit failed, shown above the buttons. */
@@ -71,7 +71,7 @@ export function BugReportDialog({
   onRequestClose: () => void;
 }) {
   const ready = issueType !== null && description.trim().length > 0;
-  const canAdd = !!onAddScreenshot && screenshots.length < BUG_SCREENSHOTS_MAX;
+  const free = Math.max(BUG_SCREENSHOTS_MAX - screenshots.length, 0);
   const close = submitting ? () => {} : onRequestClose;
   return (
     <Dialog
@@ -125,30 +125,29 @@ export function BugReportDialog({
             showCounter
             counterBelow="start"
           />
-          {(canAdd || screenshots.length > 0) && (
-            <View style={styles.shots}>
-              <AppText variant="H5" style={styles.label}>
-                {labels.screenshot}
-              </AppText>
-              <View style={styles.row}>
-                {screenshots.map((image, index) => (
-                  <ScreenshotCard
-                    key={index}
-                    image={image}
-                    accessibilityLabel={labels.screenshot}
-                    onRemove={() => onRemoveScreenshot(index)}
-                    removeLabel={labels.removeScreenshot}
-                  />
-                ))}
-                {canAdd && (
-                  <ScreenshotCard
-                    accessibilityLabel={labels.addScreenshot}
-                    onPress={onAddScreenshot}
-                  />
-                )}
-              </View>
+          <View style={styles.shots}>
+            <AppText variant="H5" style={styles.label}>
+              {labels.screenshot}
+            </AppText>
+            <View style={styles.row}>
+              {screenshots.map((image, index) => (
+                <ScreenshotCard
+                  key={index}
+                  image={image}
+                  accessibilityLabel={labels.screenshot}
+                  onRemove={() => onRemoveScreenshot(index)}
+                  removeLabel={labels.removeScreenshot}
+                />
+              ))}
+              {Array.from({ length: free }, (_, slot) => (
+                <ScreenshotCard
+                  key={`add-${slot}`}
+                  accessibilityLabel={labels.addScreenshot}
+                  onPress={onAddScreenshot}
+                />
+              ))}
             </View>
-          )}
+          </View>
           {!!error && <Alert background="translucent" message={error} />}
         </View>
       )}

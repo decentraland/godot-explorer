@@ -96,6 +96,7 @@ export const menu = {
   MENU_BUG_SENT_TITLE: 'Bug Report Submitted!',
   MENU_BUG_SENT_BODY:
     'Thanks for helping improve Decentraland. Our team will review your report.',
+  MENU_BUG_PICK_FAILED: 'We could not open your photos. Try again.',
   MENU_BUG_FAILED:
     "Couldn't send your report. Check your connection and try again.",
   MENU_ACTION_FAILED: "Couldn't complete that. Try again.",

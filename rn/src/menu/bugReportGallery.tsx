@@ -41,11 +41,19 @@ type Form = {
   shots?: number;
   open?: boolean;
   sent?: boolean;
+  submitting?: boolean;
 };
 
 const form = (
   behind: () => ReactNode,
-  { issueType, description = '', shots = 1, open = false, sent = false }: Form,
+  {
+    issueType,
+    description = '',
+    shots = 1,
+    open = false,
+    sent = false,
+    submitting = false,
+  }: Form,
 ) =>
   function Preview() {
     return (
@@ -63,6 +71,7 @@ const form = (
           screenshots={Array.from({ length: shots }, () => shot)}
           onAddScreenshot={noop}
           onRemoveScreenshot={noop}
+          submitting={submitting}
           sent={sent}
           onSubmit={noop}
           onRequestClose={noop}
@@ -115,6 +124,16 @@ portrait(
   form(help, { ...crash, description: 'Crash', shots: 2 }),
 );
 portrait(
+  `${B}-submitting__150-3536`,
+  'sending, two screenshots (150:3536)',
+  form(help, { ...crash, description: 'Crash', shots: 2, submitting: true }),
+);
+portrait(
+  `${B}-no-shots`,
+  'outside a world, two + tiles',
+  form(help, { ...crash, description: 'Crash', shots: 0 }),
+);
+portrait(
   `${B}-sent__135-7827`,
   'sent, from Settings (135:7827)',
   form(help, { ...crash, sent: true }),
@@ -140,7 +159,7 @@ registerPreview(`${B}-sent-landscape__128-5394`, {
     `${B}-photo-picker__${node}`,
     `${B}-ready__135-7449`,
     'portrait',
-    'OS photo picker over the form: + attaches a world capture instead (design decision)',
+    'OS photo picker over the form: + opens it (the system draws it, not the app)',
   ),
 );
 

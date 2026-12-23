@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BugReportDialog } from '@dcl/ui-native';
 import { t } from '../i18n';
+import { pickImage } from './pickImage';
 import {
   addScreenshot,
   BugForm,
@@ -11,8 +12,10 @@ import {
 } from './bugReport';
 
 export type BugReportModalProps = {
-  /** A world capture, attached on open and on "+". Without it (outside a world) there is none. */
+  /** A world capture, attached on open. Without it (outside a world) the form opens empty. */
   capture?: () => Promise<string>;
+  /** Opens the device gallery for "+"; resolves with a file URI, or `null` when cancelled. */
+  pick?: () => Promise<string | null>;
   onSubmit: (form: BugForm) => Promise<void>;
   /** The report went through and the dialog now thanks the player; it stays until `onClose`. */
   onSent?: () => void;
@@ -41,6 +44,7 @@ export const bugReportIssueTypes = () =>
 
 export function BugReportModal({
   capture,
+  pick = pickImage,
   onSubmit,
   onSent,
   onClose,
@@ -49,18 +53,22 @@ export function BugReportModal({
   const [form, setForm] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [pickFailed, setPickFailed] = useState(false);
   const [sent, setSent] = useState(false);
 
-  const attach = capture
-    ? () =>
-        capture()
-          .then(uri => setForm(f => addScreenshot(f, uri)))
-          .catch(() => undefined)
-    : undefined;
+  const choose = () => {
+    setPickFailed(false);
+    pick().then(
+      uri => uri && setForm(f => addScreenshot(f, uri)),
+      () => setPickFailed(true),
+    );
+  };
 
   useEffect(() => {
     if (initial.screenshots.length === 0) {
-      attach?.();
+      capture?.()
+        .then(uri => setForm(f => addScreenshot(f, uri)))
+        .catch(() => undefined);
     }
     // Only the first open captures on its own.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -98,10 +106,16 @@ export function BugReportModal({
         setForm(f => withDescription(f, text));
       }}
       screenshots={form.screenshots.map(uri => ({ uri }))}
-      onAddScreenshot={attach}
+      onAddScreenshot={choose}
       onRemoveScreenshot={index => setForm(f => removeScreenshot(f, index))}
       submitting={busy}
-      error={failed ? t('MENU_BUG_FAILED') : undefined}
+      error={
+        failed
+          ? t('MENU_BUG_FAILED')
+          : pickFailed
+          ? t('MENU_BUG_PICK_FAILED')
+          : undefined
+      }
       sent={sent}
       onSubmit={submit}
       onRequestClose={onClose}

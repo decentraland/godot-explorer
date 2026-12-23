@@ -1470,6 +1470,16 @@
     "orientation": "portrait"
   },
   {
+    "id": "extra/report-bug-submitting__150-3536",
+    "source": "extra/report-bug-submitting",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/report-bug-no-shots",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
     "id": "extra/report-bug-sent__135-7827",
     "source": "extra/report-bug-sent",
     "orientation": "portrait"

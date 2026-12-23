@@ -101,6 +101,7 @@ export const menu: Partial<Record<keyof typeof en, string>> = {
   MENU_BUG_SENT_TITLE: '¡Reporte enviado!',
   MENU_BUG_SENT_BODY:
     'Gracias por ayudar a mejorar Decentraland. Nuestro equipo revisará tu reporte.',
+  MENU_BUG_PICK_FAILED: 'No pudimos abrir tus fotos. Intenta de nuevo.',
   MENU_BUG_FAILED:
     'No se pudo enviar el reporte. Revisa tu conexión e inténtalo de nuevo.',
   MENU_ACTION_FAILED: 'No se pudo completar. Inténtalo de nuevo.',
