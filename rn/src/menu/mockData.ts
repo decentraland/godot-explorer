@@ -21,7 +21,7 @@ const person = (n: number, over: Partial<Person> = {}): Person => ({
 
 export const mockFriends: Friend[] = [
   { ...person(1), status: 'online' },
-  { ...person(2), status: 'online', samePlace: true, place: undefined },
+  { ...person(2), status: 'online', samePlace: true, place: 'Genesis Plaza' },
   { ...person(3), status: 'offline' },
   { ...person(4), status: 'offline', place: undefined },
   { ...person(5, { claimed: false }), status: 'blocked', place: undefined },

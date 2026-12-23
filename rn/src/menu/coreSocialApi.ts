@@ -35,22 +35,30 @@ function live(): SocialSession {
 const sameRealm = (a: string, b: string) =>
   a.replace(/\/+$/, '').toLowerCase() === b.replace(/\/+$/, '').toLowerCase();
 
-/** Whether `place` is where the user stands: the same world, or the same Genesis City place. */
-async function isHere(): Promise<(place: Place) => boolean> {
+/** Where the user stands: its name, and whether a `place` is that spot (same world, or same Genesis City place). */
+type Here = { name?: string; is: (place: Place) => boolean };
+
+async function whereIAm(): Promise<Here> {
   try {
     const scene = await core().currentScene();
     if (!scene.genesis) {
-      return place =>
-        place.world === true && sameRealm(place.realm, scene.realm);
+      return {
+        name: scene.title || scene.realm.replace(/\.dcl\.eth$/i, ''),
+        is: place =>
+          place.world === true && sameRealm(place.realm, scene.realm),
+      };
     }
     const here = await friendPlace({
       kind: 'genesis',
       x: scene.parcel.x,
       y: scene.parcel.y,
     });
-    return place => !place.world && place.id === here.id;
+    return {
+      name: scene.title || here.title,
+      is: place => !place.world && place.id === here.id,
+    };
   } catch {
-    return () => false;
+    return { is: () => false };
   }
 }
 
@@ -79,15 +87,18 @@ function oneAtATime<T>(run: () => Promise<T>): () => Promise<T> {
   return call;
 }
 
-const nearbyPeople = async (session: SocialSession): Promise<Person[]> =>
-  (await session.nearby()).map(p => toPerson(p));
+/** Everyone around, friends included: they all stand where the user does. */
+async function nearbyPeople(session: SocialSession): Promise<Person[]> {
+  const [players, here] = await Promise.all([session.nearby(), whereIAm()]);
+  return players.map(p => toPerson(p, here.name));
+}
 
 async function social(): Promise<SocialData> {
   const session = live();
   const lists = await session.current();
   const [located, here] = await Promise.all([
     session.locate().catch(() => new Map()),
-    isHere(),
+    whereIAm(),
   ]);
   const friends: Friend[] = await Promise.all(
     lists.friends.map(async profile => {
@@ -95,10 +106,14 @@ async function social(): Promise<SocialData> {
       const place = at ? await friendPlace(at) : undefined;
       const status: Friend['status'] =
         at || session.isOnline(profile.address) ? 'online' : 'offline';
+      const sameScene = !!place && here.is(place);
       return {
-        ...toPerson(profile, place?.title),
+        ...toPerson(
+          profile,
+          sameScene ? here.name ?? place.title : place?.title,
+        ),
         status,
-        ...(place && here(place) ? { samePlace: true } : {}),
+        ...(sameScene ? { samePlace: true } : {}),
       };
     }),
   );

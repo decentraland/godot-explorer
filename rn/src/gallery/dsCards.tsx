@@ -282,7 +282,7 @@ registerPreview('extra/ds-friend-row', {
           />
           <FriendRow
             name="Ben"
-            place="Same Place"
+            place="Genesis Plaza"
             action={{
               kind: 'jumpIn',
               label: 'Jump in',
