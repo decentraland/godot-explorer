@@ -224,7 +224,7 @@ describe('ChatRow', () => {
     );
   });
 
-  it('draws the @name of a user no loaded profile names as a mention part, and the bubble as mention', () => {
+  it('draws the @name of a user no loaded profile names as a mention part, and the bubble as default', () => {
     const tree = mount(
       <ChatRow
         line={{ ...line, message: 'hi @KaelStarfall#0dc1' }}
@@ -234,37 +234,11 @@ describe('ChatRow', () => {
       />,
     );
     const props = tree.root.findByType(ChatMessage).props;
-    expect(props.type).toBe('mention');
+    expect(props.type).toBe('default');
     expect(props.message).toEqual([
       { text: 'hi ' },
       expect.objectContaining({ text: '@KaelStarfall#0dc1', kind: 'mention' }),
     ]);
-  });
-
-  it('gives the bubble the mention look when someone else is mentioned, and default without a mention', () => {
-    const typeOf = (message: string) =>
-      mount(
-        <ChatRow
-          line={{ ...line, message }}
-          profile={MOCK_PROFILES[1]}
-          ctx={{ names: ['Clara#1f0a'], myName: 'Mateo' }}
-          context="chatOpen"
-        />,
-      ).root.findByType(ChatMessage).props.type;
-    expect(typeOf('hi @Clara#1f0a')).toBe('mention');
-    expect(typeOf('hi everyone')).toBe('default');
-  });
-
-  it('keeps the own look on my message that mentions someone', () => {
-    const tree = mount(
-      <ChatRow
-        line={{ ...line, message: 'hi @Clara#1f0a' }}
-        profile={{ ...MOCK_PROFILES[1], own: true }}
-        ctx={{ names: ['Clara#1f0a'], myName: 'Mateo' }}
-        context="chatOpen"
-      />,
-    );
-    expect(tree.root.findByType(ChatMessage).props.type).toBe('own');
   });
 
   it('gives the bubble the mention look when the mention is me', () => {

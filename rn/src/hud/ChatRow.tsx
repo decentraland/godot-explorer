@@ -90,7 +90,7 @@ export function ChatRow({
       type={
         kind === 'own'
           ? 'own'
-          : segments.some(s => s.kind === 'mention')
+          : segments.some(s => s.mine)
           ? 'mention'
           : 'default'
       }

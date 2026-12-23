@@ -152,12 +152,12 @@ describe('tokenize', () => {
     expect(out.some(s => s.kind === 'url')).toBe(false);
   });
 
-  it('marks known mentions clickable', () => {
+  it('marks known mentions clickable and mentions of me', () => {
     const out = tokenize('hi @Clara#1f0a and @Bob and @ghost', ctx);
     const mentions = out.filter(s => s.kind === 'mention');
-    expect(mentions.map(s => [s.text, s.value])).toEqual([
-      ['@Clara#1f0a', 'Clara#1f0a'],
-      ['@Bob', 'Bob'],
+    expect(mentions.map(s => [s.text, s.value, s.mine ?? false])).toEqual([
+      ['@Clara#1f0a', 'Clara#1f0a', false],
+      ['@Bob', 'Bob', true],
     ]);
   });
 
@@ -194,34 +194,36 @@ describe('tokenize', () => {
     const mentionsOf = (c: { names: string[]; myName?: string }) =>
       tokenize(text, c)
         .filter(s => s.kind === 'mention')
-        .map(s => s.text);
+        .map(s => [s.text, s.mine ?? false]);
 
     it('resolves against the nearby profiles, in any case', () => {
       expect(mentionsOf({ names: ['KaelStarfall#0dc1'] })).toEqual([
-        '@KaelStarfall#0dc1',
+        ['@KaelStarfall#0dc1', false],
       ]);
       expect(
         tokenize('hi @kaelstarfall#0DC1', { names: ['KaelStarfall#0dc1'] })[1],
       ).toMatchObject({ kind: 'mention', text: '@KaelStarfall#0dc1' });
     });
 
-    it('is a mention when KaelStarfall is the own profile, loaded or not nearby', () => {
+    it('is mine when KaelStarfall is the own profile, loaded or not nearby', () => {
       expect(mentionsOf({ names: [], myName: 'KaelStarfall#0dc1' })).toEqual([
-        '@KaelStarfall#0dc1',
+        ['@KaelStarfall#0dc1', true],
       ]);
     });
 
     it('is still a mention when the profile is not nearby and the own one is not loaded', () => {
-      expect(mentionsOf({ names: [] })).toEqual(['@KaelStarfall#0dc1']);
+      expect(mentionsOf({ names: [] })).toEqual([
+        ['@KaelStarfall#0dc1', false],
+      ]);
       expect(mentionsOf({ names: ['Otam#edea'] })).toEqual([
-        '@KaelStarfall#0dc1',
+        ['@KaelStarfall#0dc1', false],
       ]);
     });
 
-    it('is a mention when the typed tag is the own one even if only the own profile is known', () => {
+    it('is mine when the typed tag is the own one even if only the own profile is known', () => {
       expect(
         mentionsOf({ names: ['Otam#edea'], myName: 'KaelStarfall#0dc1' }),
-      ).toEqual(['@KaelStarfall#0dc1']);
+      ).toEqual([['@KaelStarfall#0dc1', true]]);
     });
 
     it('does not turn an email or a bare name into a mention', () => {
