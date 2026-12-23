@@ -82,14 +82,18 @@ export function PersonRow({
   subtitle,
   dim = false,
   right,
+  onPress,
 }: {
   person: Person;
   subtitle?: string;
   dim?: boolean;
   right?: ReactNode;
+  /** Opens the person's profile; absent leaves the row inert. */
+  onPress?: () => void;
 }) {
+  const Row = onPress ? Pressable : View;
   return (
-    <View style={styles.row}>
+    <Row style={styles.row} {...(onPress ? { onPress } : {})}>
       <Avatar uri={person.avatar} />
       <View style={styles.texts}>
         <View style={styles.nameRow}>
@@ -115,7 +119,7 @@ export function PersonRow({
         )}
       </View>
       {right}
-    </View>
+    </Row>
   );
 }
 

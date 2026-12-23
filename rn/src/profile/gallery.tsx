@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { BottomNav, colors, Dropdown, Snap, u } from '@dcl/ui-native';
-import { registerPreview } from '../gallery/registry';
+import { registerAlias, registerPreview } from '../gallery/registry';
 import { t } from '../i18n';
 import { EditProfile, EditProfileProps } from './EditProfile';
-import { MOCK_NAMES, MOCK_PROFILE } from './mockData';
+import { MOCK_PROFILE } from './mockData';
 import {
   GENDERS,
   ORIENTATIONS,
@@ -18,7 +18,7 @@ import { ProfileSheet } from './ProfileSheet';
 import type { Profile } from './types';
 
 const noop = () => {};
-const nav = <BottomNav active="profile" bottomInset={0} onChange={noop} />;
+const nav = <BottomNav active="profile" bottomInset={u(13)} onChange={noop} />;
 
 const noAbout: Profile = {
   ...MOCK_PROFILE,
@@ -156,6 +156,22 @@ landscape('menu__profile__533-5757', 'Landscape full screen', MOCK_PROFILE, {
   fullscreen: true,
 });
 
+registerAlias(
+  'extra/profile-overview-677-19126',
+  'menu__profile__533-5757',
+  'landscape',
+  '677:19126 — fullscreen overview.',
+);
+landscape(
+  'extra/profile-overview-749-12704',
+  'Overview: expanded',
+  MOCK_PROFILE,
+  {
+    fullscreen: true,
+    initialExpanded: true,
+  },
+);
+
 const plain: Profile = {
   ...noAbout,
   name: 'Carlos',
@@ -170,9 +186,13 @@ const edit = (
   title: string,
   profile: Profile,
   props: Partial<EditProfileProps> = {},
+  frameHeight?: number,
+  scrollTo?: { text: string; y: number },
 ) =>
   registerPreview(id, {
     title,
+    frameHeight,
+    scrollTo,
     orientation: 'portrait',
     render: () => (
       <EditProfile
@@ -185,22 +205,34 @@ const edit = (
     ),
   });
 
-edit('profile__edit-profile__270-8413', 'Edit: plain username', plain, {
-  initial: { draft: { ...text, country: 'Albania' } },
-});
+registerAlias(
+  'profile__edit-profile__270-8413',
+  'profile__edit-profile__491-8375',
+  'portrait',
+  '270:8413 — editor with the unique-name tab active.',
+);
+registerAlias(
+  'profile__edit-profile__270-10394',
+  'profile__edit-profile__270-8413',
+  'portrait',
+  '270:10394 — SAVE action; the live editor keeps the accessible label.',
+);
 edit('profile__edit-profile__270-9413', 'Edit: leave dialog', plain, {
   initial: { draft: { ...text, country: 'Albania' }, dialog: 'leave' },
 });
-edit('profile__edit-profile__415-8560', 'Edit: non-claimed', tagged, {
-  initial: { draft: { name: 'text', ...text } },
-});
+registerAlias(
+  'profile__edit-profile__415-8560',
+  'profile__edit-profile__491-8375',
+  'portrait',
+  '415:8560 — unique-name editor before adding a link.',
+);
 edit('profile__edit-profile__491-9606', 'Edit: non-claimed, value', tagged, {
   initial: { draft: { name: 'username', ...text } },
 });
-edit('profile__edit-profile__415-8733', 'Edit: link chip', tagged, {
+edit('profile__edit-profile__415-8733', 'Edit: link chip', claimed, {
+  names: ['Name'],
   initial: {
     draft: {
-      name: 'text',
       ...text,
       links: [{ title: 'Instagram', url: 'https://instagram.com/dcl' }],
     },
@@ -222,9 +254,9 @@ const link = (
 link('profile__addllink-modal__417-9081', 'Add link: empty', {});
 link('profile__addllink-modal__417-11210', 'Add link: title', {
   link: { title: 'Instagram' },
-  focus: 'linkTitle',
 });
 link('profile__addllink-modal__418-11432', 'Add link: URL focused', {
+  link: { title: 'Instagram' },
   focus: 'linkUrl',
 });
 link('profile__addllink-modal__418-11672', 'Add link: filled', {
@@ -238,10 +270,18 @@ const claimedEdit = (
   profile: Profile = claimed,
 ) =>
   edit(id, title, profile, {
-    names: MOCK_NAMES,
+    names: initial?.picked
+      ? ['Name 01', 'Name', 'Option 1', 'Option 2', 'Name 02']
+      : ['Name 01', 'Name 02', 'Option 1', 'Option 2', 'Name'],
     initial: { draft: text, ...initial },
   });
 claimedEdit('profile__edit-profile__491-8375', 'Edit: claimed, closed', {});
+registerAlias(
+  'profile__edit-profile__31-1608',
+  'profile__edit-profile__491-8375',
+  'portrait',
+  '31:1608 — same closed unique-name selector as 491:8375.',
+);
 claimedEdit('profile__edit-profile__491-8558', 'Edit: names open', {
   open: 'username',
 });
@@ -265,33 +305,61 @@ claimedEdit('profile__edit-profile__491-9149', 'Edit: non-unique, filled', {
   draft: { name: 'Other Name', ...text },
 });
 
-const guest: Profile = { ...plain, guest: true };
-edit(
+const guest: Profile = { ...plain, name: 'text', guest: true };
+registerAlias(
   'profile__edit-profile__86-2417',
-  'Edit: guest, username disabled',
-  guest,
-  {
-    initial: { draft: { ...text, country: 'Albania' } },
-  },
+  'profile__edit-profile__491-8375',
+  'portrait',
+  '86:2417 — unique-name editor before scrolling.',
 );
-edit('profile__edit-profile__242-2171', 'Edit: full form', guest, {
-  initial: { draft: text },
+edit(
+  'profile__edit-profile__242-2171',
+  'Edit: full form with three links',
+  claimed,
+  {
+    names: ['Name'],
+    initial: {
+      fullForm: true,
+      draft: { links: MOCK_PROFILE.links.slice(0, 3) },
+    },
+  },
+  3060,
+);
+edit(
+  'extra/profile-edit-738-12500',
+  'Edit: full form without a unique name',
+  tagged,
+  { initial: { fullForm: true, draft: { name: 'username', ...text } } },
+  3060,
+);
+claimedEdit('profile__edit-profile__144-2750', 'Edit: keyboard', {
+  focus: 'description',
 });
-edit('profile__edit-profile__144-2750', 'Edit: keyboard', guest, {
-  initial: { draft: text, focus: 'description' },
+claimedEdit('profile__edit-profile__144-2195', 'Edit: keyboard, scrolled', {
+  focus: 'description',
+  scrollY: u(64),
 });
-edit('profile__edit-profile__144-2195', 'Edit: keyboard, scrolled', guest, {
-  initial: { draft: text, focus: 'description', scrollY: 128 },
+claimedEdit('profile__edit-profile__144-2419', 'Edit: keyboard, country text', {
+  focus: 'country',
+  scrollY: u(301),
 });
-edit('profile__edit-profile__144-2419', 'Edit: keyboard, country list', guest, {
-  initial: { draft: text, focus: 'description', open: 'country', scrollY: 360 },
-});
-edit('profile__edit-profile__54-2414', 'Edit: list opens up', guest, {
-  initial: { draft: text, open: 'gender', scrollY: 230 },
-});
-edit('profile__edit-profile__86-2087', 'Edit: list opens down', guest, {
-  initial: { draft: text, open: 'country', scrollY: 360 },
-});
+const linksAtTop = { text: 'Links', y: 224 };
+edit(
+  'profile__edit-profile__54-2414',
+  'Edit: relationship opens up',
+  guest,
+  { initial: { draft: text, open: 'relationshipStatus', scrollY: u(409) } },
+  undefined,
+  linksAtTop,
+);
+edit(
+  'profile__edit-profile__86-2087',
+  'Edit: closed dropdowns',
+  guest,
+  { initial: { draft: text, scrollY: u(409) } },
+  undefined,
+  linksAtTop,
+);
 
 const fragment = (
   id: string,

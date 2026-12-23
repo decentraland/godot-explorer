@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { AppText } from './AppText';
 import { Icon } from './Icon';
-import { color, colors, fonts, space } from './tokens';
+import { color, colors, fonts } from './tokens';
 import { u } from './scale';
 import { t } from './i18n';
 
@@ -42,7 +42,6 @@ export function TextField({
   autoCapitalize,
   keyboardType,
   counterBelow = false,
-  counterStart = false,
   helperAbove = false,
   suffix,
   multilineHeight,
@@ -68,10 +67,8 @@ export function TextField({
   onClear?: () => void;
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
   keyboardType?: 'default' | 'url' | 'email-address' | 'numeric';
-  /** Counter under the box, on one row with the helper or error (the Name field). */
-  counterBelow?: boolean;
-  /** With `counterBelow` and no helper: the counter at the start of the row (the bug report). */
-  counterStart?: boolean;
+  /** Under the box, trailing any helper or error. `start` aligns a lone counter to the label. */
+  counterBelow?: boolean | 'start';
   /** Helper under the label instead of under the box (an error still shows under the box). */
   helperAbove?: boolean;
   /** Static content between the text and the clear X (a `#1234` tag). */
@@ -109,7 +106,12 @@ export function TextField({
   return (
     <View style={styles.root}>
       {(!!label || (!counterBelow && !!counter)) && (
-        <View style={styles.labelRow}>
+        <View
+          style={[
+            styles.labelRow,
+            helperAbove && !!helper && styles.withHelper,
+          ]}
+        >
           <AppText
             variant="body"
             style={[styles.label, disabled && styles.labelDisabled]}
@@ -180,7 +182,10 @@ export function TextField({
       </View>
       {counterBelow && counter ? (
         <View
-          style={[styles.descriptionRow, counterStart && styles.counterStart]}
+          style={[
+            styles.descriptionRow,
+            counterBelow === 'start' && styles.startCounter,
+          ]}
         >
           {hint ? (
             <AppText
@@ -193,8 +198,8 @@ export function TextField({
             >
               {hint}
             </AppText>
-          ) : (
-            !counterStart && <View />
+          ) : counterBelow === 'start' ? null : (
+            <View />
           )}
           {counter}
         </View>
@@ -224,6 +229,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: u(9.5),
   },
+  withHelper: { marginBottom: u(5) },
+  startCounter: { marginTop: u(4) },
   /** Figma `Input-Label`: Medium 30 px in a 36 px line, so Android and web agree on the baseline. */
   label: {
     fontFamily: fonts.medium,
@@ -290,7 +297,5 @@ const styles = StyleSheet.create({
   },
   hintInRow: { marginTop: 0, flexShrink: 1 },
   hintReserved: { minHeight: HINT_LINE },
-  /** Figma `Input/Field` Multiline: the counter 8 px under the box. */
-  counterStart: { marginTop: space.xs },
   errorText: { color: colors.danger },
 });

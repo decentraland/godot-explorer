@@ -9,6 +9,7 @@ export type ProfileState =
 
 const LOADING: ProfileState = { status: 'loading', profile: null };
 let state: ProfileState = LOADING;
+let revision = 0;
 const listeners = new Set<() => void>();
 
 const publish = (next: ProfileState) => {
@@ -16,12 +17,20 @@ const publish = (next: ProfileState) => {
   listeners.forEach(listener => listener());
 };
 
-export function loadProfile(): Promise<void> {
+export function clearProfile(): void {
+  revision++;
   publish(LOADING);
-  return getProfileApi()
-    .getProfile()
-    .then(profile => publish({ status: 'ready', profile }))
-    .catch(() => publish({ status: 'error', profile: null }));
+}
+
+export async function loadProfile(): Promise<void> {
+  const request = ++revision;
+  publish(LOADING);
+  try {
+    const profile = await getProfileApi().getProfile();
+    if (request === revision) publish({ status: 'ready', profile });
+  } catch {
+    if (request === revision) publish({ status: 'error', profile: null });
+  }
 }
 
 /** Shows the patch at once and rolls back to the stored profile if the deploy fails. */
@@ -32,17 +41,25 @@ export async function saveProfile(
   if (before.status !== 'ready') {
     return false;
   }
+  const request = ++revision;
   publish({ status: 'ready', profile: { ...before.profile, ...patch } });
   try {
-    publish({
-      status: 'ready',
-      profile: await getProfileApi().deployProfile(patch),
-    });
+    const profile = await getProfileApi().deployProfile(patch);
+    if (request === revision) publish({ status: 'ready', profile });
     return true;
   } catch {
-    publish(before);
+    if (request === revision) publish(before);
     return false;
   }
+}
+
+/** The engine rendered the owner's face (ADR-290 keeps snapshots out of the deployment); an
+ * undefined face clears it, for a signed-out shell that must not show the last account's. */
+export function setProfileFace(uri: string | undefined): void {
+  if (state.status !== 'ready' || state.profile.faceUrl === uri) {
+    return;
+  }
+  publish({ status: 'ready', profile: { ...state.profile, faceUrl: uri } });
 }
 
 export const getProfileState = (): ProfileState => state;
@@ -58,6 +75,7 @@ export function useProfile(): ProfileState {
 }
 
 export function resetProfileStore(): void {
+  revision++;
   state = LOADING;
   listeners.clear();
 }

@@ -123,8 +123,7 @@ export function BugReportDialog({
             multiline
             maxLength={BUG_DESCRIPTION_MAX}
             showCounter
-            counterBelow
-            counterStart
+            counterBelow="start"
           />
           {(canAdd || screenshots.length > 0) && (
             <View style={styles.shots}>
