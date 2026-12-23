@@ -103,6 +103,8 @@ curl -fs "$REALM/about" >/dev/null || { echo "the scene-test realm did not come 
 ARGS=(--path "$ROOT/godot" --fixed-fps 60)
 [ "$HEADLESS" = 1 ] && ARGS+=(--headless)
 ARGS+=(--scene-test "$PARCELS" --realm "$REALM" --snapshot-folder "$ROOT/tests/snapshots/scenes")
+# The client opens where its last run ended: that scene would run its tests over the first one's.
+ARGS+=(--location "$(grep -oE -m1 -- '-?[0-9]+,-?[0-9]+' <<<"$PARCELS" | head -1)")
 # Off by default behind a remote flag; its scene test needs it.
 ARGS+=(--avatar-movement)
 ARGS+=(${EXTRA[@]+"${EXTRA[@]}"})
