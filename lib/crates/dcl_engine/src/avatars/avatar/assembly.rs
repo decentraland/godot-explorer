@@ -17,8 +17,21 @@ pub fn is_background(avatar: &Gd<DclAvatar>) -> bool {
         .is_some_and(|parent| parent.try_cast::<AvatarScene>().is_ok())
 }
 
+/// The avatar the preview shows (an `AvatarPreview` owns it through its `SubViewport`).
+fn is_preview(avatar: &Gd<DclAvatar>) -> bool {
+    avatar
+        .get_parent()
+        .and_then(|viewport| viewport.get_parent())
+        .is_some_and(|owner| owner.is_class("AvatarPreview"))
+}
+
 /// Waits for this avatar's turn in the frame budget.
 pub async fn budget_step(avatar: &Gd<DclAvatar>) {
+    // The preview builds alone on screen — the world is not drawn while it shows — so pacing it
+    // over frames only added a second or two to every equip.
+    if is_preview(avatar) {
+        return;
+    }
     frame_budget::acquire(Some(avatar.instance_id()), !is_background(avatar)).await;
 }
 

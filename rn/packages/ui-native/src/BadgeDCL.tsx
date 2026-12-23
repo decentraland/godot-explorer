@@ -62,6 +62,7 @@ export function BadgeDCL({
   image,
   name,
   state = 'default',
+  locked = false,
   progress,
   date,
   onPress,
@@ -70,6 +71,7 @@ export function BadgeDCL({
   image: ImageSourcePropType;
   name: string;
   state?: BadgeState;
+  locked?: boolean;
   /** 0..1; shows the `Bar`. */
   progress?: number;
   /** Shown under the name when there is no `progress`. */
@@ -77,11 +79,14 @@ export function BadgeDCL({
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
 }) {
-  const disabled = state === 'disabled';
+  const disabled = locked || state === 'disabled';
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ selected: state === 'selected', disabled }}
+      accessibilityState={{
+        selected: state === 'selected',
+        disabled: state === 'disabled',
+      }}
       accessibilityLabel={name}
       disabled={!onPress}
       onPress={onPress}
@@ -126,18 +131,21 @@ export function BadgeDCL({
 export function BadgeSmall({
   image,
   state = 'default',
+  locked = false,
   size = 25,
   onPress,
 }: {
   image: ImageSourcePropType;
   state?: BadgeState;
+  locked?: boolean;
   size?: number;
   onPress?: () => void;
 }) {
   const k = size / 25;
   const ring = u(1.25) * k;
   const gap = u(1.5) * k;
-  const inset = (state === 'disabled' ? u(4.5) : u(2)) * k;
+  const dimmed = locked || state === 'disabled';
+  const inset = (dimmed ? u(4.5) : u(2)) * k;
   return (
     <Pressable
       accessibilityRole="button"
@@ -162,7 +170,7 @@ export function BadgeSmall({
             width: u(size) - 2 * inset,
             height: u(size) - 2 * inset,
           },
-          state === 'disabled' && styles.smallArtDisabled,
+          dimmed && styles.smallArtDisabled,
         ]}
       />
       {state === 'selected' && (
