@@ -157,17 +157,21 @@ export function AvatarCreate({
   const [released, setReleased] = useState(false);
   useEffect(() => {
     let cancelled = false;
-    // The edits resolve against the core's catalog: it has to be in before a preset is applied.
+    // Bound the catalog wait, not the wait for the identity needed to apply a known preset.
+    const giveUp = setTimeout(() => setReleased(true), HOLD_TIMEOUT_MS);
     Promise.all([fetchPresetAvatars(), core().loadAvatarCatalog()]).then(
       ([found]) => {
         if (!cancelled) {
+          clearTimeout(giveUp);
           setPresets(found);
-          setReleased(current => current || found.length === 0);
+          if (!found.length) setReleased(true);
         }
       },
-      () => !cancelled && setReleased(true),
+      () => {
+        clearTimeout(giveUp);
+        if (!cancelled) setReleased(true);
+      },
     );
-    const giveUp = setTimeout(() => setReleased(true), HOLD_TIMEOUT_MS);
     return () => {
       cancelled = true;
       clearTimeout(giveUp);

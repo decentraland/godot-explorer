@@ -321,6 +321,9 @@ impl App {
         if self.state.is_preview() {
             self.send(EngineCommand::HideAvatarPreview);
         }
+        self.avatar = None;
+        self.worn_tokens.clear();
+        self.catalog.set_owned(Vec::new(), TokenUrns::new());
         self.set_blocked(Vec::new());
         self.clear_nearby();
         self.set_state(State::SignedOut);
@@ -348,6 +351,9 @@ impl App {
     /// Keeps the session: back to the menus.
     pub fn exit_world(&mut self) -> Result<(), AppError> {
         self.expect(self.state.in_world_flow(), "exit_world")?;
+        if self.overlay {
+            self.send(EngineCommand::HideAvatarPreview);
+        }
         self.set_overlay(false);
         self.send(EngineCommand::ExitWorld);
         self.clear_nearby();
@@ -483,12 +489,16 @@ impl App {
             }
             (EngineEvent::Chat(line), _) => self.events.chat(&line),
             (EngineEvent::UnreadChat(count), _) => self.events.unread_chat(count),
+            (EngineEvent::OpenProfile(address), _) => self.events.open_profile(&address),
+            (EngineEvent::FaceSnapshot(uri), state) if state.is_signed_in() => {
+                self.events.face_snapshot(&uri)
+            }
             (EngineEvent::UiState(ui), _) => self.events.ui_state(&ui),
             (EngineEvent::OpenBackpack { emotes }, _) => self.events.open_backpack(emotes),
             (EngineEvent::LoadingDetail(detail), State::Loading { .. }) => {
                 self.events.loading_detail(&detail)
             }
-            (EngineEvent::Avatar(avatar), _) => {
+            (EngineEvent::Avatar(avatar), state) if state.is_signed_in() => {
                 let avatar = self.with_item_urns(avatar);
                 self.events.avatar_changed(&avatar);
                 self.avatar = Some(avatar);

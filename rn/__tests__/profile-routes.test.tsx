@@ -6,6 +6,7 @@ import { NavProvider, useNav } from '../src/app/NavProvider';
 import { clearScreens, getScreen } from '../src/app/registry';
 import { ToastProvider } from '@dcl/ui-native';
 import { createMockApi, mockApi, setProfileApi } from '../src/profile/api';
+import { MOCK_PROFILE } from '../src/profile/mockData';
 import { ProfileEditRoute, ProfileTab } from '../src/profile/ProfileScreens';
 import {
   getProfileState,
@@ -46,8 +47,16 @@ const press = async (tree: ReactTestRenderer, label: string) => {
   await act(async () => nodes[nodes.length - 1].props.onPress());
 };
 
+beforeEach(() => {
+  jest.useFakeTimers();
+});
+
 afterEach(() => {
   act(() => mounted.splice(0).forEach(tree => tree.unmount()));
+  act(() => {
+    jest.runOnlyPendingTimers();
+  });
+  jest.useRealTimers();
   setProfileApi(mockApi);
   resetProfileStore();
 });
@@ -86,7 +95,7 @@ describe('ProfileTab', () => {
     expect(nav.route.name).toBe('profileEdit');
   });
 
-  it("opened from the world's menu (landscape), back returns to the world", async () => {
+  it("closing the profile window from the world's menu returns to the world", async () => {
     setProfileApi(createMockApi());
     let nav!: ReturnType<typeof useNav>;
     const Probe = () => {
@@ -106,12 +115,14 @@ describe('ProfileTab', () => {
     );
     await flush();
     act(() => nav.push({ name: 'world', params: { place: {} as never } }));
-    act(() => nav.push({ name: 'profile' }));
-    await press(tree, 'Back');
+    act(() => nav.push({ name: 'profile', params: {} }));
+    await press(tree, 'Close');
     expect(nav.route.name).toBe('world');
-    Dimensions.set({
-      window: { width: 400, height: 900, scale: 1, fontScale: 1 },
-    });
+    act(() =>
+      Dimensions.set({
+        window: { width: 400, height: 900, scale: 1, fontScale: 1 },
+      }),
+    );
   });
 
   it('offers a retry when the load fails', async () => {
@@ -167,12 +178,18 @@ describe('ProfileEditRoute', () => {
 });
 
 describe('gallery previews', () => {
-  it('registers every non-duplicate Figma state of the area', () => {
+  it('registers the Profile states and both repeated editor frames', () => {
     require('../src/profile/gallery');
     const ids = previewIds().filter(
       id => id.startsWith('profile__') || id === 'menu__profile__533-5757',
     );
-    expect(ids).toHaveLength(39);
+    expect(ids).toHaveLength(41);
+    expect(ids).toEqual(
+      expect.arrayContaining([
+        'profile__edit-profile__31-1608',
+        'profile__edit-profile__270-10394',
+      ]),
+    );
   });
 
   it('every preview renders', () => {
@@ -191,5 +208,56 @@ describe('gallery previews', () => {
       expect(tree.toJSON()).not.toBeNull();
       act(() => tree.unmount());
     }
+  });
+});
+
+describe("someone else's profile", () => {
+  const OTHER = '0x0000000000000000000000000000000000000001';
+
+  beforeEach(() => {
+    jest.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline'));
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('never draws ours while theirs is on its way', async () => {
+    const api = createMockApi();
+    setProfileApi({ ...api, getProfile: () => new Promise<never>(() => {}) });
+    const tree = await mount(<ProfileTab params={{ address: OTHER }} />);
+    await flush();
+    const text = JSON.stringify(tree.toJSON());
+    expect(text).not.toContain(MOCK_PROFILE.name);
+    expect(text).not.toContain('ABOUT ME');
+  });
+
+  it('rejects a mismatched remote response rather than presenting it as the requested player', async () => {
+    setProfileApi(createMockApi());
+    const tree = await mount(<ProfileTab params={{ address: OTHER }} />);
+    await flush();
+    expect(JSON.stringify(tree.toJSON())).not.toContain(MOCK_PROFILE.name);
+    expect(JSON.stringify(tree.toJSON())).toContain('TRY AGAIN');
+  });
+
+  it('offers a retry instead of falling back to ours', async () => {
+    const api = createMockApi();
+    let failed = false;
+    setProfileApi({
+      ...api,
+      getProfile: address =>
+        address === OTHER && !failed
+          ? (failed = true) && Promise.reject(new Error('404'))
+          : Promise.resolve(
+              address === OTHER
+                ? { ...MOCK_PROFILE, name: 'Someoneelse', address: OTHER }
+                : MOCK_PROFILE,
+            ),
+    });
+    const tree = await mount(<ProfileTab params={{ address: OTHER }} />);
+    await flush();
+    await flush();
+    expect(JSON.stringify(tree.toJSON())).not.toContain(MOCK_PROFILE.name);
+    await press(tree, 'TRY AGAIN');
+    await flush();
+    await flush();
+    expect(JSON.stringify(tree.toJSON())).toContain('Someoneelse');
   });
 });

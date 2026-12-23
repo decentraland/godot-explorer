@@ -4,18 +4,14 @@ import { Dropdown, DropdownOption, u } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { dropdownDirection } from './logic';
 
-const FIELD_DP = 40;
-const ROW_DP = 38;
-const MAX_ROWS = 5;
-
-/** Dropdown that opens upward when its list would run under the footer, and rises above later fields while open. */
+const FIELD_HEIGHT = u(34);
 export function FieldDropdown({
   label,
   value,
   options,
   onChange,
   scrollY,
-  visibleBottom,
+  screenHeight,
   open,
   onOpenChange,
 }: {
@@ -23,23 +19,21 @@ export function FieldDropdown({
   value: string | null;
   options: DropdownOption[];
   onChange: (value: string) => void;
-  /** Scroll offset and height of the visible area; the list flips up past `scrollY + visibleBottom`. */
+  /** Scroll offset relative to the top of the screen, including the editor header. */
   scrollY: number;
-  visibleBottom: number;
+  screenHeight: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const [top, setTop] = useState(0);
-  const listHeight = u(ROW_DP) * Math.min(options.length, MAX_ROWS) + u(8);
-  const direction = dropdownDirection(
-    top + u(FIELD_DP),
-    scrollY + visibleBottom,
-    listHeight,
-  );
+  const [center, setCenter] = useState(0);
+  const direction = dropdownDirection(center, screenHeight, scrollY);
   return (
     <View
       style={open ? styles.raised : undefined}
-      onLayout={(e: LayoutChangeEvent) => setTop(e.nativeEvent.layout.y)}
+      onLayout={(e: LayoutChangeEvent) => {
+        const { y, height } = e.nativeEvent.layout;
+        setCenter(y + height - FIELD_HEIGHT / 2);
+      }}
     >
       <Dropdown
         label={label}
@@ -48,7 +42,7 @@ export function FieldDropdown({
         onChange={onChange}
         placeholder={t('PROFILE_SELECT')}
         direction={direction}
-        defaultOpen={open}
+        open={open}
         onOpenChange={onOpenChange}
       />
     </View>
