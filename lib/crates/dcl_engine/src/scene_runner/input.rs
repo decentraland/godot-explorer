@@ -208,7 +208,10 @@ impl InputState {
         // with an unlocked mouse must not steer the avatar into scenes.
         for (input_action, action_string) in self.dcl_to_action.iter() {
             let player_action = player_input.as_ref().and_then(|player| {
-                player.is_pressed(input_action, input.is_action_pressed(action_string))
+                // A tap can start and end between two polls. The native controller jumps with it.
+                let held = input.is_action_pressed(action_string)
+                    || input.is_action_just_pressed(action_string);
+                player.is_pressed(input_action, held)
             });
             let forward =
                 forward_all || (joypad_window_open && !Self::is_movement_action(input_action));
