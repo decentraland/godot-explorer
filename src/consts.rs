@@ -23,7 +23,7 @@ pub const GODOT_BUILD_SHA: &str = "3aa4a2e56";
 ///
 /// Keep `None` on `main`: a branch pinned here makes every dev and CI build pull an unmerged, moving
 /// engine build. Merge the engine PR into `4.6.2` and bump `GODOT_BUILD_SHA` instead.
-pub const GODOT_USE_BRANCH: Option<&str> = None;
+pub const GODOT_USE_BRANCH: Option<&str> = Some("spike/ios-host-godot-thread");
 
 /// Release tag identifying a specific fork build — `<version>.stable.gh.<sha>`, mirroring the
 /// `--version` string. Single source for the release URL path segment, the on-disk template SHA
