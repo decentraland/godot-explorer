@@ -13,6 +13,9 @@ import type { SectionKey } from '../src/settings/sections';
 import type { PreviewState } from '../src/settings/SectionBody';
 import { setLocale } from '../src/i18n';
 
+jest.mock('../src/platform/orientation', () => ({ setOrientation: jest.fn() }));
+const { setOrientation } = jest.requireMock('../src/platform/orientation');
+
 const metrics = {
   frame: { x: 0, y: 0, width: 360, height: 640 },
   insets: { top: 0, left: 0, right: 0, bottom: 0 },
@@ -98,7 +101,10 @@ const landscape = () =>
     window: { width: 900, height: 400, scale: 1, fontScale: 1 },
   });
 
-beforeEach(portrait);
+beforeEach(() => {
+  portrait();
+  setOrientation.mockClear();
+});
 
 afterEach(() => setLocale('en'));
 
@@ -349,6 +355,136 @@ describe('Language, Help, Storage', () => {
     });
     await press(tree, '4 GB');
     expect(api.calls).toContain('set:max_cache_size=2');
+  });
+});
+
+describe('Report bug from the world, in landscape', () => {
+  /** What the phone does on `setOrientation`: the window turns, then the form may show. */
+  const turn = async (to: () => void) => {
+    await act(async () => to());
+  };
+  const settle = () => act(async () => jest.advanceTimersByTime(400));
+  const mountInWorld = async (seed: MockSeed = {}) => {
+    landscape();
+    return mount({ env: { inWorld: true }, ...seed }, 'help');
+  };
+
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('turns to portrait and opens the form on the first press, over the remounted layout', async () => {
+    const { tree } = await mountInWorld();
+    await press(tree, 'Report bug');
+    expect(setOrientation).toHaveBeenLastCalledWith('portrait');
+    expect(text(tree)).not.toContain('Screenshot');
+    await turn(portrait);
+    await settle();
+    expect(text(tree)).toContain('Bug Report');
+    expect(text(tree)).toContain('mock://world-capture.jpg');
+  });
+
+  it('cancel returns to landscape on the same Settings section', async () => {
+    const { tree } = await mountInWorld();
+    await press(tree, 'Report bug');
+    await turn(portrait);
+    await settle();
+    await press(tree, 'CANCEL');
+    expect(setOrientation).toHaveBeenLastCalledWith('landscape');
+    expect(text(tree)).not.toContain('Bug Report');
+    await turn(landscape);
+    expect(text(tree)).toContain('Report bug');
+  });
+
+  it('a sent report goes back to landscape while the thanks stay up', async () => {
+    const { tree } = await mountInWorld();
+    await press(tree, 'Report bug');
+    await turn(portrait);
+    await settle();
+    await press(tree, 'Issue Type');
+    await press(tree, 'Crash');
+    const field = tree.root.findAll(
+      (n: ReactTestInstance) =>
+        n.props.accessibilityLabel === 'Description' && !!n.props.onChangeText,
+    )[0];
+    await act(async () => field.props.onChangeText('It froze'));
+    await press(tree, 'SUBMIT');
+    expect(text(tree)).toContain('Bug Report Submitted!');
+    expect(setOrientation).toHaveBeenLastCalledWith('landscape');
+    await press(tree, 'Close');
+    expect(text(tree)).not.toContain('Bug Report');
+    expect(setOrientation).toHaveBeenCalledTimes(2);
+  });
+
+  it('opens by itself when the window never turns', async () => {
+    const { tree } = await mountInWorld();
+    await press(tree, 'Report bug');
+    await act(async () => jest.advanceTimersByTime(1600));
+    expect(text(tree)).toContain('Bug Report');
+  });
+
+  it('opens a second time with an empty form', async () => {
+    const { tree } = await mountInWorld();
+    for (let i = 0; i < 2; i++) {
+      await press(tree, 'Report bug');
+      await turn(portrait);
+      await settle();
+      expect(text(tree)).toContain('Bug Report');
+      await press(tree, 'CANCEL');
+      await turn(landscape);
+    }
+    expect(setOrientation.mock.calls.map((c: string[]) => c[0])).toEqual([
+      'portrait',
+      'landscape',
+      'portrait',
+      'landscape',
+    ]);
+  });
+
+  it('back while turning closes it and returns to landscape', async () => {
+    const handlers: Array<() => boolean> = [];
+    const spy = jest
+      .spyOn(BackHandler, 'addEventListener')
+      .mockImplementation((_, h) => {
+        handlers.push(h as () => boolean);
+        return { remove: () => undefined };
+      });
+    const { tree } = await mountInWorld();
+    handlers.length = 0;
+    await press(tree, 'Report bug');
+    spy.mockRestore();
+    expect(handlers.length).toBeGreaterThan(0);
+    await act(async () => {
+      handlers[handlers.length - 1]();
+    });
+    expect(setOrientation).toHaveBeenLastCalledWith('landscape');
+    await settle();
+    expect(text(tree)).not.toContain('Bug Report');
+  });
+
+  it('opens even when the world capture fails', async () => {
+    const { api, tree } = await mountInWorld();
+    api.captureScreenshot = () => Promise.reject(new Error('no frame'));
+    await press(tree, 'Report bug');
+    await turn(portrait);
+    await settle();
+    expect(text(tree)).toContain('Bug Report');
+  });
+
+  it('leaving Settings mid-turn restores landscape', async () => {
+    const { tree } = await mountInWorld();
+    await press(tree, 'Report bug');
+    setOrientation.mockClear();
+    act(() => tree.unmount());
+    mounted.splice(mounted.indexOf(tree), 1);
+    expect(setOrientation).toHaveBeenCalledWith('landscape');
+  });
+
+  it('from portrait it does not turn anything', async () => {
+    const { tree } = await mount({ env: { inWorld: true } }, 'help');
+    await press(tree, 'Report bug');
+    expect(text(tree)).toContain('Bug Report');
+    await press(tree, 'CANCEL');
+    expect(setOrientation).not.toHaveBeenCalled();
   });
 });
 

@@ -15,6 +15,7 @@ import { isSplitLayout } from './format';
 import { SectionBody, PreviewState } from './SectionBody';
 import { SectionRows, VersionRow } from './SectionList';
 import { SectionKey, sectionLabel } from './sections';
+import { useReportBug } from './useReportBug';
 import { useSettings } from './useSettings';
 
 /** Figma `Header` is 176 px tall with the status bar inside it. */
@@ -48,6 +49,7 @@ export function SettingsScreen({
     [toast],
   );
   const m = useSettings(api, onSaveError);
+  const report = useReportBug(m.api);
   const split = isSplitLayout(width, height);
   const [section, setSection] = useState<SectionKey | null>(initialSection);
   const current = split ? section ?? 'graphics' : section;
@@ -74,6 +76,7 @@ export function SettingsScreen({
       m={m}
       preview={preview}
       onSignedOut={onSignedOut}
+      onReportBug={report.open}
     />
   );
 
@@ -106,6 +109,7 @@ export function SettingsScreen({
         >
           {body}
         </ScrollView>
+        {report.modal}
       </View>
     );
   }
@@ -143,6 +147,7 @@ export function SettingsScreen({
         )}
       </View>
       {footer}
+      {report.modal}
     </View>
   );
 }
