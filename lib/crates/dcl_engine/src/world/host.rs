@@ -60,6 +60,21 @@ thread_local! {
     static HOST: RefCell<Option<Rc<Host>>> = const { RefCell::new(None) };
 }
 
+/// Rebuilds the avatar on the preview when the connected account's profile arrives or changes.
+pub fn refresh_identity_avatar() {
+    let Some(host) = host() else {
+        return;
+    };
+    spawn_local(async move { host.backpack.on_identity_changed().await });
+}
+
+/// Clears the preview on logout so the next account never sees the previous look or rotation.
+pub fn reset_avatar_preview() {
+    if let Some(host) = host() {
+        host.backpack.reset();
+    }
+}
+
 fn host() -> Option<Rc<Host>> {
     HOST.with(|host| host.borrow().clone())
 }
@@ -119,6 +134,28 @@ impl INode for EngineHost {
                     host.video_focus.tapped(player);
                 }
             });
+        // The profile of whoever the player clicks: neither the Reticle nor the avatar keeps a
+        // consumer for this signal (the shell is React now), so the host forwards it to the core.
+        DclGlobal::singleton()
+            .signals()
+            .open_profile_by_avatar()
+            .connect_other(&me, |_, avatar| {
+                let address = avatar.bind().avatar_id.to_string();
+                if !address.is_empty() {
+                    globals::engine()
+                        .bind()
+                        .report_open_profile(address.as_str().into());
+                }
+            });
+        if let Some(window) = me.get_window() {
+            window.signals().size_changed().connect(|| {
+                crate::engine::local_task::defer(|| {
+                    if let Some(host) = host_rc() {
+                        host.backpack.reposition();
+                    }
+                });
+            });
+        }
         host.hud.connect(&me);
         host.watch.connect(&me);
         spawn_local(first_launch_benchmark());
@@ -212,8 +249,14 @@ impl Host {
                     spawn_local(self.backpack.open(rect, still));
                 }
             }
+            "preview_clip" => self.backpack.clip_bottom(int("bottom")),
             "hide_avatar_preview" => self.backpack.close(),
             "focus_mode" => self.video_focus.control(args),
+            "preview_profile" => {
+                let address = text("address");
+                let me = self.clone();
+                spawn_local(async move { me.backpack.show_profile(&address).await });
+            }
             "set_preview_url" => {
                 *self.preview_url.borrow_mut() = text("url");
                 if self.world_up.get() {
@@ -223,7 +266,6 @@ impl Host {
                 }
             }
             "focus_camera" => self.backpack.focus_camera(&text("focus")),
-            "preview_clip" => self.backpack.clip_bottom(int("bottom")),
             _ if AVATAR_CONTROLS.contains(&kind) => self.run_avatar_control(kind, args),
             _ if self.world_up.get() => self.run_world_control(kind, args),
             _ => {}

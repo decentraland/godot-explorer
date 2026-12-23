@@ -853,14 +853,23 @@ fn leaving_the_world_closes_the_overlay() {
     let recorder = Arc::new(Recorder::default());
     let mut app = App::new(recorder.clone());
     app.finish_boot(true).unwrap();
-    with_engine(&mut app);
+    let engine = with_engine(&mut app);
     app.enter_world(plaza()).unwrap();
     app.engine_event(EngineEvent::LoadingFinished {
         realm: "main".into(),
         parcel: Parcel::new(0, 0),
     });
     app.show_avatar_preview(RECT, false).unwrap();
+    engine.take();
     app.exit_world().unwrap();
+    assert_eq!(
+        engine.take(),
+        vec![
+            EngineCommand::HideAvatarPreview,
+            EngineCommand::ExitWorld,
+            EngineCommand::SetRendering(false)
+        ]
+    );
     assert_eq!(*recorder.preview_modes.lock().unwrap(), vec![true, false]);
 }
 
@@ -918,6 +927,17 @@ fn reported(app: &mut App) {
         hair: "#000000".into(),
         eyes: "#000000".into(),
     }));
+}
+
+#[test]
+fn signing_out_discards_the_look_and_ignores_late_avatar_events() {
+    let (mut app, _) = signed_in();
+    reported(&mut app);
+    let previous = app.avatar().unwrap().clone();
+    app.sign_out().unwrap();
+    assert!(app.avatar().is_none());
+    app.engine_event(EngineEvent::Avatar(previous));
+    assert!(app.avatar().is_none());
 }
 
 #[test]

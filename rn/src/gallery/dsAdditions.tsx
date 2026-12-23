@@ -9,7 +9,7 @@
 // and Streak/Reward on 2026-12-08. ChatBox (the chat window of the chat file, not in the design
 // system) on 2026-12-16.
 import { useState } from 'react';
-import { Image, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, View, ViewStyle } from 'react-native';
 import {
   Accordion,
   CreditsPack,
@@ -64,6 +64,8 @@ import type {
   ChatMessageType,
   Rarity,
   StreakDayState,
+  TooltipArrow,
+  TooltipSize,
 } from '@dcl/ui-native';
 import { registerPreview } from './registry';
 
@@ -257,6 +259,41 @@ registerPreview('extra/ds-tooltip', {
     </ScrollView>
   ),
 });
+
+const TOOLTIP_FRAMES: [string, TooltipArrow, TooltipSize, string?][] = [
+  ['1163-4', 'none', 'small'],
+  ['1252-13', 'none', 'large'],
+  ['1163-6', 'left', 'large'],
+  ['1163-9', 'top', 'large'],
+  ['1163-12', 'right', 'large'],
+  ['1163-15', 'bottom', 'large'],
+  ['1252-15', 'left', 'small'],
+  ['1252-18', 'top', 'small'],
+  ['1252-21', 'right', 'small'],
+  ['1252-24', 'bottom', 'small'],
+  ['102-1278', 'left', 'small', 'Exit focus mode'],
+];
+
+const tooltipPad: Record<Exclude<TooltipArrow, 'none'>, ViewStyle> = {
+  left: { paddingLeft: space['14'] },
+  top: { paddingTop: space['14'] },
+  right: { paddingRight: space['14'] },
+  bottom: { paddingBottom: space['14'] },
+};
+
+// One preview per Figma `Tooltip` variant (1163:18) and the Focus Mode instance (99:1140), at the frame's top-left with room for the arrow.
+for (const [node, arrow, size, text = 'Text'] of TOOLTIP_FRAMES) {
+  const pad = arrow === 'none' ? undefined : tooltipPad[arrow];
+  registerPreview(`extra/ds-tooltip__${node}`, {
+    title: `DS: Tooltip, arrow ${arrow}, ${size} (${node.replace('-', ':')})`,
+    orientation: 'portrait',
+    render: () => (
+      <View style={[styles.tooltipFrame, pad]}>
+        <Tooltip text={text} arrow={arrow} size={size} />
+      </View>
+    ),
+  });
+}
 
 registerPreview('extra/ds-alert', {
   title: 'DS: Alert and Notification',
@@ -790,6 +827,10 @@ const styles = StyleSheet.create({
   tooltipPage: { flex: 1, backgroundColor: color.background.elevated },
   tooltips: { padding: space['2xl'], gap: space['2xl'] },
   tooltipLeft: { marginLeft: space.lg },
+  tooltipFrame: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.paleBlack,
+  },
   alerts: { padding: space['2xl'], gap: space.xl },
   chatPage: { backgroundColor: color.background.elevated },
   chat: { padding: space.xl, gap: space.xl },
