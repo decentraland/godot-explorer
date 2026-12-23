@@ -86,12 +86,16 @@ const toHttps = (url: string): string =>
 
 type Hit = { start: number; end: number; segment: Segment };
 
-const baseNameLower = (full: string): string =>
+/** The cross-client form of a name: the desktop writes `@KaiNightsky#5e2f` for `Kai Nightsky#5e2f` (letters and digits only, same tag). */
+export const mentionKey = (text: string): string =>
+  text.toLowerCase().replace(/[^\p{L}\p{N}#]/gu, '');
+
+const baseNameKey = (full: string): string =>
   full.startsWith('#')
     ? ''
-    : (full.split('#').filter(Boolean)[0] ?? '').toLowerCase();
+    : mentionKey(full.split('#').filter(Boolean)[0] ?? '');
 
-/** Every lowercased text a sender may type after `@` -> the identity to show. The bare name of an unclaimed profile only resolves while it names one nearby profile. */
+/** Every key a sender may type after `@` -> the identity to show. The bare name of an unclaimed profile only resolves while it names one nearby profile. */
 function mentionLookup(ctx: TokenizeContext): Map<string, string> {
   const identities = new Set(ctx.names.filter(Boolean));
   if (ctx.myName) {
@@ -99,15 +103,18 @@ function mentionLookup(ctx: TokenizeContext): Map<string, string> {
   }
   const owners = new Map<string, number>();
   for (const identity of identities) {
-    const base = baseNameLower(identity);
+    const base = baseNameKey(identity);
     if (base) {
       owners.set(base, (owners.get(base) ?? 0) + 1);
     }
   }
   const lookup = new Map<string, string>();
   for (const identity of identities) {
-    lookup.set(identity.toLowerCase(), identity);
-    const base = baseNameLower(identity);
+    const full = mentionKey(identity);
+    if (full) {
+      lookup.set(full, identity);
+    }
+    const base = baseNameKey(identity);
     if (base && owners.get(base) === 1) {
       lookup.set(base, identity);
     }
@@ -137,20 +144,23 @@ function mentionHits(text: string, ctx: TokenizeContext): Hit[] {
     hits.push({
       start,
       end,
-      segment: identity === ctx.myName ? { ...segment, mine: true } : segment,
+      segment:
+        ctx.myName && mentionKey(identity) === mentionKey(ctx.myName)
+          ? { ...segment, mine: true }
+          : segment,
     });
   };
   if (lookup.size > 0) {
     // Longest first so "Lara Fire" wins over a nearby "Lara".
     const names = [...lookup.keys()]
       .sort((a, b) => b.length - a.length)
-      .map(escapeRegex);
+      .map(key => [...key].map(escapeRegex).join('[ \\t._-]*'));
     const re = new RegExp(
       `(?<![\\p{L}\\p{N}_.-])@(${names.join('|')})(?![\\p{L}\\p{N}_#])`,
       'giu',
     );
     for (const m of text.matchAll(re)) {
-      const identity = lookup.get(m[1].toLowerCase());
+      const identity = lookup.get(mentionKey(m[1]));
       if (identity) {
         add(m.index, m.index + m[0].length, identity);
       }
