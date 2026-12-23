@@ -4,8 +4,8 @@
   "en": "Loading screen vs Figma"
  },
  "lede": {
-  "es": "La pantalla de carga de React Native (al entrar al mundo y al saltar entre lugares) contra los tres frames `Loading-Tip01..03` de DCL-RL-LoadingScreen. Issue #3447.",
-  "en": "The React Native loading screen (entering the world and jumping between places) against the three `Loading-Tip01..03` frames of DCL-RL-LoadingScreen. Issue #3447."
+  "es": "La pantalla de carga de React Native (al entrar al mundo y al saltar entre lugares) contra los cinco frames de DCL-RL-LoadingScreen: `Loading-Tip01..03` y `Loading-Title1Line` / `Loading-Title2Line`. Issue #3447.",
+  "en": "The React Native loading screen (entering the world and jumping between places) against the five frames of DCL-RL-LoadingScreen: `Loading-Tip01..03` and `Loading-Title1Line` / `Loading-Title2Line`. Issue #3447."
  },
  "meta": [
   {
@@ -21,6 +21,10 @@
   "tips": {
    "es": "Pantalla de carga, un frame por consejo",
    "en": "Loading screen, one frame per tip"
+  },
+  "titles": {
+   "es": "Título de una o dos líneas: los consejos no se mueven",
+   "en": "One-line or two-line title: the tips do not move"
   }
  },
  "screens": {
@@ -47,12 +51,60 @@
    "name": "Loading-Tip03",
    "state": "same",
    "note": {
-    "es": "Igual que Tip01; cambia el icono (`Icon/Menu` ChatDM) y el texto.",
-    "en": "Same as Tip01; the icon (`Icon/Menu` ChatDM) and the text change."
+    "es": "Este frame lleva el título en UNA línea («Genesis Plaza»; Info 206 de alto): la vista previa ahora dibuja una línea, antes dibujaba dos. Cajas del DOM: título 80,224 600×78; «By» y creador en y 314; la tarjeta del consejo en 80,481,6 (Figma 482). Igual que Tip01 en lo demás; cambian el icono (`Icon/Menu` ChatDM) y el texto.",
+    "en": "This frame has the title on ONE line (“Genesis Plaza”; Info 206 high): the preview now draws one line, it used to draw two. DOM boxes: title 80,224 600×78; “By” and creator at y 314; the tip card at 80,481.6 (Figma 482). Same as Tip01 otherwise; the icon (`Icon/Menu` ChatDM) and the text change."
+   }
+  },
+  "loading-title1line__291-401": {
+   "group": "titles",
+   "name": "Loading-Title1Line",
+   "state": "same",
+   "note": {
+    "es": "Título en una línea: Info mide 206, «By» en y 314, y la tarjeta del consejo queda en y 482 igual que con dos líneas (DOM 481,6). La columna de la app mide 212 dp (424 px, el `Content` del frame) y el consejo está pegado a su borde inferior, así que el título que crece no lo mueve.",
+    "en": "One-line title: Info is 206 high, “By” at y 314, and the tip card stays at y 482 exactly as with two lines (DOM 481.6). The app's column is 212 dp (424 px, the frame's `Content`) and the tip sits on its bottom edge, so a title that grows does not move it."
+   }
+  },
+  "loading-title2line__291-444": {
+   "group": "titles",
+   "name": "Loading-Title2Line",
+   "state": "same",
+   "note": {
+    "es": "Título en dos líneas: Info mide 284, «By» en y 392 y la tarjeta del consejo en y 482 (DOM 481,6), la misma posición que en `Loading-Title1Line`. El texto del frame lleva un espacio antes del salto («Genesis ↵Plaza»); la vista previa usa el salto sin el espacio.",
+    "en": "Two-line title: Info is 284 high, “By” at y 392 and the tip card at y 482 (DOM 481.6), the same position as in `Loading-Title1Line`. The frame's text has a space before the break (“Genesis ↵Plaza”); the preview uses the break without the space."
    }
   }
  },
  "fixes": [
+  {
+   "sev": "bug",
+   "what": {
+    "es": "Los consejos mantienen su posición con el título de una o dos líneas: la columna mide 212 dp fijos y el consejo se apoya en su borde inferior",
+    "en": "The tips keep their position with a one-line or two-line title: the column is a fixed 212 dp and the tip sits on its bottom edge"
+   },
+   "figma": {
+    "es": "`Content` 424 de alto en los cinco frames; Info 284 (dos líneas) o 206 (una); `Tips` siempre en y 340 dentro de `Content` (y 482 en el frame)",
+    "en": "`Content` 424 high in all five frames; Info 284 (two lines) or 206 (one); `Tips` always at y 340 inside `Content` (y 482 in the frame)"
+   },
+   "app": {
+    "es": "antes: la tarjeta iba 56 px (`space.56`) debajo del título, y subía 78 px con un título de una línea",
+    "en": "before: the card sat 56 px (`space.56`) under the title, and rose 78 px with a one-line title"
+   }
+  },
+  {
+   "sev": "bug",
+   "what": {
+    "es": "Al saltar de una escena a otra la pantalla de carga nombra el lugar pedido desde el primer cuadro, nunca el que se deja ni «Enjoy your Experience» mientras llega el dato",
+    "en": "Jumping from one scene to another, the loading screen names the requested place from the first frame, never the one being left or “Enjoy your Experience” while the data arrives"
+   },
+   "figma": {
+    "es": "(sin frame: reportado por diseño en un video)",
+    "en": "(no frame: reported by design in a video)"
+   },
+   "app": {
+    "es": "antes: `WorldScreen` borraba el lugar al empezar la carga y mostraba el texto genérico hasta que respondía el servicio de lugares",
+    "en": "before: `WorldScreen` cleared the place when the load started and showed the generic text until the places service answered"
+   }
+  },
   {
    "sev": "visible",
    "what": {
@@ -217,8 +269,8 @@
      "en": "Each screen shows Figma | app | overlay. Here the red is the picture (the preview draws a mock gradient where the frame has a photo), the bar (the frame draws it at 57 % with its label at 10 %) and text edges: it is **not** the layout. Boxes are judged by the numbers."
     },
     {
-     "es": "La captura es react-native-web a 800×360 dp (escala 1): un píxel de captura es un píxel del frame. La vista previa usa los textos del frame, con el salto de línea a mano del título («Genesis↵Plaza»); la imagen es el arte de prueba de la galería, no la foto del frame. La caja de la imagen se midió antes con esa foto: la recorta como Figma a menos de 3 px.",
-     "en": "The capture is react-native-web at 800×360 dp (scale 1): a capture pixel is a frame pixel. The preview uses the frame's texts, with the title's hand-made line break (“Genesis↵Plaza”); the picture is the gallery's mock art, not the frame's photo. The picture box was measured earlier with that photo: it crops it as Figma does within 3 px."
+     "es": "La captura es react-native-web a 800×360 dp (escala 1): un píxel de captura es un píxel del frame. La vista previa usa los textos del frame; el título lleva el salto de línea a mano («Genesis↵Plaza») en Tip01, Tip02 y Title2Line, y una línea en Tip03 y Title1Line, como cada frame; la imagen es el arte de prueba de la galería, no la foto del frame.",
+     "en": "The capture is react-native-web at 800×360 dp (scale 1): a capture pixel is a frame pixel. The preview uses the frame's texts; the title has the hand-made line break (“Genesis↵Plaza”) in Tip01, Tip02 and Title2Line, and one line in Tip03 and Title1Line, as each frame does; the picture is the gallery's mock art, not the frame's photo."
     }
    ]
   },
@@ -229,6 +281,10 @@
     "en": "What was done this round"
    },
    "items": [
+    {
+     "es": "Ronda 2: diseño ajustó el Figma (frames nuevos `Loading-Title1Line` y `Loading-Title2Line`, ambos listos para desarrollo; `Loading-Tip03` pasó a título de una línea). La regla de los frames: `Content` mide 424 en los cinco y `Tips` queda en y 340 dentro de él (y 482 en el frame) con una o dos líneas de título; solo crece el área del título. La página incluye las dos variantes.",
+     "en": "Round 2: design adjusted the Figma (new frames `Loading-Title1Line` and `Loading-Title2Line`, both ready for dev; `Loading-Tip03` became a one-line title). The frames' rule: `Content` is 424 high in all five and `Tips` stays at y 340 inside it (y 482 in the frame) with a one- or two-line title; only the title area grows. The page covers both variants."
+    },
     {
      "es": "La pantalla se rehízo sobre los tres frames listos para desarrollo, con componentes y tokens del sistema de diseño (`IconButton`, `Icon/NameLogo`, `Icon/Menu`, `LoaderBar`, `AppText` Loading/Title, B1, B2, B3, Caption3, H6).",
      "en": "The screen was rebuilt on the three ready-for-dev frames, with design-system components and tokens (`IconButton`, `Icon/NameLogo`, `Icon/Menu`, `LoaderBar`, `AppText` Loading/Title, B1, B2, B3, Caption3, H6)."
@@ -261,6 +317,10 @@
     {
      "es": "Los diálogos de carga lenta y de error no tienen frame en este archivo; se capturan (`extra/loading-slow`, `extra/loading-failed`) pero no se comparan.",
      "en": "The slow and failed dialogs have no frame in this file; they are captured (`extra/loading-slow`, `extra/loading-failed`) but not compared."
+    },
+    {
+     "es": "El salto entre escenas en sí (el tiempo real entre tocar «Saltar» y que el motor cambie de estado) solo se ve en un teléfono con la app completa; la prueba de Jest fija que el título del destino se pinta desde el primer cuadro con el servicio de lugares sin responder.",
+     "en": "The jump itself (the real time between tapping Jump In and the engine changing state) only shows on a phone with the full app; the Jest test pins that the destination's title is drawn from the first frame with the places service not answering."
     }
    ]
   },
@@ -298,6 +358,14 @@
     {
      "es": "Componentes nuevos del sistema de diseño que no están en Figma: `Tip` (la tarjeta del consejo), `ByLine` (la línea «Por …»: cuerpo, énfasis y píldora), `CoverImage` (el fondo con la imagen del lugar y el degradado) y `LoaderBar` con texto y valor encima. Diseño decide si los suma a Design System Mobile.",
      "en": "New design-system components that are not in Figma: `Tip` (the tip card), `ByLine` (the “By …” line: body, emphasis and pill), `CoverImage` (the place-picture background with its gradient) and `LoaderBar` with its caption and value. Design decides whether to add them to Design System Mobile."
+    },
+    {
+     "es": "`Loading-Tip01` y `Loading-Tip02` siguen con el título en dos líneas y `Loading-Tip03` en una; los tres frames de consejos y los dos de título repiten el mismo texto de consejo en `Loading-Title1Line/2Line` («Open the chat…»). Confirmar que es solo de ejemplo.",
+     "en": "`Loading-Tip01` and `Loading-Tip02` keep the two-line title and `Loading-Tip03` has one; the two title frames repeat the same tip text («Open the chat…»). Confirm it is sample text only."
+    },
+    {
+     "es": "`Loading-Title2Line` escribe el título con un espacio antes del salto («Genesis ↵Plaza»); `Loading-Title1Line` y Tip03 no. Sin efecto en la altura.",
+     "en": "`Loading-Title2Line` types the title with a space before the break (“Genesis ↵Plaza”); `Loading-Title1Line` and Tip03 do not. No effect on the height."
     }
    ]
   }
@@ -306,14 +374,14 @@
   {
    "kind": "accepted",
    "why": {
-    "es": "la interlínea 78 es menor que el alto del glifo de Inter (82): el rango del texto en el DOM sobresale 2 px arriba y abajo; las líneas empiezan en y 224 con 78 px cada una, como en Figma",
-    "en": "the 78 line height is below Inter's glyph height (82): the DOM text range overhangs 2 px above and below; the lines start at y 224, 78 px each, as in Figma"
+    "es": "la interlínea 78 es menor que el alto del glifo de Inter (82): el rango del texto en el DOM sobresale 2 px arriba y abajo; las líneas empiezan en y 224 con 78 px cada una, como en Figma (una o dos líneas)",
+    "en": "the 78 line height is below Inter's glyph height (82): the DOM text range overhangs 2 px above and below; the lines start at y 224, 78 px each, as in Figma (one or two lines)"
    },
    "match": {
     "list": "diffs",
     "what": "Genesis",
-    "diff": "^h 156 -> 160",
-    "screen": "loading__loading-tip0[123]__"
+    "diff": "^h (156 -> 160|78 -> 82)",
+    "screen": "(loading__loading-tip0[123]|loading-title[12]line)__"
    }
   },
   {
@@ -326,7 +394,7 @@
     "list": "diffs",
     "what": "^box$",
     "diff": "^stroke width 1 -> 0",
-    "screen": "loading__loading-tip0[123]__",
+    "screen": "(loading__loading-tip0[123]|loading-title[12]line)__",
     "region": [
      80,
      482,
@@ -344,7 +412,7 @@
    "match": {
     "list": "extra",
     "what": "^box$",
-    "screen": "loading__loading-tip0[123]__",
+    "screen": "(loading__loading-tip0[123]|loading-title[12]line)__",
     "region": [
      80,
      482,
@@ -362,7 +430,7 @@
    "match": {
     "list": "diffs",
     "diff": "^radius 999 -> 1998",
-    "screen": "loading__loading-tip0[123]__",
+    "screen": "(loading__loading-tip0[123]|loading-title[12]line)__",
     "region": [
      80,
      660,
@@ -378,7 +446,7 @@
     "en": "bar fill: the frame draws it at 57 % with its label at 10 %; the preview follows the label, and the fill's gradient reaches the DOM as an SVG"
    },
    "match": {
-    "screen": "loading__loading-tip0[123]__",
+    "screen": "(loading__loading-tip0[123]|loading-title[12]line)__",
     "region": [
      80,
      660,

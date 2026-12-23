@@ -575,6 +575,16 @@
     "orientation": "landscape"
   },
   {
+    "id": "extra/loading-title1line__291-401",
+    "source": "extra/loading-title1line",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/loading-title2line__291-444",
+    "source": "extra/loading-title2line",
+    "orientation": "landscape"
+  },
+  {
     "id": "extra/loading-predata",
     "source": "extra",
     "orientation": "landscape"
