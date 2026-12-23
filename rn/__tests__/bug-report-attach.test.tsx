@@ -128,6 +128,51 @@ describe('bug report screenshots', () => {
     expect(tiles(tree)).toEqual({ photos: 0, adds: 1 });
   });
 
+  it('two quick presses on + open the picker once', async () => {
+    let finish!: (uri: string) => void;
+    const pick = jest.fn(
+      () => new Promise<string | null>(resolve => (finish = resolve)),
+    );
+    const { tree } = await mount({ pick });
+    const [plus] = pressables(tree, 'Add screenshot');
+    await act(async () => {
+      plus.props.onPress();
+      plus.props.onPress();
+    });
+    expect(pick).toHaveBeenCalledTimes(1);
+    await act(async () => finish('file:///gallery.jpg'));
+    expect(tiles(tree).photos).toBe(1);
+    await press(tree, 'Add screenshot');
+    expect(pick).toHaveBeenCalledTimes(2);
+  });
+
+  it('a cancelled pick releases the guard', async () => {
+    const pick = jest
+      .fn()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce('file:///gallery.jpg');
+    const { tree } = await mount({ pick });
+    await press(tree, 'Add screenshot');
+    await press(tree, 'Add screenshot');
+    expect(pick).toHaveBeenCalledTimes(2);
+    expect(tiles(tree).photos).toBe(1);
+  });
+
+  it('a failed pick releases the guard and shows the alert', async () => {
+    const pick = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('camera_unavailable'))
+      .mockResolvedValueOnce('file:///gallery.jpg');
+    const { tree } = await mount({ pick });
+    await press(tree, 'Add screenshot');
+    expect(JSON.stringify(tree.toJSON())).toContain(
+      'We could not open your photos',
+    );
+    await press(tree, 'Add screenshot');
+    expect(pick).toHaveBeenCalledTimes(2);
+    expect(tiles(tree).photos).toBe(1);
+  });
+
   it('deletes the automatic capture and replaces it with a picked image', async () => {
     const { tree, onSubmit } = await mount({
       capture: async () => 'file:///world.jpg',
