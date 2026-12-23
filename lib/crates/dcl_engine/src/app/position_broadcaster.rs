@@ -99,16 +99,17 @@ impl ITimer for PositionBroadcaster {
 
 impl PositionBroadcaster {
     fn on_timeout(&mut self) {
-        let Some(player) = self.player_node.clone().filter(|p| p.is_instance_valid()) else {
+        let Some(mut player) = self.player_node.clone().filter(|p| p.is_instance_valid()) else {
             return;
         };
-        let (position, rotation_y, velocity, avatar) = {
+        let (position, rotation_y, velocity, avatar, clip_news) = {
             let p = player.bind();
             (
                 p.get_broadcast_position(),
                 p.get_broadcast_rotation_y(),
                 player.get_velocity(),
                 p.get_avatar(),
+                p.clip_outbox.has_news(),
             )
         };
         let Some(avatar) = avatar else {
@@ -136,12 +137,16 @@ impl PositionBroadcaster {
                 },
             )
         };
-        if !should_send(&self.last, &now, self.idle_ticks) {
+        if !clip_news && !should_send(&self.last, &now, self.idle_ticks) {
             self.idle_ticks += 1;
             return;
         }
         self.idle_ticks = 0;
-        globals::comms().bind_mut().broadcast_movement(
+        let clip = player.bind_mut().clip_outbox.take();
+        let mut comms = globals::comms();
+        let mut comms = comms.bind_mut();
+        comms.set_player_clip(clip);
+        comms.broadcast_movement(
             false,
             position,
             rotation_y,

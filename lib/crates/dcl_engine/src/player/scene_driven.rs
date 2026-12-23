@@ -15,6 +15,7 @@ use super::{
 };
 use crate::{
     avatars::avatar::scene_clip::SceneClip,
+    comms::player_clip::PlayerClip,
     godot_classes::{dcl_global::DclGlobal, dcl_player_movement::DclPlayerMovement},
 };
 
@@ -117,6 +118,29 @@ pub(super) struct SceneDriven {
     clip: Option<Clip>,
 }
 
+/// The scene's clip as the other players are told of it, with the sounds to play once.
+fn told_clip(movement: &DclPlayerMovement) -> Option<(PlayerClip, u32, Vec<String>)> {
+    let clip = movement.clip.as_ref()?;
+    let content = &clip.source.content;
+    let sounds = clip.sounds.iter();
+    Some((
+        PlayerClip {
+            scene: movement.scene_hash.clone(),
+            hash: clip.source.hash.clone(),
+            speed: clip.speed,
+            transition: clip.transition,
+            looping: clip.looping,
+            idle: clip.idle,
+            tilt_pitch: movement.tilt.x,
+            tilt_roll: movement.tilt.y,
+        },
+        clip.play,
+        sounds
+            .filter_map(|sound| content.get_hash(sound).cloned())
+            .collect(),
+    ))
+}
+
 impl SceneDriven {
     fn play(&mut self, clip: Option<&SceneClip>) {
         let src = clip.map_or("", |clip| clip.source.src.as_str());
@@ -199,6 +223,7 @@ impl Player {
         let mut movement = movement.bind_mut();
         if !movement.driven {
             self.scene_driven = SceneDriven::default();
+            self.clip_outbox.show(None, 0, None, Vec::new());
             if let Some(avatar) = &mut self.avatar {
                 avatar.bind_mut().set_scene_clip(None);
             }
@@ -209,6 +234,10 @@ impl Player {
         self.scene_driven.active = true;
         movement.world_focused = DclGlobal::explorer_has_focus();
         self.scene_driven.play(movement.clip.as_ref());
+        let (clip, play, sounds) = told_clip(&movement)
+            .map(|(clip, play, sounds)| (Some(clip), play, sounds))
+            .unwrap_or_default();
+        self.clip_outbox.show(clip, play, movement.jumped, sounds);
 
         let state = resolve_state(
             &self.scene_driven.clip_name,

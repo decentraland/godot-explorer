@@ -4,6 +4,7 @@
 pub mod anchors;
 pub mod assembly;
 pub mod build;
+pub mod clip_clock;
 pub mod emote;
 pub mod emote_load;
 pub mod glider;
@@ -13,6 +14,7 @@ pub mod lifecycle;
 pub mod locomotion;
 pub mod lod;
 pub mod nametag;
+pub mod peer_clip;
 pub mod scene_clip;
 pub mod script_api;
 pub mod shape_motion;

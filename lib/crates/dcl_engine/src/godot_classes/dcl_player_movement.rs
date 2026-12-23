@@ -21,6 +21,13 @@ pub struct DclPlayerMovement {
     /// None when the scene leaves the choice to the engine, or names a file it does not have.
     pub clip: Option<SceneClip>,
 
+    /// Entity id of the scene in control, for the others to find the clip's file.
+    pub scene_hash: String,
+    /// The second of the clip that the scene moved it to in this frame.
+    pub jumped: Option<f32>,
+    /// Pitch and roll of the avatar, degrees.
+    pub tilt: Vector2,
+
     /// Clips the scene will want soon. The receiver takes them.
     pub upcoming_clips: Vec<ClipSource>,
     /// Set by the receiver: what became of `clip`.

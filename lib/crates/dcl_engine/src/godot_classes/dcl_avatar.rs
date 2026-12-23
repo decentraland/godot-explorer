@@ -14,6 +14,7 @@ use crate::avatars::avatar::ik::AvatarIk;
 use crate::avatars::avatar::locomotion::LocomotionState;
 use crate::avatars::avatar::lod::LodRuntime;
 use crate::avatars::avatar::nametag::NametagState;
+use crate::avatars::avatar::peer_clip::PeerClip;
 use crate::avatars::avatar::scene_clip::SceneClips;
 use crate::avatars::avatar::shape_motion::ShapeMotion;
 use crate::avatars::avatar::spawn_reveal::SpawnReveal;
@@ -22,6 +23,7 @@ use crate::avatars::avatar_type::DclAvatarWireFormat;
 use crate::avatars::loaders::WearableLoader;
 use crate::avatars::mesh_assembler::MeshAssembler;
 use crate::avatars::wearables::ByCategory;
+use crate::comms::player_clip::PlayerClipChange;
 use crate::dcl::SceneId;
 
 use super::dcl_global::DclGlobal;
@@ -169,6 +171,15 @@ impl LerpState {
         }
     }
 
+    /// The moment of the timeline that is drawn.
+    fn render_time(&self) -> f64 {
+        if self.buffer.len() < 2 {
+            self.clock
+        } else {
+            self.clock - self.delay.max(0.05) as f64
+        }
+    }
+
     /// Render-frame data: interpolated position, segment yaw, the anim state
     /// of the visible segment, and whether render_t is inside the timeline
     /// (false = starved; the silence decay owns the anim flags there).
@@ -179,7 +190,7 @@ impl LerpState {
         if self.buffer.len() == 1 {
             return (newest.position, newest.rotation_y, newest.anim, true);
         }
-        let render_t = self.clock - self.delay.max(0.05) as f64;
+        let render_t = self.render_time();
         // Newest-first search for the segment containing render_t.
         let mut i = self.buffer.len() - 2;
         while i > 0 && self.buffer[i].arrival > render_t {
@@ -351,6 +362,7 @@ pub struct DclAvatar {
     pub(crate) nodes: Option<AvatarNodes>,
     pub(crate) emote: EmoteState,
     pub(crate) scene_clips: SceneClips,
+    pub(crate) peer_clip: PeerClip,
     pub(crate) scene_emote_registry: HashMap<String, SceneEmoteContent>,
     pub(crate) pending_emote: Option<PendingEmote>,
     base: Base<Node3D>,
@@ -410,6 +422,7 @@ impl INode3D for DclAvatar {
             nodes: None,
             emote: EmoteState::new(),
             scene_clips: SceneClips::default(),
+            peer_clip: PeerClip::default(),
             scene_emote_registry: HashMap::new(),
             pending_emote: None,
             base,
@@ -593,6 +606,12 @@ impl DclAvatar {
         self.write_rendered_transform(new_target.origin, new_target.basis.get_euler());
 
         self.update_parcel_position(new_target.origin);
+    }
+
+    /// What a scene plays on this player, told over the network, for when the avatar is drawn at
+    /// the moment that it happened.
+    pub fn queue_peer_clip(&mut self, change: PlayerClipChange) {
+        self.peer_clip.queue(change, self.lerp_state.clock);
     }
 
     // This function is called when a parcel scene is created,
@@ -807,7 +826,11 @@ impl DclAvatar {
                 if !self.lerp_state.buffer.is_empty() {
                     // Position, rotation and anim state all render off one clock.
                     let (new_position, new_yaw, anim, on_timeline) = self.lerp_state.render();
-                    self.write_rendered_transform(new_position, Vector3::new(0.0, new_yaw, 0.0));
+                    let lean = self.play_peer_clip(self.lerp_state.render_time(), dt);
+                    self.write_rendered_transform(
+                        new_position,
+                        Vector3::new(lean.x, new_yaw, lean.y),
+                    );
                     if on_timeline {
                         self.apply_anim(&anim);
                     }

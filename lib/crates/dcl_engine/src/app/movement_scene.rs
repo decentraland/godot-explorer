@@ -223,9 +223,13 @@ async fn apply(mut this: Gd<MovementSceneLoader>) {
         if !this.is_instance_valid() {
             return;
         }
+        let enabled = avatar_movement_enabled();
         globals::scene_runner()
             .bind_mut()
-            .set_avatar_movement_enabled(avatar_movement_enabled());
+            .set_avatar_movement_enabled(enabled);
+        globals::comms()
+            .bind_mut()
+            .set_player_clips_enabled(enabled);
         let in_realm = !globals::realm().bind().get_realm_about().is_empty();
         if this.bind().loading || !in_realm {
             return;

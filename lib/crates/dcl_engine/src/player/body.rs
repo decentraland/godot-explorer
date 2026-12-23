@@ -19,6 +19,7 @@ use super::{
     scene_driven::SceneDriven,
     stuck_detector::StuckDetector,
 };
+use crate::comms::player_clip::ClipOutbox;
 use crate::{
     avatars::{avatar::build::update_from_profile, dcl_user_profile::DclUserProfile},
     engine::local_task::spawn_local,
@@ -248,6 +249,8 @@ pub struct Player {
     pub(super) raycast_exclude: Array<Rid>,
     pub(super) movement: MovementSystems,
     pub(super) scene_driven: SceneDriven,
+    /// What the scene plays on the player, for the others.
+    pub(crate) clip_outbox: ClipOutbox,
 
     // Pinch-to-zoom (mobile).
     pinch_accumulated_delta: f32,
@@ -319,6 +322,7 @@ impl ICharacterBody3D for Player {
             raycast_exclude: Array::new(),
             movement: MovementSystems::default(),
             scene_driven: SceneDriven::default(),
+            clip_outbox: ClipOutbox::default(),
             pinch_accumulated_delta: 0.0,
             pinch_start_mode: CameraMode::ThirdPerson,
             camera_mode_tween: None,

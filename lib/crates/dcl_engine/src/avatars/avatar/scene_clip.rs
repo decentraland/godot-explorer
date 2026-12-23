@@ -4,6 +4,7 @@
 //! The playback time comes with every frame, so what shows is what the scene is told. While a clip
 //! loads, or when its file is broken, the locomotion machine below shows through.
 
+use std::cell::RefCell;
 use std::collections::{HashMap, VecDeque};
 
 use godot::classes::animation::TrackType;
@@ -282,7 +283,7 @@ pub struct SceneClips {
 }
 
 impl SceneClips {
-    fn status(&self) -> SceneClipStatus {
+    pub fn status(&self) -> SceneClipStatus {
         let Some(wanted) = &self.wanted else {
             return SceneClipStatus::None;
         };
@@ -489,30 +490,36 @@ impl DclAvatar {
         let gltf = gltf.bind();
         let source = gltf.get_default_animation()?;
         let avatar_clip = tracks_of(&source, |path| !path.starts_with("Armature_Prop"));
+        let mut loaded = self.add_avatar_clip(&clip.hash, &avatar_clip)?;
+        match gltf.get_armature_prop() {
+            Some(node) => {
+                let motion = gltf.get_prop_animation().unwrap_or(source);
+                loaded.prop = self.add_clip_prop(
+                    node,
+                    &tracks_of(&motion, |path| path.starts_with("Armature_Prop")),
+                );
+            }
+            None => share_clip(&clip.hash, &avatar_clip),
+        }
+        Some(loaded)
+    }
 
+    fn add_avatar_clip(&mut self, hash: &str, avatar_clip: &Gd<Animation>) -> Option<LoadedClip> {
         let nodes = self.nodes.as_mut()?;
         if self.scene_clips.layer.is_none() {
             self.scene_clips.layer =
                 ClipLayer::install(&nodes.animation_tree, &mut nodes.animation_player);
         }
-        let name = clip.hash.replace(['/', ':', ',', '['], "_");
+        let name = hash.replace(['/', ':', ',', '['], "_");
         self.scene_clips
             .layer
             .as_mut()?
             .library
-            .add_animation(name.as_str(), &avatar_clip);
-
-        let prop = gltf.get_armature_prop().and_then(|node| {
-            let motion = gltf.get_prop_animation().unwrap_or(source);
-            self.add_clip_prop(
-                node,
-                &tracks_of(&motion, |path| path.starts_with("Armature_Prop")),
-            )
-        });
+            .add_animation(name.as_str(), avatar_clip);
         Some(LoadedClip {
             name,
             duration: avatar_clip.get_length(),
-            prop,
+            prop: None,
         })
     }
 
@@ -675,32 +682,60 @@ pub fn is_avatar_clip(scene: &Gd<PackedScene>) -> bool {
     })
 }
 
-async fn load_scene_clip(avatar: Gd<DclAvatar>, clip: ClipSource) {
+thread_local! {
+    /// The clips without a prop that some avatar has, by content hash: the players around often
+    /// play the same ones.
+    static SHARED: RefCell<HashMap<String, InstanceId>> = RefCell::default();
+}
+
+fn share_clip(hash: &str, clip: &Gd<Animation>) {
+    SHARED.with_borrow_mut(|shared| {
+        shared.retain(|_, id| id.lookup_validity());
+        shared.insert(hash.to_string(), clip.instance_id());
+    });
+}
+
+fn shared_clip(hash: &str) -> Option<Gd<Animation>> {
+    let id = SHARED.with_borrow(|shared| shared.get(hash).copied())?;
+    Gd::try_from_instance_id(id).ok()
+}
+
+/// The clip's animation out of its file, added to the avatar.
+async fn fetch_scene_clip(avatar: &Gd<DclAvatar>, clip: &ClipSource) -> Option<LoadedClip> {
     let mapping = silent_mapping(&clip.content);
     let cli = globals::cli();
     let runtime_only = {
         let cli = cli.bind();
         cli.only_no_optimized_scene_emotes || cli.only_no_optimized
     };
-    if !avatar.is_instance_valid() {
-        return;
-    }
     let loader = avatar.bind().emote.loader.clone();
     let path = loader
         .load_from_mapping(&clip.hash, &clip.src, &mapping, runtime_only)
         .await;
-    let gltf = if path.is_empty() || !avatar.is_instance_valid() {
-        None
-    } else {
-        loader
-            .get_emote_gltf(&clip.hash, &clip.src, Some(&mapping), &avatar)
-            .await
-    };
+    if path.is_empty() || !avatar.is_instance_valid() {
+        return None;
+    }
+    let gltf = loader
+        .get_emote_gltf(&clip.hash, &clip.src, Some(&mapping), avatar)
+        .await?;
+    if !avatar.is_instance_valid() {
+        return None;
+    }
+    avatar.clone().bind_mut().add_scene_clip(clip, &gltf)
+}
+
+async fn load_scene_clip(avatar: Gd<DclAvatar>, clip: ClipSource) {
     if !avatar.is_instance_valid() {
         return;
     }
     let mut avatar = avatar;
-    let loaded = gltf.and_then(|gltf| avatar.bind_mut().add_scene_clip(&clip, &gltf));
+    let loaded = match shared_clip(&clip.hash) {
+        Some(shared) => avatar.bind_mut().add_avatar_clip(&clip.hash, &shared),
+        None => fetch_scene_clip(&avatar, &clip).await,
+    };
+    if !avatar.is_instance_valid() {
+        return;
+    }
     if loaded.is_some() {
         // The tree takes the player's new library at the end of the frame.
         next_frame().await;

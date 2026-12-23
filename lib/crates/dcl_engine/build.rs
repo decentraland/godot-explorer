@@ -442,9 +442,7 @@ fn main() -> io::Result<()> {
     // build script feature-free. options.proto must be in the compile set so the
     // FileDescriptorSet carries the quantization extension values for build_quant.
     proto_files.push(format!("{PROTO_FILES_BASE_DIR}decentraland/common/options.proto").into());
-    proto_files.push(format!("{PROTO_FILES_BASE_DIR}decentraland/pulse/pulse_shared.proto").into());
-    proto_files.push(format!("{PROTO_FILES_BASE_DIR}decentraland/pulse/pulse_client.proto").into());
-    proto_files.push(format!("{PROTO_FILES_BASE_DIR}decentraland/pulse/pulse_server.proto").into());
+    proto_files.extend(patched_pulse_protos());
 
     // Preview hot-reload protocol: the sdk-commands preview server broadcasts
     // WsSceneMessage frames over the preview WebSocket (see PreviewWebSocket).
@@ -722,6 +720,117 @@ fn added_component_proto(name: &str, source: &str) -> std::path::PathBuf {
     fs::write(&dest, source).unwrap_or_else(|_| panic!("write {rel}"));
     println!("cargo:rerun-if-changed={PROTO_FILES_BASE_DIR}{rel}");
     dest
+}
+
+/// The clip a scene plays on a player, in the Pulse messages: (file, text to find, text to put in
+/// its place), for when the pinned @dcl/protocol build does not carry it. Copied from the protocol
+/// of dcl-one; field semantics are documented there.
+const PULSE_SCENE_ANIMATION: &[(&str, &[(&str, &str)])] = &[
+    (
+        "pulse_shared",
+        &[(
+            "message PlayerState {",
+            r#"enum SceneAnimationFlags {
+  SAF_NONE = 0;
+  SAF_LOOP = 1;
+  SAF_IDLE = 2;
+}
+message SceneAnimation {
+  optional uint32 clip = 1;
+  optional uint32 speed = 2 [(decentraland.common.quantized) = { min: 0, max: 7.96875, bits: 8 }];
+  optional uint32 transition_seconds = 3 [(decentraland.common.quantized) = { min: 0, max: 3.175, bits: 7 }];
+  optional uint32 flags = 4;
+  optional uint32 tilt_pitch = 5 [(decentraland.common.quantized_power) = { max: 90, pow: 1, bits: 8 }];
+  optional uint32 tilt_roll = 6 [(decentraland.common.quantized_power) = { max: 90, pow: 1, bits: 8 }];
+  optional float playback_time = 7;
+  optional uint32 seek_count = 8;
+  repeated uint32 sounds = 9;
+  optional uint32 sound_count = 10;
+}
+message PlayerState {
+  optional SceneAnimation scene_animation = 19;
+"#,
+        )],
+    ),
+    (
+        "pulse_client",
+        &[
+            (
+                "message HandshakeRequest {",
+                "message HandshakeRequest {\n  uint32 protocol_features = 4;\n",
+            ),
+            (
+                "message ClientMessage {",
+                r#"message SceneContentRegistration {
+  uint32 index = 1;
+  string scene_hash = 2;
+  string content_hash = 3;
+}
+message ClientMessage {"#,
+            ),
+            (
+                "    TeleportRequest teleport = 7;",
+                "    TeleportRequest teleport = 7;\n    SceneContentRegistration scene_content = 15;",
+            ),
+        ],
+    ),
+    (
+        "pulse_server",
+        &[
+            (
+                "message HandshakeResponse {",
+                "message HandshakeResponse {\n  uint32 protocol_features = 3;\n",
+            ),
+            (
+                "message PlayerStateDeltaTier0 {",
+                r#"message SceneAnimationChange {
+  uint32 age_ms = 1;
+  SceneAnimation animation = 2;
+}
+message SceneContentKey {
+  uint32 id = 1;
+  string scene_hash = 2;
+  string content_hash = 3;
+}
+message PlayerStateDeltaTier0 {
+  repeated SceneAnimationChange scene_animation_changes = 23;
+"#,
+            ),
+            (
+                "      TeleportPerformed teleported = 9;",
+                "      TeleportPerformed teleported = 9;\n      SceneContentKey scene_content_key = 17;",
+            ),
+        ],
+    ),
+];
+
+/// The Pulse protos to compile: the npm files, or copies with `PULSE_SCENE_ANIMATION`.
+fn patched_pulse_protos() -> Vec<std::path::PathBuf> {
+    PULSE_SCENE_ANIMATION
+        .iter()
+        .map(|(name, edits)| {
+            let rel = format!("decentraland/pulse/{name}.proto");
+            let npm = format!("{PROTO_FILES_BASE_DIR}{rel}");
+            println!("cargo:rerun-if-changed={npm}");
+            let mut source = fs::read_to_string(&npm).unwrap_or_else(|_| {
+                panic!("read {rel} (run `cargo run -- install` to fetch protos)")
+            });
+            if source.contains("scene_animation") || source.contains("scene_content") {
+                return npm.into();
+            }
+            for (find, replace) in edits.iter() {
+                assert!(
+                    source.contains(find),
+                    "proto patch: `{find}` not found in {rel} — update the patch in build.rs"
+                );
+                source = source.replacen(find, replace, 1);
+            }
+            let dest = patched_proto_root().join(&rel);
+            fs::create_dir_all(dest.parent().unwrap()).expect("create proto_patched dir");
+            fs::write(&dest, source).unwrap_or_else(|_| panic!("write patched {rel}"));
+            dest
+        })
+        .collect()
 }
 
 /// Adds `PBRaycast.shape` and `include_world`, which the movement scenes cast with, when the

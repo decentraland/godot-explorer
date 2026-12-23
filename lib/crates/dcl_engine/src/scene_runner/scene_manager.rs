@@ -1390,6 +1390,13 @@ impl SceneManager {
         VarDictionary::new()
     }
 
+    /// Where the files of a scene that runs here are.
+    pub fn content_url_of(&self, entity_id: &str) -> Option<String> {
+        let mut scenes = self.scenes.values();
+        let scene = scenes.find(|scene| scene.scene_entity_definition.id == entity_id)?;
+        Some(scene.content_mapping.base_url.clone())
+    }
+
     #[func]
     pub fn get_scene_is_paused(&self, scene_id: i32) -> bool {
         if let Some(scene) = self.scenes.get(&SceneId(scene_id)) {
