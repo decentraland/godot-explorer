@@ -222,8 +222,8 @@
         "en": "left, 8 px"
       },
       "app": {
-        "es": "`counterStart`, `space.xs`",
-        "en": "`counterStart`, `space.xs`"
+        "es": "`counterBelow=\"start\"`, 4 px",
+        "en": "`counterBelow=\"start\"`, 4 px"
       },
       "where": "rn/packages/ui-native/src/TextField.tsx"
     },
