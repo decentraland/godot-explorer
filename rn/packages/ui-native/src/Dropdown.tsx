@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
 import { Icon, IconName } from './Icon';
-import { colors, elevation, fonts } from './tokens';
+import { alpha, border, colors, elevation, fonts, space } from './tokens';
 import { u } from './scale';
 
 /** `icon` is drawn after the label (a claimed-name seal). */
@@ -66,13 +66,13 @@ export function Dropdown({
   const locked = disabled || readOnly;
   const isOpen = open && !locked;
   const rows = Math.min(options.length, maxVisibleRows);
-  const listHeight = u(FIELD_HEIGHT) * rows + u(4) * (rows - 1);
+  const listHeight = u(FIELD_HEIGHT) * rows + space.xs * (rows - 1);
 
   const list = isOpen && (
     <View
       style={[
         styles.list,
-        { maxHeight: listHeight + u(8) },
+        { maxHeight: listHeight + 2 * space.xs },
         direction === 'up' ? styles.listUp : styles.listDown,
       ]}
     >
@@ -171,17 +171,16 @@ export function Dropdown({
         </Field>
         {direction === 'down' && list}
       </View>
-      {(error || helper) && (
+      {error ? (
+        <AppText style={styles.errorText}>{error}</AppText>
+      ) : helper ? (
         <AppText
-          style={[
-            styles.helper,
-            disabled && styles.labelDisabled,
-            !!error && styles.errorText,
-          ]}
+          variant="B3"
+          style={[styles.helper, disabled && styles.disabledHelper]}
         >
-          {error ?? helper}
+          {helper}
         </AppText>
-      )}
+      ) : null}
     </View>
   );
 }
@@ -223,25 +222,27 @@ const styles = StyleSheet.create({
   textSelected: { color: colors.lavenderLight },
   optionIcon: { marginLeft: u(4) },
   spacer: { flex: 1 },
-  helper: {
-    marginTop: u(5),
-    paddingBottom: u(4),
+  helper: { marginTop: space['10'], color: colors.gray },
+  disabledHelper: { color: alpha['gray-30'] },
+  errorText: {
+    marginTop: space['10'],
+    paddingBottom: space.xs,
     fontSize: u(11),
-    color: colors.pearl,
+    color: colors.danger,
   },
-  errorText: { color: colors.danger },
   list: {
     position: 'absolute',
     left: 0,
     right: 0,
     zIndex: 20,
     borderRadius: u(6),
-    borderWidth: 1,
+    borderWidth: border.thin,
     borderColor: colors.lavender70,
     backgroundColor: colors.menu,
-    padding: u(4),
+    // Figma's inset includes the stroke. Adding it twice clips the last option.
+    padding: space.xs - border.thin,
   },
-  options: { gap: u(4) },
+  options: { gap: space.xs },
   listDown: { top: u(FIELD_HEIGHT + LIST_GAP), ...elevation.down },
   listUp: { bottom: u(FIELD_HEIGHT + LIST_GAP), ...elevation.up },
   row: {

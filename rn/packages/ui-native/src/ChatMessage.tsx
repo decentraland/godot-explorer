@@ -49,7 +49,7 @@ const MENTION_BORDER = [
 /** A chat bubble: `NameChat` over the message. `mention` (a message that mentions you) starts with
  * the `@name` in bold `text/link` and the text wraps under it. `system*` types are one row, icon and
  * italic message, with no sender. `commandList` is the reply to `/help`: `message` is its title and
- * `commands` go under it, at the context's full width. `big` (32 px text) is for vertical.
+ * `commands` go under it, at the context's full width. `big` (28 px text) is for vertical.
  * Figma Chat/Message: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=1227-22
  */
 export function ChatMessage({
@@ -90,7 +90,7 @@ export function ChatMessage({
       >
         <Icon name={system.icon} size={big ? 27 : 16} color={system.color} />
         <AppText
-          variant={big ? 'Body/Large' : 'Caption3'}
+          variant={big ? 'MessageChat/Big' : 'Caption3'}
           style={[styles.systemText, { color: system.color }]}
         >
           {message}
@@ -100,7 +100,8 @@ export function ChatMessage({
   }
   if (type === 'commandList') {
     const strong = big ? 'Badge/Title' : 'Tooltip/Long';
-    const body = big ? 'Body/Large' : 'Caption3';
+    const strongSize = big && styles.commandStrongBig;
+    const body = big ? 'MessageChat/Big' : 'Caption3';
     return (
       <View
         style={[
@@ -114,14 +115,17 @@ export function ChatMessage({
       >
         <View style={[styles.commandTitle, big && styles.commandTitleBig]}>
           <Icon name="info" size={big ? 27 : 16} color={color.text.primary} />
-          <AppText variant={strong} style={[styles.command, styles.shrink]}>
+          <AppText
+            variant={strong}
+            style={[styles.command, styles.shrink, strongSize]}
+          >
             {message}
           </AppText>
         </View>
         <View style={[styles.commands, big && styles.commandsBig]}>
           {commands.map(command => (
             <View key={command.name}>
-              <AppText variant={strong} style={styles.command}>
+              <AppText variant={strong} style={[styles.command, strongSize]}>
                 {command.name}
               </AppText>
               <AppText variant={body} style={styles.command}>
@@ -160,7 +164,10 @@ export function ChatMessage({
         />
       )}
       {sender && <NameChat {...sender} size={size} />}
-      <AppText variant={big ? 'Body/Large' : 'Caption3'} style={styles.message}>
+      <AppText
+        variant={big ? 'MessageChat/Big' : 'Caption3'}
+        style={styles.message}
+      >
         {type === 'mention' && !!mention && (
           <Text style={styles.atName}>{`${mention} `}</Text>
         )}
@@ -223,6 +230,8 @@ const styles = StyleSheet.create({
   commandsBig: { gap: space['20'], paddingLeft: space['54'] },
   command: { color: color.text.primary },
   commandExample: { fontFamily: fonts.italic },
+  // Figma keeps `Badge/Title` here with only the size overridden to 28.
+  commandStrongBig: { fontSize: u(14) },
   // Shadow at 50% and Purple 450 at 80%: raw opacities in Figma, no token.
   default: { backgroundColor: `${colors.shadow}80` },
   own: { backgroundColor: color.surface.navbar },

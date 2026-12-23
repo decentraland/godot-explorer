@@ -1975,6 +1975,11 @@
     "orientation": "portrait"
   },
   {
+    "id": "extra/ds-sheet-parts",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
     "id": "extra/ds-claim-default",
     "source": "extra",
     "orientation": "portrait"
@@ -2022,6 +2027,61 @@
   {
     "id": "extra/ds-tooltip",
     "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/ds-tooltip__1163-4",
+    "source": "extra/ds-tooltip",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/ds-tooltip__1252-13",
+    "source": "extra/ds-tooltip",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/ds-tooltip__1163-6",
+    "source": "extra/ds-tooltip",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/ds-tooltip__1163-9",
+    "source": "extra/ds-tooltip",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/ds-tooltip__1163-12",
+    "source": "extra/ds-tooltip",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/ds-tooltip__1163-15",
+    "source": "extra/ds-tooltip",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/ds-tooltip__1252-15",
+    "source": "extra/ds-tooltip",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/ds-tooltip__1252-18",
+    "source": "extra/ds-tooltip",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/ds-tooltip__1252-21",
+    "source": "extra/ds-tooltip",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/ds-tooltip__1252-24",
+    "source": "extra/ds-tooltip",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/ds-tooltip__102-1278",
+    "source": "extra/ds-tooltip",
     "orientation": "portrait"
   },
   {
@@ -2076,6 +2136,11 @@
   },
   {
     "id": "extra/nav-bar",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/nav-bar-insets",
     "source": "extra",
     "orientation": "portrait"
   },

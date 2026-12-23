@@ -30,18 +30,17 @@ export function FriendCard({
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
-      <View style={styles.ring}>
-        <ProfilePicture
-          uri={avatarUri}
-          size={76}
-          backdrop={avatarBackdrop}
-          fallback={
-            <AppText variant="heading" style={styles.initial}>
-              {name.charAt(0).toUpperCase()}
-            </AppText>
-          }
-        />
-      </View>
+      <ProfilePicture
+        uri={avatarUri}
+        size={76}
+        ring
+        backdrop={avatarBackdrop}
+        fallback={
+          <AppText variant="heading" style={styles.initial}>
+            {name.charAt(0).toUpperCase()}
+          </AppText>
+        }
+      />
       <View style={styles.text}>
         <AppText variant="Title/Card" numberOfLines={1} style={styles.center}>
           {name}
@@ -63,14 +62,6 @@ const styles = StyleSheet.create({
     maxWidth: u(127.5),
     alignItems: 'center',
     gap: space.md,
-  },
-  ring: {
-    width: u(80),
-    height: u(80),
-    borderRadius: u(40),
-    borderWidth: u(2),
-    borderColor: colors.white,
-    overflow: 'hidden',
   },
   initial: { color: colors.purple450, fontSize: u(28) },
   text: { maxWidth: '100%', alignItems: 'center', gap: space['3xs'] },

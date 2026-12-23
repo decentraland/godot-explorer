@@ -2,7 +2,7 @@ import { SIDE } from './gutter';
 import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
-import { AppText, space, u } from '@dcl/ui-native';
+import { AppText, space, u, useRemoteImage } from '@dcl/ui-native';
 import { CATEGORIES, categoryLabel, seasonCategory } from './catalog';
 import { getLocale } from '../i18n';
 import { seasonName, useSeasonalSkin, useSeasonNames } from './seasonalSkin';
@@ -117,25 +117,24 @@ function useHasPlaces(categoryId: string | undefined): boolean {
 
 /** The tile's icon; a season tile whose hosted icon is missing or fails shows its name's initial. */
 function TileIcon({ category }: { category: Category }) {
-  const [failed, setFailed] = useState(false);
-  if (failed && category.name) {
+  const { icon } = category;
+  const style = category.iconSize
+    ? { width: u(category.iconSize), height: u(category.iconSize) }
+    : styles.icon;
+  const hosted =
+    typeof icon === 'object' && !Array.isArray(icon) ? icon.uri : undefined;
+  const picture = useRemoteImage({ uri: hosted, style });
+  if (!hosted) {
+    return <Image source={icon} style={style} />;
+  }
+  if (picture.status === 'failed' && category.name) {
     return (
       <AppText variant="heading" style={styles.initial}>
         {[...category.name][0]?.toUpperCase()}
       </AppText>
     );
   }
-  return (
-    <Image
-      source={category.icon}
-      onError={() => setFailed(true)}
-      style={
-        category.iconSize
-          ? { width: u(category.iconSize), height: u(category.iconSize) }
-          : styles.icon
-      }
-    />
-  );
+  return picture.image;
 }
 
 // Figma's shadow is a 41 dp disc blurred by σ 7 dp; these stops are that blur's profile out to 34.5 dp.

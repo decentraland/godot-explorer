@@ -309,6 +309,7 @@ pub async fn debug_fire_events(count: u32, per_second: u32) -> Result<u32, CoreE
                         parcel: None,
                     },
                     progress: i as f32 / count.max(1) as f32,
+                    unreachable: false,
                 });
                 tokio::time::sleep(interval).await;
             }

@@ -5,7 +5,6 @@ import {
   AppText,
   Button,
   Checkbox,
-  colors,
   Dropdown,
   Header,
   IconButton,
@@ -13,6 +12,7 @@ import {
   Slider,
   Switch,
   TextField,
+  alpha,
   counterLabel,
   sliderValueFromX,
 } from '@dcl/ui-native';
@@ -221,7 +221,7 @@ describe('Dropdown', () => {
     const hint = tree.root
       .findAllByType(AppText)
       .find(n => n.props.children === 'Hint');
-    expect(StyleSheet.flatten(hint?.props.style).color).toBe(colors.white30);
+    expect(StyleSheet.flatten(hint?.props.style).color).toBe(alpha['gray-30']);
   });
 
   it('cannot open when read-only and shows an error message', () => {
@@ -353,6 +353,19 @@ describe('SearchField', () => {
     expect(onChangeText).toHaveBeenCalledWith('');
     act(() => pressable(tree, 'Back').props.onPress());
     expect(onBack).toHaveBeenCalled();
+  });
+
+  it('takes the query as typed: no autocorrect, capitals or suggestions', () => {
+    const tree = render(<SearchField value="" onChangeText={() => {}} />);
+    const input = tree.root
+      .findAll(node => typeof node.props.onSubmitEditing === 'function')
+      .at(-1)!;
+    expect(input.props).toMatchObject({
+      autoCorrect: false,
+      autoCapitalize: 'none',
+      spellCheck: false,
+      autoComplete: 'off',
+    });
   });
 
   it('renders the framed variant', () => {

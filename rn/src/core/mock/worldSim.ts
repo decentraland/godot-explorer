@@ -136,7 +136,9 @@ export function createMockWorld(bus: MockBus): MockWorld {
       };
       step = 0;
       unread = 0;
-      bus.setState(new State.Loading({ destination, progress: 0 }));
+      bus.setState(
+        new State.Loading({ destination, progress: 0, unreachable: false }),
+      );
       for (let n = 1; n <= PROGRESS_STEPS; n += 1) {
         at(n * PROGRESS_STEP_MS, () => {
           const progress = n / PROGRESS_STEPS;
@@ -148,7 +150,9 @@ export function createMockWorld(bus: MockBus): MockWorld {
               percent: Math.round(100 * progress),
             }),
           );
-          bus.setState(new State.Loading({ destination, progress }));
+          bus.setState(
+            new State.Loading({ destination, progress, unreachable: false }),
+          );
         });
       }
       at(PROGRESS_STEPS * PROGRESS_STEP_MS, () => {

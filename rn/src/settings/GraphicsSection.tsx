@@ -8,6 +8,7 @@ import { Group, SectionCaption, ToggleRow } from './rows';
 import type { SettingsModel } from './useSettings';
 
 const PROFILE_LABELS = {
+  0: 'SETTINGS_GRAPHIC_PROFILE_VERY_LOW',
   1: 'SETTINGS_GRAPHIC_PROFILE_LOW',
   2: 'SETTINGS_GRAPHIC_PROFILE_MEDIUM',
   3: 'SETTINGS_GRAPHIC_PROFILE_HIGH',
@@ -102,15 +103,19 @@ export function GraphicsSection({
             'SETTINGS_ADJUSTS_GRAPHICS_AUTOMATICALLY_FOR_OPTIMAL_PERFORMANCE',
           )}
           value={values.dynamic_graphics_enabled}
-          onChange={v => set('dynamic_graphics_enabled', v)}
+          onChange={v => {
+            setProfileOpen(false);
+            set('dynamic_graphics_enabled', v);
+          }}
         />
         <Dropdown
+          key={values.dynamic_graphics_enabled ? 'dynamic' : 'manual'}
           label={t('SETTINGS_GRAPHIC_PROFILES')}
           helper={t('SETTINGS_SETS_A_GRAPHICS_QUALITY_PRESET_FOR')}
           value={String(values.graphic_profile)}
           options={profileOptions()}
           disabled={values.dynamic_graphics_enabled}
-          defaultOpen={open === 'profile'}
+          defaultOpen={profileOpen}
           onOpenChange={setProfileOpen}
           onChange={v => set('graphic_profile', Number(v))}
         />
