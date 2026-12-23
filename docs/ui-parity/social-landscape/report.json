@@ -44,8 +44,8 @@
    },
    "state": "same",
    "note": {
-    "es": "Cajas medidas en el DOM: encabezado, pestañas, secciones y filas dentro de 2 px. El frame dice ONLINE (0) con dos filas: la app cuenta las filas (2). «Same Place» donde el frame dice «Same Name» (ver Notas para diseño). Los avatares son discos del color del nombre porque los datos de ejemplo no traen foto.",
-    "en": "DOM boxes measured: header, tabs, sections and rows within 2 px. The frame says ONLINE (0) over two rows: the app counts the rows (2). «Same Place» where the frame says «Same Name» (see Notes for design). Avatars are discs in the name colour because the sample data has no picture."
+    "es": "Cajas medidas en el DOM: encabezado, pestañas, secciones y filas dentro de 2 px. El frame dice ONLINE (0) con dos filas: la app cuenta las filas (2). Bajo el nombre la app escribe el nombre de la escena o del mundo donde está el jugador (en el ejemplo, «Genesis Plaza» para el amigo en la escena del jugador); el frame dibuja «Same Name» como texto de referencia (ver Notas para diseño). Los avatares son discos del color del nombre porque los datos de ejemplo no traen foto.",
+    "en": "DOM boxes measured: header, tabs, sections and rows within 2 px. The frame says ONLINE (0) over two rows: the app counts the rows (2). Under the name the app writes the name of the scene or world the player is in (in the sample, «Genesis Plaza» for the friend in the viewer's scene); the frame draws «Same Name» as a reference text (see Notes for design). Avatars are discs in the name colour because the sample data has no picture."
    }
   },
   "menu__social-request__1787-9354": {
@@ -92,8 +92,8 @@
    },
    "state": "same",
    "note": {
-    "es": "Filas de 100 px con 14 px entre ellas y el botón ADD FRIEND pequeño del sistema de diseño (213 × 54).",
-    "en": "100 px rows 14 px apart and the design system's small ADD FRIEND button (213 × 54)."
+    "es": "Filas de 100 px con 14 px entre ellas y el botón ADD FRIEND pequeño del sistema de diseño (213 × 54). Cerca lista a todos los jugadores: el frame dibuja ADD FRIEND en cada fila, y la app lo muestra solo a quien no es amigo ni tiene solicitud (los amigos van sin botón, las solicitudes enviadas con PENDING). Esos estados están en `extra/menu-social-nearby-states` de la galería.",
+    "en": "100 px rows 14 px apart and the design system's small ADD FRIEND button (213 × 54). Nearby lists every player: the frame draws ADD FRIEND on every row, and the app shows it only to who is neither a friend nor has a request (friends get no button, sent requests show PENDING). Those states are in the gallery's `extra/menu-social-nearby-states`."
    }
   },
   "menu__social-nearby__1787-9477": {
@@ -188,16 +188,16 @@
   {
    "sev": "designer",
    "what": {
-    "es": "Subtítulo del amigo que está en el mismo lugar",
-    "en": "Subtitle of a friend in the viewer's place"
+    "es": "Subtítulo del jugador bajo su nombre",
+    "en": "Subtitle under the player's name"
    },
    "figma": {
     "es": "«Same Name»",
     "en": "«Same Name»"
    },
    "app": {
-    "es": "«Same Place» (texto que ya tenía la app)",
-    "en": "«Same Place» (the app's existing copy)"
+    "es": "nombre de la escena o del mundo donde está (nunca «Same Place»)",
+    "en": "name of the scene or world the player is in (never «Same Place»)"
    }
   },
   {
@@ -351,6 +351,10 @@
     {
      "es": "Textos del frame en en/es/pt_BR: «No requests yet» y su cuerpo; los títulos de sección sin la cifra (el componente la dibuja aparte, en lavanda).",
      "en": "The frame's copy in en/es/pt_BR: «No requests yet» and its body; section titles without the count (the component draws it apart, in lavender)."
+    },
+    {
+     "es": "Revisión de diseño: el subtítulo es siempre el nombre de la escena o del mundo (no «Same place»); Cerca muestra a todos los jugadores con sus estados (sin botón, ADD FRIEND, PENDING); al cambiar de pestaña la lista vuelve arriba. En esta ronda los frames de Figma se compararon en píxeles con los de la ronda anterior (idénticos salvo el nombre de ejemplo de la fila enviada en `1787:9354`) y se reutilizó la medición nodo por nodo.",
+     "en": "Design review: the subtitle is always the scene or world name (not «Same place»); Nearby shows every player with their states (no button, ADD FRIEND, PENDING); the list returns to the top when the tab changes. This round the Figma frames were pixel-compared with the previous round's (identical except the sample name of the sent row in `1787:9354`) and the node-by-node measurement was reused."
     }
    ]
   },
@@ -387,8 +391,8 @@
      "en": "«RECIEVED» in the frames: the app says RECEIVED. Fix the frame?"
     },
     {
-     "es": "«Same Name» bajo el amigo que está en el mismo lugar: la app dice «Same Place». ¿Es el texto buscado?",
-     "en": "«Same Name» under the friend in the viewer's place: the app says «Same Place». Is that the intended copy?"
+     "es": "«Same Name» / «Same Place» eran texto de referencia del diseño: los frames lo dibujan como marcador de posición y la app muestra siempre el nombre de la escena o del mundo donde está el jugador (revisión de diseño en #3580).",
+     "en": "«Same Name» / «Same Place» were a design reference text: the frames draw it as a placeholder and the app always shows the name of the scene or world the player is in (design review on #3580)."
     },
     {
      "es": "NEARBY 0: la app oculta las cifras en cero (regla del equipo). ¿Mostrar el 0 en esta pestaña?",
@@ -421,6 +425,10 @@
     {
      "es": "Cargando, error (con RETRY) e invitado no tienen frame; usan el mismo `EmptyState` pequeño y filas `FriendRowSkeleton`, que todavía no están en Figma: ¿agregar un estado de carga a `List/Friend`? Invitado conserva el candado que ya tenía.",
      "en": "Loading, error (with RETRY) and guest have no frame; they use the same small `EmptyState` and `FriendRowSkeleton` rows, which are not in Figma yet: add a loading state to `List/Friend`? Guest keeps the padlock it already had."
+    },
+    {
+     "es": "Cerca: los frames dibujan ADD FRIEND en todas las filas. Por la revisión de diseño la app lista a todos: amigos sin botón, solicitud enviada con PENDING (botón de `List/Friend`) y, al enviar una solicitud, la fila se queda y pasa de ADD FRIEND a PENDING. Una solicitud recibida de ese jugador no está dibujada: la app muestra ACCEPT / DECLINE como en Solicitudes. ¿Confirmar o preferir otro estado?",
+     "en": "Nearby: the frames draw ADD FRIEND on every row. Per the design review the app lists everyone: friends without a button, a sent request with PENDING (the `List/Friend` button) and, when a request is sent, the row stays and flips from ADD FRIEND to PENDING. A request received from that player is not drawn: the app shows ACCEPT / DECLINE as in Requests. Confirm, or prefer another state?"
     }
    ]
   }
@@ -434,7 +442,12 @@
    },
    "match": {
     "screen": "social",
-    "region": [1190, 380, 1600, 720]
+    "region": [
+     1190,
+     380,
+     1600,
+     720
+    ]
    }
   },
   {
@@ -446,7 +459,12 @@
    "match": {
     "screen": "social",
     "diff": "ff2d55",
-    "region": [100, 250, 215, 350]
+    "region": [
+     100,
+     250,
+     215,
+     350
+    ]
    }
   },
   {
@@ -458,7 +476,12 @@
    "match": {
     "screen": "social",
     "list": "extra",
-    "region": [160, 260, 200, 300]
+    "region": [
+     160,
+     260,
+     200,
+     300
+    ]
    }
   },
   {
@@ -470,7 +493,12 @@
    "match": {
     "screen": "social",
     "what": "box",
-    "region": [100, 150, 260, 250]
+    "region": [
+     100,
+     150,
+     260,
+     250
+    ]
    }
   },
   {
@@ -481,7 +509,12 @@
    },
    "match": {
     "screen": "social",
-    "region": [100, 540, 215, 660]
+    "region": [
+     100,
+     540,
+     215,
+     660
+    ]
    }
   },
   {
@@ -503,7 +536,12 @@
    },
    "match": {
     "screen": "1787-9551",
-    "region": [250, 130, 800, 200]
+    "region": [
+     250,
+     130,
+     800,
+     200
+    ]
    }
   },
   {
@@ -526,7 +564,12 @@
    "match": {
     "screen": "social-request",
     "diff": "^h (60 -> 25\\.8|54 -> 22\\.8|30 -> 22\\.7|40 -> 15\\.8)",
-    "region": [250, 640, 800, 720]
+    "region": [
+     250,
+     640,
+     800,
+     720
+    ]
    }
   },
   {
@@ -539,7 +582,12 @@
     "screen": "social",
     "what": "box",
     "diff": "radius 107\\.\\d+ -> 30",
-    "region": [250, 200, 320, 720]
+    "region": [
+     250,
+     200,
+     320,
+     720
+    ]
    }
   },
   {
@@ -552,7 +600,12 @@
     "screen": "social",
     "what": "image",
     "diff": "radius 0 -> 27",
-    "region": [250, 200, 320, 720]
+    "region": [
+     250,
+     200,
+     320,
+     720
+    ]
    }
   },
   {
@@ -563,7 +616,12 @@
    },
    "match": {
     "screen": "__1787-(9328|9602)$",
-    "region": [740, 295, 775, 430]
+    "region": [
+     740,
+     295,
+     775,
+     430
+    ]
    }
   },
   {
@@ -576,7 +634,12 @@
     "screen": "social__1787-9328",
     "what": "box",
     "diff": "w 156 -> 159\\.6",
-    "region": [620, 600, 790, 680]
+    "region": [
+     620,
+     600,
+     790,
+     680
+    ]
    }
   },
   {
@@ -589,7 +652,12 @@
     "screen": "social",
     "what": "box",
     "diff": "^radius 100 -> 1998$",
-    "region": [450, 290, 590, 420]
+    "region": [
+     450,
+     290,
+     590,
+     420
+    ]
    }
   },
   {
@@ -602,7 +670,12 @@
     "screen": "social",
     "what": "icon",
     "diff": "#ffffff', '#dccbec",
-    "region": [480, 315, 560, 395]
+    "region": [
+     480,
+     315,
+     560,
+     395
+    ]
    }
   },
   {
@@ -615,7 +688,12 @@
     "screen": "social",
     "what": "text",
     "diff": "y 4[48]0 -> 4[37]\\d\\.\\d \\(-2\\.\\d\\)$",
-    "region": [270, 430, 770, 540]
+    "region": [
+     270,
+     430,
+     770,
+     540
+    ]
    }
   }
  ]
