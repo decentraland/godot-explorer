@@ -341,7 +341,8 @@ func _async_show_discover_ftue_screen(campaign_resolution: Dictionary) -> void:
 
 ## Entry point to the first-time experience, after the profile deploy. An install attributed
 ## to a campaign boots straight into the scene the ad sold; anything that does not resolve
-## falls through to today's FTUE, which stays the default path, not a degraded one.
+## falls through to today's FTUE, which stays the default path, not a degraded one, or to
+## Discover when FeatureFlags.FLAG_FTUE_SKIP_TO_DISCOVER is on.
 func _async_start_ftue() -> void:
 	var resolution := await Global.campaigns.async_resolve_pending()
 	# That await can suspend for tens of seconds (attribution, then the map). Anything that
@@ -364,6 +365,14 @@ func _async_start_ftue() -> void:
 		# server-side data, so a corrected one can still land instead of a typo burning it.
 		resolution["fallback_reason"] = boot_failure
 		resolution["campaign"] = {}
+
+	if Global.feature_flags.is_ftue_skip_to_discover_enabled():
+		Global.metrics.track_screen_viewed(
+			"FTUE_SKIPPED_BY_FLAG", JSON.stringify(CampaignResolution.metrics_context(resolution))
+		)
+		# The SKIP button's exit: Discover, or a pending cold-start deeplink.
+		async_close_sign_in()
+		return
 
 	await _async_show_discover_ftue_screen(resolution)
 
@@ -417,7 +426,8 @@ func _async_boot_explorer_at(position_and_realm: Array, is_world: bool) -> bool:
 func async_show_avatar_create_screen():
 	track_lobby_screen("AVATAR_CREATE")
 	# Ahead of the FTUE gate, so deciding the single-place bypass never waits on the network.
-	ftue_screen.prefetch_places()
+	if not Global.feature_flags.is_ftue_skip_to_discover_enabled():
+		ftue_screen.prefetch_places()
 	button_back.show()
 	show_panel(control_avatar_create)
 	avatar_preview.reparent(avatar_preview_container_avatar_create)
@@ -1259,6 +1269,10 @@ func _get_device_anchor_id() -> String:
 func _on_button_play_as_guest_pressed():
 	Global.metrics.track_click_button("PLAY_GUEST", "ACCOUNT_HOME", "")
 	_accept_eula()
+	await _async_start_guest_login()
+
+
+func _async_start_guest_login() -> void:
 	show_account_home_loading_screen()
 
 	waiting_for_new_wallet = true
@@ -1323,14 +1337,16 @@ func _fail_guest_login(attempt: int, reason: String) -> void:
 	# Recoverable — just triggers the retry modal, so keep it out of Sentry.
 	push_warning("Guest login failed: " + reason)
 	show_account_home_screen()
-	await _async_show_guest_login_error()
+	if await _async_show_guest_login_error():
+		await _async_start_guest_login()
 
 
+## True once the player pressed TRY AGAIN.
 # gdlint:ignore = async-function-name
-func _async_show_guest_login_error() -> void:
+func _async_show_guest_login_error() -> bool:
 	var modal = await Global.modal_manager._async_create_modal()
 	if not modal:
-		return
+		return false
 	modal.set_title(TranslationKey.new("LOBBY_SOMETHING_WENT_WRONG"))
 	modal.set_body(TranslationKey.new("LOBBY_GUEST_SESSION_FAILED"))
 	modal.set_primary_button_text(TranslationKey.new("COMMON_TRY_AGAIN"))
@@ -1341,6 +1357,7 @@ func _async_show_guest_login_error() -> void:
 	modal.show()
 	await modal.button_primary.pressed
 	Global.modal_manager.close_current_modal()
+	return true
 
 
 ## Preview deeplink on an install with no session to recover: sign in silently as the

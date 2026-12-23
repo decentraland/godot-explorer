@@ -587,6 +587,7 @@ func _ready():
 	dcl_env_explicit = env_source != "default"
 	if env != "org":
 		print("[GLOBAL] Environment set to: ", env, " (source: ", env_source, ")")
+	GatewayLaunch.select(deep_link_obj)
 
 	# Dev/testing: disable profile deploys so fake-owned wearables never publish.
 	if deep_link_obj.disable_profile_deploy:
@@ -615,6 +616,8 @@ func _ready():
 	# this directory and would log an error if it doesn't exist yet (fresh install).
 	if not DirAccess.dir_exists_absolute("user://content/"):
 		DirAccess.make_dir_absolute("user://content/")
+
+	ContentProvider.set_optimized_assets_version(config.optimized_assets_version)
 
 	# Clear cache if needed (startup flag or version changed) - await completion
 	print(
@@ -1747,6 +1750,7 @@ func _notification(what: int) -> void:
 				if not parsed.dclenv.is_empty():
 					DclGlobal.set_dcl_environment(parsed.dclenv)
 					dcl_env_explicit = true
+				GatewayLaunch.select(parsed)
 
 			# READY = launch intent (the tap started it); FOCUS_IN = already running.
 			deep_link_router.process_deep_link(

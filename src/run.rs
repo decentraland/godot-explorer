@@ -44,6 +44,10 @@ pub fn run(
         args.push("--test-runner");
     }
 
+    // Explicit parcel lists still run against the supplied realm (including coverage).
+    if scene_tests && extras.is_empty() {
+        args.extend(["--headless", "--scene-test", "local"]);
+    }
     for extra in &extras {
         args.push(extra);
     }

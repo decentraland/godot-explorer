@@ -197,9 +197,9 @@ func _ready():
 	Global.open_backpack.connect(_on_backpack_open)
 
 	# Connect deep link router signals for path-based actions
-	Global.deep_link_router.deep_link_jump.connect(_on_deep_link_jump)
-	Global.deep_link_router.deep_link_open_event.connect(_on_deep_link_open_event)
-	Global.deep_link_router.deep_link_open_place.connect(_on_deep_link_open_place)
+	Global.deep_link_router.deep_link_jump.connect(_on_discover_open)
+	Global.deep_link_router.deep_link_open_event.connect(func(_id: String): _on_discover_open())
+	Global.deep_link_router.deep_link_open_place.connect(func(_id: String): _on_discover_open())
 
 	# Connect to loading state signals
 	Global.loading_started.connect(_on_loading_started)
@@ -345,7 +345,7 @@ func _ready():
 			if not Global.deep_link_obj.preview.is_empty():
 				Global.scene_fetcher.set_preview_url(cmd_realm)
 	else:
-		var boot_realm: String = Global.get_config().last_realm_joined
+		var boot_realm: String = DclUrls.boot_realm(Global.get_config().last_realm_joined)
 		if boot_realm.is_empty():
 			boot_realm = FALLBACK_BOOT_REALM
 		Navigator.async_go(
@@ -385,7 +385,6 @@ func _ready():
 
 	Global.open_profile_by_address.connect(_async_open_profile_by_address)
 	Global.open_profile_by_avatar.connect(_async_open_profile_by_avatar)
-	Global.open_own_profile.connect(_on_global_open_own_profile)
 
 	ui_root.grab_focus.call_deferred()
 
@@ -1304,16 +1303,6 @@ func _on_control_menu_open_profile() -> void:
 	_open_own_profile()
 
 
-func _on_global_open_own_profile() -> void:
-	if Global.is_orientation_portrait():
-		return
-	friends_panel.hide_panel()
-	notifications_panel.hide_panel()
-	discover_panel.hide_panel()
-	navbar.collapse()
-	_open_own_profile()
-
-
 func _open_own_profile() -> void:
 	var profile := Global.player_identity.get_profile_or_null()
 	if profile != null:
@@ -1447,7 +1436,6 @@ func _on_toast_mark_as_read(notification_d: Dictionary) -> void:
 func _on_loading_started() -> void:
 	_is_loading = true
 	_ban_check_generation += 1
-	Global.modal_manager.ban_pre_check_active = false
 	# Drop stale transient system toasts (e.g. copied-to-clipboard) from a previous run.
 	NotificationsManager.clear_system_toasts()
 	_session_hide_main_hud = false
@@ -1469,8 +1457,7 @@ func _on_loading_finished() -> void:
 	_update_version_label()
 	# Drain any toast queued while loading (or orphaned during the lobby before this consumer existed).
 	NotificationsManager.kick_queue()
-	if not Global.modal_manager.ban_pre_check_active:
-		_async_run_ban_check()
+	_async_run_ban_check()
 
 
 func _async_run_ban_check() -> void:
@@ -1493,7 +1480,6 @@ func _async_run_ban_check() -> void:
 
 	var allowed = await Global.async_check_scene_access(scene_id, realm_name)
 	if not allowed and generation == _ban_check_generation:
-		Global.modal_manager.ban_pre_check_active = true
 		Global.modal_manager.async_show_ban_pre_check_modal()
 
 
@@ -1603,27 +1589,6 @@ func _notification(what: int) -> void:
 		Global.deep_link_router.route()
 
 
-func _on_deep_link_jump() -> void:
-	control_menu.async_show_discover()
-	if is_instance_valid(control_menu.control_discover.instance):
-		# Only open the sheet when it actually has a place loaded — a deeplink with no
-		# navigation target must land on Discover itself, not an empty "Scene Title" card.
-		if not control_menu.control_discover.instance.jump_in.item_data.is_empty():
-			control_menu.control_discover.instance.jump_in.open_panel()
-
-
-func _on_deep_link_open_event(event_id: String) -> void:
-	control_menu.async_show_discover()
-	if is_instance_valid(control_menu.control_discover.instance):
-		control_menu.control_discover.instance.async_open_event_by_id(event_id)
-
-
-func _on_deep_link_open_place(place_id: String) -> void:
-	control_menu.async_show_discover()
-	if is_instance_valid(control_menu.control_discover.instance):
-		control_menu.control_discover.instance.async_open_place_by_id(place_id)
-
-
 func _on_emote_wheel_emote_wheel_closed() -> void:
 	# Restore the chat messages and the movement joystick hidden while the wheel was open,
 	# unless the main HUD is hidden. The joypad stays visible with the wheel, so it isn't
@@ -1684,15 +1649,21 @@ func _close_all_panels():
 	_show_joypad()
 
 
-func _on_discover_open():
-	_enter_menu_screen()
+func _on_discover_open() -> void:
+	if Global.is_orientation_portrait() or discover_panel.visible:
+		return
+	# The panel is laid out by the navbar's reveal: shown with the navbar collapsed it has no width.
+	_show_discover_panel()
+	navbar.open_navbar_silently()
+	navbar.set_button_pressed(navbar.BUTTON.DISCOVER)
 
 
 # Shared cleanup entering a fullscreen menu screen: collapse the navbar, close the side panels.
 # Doesn't hide the navbar node too — the screen already draws above it by tree order, so the
 # collapsed toggle just stays covered, with no hide/show round trip to flash it for a frame.
 func _enter_menu_screen():
-	navbar.collapse()
+	if navbar.is_open():  # navbar_closed would close the menu this screen opens in (#3598)
+		navbar.collapse()
 	_show_joypad()
 	_close_left_panel(friends_panel)
 	_close_left_panel(notifications_panel)

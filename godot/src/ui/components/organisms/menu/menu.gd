@@ -21,6 +21,7 @@ var current_screen_name: String = ""
 var _fade_tweens: Dictionary = {}
 var _credits_page: CreditsPage = null
 var _credits_was_portrait: bool = true
+var _credits_opened_menu: bool = false
 var _close_modulate_tween: Tween = null
 var _close_hide_tween: Tween = null
 
@@ -62,7 +63,6 @@ func _ready():
 	static_button_discover.button_group = btn_group
 	static_button_settings.button_group = btn_group
 	portrait_button_profile.button_group = btn_group
-	Global.open_discover.emit()
 	static_button_discover.button_pressed = true
 
 	account_deletion_pop_up.hide()
@@ -90,12 +90,13 @@ func _ready():
 	Global.notification_clicked.connect(_on_notification_clicked)
 
 	Global.deep_link_router.deep_link_received.connect(_on_deep_link_received)
-	Global.deep_link_router.deep_link_jump.connect(_async_on_deep_link_jump)
-	Global.deep_link_router.deep_link_open_event.connect(_async_on_deep_link_open_event)
-	Global.deep_link_router.deep_link_open_place.connect(_async_on_deep_link_open_place)
+	if not is_in_game:
+		Global.deep_link_router.deep_link_jump.connect(_async_on_deep_link_jump)
+		Global.deep_link_router.deep_link_open_event.connect(_async_on_deep_link_open_event)
+		Global.deep_link_router.deep_link_open_place.connect(_async_on_deep_link_open_place)
+		Global.open_discover.connect(async_show_discover)
 	Global.open_settings.connect(async_show_settings)
 	Global.open_backpack.connect(async_show_backpack)
-	Global.open_discover.connect(async_show_discover)
 	Global.open_credits.connect(async_show_credits)
 	Global.open_own_profile.connect(async_show_own_profile)
 	Global.open_profile_editor.connect(async_show_profile_editor)
@@ -175,6 +176,7 @@ func async_show_credits(source: String = "UNKNOWN"):
 	# entry point reports itself for free.
 	if Global.metrics != null:
 		Global.metrics.track_click_button("OPEN_CREDITS", source, Iap.analytics_context())
+	_credits_opened_menu = not is_open
 	_open()
 	_credits_was_portrait = Global.is_orientation_portrait()
 	Global.set_orientation_portrait()
@@ -192,6 +194,9 @@ func _on_credits_page_closed() -> void:
 		_credits_page = null
 		if not _credits_was_portrait:
 			Global.set_orientation_landscape()
+		if _credits_opened_menu:
+			_credits_opened_menu = false
+			async_close()
 
 
 func async_show_backpack(on_emotes := false):
@@ -249,7 +254,7 @@ func _open():
 		_close_hide_tween.kill()
 	if selected_node and not selected_node.instance:
 		selected_node = null
-	if not selected_node:
+	if not selected_node and not is_in_game:
 		async_show_discover(false)
 	if not visible:
 		show()

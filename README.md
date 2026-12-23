@@ -189,8 +189,11 @@ The label is automatically removed after the build is triggered on PRs.
 # Run integration tests
 cargo run -- run --itest
 
-# Run scene tests
+# Run local scene tests headless (no realm server)
 cargo run -- run --stest
+
+# Run SDK tests from a separately hosted scene-explorer-tests realm
+cargo run -- run --stest -- --scene-test '[[52,-52]]' --realm http://localhost:7666/scene-explorer-tests
 
 # Generate test coverage
 rustup component add llvm-tools-preview

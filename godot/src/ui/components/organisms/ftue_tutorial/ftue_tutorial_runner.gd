@@ -420,7 +420,7 @@ func _chat_button() -> Control:
 
 
 # A modal sits above the overlay, but the overlay takes touches in _input, before the modal's
-# buttons could. "Back to Discover" leaves a menu open: closing it would undo the player's choice.
+# buttons could.
 func _wait_for_modal() -> bool:
 	if Global.modal_manager.is_any_modal_open():
 		if not _behind_modal:
@@ -582,7 +582,7 @@ func _has_equipped_something() -> bool:
 
 
 # The page the menu switched to, not the Backpack node's visibility: it stays visible while
-# another page (Discover after "Back to Discover") fades in over it.
+# another page fades in over it.
 func _in_open_backpack() -> bool:
 	if step != Step.EQUIP and not (step == Step.BACKPACK and _engaged):
 		return false
@@ -591,7 +591,7 @@ func _in_open_backpack() -> bool:
 
 
 func _on_menu_closed() -> void:
-	# Left behind a modal (e.g. its "Back to Discover"): not a way out; the step resumes.
+	# Left behind a modal: not a way out; the step resumes.
 	if _behind_modal:
 		return
 	if step == Step.EQUIP and _engaged:
