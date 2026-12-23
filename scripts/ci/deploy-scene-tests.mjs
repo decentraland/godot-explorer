@@ -23,7 +23,7 @@ const SDK_COMMANDS = path.join(SUITE, 'node_modules/.bin/sdk-commands')
 const WORLDS = (process.env.WORLDS_SERVER || 'https://worlds-content-server.decentraland.org').replace(/\/+$/, '')
 
 // A PR's zone: 30x30 parcels on the World's west half (x -150..-31), away from the merged scenes'
-// own parcels. Every scene goes in, at the same place in every zone (they span 3x23). Two PRs share
+// own parcels. Every scene goes in, at the same place in every zone (they span 10x27). Two PRs share
 // a zone only when their numbers are 40 apart, so a PR's scenes carry its number in their title and
 // its undeploy removes only those.
 const ZONE_SIZE = 30

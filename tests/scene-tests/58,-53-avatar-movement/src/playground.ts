@@ -1,96 +1,64 @@
 import {
-  Billboard,
-  BillboardMode,
-  ColliderLayer,
-  Material,
-  MeshCollider,
-  MeshRenderer,
+  AvatarLocomotionSettings,
+  InputModifier,
   Physics,
-  TextShape,
   Transform,
-  TriggerArea,
-  engine,
-  triggerAreaEventsSystem,
-  type Entity
+  engine
 } from '@dcl/sdk/ecs'
 import { Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
-import { ZONES, type ZoneName } from './zones'
-
-const ZONE_COLORS: Record<ZoneName, Color4> = {
-  stick: Color4.create(0.1, 0.25, 0.7, 1),
-  ice: Color4.create(0.75, 0.92, 1, 1),
-  fly: Color4.create(0.45, 0.2, 0.65, 1)
-}
-const ZONE_SIGNS: Record<ZoneName, string> = {
-  stick: 'STICK\nthe push sets the speed',
-  ice: 'ICE\nyou keep sliding',
-  fly: 'FLY\nlook up and push forward'
-}
+import { movePlayerTo, triggerEmote } from '~system/RestrictedActions'
+import { box, goAndCome, pad, sign } from './build'
+import { CLIPS, chooseClip } from './rules/clips'
+import { startDash } from './rules/dash'
+import { PILLAR } from './rules/face'
+import { STATION, trackAt } from './rules/rail'
+import { ZONES } from './zones'
 
 const FREEZE_SECONDS = 3
+const GREY = Color4.Gray()
+const ORANGE = Color4.create(1, 0.5, 0, 1)
+
 /** The wall in the stick zone: its south face, and where it ends to the east. */
 export const WALL = { x: 11, z: 24, width: 5, depth: 0.4 }
 /** The platform goes from one end to the other and back in the stick zone. */
 export const PLATFORM = { z: 17, from: 3.5, to: 9.5, period: 8 }
-
-function box(
-  position: Vector3,
-  scale: Vector3,
-  color: Color4,
-  solid: boolean,
-  rotation = Quaternion.Identity()
-): Entity {
-  const entity = engine.addEntity()
-  Transform.create(entity, { position, scale, rotation })
-  MeshRenderer.setBox(entity)
-  Material.setPbrMaterial(entity, {
-    albedoColor: color,
-    metallic: 0,
-    roughness: 1
-  })
-  if (solid) MeshCollider.setBox(entity)
-  return entity
+export const DISC = { x: 36.5, z: 16.5, size: 4.5, degreesPerSecond: 40 }
+export const LIFT = { x: 44, z: 16.5, from: 0.1, to: 5, period: 8 }
+export const PUSHER = { x: 36, from: 21, to: 25, period: 6 }
+/** The inside of the corner, open to the south-west. */
+export const CORNER = { x: 46, z: 24 }
+export const ROOF = { x: 41, z: 28.5, under: 2.4 }
+export const SLOW = { walkSpeed: 1, jogSpeed: 3, runSpeed: 4 }
+export const SLOW_PAD = { x: 36, z: 12 }
+export const NO_JUMP_PAD = { x: 40, z: 12 }
+export const TELEPORT_PAD = { x: 44, z: 12 }
+export const TELEPORT_TO = Vector3.create(35, 0, 29.5)
+/** The wall to climb, which goes `reach` to each side of `x`. */
+export const CLIFF = {
+  x: 8,
+  reach: 2.5,
+  south: 42,
+  depth: 3,
+  width: 7,
+  height: 6,
+  period: 12
 }
-
-function sign(position: Vector3, text: string, fontSize = 3): void {
-  const entity = engine.addEntity()
-  Transform.create(entity, { position })
-  Billboard.create(entity, { billboardMode: BillboardMode.BM_Y })
-  TextShape.create(entity, {
-    text,
-    fontSize,
-    textColor: Color4.White(),
-    outlineWidth: 0.15,
-    outlineColor: Color4.Black()
-  })
-}
-
-function pad(
-  x: number,
-  z: number,
-  color: Color4,
-  label: string,
-  enter: () => void,
-  exit?: () => void
-): void {
-  box(Vector3.create(x, 0.03, z), Vector3.create(2, 0.04, 2), color, false)
-  sign(Vector3.create(x, 0.6, z + 1.2), label, 1.5)
-  const area = engine.addEntity()
-  Transform.create(area, {
-    position: Vector3.create(x, 0.4, z),
-    scale: Vector3.create(2, 0.8, 2)
-  })
-  TriggerArea.setBox(area, ColliderLayer.CL_PLAYER)
-  triggerAreaEventsSystem.onTriggerEnter(area, enter)
-  if (exit !== undefined) triggerAreaEventsSystem.onTriggerExit(area, exit)
-}
+export const cliff = engine.addEntity()
+export const TOWERS = [
+  { x: 37, z: 40, height: 4 },
+  { x: 43, z: 45, height: 9 },
+  { x: 37, z: 51, height: 14 },
+  { x: 43, z: 57, height: 20 }
+]
+export const DASH_PAD = { x: 56, z: 37 }
+export const DASH_WALL = { z: 61, depth: 0.1 }
 
 /** The same three pushes, for the explorer's controller and for the one of the stick zone. */
 function pushPads(z: number): void {
   pad(4, z, Color4.Yellow(), 'impulse up', () => {
     Physics.applyImpulseToPlayer(Vector3.create(0, 10, 0))
   })
-  pad(8, z, Color4.create(1, 0.5, 0, 1), 'impulse >', () => {
+  pad(8, z, ORANGE, 'impulse >', () => {
     Physics.applyImpulseToPlayer(Vector3.create(10, 0, 0))
   })
   const wind = engine.addEntity()
@@ -108,69 +76,214 @@ function pushPads(z: number): void {
   )
 }
 
+/** What a scene asks of any controller: the explorer's obeys, and so does the one of this scene. */
+function settingPads(z: number): void {
+  pad(
+    SLOW_PAD.x,
+    z,
+    Color4.Teal(),
+    'slow',
+    () => {
+      AvatarLocomotionSettings.createOrReplace(engine.PlayerEntity, SLOW)
+    },
+    () => {
+      AvatarLocomotionSettings.deleteFrom(engine.PlayerEntity)
+    }
+  )
+  pad(
+    NO_JUMP_PAD.x,
+    z,
+    Color4.Magenta(),
+    'no jump',
+    () => {
+      InputModifier.createOrReplace(engine.PlayerEntity, {
+        mode: InputModifier.Mode.Standard({ disableJump: true })
+      })
+    },
+    () => {
+      InputModifier.deleteFrom(engine.PlayerEntity)
+    }
+  )
+}
+
 function freeze(): void {
   const until = Date.now() + FREEZE_SECONDS * 1000
   while (Date.now() < until);
 }
 
-function movePlatform(platform: Entity): void {
-  let time = 0
-  engine.addSystem((dt: number) => {
-    time += dt
-    const way = (1 - Math.cos((time / PLATFORM.period) * 2 * Math.PI)) / 2
-    Transform.getMutable(platform).position.x =
-      PLATFORM.from + (PLATFORM.to - PLATFORM.from) * way
-  })
-}
-
-export function createPlayground(): void {
+function buildFloor(): void {
   box(
-    Vector3.create(16, 0, 16),
-    Vector3.create(32, 0.02, 32),
+    Vector3.create(32, 0, 32),
+    Vector3.create(64, 0.02, 64),
     Color4.create(0.12, 0.12, 0.14, 1),
     false
   )
-  for (const { name, min, max } of ZONES) {
-    const center = Vector3.create(
-      (min.x + max.x) / 2,
-      0.01,
-      (min.z + max.z) / 2
-    )
+  for (const { min, max, color, sign: text } of ZONES) {
+    const x = (min.x + max.x) / 2
+    const z = (min.z + max.z) / 2
     box(
-      center,
+      Vector3.create(x, 0.01, z),
       Vector3.create(max.x - min.x, 0.03, max.z - min.z),
-      ZONE_COLORS[name],
+      color,
       false
     )
-    sign(Vector3.create(center.x, 3, min.z), ZONE_SIGNS[name])
+    sign(Vector3.create(x, 3, min.z), text)
   }
+}
 
-  pushPads(5)
+function buildStickZone(): void {
   pushPads(12)
   pad(13, 16, Color4.Red(), `hang ${FREEZE_SECONDS} s`, freeze)
-
-  const grey = Color4.Gray()
   const { x, z, width, depth } = WALL
   box(
     Vector3.create(x, 1.5, z + depth / 2),
     Vector3.create(width, 3, depth),
-    grey,
+    GREY,
     true
   )
   // 20 degrees, up to the north
   box(
     Vector3.create(4, 0.9, 24.5),
     Vector3.create(3, 0.2, 6),
-    grey,
+    GREY,
     true,
     Quaternion.fromEulerDegrees(-20, 0, 0)
   )
-  movePlatform(
+  const from = Vector3.create(PLATFORM.from, 0.05, PLATFORM.z)
+  const to = Vector3.create(PLATFORM.to, 0.05, PLATFORM.z)
+  const platform = box(from, Vector3.create(3, 0.1, 3), GREY, true)
+  goAndCome(platform, from, to, PLATFORM.period)
+}
+
+function buildCourse(): void {
+  settingPads(SLOW_PAD.z)
+  pad(TELEPORT_PAD.x, TELEPORT_PAD.z, Color4.White(), 'teleport', () => {
+    void movePlayerTo({ newRelativePosition: TELEPORT_TO })
+  })
+
+  const disc = box(
+    Vector3.create(DISC.x, 0.05, DISC.z),
+    Vector3.create(DISC.size, 0.1, DISC.size),
+    GREY,
+    true
+  )
+  let turned = 0
+  engine.addSystem((dt: number) => {
+    turned = (turned + DISC.degreesPerSecond * dt) % 360
+    Transform.getMutable(disc).rotation = Quaternion.fromEulerDegrees(
+      0,
+      turned,
+      0
+    )
+  })
+
+  // Most of it is under the floor, so that nobody ends up below it.
+  const height = LIFT.to + 1
+  const low = Vector3.create(LIFT.x, LIFT.from - height / 2, LIFT.z)
+  const high = Vector3.create(LIFT.x, LIFT.to - height / 2, LIFT.z)
+  const lift = box(low, Vector3.create(3, height, 3), GREY, true)
+  goAndCome(lift, low, high, LIFT.period)
+
+  const south = Vector3.create(PUSHER.x, 1, PUSHER.from)
+  const north = Vector3.create(PUSHER.x, 1, PUSHER.to)
+  const pusher = box(south, Vector3.create(4, 2, 1), Color4.Red(), true)
+  goAndCome(pusher, south, north, PUSHER.period)
+
+  box(
+    Vector3.create(CORNER.x - 2, 1.5, CORNER.z + 0.2),
+    Vector3.create(4, 3, 0.4),
+    GREY,
+    true
+  )
+  box(
+    Vector3.create(CORNER.x + 0.2, 1.5, CORNER.z - 2),
+    Vector3.create(0.4, 3, 4),
+    GREY,
+    true
+  )
+  box(
+    Vector3.create(ROOF.x, ROOF.under + 0.1, ROOF.z),
+    Vector3.create(5, 0.2, 4),
+    GREY,
+    true
+  )
+}
+
+function buildCliff(): void {
+  const { x, reach, south, depth, width, height, period } = CLIFF
+  const west = Vector3.create(x - reach, height / 2, south + depth / 2)
+  const east = Vector3.create(x + reach, height / 2, south + depth / 2)
+  const size = Vector3.create(width, height, depth)
+  box(west, size, GREY, true, Quaternion.Identity(), cliff)
+  goAndCome(cliff, west, east, period)
+}
+
+function buildClipPads(): void {
+  Object.entries(CLIPS).forEach(([label, name], index) => {
+    pad(20 + index * 4, 38, Color4.White(), label, () => {
+      chooseClip(name)
+    })
+  })
+  pad(24, 42, ORANGE, 'emote', () => {
+    void triggerEmote({ predefinedEmote: 'dance' })
+  })
+}
+
+function buildTrack(): void {
+  const pieces = 32
+  for (let piece = 0; piece < pieces; piece++) {
+    const at = trackAt(piece / pieces)
     box(
-      Vector3.create(PLATFORM.from, 0.05, PLATFORM.z),
-      Vector3.create(3, 0.1, 3),
-      grey,
+      Vector3.create(at.x, at.y - 0.1, at.z),
+      Vector3.create(0.3, 0.1, 0.3),
+      Color4.White(),
+      false
+    )
+  }
+  box(
+    Vector3.create(STATION.x, 0.03, STATION.z),
+    Vector3.create(1.6, 0.04, 1.6),
+    Color4.White(),
+    false
+  )
+}
+
+function buildTowers(): void {
+  for (const { x, z, height } of TOWERS)
+    box(
+      Vector3.create(x, height / 2, z),
+      Vector3.create(4, height, 4),
+      GREY,
       true
     )
+}
+
+function buildDashLane(): void {
+  pad(DASH_PAD.x, DASH_PAD.z, Color4.White(), 'dash', startDash)
+  box(
+    Vector3.create(DASH_PAD.x, 1.5, DASH_WALL.z + DASH_WALL.depth / 2),
+    Vector3.create(12, 3, DASH_WALL.depth),
+    GREY,
+    true
   )
+}
+
+export function createPlayground(): void {
+  buildFloor()
+  // Outside of the zones, for the explorer's controller.
+  pushPads(5)
+  settingPads(5)
+  buildStickZone()
+  buildCourse()
+  buildCliff()
+  buildClipPads()
+  box(
+    Vector3.create(PILLAR.x, 1.5, PILLAR.z),
+    Vector3.create(1, 3, 1),
+    GREY,
+    true
+  )
+  buildTrack()
+  buildTowers()
+  buildDashLane()
 }
