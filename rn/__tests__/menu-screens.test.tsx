@@ -26,6 +26,7 @@ import { ApiProvider } from '../src/discover/ApiContext';
 import { createMockApi as createDiscoverMockApi } from '../src/discover/mockApi';
 import { shareScene } from '../src/menu/share';
 import { Share } from 'react-native';
+import { FriendRow } from '@dcl/ui-native';
 
 const enterWorld = jest.fn();
 
@@ -371,6 +372,33 @@ describe('SocialPanel', () => {
     expect(json(tree)).toContain('ADD FRIEND');
     press(tree, 'FRIENDS');
     expect(json(tree)).toContain('No friends yet');
+  });
+
+  it('opens the profile from a nearby row and leaves the other rows alone', () => {
+    const onProfile = jest.fn();
+    const tree = mount(
+      <SocialPanel
+        state={{ status: 'ready', ...mockSocial }}
+        actions={actions}
+        onProfile={onProfile}
+      />,
+    );
+    const rows = () => tree.root.findAllByType(FriendRow);
+    expect(rows().every(r => r.props.onPress === undefined)).toBe(true);
+    press(tree, 'NEARBY');
+    const [first] = mockSocial.nearby;
+    const row = rows().find(r => r.props.name === first.name)!;
+    act(() =>
+      row
+        .findAll(n => typeof n.props.onPress === 'function')[0]
+        .props.onPress(),
+    );
+    expect(onProfile).toHaveBeenCalledWith(first.address);
+    press(tree, t('MENU_SOCIAL_ADD_FRIEND'));
+    expect(actions.add).toHaveBeenCalledWith(first.address);
+    press(tree, 'REQUESTS');
+    expect(rows().every(r => r.props.onPress === undefined)).toBe(true);
+    expect(onProfile).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the tab when a reload brings the first friend', () => {

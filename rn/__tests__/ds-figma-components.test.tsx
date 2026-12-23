@@ -105,6 +105,17 @@ describe('Design system components from Figma', () => {
     expect(onAccept).toHaveBeenCalled();
   });
 
+  it('FriendRow makes the player part pressable only with onPress', () => {
+    const inert = render(<FriendRow name="Ana" />);
+    const pressables = (tree: ReturnType<typeof create>) =>
+      tree.root.findAll(n => typeof n.props.onPress === 'function');
+    expect(pressables(inert)).toHaveLength(0);
+    const onPress = jest.fn();
+    const tree = render(<FriendRow name="Ana" onPress={onPress} />);
+    act(() => pressables(tree)[0].props.onPress());
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
   it('FriendRowSkeleton draws the avatar and the name and place lines', () => {
     const tree = render(<FriendRowSkeleton />);
     expect(tree.root.findAllByType(Skeleton)).toHaveLength(3);
