@@ -12,7 +12,7 @@ import {
   tap
 } from 'testing-library/src/utils/input'
 import { yawOf } from '../../motion'
-import { movementInfo } from '../../movement'
+import { movementInfo, type MovementInfo } from '../../movement'
 import {
   CLIFF,
   CORNER,
@@ -33,7 +33,7 @@ import {
   WALL
 } from '../../playground'
 import { LEAN_IN_TURN } from '../../rules/bike'
-import { CLIPS } from '../../rules/clips'
+import { CLIP_PADS, REWIND_SECONDS } from '../../rules/clips'
 import { PILLAR } from '../../rules/face'
 import { JOG_SPEED, RUN_SPEED, WALK_SPEED } from '../../rules/ground'
 import { LAP_SECONDS, STATION, TRACK_HEIGHT } from '../../rules/rail'
@@ -51,6 +51,8 @@ const toTheRight = (degrees: number): { x: number; y: number } => ({
 })
 /** Pushes under this do nothing; the stick goes from 0 to 1 over the rest. */
 const DEAD_ZONE = 0.5
+/** Time for a clip to download and to be read. */
+const CLIP_LOAD_TICKS = 600
 
 function position(): Vector3 {
   return Transform.get(engine.PlayerEntity).position
@@ -533,21 +535,83 @@ test('avatar-movement: Jump lets go of the wall', async function (context) {
   assert(position().z < CLIFF.south - 0.6, 'the player is still at the wall')
 })
 
-test('avatar-movement: the scene picks the animation, and the info tells where it is', async function (context) {
-  await start(context, Vector3.create(24, 0, 38))
-  const seen = await watch(
-    () => movementInfo()?.activeAnimationState,
-    async () => {
-      await context.helpers.waitNTicks(90)
-    }
-  )
-  const { src, duration, loopCount } = seen[seen.length - 1] ?? {}
-  assert(src === `${CLIPS.walk}.glb`, `the clip is ${src}`)
-  assert((loopCount ?? 0) > 0, 'the clip did not loop')
+type ClipState = NonNullable<MovementInfo['activeAnimationState']>
+
+/** What the client says of the clip of a pad for `ticks` updates, once its file has loaded. */
+async function playPad(
+  context: TestFunctionContext,
+  pad: { x: number; z: number; name: string },
+  ticks: number
+): Promise<ClipState[]> {
+  await start(context, Vector3.create(pad.x, 0, pad.z))
+  const state = (): ClipState | undefined =>
+    movementInfo()?.activeAnimationState
+  const src = `assets/clips/${pad.name}.glb`
+  for (let tick = 0; tick < CLIP_LOAD_TICKS && state()?.src !== src; tick++)
+    await context.helpers.waitNTicks(1)
+  const seen = await watch(state, async () => {
+    await context.helpers.waitNTicks(ticks)
+  })
+  const clips = seen.filter((clip): clip is ClipState => clip !== undefined)
+  assert(clips.length === seen.length, `${pad.name} stops playing`)
   assert(
-    top(seen.map((state) => state?.playbackTime ?? 0)) <= (duration ?? 0),
+    clips.every((clip) => clip.src === src),
+    `another clip than ${pad.name} plays`
+  )
+  return clips
+}
+
+test('avatar-movement: a clip of the scene loops, and the info tells where it is', async function (context) {
+  const seen = await playPad(context, CLIP_PADS.walk, 90)
+  const last = seen[seen.length - 1]
+  near(last.duration, 1, 0.05, 'length of the clip (s)')
+  assert(last.loopCount > 0, 'the clip did not loop')
+  assert(
+    top(seen.map(({ playbackTime }) => playbackTime)) <= last.duration,
     'the clip went on after its end'
   )
+})
+
+test('avatar-movement: a clip plays at the speed that the scene asks for, also backwards', async function (context) {
+  const played = (seen: ClipState[]): number =>
+    seen.slice(1).reduce((sum, { playbackTime, duration }, index) => {
+      const step = playbackTime - seen[index].playbackTime
+      return sum + step - Math.round(step / duration) * duration
+    }, 0)
+  const slow = played(await playPad(context, CLIP_PADS.slow, 60))
+  near(slow, 0.25, 0.03, 'a second at a quarter of the speed (s)')
+  const back = played(await playPad(context, CLIP_PADS.back, 60))
+  near(back, -1, 0.05, 'a second backwards (s)')
+})
+
+test('avatar-movement: a clip that does not loop stays at its end', async function (context) {
+  const seen = await playPad(context, CLIP_PADS.once, 90)
+  const { playbackTime, duration, loopCount } = seen[seen.length - 1]
+  near(playbackTime, duration, 0.001, 'where it stays (s)')
+  assert(loopCount === 1, `it ended ${loopCount} times`)
+})
+
+test('avatar-movement: the scene sends a clip back to its start', async function (context) {
+  // The first half second may still show the clip of another pad.
+  const seen = (await playPad(context, CLIP_PADS.rewind, 120)).slice(30)
+  const times = seen.map(({ playbackTime }) => playbackTime)
+  near(top(times), REWIND_SECONDS, 0.05, 'how far it gets (s)')
+  assert(
+    seen.every(({ loopCount }) => loopCount === 0),
+    'it ended'
+  )
+})
+
+test('avatar-movement: the bike pedals as fast as it goes', async function (context) {
+  await start(context, Vector3.create(56, 0, 11))
+  const speeds = await watch(
+    () => movementInfo()?.activeAnimationState?.speed ?? 0,
+    async () => {
+      await hold(context, 'ia_forward', 60)
+    }
+  )
+  assert(speeds[0] < 0.1, 'it pedals before it goes')
+  assert(top(speeds) > 1, `it pedals at ${top(speeds).toFixed(2)}`)
 })
 
 test('avatar-movement: the avatar faces what the scene says while it goes elsewhere', async function (context) {

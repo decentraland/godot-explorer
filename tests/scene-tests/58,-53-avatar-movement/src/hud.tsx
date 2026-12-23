@@ -30,8 +30,11 @@ function speed(velocity: Vector3 | undefined): string {
 
 function clipText({ activeAnimationState: state }: MovementInfo): string {
   if (state === undefined) return 'Clip: chosen by the client'
-  const name = state.src.replace('.glb', '')
-  return `Clip: ${name}, ${state.playbackTime.toFixed(1)} s`
+  const name = state.src.replace(/^.*\/|\.glb$/g, '')
+  const time = `${state.playbackTime.toFixed(1)} of ${state.duration.toFixed(
+    1
+  )}`
+  return `Clip: ${name}, ${time} s, loop ${state.loopCount}`
 }
 
 function Line(props: { text: string; color?: Color4 }): ReactEcs.JSX.Element {
@@ -91,14 +94,6 @@ function Readings(props: { info: MovementInfo }): ReactEcs.JSX.Element {
       <Line text={`Asked: ${speed(info.requestedVelocity)}`} />
       <Line text={`Real: ${speed(info.actualVelocity)}`} />
       <Line text={clipText(info)} />
-      <Label
-        value={`Next zone (${next + 1} of ${ZONES.length}) >`}
-        fontSize={18}
-        color={Color4.Yellow()}
-        uiTransform={{ padding: 10, margin: { top: 6 } }}
-        uiBackground={{ color: Color4.create(1, 1, 1, 0.15) }}
-        onMouseDown={goToNextZone}
-      />
     </UiEntity>
   )
 }
@@ -128,21 +123,31 @@ function Hud(): ReactEcs.JSX.Element {
   )
 }
 
-/** What the player's zone has to do, clear of the QA steps and of the buttons. */
-function Check(): ReactEcs.JSX.Element | null {
+/** The way to the next zone, and what the player's has to do. Clear of the QA steps, of the buttons
+ * and of the left side, where a phone's joystick takes the touches. */
+function Guide(): ReactEcs.JSX.Element | null {
+  if (movementInfo() === null) return null
   const zone = drivingZone()
-  if (zone === null) return null
   return (
     <UiEntity
       uiTransform={{
         positionType: 'absolute',
         position: { top: '14%', left: '68%' },
         width: '25%',
+        flexDirection: 'column',
         padding: 10
       }}
       uiBackground={{ color: Color4.create(0, 0, 0, 0.75) }}
     >
-      <Line text={zone.check} />
+      <Label
+        value={`Next zone (${next + 1} of ${ZONES.length}) >`}
+        fontSize={18}
+        color={Color4.Yellow()}
+        uiTransform={{ width: '100%', padding: 10 }}
+        uiBackground={{ color: Color4.create(1, 1, 1, 0.15) }}
+        onMouseDown={goToNextZone}
+      />
+      {zone !== null && <Line text={zone.check} />}
     </UiEntity>
   )
 }
@@ -150,5 +155,5 @@ function Check(): ReactEcs.JSX.Element | null {
 /** Their own renderers: they stay while the QA steps are hidden. */
 export function showHud(): void {
   ReactEcsRenderer.addUiRenderer(engine.addEntity(), Hud)
-  ReactEcsRenderer.addUiRenderer(engine.addEntity(), Check)
+  ReactEcsRenderer.addUiRenderer(engine.addEntity(), Guide)
 }

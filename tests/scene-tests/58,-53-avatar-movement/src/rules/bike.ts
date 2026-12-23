@@ -1,5 +1,5 @@
 import { Vector3 } from '@dcl/sdk/math'
-import { body, type Rule } from '../motion'
+import { body, clip, type Rule } from '../motion'
 import { withFall } from './ground'
 
 const TOP_SPEED = 8
@@ -11,6 +11,8 @@ export const LEAN_IN_TURN = 30
 const LEAN_WITH_SPEED = 12
 /** Share of the way to the new lean per second. */
 const LEAN_RATE = 6
+/** Two turns of a wheel of 0.33 m. */
+const METRES_PER_CLIP = 2 * 2 * Math.PI * 0.33
 
 let lean = { front: 0, right: 0 }
 
@@ -34,5 +36,11 @@ export const ride: Rule = (step) => {
     front: lean.front + (front - lean.front) * follow,
     right: lean.right + (stick.x * pace * LEAN_IN_TURN - lean.right) * follow
   }
-  return { velocity: withFall(step), yaw: body.yaw, lean }
+  return {
+    velocity: withFall(step),
+    yaw: body.yaw,
+    lean,
+    // One turn of the pedals and two of the wheels, that go with the ground.
+    animation: clip('Ride', { speed: next / METRES_PER_CLIP })
+  }
 }

@@ -8,7 +8,7 @@ import {
 import { Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { movePlayerTo, triggerEmote } from '~system/RestrictedActions'
 import { box, goAndCome, pad, sign } from './build'
-import { CLIPS, chooseClip } from './rules/clips'
+import { CLIP_PADS, EMOTE_PAD, chooseClip } from './rules/clips'
 import { startDash } from './rules/dash'
 import { PILLAR } from './rules/face'
 import { STATION, trackAt } from './rules/rail'
@@ -240,12 +240,11 @@ function buildCliff(): void {
 }
 
 function buildClipPads(): void {
-  Object.entries(CLIPS).forEach(([label, name], index) => {
-    pad(20 + index * 4, 38, Color4.White(), label, () => {
-      chooseClip(name)
+  for (const [label, choice] of Object.entries(CLIP_PADS))
+    pad(choice.x, choice.z, Color4.White(), label, () => {
+      chooseClip(choice)
     })
-  })
-  pad(24, 42, ORANGE, 'emote', () => {
+  pad(EMOTE_PAD.x, EMOTE_PAD.z, ORANGE, 'emote', () => {
     void triggerEmote({ predefinedEmote: 'dance' })
   })
 }

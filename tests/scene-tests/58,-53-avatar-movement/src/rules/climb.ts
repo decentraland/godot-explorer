@@ -52,7 +52,8 @@ export const climb: Rule = (step) => {
       HOLD_SPEED
     ),
     yaw: 0,
-    animation: clip('Walk'),
+    // Down is the same clip backwards, and it stands still when the player does.
+    animation: clip('Climb', { speed: stick.y !== 0 ? stick.y : stick.x }),
     ground: Vector3.Forward()
   }
 }

@@ -58,7 +58,7 @@ export const ZONES: Zone[] = [
     [9, 19],
     Color4.create(0.75, 0.92, 1, 1),
     'ICE\nyou keep sliding',
-    'You speed up slowly and keep sliding after you let the joystick go.'
+    'You speed up slowly and keep sliding after you let the joystick go, with the pose of a slide.'
   ),
   zone(
     'fly',
@@ -82,7 +82,7 @@ export const ZONES: Zone[] = [
     [9, 31],
     Color4.create(0.1, 0.45, 0.2, 1),
     'BIKE\nleft and right steer',
-    'Forward speeds up, back brakes. The avatar leans into the turns, forward to speed up and back to brake.'
+    'You sit on a bike that the scene brings, and pedal faster the faster you go. Forward speeds up, back brakes. You lean into the turns, forward to speed up and back to brake.'
   ),
   zone(
     'climb',
@@ -90,7 +90,7 @@ export const ZONES: Zone[] = [
     [33, 47],
     Color4.create(0.5, 0.12, 0.12, 1),
     'CLIMB\npush into the wall',
-    'You go up and down the wall, which carries you sideways while you hold on. You can stand on top. Jump lets go.'
+    'Your hands and feet climb the wall, faster the more you push, and stop when you do. The wall carries you sideways while you hold on. You can stand on top. Jump lets go.'
   ),
   zone(
     'clips',
@@ -98,7 +98,7 @@ export const ZONES: Zone[] = [
     [33, 47],
     Color4.create(0.55, 0.5, 0.1, 1),
     'ANIMATIONS\nthe scene picks them',
-    'Step on a pad and walk around: you keep its pose at the same speed. "emote" makes you dance until you move.'
+    'Step on a pad and walk around: you keep its animation. "glide" brings its glider. "slow" and "back" walk that way, "fade" takes 2 seconds to change. "once" flips and stays at the end, "rewind" never ends the flip. "sound" has steps. "emote" makes you dance until you move.'
   ),
   zone(
     'face',
@@ -122,7 +122,7 @@ export const ZONES: Zone[] = [
     [33, 63],
     Color4.create(0.3, 0.3, 0.38, 1),
     'MOON\nthree jumps, hold to glide',
-    'Jumps are high and slow, and you have three. Hold Jump while you fall to glide. You can reach the last tower.'
+    'Jumps are high and slow, and you have three. Hold Jump while you fall to glide, with the glider of the scene. You can reach the last tower.'
   ),
   zone(
     'dash',

@@ -7,6 +7,7 @@ import {
   clip,
   jumpPressed,
   pushOf,
+  type ClipName,
   type Rule,
   type Step
 } from '../motion'
@@ -86,10 +87,15 @@ export const slideOnIce: Rule = (step) => {
     alongStick(step, groundSpeed(step)),
     (pushOf(step) > 0 ? ICE_ACCELERATION : ICE_BRAKING) * step.dt
   )
-  return { velocity: withFall(step) }
+  const slides = pushOf(step) === 0 && Vector3.length(body.velocity) > 1
+  return {
+    velocity: withFall(step),
+    // Missing, the client picks its own from the speed.
+    animation: slides ? clip('Slide') : undefined
+  }
 }
 
-function airClip(glides: boolean): string {
+function airClip(glides: boolean): ClipName {
   if (glides) return 'Gliding_AvatarForwardRig'
   if (body.fall < 0) return 'Jump_Fall_Loop'
   return jumps > 1 ? 'DoubleJump_Base' : 'Jump_Mid'

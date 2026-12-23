@@ -1,4 +1,10 @@
-import { InputAction, PointerEventType, inputSystem } from '@dcl/sdk/ecs'
+import {
+  AssetLoad,
+  InputAction,
+  PointerEventType,
+  engine,
+  inputSystem
+} from '@dcl/sdk/ecs'
 import { Vector3, type Quaternion } from '@dcl/sdk/math'
 import { type MovementAnimation } from '@dcl/ecs/dist/components/generated/pb/decentraland/sdk/components/avatar_movement.gen'
 import { type MovementInfo, type Stick } from './movement'
@@ -80,7 +86,38 @@ export function jumpPressed({ info }: Step): boolean {
   )
 }
 
-/** The clips of dcl-one's movement scene: this client plays its own animation for each. */
-export function clip(name: string, idle = false): MovementAnimation {
-  return { src: `${name}.glb`, loop: true, speed: 1, idle, sounds: [] }
+/** The files in assets/clips. */
+const CLIPS = [
+  'Climb',
+  'DoubleJump_Base',
+  'Gliding_AvatarForwardRig',
+  'Idle',
+  'Jump_Fall_Loop',
+  'Jump_Mid',
+  'Ride',
+  'Run',
+  'Slide',
+  'Walk'
+] as const
+export type ClipName = (typeof CLIPS)[number]
+
+const clipFile = (name: ClipName): string => `assets/clips/${name}.glb`
+
+/** A clip that loads when it first plays shows the client's own animation until then. */
+export function preloadClips(): void {
+  AssetLoad.create(engine.addEntity(), { assets: CLIPS.map(clipFile) })
+}
+
+export function clip(
+  name: ClipName,
+  change: Partial<MovementAnimation> = {}
+): MovementAnimation {
+  return {
+    src: clipFile(name),
+    loop: true,
+    speed: 1,
+    idle: false,
+    sounds: [],
+    ...change
+  }
 }
