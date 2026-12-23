@@ -307,8 +307,11 @@ pub fn simulate_gesture(kind: &str, x: f32, y: f32, strength: f32, frames: u32, 
             return;
         }
         "focus_out" => {
+            // Deferred: this runs inside a borrow of the scene manager, which is notified too.
             if let Some(mut root) = ui.get_tree().get_root() {
-                root.propagate_notification(ControlNotification::APPLICATION_FOCUS_OUT.into());
+                defer(move || {
+                    root.propagate_notification(ControlNotification::APPLICATION_FOCUS_OUT.into());
+                });
             }
             return;
         }
