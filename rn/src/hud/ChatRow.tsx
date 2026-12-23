@@ -63,6 +63,7 @@ export function ChatRow({
   ctx,
   reduce = false,
   onLink,
+  onProfile,
 }: {
   line: ChatLine;
   profile?: ChatProfile;
@@ -70,6 +71,8 @@ export function ChatRow({
   /** Notification mode: long messages are cut at 80 characters. */
   reduce?: boolean;
   onLink?: (segment: Segment) => void;
+  /** Opens the sender's profile; the system has none. */
+  onProfile?: () => void;
 }) {
   const kind = rowKind(line, profile);
   const text = reduce ? truncateReduced(line.message) : line.message;
@@ -92,7 +95,10 @@ export function ChatRow({
       ]}
     >
       <Text style={styles.text}>
-        <Text style={[styles.name, { color: nameColor }]}>
+        <Text
+          style={[styles.name, { color: nameColor }]}
+          onPress={kind === 'system' ? undefined : onProfile}
+        >
           {kind === 'system' ? t('CHAT_SYSTEM_SENDER') : nick.nickname}
         </Text>
         {kind !== 'system' && nick.tag ? (

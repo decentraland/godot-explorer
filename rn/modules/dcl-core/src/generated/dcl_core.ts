@@ -10716,6 +10716,7 @@ export enum Control_Tags {
   SetBodyShape = 'SetBodyShape',
   SetLook = 'SetLook',
   SetColor = 'SetColor',
+  PreviewProfile = 'PreviewProfile',
   PlayPreviewEmote = 'PlayPreviewEmote',
   StopPreviewEmote = 'StopPreviewEmote',
   PreviewWearable = 'PreviewWearable',
@@ -10954,8 +10955,8 @@ export const Control = (() => {
     inner: Readonly<{ bottom: number }>;
   };
   /**
-   * The avatar window is drawn only above this screen row, in device pixels: a card that slides
-   * over it covers the avatar instead of the avatar showing over the card. Negative: no limit.
+   * How much of the avatar window is visible, in device pixels from its top edge: a category is
+   * framed inside that strip, so the camera follows the drawer. Negative: the whole window.
    */
   class PreviewClip_ extends UniffiEnum implements PreviewClip__interface {
     /**
@@ -11136,6 +11137,38 @@ export const Control = (() => {
 
     static instanceOf(obj: any): obj is SetColor_ {
       return obj.tag === Control_Tags.SetColor;
+    }
+  }
+
+  type PreviewProfile__interface = {
+    tag: Control_Tags.PreviewProfile;
+    inner: Readonly<{ address: string }>;
+  };
+  /**
+   * Whose avatar the preview shows; `address` empty goes back to the player's own.
+   */
+  class PreviewProfile_
+    extends UniffiEnum
+    implements PreviewProfile__interface
+  {
+    /**
+     * @private
+     * This field is private and should not be used, use `tag` instead.
+     */
+    readonly [uniffiTypeNameSymbol] = 'Control';
+    readonly tag = Control_Tags.PreviewProfile;
+    readonly inner: Readonly<{ address: string }>;
+    constructor(inner: { address: string }) {
+      super('Control', 'PreviewProfile');
+
+      this.inner = Object.freeze(inner);
+    }
+    static new(inner: { address: string }): PreviewProfile_ {
+      return new PreviewProfile_(inner);
+    }
+
+    static instanceOf(obj: any): obj is PreviewProfile_ {
+      return obj.tag === Control_Tags.PreviewProfile;
     }
   }
 
@@ -11508,6 +11541,7 @@ export const Control = (() => {
     SetBodyShape: SetBodyShape_,
     SetLook: SetLook_,
     SetColor: SetColor_,
+    PreviewProfile: PreviewProfile_,
     PlayPreviewEmote: PlayPreviewEmote_,
     StopPreviewEmote: StopPreviewEmote_,
     PreviewWearable: PreviewWearable_,
@@ -11543,6 +11577,7 @@ export type Control = InstanceType<
     | 'SetBodyShape'
     | 'SetLook'
     | 'SetColor'
+    | 'PreviewProfile'
     | 'PlayPreviewEmote'
     | 'StopPreviewEmote'
     | 'PreviewWearable'
@@ -11625,45 +11660,49 @@ const FfiConverterTypeControl = (() => {
             color: FfiConverterString.readFromCursor(c),
           });
         case 15:
+          return new Control.PreviewProfile({
+            address: FfiConverterString.readFromCursor(c),
+          });
+        case 16:
           return new Control.PlayPreviewEmote({
             urn: FfiConverterString.readFromCursor(c),
           });
-        case 16:
-          return new Control.StopPreviewEmote();
         case 17:
+          return new Control.StopPreviewEmote();
+        case 18:
           return new Control.PreviewWearable({
             urn: FfiConverterString.readFromCursor(c),
           });
-        case 18:
+        case 19:
           return new Control.SetEmoteSlot({
             slot: FfiConverterUInt32.readFromCursor(c),
             urn: FfiConverterString.readFromCursor(c),
           });
-        case 19:
-          return new Control.RandomizeAvatar();
         case 20:
+          return new Control.RandomizeAvatar();
+        case 21:
           return new Control.SetPreviewUrl({
             url: FfiConverterString.readFromCursor(c),
           });
-        case 21:
+        case 22:
           return new Control.SetName({
             name: FfiConverterString.readFromCursor(c),
           });
-        case 22:
-          return new Control.Reconnect();
         case 23:
-          return new Control.ReloadScene();
+          return new Control.Reconnect();
         case 24:
+          return new Control.ReloadScene();
+        case 25:
           return new Control.SetWorldSecret({
             realm: FfiConverterString.readFromCursor(c),
             secret: FfiConverterString.readFromCursor(c),
           });
-        case 25:
+        case 26:
           return new Control.AnswerSceneRequest({
             id: FfiConverterUInt32.readFromCursor(c),
             accepted: FfiConverterBool.readFromCursor(c),
           });
-        case 26:
+        case 27:
           return new Control.WorldCovered({
             covered: FfiConverterBool.readFromCursor(c),
           });
@@ -11762,69 +11801,75 @@ const FfiConverterTypeControl = (() => {
           FfiConverterString.writeIntoCursor(inner.color, c);
           return;
         }
-        case Control_Tags.PlayPreviewEmote: {
+        case Control_Tags.PreviewProfile: {
           c.writeI32(15);
+          const inner = value.inner;
+          FfiConverterString.writeIntoCursor(inner.address, c);
+          return;
+        }
+        case Control_Tags.PlayPreviewEmote: {
+          c.writeI32(16);
           const inner = value.inner;
           FfiConverterString.writeIntoCursor(inner.urn, c);
           return;
         }
         case Control_Tags.StopPreviewEmote: {
-          c.writeI32(16);
+          c.writeI32(17);
           return;
         }
         case Control_Tags.PreviewWearable: {
-          c.writeI32(17);
+          c.writeI32(18);
           const inner = value.inner;
           FfiConverterString.writeIntoCursor(inner.urn, c);
           return;
         }
         case Control_Tags.SetEmoteSlot: {
-          c.writeI32(18);
+          c.writeI32(19);
           const inner = value.inner;
           FfiConverterUInt32.writeIntoCursor(inner.slot, c);
           FfiConverterString.writeIntoCursor(inner.urn, c);
           return;
         }
         case Control_Tags.RandomizeAvatar: {
-          c.writeI32(19);
+          c.writeI32(20);
           return;
         }
         case Control_Tags.SetPreviewUrl: {
-          c.writeI32(20);
+          c.writeI32(21);
           const inner = value.inner;
           FfiConverterString.writeIntoCursor(inner.url, c);
           return;
         }
         case Control_Tags.SetName: {
-          c.writeI32(21);
+          c.writeI32(22);
           const inner = value.inner;
           FfiConverterString.writeIntoCursor(inner.name, c);
           return;
         }
         case Control_Tags.Reconnect: {
-          c.writeI32(22);
-          return;
-        }
-        case Control_Tags.ReloadScene: {
           c.writeI32(23);
           return;
         }
-        case Control_Tags.SetWorldSecret: {
+        case Control_Tags.ReloadScene: {
           c.writeI32(24);
+          return;
+        }
+        case Control_Tags.SetWorldSecret: {
+          c.writeI32(25);
           const inner = value.inner;
           FfiConverterString.writeIntoCursor(inner.realm, c);
           FfiConverterString.writeIntoCursor(inner.secret, c);
           return;
         }
         case Control_Tags.AnswerSceneRequest: {
-          c.writeI32(25);
+          c.writeI32(26);
           const inner = value.inner;
           FfiConverterUInt32.writeIntoCursor(inner.id, c);
           FfiConverterBool.writeIntoCursor(inner.accepted, c);
           return;
         }
         case Control_Tags.WorldCovered: {
-          c.writeI32(26);
+          c.writeI32(27);
           const inner = value.inner;
           FfiConverterBool.writeIntoCursor(inner.covered, c);
           return;
@@ -11923,6 +11968,12 @@ const FfiConverterTypeControl = (() => {
           let size = 4;
           size += FfiConverterTypeColorTarget.allocationSize(inner.target);
           size += FfiConverterString.allocationSize(inner.color);
+          return size;
+        }
+        case Control_Tags.PreviewProfile: {
+          const inner = value.inner;
+          let size = 4;
+          size += FfiConverterString.allocationSize(inner.address);
           return size;
         }
         case Control_Tags.PlayPreviewEmote: {
@@ -14150,6 +14201,14 @@ export interface AppListener {
   hud(snapshot: HudSnapshot): void;
   chat(line: ChatLine): void;
   unreadChat(count: number): void;
+  /**
+   * The player clicked an avatar or its name; the shell opens that profile.
+   */
+  openProfile(address: string): void;
+  /**
+   * The owner's face picture was rendered; `uri` is a `data:` URI the shell shows.
+   */
+  faceSnapshot(uri: string): void;
   uiState(state: UiState): void;
   openBackpack(emotes: boolean): void;
   loadingDetail(detail: LoadingDetail): void;
@@ -14315,6 +14374,38 @@ export class AppListenerImpl
         nativeModule().ubrn_uniffi_dcl_core_fn_method_applistener_unread_chat(
           uniffiTypeAppListenerImplObjectFactory.clonePointer(this),
           FfiConverterUInt32.lower(count, nativeModule().rustbuffer_alloc),
+          callStatus,
+        );
+      },
+      /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+    );
+  }
+
+  /**
+   * The player clicked an avatar or its name; the shell opens that profile.
+   */
+  openProfile(address: string): void {
+    uniffiCaller.rustCall(
+      /*caller:*/ callStatus => {
+        nativeModule().ubrn_uniffi_dcl_core_fn_method_applistener_open_profile(
+          uniffiTypeAppListenerImplObjectFactory.clonePointer(this),
+          FfiConverterString.lower(address, nativeModule().rustbuffer_alloc),
+          callStatus,
+        );
+      },
+      /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+    );
+  }
+
+  /**
+   * The owner's face picture was rendered; `uri` is a `data:` URI the shell shows.
+   */
+  faceSnapshot(uri: string): void {
+    uniffiCaller.rustCall(
+      /*caller:*/ callStatus => {
+        nativeModule().ubrn_uniffi_dcl_core_fn_method_applistener_face_snapshot(
+          uniffiTypeAppListenerImplObjectFactory.clonePointer(this),
+          FfiConverterString.lower(uri, nativeModule().rustbuffer_alloc),
           callStatus,
         );
       },
@@ -14743,6 +14834,44 @@ const uniffiCallbackInterfaceAppListener: {
       const uniffiMakeCall = (): void => {
         const jsCallback = FfiConverterTypeAppListener.lift(uniffiHandle);
         return jsCallback.unreadChat(FfiConverterUInt32.lift(count));
+      };
+      const uniffiResult = UniffiResult.ready<void>();
+      const uniffiHandleSuccess = (obj: any) => {};
+      const uniffiHandleError = (code: number, errBuf: UniffiByteArray) => {
+        UniffiResult.writeError(uniffiResult, code, errBuf);
+      };
+      uniffiTraitInterfaceCall(
+        /*makeCall:*/ uniffiMakeCall,
+        /*handleSuccess:*/ uniffiHandleSuccess,
+        /*handleError:*/ uniffiHandleError,
+        /*lowerString:*/ FfiConverterString.lower.bind(FfiConverterString),
+        /*alloc:*/ nativeModule().rustbuffer_alloc,
+      );
+      return uniffiResult;
+    },
+    open_profile: (uniffiHandle: bigint, address: Uint8Array) => {
+      const uniffiMakeCall = (): void => {
+        const jsCallback = FfiConverterTypeAppListener.lift(uniffiHandle);
+        return jsCallback.openProfile(FfiConverterString.lift(address));
+      };
+      const uniffiResult = UniffiResult.ready<void>();
+      const uniffiHandleSuccess = (obj: any) => {};
+      const uniffiHandleError = (code: number, errBuf: UniffiByteArray) => {
+        UniffiResult.writeError(uniffiResult, code, errBuf);
+      };
+      uniffiTraitInterfaceCall(
+        /*makeCall:*/ uniffiMakeCall,
+        /*handleSuccess:*/ uniffiHandleSuccess,
+        /*handleError:*/ uniffiHandleError,
+        /*lowerString:*/ FfiConverterString.lower.bind(FfiConverterString),
+        /*alloc:*/ nativeModule().rustbuffer_alloc,
+      );
+      return uniffiResult;
+    },
+    face_snapshot: (uniffiHandle: bigint, uri: Uint8Array) => {
+      const uniffiMakeCall = (): void => {
+        const jsCallback = FfiConverterTypeAppListener.lift(uniffiHandle);
+        return jsCallback.faceSnapshot(FfiConverterString.lift(uri));
       };
       const uniffiResult = UniffiResult.ready<void>();
       const uniffiHandleSuccess = (obj: any) => {};
@@ -16119,8 +16248,24 @@ function uniffiEnsureInitialized() {
     );
   }
   if (
+    nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_open_profile() !==
+    7356
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      'uniffi_dcl_core_checksum_method_applistener_open_profile',
+    );
+  }
+  if (
+    nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_face_snapshot() !==
+    37310
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      'uniffi_dcl_core_checksum_method_applistener_face_snapshot',
+    );
+  }
+  if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_ui_state() !==
-    8047
+    4444
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_ui_state',
@@ -16128,7 +16273,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_open_backpack() !==
-    3024
+    40149
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_open_backpack',
@@ -16136,7 +16281,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_loading_detail() !==
-    26778
+    28044
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_loading_detail',
@@ -16144,7 +16289,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_avatar_changed() !==
-    59350
+    56600
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_avatar_changed',
@@ -16152,7 +16297,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_avatar_still() !==
-    38161
+    2539
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_avatar_still',
@@ -16160,7 +16305,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_nearby() !==
-    42017
+    64093
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_nearby',
@@ -16168,7 +16313,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_scene_request() !==
-    50221
+    18853
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_scene_request',
@@ -16176,7 +16321,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_engine_notice() !==
-    43027
+    48632
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_engine_notice',
@@ -16184,7 +16329,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_report() !==
-    42721
+    61061
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_report',
@@ -16192,7 +16337,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_report_tag() !==
-    60986
+    46053
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_report_tag',
@@ -16200,7 +16345,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_method_applistener_flags_loaded() !==
-    52581
+    19905
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_method_applistener_flags_loaded',
