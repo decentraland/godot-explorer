@@ -395,24 +395,56 @@ describe('Report bug from the world, in landscape', () => {
     expect(text(tree)).toContain('Report bug');
   });
 
-  it('a sent report goes back to landscape while the thanks stay up', async () => {
-    const { tree } = await mountInWorld();
-    await press(tree, 'Report bug');
-    await turn(portrait);
-    await settle();
+  const fillForm = async (tree: Tree, description: string) => {
     await press(tree, 'Issue Type');
     await press(tree, 'Crash');
     const field = tree.root.findAll(
       (n: ReactTestInstance) =>
         n.props.accessibilityLabel === 'Description' && !!n.props.onChangeText,
     )[0];
-    await act(async () => field.props.onChangeText('It froze'));
+    await act(async () => field.props.onChangeText(description));
+  };
+  const capturing = (api: { captureScreenshot: () => Promise<string> }) => {
+    const capture = jest.fn().mockResolvedValue('mock://world-capture.jpg');
+    api.captureScreenshot = capture;
+    return capture;
+  };
+
+  it('a sent report keeps the thanks in portrait through the layout flip, and close turns back', async () => {
+    const { api, tree } = await mountInWorld();
+    const capture = capturing(api);
+    await press(tree, 'Report bug');
+    await turn(portrait);
+    await settle();
+    await fillForm(tree, 'It froze');
+    setOrientation.mockClear();
     await press(tree, 'SUBMIT');
     expect(text(tree)).toContain('Bug Report Submitted!');
-    expect(setOrientation).toHaveBeenLastCalledWith('landscape');
+    expect(setOrientation).not.toHaveBeenCalled();
+    await turn(landscape);
+    expect(text(tree)).toContain('Bug Report Submitted!');
+    expect(text(tree)).not.toContain('It froze');
+    expect(capture).toHaveBeenCalledTimes(1);
     await press(tree, 'Close');
+    expect(setOrientation).toHaveBeenLastCalledWith('landscape');
     expect(text(tree)).not.toContain('Bug Report');
-    expect(setOrientation).toHaveBeenCalledTimes(2);
+    await turn(landscape);
+    expect(text(tree)).toContain('Report bug');
+    expect(setOrientation).toHaveBeenCalledTimes(1);
+  });
+
+  it('the form keeps its text and does not capture again when the layout flips under it', async () => {
+    const { api, tree } = await mountInWorld();
+    const capture = capturing(api);
+    await press(tree, 'Report bug');
+    await turn(portrait);
+    await settle();
+    await fillForm(tree, 'It froze');
+    await turn(landscape);
+    expect(text(tree)).toContain('It froze');
+    await turn(portrait);
+    expect(text(tree)).toContain('It froze');
+    expect(capture).toHaveBeenCalledTimes(1);
   });
 
   it('opens by itself when the window never turns', async () => {
