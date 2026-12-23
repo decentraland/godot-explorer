@@ -209,6 +209,11 @@ function buildCourse(): void {
   )
 }
 
+/** Keeps the bike in the scene, whose edge is a metre away. */
+function buildFence(): void {
+  box(Vector3.create(63.5, 0.75, 20), Vector3.create(0.4, 1.5, 22), GREY, true)
+}
+
 function buildCliff(): void {
   const { x, reach, south, depth, width, height, period } = CLIFF
   const west = Vector3.create(x - reach, height / 2, south + depth / 2)
@@ -275,6 +280,7 @@ export function createPlayground(): void {
   settingPads(5)
   buildStickZone()
   buildCourse()
+  buildFence()
   buildCliff()
   buildClipPads()
   box(

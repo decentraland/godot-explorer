@@ -9,14 +9,12 @@ import { ZONES } from './zones'
 const PAD = 90
 const DOT = 16
 
-let visited = -1
+let next = 0
 
 /** Leaves the player right outside, looking in: the way in is a part of the check. */
 function goToNextZone(): void {
-  const zone = drivingZone()
-  if (zone !== null) visited = ZONES.indexOf(zone)
-  visited = (visited + 1) % ZONES.length
-  const { min, max } = ZONES[visited]
+  const { min, max } = ZONES[next]
+  next = (next + 1) % ZONES.length
   const x = (min.x + max.x) / 2
   void movePlayerTo({
     newRelativePosition: Vector3.create(x, 0, min.z - 1),
@@ -94,7 +92,7 @@ function Readings(props: { info: MovementInfo }): ReactEcs.JSX.Element {
       <Line text={`Real: ${speed(info.actualVelocity)}`} />
       <Line text={clipText(info)} />
       <Label
-        value="Next zone >"
+        value={`Next zone (${next + 1} of ${ZONES.length}) >`}
         fontSize={18}
         color={Color4.Yellow()}
         uiTransform={{ padding: 10, margin: { top: 6 } }}
