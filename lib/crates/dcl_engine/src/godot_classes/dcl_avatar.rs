@@ -14,6 +14,7 @@ use crate::avatars::avatar::ik::AvatarIk;
 use crate::avatars::avatar::locomotion::LocomotionState;
 use crate::avatars::avatar::lod::LodRuntime;
 use crate::avatars::avatar::nametag::NametagState;
+use crate::avatars::avatar::scene_clip::SceneClips;
 use crate::avatars::avatar::shape_motion::ShapeMotion;
 use crate::avatars::avatar::spawn_reveal::SpawnReveal;
 use crate::avatars::avatar::{AvatarNodes, PendingEmote};
@@ -349,6 +350,7 @@ pub struct DclAvatar {
     pub(crate) anchors: Anchors,
     pub(crate) nodes: Option<AvatarNodes>,
     pub(crate) emote: EmoteState,
+    pub(crate) scene_clips: SceneClips,
     pub(crate) scene_emote_registry: HashMap<String, SceneEmoteContent>,
     pub(crate) pending_emote: Option<PendingEmote>,
     base: Base<Node3D>,
@@ -407,6 +409,7 @@ impl INode3D for DclAvatar {
             anchors: Anchors::new(),
             nodes: None,
             emote: EmoteState::new(),
+            scene_clips: SceneClips::default(),
             scene_emote_registry: HashMap::new(),
             pending_emote: None,
             base,

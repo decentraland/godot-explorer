@@ -436,8 +436,12 @@ COLLECT  output: AvatarMovement → SceneManager::drive_player (player_movement.
   whose latest update did not write the component lets go of the player.
 - **Missed frames**: a scene that answers late keeps moving the player with its last velocity.
 - **Teleports**: a velocity computed before a teleport is not applied after it.
-- **Animations**: the scene names a clip; `scene_driven.rs` maps the clips of the movement
-  scene to the avatar's own animations. Other names fall back to the speed and the ground.
+- **Animations**: the scene plays its own GLBs, props included (`avatars/avatar/scene_clip.rs`). They
+  sit on a layer over the locomotion machine, which shows while a clip loads and when the scene names
+  none. A clip that the scene preloads with `AssetLoad` is ready before it first plays.
+- **Emotes**: they play over a clip marked `idle`; any other clip ends them.
+- **Remote players**: they do not get the scene's clip. `scene_driven.rs` turns the clip's name, or the
+  speed and the ground, into the flags that peers animate from.
 - **Flags**: `avatar-movement` turns the components on. `movement-scene` names the world whose scene
   drives the player by default. For a local run:
 

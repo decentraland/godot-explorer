@@ -1,7 +1,8 @@
 //! Shows on the player's avatar the movement that a scene controls (`AvatarMovement`).
 //!
-//! `SceneManager` moves the body; this turns the clip the scene names into the flags the native
-//! controller would set, so the AnimationTree, the glider, the sounds and remote peers work alike.
+//! `SceneManager` moves the body and the avatar plays the scene's clip. This also sets the flags the
+//! native controller would, from the clip's name and the velocity: the camera and remote peers read
+//! them, and they pose the avatar when the scene names no clip.
 
 use godot::prelude::*;
 
@@ -12,7 +13,10 @@ use super::{
     },
     movement_systems::{FALL_ANIM_SPEED, KIND_IDLE, KIND_JOG, KIND_RUN, KIND_WALK},
 };
-use crate::godot_classes::{dcl_global::DclGlobal, dcl_player_movement::DclPlayerMovement};
+use crate::{
+    avatars::avatar::scene_clip::SceneClip,
+    godot_classes::{dcl_global::DclGlobal, dcl_player_movement::DclPlayerMovement},
+};
 
 /// Speeds (m/s) that part the gaits when the scene names no known clip.
 const STILL_SPEED: f32 = 0.1;
@@ -22,8 +26,6 @@ const JOG_MAX_SPEED: f32 = 9.0;
 /// What the avatar does in a clip of the movement scene.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Clip {
-    /// Length in seconds.
-    duration: f32,
     gait: i32,
     grounded: bool,
     /// Jumps since the ground.
@@ -34,69 +36,68 @@ struct Clip {
 
 /// The movement scene's clips, by file name.
 fn known_clip(name: &str) -> Option<Clip> {
-    let on_ground = |duration, gait| Clip {
-        duration,
+    let on_ground = |gait| Clip {
         gait,
         grounded: true,
         jumps: 0,
         glide: GLIDE_CLOSED,
         stunned: false,
     };
-    let in_air = |duration, gait, jumps| Clip {
+    let in_air = |gait, jumps| Clip {
         grounded: false,
         jumps,
-        ..on_ground(duration, gait)
+        ..on_ground(gait)
     };
-    let gliding = |duration, gait, glide| Clip {
+    let gliding = |gait, glide| Clip {
         glide,
-        ..in_air(duration, gait, 2)
+        ..in_air(gait, 2)
     };
-    let glide_end = |duration, gait| Clip {
+    let glide_end = |gait| Clip {
         glide: GLIDE_CLOSING,
-        ..on_ground(duration, gait)
+        ..on_ground(gait)
     };
-    let stunned = |duration| Clip {
+    let stunned = Clip {
         stunned: true,
-        ..on_ground(duration, KIND_IDLE)
+        ..on_ground(KIND_IDLE)
     };
     Some(match name {
-        "Idle" => on_ground(2.0, KIND_IDLE),
-        "Walk" => on_ground(1.0, KIND_WALK),
-        "Jog" => on_ground(0.666_666_7, KIND_JOG),
-        "Run" => on_ground(0.533_333_3, KIND_RUN),
-        "Jump_Start" => in_air(0.2, KIND_WALK, 1),
-        "Jump_Mid" => in_air(0.433_333_3, KIND_WALK, 1),
-        "Jump_Fall_Loop" => in_air(0.666_666_7, KIND_WALK, 0),
-        "Idle_Jump_End" => on_ground(0.266_666_7, KIND_IDLE),
-        "Jog_Jump_Start" => in_air(0.233_333_3, KIND_JOG, 1),
-        "Jog_Jump_Mid" => in_air(0.4, KIND_JOG, 1),
-        "Jog_Jump_Fall_Loop" => in_air(0.666_666_7, KIND_JOG, 0),
-        "Jog_Jump_End" => on_ground(0.4, KIND_JOG),
-        "Run_Jump_Start" => in_air(0.233_333_3, KIND_RUN, 1),
-        "Run_Jump_Mid" => in_air(0.4, KIND_RUN, 1),
-        "Run_Jump_Fall_Loop" => in_air(0.666_666_7, KIND_RUN, 0),
-        "Run_Jump_End" => on_ground(0.366_666_7, KIND_RUN),
-        "Long_Fall_Loop" => in_air(0.8, KIND_IDLE, 0),
-        "Slide" => in_air(0.666_666_7, KIND_IDLE, 0),
-        "Hard_Landing_Enter" => stunned(0.5),
-        "Hard_Landing_Loop" => stunned(1.966_666_7),
-        "Hard_Landing_Exit" => on_ground(0.416_666_7, KIND_IDLE),
-        "DoubleJump_Base" => in_air(0.683_333_3, KIND_IDLE, 2),
-        "DoubleJump_Base_Right" => in_air(0.633_333_3, KIND_IDLE, 2),
-        "DoubleJump_Jog" => in_air(0.683_333_3, KIND_JOG, 2),
-        "DoubleJump_Jog_Right" => in_air(0.633_333_3, KIND_JOG, 2),
-        "DoubleJump_Run" => in_air(0.683_333_3, KIND_RUN, 2),
-        "DoubleJump_Run_Right" => in_air(0.633_333_3, KIND_RUN, 2),
-        "Gliding_AvatarStartRig" => gliding(1.133_333_3, KIND_IDLE, GLIDE_OPENING),
-        "Gliding_AvatarIdleRig" => gliding(3.966_666_7, KIND_IDLE, GLIDE_GLIDING),
-        "Gliding_AvatarForwardRig" => gliding(3.966_666_7, KIND_JOG, GLIDE_GLIDING),
+        "Idle" => on_ground(KIND_IDLE),
+        "Walk" => on_ground(KIND_WALK),
+        "Jog" => on_ground(KIND_JOG),
+        "Run" => on_ground(KIND_RUN),
+        "Jump_Start" => in_air(KIND_WALK, 1),
+        "Jump_Mid" => in_air(KIND_WALK, 1),
+        "Jump_Fall_Loop" => in_air(KIND_WALK, 0),
+        "Idle_Jump_End" => on_ground(KIND_IDLE),
+        "Jog_Jump_Start" => in_air(KIND_JOG, 1),
+        "Jog_Jump_Mid" => in_air(KIND_JOG, 1),
+        "Jog_Jump_Fall_Loop" => in_air(KIND_JOG, 0),
+        "Jog_Jump_End" => on_ground(KIND_JOG),
+        "Run_Jump_Start" => in_air(KIND_RUN, 1),
+        "Run_Jump_Mid" => in_air(KIND_RUN, 1),
+        "Run_Jump_Fall_Loop" => in_air(KIND_RUN, 0),
+        "Run_Jump_End" => on_ground(KIND_RUN),
+        "Long_Fall_Loop" => in_air(KIND_IDLE, 0),
+        "Slide" => in_air(KIND_IDLE, 0),
+        "Hard_Landing_Enter" => stunned,
+        "Hard_Landing_Loop" => stunned,
+        "Hard_Landing_Exit" => on_ground(KIND_IDLE),
+        "DoubleJump_Base" => in_air(KIND_IDLE, 2),
+        "DoubleJump_Base_Right" => in_air(KIND_IDLE, 2),
+        "DoubleJump_Jog" => in_air(KIND_JOG, 2),
+        "DoubleJump_Jog_Right" => in_air(KIND_JOG, 2),
+        "DoubleJump_Run" => in_air(KIND_RUN, 2),
+        "DoubleJump_Run_Right" => in_air(KIND_RUN, 2),
+        "Gliding_AvatarStartRig" => gliding(KIND_IDLE, GLIDE_OPENING),
+        "Gliding_AvatarIdleRig" => gliding(KIND_IDLE, GLIDE_GLIDING),
+        "Gliding_AvatarForwardRig" => gliding(KIND_JOG, GLIDE_GLIDING),
         "Gliding_AvatarEndRig" => Clip {
             grounded: false,
-            ..glide_end(0.266_666_7, KIND_IDLE)
+            ..glide_end(KIND_IDLE)
         },
-        "Gliding_Idle_Jump_EndRig" => glide_end(0.266_666_7, KIND_IDLE),
-        "Gliding_Jog_Jump_EndRig" => glide_end(0.4, KIND_JOG),
-        "Gliding_Run_Jump_EndRig" => glide_end(0.366_666_7, KIND_RUN),
+        "Gliding_Idle_Jump_EndRig" => glide_end(KIND_IDLE),
+        "Gliding_Jog_Jump_EndRig" => glide_end(KIND_JOG),
+        "Gliding_Run_Jump_EndRig" => glide_end(KIND_RUN),
         _ => return None,
     })
 }
@@ -111,20 +112,19 @@ fn clip_name(src: &str) -> &str {
 pub(super) struct SceneDriven {
     /// True while a scene moves the player and the native controller stands aside.
     pub active: bool,
-    clip_src: GString,
+    clip_src: String,
     clip_name: String,
     clip: Option<Clip>,
 }
 
 impl SceneDriven {
-    /// Returns the length of the clip, 0 when unknown.
-    fn play(&mut self, src: &GString) -> f32 {
-        if self.clip_src != *src {
-            self.clip_src = src.clone();
-            self.clip_name = clip_name(&src.to_string()).to_string();
+    fn play(&mut self, clip: Option<&SceneClip>) {
+        let src = clip.map_or("", |clip| clip.source.src.as_str());
+        if self.clip_src != src {
+            self.clip_src = src.to_string();
+            self.clip_name = clip_name(src).to_string();
             self.clip = known_clip(&self.clip_name);
         }
-        self.clip.map_or(0.0, |clip| clip.duration)
     }
 }
 
@@ -199,13 +199,16 @@ impl Player {
         let mut movement = movement.bind_mut();
         if !movement.driven {
             self.scene_driven = SceneDriven::default();
+            if let Some(avatar) = &mut self.avatar {
+                avatar.bind_mut().set_scene_clip(None);
+            }
             self.resume_native_movement(movement.velocity);
             return;
         }
 
         self.scene_driven.active = true;
         movement.world_focused = DclGlobal::explorer_has_focus();
-        movement.animation_duration = self.scene_driven.play(&movement.animation_src);
+        self.scene_driven.play(movement.clip.as_ref());
 
         let state = resolve_state(
             &self.scene_driven.clip_name,
@@ -234,8 +237,11 @@ impl Player {
         avatar.glide_state = state.glide_state;
         avatar.stunned = state.stunned;
 
+        let interrupts = movement.clip.as_ref().is_some_and(|clip| !clip.idle);
+        avatar.prepare_scene_clips(std::mem::take(&mut movement.upcoming_clips));
+        movement.clip_status = avatar.set_scene_clip(movement.clip.clone());
         movement.animation_held = avatar.emote.playing_single || avatar.emote.playing_mixed;
-        if movement.animation_held && !movement.animation_idle {
+        if movement.animation_held && interrupts {
             avatar.stop_emote();
         }
     }

@@ -2,6 +2,8 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use godot::prelude::*;
 
+use crate::avatars::avatar::scene_clip::{ClipSource, SceneClip, SceneClipStatus};
+
 static TELEPORTS: AtomicU32 = AtomicU32::new(0);
 
 /// The player movement a scene controls, as of the current frame. One object is reused for the
@@ -16,13 +18,13 @@ pub struct DclPlayerMovement {
     /// Velocity after collisions, without the carry of a moving floor.
     pub velocity: Vector3,
     pub grounded: bool,
-    /// Scene-relative path of the clip; empty when the scene leaves the choice to the engine.
-    pub animation_src: GString,
-    /// False when the scene asks a playing emote to end.
-    pub animation_idle: bool,
+    /// None when the scene leaves the choice to the engine, or names a file it does not have.
+    pub clip: Option<SceneClip>,
 
-    /// Set by the receiver: length in seconds of `animation_src`, 0 when unknown.
-    pub animation_duration: f32,
+    /// Clips the scene will want soon. The receiver takes them.
+    pub upcoming_clips: Vec<ClipSource>,
+    /// Set by the receiver: what became of `clip`.
+    pub clip_status: SceneClipStatus,
     /// Set by the receiver: an emote covers the clip, so its playback time stands still.
     pub animation_held: bool,
     /// Set by the receiver: false while a panel has the focus, which releases the keys that move

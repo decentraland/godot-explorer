@@ -5,17 +5,26 @@
 //! misses the deadline keeps moving the player with its previous velocity. With no scene in
 //! control the native controller (`player/body.rs`) moves the player as usual.
 
+use std::{collections::HashSet, sync::Arc};
+
 use godot::{
     classes::{CharacterBody3D, Node3D},
     prelude::*,
 };
 
 use super::{
-    components::avatar_movement::{MovementFrame, MovementRequest, MovementStep},
+    components::{
+        asset_load::AssetLoadState,
+        avatar_movement::{MovementFrame, MovementRequest, MovementStep},
+    },
     scene::SceneType,
     scene_manager::SceneManager,
 };
 use crate::{
+    avatars::avatar::scene_clip::{
+        is_avatar_clip, time_in_clip, ClipSource, SceneClip, SceneClipStatus,
+    },
+    content::content_mapping::ContentMappingAndUrlRef,
     dcl::{
         components::proto_components::sdk::components::{
             pb_input_modifier::{Mode, StandardInput},
@@ -39,6 +48,10 @@ const GROUND_REACH: f32 = 0.05;
 const MAX_CARRY: f32 = 5.0;
 /// Cosine of the steepest walkable slope, 46.5 degrees as in the movement scene.
 const WALKABLE_NORMAL_Y: f32 = 0.688_35;
+/// Fade (s) into a clip that names none, as in dcl-one's explorer.
+const DEFAULT_TRANSITION: f32 = 0.2;
+/// A longer fade (s) is a mistake of the scene.
+const MAX_TRANSITION: f32 = 60.0;
 /// Speed (m/s) under which the native controller counts as standing still.
 const STILL_SPEED: f32 = 0.01;
 
@@ -66,61 +79,172 @@ fn slide(mut velocity: Vector3, delta: f32, mut sweep: impl FnMut(Vector3) -> Op
     }
 }
 
-/// Playback of the scene's clip, reported back as `active_animation_state`.
+/// Playback of the scene's clip: the avatar shows it and the scene reads it back as
+/// `active_animation_state`.
 #[derive(Default)]
 struct AnimationClock {
     animation: Option<MovementAnimation>,
+    /// Changes with every start.
+    play: u32,
     time: f32,
     loops: u32,
+    /// An emote covers the clip.
+    held: bool,
 }
 
 impl AnimationClock {
-    /// `fresh`: the request arrived in this frame, so its seek counts.
+    /// `fresh`: the request arrived in this frame, so its seek counts. `status` and `held` are the
+    /// avatar's, as of the previous frame.
     fn advance(
         &mut self,
         next: Option<&MovementAnimation>,
         fresh: bool,
         delta: f32,
-        duration: f32,
+        status: SceneClipStatus,
+        held: bool,
     ) {
+        let same_clip = match (&self.animation, next) {
+            (Some(now), Some(next)) => now.src == next.src,
+            _ => false,
+        };
+        self.animation = next.cloned();
         let Some(next) = next else {
-            *self = Self::default();
             return;
         };
-        let same_clip = self.animation.as_ref().is_some_and(|a| a.src == next.src);
-        let seek = next.playback_time.filter(|t| fresh && t.is_finite());
-        if !same_clip {
-            self.time = seek.unwrap_or(0.0).max(0.0);
-            self.loops = 0;
-        } else if let Some(seek) = seek {
-            self.time = seek.max(0.0);
-        } else if next.speed.is_finite() {
-            self.time = (self.time + delta * next.speed).max(0.0);
+        let seek = next.playback_time.filter(|_| fresh);
+        let ended_hold = std::mem::replace(&mut self.held, held && same_clip) && !held;
+        if !same_clip || ended_hold {
+            self.play = self.play.wrapping_add(1);
+            self.start_at(seek.unwrap_or(0.0));
+            return;
         }
-        if same_clip && duration > 0.0 && self.time >= duration {
-            if next.r#loop {
-                self.loops += (self.time / duration) as u32;
-                self.time %= duration;
-            } else {
-                self.loops = 1;
-                self.time = duration;
-            }
+        if let Some(seek) = seek {
+            self.start_at(seek);
         }
-        self.animation = Some(next.clone());
+        let SceneClipStatus::Ready { duration } = status else {
+            // A clip that loads waits at its start.
+            return;
+        };
+        if held || duration <= 0.0 {
+            return;
+        }
+        if seek.is_none() {
+            self.time += delta * usable_speed(next.speed);
+        }
+        if next.r#loop {
+            self.loops += (self.time / duration).floor().abs() as u32;
+        } else if self.time >= duration {
+            self.loops = 1;
+        }
+        self.time = time_in_clip(self.time, duration, next.r#loop);
     }
 
-    fn state(&self, duration: f32) -> Option<AvatarAnimationState> {
+    fn start_at(&mut self, seek: f32) {
+        self.time = if seek.is_finite() { seek.max(0.0) } else { 0.0 };
+        self.loops = 0;
+    }
+
+    /// What plays; None while the clip does not.
+    fn state(&self, status: SceneClipStatus) -> Option<AvatarAnimationState> {
+        let SceneClipStatus::Ready { duration } = status else {
+            return None;
+        };
         self.animation
             .as_ref()
             .map(|animation| AvatarAnimationState {
                 src: animation.src.clone(),
                 r#loop: animation.r#loop,
-                speed: animation.speed,
+                speed: usable_speed(animation.speed),
                 idle: animation.idle,
-                playback_time: self.time,
+                playback_time: self.time.min(duration),
                 duration,
                 loop_count: self.loops,
             })
+    }
+}
+
+fn usable_speed(speed: f32) -> f32 {
+    if speed.is_finite() {
+        speed
+    } else {
+        1.0
+    }
+}
+
+fn usable_transition(seconds: Option<f32>) -> f32 {
+    match seconds {
+        Some(seconds) if (0.0..=MAX_TRANSITION).contains(&seconds) => seconds,
+        Some(seconds) if seconds < 0.0 => 0.0,
+        _ => DEFAULT_TRANSITION,
+    }
+}
+
+/// Finds a scene's files by the path the scene writes.
+#[derive(Default)]
+struct ClipFinder {
+    /// The last clip looked up: a scene names the same one for many frames.
+    last: Option<(ContentMappingAndUrlRef, String, Option<String>)>,
+    /// Paths already reported as missing.
+    missing: HashSet<String>,
+    /// The scene in control and the files it preloaded that were looked at.
+    seen: (Option<SceneId>, HashSet<String>),
+}
+
+impl ClipFinder {
+    fn hash_of(&mut self, content: &ContentMappingAndUrlRef, src: &str) -> Option<String> {
+        if let Some((last_content, last_src, hash)) = &self.last {
+            if last_src == src && Arc::ptr_eq(last_content, content) {
+                return hash.clone();
+            }
+        }
+        let hash = content.get_hash(src).cloned();
+        if hash.is_none() {
+            self.report_missing(src);
+        }
+        self.last = Some((content.clone(), src.to_string(), hash.clone()));
+        hash
+    }
+
+    fn sounds(&mut self, content: &ContentMappingAndUrlRef, sounds: &[String]) -> Vec<String> {
+        let (found, missing): (Vec<_>, Vec<_>) = sounds
+            .iter()
+            .partition(|sound| content.get_hash(sound).is_some());
+        for sound in missing {
+            self.report_missing(sound);
+        }
+        found.into_iter().cloned().collect()
+    }
+
+    /// The clips among the files that the scene in control preloaded (`AssetLoad`) since the last
+    /// frame.
+    fn upcoming(
+        &mut self,
+        controller: SceneId,
+        assets: &AssetLoadState,
+        content: &ContentMappingAndUrlRef,
+    ) -> Vec<ClipSource> {
+        if self.seen.0 != Some(controller) {
+            self.seen = (Some(controller), HashSet::new());
+        }
+        let seen = &mut self.seen.1;
+        assets
+            .loaded_gltfs()
+            .filter(|(_, hash, _)| !seen.contains(*hash))
+            .collect::<Vec<_>>()
+            .into_iter()
+            .filter(|(_, hash, gltf)| seen.insert(hash.to_string()) && is_avatar_clip(gltf))
+            .map(|(src, hash, _)| ClipSource {
+                src: src.to_string(),
+                hash: hash.to_string(),
+                content: content.clone(),
+            })
+            .collect()
+    }
+
+    fn report_missing(&mut self, path: &str) {
+        if self.missing.insert(path.to_string()) {
+            tracing::warn!("AvatarMovement: the scene has no file {path}");
+        }
     }
 }
 
@@ -137,6 +261,7 @@ pub struct PlayerMovement {
     /// Yaw the ground gave the player since the current request arrived.
     carried_yaw: f32,
     clock: AnimationClock,
+    clips: ClipFinder,
     /// The request applied last, by scene and `SceneMovement::request_id`.
     last_request: Option<(SceneId, u64)>,
     report: Gd<DclPlayerMovement>,
@@ -152,6 +277,7 @@ impl Default for PlayerMovement {
             ground: None,
             carried_yaw: 0.0,
             clock: Default::default(),
+            clips: Default::default(),
             last_request: None,
             report: DclPlayerMovement::new_gd(),
         }
@@ -313,9 +439,7 @@ impl SceneManager {
                 .get_scene(&self.current_parcel_scene_id)
                 .and_then(|scene| scene.movement.locomotion.clone()),
             input_modifier: active_input_modifier(),
-            animation: movement
-                .clock
-                .state(movement.report.bind().animation_duration),
+            animation: movement.clock.state(movement.report.bind().clip_status),
             move_stick: self.input_state.move_stick,
         })
     }
@@ -356,6 +480,7 @@ impl SceneManager {
         let scene = self.get_scene(&controller)?;
         let request = scene.movement.live_request()?.clone();
         let request_id = scene.movement.request_id;
+        let content = scene.content_mapping.clone();
         let from_before_teleport =
             scene.movement.request_teleports != self.player_movement.teleports;
 
@@ -373,31 +498,47 @@ impl SceneManager {
             movement.apply(&request, fresh, &mut body, &mut avatar)
         };
 
-        let (duration, held) = {
+        // A file the scene does not have leaves the choice to the engine.
+        let animation = request.animation.as_ref().and_then(|animation| {
+            let hash = movement.clips.hash_of(&content, &animation.src)?;
+            Some((animation, hash))
+        });
+        let (status, held) = {
             let report = movement.report.bind();
-            (report.animation_duration, report.animation_held)
+            (report.clip_status, report.animation_held)
         };
-        let clock_delta = if held { 0.0 } else { movement.delta };
-        movement
-            .clock
-            .advance(request.animation.as_ref(), fresh, clock_delta, duration);
+        movement.clock.advance(
+            animation.as_ref().map(|(animation, _)| *animation),
+            fresh,
+            movement.delta,
+            status,
+            held,
+        );
+        let assets = self.scenes.get(&controller).map(|scene| &scene.asset_load);
+        let upcoming = assets
+            .map(|assets| movement.clips.upcoming(controller, assets, &content))
+            .unwrap_or_default();
+        let clip = animation.map(|(animation, hash)| SceneClip {
+            source: ClipSource {
+                src: animation.src.clone(),
+                hash,
+                content: content.clone(),
+            },
+            play: movement.clock.play,
+            time: movement.clock.time,
+            speed: usable_speed(animation.speed),
+            looping: animation.r#loop,
+            idle: animation.idle,
+            transition: usable_transition(animation.transition_seconds),
+            sounds: movement.clips.sounds(&content, &animation.sounds),
+        });
         {
             let mut report = movement.report.bind_mut();
             report.driven = true;
             report.controller_scene_id = controller.0;
             report.delta = movement.delta;
-            match request.animation.as_ref() {
-                Some(animation) => {
-                    if report.animation_src != animation.src.as_str() {
-                        report.animation_src = animation.src.as_str().into();
-                    }
-                    report.animation_idle = animation.idle;
-                }
-                None => {
-                    report.animation_src = GString::new();
-                    report.animation_idle = true;
-                }
-            }
+            report.clip = clip;
+            report.upcoming_clips.extend(upcoming);
         }
 
         // The controlling scene adds the pushes to its velocity: the engine only reports them.
@@ -415,8 +556,13 @@ impl SceneManager {
     fn release_player(&mut self) -> Gd<DclPlayerMovement> {
         let movement = &mut self.player_movement;
         movement.ground = None;
-        movement.clock = Default::default();
-        movement.report.bind_mut().driven = false;
+        movement.clock.animation = None;
+        {
+            let mut report = movement.report.bind_mut();
+            report.driven = false;
+            report.clip = None;
+            report.clip_status = SceneClipStatus::None;
+        }
         movement.report.clone()
     }
 
@@ -466,6 +612,7 @@ fn active_input_modifier() -> Option<PbInputModifier> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::content::content_mapping::ContentMappingAndUrl;
 
     /// A sweep against planes `(normal, distance from the origin)`, moving `at`.
     fn sweep_planes(
@@ -574,6 +721,9 @@ mod tests {
         assert_eq!(pick_controller(std::iter::empty()), None);
     }
 
+    const SECOND: SceneClipStatus = SceneClipStatus::Ready { duration: 1.0 };
+
+    /// Plays at twice the speed.
     fn clip(src: &str, looped: bool) -> MovementAnimation {
         MovementAnimation {
             src: src.to_string(),
@@ -587,25 +737,38 @@ mod tests {
     fn a_looping_clip_wraps_and_counts() {
         let mut clock = AnimationClock::default();
         let jog = clip("Jog.glb", true);
-        clock.advance(Some(&jog), true, 0.1, 0.0);
-        assert_eq!(clock.time, 0.0);
-        for _ in 0..6 {
-            clock.advance(Some(&jog), true, 0.1, 1.0);
+        for _ in 0..7 {
+            clock.advance(Some(&jog), true, 0.1, SECOND, false);
         }
-        let state = clock.state(1.0).unwrap();
+        let state = clock.state(SECOND).unwrap();
         assert!((state.playback_time - 0.2).abs() < 1e-4);
         assert_eq!(state.loop_count, 1);
         assert_eq!(state.duration, 1.0);
     }
 
     #[test]
+    fn a_looping_clip_plays_backwards() {
+        let mut clock = AnimationClock::default();
+        let back = MovementAnimation {
+            speed: -1.0,
+            ..clip("Walk.glb", true)
+        };
+        for _ in 0..4 {
+            clock.advance(Some(&back), true, 0.1, SECOND, false);
+        }
+        assert!((clock.time - 0.7).abs() < 1e-4);
+        assert_eq!(clock.loops, 1);
+    }
+
+    #[test]
     fn a_clip_that_does_not_loop_stays_at_its_end() {
         let mut clock = AnimationClock::default();
         let land = clip("Jump_End.glb", false);
+        let half = SceneClipStatus::Ready { duration: 0.5 };
         for _ in 0..20 {
-            clock.advance(Some(&land), true, 0.1, 0.5);
+            clock.advance(Some(&land), true, 0.1, half, false);
         }
-        let state = clock.state(0.5).unwrap();
+        let state = clock.state(half).unwrap();
         assert_eq!(state.playback_time, 0.5);
         assert_eq!(state.loop_count, 1);
     }
@@ -617,14 +780,86 @@ mod tests {
             playback_time: Some(0.4),
             ..clip("Run.glb", true)
         };
-        clock.advance(Some(&seek), true, 0.1, 1.0);
+        clock.advance(Some(&seek), true, 0.1, SECOND, false);
         assert_eq!(clock.time, 0.4);
         // the scene missed a frame: the same request goes on playing
-        clock.advance(Some(&seek), false, 0.1, 1.0);
+        clock.advance(Some(&seek), false, 0.1, SECOND, false);
         assert!((clock.time - 0.6).abs() < 1e-6);
-        clock.advance(Some(&seek), true, 0.1, 1.0);
+        clock.advance(Some(&seek), true, 0.1, SECOND, false);
         assert_eq!(clock.time, 0.4);
-        clock.advance(None, true, 0.1, 1.0);
-        assert_eq!(clock.state(1.0), None);
+        clock.advance(None, true, 0.1, SECOND, false);
+        assert_eq!(clock.state(SECOND), None);
+    }
+
+    #[test]
+    fn a_clip_waits_at_its_start_until_it_loads() {
+        let mut clock = AnimationClock::default();
+        let run = MovementAnimation {
+            playback_time: Some(0.4),
+            ..clip("Run.glb", true)
+        };
+        clock.advance(Some(&run), true, 0.1, SceneClipStatus::None, false);
+        for _ in 0..5 {
+            clock.advance(Some(&run), false, 0.1, SceneClipStatus::Loading, false);
+        }
+        assert_eq!(clock.state(SceneClipStatus::Loading), None);
+        assert_eq!(clock.time, 0.4);
+        clock.advance(Some(&run), false, 0.1, SECOND, false);
+        assert!((clock.time - 0.6).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_clip_starts_over_after_a_gap_or_an_emote() {
+        let mut clock = AnimationClock::default();
+        let walk = clip("Walk.glb", true);
+        clock.advance(Some(&walk), true, 0.1, SECOND, false);
+        let first = clock.play;
+        clock.advance(Some(&walk), true, 0.1, SECOND, false);
+        assert_eq!(clock.play, first);
+
+        clock.advance(None, true, 0.1, SECOND, false);
+        clock.advance(Some(&walk), true, 0.1, SECOND, false);
+        assert_eq!((clock.play, clock.time), (first + 1, 0.0));
+
+        clock.advance(Some(&walk), true, 0.1, SECOND, false);
+        for _ in 0..3 {
+            clock.advance(Some(&walk), true, 0.1, SECOND, true);
+        }
+        assert!((clock.time - 0.2).abs() < 1e-6);
+        clock.advance(Some(&walk), true, 0.1, SECOND, false);
+        assert_eq!((clock.play, clock.time), (first + 2, 0.0));
+    }
+
+    #[test]
+    fn numbers_that_make_no_sense_are_replaced() {
+        assert_eq!(usable_speed(f32::NAN), 1.0);
+        assert_eq!(usable_speed(-2.0), -2.0);
+        assert_eq!(usable_transition(None), DEFAULT_TRANSITION);
+        assert_eq!(usable_transition(Some(f32::INFINITY)), DEFAULT_TRANSITION);
+        assert_eq!(usable_transition(Some(-1.0)), 0.0);
+        assert_eq!(usable_transition(Some(0.0)), 0.0);
+        let mut clock = AnimationClock::default();
+        let seek = MovementAnimation {
+            playback_time: Some(f32::NAN),
+            ..clip("Run.glb", true)
+        };
+        clock.advance(Some(&seek), true, 0.1, SECOND, false);
+        assert_eq!(clock.time, 0.0);
+    }
+
+    #[test]
+    fn a_file_the_scene_lacks_plays_nothing() {
+        let content = ContentMappingAndUrlRef::new(
+            ContentMappingAndUrl::default().with_entry("assets/Swim.glb", Some("swim-hash")),
+        );
+        let mut clips = ClipFinder::default();
+        assert_eq!(
+            clips.hash_of(&content, "assets/swim.GLB").as_deref(),
+            Some("swim-hash")
+        );
+        assert_eq!(clips.hash_of(&content, "Walk.glb"), None);
+        let sounds = ["step.wav".to_string(), "assets/swim.glb".to_string()];
+        assert_eq!(clips.sounds(&content, &sounds), ["assets/swim.glb"]);
+        assert_eq!(clips.missing.len(), 2);
     }
 }

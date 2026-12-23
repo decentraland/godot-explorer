@@ -305,7 +305,7 @@ impl DclAvatar {
 
 /// Props baked before the prop-origin fix only had their basis flipped, so one authored at an
 /// offset from the avatar ends up mirrored through it: complete the flip once and stamp it.
-fn hotfix_legacy_prop_origin(prop: &mut Gd<Node3D>) {
+pub(super) fn hotfix_legacy_prop_origin(prop: &mut Gd<Node3D>) {
     if prop.has_meta("prop_origin_corrected") && prop.get_meta("prop_origin_corrected").booleanize()
     {
         return;

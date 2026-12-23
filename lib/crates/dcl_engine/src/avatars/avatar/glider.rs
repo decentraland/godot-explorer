@@ -70,6 +70,9 @@ impl DclAvatar {
     }
 
     fn play_glider_audio(&self, name: &str) {
+        if self.scene_clips.replaces_native() {
+            return;
+        }
         if let Some(mut player) = self.glider_audio(name) {
             player.play();
         }
@@ -154,6 +157,15 @@ impl DclAvatar {
             return;
         }
         let curr = self.glide_state;
+        if self.scene_clips.hides_native_props() {
+            if self.glider_visible() {
+                self.stop_glider_audio("AudioPlayer_Idle");
+                self.set_glider_visible(false);
+            }
+            // Once the scene lets go, the prop joins the glide as it is then.
+            self.glider.prop_sync_pending = true;
+            return;
+        }
 
         if self.glider.prop_sync_pending {
             self.glider.prop_sync_pending = false;
@@ -215,6 +227,9 @@ impl DclAvatar {
     }
 
     pub(crate) fn play_double_jump(&mut self) {
+        if self.scene_clips.replaces_native() {
+            return;
+        }
         if let Some(nodes) = self.nodes.as_mut() {
             nodes.audio_double_jump.play();
         }

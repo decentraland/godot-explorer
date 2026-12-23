@@ -13,6 +13,7 @@ pub mod lifecycle;
 pub mod locomotion;
 pub mod lod;
 pub mod nametag;
+pub mod scene_clip;
 pub mod script_api;
 pub mod shape_motion;
 pub mod spawn_reveal;
