@@ -42,8 +42,8 @@
       "name": "Settings-Help-ReportBug · 128:15039",
       "state": "same",
       "note": {
-        "es": "Formulario vacío: tarjeta, título, campos, captura, botones y SUBMIT deshabilitado coinciden dentro de 2 px. El texto de ejemplo del campo ocupa dos líneas (en Figma es 9 px más ancho que el campo). Afuera de la tarjeta, Ajustes con el velo negro 60% sin desenfoque.",
-        "en": "Empty form: card, title, fields, screenshot, buttons and the disabled SUBMIT within 2 px. The field's placeholder takes two lines (in Figma it is 9 px wider than the field). Outside the card, Settings under the 60% black scrim without blur."
+        "es": "Formulario vacío: tarjeta, título, campos, captura, botones y SUBMIT deshabilitado coinciden dentro de 2 px; el bloque Screenshot muestra la captura y un solo «+», como el frame. El texto de ejemplo del campo ocupa dos líneas (en Figma es 9 px más ancho que el campo). Afuera de la tarjeta, Ajustes con el velo negro 60% sin desenfoque.",
+        "en": "Empty form: card, title, fields, screenshot, buttons and the disabled SUBMIT within 2 px; the Screenshot block shows the capture and one “+”, as the frame does. The field's placeholder takes two lines (in Figma it is 9 px wider than the field). Outside the card, Settings under the 60% black scrim without blur."
       }
     },
     "report-bug-issue-open__128-15290": {
@@ -69,17 +69,17 @@
       "name": "Settings-Help-ReportBug · 135:7449",
       "state": "same",
       "note": {
-        "es": "Los dos campos obligatorios llenos: SUBMIT en Ruby. El contador dice 5/300 donde Figma deja 0/300.",
-        "en": "Both required fields filled: SUBMIT turns Ruby. The counter reads 5/300 where Figma keeps 0/300."
+        "es": "Los dos campos obligatorios llenos: SUBMIT en Ruby. La fila Screenshot (una captura y un «+») coincide con el frame. El contador dice 5/300 donde Figma deja 0/300.",
+        "en": "Both required fields filled: SUBMIT turns Ruby. The Screenshot row (one capture and one “+”) matches the frame. The counter reads 5/300 where Figma keeps 0/300."
       }
     },
     "report-bug-two-shots__135-7632": {
       "group": "settings",
       "name": "Settings-Help-ReportBug · 135:7632",
-      "state": "same",
+      "state": "other",
       "note": {
-        "es": "Dos capturas llenan la fila y ya no queda «+», como lo dibuja el frame. Una puede ser la del mundo y otra una foto elegida; el límite es dos.",
-        "en": "Two screenshots fill the row and no “+” is left, as the frame draws it. One can be the world capture and one a picked photo; the limit is two."
+        "es": "Dos capturas y, a la derecha, un «+»: el máximo es tres. El frame dibuja solo las dos y ningún «+» (la revisión del 23/12 decía «Maximum: 2 screenshots»); la especificación del ATLAS (`43:4136`, estado `43:4755`) dice captura automática + hasta dos más, tres en total. Decisión para diseño en la pestaña de notas. La fila de tamaño, separación y botón X coincide con el frame (170 px, 32 px, X de 32 px).",
+        "en": "Two screenshots and, on the right, one “+”: the maximum is three. The frame draws only the two and no “+” (the 12/23 review said “Maximum: 2 screenshots”); the ATLAS specification (`43:4136`, state `43:4755`) says automatic capture + up to two more, three in all. A decision for design is in the notes tab. Tile size, gap and the X button match the frame (170 px, 32 px, 32 px X)."
       }
     },
     "report-bug-sent__135-7827": {
@@ -132,8 +132,8 @@
       "name": "ReportBug-Modal · 128:14453",
       "state": "same",
       "note": {
-        "es": "Tras tocar la X de la captura automática: quedan dos tiles «+» (el frame dibuja el formulario sin captura). «+» abre la galería para reemplazarla.",
-        "en": "After tapping the X on the automatic capture: two “+” tiles are left (the frame draws the form without a capture). “+” opens the gallery to replace it."
+        "es": "Tras tocar la X de la captura automática: queda un solo tile «+» (igual que el frame, que dibuja el formulario sin captura). «+» abre la galería; se pueden agregar hasta tres.",
+        "en": "After tapping the X on the automatic capture: one “+” tile is left (same as the frame, which draws the form without a capture). “+” opens the gallery; up to three can be added."
       }
     },
     "report-bug-sent-landscape__128-5394": {
@@ -150,8 +150,8 @@
       "name": "Settings-Help-ReportBug · 150:3536",
       "state": "other",
       "note": {
-        "es": "Enviando, con dos capturas: el formulario coincide con el frame. SUBMIT usa el estado de carga del sistema de diseño (`Button` `loading`: spinner sobre el botón apagado, CANCEL también apagado) donde el frame dibuja el rótulo «SUBMIT…»; pedido de diseño en la revisión. Las miniaturas son la imagen de muestra de la galería, no el mundo del frame.",
-        "en": "Sending, two screenshots: the form matches the frame. SUBMIT uses the design system's loading state (`Button` `loading`: a spinner on the dimmed button, CANCEL dimmed too) where the frame draws the label “SUBMIT…”, as design asked in the review. The thumbnails are the gallery's sample image, not the world of the frame."
+        "es": "Enviando, con dos capturas y el «+» que queda libre (el frame dibuja solo las dos): el resto del formulario coincide con el frame. SUBMIT usa el estado de carga del sistema de diseño (`Button` `loading`: spinner sobre el botón apagado, CANCEL también apagado) donde el frame dibuja el rótulo «SUBMIT…»; pedido de diseño en la revisión. Las miniaturas son la imagen de muestra de la galería, no el mundo del frame.",
+        "en": "Sending, two screenshots and the free “+” (the frame draws only the two): the rest of the form matches the frame. SUBMIT uses the design system's loading state (`Button` `loading`: a spinner on the dimmed button, CANCEL dimmed too) where the frame draws the label “SUBMIT…”, as design asked in the review. The thumbnails are the gallery's sample image, not the world of the frame."
       }
     },
     "report-bug-no-shots": {
@@ -159,8 +159,35 @@
       "name": "",
       "state": "na",
       "note": {
-        "es": "Sin frame en el Figma: el formulario fuera de un mundo (Ajustes desde el inicio) no tiene captura automática, así que el bloque Screenshot muestra dos tiles «+» (`ScreenshotCard` `Empty=True`, 170 px como las miniaturas del frame).",
-        "en": "No frame in Figma: the form outside a world (Settings from home) has no automatic capture, so the Screenshot block shows two “+” tiles (`ScreenshotCard` `Empty=True`, 170 px like the frame's thumbnails)."
+        "es": "Sin frame en el Figma: el formulario fuera de un mundo (Ajustes desde el inicio) no tiene captura automática, así que el bloque Screenshot muestra un solo tile «+» (`ScreenshotCard` `Empty=True`, 170 px como las miniaturas del frame); se pueden agregar hasta tres fotos.",
+        "en": "No frame in Figma: the form outside a world (Settings from home) has no automatic capture, so the Screenshot block shows a single “+” tile (`ScreenshotCard` `Empty=True`, 170 px like the frame's thumbnails); up to three photos can be added."
+      }
+    },
+    "report-bug-atlas-one-shot__43-3943": {
+      "group": "settings",
+      "name": "Modal · 43:3943 (Atlas-Modal)",
+      "state": "other",
+      "note": {
+        "es": "Estado del ATLAS: una captura y un solo «+». La app lo dibuja igual: miniatura de 170 px, «+» de 170 px, separación de 32 px (paso de 202 px, el de Figma), X de 32 px a 8 px del borde superior y derecho de la miniatura (Figma: 8 y 8). La comparación de píxeles no sirve entre estos dos: el frame es solo el modal de 624 px de ancho con 56 px de margen (contenido de 512) y la app recorta la tarjeta de 600 px (contenido de 488); no se corrió el volcado de nodos (el MCP devuelve el resultado en línea, sin archivo, y no se copia a mano). La imagen de la app es la tarjeta recortada de la vista previa. El frame no está marcado Ready for dev.",
+        "en": "ATLAS state: one capture and a single “+”. The app draws it the same way: 170 px thumbnail, 170 px “+”, 32 px gap (a 202 px pitch, Figma's), a 32 px X sitting 8 px above and to the right of the thumbnail corner (Figma: 8 and 8). A pixel comparison is not meaningful between these two: the frame is only the 624 px modal with 56 px margins (512 content) and the app crop is the 600 px card (488 content); the node dump was not run (the MCP returns it inline, not as a file, and it is not hand-copied). The app image is the card cropped from the preview. The frame is not marked Ready for dev."
+      }
+    },
+    "report-bug-atlas-one-shot__43-4648": {
+      "group": "settings",
+      "name": "Modal · 43:4648 (Atlas-Modal)",
+      "state": "other",
+      "note": {
+        "es": "Repite `43:3943` (misma fila: una captura y un «+»); se compara con la misma vista previa.",
+        "en": "Repeats `43:3943` (same row: one capture and one “+”); compared with the same preview."
+      }
+    },
+    "report-bug-atlas-three-shots__43-4755": {
+      "group": "settings",
+      "name": "Modal · 43:4755 (Atlas-Modal, «3 screenshots»)",
+      "state": "other",
+      "note": {
+        "es": "Tres capturas en una fila que se desplaza en horizontal, sin «+»: la tercera queda cortada por el borde, sin indicador de desplazamiento, como lo dibuja el ATLAS (tarjetas de 171 px, separación de 32 px, contenedor que recorta a 512 px). En la app el paso es de 202 px y la tercera asoma 84 px (en Figma 106) porque el contenido de la tarjeta mide 488 y no 512. Diferencias medidas del frame: sus botones bajan 9 px (CANCEL/SUBMIT en 960 y no 951) porque el contenedor de la fila mide 179 en vez de 170; la app reserva ese espacio dentro de la fila con un margen negativo y los botones no se mueven con 1, 2 o 3 capturas. El frame también dibuja una cuarta tarjeta `Empty=On` (`43:4766`) fuera del recorte, invisible: ver notas para diseño. No se corrió el volcado de nodos (ver `43:3943`).",
+        "en": "Three screenshots in a horizontally scrolling row, no “+”: the third is cut by the edge, no scroll indicator, as the ATLAS draws it (171 px cards, 32 px gap, a container clipping at 512 px). In the app the pitch is 202 px and the third peeks out 84 px (106 in Figma) because the card content is 488 wide, not 512. Measured differences from the frame: its buttons sit 9 px lower (CANCEL/SUBMIT at 960, not 951) because the row container is 179 tall instead of 170; the app keeps that room inside the row with a negative margin, so the buttons do not move with 1, 2 or 3 screenshots. The frame also draws a fourth `Empty=On` card (`43:4766`) outside the clip, invisible: see the notes for design. The node dump was not run (see `43:3943`)."
       }
     }
   },
@@ -338,6 +365,22 @@
         "en": "`Button` `loading` (spinner)"
       },
       "where": "rn/packages/ui-native/src/Dialog.tsx"
+    },
+    {
+      "sev": "visible",
+      "what": {
+        "es": "El bloque Screenshot dibujaba un «+» por cada lugar libre (dos vacíos sin imágenes) y el máximo era dos",
+        "en": "The Screenshot block drew one “+” per free slot (two empty ones with no image) and the maximum was two"
+      },
+      "figma": {
+        "es": "ATLAS `43:3943`/`43:4755`: las imágenes y un solo «+»; tres imágenes en una fila que se desplaza",
+        "en": "ATLAS `43:3943`/`43:4755`: the images and a single “+”; three images in a scrolling row"
+      },
+      "app": {
+        "es": "`BugReportDialog`: imágenes + un «+» mientras haya lugar, máximo 3, fila con `ScrollView` horizontal",
+        "en": "`BugReportDialog`: images + one “+” while there is room, maximum 3, a horizontal `ScrollView` row"
+      },
+      "where": "rn/packages/ui-native/src/BugReportDialog.tsx"
     }
   ],
   "sections": [
@@ -370,8 +413,8 @@
       },
       "items": [
         {
-          "es": "Las dos entradas usan el `BugReportDialog` del sistema de diseño: categoría, descripción (300), hasta dos capturas, envío con spinner, error en línea y el mismo diálogo que agradece al terminar. «Report bug» de Ajustes ahora abre el formulario (antes no hacía nada).",
-          "en": "Both entry points use the design system's `BugReportDialog`: category, description (300), up to two screenshots, sending with a spinner, an inline error and the same dialog thanking the player at the end. Settings' “Report bug” now opens the form (it did nothing before)."
+          "es": "Las dos entradas usan el `BugReportDialog` del sistema de diseño: categoría, descripción (300), hasta tres capturas (las adjuntas y un solo «+» mientras haya lugar), envío con spinner, error en línea y el mismo diálogo que agradece al terminar. «Report bug» de Ajustes ahora abre el formulario (antes no hacía nada).",
+          "en": "Both entry points use the design system's `BugReportDialog`: category, description (300), up to three screenshots (the attached ones and a single “+” while there is room), sending with a spinner, an inline error and the same dialog thanking the player at the end. Settings' “Report bug” now opens the form (it did nothing before)."
         },
         {
           "es": "Comparación nodo por nodo (`figma_spec.js` + `spec_diff.py`) en los 13 frames Ready for dev; cada línea está corregida o clasificada.",
@@ -392,6 +435,10 @@
         {
           "es": "Ronda 5 (revisión de diseño): el bloque Screenshot se muestra siempre, dentro y fuera de un mundo (dos tiles «+» sin captura automática); «+» abre la galería del teléfono; cualquier miniatura, la automática también, se borra con su X y se reemplaza; máximo dos; SUBMIT muestra el estado de carga del sistema de diseño. Frames nuevos o ajustados por diseño: `150:3536` (enviando) y la fila de capturas de `128:12220`, `128:14453`, `128:15039`, `128:15290`, `135:7163`, `135:7449`, `135:7632`, `128:9561`. Esos nueve se comparan por superposición de píxeles; el volcado de nodos (`figma_spec.js`) se repitió solo en los cinco frames idénticos píxel a píxel a la ronda anterior (`128:14910`, `128:4848`, `128:5125`, `128:5394`, `135:7827`).",
           "en": "Round 5 (design review): the Screenshot block is always shown, in a world and outside it (two “+” tiles with no automatic capture); “+” opens the phone's gallery; any thumbnail, the automatic one too, is deleted with its X and replaced; at most two; SUBMIT shows the design system's loading state. Frames new or adjusted by design: `150:3536` (sending) and the screenshot row of `128:12220`, `128:14453`, `128:15039`, `128:15290`, `135:7163`, `135:7449`, `135:7632`, `128:9561`. Those nine are compared by pixel overlay; the node dump (`figma_spec.js`) was repeated only for the five frames pixel-identical to the last round (`128:14910`, `128:4848`, `128:5125`, `128:5394`, `135:7827`)."
+        },
+        {
+          "es": "Ronda 6 (decisión del usuario, sustituye el límite de la ronda 5): el bloque Screenshot muestra las imágenes y **un solo** «+» mientras haya lugar, nunca un «+» por cada lugar libre; el máximo es **tres** (en un mundo: la captura automática, que también se borra, y dos más; fuera de un mundo: hasta tres fotos). Con más de dos tiles la fila se desplaza en horizontal, como el estado `43:4755` del ATLAS. Las imágenes caben en el presupuesto del reporte (3 MiB, 1 MiB cada una con tres): el selector baja a 1280 px y calidad 0,6 y la captura del motor sale ahora como JPEG de 1280 px y calidad 0,6 (era un PNG del tamaño de la pantalla). Se agregan como referencia los estados `43:3943`, `43:4648` y `43:4755` del ATLAS; las tres vistas previas nuevas (una, dos y tres capturas) se revisaron en la captura web. El volcado de nodos de esos frames no se pudo guardar a archivo, así que se midió la fila por separado.",
+          "en": "Round 6 (the owner's decision, replacing round 5's limit): the Screenshot block shows the images and **one** “+” while there is room, never one “+” per free slot; the maximum is **three** (in a world: the automatic capture, which is also deletable, plus two; outside a world: up to three photos). With more than two tiles the row scrolls sideways, as ATLAS state `43:4755` draws it. The images fit the report's budget (3 MiB, 1 MiB each with three): the picker now returns 1280 px at quality 0.6 and the engine capture is a 1280 px quality 0.6 JPEG (it was a screen-sized PNG). ATLAS states `43:3943`, `43:4648` and `43:4755` are added as references; the new previews (one, two and three screenshots) were checked in the web capture. The node dump of those frames could not be saved to a file, so the row was measured separately."
         }
       ]
     },
@@ -417,6 +464,10 @@
         {
           "es": "El selector de fotos y su comportamiento (iOS 14+, Android 12 y 14, con una foto grande de la cámara): solo en un teléfono. No hay aviso de permiso del sistema con esos selectores; hay que confirmarlo en un iPhone real y en un Android.",
           "en": "The photo picker and how it behaves (iOS 14+, Android 12 and 14, with a large camera photo): only on a phone. These pickers show no OS permission prompt; confirm that on a real iPhone and an Android."
+        },
+        {
+          "es": "El desplazamiento horizontal de la fila con el dedo, que la tercera miniatura quede a la vista al agregarla y el selector de fotos con tres imágenes: solo en un teléfono. Tampoco se ve el tamaño real en bytes de la captura del mundo (el motor no corre en la captura web).",
+          "en": "Swiping the row sideways, whether the third thumbnail comes into view when added, and the photo picker with three images: only on a phone. The real byte size of the world capture is not visible either (the engine does not run in the web capture)."
         }
       ]
     },
@@ -456,8 +507,8 @@
           "en": "Settings (Help & Support and every other section): both files draw the same `Header` and `Title-Section`; the code now uses the design system's. `Title-Section` is not a Figma component: `SectionTitle` was added to the design system (does design add it to the library?). The Settings row rhythm stays with the Settings revamp area."
         },
         {
-          "es": "Los tiles «+» no tienen un frame propio: son el `Screenshot-Card` `Empty=True` del sistema de diseño, dos juntos fuera de un mundo y uno junto a la captura del mundo. ¿Se dibuja el estado sin mundo (dos «+») en el archivo?",
-          "en": "The “+” tiles have no frame of their own: they are the design system's `Screenshot-Card` `Empty=True`, two together outside a world and one beside the world capture. Does the file draw the no-world state (two “+”)?"
+          "es": "Los tiles «+» no tienen un frame propio fuera del ATLAS: son el `Screenshot-Card` `Empty=True` del sistema de diseño, uno solo junto a las imágenes mientras haya lugar. ¿Se dibuja en el archivo el estado sin mundo (un «+» solo)?",
+          "en": "The “+” tile has no frame of its own outside the ATLAS: it is the design system's `Screenshot-Card` `Empty=True`, a single one beside the images while there is room. Does the file draw the no-world state (a lone “+”)?"
         },
         {
           "es": "«+» abre el selector del sistema, que no pide permiso (PHPicker en iOS, Photo Picker en Android): solo lee lo que la persona elige. ¿Alcanza con eso para el «pedir permiso en ese momento» de la revisión?",
@@ -476,8 +527,12 @@
           "en": "A failure opening the gallery or sending has no frame: the app uses the design system's `Alert` above the buttons."
         },
         {
-          "es": "Límite de capturas: el frame dibuja dos; la app permite dos y el servicio aceptaría tres.",
-          "en": "Screenshot limit: the frame draws two; the app allows two and the service would take three."
+          "es": "DECISIÓN: límite de capturas. Dos fuentes de diseño se contradicen. La revisión del 23/12 dice «Maximum: 2 screenshots» y el frame `135:7632` dibuja dos. El ATLAS (`Atlas-Modal` `43:2280`) dice, en `43:4136`: «The system automatically captures a screenshot of the player's current view. Players can also attach up to 2 additional screenshots.» (la automática + dos más = tres), tiene un estado «3 screenshots» (`43:4841`, modal `43:4755`) y «X button to delete screenshot». El usuario eligió tres por el ATLAS y el núcleo ya acepta tres imágenes; la app muestra las imágenes y un solo «+», sin «+» al llegar a tres. ¿Se actualiza el frame `135:7632` (y el comentario de la revisión) a tres, o se prefiere dos?",
+          "en": "DECISION: screenshot limit. Two design sources contradict each other. The 12/23 review says “Maximum: 2 screenshots” and frame `135:7632` draws two. The ATLAS (`Atlas-Modal` `43:2280`) says, in `43:4136`: “The system automatically captures a screenshot of the player's current view. Players can also attach up to 2 additional screenshots.” (the automatic one + two more = three), has a “3 screenshots” state (`43:4841`, modal `43:4755`) and “X button to delete screenshot”. The owner chose three because of the ATLAS and the core already accepts three images; the app shows the images and a single “+”, with no “+” at three. Is frame `135:7632` (and the review comment) updated to three, or is two preferred?"
+        },
+        {
+          "es": "ATLAS `43:4755` (tres capturas): la fila recorta a 512 px y mide 179 de alto (170 + 9 para la X), por eso CANCEL/SUBMIT bajan 9 px respecto de `43:3943`; también tiene una cuarta tarjeta `Empty=On` (`43:4766`) a 609 px, fuera del recorte. Con tres imágenes la app no muestra «+». ¿La cuarta tarjeta es un resto? Además el modal del ATLAS mide 624 con contenido de 512, y los frames de ReportBug 600 con 488. Ninguno de los tres estados del ATLAS está marcado Ready for dev.",
+          "en": "ATLAS `43:4755` (three screenshots): the row clips at 512 px and is 179 tall (170 + 9 for the X), so CANCEL/SUBMIT sit 9 px lower than in `43:3943`; it also holds a fourth `Empty=On` card (`43:4766`) at 609 px, outside the clip. With three images the app shows no “+”. Is the fourth card a leftover? Also the ATLAS modal is 624 wide with 512 content, the ReportBug frames 600 with 488. None of the three ATLAS states is marked Ready for dev."
         }
       ]
     }
