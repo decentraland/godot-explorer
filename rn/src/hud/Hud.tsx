@@ -335,6 +335,9 @@ export function Hud({
     [markRead, held],
   );
 
+  const onProfile = (address: string) =>
+    emitIntent({ type: 'open_profile', address });
+
   const onLink = (segment: Segment) => {
     if (segment.kind === 'mention') {
       // The profile is drawn for landscape; the vertical chat leaves the mention as text.
@@ -399,6 +402,7 @@ export function Hud({
               }
               onSend={text => api.send(new Control.SendChat({ text }))}
               onLink={onLink}
+              onProfile={onProfile}
             />
           }
         />
@@ -516,6 +520,7 @@ export function Hud({
               : api.send(new Control.SendChat({ text }))
           }
           onLink={onLink}
+          onProfile={onProfile}
         />
       )}
       <LinkDialogs
