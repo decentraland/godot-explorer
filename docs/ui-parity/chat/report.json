@@ -394,6 +394,10 @@
      "en": "Links in chat (places, worlds, urls): the Figma has no style for them; the app uses text/link without underline, and @mentions in text/link like Chat/Message's mention (Bold in the small bubbles, Regular in Big)."
     },
     {
+     "es": "Mensajes con menciones: todo mensaje recibido que menciona a alguien (el jugador u otra persona, resuelta o con la forma `@Nombre#xxxx`) se dibuja con `Chat/Message` Type=Mention, borde incluido; sin menciones es Default. Los mensajes propios siguen en Own: el sistema de diseño no tiene variante Own con mención.",
+     "en": "Messages with mentions: any received message that mentions someone (the player or anyone else, resolved or in the `@Name#xxxx` form) is drawn as `Chat/Message` Type=Mention, border included; without a mention it is Default. The player's own messages stay Own: the design system has no Own variant with a mention."
+    },
+    {
      "es": "El orden de los comandos en `539:658` (/reload, /world, /go to, /help) se toma como ejemplo; la app usa el orden de /help y «/go to» es /goto.",
      "en": "The command order in `539:658` (/reload, /world, /go to, /help) is read as sample; the app uses /help's order and «/go to» is /goto."
     },
