@@ -10,7 +10,6 @@ export type Segment = {
   text: string;
   /** Mention name, `x,y`, world name or the https url to open. */
   value?: string;
-  mine?: boolean;
 };
 
 export type TokenizeContext = {
@@ -129,15 +128,10 @@ function mentionHits(text: string, ctx: TokenizeContext): Hit[] {
   const lookup = mentionLookup(ctx);
   const hits: Hit[] = [];
   const add = (start: number, end: number, identity: string) => {
-    const segment: Segment = {
-      kind: 'mention',
-      text: `@${identity}`,
-      value: identity,
-    };
     hits.push({
       start,
       end,
-      segment: identity === ctx.myName ? { ...segment, mine: true } : segment,
+      segment: { kind: 'mention', text: `@${identity}`, value: identity },
     });
   };
   if (lookup.size > 0) {
