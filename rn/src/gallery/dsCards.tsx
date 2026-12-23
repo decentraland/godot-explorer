@@ -303,6 +303,10 @@ registerPreview('extra/ds-friend-row', {
           action={{ kind: 'addFriend', label: 'Add friend', onPress: noop }}
         />
         <FriendRow
+          name="Hal"
+          action={{ kind: 'pending', label: 'Pending', onPress: noop }}
+        />
+        <FriendRow
           name="Eve"
           action={{
             kind: 'request',

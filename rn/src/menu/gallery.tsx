@@ -298,11 +298,6 @@ landscape('extra/menu-social-nearby-states', 'Social: nearby row states', () =>
     ),
   ),
 );
-landscape(
-  'extra/menu-social-friend-scene',
-  'Social: friend in the same scene',
-  () => socialDrawer(socialProps(frame({ friends: [online, samePlace] }))),
-);
 landscape('extra/menu-social-offline', 'Social: offline friends', () =>
   socialDrawer(socialProps(social(), { initialCollapsed: ['online'] })),
 );

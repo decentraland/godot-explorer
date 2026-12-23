@@ -1580,11 +1580,6 @@
     "orientation": "landscape"
   },
   {
-    "id": "extra/menu-social-friend-scene",
-    "source": "extra",
-    "orientation": "landscape"
-  },
-  {
     "id": "extra/menu-social-offline",
     "source": "extra",
     "orientation": "landscape"
