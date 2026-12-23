@@ -78,8 +78,8 @@
       "name": "Settings-Help-ReportBug · 135:7632",
       "state": "same",
       "note": {
-        "es": "Dos capturas llenan la fila: la tarjeta «+» desaparece, como en el frame (el núcleo aceptaría tres).",
-        "en": "Two screenshots fill the row: the “+” card goes, as the frame draws it (the core would take three)."
+        "es": "Dos capturas llenan la fila y ya no queda «+», como lo dibuja el frame. Una puede ser la del mundo y otra una foto elegida; el límite es dos.",
+        "en": "Two screenshots fill the row and no “+” is left, as the frame draws it. One can be the world capture and one a picked photo; the limit is two."
       }
     },
     "report-bug-sent__135-7827": {
@@ -96,8 +96,8 @@
       "name": "Settings-Account · 128:4848",
       "state": "os",
       "note": {
-        "es": "Selector de fotos del sistema sobre el formulario. No se implementa en este PR: «+» adjunta una captura del mundo (decisión, issue de seguimiento). La vista previa muestra el formulario listo.",
-        "en": "The OS photo picker over the form. Not in this PR: “+” attaches a capture of the world (decision, follow-up issue). The preview shows the ready form."
+        "es": "El selector de fotos del sistema sobre el formulario: lo dibuja el sistema, no la app. «+» lo abre (PHPicker en iOS, Photo Picker en Android, sin permiso). La vista previa muestra el formulario listo.",
+        "en": "The OS photo picker over the form: the system draws it, not the app. “+” opens it (PHPicker on iOS, the Photo Picker on Android, no permission). The preview shows the ready form."
       }
     },
     "report-bug-photo-picker__128-5125": {
@@ -105,8 +105,8 @@
       "name": "Settings-Account · 128:5125",
       "state": "os",
       "note": {
-        "es": "Selector de fotos con una foto elegida. Igual que el anterior: fuera de este PR.",
-        "en": "The photo picker with one photo picked. Same as above: outside this PR."
+        "es": "El selector con una foto elegida: la foto elegida pasa a ser una miniatura con su X. Es la capa del sistema; la vista previa muestra el formulario listo.",
+        "en": "The picker with one photo picked: the picked photo becomes a thumbnail with its X. It is the system layer; the preview shows the ready form."
       }
     },
     "report-bug-kebab__128-9561": {
@@ -132,8 +132,8 @@
       "name": "ReportBug-Modal · 128:14453",
       "state": "same",
       "note": {
-        "es": "Después de tocar la X: queda solo la tarjeta «+».",
-        "en": "After tapping the X: only the “+” card is left."
+        "es": "Tras tocar la X de la captura automática: quedan dos tiles «+» (el frame dibuja el formulario sin captura). «+» abre la galería para reemplazarla.",
+        "en": "After tapping the X on the automatic capture: two “+” tiles are left (the frame draws the form without a capture). “+” opens the gallery to replace it."
       }
     },
     "report-bug-sent-landscape__128-5394": {
@@ -143,6 +143,24 @@
       "note": {
         "es": "Al enviar, el juego vuelve a horizontal y el mismo diálogo agradece sobre el mundo. El diálogo queda centrado (el frame lo sube 23 px) y el texto corta donde cabe (el frame fuerza un salto después de «Decentraland.»).",
         "en": "On submit the game turns back to landscape and the same dialog thanks the player over the world. The dialog is centred (the frame raises it 23 px) and the body wraps where it fits (the frame forces a break after “Decentraland.”)."
+      }
+    },
+    "report-bug-submitting__150-3536": {
+      "group": "settings",
+      "name": "Settings-Help-ReportBug · 150:3536",
+      "state": "other",
+      "note": {
+        "es": "Enviando, con dos capturas: el formulario coincide con el frame. SUBMIT usa el estado de carga del sistema de diseño (`Button` `loading`: spinner sobre el botón apagado, CANCEL también apagado) donde el frame dibuja el rótulo «SUBMIT…»; pedido de diseño en la revisión. Las miniaturas son la imagen de muestra de la galería, no el mundo del frame.",
+        "en": "Sending, two screenshots: the form matches the frame. SUBMIT uses the design system's loading state (`Button` `loading`: a spinner on the dimmed button, CANCEL dimmed too) where the frame draws the label “SUBMIT…”, as design asked in the review. The thumbnails are the gallery's sample image, not the world of the frame."
+      }
+    },
+    "report-bug-no-shots": {
+      "group": "settings",
+      "name": "",
+      "state": "na",
+      "note": {
+        "es": "Sin frame en el Figma: el formulario fuera de un mundo (Ajustes desde el inicio) no tiene captura automática, así que el bloque Screenshot muestra dos tiles «+» (`ScreenshotCard` `Empty=True`, 170 px como las miniaturas del frame).",
+        "en": "No frame in Figma: the form outside a world (Settings from home) has no automatic capture, so the Screenshot block shows two “+” tiles (`ScreenshotCard` `Empty=True`, 170 px like the frame's thumbnails)."
       }
     }
   },
@@ -290,19 +308,36 @@
       }
     },
     {
-      "sev": "designer",
+      "sev": "visible",
       "what": {
-        "es": "Selector de fotos del sistema para «+»",
-        "en": "OS photo picker for “+”"
+        "es": "El bloque Screenshot solo aparecía en un mundo; «+» solo recapturaba el mundo y no había forma de reemplazar la captura automática",
+        "en": "The Screenshot block only showed in a world; “+” only re-captured the world and the automatic capture could not be replaced"
       },
       "figma": {
-        "es": "galería de fotos, de a una",
-        "en": "photo gallery, one at a time"
+        "es": "Dos tiles, «+» abre la galería, X en cada miniatura",
+        "en": "Two tiles, “+” opens the gallery, an X on each thumbnail"
       },
       "app": {
-        "es": "captura del mundo (issue de seguimiento)",
-        "en": "a capture of the world (follow-up issue)"
-      }
+        "es": "Siempre visible; «+» abre el selector del sistema; X en todas; máximo dos",
+        "en": "Always shown; “+” opens the system picker; an X on all; at most two"
+      },
+      "where": "rn/src/menu/BugReportModal.tsx"
+    },
+    {
+      "sev": "small",
+      "what": {
+        "es": "SUBMIT enviando sin el estado de carga del sistema de diseño en la revisión",
+        "en": "SUBMIT while sending: review asked for the design system's loading state"
+      },
+      "figma": {
+        "es": "`150:3536`: «SUBMIT…» apagado",
+        "en": "`150:3536`: a dimmed “SUBMIT…”"
+      },
+      "app": {
+        "es": "`Button` `loading` (spinner)",
+        "en": "`Button` `loading` (spinner)"
+      },
+      "where": "rn/packages/ui-native/src/Dialog.tsx"
     }
   ],
   "sections": [
@@ -353,6 +388,10 @@
         {
           "es": "Ronda 4: la rama incorpora el `Dialog` de #3586 (main), que sube la tarjeta corta con su borde superior al 35% de la pantalla: el diálogo de éxito vertical pasó de 589 a 560 px. El resto de las pantallas quedó igual que en la ronda 3.",
           "en": "Round 4: the branch takes the `Dialog` of #3586 (main), which puts a short card's top edge at 35% of the screen: the portrait success dialog went from 589 to 560 px. Every other screen is unchanged from round 3."
+        },
+        {
+          "es": "Ronda 5 (revisión de diseño): el bloque Screenshot se muestra siempre, dentro y fuera de un mundo (dos tiles «+» sin captura automática); «+» abre la galería del teléfono; cualquier miniatura, la automática también, se borra con su X y se reemplaza; máximo dos; SUBMIT muestra el estado de carga del sistema de diseño. Frames nuevos o ajustados por diseño: `150:3536` (enviando) y la fila de capturas de `128:12220`, `128:14453`, `128:15039`, `128:15290`, `135:7163`, `135:7449`, `135:7632`, `128:9561`. Esos nueve se comparan por superposición de píxeles; el volcado de nodos (`figma_spec.js`) se repitió solo en los cinco frames idénticos píxel a píxel a la ronda anterior (`128:14910`, `128:4848`, `128:5125`, `128:5394`, `135:7827`).",
+          "en": "Round 5 (design review): the Screenshot block is always shown, in a world and outside it (two “+” tiles with no automatic capture); “+” opens the phone's gallery; any thumbnail, the automatic one too, is deleted with its X and replaced; at most two; SUBMIT shows the design system's loading state. Frames new or adjusted by design: `150:3536` (sending) and the screenshot row of `128:12220`, `128:14453`, `128:15039`, `128:15290`, `135:7163`, `135:7449`, `135:7632`, `128:9561`. Those nine are compared by pixel overlay; the node dump (`figma_spec.js`) was repeated only for the five frames pixel-identical to the last round (`128:14910`, `128:4848`, `128:5125`, `128:5394`, `135:7827`)."
         }
       ]
     },
@@ -374,6 +413,10 @@
         {
           "es": "El desenfoque detrás del velo: React Native no lo dibuja.",
           "en": "The blur behind the scrim: React Native does not draw it."
+        },
+        {
+          "es": "El selector de fotos y su comportamiento (iOS 14+, Android 12 y 14, con una foto grande de la cámara): solo en un teléfono. No hay aviso de permiso del sistema con esos selectores; hay que confirmarlo en un iPhone real y en un Android.",
+          "en": "The photo picker and how it behaves (iOS 14+, Android 12 and 14, with a large camera photo): only on a phone. These pickers show no OS permission prompt; confirm that on a real iPhone and an Android."
         }
       ]
     },
@@ -384,14 +427,6 @@
         "en": "To decide or fix in the file"
       },
       "items": [
-        {
-          "es": "«+» abre el selector de fotos del sistema en Figma; la app adjunta una captura del mundo y, fuera del mundo (Ajustes desde el inicio), no muestra el bloque de capturas. El selector queda para un issue de seguimiento.",
-          "en": "“+” opens the OS photo picker in Figma; the app attaches a capture of the world and, outside the world (Settings from home), shows no screenshot block. The picker is left to a follow-up issue."
-        },
-        {
-          "es": "Máximo de capturas: el frame muestra dos y sin «+»; la app permite dos (el servicio acepta tres).",
-          "en": "Screenshot limit: the frame shows two and no “+”; the app allows two (the service takes three)."
-        },
         {
           "es": "«Briefly describe what happened.» es 9 px más ancho que el interior del campo: en la app ocupa dos líneas. ¿Texto más corto o se acepta?",
           "en": "“Briefly describe what happened.” is 9 px wider than the field's inside: in the app it takes two lines. Shorter copy, or accept it?"
@@ -413,21 +448,57 @@
           "en": "Categories: the menu frame uses “Bug”, no longer in the list; “Crash” and “Wearables” replace “Crash / Freeze” and “Wearables/Emotes” (the support ticket does not change)."
         },
         {
-          "es": "Errores y envío no tienen frame: la app muestra el `Alert` del sistema de diseño sobre los botones («No se pudo enviar…») y un spinner en SUBMIT mientras envía.",
-          "en": "Sending and errors have no frame: the app shows the design system's `Alert` above the buttons (“Couldn't send your report…”) and a spinner on SUBMIT while sending."
-        },
-        {
           "es": "Ajustes en horizontal (desde el menú del juego): el formulario gira a vertical como en el flujo del menú; no hay frame horizontal del formulario.",
           "en": "Settings in landscape (from the in-game menu): the form turns to portrait as in the menu flow; there is no landscape frame of the form."
         },
         {
           "es": "Ajustes (Help & Support y el resto de las secciones): los dos archivos dibujan el mismo `Header` y el mismo `Title-Section`; el código ahora usa los del sistema de diseño. `Title-Section` no es un componente de Figma: se agregó `SectionTitle` al sistema de diseño (¿lo suma diseño a la biblioteca?). El ritmo de las filas de Ajustes sigue siendo del área Settings revamp.",
           "en": "Settings (Help & Support and every other section): both files draw the same `Header` and `Title-Section`; the code now uses the design system's. `Title-Section` is not a Figma component: `SectionTitle` was added to the design system (does design add it to the library?). The Settings row rhythm stays with the Settings revamp area."
+        },
+        {
+          "es": "Los tiles «+» no tienen un frame propio: son el `Screenshot-Card` `Empty=True` del sistema de diseño, dos juntos fuera de un mundo y uno junto a la captura del mundo. ¿Se dibuja el estado sin mundo (dos «+») en el archivo?",
+          "en": "The “+” tiles have no frame of their own: they are the design system's `Screenshot-Card` `Empty=True`, two together outside a world and one beside the world capture. Does the file draw the no-world state (two “+”)?"
+        },
+        {
+          "es": "«+» abre el selector del sistema, que no pide permiso (PHPicker en iOS, Photo Picker en Android): solo lee lo que la persona elige. ¿Alcanza con eso para el «pedir permiso en ese momento» de la revisión?",
+          "en": "“+” opens the system picker, which asks for no permission (PHPicker on iOS, the Photo Picker on Android): it reads only what the player picks. Is that enough for the review's “request it at that moment”?"
+        },
+        {
+          "es": "Enviando: el frame `150:3536` dibuja SUBMIT como «SUBMIT…» apagado; la app usa el estado de carga del sistema de diseño (spinner) como pidió diseño en la revisión. ¿Se actualiza el frame, o se prefiere el rótulo con puntos?",
+          "en": "Sending: frame `150:3536` draws SUBMIT as a dimmed “SUBMIT…”; the app uses the design system's loading state (spinner), as design asked in the review. Is the frame updated, or is the dotted label preferred?"
+        },
+        {
+          "es": "Los frames dibujan el contador en 0/300 con el texto «Crash» en la descripción; la app cuenta los caracteres (5/300). Un error de los frames.",
+          "en": "The frames draw the counter at 0/300 with “Crash” in the description; the app counts the characters (5/300). A frame inconsistency."
+        },
+        {
+          "es": "Un error al abrir la galería o al enviar no tiene frame: la app usa el `Alert` del sistema de diseño sobre los botones.",
+          "en": "A failure opening the gallery or sending has no frame: the app uses the design system's `Alert` above the buttons."
+        },
+        {
+          "es": "Límite de capturas: el frame dibuja dos; la app permite dos y el servicio aceptaría tres.",
+          "en": "Screenshot limit: the frame draws two; the app allows two and the service would take three."
         }
       ]
     }
   ],
   "triage": [
+    {
+      "kind": "sample",
+      "why": {
+        "es": "las miniaturas son la imagen de muestra de la galería, no el mundo del frame",
+        "en": "the thumbnails are the gallery's sample image, not the frame's world"
+      },
+      "match": {
+        "screen": "report-bug-(submitting|two-shots|ready)",
+        "region": [
+          116,
+          965,
+          500,
+          1135
+        ]
+      }
+    },
     {
       "kind": "sample",
       "why": {
