@@ -186,7 +186,8 @@ const styles = StyleSheet.create({
   content: { flex: 1, justifyContent: 'space-between' },
   upper: { gap: space.lg },
   closeRow: { alignItems: 'flex-end' },
-  column: { width: u(300), gap: space['56'] },
+  // Figma's Content is 424 px tall whatever the title: the tips sit on its bottom edge.
+  column: { width: u(300), height: u(212), justifyContent: 'space-between' },
   info: { gap: space.lg },
   infoPlace: { gap: space.sm },
 });

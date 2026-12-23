@@ -84,6 +84,7 @@ const PLACE: CoverPlace = {
   creator: 'Decentraland Foundation',
   image: 'mock:0',
 };
+const ONE_LINE: CoverPlace = { ...PLACE, title: 'Genesis Plaza' };
 const PROGRESS = { loaded: 0, total: 0, mbps: 0.1, percent: 10 };
 
 const tipOf = (id: string): Tip => TIPS.find(tip => tip.id === id) as Tip;
@@ -125,7 +126,15 @@ registerPreview(
 );
 registerPreview(
   'loading__loading-tip03__267-4101',
-  cover('Loading-Tip03: chat', tipOf('chat')),
+  cover('Loading-Tip03: chat', tipOf('chat'), 'loading', ONE_LINE),
+);
+registerPreview(
+  'extra/loading-title1line__291-401',
+  cover('Loading-Title1Line 291:401', tipOf('chat'), 'loading', ONE_LINE),
+);
+registerPreview(
+  'extra/loading-title2line__291-444',
+  cover('Loading-Title2Line 291:444', tipOf('chat'), 'loading', PLACE),
 );
 registerPreview(
   'extra/loading-predata',
