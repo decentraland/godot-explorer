@@ -243,6 +243,93 @@ describe('tokenize', () => {
     });
   });
 
+  describe('the desktop form of a name with spaces (letters and digits only, same tag)', () => {
+    const mentionsOf = (
+      text: string,
+      c: { names: string[]; myName?: string },
+    ) =>
+      tokenize(text, c)
+        .filter(s => s.kind === 'mention')
+        .map(s => [s.text, s.mine ?? false]);
+
+    it('is mine when the own profile has a space', () => {
+      expect(
+        mentionsOf('Otam: hi @KaelStarfall#0dc1', {
+          names: [],
+          myName: 'Kael Starfall#0dc1',
+        }),
+      ).toEqual([['@Kael Starfall#0dc1', true]]);
+      expect(
+        mentionsOf('@KaiNightsky#5e2f', {
+          names: [],
+          myName: 'Kai Nightsky#5e2f',
+        }),
+      ).toEqual([['@Kai Nightsky#5e2f', true]]);
+    });
+
+    it('styles but does not claim a nearby profile with a space', () => {
+      expect(
+        mentionsOf('hey @KaiNightsky#5e2f', {
+          names: ['Kai Nightsky#5e2f'],
+          myName: 'Otam#edea',
+        }),
+      ).toEqual([['@Kai Nightsky#5e2f', false]]);
+    });
+
+    it('matches the bare name, any case, and the name typed with its space', () => {
+      const c = { names: [], myName: 'Kai Nightsky#5e2f' };
+      expect(mentionsOf('@kainightsky hi', c)).toEqual([
+        ['@Kai Nightsky#5e2f', true],
+      ]);
+      expect(mentionsOf('@KAI NIGHTSKY#5E2F!', c)).toEqual([
+        ['@Kai Nightsky#5e2f', true],
+      ]);
+      expect(mentionsOf('@Kai Nightsky hi', c)).toEqual([
+        ['@Kai Nightsky#5e2f', true],
+      ]);
+    });
+
+    it('stays a styled part when no profile is loaded', () => {
+      expect(mentionsOf('@KaiNightsky#5e2f', { names: [] })).toEqual([
+        ['@KaiNightsky#5e2f', false],
+      ]);
+    });
+
+    it('does not match emails, glued words or a longer name', () => {
+      const c = { names: ['Kai Nightsky#5e2f'], myName: 'Lara Fire#1111' };
+      expect(mentionsOf('a@KaiNightsky#5e2f', c)).toEqual([]);
+      expect(mentionsOf('mail me@b.com and a@b', c)).toEqual([]);
+      expect(mentionsOf('@KaiNightskyx#5e2f', c)).toEqual([
+        ['@KaiNightskyx#5e2f', false],
+      ]);
+    });
+
+    it('tells apart names that differ by a space or a tag', () => {
+      const c = {
+        names: ['Kai Night#aaaa', 'KaiNight#bbbb'],
+        myName: 'Kai Night#cccc',
+      };
+      expect(mentionsOf('@KaiNight#aaaa', c)).toEqual([
+        ['@Kai Night#aaaa', false],
+      ]);
+      expect(mentionsOf('@KaiNight#bbbb', c)).toEqual([
+        ['@KaiNight#bbbb', false],
+      ]);
+      expect(mentionsOf('@KaiNight#cccc', c)).toEqual([
+        ['@Kai Night#cccc', true],
+      ]);
+      expect(mentionsOf('@KaiNight', c)).toEqual([]);
+    });
+
+    it('round-trips what the suggestions insert', () => {
+      const inserted = applyMention('hi @Kai', 7, 'Kai Nightsky#5e2f').text;
+      expect(inserted).toBe('hi @KaiNightsky#5e2f ');
+      expect(
+        mentionsOf(inserted, { names: [], myName: 'Kai Nightsky#5e2f' }),
+      ).toEqual([['@Kai Nightsky#5e2f', true]]);
+    });
+  });
+
   it('does not link unsafe urls', () => {
     const out = tokenize('x www.bad.com/<script>', ctx);
     expect(out.every(s => s.kind === 'text')).toBe(true);
