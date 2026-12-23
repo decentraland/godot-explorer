@@ -17,6 +17,7 @@ import { Button, ButtonTone } from './Button';
 import { Scrim } from './Scrim';
 import { colors, fonts, space } from './tokens';
 import { u } from './scale';
+import { MODAL_ORIENTATIONS } from './modalOrientations';
 import { t } from './i18n';
 
 export type DialogButton = {
@@ -148,6 +149,9 @@ export function Dialog({
   children,
   form = false,
   autoKeyboard = false,
+  scrimColor = colors.black60,
+  portraitBottomInset = 0,
+  formGap,
 }: {
   visible: boolean;
   title: string;
@@ -167,6 +171,11 @@ export function Dialog({
   /** The card's field takes the keyboard when it shows: the card starts at the last lift seen
    * for this window width instead of jumping when the keyboard arrives. */
   autoKeyboard?: boolean;
+  scrimColor?: string;
+  /** Reserve space for a footer when centring the card above it. */
+  portraitBottomInset?: number;
+  /** Space between the title and form, in scaled units. */
+  formGap?: number;
 }) {
   const lift = useKeyboardLift(visible, autoKeyboard);
   const { width, height } = useWindowDimensions();
@@ -178,8 +187,7 @@ export function Dialog({
       transparent
       animationType="fade"
       statusBarTranslucent
-      // iOS defaults to portrait and aborts when the screen is locked to landscape (in world).
-      supportedOrientations={['portrait', 'landscape']}
+      supportedOrientations={MODAL_ORIENTATIONS}
       onRequestClose={onRequestClose}
       onShow={onShow}
       onDismiss={onDismiss}
@@ -188,7 +196,13 @@ export function Dialog({
         strong
         accessibilityLabel={t('APP_DISMISS_DIALOG')}
         onPress={onRequestClose}
-        style={[styles.scrim, { paddingBottom: lift }]}
+        style={[
+          styles.scrim,
+          {
+            backgroundColor: scrimColor,
+            paddingBottom: Math.max(lift, landscape ? 0 : portraitBottomInset),
+          },
+        ]}
       >
         <View style={[styles.space, above]} pointerEvents="none" />
         <View
@@ -226,6 +240,7 @@ export function Dialog({
                 styles.content,
                 landscape && styles.contentLandscape,
                 form && styles.contentForm,
+                formGap !== undefined && { gap: formGap },
               ]}
             >
               <View style={styles.text}>
@@ -280,7 +295,6 @@ export function Dialog({
 
 const styles = StyleSheet.create({
   scrim: { alignItems: 'center' },
-  /** The free room above and below the card, split evenly until the top one reaches `TOP_MAX`. */
   space: { flex: 1 },
   card: {
     borderRadius: u(8),

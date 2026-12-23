@@ -591,9 +591,10 @@ describe('Backpack recommended for you (iOS)', () => {
     await nextFrames();
     press(tree, 'Premium 1');
     press(tree, 'BODY');
-    expect(api.calls[api.calls.length - 1]).toEqual(
-      new Control.PreviewWearable({ urn: '' }),
-    );
+    // The section's camera focus is asked for right after, so the try-on is the last preview call.
+    expect(
+      api.calls.filter(call => call instanceof Control.PreviewWearable).pop(),
+    ).toEqual(new Control.PreviewWearable({ urn: '' }));
   });
 
   it('offers DETAIL when the balance pays, else GET CREDITS', async () => {

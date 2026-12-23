@@ -1,6 +1,13 @@
 import { ReactElement } from 'react';
 import { act, create } from 'react-test-renderer';
-import { Dialog, Dropdown, Button, Tabs, TextField } from '@dcl/ui-native';
+import {
+  Dialog,
+  Dropdown,
+  Button,
+  Icon,
+  Tabs,
+  TextField,
+} from '@dcl/ui-native';
 
 const render = (element: ReactElement) => {
   let tree!: ReturnType<typeof create>;
@@ -66,6 +73,28 @@ describe('Dropdown additions', () => {
     { value: 'a', label: 'Alpha', icon: 'seal' as const },
     { value: 'b', label: 'Beta' },
   ];
+
+  it('can keep the seal on the field without repeating it in the open menu', () => {
+    const tree = render(
+      <Dropdown
+        label="Username"
+        value="a"
+        options={options}
+        onChange={() => {}}
+        defaultOpen
+        showOptionIcons={false}
+      />,
+    );
+    const seals = tree.root
+      .findAllByType(Icon)
+      .filter(node => node.props.name === 'seal');
+    expect(seals).toHaveLength(1);
+    expect(
+      tree.root
+        .findByProps({ accessibilityLabel: 'Alpha' })
+        .findAllByProps({ name: 'seal' }),
+    ).toHaveLength(0);
+  });
 
   it('reports open changes and draws option icons', () => {
     const onOpenChange = jest.fn();

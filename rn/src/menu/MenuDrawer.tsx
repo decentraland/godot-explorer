@@ -26,6 +26,7 @@ import {
 import { modalApi } from '../modals/bridge';
 import { leaveWorld } from '../modals/CoreModals';
 import { enterPlaceChecked } from '../modals/destination';
+import { emitIntent } from '../hud/hudSignals';
 import { getMenuApi } from './api';
 import { GuestError } from './coreNotificationsApi';
 import { BugReportModal } from './BugReportModal';
@@ -312,6 +313,10 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
             key={socialTab}
             state={social}
             initialTab={socialTab}
+            onProfile={address => {
+              closeMenu();
+              emitIntent({ type: 'open_profile', address });
+            }}
             actions={{
               jump: address => {
                 closeMenu();

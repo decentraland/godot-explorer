@@ -4,10 +4,13 @@ import { BackpackScreen } from '../backpack/BackpackScreen';
 import { TutorialStep } from '../core/native';
 import { replayTutorial, useFtue } from '../ftue/store';
 import { EquipHint } from '../ftue/TutorialLayer';
+import { onCoreEvents } from '../core/events';
 import { onIntent } from '../hud/hudSignals';
 import { t } from '../i18n';
 import { openMenu, openNotification } from '../menu';
 import { modalApi } from '../modals/bridge';
+import { setFacePicture } from '../profile/facePicture';
+import { clearProfile, setProfileFace } from '../profile/store';
 import { useNav } from './NavProvider';
 import { registerScreen } from './registry';
 import '../discover/routes';
@@ -61,6 +64,26 @@ export function useAppWiring(onLeave: () => void) {
   const { push, pop, route } = useNav();
   const inWorld = route.name === 'world';
 
+  // The engine reports the avatar/name the player clicked; the profile opens read-only for it.
+  useEffect(
+    () =>
+      onCoreEvents({
+        openProfile: address => push({ name: 'profile', params: { address } }),
+        faceSnapshot: uri => {
+          setFacePicture(uri);
+          setProfileFace(uri);
+        },
+        // Closing the preview for Edit Profile also enters SignedIn. Keep the render until logout.
+        stateChanged: state => {
+          if (state.tag === 'SignedOut') {
+            setFacePicture(undefined);
+            clearProfile();
+          }
+        },
+      }),
+    [push],
+  );
+
   useEffect(
     () =>
       onIntent(intent => {
@@ -69,7 +92,7 @@ export function useAppWiring(onLeave: () => void) {
         } else if (intent.type === 'open_notification') {
           openNotification(intent.notification);
         } else if (intent.type === 'open_profile') {
-          push({ name: 'profile' });
+          push({ name: 'profile', params: { address: intent.address } });
         } else if (intent.type === 'replay_tutorial') {
           if (!inWorld) {
             pop();

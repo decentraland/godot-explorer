@@ -32,9 +32,14 @@ async fn boot() {
         return;
     }
     identity.bind_mut().create_disposable_account();
+    let disposable = identity.bind().get_address_str();
     // The guest wallet's own default-profile pass is deferred; the random profile must land after it.
     next_frame().await;
     next_frame().await;
+    if disposable.is_empty() || identity.bind().get_address_str() != disposable {
+        on_avatar_host_ready();
+        return;
+    }
     identity.bind_mut().set_random_profile();
     let _ = identity
         .signals()
