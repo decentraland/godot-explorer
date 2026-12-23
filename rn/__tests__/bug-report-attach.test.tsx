@@ -2,6 +2,7 @@ import { act, create, ReactTestInstance } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Button, ScreenshotCard } from '@dcl/ui-native';
 import { BugReportModal } from '../src/menu/BugReportModal';
+import { addScreenshot, emptyForm } from '../src/menu/bugReport';
 import type { BugForm } from '../src/menu/bugReport';
 
 const metrics = {
@@ -44,18 +45,77 @@ const tiles = (tree: Tree) => {
 };
 
 describe('bug report screenshots', () => {
-  it('shows the block outside a world, with two + tiles and no capture', async () => {
+  const gallery = () => jest.fn().mockResolvedValue('file:///gallery.jpg');
+
+  it('shows exactly one + tile and no capture outside a world', async () => {
     const { tree } = await mount({});
-    expect(tiles(tree)).toEqual({ photos: 0, adds: 2 });
+    expect(tiles(tree)).toEqual({ photos: 0, adds: 1 });
   });
 
-  it('opens with the world capture in slot 1 and a + in slot 2', async () => {
+  it('opens with the world capture as the first tile, then one +', async () => {
     const { tree } = await mount({ capture: async () => 'file:///world.jpg' });
     expect(tiles(tree)).toEqual({ photos: 1, adds: 1 });
+    expect(tree.root.findAllByType(ScreenshotCard)[0].props.image).toEqual({
+      uri: 'file:///world.jpg',
+    });
+  });
+
+  it('keeps one + while there is room: 0, 1 and 2 images', async () => {
+    const { tree } = await mount({ pick: gallery() });
+    expect(tiles(tree)).toEqual({ photos: 0, adds: 1 });
+    await press(tree, 'Add screenshot');
+    expect(tiles(tree)).toEqual({ photos: 1, adds: 1 });
+    await press(tree, 'Add screenshot');
+    expect(tiles(tree)).toEqual({ photos: 2, adds: 1 });
+  });
+
+  it('takes up to 3 outside a world and the + goes with the third', async () => {
+    const pick = gallery();
+    const { tree, onSubmit } = await mount({ pick });
+    for (let i = 0; i < 3; i++) {
+      await press(tree, 'Add screenshot');
+    }
+    expect(tiles(tree)).toEqual({ photos: 3, adds: 0 });
+    expect(pressables(tree, 'Add screenshot')).toHaveLength(0);
+    expect(pick).toHaveBeenCalledTimes(3);
+    await submit(tree);
+    expect(onSubmit.mock.calls[0][0].screenshots).toHaveLength(3);
+  });
+
+  it('in a world the capture plus two picks make 3, and no fourth is possible', async () => {
+    const pick = gallery();
+    const { tree, onSubmit } = await mount({
+      capture: async () => 'file:///world.jpg',
+      pick,
+    });
+    await press(tree, 'Add screenshot');
+    await press(tree, 'Add screenshot');
+    expect(tiles(tree)).toEqual({ photos: 3, adds: 0 });
+    expect(pick).toHaveBeenCalledTimes(2);
+    await submit(tree);
+    expect(onSubmit.mock.calls[0][0].screenshots).toEqual([
+      'file:///world.jpg',
+      'file:///gallery.jpg',
+      'file:///gallery.jpg',
+    ]);
+  });
+
+  it('a fourth image never joins the form', () => {
+    const full = ['a', 'b', 'c'].reduce(addScreenshot, emptyForm);
+    expect(addScreenshot(full, 'd').screenshots).toEqual(['a', 'b', 'c']);
+  });
+
+  it('deleting one brings the + back', async () => {
+    const { tree } = await mount({ pick: gallery() });
+    for (let i = 0; i < 3; i++) {
+      await press(tree, 'Add screenshot');
+    }
+    await press(tree, 'Remove screenshot', 1);
+    expect(tiles(tree)).toEqual({ photos: 2, adds: 1 });
   });
 
   it('+ calls the picker and the picked image becomes a tile', async () => {
-    const pick = jest.fn().mockResolvedValue('file:///gallery.jpg');
+    const pick = gallery();
     const { tree } = await mount({ pick });
     await press(tree, 'Add screenshot');
     expect(pick).toHaveBeenCalledTimes(1);
@@ -65,36 +125,20 @@ describe('bug report screenshots', () => {
   it('a cancelled picker leaves the tiles as they were', async () => {
     const { tree } = await mount({ pick: async () => null });
     await press(tree, 'Add screenshot');
-    expect(tiles(tree)).toEqual({ photos: 0, adds: 2 });
+    expect(tiles(tree)).toEqual({ photos: 0, adds: 1 });
   });
 
   it('deletes the automatic capture and replaces it with a picked image', async () => {
-    const pick = jest.fn().mockResolvedValue('file:///gallery.jpg');
     const { tree, onSubmit } = await mount({
       capture: async () => 'file:///world.jpg',
-      pick,
+      pick: gallery(),
     });
     await press(tree, 'Remove screenshot');
-    expect(tiles(tree)).toEqual({ photos: 0, adds: 2 });
+    expect(tiles(tree)).toEqual({ photos: 0, adds: 1 });
     await press(tree, 'Add screenshot');
     expect(tiles(tree)).toEqual({ photos: 1, adds: 1 });
     await submit(tree);
     expect(onSubmit.mock.calls[0][0].screenshots).toEqual([
-      'file:///gallery.jpg',
-    ]);
-  });
-
-  it('holds at most two: the + goes once both are taken', async () => {
-    const pick = jest.fn().mockResolvedValue('file:///gallery.jpg');
-    const { tree, onSubmit } = await mount({
-      capture: async () => 'file:///world.jpg',
-      pick,
-    });
-    await press(tree, 'Add screenshot');
-    expect(tiles(tree)).toEqual({ photos: 2, adds: 0 });
-    await submit(tree);
-    expect(onSubmit.mock.calls[0][0].screenshots).toEqual([
-      'file:///world.jpg',
       'file:///gallery.jpg',
     ]);
   });

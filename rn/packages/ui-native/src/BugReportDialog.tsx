@@ -1,4 +1,10 @@
-import { ImageSourcePropType, Keyboard, StyleSheet, View } from 'react-native';
+import {
+  ImageSourcePropType,
+  Keyboard,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { Alert } from './Alert';
 import { AppText } from './AppText';
 import { Dialog } from './Dialog';
@@ -8,11 +14,11 @@ import { TextField } from './TextField';
 import { color, space } from './tokens';
 
 export const BUG_DESCRIPTION_MAX = 300;
-/** Two cards fill the row of the portrait card: every free slot is a + tile. */
-export const BUG_SCREENSHOTS_MAX = 2;
+/** The world capture plus two more; the row scrolls sideways past two tiles. */
+export const BUG_SCREENSHOTS_MAX = 3;
 
 /** Bug report form: the Bug dialog with an issue type, a description (300 characters) and up to
- * two screenshots. Submit stays disabled until both required fields are filled; while
+ * three screenshots: the attached ones, then one + tile while there is room. Submit stays disabled until both required fields are filled; while
  * `submitting` it spins and the dialog cannot be closed. Once `sent`, the same dialog shows the
  * success message (one modal, so nothing is presented while another closes). The caller passes
  * every translated string.
@@ -60,7 +66,7 @@ export function BugReportDialog({
   description: string;
   onDescriptionChange: (text: string) => void;
   screenshots: ImageSourcePropType[];
-  /** The "+" tile, shown while fewer than two are attached. */
+  /** The "+" tile, shown once while fewer than `BUG_SCREENSHOTS_MAX` are attached. */
   onAddScreenshot: () => void;
   onRemoveScreenshot: (index: number) => void;
   submitting?: boolean;
@@ -71,7 +77,7 @@ export function BugReportDialog({
   onRequestClose: () => void;
 }) {
   const ready = issueType !== null && description.trim().length > 0;
-  const free = Math.max(BUG_SCREENSHOTS_MAX - screenshots.length, 0);
+  const canAdd = screenshots.length < BUG_SCREENSHOTS_MAX;
   const close = submitting ? () => {} : onRequestClose;
   return (
     <Dialog
@@ -129,7 +135,12 @@ export function BugReportDialog({
             <AppText variant="H5" style={styles.label}>
               {labels.screenshot}
             </AppText>
-            <View style={styles.row}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.row}
+              contentContainerStyle={styles.rowContent}
+            >
               {screenshots.map((image, index) => (
                 <ScreenshotCard
                   key={index}
@@ -139,14 +150,13 @@ export function BugReportDialog({
                   removeLabel={labels.removeScreenshot}
                 />
               ))}
-              {Array.from({ length: free }, (_, slot) => (
+              {canAdd && (
                 <ScreenshotCard
-                  key={`add-${slot}`}
                   accessibilityLabel={labels.addScreenshot}
                   onPress={onAddScreenshot}
                 />
-              ))}
-            </View>
+              )}
+            </ScrollView>
           </View>
           {!!error && <Alert background="translucent" message={error} />}
         </View>
@@ -159,5 +169,11 @@ const styles = StyleSheet.create({
   fields: { gap: space.xl, alignSelf: 'stretch' },
   shots: { gap: space['10'] },
   label: { color: color.text.primary },
-  row: { flexDirection: 'row', gap: space.xl },
+  // The scroll view clips, so the remove buttons that stick out of the tiles get room inside it.
+  row: { flexGrow: 0, marginTop: -space['10'] },
+  rowContent: {
+    gap: space.xl,
+    paddingTop: space['10'],
+    paddingRight: space.xs,
+  },
 });

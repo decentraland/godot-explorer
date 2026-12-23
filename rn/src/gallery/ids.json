@@ -1480,6 +1480,21 @@
     "orientation": "portrait"
   },
   {
+    "id": "extra/report-bug-atlas-one-shot__43-3943",
+    "source": "extra/report-bug-atlas-one-shot",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/report-bug-atlas-one-shot__43-4648",
+    "source": "extra/report-bug-atlas-one-shot",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/report-bug-atlas-three-shots__43-4755",
+    "source": "extra/report-bug-atlas-three-shots",
+    "orientation": "portrait"
+  },
+  {
     "id": "extra/report-bug-sent__135-7827",
     "source": "extra/report-bug-sent",
     "orientation": "portrait"

@@ -120,18 +120,34 @@ portrait(
 );
 portrait(
   `${B}-two-shots__135-7632`,
-  'two screenshots (135:7632)',
+  'two screenshots and the + (135:7632 draws two, no +)',
   form(help, { ...crash, description: 'Crash', shots: 2 }),
 );
 portrait(
   `${B}-submitting__150-3536`,
-  'sending, two screenshots (150:3536)',
+  'sending, two screenshots and the + (150:3536)',
   form(help, { ...crash, description: 'Crash', shots: 2, submitting: true }),
 );
 portrait(
   `${B}-no-shots`,
-  'outside a world, two + tiles',
+  'outside a world, one + tile',
   form(help, { ...crash, description: 'Crash', shots: 0 }),
+);
+portrait(
+  `${B}-atlas-one-shot__43-3943`,
+  'ATLAS: one screenshot and one + (43:3943)',
+  form(help, { shots: 1 }),
+);
+registerAlias(
+  `${B}-atlas-one-shot__43-4648`,
+  `${B}-atlas-one-shot__43-3943`,
+  'portrait',
+  'ATLAS state 43:4648 repeats 43:3943',
+);
+portrait(
+  `${B}-atlas-three-shots__43-4755`,
+  'ATLAS: three screenshots, the row scrolls, no + (43:4755)',
+  form(help, { shots: 3 }),
 );
 portrait(
   `${B}-sent__135-7827`,

@@ -250,27 +250,20 @@ describe('Design system components from Figma', () => {
       ),
     ).toBe(false);
 
-    const adds = (tree: ReturnType<typeof create>) =>
-      tree.root.findAll(n => n.props.onPress === props.onAddScreenshot).length;
-    const shot = { uri: 'file://shot.jpg' };
-    const one = render(
-      <BugReportDialog
-        {...props}
-        issueType={null}
-        description=""
-        screenshots={[shot]}
-      />,
-    );
-    expect(adds(one)).toBeGreaterThan(0);
-    const two = render(
-      <BugReportDialog
-        {...props}
-        issueType={null}
-        description=""
-        screenshots={[shot, shot]}
-      />,
-    );
-    expect(adds(two)).toBe(0);
+    const adds = (count: number) =>
+      render(
+        <BugReportDialog
+          {...props}
+          issueType={null}
+          description=""
+          screenshots={Array.from({ length: count }, () => ({
+            uri: 'file://shot.jpg',
+          }))}
+        />,
+      )
+        .root.findAllByType(ScreenshotCard)
+        .filter(card => card.props.image === undefined).length;
+    expect([0, 1, 2, 3].map(adds)).toEqual([1, 1, 1, 0]);
 
     const sending = render(
       <BugReportDialog
