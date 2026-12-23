@@ -1,8 +1,9 @@
 import { launchImageLibrary } from 'react-native-image-picker';
 
-/** Longest side and JPEG quality of a picked photo: the report carries 3 MiB of images in all. */
-const MAX_SIDE = 1600;
-const QUALITY = 0.7;
+/** Longest side and JPEG quality of a picked photo. The report carries 3 images in 3 MiB (1 MiB
+ * each): at this size even pure noise is near 0.6 MB. The engine capture uses the same numbers. */
+const MAX_SIDE = 1280;
+const QUALITY = 0.6;
 
 /**
  * Opens the system photo picker (PHPicker on iOS, the Photo Picker on Android), which needs no

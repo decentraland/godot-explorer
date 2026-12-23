@@ -5,13 +5,22 @@ use std::{path::PathBuf, sync::Arc, time::Duration};
 
 use async_trait::async_trait;
 use dcl_core::scene::{set_screenshot_provider, ScreenshotProvider};
-use godot::classes::{object::ConnectFlags, Engine, ProjectSettings, RenderingServer, SceneTree};
+use godot::classes::{
+    image::{Format as ImageFormat, Interpolation},
+    object::ConnectFlags,
+    Engine, ProjectSettings, RenderingServer, SceneTree,
+};
 use godot::prelude::*;
 use tokio::sync::oneshot;
 
 use super::settings_link::run_on_main;
 
-const SCREENSHOT_PATH: &str = "user://rn_screenshot.png";
+const SCREENSHOT_PATH: &str = "user://rn_screenshot.jpg";
+
+/// A bug report carries up to three images in 3 MiB: at this size and quality even pure noise
+/// stays near 0.6 MB, and a world frame is a few hundred KB.
+const MAX_SIDE: i32 = 1280;
+const JPEG_QUALITY: f32 = 0.6;
 
 /// Frames only draw while the engine renders; without one the capture would wait forever.
 const CAPTURE_TIMEOUT: Duration = Duration::from_secs(5);
@@ -60,11 +69,28 @@ fn save_viewport() -> CaptureResult {
         .and_then(|main_loop| main_loop.try_cast::<SceneTree>().ok())
         .and_then(|tree| tree.get_root())
         .ok_or("no root viewport")?;
-    let image = root
+    let mut image = root
         .get_texture()
         .and_then(|texture| texture.get_image())
         .ok_or("the viewport has no image")?;
-    if image.save_png(SCREENSHOT_PATH) != godot::global::Error::OK {
+    let (width, height) = (image.get_width(), image.get_height());
+    let longest = width.max(height);
+    if longest > MAX_SIDE {
+        image
+            .resize_ex(
+                (width * MAX_SIDE / longest).max(1),
+                (height * MAX_SIDE / longest).max(1),
+            )
+            .interpolation(Interpolation::LANCZOS)
+            .done();
+    }
+    image.convert(ImageFormat::RGB8);
+    if image
+        .save_jpg_ex(SCREENSHOT_PATH)
+        .quality(JPEG_QUALITY)
+        .done()
+        != godot::global::Error::OK
+    {
         return Err(format!("cannot save {SCREENSHOT_PATH}"));
     }
     let absolute = ProjectSettings::singleton().globalize_path(SCREENSHOT_PATH);

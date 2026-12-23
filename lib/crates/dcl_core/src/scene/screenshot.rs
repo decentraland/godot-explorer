@@ -5,7 +5,7 @@ use std::{
 
 use async_trait::async_trait;
 
-/// Implemented by the engine: renders one frame and writes the viewport to a PNG.
+/// Implemented by the engine: renders one frame and writes the viewport to a JPEG.
 #[async_trait]
 pub trait ScreenshotProvider: Send + Sync {
     /// The absolute path of the written image.
