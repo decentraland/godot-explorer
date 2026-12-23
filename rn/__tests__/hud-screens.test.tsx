@@ -279,6 +279,40 @@ describe('ChatRow', () => {
     expect(tree.root.findByType(ChatMessage).props.type).toBe('mention');
   });
 
+  it('opens the sender profile from the name only, never from the message or a system line', () => {
+    const onProfile = jest.fn();
+    const tree = mount(
+      <ChatRow
+        line={line}
+        profile={MOCK_PROFILES[1]}
+        ctx={ctx}
+        context="chatOpen"
+        onProfile={onProfile}
+      />,
+    );
+    const name = tree.root.findAll(
+      n => n.props.onPress && n.props.children === MOCK_PROFILES[1].name,
+    )[0];
+    act(() => name.props.onPress());
+    expect(onProfile).toHaveBeenCalledTimes(1);
+    const body = tree.root.findAll(
+      n =>
+        typeof n.props.children === 'string' &&
+        n.props.children.startsWith('see '),
+    );
+    expect(body.every(n => !n.props.onPress)).toBe(true);
+
+    const system = mount(
+      <ChatRow
+        line={{ id: 's', address: 'system', message: 'hi', timestamp: 1 }}
+        ctx={ctx}
+        context="chatOpen"
+        onProfile={onProfile}
+      />,
+    );
+    expect(system.root.findAll(n => n.props.onPress)).toHaveLength(0);
+  });
+
   it('shortens long text in notification mode', () => {
     const long = { ...line, message: 'a'.repeat(120) };
     expect(

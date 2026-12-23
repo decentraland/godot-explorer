@@ -395,6 +395,19 @@ describe('Chat', () => {
     ).not.toContain('#1a2b');
   });
 
+  it('NameChat makes the name pressable only with onPress', () => {
+    const named = (tree: ReturnType<typeof render>) =>
+      tree.root.findAll(
+        n =>
+          n.props.children === 'Ana' && typeof n.props.onPress !== 'undefined',
+      );
+    expect(named(render(<NameChat name="Ana" />))).toHaveLength(0);
+    const onPress = jest.fn();
+    const pressed = named(render(<NameChat name="Ana" onPress={onPress} />));
+    act(() => pressed[0].props.onPress());
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
   it('ChatMessage puts the mention before the message', () => {
     const tree = render(
       <ChatMessage
