@@ -35,6 +35,13 @@ function live(): SocialSession {
 const sameRealm = (a: string, b: string) =>
   a.replace(/\/+$/, '').toLowerCase() === b.replace(/\/+$/, '').toLowerCase();
 
+/** The world's name out of its realm URL: `https://worlds/world/party.dcl.eth/` is `party`. */
+const worldName = (realm: string) =>
+  (realm.replace(/\/+$/, '').split('/').pop() ?? '').replace(
+    /\.dcl\.eth$/i,
+    '',
+  );
+
 /** Where the user stands: its name, and whether a `place` is that spot (same world, or same Genesis City place). */
 type Here = { name?: string; is: (place: Place) => boolean };
 
@@ -43,7 +50,7 @@ async function whereIAm(): Promise<Here> {
     const scene = await core().currentScene();
     if (!scene.genesis) {
       return {
-        name: scene.title || scene.realm.replace(/\.dcl\.eth$/i, ''),
+        name: scene.title || worldName(scene.realm),
         is: place =>
           place.world === true && sameRealm(place.realm, scene.realm),
       };

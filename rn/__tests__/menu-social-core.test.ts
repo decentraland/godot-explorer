@@ -122,12 +122,10 @@ describe('menu social from the core session', () => {
 
     const data = await coreSocialApi.social();
 
-    expect(data.nearby.map(p => p.place)).toEqual([
-      'https://worlds.test/world/party',
-    ]);
+    expect(data.nearby.map(p => p.place)).toEqual(['party']);
     expect(data.friends.map(f => [f.name, f.place, f.samePlace])).toEqual([
       ['friend1', 'Place plaza', undefined],
-      ['friend2', 'https://worlds.test/world/party', true],
+      ['friend2', 'party', true],
       ['friend3', undefined, undefined],
       ['friend4', undefined, undefined],
       ['friend6', undefined, undefined],
