@@ -196,8 +196,8 @@
     "en": "«Same Name»"
    },
    "app": {
-    "es": "nombre de la escena o del mundo donde está (nunca «Same Place»)",
-    "en": "name of the scene or world the player is in (never «Same Place»)"
+    "es": "nombre de la escena o del mundo donde está (nunca «Same Place»): en un mundo, el del usuario; en Genesis City, la escena de la lista de peers de cada jugador, y nada si no figura",
+    "en": "name of the scene or world the player is in (never «Same Place»): in a world, the user's; in Genesis City, the scene of each player's entry in the peers list, and nothing if it is not listed"
    }
   },
   {
@@ -353,8 +353,8 @@
      "en": "The frame's copy in en/es/pt_BR: «No requests yet» and its body; section titles without the count (the component draws it apart, in lavender)."
     },
     {
-     "es": "Revisión de diseño: el subtítulo es siempre el nombre de la escena o del mundo (no «Same place»); Cerca muestra a todos los jugadores con sus estados (sin botón, ADD FRIEND, PENDING); al cambiar de pestaña la lista vuelve arriba. En esta ronda los frames de Figma se compararon en píxeles con los de la ronda anterior (idénticos salvo el nombre de ejemplo de la fila enviada en `1787:9354`) y se reutilizó la medición nodo por nodo.",
-     "en": "Design review: the subtitle is always the scene or world name (not «Same place»); Nearby shows every player with their states (no button, ADD FRIEND, PENDING); the list returns to the top when the tab changes. This round the Figma frames were pixel-compared with the previous round's (identical except the sample name of the sent row in `1787:9354`) and the node-by-node measurement was reused."
+     "es": "Revisión de diseño: el subtítulo es siempre el nombre de la escena o del mundo (no «Same place»); Cerca muestra a todos los jugadores con sus estados (sin botón, ADD FRIEND, PENDING); al cambiar de pestaña la lista vuelve arriba. El nombre de un mundo sin título es el nombre del mundo (no su URL) y cada jugador de Genesis City lleva su propia escena. PENDING en Cerca no hace nada (inerte) hasta que diseño decida; cancelar sigue en Solicitudes > Enviadas. En esta ronda los frames de Figma se compararon en píxeles con los de la ronda anterior (idénticos salvo el nombre de ejemplo de la fila enviada en `1787:9354`) y se reutilizó la medición nodo por nodo.",
+     "en": "Design review: the subtitle is always the scene or world name (not «Same place»); Nearby shows every player with their states (no button, ADD FRIEND, PENDING); the list returns to the top when the tab changes. An untitled world is named by its name (not its URL) and each Genesis City player carries their own scene. PENDING in Nearby does nothing (inert) until design rules; cancelling stays in Requests > Sent. This round the Figma frames were pixel-compared with the previous round's (identical except the sample name of the sent row in `1787:9354`) and the node-by-node measurement was reused."
     }
    ]
   },
@@ -393,6 +393,10 @@
     {
      "es": "«Same Name» / «Same Place» eran texto de referencia del diseño: los frames lo dibujan como marcador de posición y la app muestra siempre el nombre de la escena o del mundo donde está el jugador (revisión de diseño en #3580).",
      "en": "«Same Name» / «Same Place» were a design reference text: the frames draw it as a placeholder and the app always shows the name of the scene or world the player is in (design review on #3580)."
+    },
+    {
+     "es": "PENDING en Cerca: ¿es un estado o es cancelar? Hoy el botón es inerte (no cancela ni llama a la red) y cancelar solo existe en Solicitudes > Enviadas.",
+     "en": "PENDING in Nearby: is it a status or a cancel? Today the button is inert (no cancel, no network call) and cancelling exists only in Requests > Sent."
     },
     {
      "es": "NEARBY 0: la app oculta las cifras en cero (regla del equipo). ¿Mostrar el 0 en esta pestaña?",
