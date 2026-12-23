@@ -7,7 +7,7 @@ import './routes';
 function WorldDrawerSlot() {
   const nav = useNav();
   const navigate = useCallback<Navigate>(
-    page => nav.push({ name: page }),
+    page => nav.push(page === 'profile' ? { name: page, params: {} } : { name: page }),
     [nav],
   );
   return <MenuDrawer navigate={navigate} />;

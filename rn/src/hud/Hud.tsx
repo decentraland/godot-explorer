@@ -401,6 +401,7 @@ export function Hud({
               : api.send(new Control.SendChat({ text }))
           }
           onLink={onLink}
+          onProfile={address => emitIntent({ type: 'open_profile', address })}
         />
       )}
       <LinkDialogs

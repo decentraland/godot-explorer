@@ -46,6 +46,7 @@ export function ChatRow({
   size = 'small',
   reduce = false,
   onLink,
+  onProfile,
 }: {
   line: ChatLine;
   profile?: ChatProfile;
@@ -56,6 +57,8 @@ export function ChatRow({
   /** Notification mode: long messages are cut at 80 characters. */
   reduce?: boolean;
   onLink?: (segment: Segment) => void;
+  /** Opens the sender's profile; the system has none. */
+  onProfile?: () => void;
 }) {
   const kind = rowKind(line, profile);
   const text = reduce ? truncateReduced(line.message) : line.message;
@@ -98,6 +101,7 @@ export function ChatRow({
               tag: profile.tag,
               type: profile.claimed ? 'claimed' : 'unclaimed',
               nameColor: profile.color,
+              onPress: onProfile,
             }
           : { name: t('COMMON_UNKNOWN_USER') }
       }

@@ -156,6 +156,7 @@ export function ChatPanel({
   onMode,
   onSend,
   onLink,
+  onProfile,
 }: {
   mode: Exclude<ChatMode, 'closed'>;
   lines: ChatLine[];
@@ -171,6 +172,8 @@ export function ChatPanel({
   closeOnSend?: boolean;
   onMode: (mode: ChatMode) => void;
   onSend: (text: string) => void;
+  /** Opens the sender's profile (a name tapped in the list). */
+  onProfile?: (address: string) => void;
   onLink: (segment: Segment) => void;
 }) {
   const writing = mode === 'writing';
@@ -273,6 +276,11 @@ export function ChatPanel({
           size={portrait ? 'big' : 'small'}
           fill={writing}
           onLink={onLink}
+          onProfile={
+            line.address && onProfile
+              ? () => onProfile(line.address)
+              : undefined
+          }
         />
       ))}
     </ScrollView>

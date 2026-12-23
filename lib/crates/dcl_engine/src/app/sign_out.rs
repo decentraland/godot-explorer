@@ -46,6 +46,7 @@ pub fn sign_out() {
     //    and avatar linger in memory and leak into the new account's avatar editor (#1658), and the
     //    saved guest look would carry from guest to guest.
     globals::player_identity().bind_mut().reset_identity();
+    crate::world::reset_avatar_preview();
 
     // The login is portrait only: logging out of a landscape screen must not strand it there.
     DclGlobal::set_orientation_portrait();

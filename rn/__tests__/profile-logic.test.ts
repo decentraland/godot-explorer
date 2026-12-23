@@ -228,8 +228,9 @@ describe('options and dropdown placement', () => {
     expect(optionLabel(PRONOUNS, 'Newer', () => 'x')).toBe('Newer');
   });
 
-  it('opens upward only when the list would not fit below', () => {
-    expect(dropdownDirection(100, 600, 200)).toBe('down');
-    expect(dropdownDirection(500, 600, 200)).toBe('up');
+  it('opens toward the opposite half of the screen even when both sides fit', () => {
+    expect(dropdownDirection(299, 600, 0)).toBe('down');
+    expect(dropdownDirection(301, 600, 0)).toBe('up');
+    expect(dropdownDirection(501, 600, 210)).toBe('down');
   });
 });
