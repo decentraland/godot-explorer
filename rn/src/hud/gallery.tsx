@@ -259,16 +259,6 @@ const OPEN_LINES: ChatLine[] = [
     '@You Hey! Is anyone heading to the Genesis Plaza event tonight?',
   ),
 ];
-// A message that mentions someone else is drawn as a mention, as one that mentions the player.
-const MENTION_OTHER_LINES: ChatLine[] = [
-  line(1, NAME_PLAYER.address, HEY),
-  line(2, YOU.address, HEY),
-  line(
-    3,
-    NAME_PLAYER.address,
-    '@PlayerName Hey! Is anyone heading to the Genesis Plaza event tonight?',
-  ),
-];
 const TYPING_LINES: ChatLine[] = [
   line(1, NAME_PLAYER.address, 'Teleported sdk sjflk s vnsd vnds vnkv '),
   line(
@@ -409,21 +399,6 @@ const NEARBY = [
   { ...PLAYER_NAME, address: '0xc2c' },
 ];
 
-registerPreview(
-  'extra/chat-mention-other',
-  hudPreview('Chat: a message mentioning someone else', MENTION_OTHER_LINES, {
-    known: CHAT_PEOPLE,
-    ui: open,
-  }),
-);
-registerPreview(
-  'extra/chat-vertical-mention-other',
-  hudPreview(
-    'Chat vertical: a message mentioning someone else',
-    MENTION_OTHER_LINES,
-    { ...vertical, ui: open },
-  ),
-);
 registerPreview(
   'extra/chat-vertical-open__491-5490',
   hudPreview('Chat vertical: open (491:5490)', VERTICAL_LINES, {
