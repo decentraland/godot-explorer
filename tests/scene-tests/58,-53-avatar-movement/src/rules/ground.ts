@@ -18,6 +18,8 @@ const ICE_ACCELERATION = 5
 const ICE_BRAKING = 1.5
 /** Keeps the feet on slopes and on the platforms. */
 const STICK_TO_GROUND = -5
+/** How long the feet are let go when something stops them: held down, they do not climb a step. */
+const STEP_SECONDS = 0.3
 
 type Gravity = { pull: number; jumpSpeed: number; jumps: number }
 const EARTH: Gravity = { pull: 10, jumpSpeed: 5, jumps: 1 }
@@ -25,6 +27,7 @@ const MOON: Gravity = { pull: 3, jumpSpeed: 6, jumps: 3 }
 const GLIDE_FALL = -1
 
 let jumps = 0
+let stepping = 0
 
 /** The touch joystick sprints when it is held at its edge, as the explorer's controller does. */
 function groundSpeed(step: Step): number {
@@ -50,13 +53,24 @@ function updateFall(
   } else if (!step.grounded) body.fall -= pull * step.dt
 }
 
+const alongGround = (velocity: Vector3 | undefined): number =>
+  velocity !== undefined ? Math.hypot(velocity.x, velocity.z) : 0
+
+/** The client slides the round foot of the avatar up a step, unless the velocity points down. */
+function holdToGround({ info, dt }: Step): number {
+  const asked = alongGround(info.requestedVelocity)
+  const stopped = asked > 0.5 && alongGround(info.actualVelocity) < asked / 2
+  stepping = stopped ? STEP_SECONDS : stepping - dt
+  return stepping > 0 ? 0 : STICK_TO_GROUND
+}
+
 /** Adds the jumps and falls to the velocity along the ground. */
 export function withFall(step: Step, gravity: Gravity = EARTH): Vector3 {
   updateFall(step, gravity)
   const rises = body.fall + body.push.y > 0
   return Vector3.create(
     body.velocity.x,
-    step.grounded && !rises ? STICK_TO_GROUND : body.fall,
+    step.grounded && !rises ? holdToGround(step) : body.fall,
     body.velocity.z
   )
 }

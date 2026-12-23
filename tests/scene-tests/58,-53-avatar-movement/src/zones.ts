@@ -74,7 +74,7 @@ export const ZONES: Zone[] = [
     [9, 31],
     Color4.create(0.6, 0.35, 0.1, 1),
     'OBSTACLES\nthings that move you',
-    'The disc turns you and your view, the lift takes you up, the red block pushes you aside. You do not go through the corner, and you fall as soon as your head hits the roof. "slow" and "no jump" work here as they do outside.'
+    'The disc turns you and your view, you walk up the stairs, the lift takes you up, the red block pushes you aside. You do not go through the corner, and you fall as soon as your head hits the roof. "slow" and "no jump" work here as they do outside.'
   ),
   zone(
     'bike',

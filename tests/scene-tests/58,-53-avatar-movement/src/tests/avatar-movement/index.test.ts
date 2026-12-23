@@ -26,6 +26,7 @@ import {
   ROOF,
   SLOW,
   SLOW_PAD,
+  STAIRS,
   TELEPORT_PAD,
   TELEPORT_TO,
   TOWERS,
@@ -348,6 +349,34 @@ test('avatar-movement: a lift takes the player up and down', async function (con
     `the lift moved the player ${range(settled).toFixed(2)} m`
   )
   near(Math.min(...heights), LIFT.from, 0.1, 'lowest point (m)')
+})
+
+test('avatar-movement: the player walks up the stairs', async function (context) {
+  await start(context, Vector3.create(STAIRS.x, 0, STAIRS.z - 1.5))
+  const seen = await watch(position, async () => {
+    await joystick(context, FORWARD, 0.75, 90)
+  })
+  near(
+    top(seen.map(({ y }) => y)),
+    STAIRS.steps * STAIRS.rise,
+    0.05,
+    'highest point (m)'
+  )
+  assert(position().z > STAIRS.z + STAIRS.steps * STAIRS.run, 'over the stairs')
+})
+
+test('avatar-movement: the player walks onto the lift when it is down', async function (context) {
+  await start(context, Vector3.create(LIFT.x - 2.4, 0, LIFT.z))
+  const heights = await watch(
+    () => position().y,
+    async () => {
+      await joystick(context, toTheRight(90), 0.6, seconds(LIFT.period) + 30)
+    }
+  )
+  assert(
+    top(heights) > 0.3,
+    `the lift took the player up ${top(heights).toFixed(2)} m`
+  )
 })
 
 test('avatar-movement: a block that moves pushes the player out of its way', async function (context) {

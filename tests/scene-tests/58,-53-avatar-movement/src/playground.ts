@@ -28,6 +28,7 @@ export const PUSHER = { x: 36, from: 21, to: 25, period: 6 }
 /** The inside of the corner, open to the south-west. */
 export const CORNER = { x: 46, z: 24 }
 export const ROOF = { x: 41, z: 28.5, under: 2.4 }
+export const STAIRS = { x: 40, z: 20, steps: 3, rise: 0.2, run: 0.8 }
 export const SLOW = { walkSpeed: 1, jogSpeed: 3, runSpeed: 4 }
 export const SLOW_PAD = { x: 36, z: 12 }
 export const NO_JUMP_PAD = { x: 40, z: 12 }
@@ -209,6 +210,21 @@ function buildCourse(): void {
   )
 }
 
+function buildStairs(): void {
+  const { x, z, steps, rise, run } = STAIRS
+  const end = z + steps * run + 1
+  for (let step = 0; step < steps; step++) {
+    const from = z + step * run
+    const height = (step + 1) * rise
+    box(
+      Vector3.create(x, height / 2, (from + end) / 2),
+      Vector3.create(2, height, end - from),
+      GREY,
+      true
+    )
+  }
+}
+
 /** Keeps the bike in the scene, whose edge is a metre away. */
 function buildFence(): void {
   box(Vector3.create(63.5, 0.75, 20), Vector3.create(0.4, 1.5, 22), GREY, true)
@@ -280,6 +296,7 @@ export function createPlayground(): void {
   settingPads(5)
   buildStickZone()
   buildCourse()
+  buildStairs()
   buildFence()
   buildCliff()
   buildClipPads()
