@@ -265,6 +265,9 @@ export function Hud({
             onMode={setChat}
             onSend={text => api.send(new Control.SendChat({ text }))}
             onLink={onLink}
+            onProfile={address =>
+              emitIntent({ type: 'open_profile', address })
+            }
           />
         </>
       )}

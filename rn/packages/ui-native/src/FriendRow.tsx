@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
 import { Button } from './Button';
 import { Icon } from './Icon';
@@ -48,6 +48,7 @@ export function FriendRow({
   offline = false,
   blocked = false,
   action,
+  onPress,
 }: {
   name: string;
   place?: string;
@@ -59,10 +60,13 @@ export function FriendRow({
   offline?: boolean;
   blocked?: boolean;
   action?: FriendAction;
+  /** Opens the player's profile; absent leaves the row inert. */
+  onPress?: () => void;
 }) {
+  const Player = onPress ? Pressable : View;
   return (
     <View style={styles.row}>
-      <View style={styles.player}>
+      <Player style={styles.player} {...(onPress ? { onPress } : {})}>
         <View style={styles.avatar}>
           <ProfilePicture uri={avatarUri} size={27} backdrop={avatarBackdrop} />
           {offline && <View style={styles.offline} />}
@@ -89,7 +93,7 @@ export function FriendRow({
             </AppText>
           )}
         </View>
-      </View>
+      </Player>
       {action?.kind === 'jumpIn' && (
         <IconButton
           icon="jumpIn"

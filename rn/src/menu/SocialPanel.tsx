@@ -42,6 +42,8 @@ export type SocialPanelProps = {
   /** Gallery states. */
   initialCollapsed?: string[];
   forcePressed?: { address: string; kind: 'accept' | 'decline' };
+  /** Opens a nearby player's profile; absent leaves the rows inert. */
+  onProfile?: (address: string) => void;
 };
 
 function Row({
@@ -49,11 +51,13 @@ function Row({
   place = person.place,
   offline,
   action,
+  onPress,
 }: {
   person: Person;
   place?: string;
   offline?: boolean;
   action?: FriendAction;
+  onPress?: () => void;
 }) {
   return (
     <FriendRow
@@ -65,6 +69,7 @@ function Row({
       verified={person.claimed}
       offline={offline}
       action={action}
+      onPress={onPress}
     />
   );
 }
@@ -110,6 +115,7 @@ export function SocialPanel({
   initialTab,
   initialCollapsed = [],
   forcePressed,
+  onProfile,
 }: SocialPanelProps) {
   const [picked, setPicked] = useState(initialTab);
   const tab = picked ?? defaultTab(state);
@@ -263,6 +269,7 @@ export function SocialPanel({
           label: t('MENU_SOCIAL_ADD_FRIEND'),
           onPress: () => actions.add(p.address),
         }}
+        onPress={onProfile ? () => onProfile(p.address) : undefined}
       />
     ));
   };

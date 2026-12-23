@@ -52,6 +52,8 @@ export async function runCoreSelfTest(): Promise<void> {
         avatarChanged: () => {},
         avatarStill: () => {},
         nearby: () => {},
+        openProfile: () => {},
+        faceSnapshot: () => {},
         sceneRequest: () => {},
         engineNotice: () => {},
         report: () => {},
