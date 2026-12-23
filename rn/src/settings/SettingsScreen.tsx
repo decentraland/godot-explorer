@@ -80,41 +80,33 @@ export function SettingsScreen({
     />
   );
 
-  if (split) {
-    return (
-      <View style={[styles.root, styles.row]}>
-        <BrandBackground glow />
-        <View
-          style={[
-            styles.column,
-            { paddingTop: Math.max(insets.top, space.lg) },
-          ]}
-        >
-          <View style={styles.backRow}>
-            <Header title={t('SETTINGS_SETTINGS')} onBack={() => onClose?.()} />
-          </View>
-          <SectionRows
-            devTools={m.env.devTools}
-            selected={current}
-            size="Small"
-            onSelect={setSection}
-          />
-          <View style={styles.spacer} />
-          <VersionRow version={versionText} onCopy={copyVersion} />
+  const tree = split ? (
+    <View style={[styles.root, styles.row]}>
+      <BrandBackground glow />
+      <View
+        style={[styles.column, { paddingTop: Math.max(insets.top, space.lg) }]}
+      >
+        <View style={styles.backRow}>
+          <Header title={t('SETTINGS_SETTINGS')} onBack={() => onClose?.()} />
         </View>
-        <ScrollView
-          style={styles.pane}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.paneContent}
-        >
-          {body}
-        </ScrollView>
-        {report.modal}
+        <SectionRows
+          devTools={m.env.devTools}
+          selected={current}
+          size="Small"
+          onSelect={setSection}
+        />
+        <View style={styles.spacer} />
+        <VersionRow version={versionText} onCopy={copyVersion} />
       </View>
-    );
-  }
-
-  return (
+      <ScrollView
+        style={styles.pane}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.paneContent}
+      >
+        {body}
+      </ScrollView>
+    </View>
+  ) : (
     <View style={styles.root}>
       <BrandBackground glow />
       <View style={[styles.header, { paddingTop: insets.top }]}>
@@ -147,8 +139,15 @@ export function SettingsScreen({
         )}
       </View>
       {footer}
-      {report.modal}
     </View>
+  );
+
+  // Outside both trees so the form keeps its identity when the window turns.
+  return (
+    <>
+      {tree}
+      {report.modal}
+    </>
   );
 }
 

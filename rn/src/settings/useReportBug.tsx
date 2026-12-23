@@ -85,7 +85,6 @@ export function useReportBug(api: SettingsApi) {
             screenshots: form.screenshots,
           })
         }
-        onSent={turnBack}
         onClose={close}
       />
     ) : null;
