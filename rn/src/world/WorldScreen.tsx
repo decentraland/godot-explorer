@@ -31,29 +31,32 @@ export function WorldScreen({
   // chat history and the UI the player hid.
   const [arrived, setArrived] = useState(false);
   // A load inside the world goes where the engine took the player, which need not be `place`.
-  const [coverPlace, setCoverPlace] = useState<Place | undefined>(place);
-  const loadingPlace = useLoadingPlace(
+  const loadingDestination =
     arrived && coreState.tag === 'Loading'
       ? coreState.inner.destination
-      : undefined,
-  );
+      : undefined;
+  const loadingPlace = useLoadingPlace(loadingDestination);
+  // The cover never shows the world it came from: while loading inside the world it names the
+  // destination or nothing, and the last one stays while the cover fades.
+  const [shown, setShown] = useState<Place | undefined>(place);
+  const coverPlace = loadingDestination ? loadingPlace : shown;
 
   useEffect(() => {
     if (coreState.tag === 'InWorld') {
       setArrived(true);
     } else if (coreState.tag === 'Loading' && arrived) {
-      setCoverPlace(undefined);
       // A field still focused when the load starts (a scene's teleport while typing) is under the
       // cover now.
       Keyboard.dismiss();
     }
   }, [coreState.tag, arrived]);
 
+  const loadingInside = loadingDestination !== undefined;
   useEffect(() => {
-    if (loadingPlace) {
-      setCoverPlace(loadingPlace);
+    if (loadingInside) {
+      setShown(loadingPlace);
     }
-  }, [loadingPlace]);
+  }, [loadingInside, loadingPlace]);
 
   useEffect(() => {
     setOrientation('landscape');

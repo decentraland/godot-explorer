@@ -4,6 +4,7 @@ import type { Destination } from '../core/native';
 import type { Place } from '../discover/api';
 import type { FriendLocation } from '../social/locations';
 import { listedPlace } from '../social/places';
+import { destinationOf, requestedPlace } from './enterPlace';
 
 const bare = (url: string) => url.replace(/\/+$/, '').toLowerCase();
 // `dcl_core::realm::is_dcl_ens`: an alphanumeric label before `.dcl.eth`.
@@ -25,8 +26,12 @@ export function loadingLocation(
   return DCL_ENS.test(name) ? { kind: 'world', name } : null;
 }
 
-/** The place a load inside the world goes to, as 1.x looked it up; undefined until the service
- * answers, and when it lists none or cannot be reached. */
+const sameSpot = (a: FriendLocation | null, b: FriendLocation | null) =>
+  a !== null && JSON.stringify(a) === JSON.stringify(b);
+
+/** The place a load inside the world goes to: the one `enterPlace` was asked for when it is the
+ * same spot (from the first frame), else as 1.x looked it up; undefined until the service answers,
+ * and when it lists none or cannot be reached (a `/goto` or a deep link names no place). */
 export function useLoadingPlace(
   destination: Destination | undefined,
 ): Place | undefined {
@@ -44,10 +49,15 @@ export function useLoadingPlace(
       ),
     [realm, x, y],
   );
+  const asked = requestedPlace();
+  const known =
+    asked && sameSpot(at, loadingLocation(destinationOf(asked), core().urls()))
+      ? asked
+      : undefined;
   const [found, setFound] = useState<{ at: FriendLocation; place: Place }>();
 
   useEffect(() => {
-    if (!at) {
+    if (!at || known) {
       return undefined;
     }
     let current = true;
@@ -61,7 +71,7 @@ export function useLoadingPlace(
     return () => {
       current = false;
     };
-  }, [at]);
+  }, [at, known]);
 
-  return at && found?.at === at ? found.place : undefined;
+  return known ?? (at && found?.at === at ? found.place : undefined);
 }
