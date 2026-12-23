@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BugReportDialog } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { pickImage } from './pickImage';
@@ -56,12 +56,22 @@ export function BugReportModal({
   const [pickFailed, setPickFailed] = useState(false);
   const [sent, setSent] = useState(false);
 
+  const picking = useRef(false);
+
   const choose = () => {
+    if (picking.current) {
+      return;
+    }
+    picking.current = true;
     setPickFailed(false);
-    pick().then(
-      uri => uri && setForm(f => addScreenshot(f, uri)),
-      () => setPickFailed(true),
-    );
+    pick()
+      .then(
+        uri => uri && setForm(f => addScreenshot(f, uri)),
+        () => setPickFailed(true),
+      )
+      .finally(() => {
+        picking.current = false;
+      });
   };
 
   useEffect(() => {
