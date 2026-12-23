@@ -7,6 +7,7 @@ import {
   subscribeSocial,
   type SocialSession,
 } from '../social';
+import type { FriendLocation } from '../social/locations';
 import type { SocialProfile } from '../social/profiles';
 import { enterPlace } from '../world/enterPlace';
 import { GuestError } from './coreNotificationsApi';
@@ -43,7 +44,11 @@ const worldName = (realm: string) =>
   );
 
 /** Where the user stands: its name, and whether a `place` is that spot (same world, or same Genesis City place). */
-type Here = { name?: string; is: (place: Place) => boolean };
+type Here = {
+  name?: string;
+  genesis: boolean;
+  is: (place: Place) => boolean;
+};
 
 async function whereIAm(): Promise<Here> {
   try {
@@ -51,6 +56,7 @@ async function whereIAm(): Promise<Here> {
     if (!scene.genesis) {
       return {
         name: scene.title || worldName(scene.realm),
+        genesis: false,
         is: place =>
           place.world === true && sameRealm(place.realm, scene.realm),
       };
@@ -62,10 +68,11 @@ async function whereIAm(): Promise<Here> {
     });
     return {
       name: scene.title || here.title,
+      genesis: true,
       is: place => !place.world && place.id === here.id,
     };
   } catch {
-    return { is: () => false };
+    return { genesis: false, is: () => false };
   }
 }
 
@@ -94,38 +101,70 @@ function oneAtATime<T>(run: () => Promise<T>): () => Promise<T> {
   return call;
 }
 
-/** Everyone around, friends included: they all stand where the user does. */
-async function nearbyPeople(session: SocialSession): Promise<Person[]> {
-  const [players, here] = await Promise.all([session.nearby(), whereIAm()]);
-  return players.map(p => toPerson(p, here.name));
+/** The name of a spot, the scene's own name when it is the one the user stands in. */
+async function placeName(at: FriendLocation, here: Here) {
+  const place = await friendPlace(at);
+  const sameScene = here.is(place);
+  return {
+    sameScene,
+    name: sameScene ? here.name ?? place.title : place.title,
+  };
+}
+
+/**
+ * Everyone around, friends included. A world's comms hold only its own players, so they stand where
+ * the user does; in Genesis City the island spans many scenes, so a player's place is the one the
+ * peers list gives, and nobody it does not list shows none rather than the user's.
+ */
+async function nearbyPeople(
+  session: SocialSession,
+  known?: { here: Here; located: Map<string, FriendLocation> },
+): Promise<Person[]> {
+  const [players, here] = await Promise.all([
+    session.nearby(),
+    known?.here ?? whereIAm(),
+  ]);
+  if (!here.genesis) {
+    return players.map(p => toPerson(p, here.name));
+  }
+  const located =
+    known?.located ??
+    (await session
+      .locate(players.map(p => p.address))
+      .catch(() => new Map<string, FriendLocation>()));
+  return Promise.all(
+    players.map(async p => {
+      const at = located.get(p.address);
+      return toPerson(p, at && (await placeName(at, here)).name);
+    }),
+  );
 }
 
 async function social(): Promise<SocialData> {
   const session = live();
   const lists = await session.current();
+  const around = await session.nearby().catch(() => []);
   const [located, here] = await Promise.all([
-    session.locate().catch(() => new Map()),
+    session
+      .locate(around.map(p => p.address))
+      .catch(() => new Map<string, FriendLocation>()),
     whereIAm(),
   ]);
   const friends: Friend[] = await Promise.all(
     lists.friends.map(async profile => {
       const at = located.get(profile.address);
-      const place = at ? await friendPlace(at) : undefined;
+      const place = at ? await placeName(at, here) : undefined;
       const status: Friend['status'] =
         at || session.isOnline(profile.address) ? 'online' : 'offline';
-      const sameScene = !!place && here.is(place);
       return {
-        ...toPerson(
-          profile,
-          sameScene ? here.name ?? place.title : place?.title,
-        ),
+        ...toPerson(profile, place?.name),
         status,
-        ...(sameScene ? { samePlace: true } : {}),
+        ...(place?.sameScene ? { samePlace: true } : {}),
       };
     }),
   );
   // Read last, so this never undoes a nearby-only refresh that landed while the friends loaded.
-  const nearby = await nearbyPeople(session).catch(() => []);
+  const nearby = await nearbyPeople(session, { here, located }).catch(() => []);
   return {
     friends: [
       ...friends,

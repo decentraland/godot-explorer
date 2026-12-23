@@ -254,6 +254,21 @@ describe('social session', () => {
     session.stop();
   });
 
+  it('locates the friends and anyone else asked for in Genesis City', async () => {
+    const { session, server } = setup();
+    server.state.peers = [
+      { address: ANA, parcel: [1, 2] },
+      { address: GUS, parcel: [3, 4] },
+      { address: HAL, parcel: [5, 6] },
+    ];
+    session.start();
+
+    const located = await session.locate([GUS, ANA.toUpperCase()]);
+
+    expect([...located.keys()].sort()).toEqual([ANA, GUS]);
+    session.stop();
+  });
+
   it('writes, then refetches; a stopped session tells nobody', async () => {
     const { session, server, blocked, changes } = setup();
     session.start();

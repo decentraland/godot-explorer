@@ -224,12 +224,17 @@ export function createSocialSession(deps: SocialDeps) {
     current,
     /** Whether the stream last said `address` is online. */
     isOnline: (address: string) => online.has(lower(address)),
-    /** Where the friends are: every friend is looked for in Genesis City, the online ones in worlds. */
-    locate: async (): Promise<Map<string, FriendLocation>> => {
-      const everyone = (await current()).friends.map(f => f.address);
+    /**
+     * Where the friends are, and anyone in `also` found in Genesis City: every friend is looked for
+     * there, the online friends in worlds.
+     */
+    locate: async (
+      also: string[] = [],
+    ): Promise<Map<string, FriendLocation>> => {
+      const friends = (await current()).friends.map(f => f.address);
       return locations.locate(
-        everyone,
-        everyone.filter(a => online.has(a)),
+        [...friends, ...also],
+        friends.filter(a => online.has(a)),
       );
     },
     /** The players around, friends and requests included but not the blocked, with a face where one is known. */
