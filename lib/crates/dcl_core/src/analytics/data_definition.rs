@@ -359,6 +359,16 @@ pub struct SegmentEventPerformanceMetrics {
     pub optimized_scene_pct: Option<f32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub optimized_wearable_pct: Option<f32>,
+
+    // Player input: only the kind, never which key was pressed or where a finger was
+    // Seconds since the latest input of any kind (absent until the first one)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seconds_since_last_input: Option<f32>,
+    // Kinds of input used since the previous report
+    pub input_touch: bool,
+    pub input_joystick: bool,
+    pub input_keyboard: bool,
+    pub input_camera: bool,
 }
 
 #[derive(Serialize, Clone)]
