@@ -63,12 +63,14 @@ export { GradientView, LinearFill, RadialFill } from './Gradient';
 export { Header } from './Header';
 export { CreditsBadge } from './CreditsBadge';
 export { HudCircleButton } from './HudCircleButton';
+export { ChatBox } from './ChatBox';
 export { ChatHeader } from './ChatHeader';
 export type { ChatHeaderType } from './ChatHeader';
 export { ChatMessage } from './ChatMessage';
 export type {
   ChatCommand,
   ChatMessageContext,
+  ChatMessagePart,
   ChatMessageType,
 } from './ChatMessage';
 export { EmoteName, EMOTE_NAME_MAX } from './EmoteName';
