@@ -54,6 +54,41 @@ describe('social api', () => {
     });
   });
 
+  it('uses signed profile actions, including a body on DELETE mutes', async () => {
+    const { impl, calls } = fakeFetch(({ url, init }) =>
+      init?.method !== 'GET'
+        ? { status: 204 }
+        : {
+            body: {
+              data: url.endsWith('friendship-status')
+                ? { status: 1 }
+                : { results: [{ address: A }], total: 1 },
+            },
+          },
+    );
+    const { sign, signed } = signer();
+    const api = createSocialApi(() => 'https://social.test', sign, impl);
+    expect(await api.relationship(A)).toBe('received');
+    expect(await api.mutes()).toEqual([{ address: A }]);
+    await api.setMuted(A, true);
+    await api.setMuted(A, false);
+    await api.block(A);
+    await api.unfriend(A);
+    expect(signed).toEqual([
+      ['GET', `https://social.test/v1/users/${A}/friendship-status`],
+      ['GET', 'https://social.test/v1/mutes?limit=100&offset=0'],
+      ['POST', 'https://social.test/v1/mutes'],
+      ['DELETE', 'https://social.test/v1/mutes'],
+      ['POST', 'https://social.test/v1/blocks'],
+      ['DELETE', `https://social.test/v1/friends/${A}`],
+    ]);
+    for (const i of [2, 3])
+      expect(calls[i].init?.body).toBe(JSON.stringify({ muted_address: A }));
+    expect(calls[4].init?.body).toBe(JSON.stringify({ address: A }));
+    await expect(api.block('../bad')).rejects.toThrow('Invalid address');
+    expect(signed).toHaveLength(6);
+  });
+
   it('pages until a short page', async () => {
     const page = (n: number) =>
       Array.from({ length: n }, (_, i) => ({

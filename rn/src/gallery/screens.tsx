@@ -9,6 +9,7 @@ import { AccountHome, AuthBrowserOpen } from '../flow/screens';
 import '../hud/gallery';
 import '../menu/gallery';
 import '../profile/gallery';
+import '../profile/playerGallery';
 import '../settings/gallery';
 import { StyleSheet, View } from 'react-native';
 import { AppText, BottomNav, colors, Menu, space } from '@dcl/ui-native';

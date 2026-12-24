@@ -2040,6 +2040,91 @@
     "orientation": "landscape"
   },
   {
+    "id": "extra/player-overview__685-9973",
+    "source": "extra/player-overview",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/player-add__685-13917",
+    "source": "extra/player-add",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/player-pending__685-14248",
+    "source": "extra/player-pending",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/player-friend__685-14602",
+    "source": "extra/player-friend",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/player-seemore__685-14939",
+    "source": "extra/player-seemore",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/player-seeless__693-15270",
+    "source": "extra/player-seeless",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/player-friend-menu__693-19921",
+    "source": "extra/player-friend-menu",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/player-add-menu__693-20635",
+    "source": "extra/player-add-menu",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/player-friend-menu-unmute__693-21711",
+    "source": "extra/player-friend-menu-unmute",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/player-blockfriend-modal__698-23941",
+    "source": "extra/player-blockfriend-modal",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/player-blocked__698-23199",
+    "source": "extra/player-blocked",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/player-blocked-menu__698-23573",
+    "source": "extra/player-blocked-menu",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/player-unfriend-modal__698-25409",
+    "source": "extra/player-unfriend-modal",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/player-report-modal__698-29617",
+    "source": "extra/player-report-modal",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/player-badges__698-27269",
+    "source": "extra/player-badges",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/player-badges-scene__698-27399",
+    "source": "extra/player-badges-scene",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/player-friend-skeleton__698-26717",
+    "source": "extra/player-friend-skeleton",
+    "orientation": "landscape"
+  },
+  {
     "id": "extra/ds-buttons",
     "source": "extra",
     "orientation": "portrait"

@@ -78,10 +78,27 @@ const edit = () =>
   );
 
 describe('profile touch targets', () => {
-  it.each(['FRIENDS', 'EDIT PROFILE'])(
+  it.each(['FRIENDS', 'ADD FRIEND', 'Pending', 'Accept', 'EDIT PROFILE'])(
     'uses a Small button with a full target for %s',
     label => {
-      const tree = landscape(label === 'FRIENDS' ? { onEdit: undefined } : {});
+      const tree = landscape(
+        label === 'EDIT PROFILE'
+          ? {}
+          : {
+              onEdit: undefined,
+              player: {
+                relationship:
+                  label === 'FRIENDS'
+                    ? 'friends'
+                    : label === 'Pending'
+                    ? 'sent'
+                    : label === 'Accept'
+                    ? 'received'
+                    : 'none',
+                run: noop,
+              },
+            },
+      );
       const button = pressable(tree, label);
       const style = StyleSheet.flatten(button.props.style({ pressed: false }));
       const height = style.minHeight;

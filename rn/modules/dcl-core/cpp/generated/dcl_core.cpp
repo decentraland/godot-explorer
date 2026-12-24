@@ -449,6 +449,8 @@ RustBuffer
 uniffi_dcl_core_fn_func_nearby_players(RustCallStatus *uniffi_out_err);
 void uniffi_dcl_core_fn_func_set_blocked_users(RustBuffer addresses,
                                                RustCallStatus *uniffi_out_err);
+void uniffi_dcl_core_fn_func_set_chat_mutes(RustBuffer addresses,
+                                            RustCallStatus *uniffi_out_err);
 /*handle*/ uint64_t
 uniffi_dcl_core_fn_func_social_signed_headers(RustBuffer method,
                                               RustBuffer url);
@@ -684,6 +686,7 @@ uint16_t uniffi_dcl_core_checksum_func_settings();
 uint16_t uniffi_dcl_core_checksum_func_version();
 uint16_t uniffi_dcl_core_checksum_func_nearby_players();
 uint16_t uniffi_dcl_core_checksum_func_set_blocked_users();
+uint16_t uniffi_dcl_core_checksum_func_set_chat_mutes();
 uint16_t uniffi_dcl_core_checksum_func_social_signed_headers();
 uint16_t uniffi_dcl_core_checksum_method_applistener_state_changed();
 uint16_t uniffi_dcl_core_checksum_method_applistener_scene_crashed();
@@ -6799,6 +6802,17 @@ NativeDclCore::NativeDclCore(
             return this->cpp_uniffi_dcl_core_fn_func_set_blocked_users(
                 rt, thisVal, args, count);
           });
+  props["ubrn_uniffi_dcl_core_fn_func_set_chat_mutes"] =
+      jsi::Function::createFromHostFunction(
+          rt,
+          jsi::PropNameID::forAscii(
+              rt, "ubrn_uniffi_dcl_core_fn_func_set_chat_mutes"),
+          1,
+          [this](jsi::Runtime &rt, const jsi::Value &thisVal,
+                 const jsi::Value *args, size_t count) -> jsi::Value {
+            return this->cpp_uniffi_dcl_core_fn_func_set_chat_mutes(
+                rt, thisVal, args, count);
+          });
   props["ubrn_uniffi_dcl_core_fn_func_social_signed_headers"] =
       jsi::Function::createFromHostFunction(
           rt,
@@ -8634,6 +8648,17 @@ NativeDclCore::NativeDclCore(
           [this](jsi::Runtime &rt, const jsi::Value &thisVal,
                  const jsi::Value *args, size_t count) -> jsi::Value {
             return this->cpp_uniffi_dcl_core_checksum_func_set_blocked_users(
+                rt, thisVal, args, count);
+          });
+  props["ubrn_uniffi_dcl_core_checksum_func_set_chat_mutes"] =
+      jsi::Function::createFromHostFunction(
+          rt,
+          jsi::PropNameID::forAscii(
+              rt, "ubrn_uniffi_dcl_core_checksum_func_set_chat_mutes"),
+          0,
+          [this](jsi::Runtime &rt, const jsi::Value &thisVal,
+                 const jsi::Value *args, size_t count) -> jsi::Value {
+            return this->cpp_uniffi_dcl_core_checksum_func_set_chat_mutes(
                 rt, thisVal, args, count);
           });
   props["ubrn_uniffi_dcl_core_checksum_func_social_signed_headers"] =
@@ -10813,6 +10838,19 @@ jsi::Value NativeDclCore::cpp_uniffi_dcl_core_fn_func_set_blocked_users(
 
   return jsi::Value::undefined();
 }
+jsi::Value NativeDclCore::cpp_uniffi_dcl_core_fn_func_set_chat_mutes(
+    jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
+    size_t count) {
+  RustCallStatus status =
+      uniffi::dcl_core::Bridging<RustCallStatus>::rustSuccess(rt);
+  uniffi_dcl_core_fn_func_set_chat_mutes(
+      uniffi::dcl_core::Bridging<RustBuffer>::fromJs(rt, callInvoker, args[0]),
+      &status);
+  uniffi::dcl_core::Bridging<RustCallStatus>::copyIntoJs(
+      rt, callInvoker, status, args[count - 1]);
+
+  return jsi::Value::undefined();
+}
 jsi::Value NativeDclCore::cpp_uniffi_dcl_core_fn_func_social_signed_headers(
     jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
     size_t count) {
@@ -12197,6 +12235,13 @@ jsi::Value NativeDclCore::cpp_uniffi_dcl_core_checksum_func_set_blocked_users(
     jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
     size_t count) {
   auto value = uniffi_dcl_core_checksum_func_set_blocked_users();
+
+  return uniffi_jsi::Bridging<uint16_t>::toJs(rt, callInvoker, value);
+}
+jsi::Value NativeDclCore::cpp_uniffi_dcl_core_checksum_func_set_chat_mutes(
+    jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args,
+    size_t count) {
+  auto value = uniffi_dcl_core_checksum_func_set_chat_mutes();
 
   return uniffi_jsi::Bridging<uint16_t>::toJs(rt, callInvoker, value);
 }

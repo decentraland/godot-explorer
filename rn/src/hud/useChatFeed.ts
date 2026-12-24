@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useReducer,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
+import { socialSession, subscribeSocial } from '../social';
 import { t } from '../i18n';
 import type { HudApi } from './hudApi';
 import { chatFeedReducer, initialChatFeed } from './chatFeed';
@@ -16,6 +24,19 @@ export function useChatFeed(api: HudApi, chatOpen: boolean, welcome = true) {
   const seq = useRef(0);
   const welcomed = useRef(false);
   open.current = chatOpen;
+
+  const session = useSyncExternalStore(subscribeSocial, socialSession);
+  useEffect(() => {
+    dispatch({ type: 'filter', hidden: () => true });
+    setProfiles({});
+    setOwn(null);
+    welcomed.current = false;
+    return subscribeSocial(change => {
+      if (session && change === 'friends') {
+        dispatch({ type: 'filter', hidden: session.hidesChat });
+      }
+    });
+  }, [session]);
 
   useEffect(() => {
     let alive = true;
@@ -50,8 +71,9 @@ export function useChatFeed(api: HudApi, chatOpen: boolean, welcome = true) {
     }
     const stop = api.subscribe(event => {
       if (event.type === 'chat') {
-        seq.current += 1;
         const { address, message, timestamp, profile } = event.data;
+        if (session !== socialSession() || session?.hidesChat(address)) return;
+        seq.current += 1;
         const id = `${timestamp}-${seq.current}`;
         dispatch({
           type: 'line',
@@ -69,15 +91,16 @@ export function useChatFeed(api: HudApi, chatOpen: boolean, welcome = true) {
             .then(remember)
             .catch(() => {});
         }
-      } else if (event.type === 'unread_chat') {
-        dispatch({ type: 'unread', count: event.data.count });
+      } else if (event.type === 'unread_chat' && event.data.count === 0) {
+        // Positive engine totals include muted senders; only delivered lines count here.
+        dispatch({ type: 'read' });
       }
     });
     return () => {
       alive = false;
       stop();
     };
-  }, [api, welcome]);
+  }, [api, welcome, session]);
 
   /** A line the chat writes itself, such as the `/help` reply. */
   const say = useCallback((kind: SystemKind, message = '') => {

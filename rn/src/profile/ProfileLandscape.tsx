@@ -14,6 +14,7 @@ import {
   minTouchTarget,
   radius,
   space,
+  Spinner,
   Tabs,
   u,
 } from '@dcl/ui-native';
@@ -23,7 +24,8 @@ import { LinkChips } from './LinkChips';
 import { EquippedRow } from './EquippedRow';
 import { landscapeAbout, shortAddress } from './logic';
 import { trackEvent } from '../analytics';
-import { openMenu } from '../menu/drawerState';
+import { Avatar } from '../menu/PersonRow';
+import { PlayerActions, type PlayerControls } from './PlayerActions';
 import { BadgePanel, BadgeShelf, useBadges } from './BadgePanel';
 import type { Place } from '../discover/api';
 import { ProfileHeader } from './ProfileHeader';
@@ -49,6 +51,10 @@ export type ProfileLandscapeProps = {
   /** Whose avatar the hole shows; empty is the player's own. */
   avatarProfile?: string;
   initialExpanded?: boolean;
+  player?: PlayerControls;
+  initialCategory?: 'All' | 'Scene';
+  badgeSource?: ReturnType<typeof useBadges>;
+  portrait?: boolean;
   onClose: () => void;
   onJump?: (place: Place) => void;
   /** Absent for someone else's profile: it is read-only. */
@@ -65,6 +71,10 @@ export function ProfileLandscape({
   avatarVisible = true,
   avatarProfile = '',
   initialExpanded = false,
+  player,
+  initialCategory,
+  badgeSource,
+  portrait = false,
   onClose,
   onJump,
   onEdit,
@@ -77,12 +87,15 @@ export function ProfileLandscape({
   const toggleLabel = t(
     about?.toggle === 'less' ? 'PROFILE_SEE_LESS' : 'PROFILE_SEE_MORE',
   );
-  const badges = useBadges(profile?.address);
-  const [tab, setTab] = useState<'overview' | 'badges'>('overview');
+  const liveBadges = useBadges(badgeSource ? undefined : profile?.address);
+  const badges = badgeSource ?? liveBadges;
+  const [tab, setTab] = useState<'overview' | 'badges'>(
+    initialCategory ? 'badges' : 'overview',
+  );
+  const widePlayer = fullscreen && !!avatarProfile;
   const [selected, setSelected] = useState<string>();
-  const [actions, setActions] = useState(false);
+  const mutual = player?.mutual;
   const openBadges = (id?: string) => {
-    setActions(false);
     setSelected(id);
     setTab('badges');
     trackEvent('badges_tab_opened', { own: !!onEdit });
@@ -91,25 +104,61 @@ export function ProfileLandscape({
   const overview = tab === 'overview';
   const body = (
     <View style={styles.row}>
-      {avatarVisible && overview && (
+      {overview && !widePlayer && avatarVisible && (
         <AvatarHole
           style={fullscreen ? styles.holeFull : styles.hole}
           profile={avatarProfile}
           clip={-2}
         />
       )}
+      {widePlayer && (
+        <View style={styles.playerStage}>
+          {!profile && (
+            <View style={styles.playerHole}>
+              <Spinner size={75} />
+            </View>
+          )}
+          {overview && avatarVisible && (
+            <AvatarHole
+              style={styles.playerHole}
+              profile={avatarProfile}
+              clip={-2}
+            />
+          )}
+          {overview && profile && mutual && (
+            <View style={styles.mutual}>
+              {mutual.faces.map(face => (
+                <View key={face.address} style={styles.face}>
+                  <Avatar size={20} uri={face.picture} />
+                </View>
+              ))}
+              <AppText variant="Caption3" style={styles.count}>
+                {t(
+                  mutual.count === 1 ? 'PROFILE_MUTUAL_ONE' : 'PROFILE_MUTUAL',
+                  { count: mutual.count },
+                )}
+              </AppText>
+            </View>
+          )}
+        </View>
+      )}
       <View
         style={[
           styles.flex,
           styles.content,
           fullscreen ? styles.contentFull : styles.contentCard,
-          !overview && styles.panelInset,
+          !overview && !widePlayer && styles.panelInset,
         ]}
       >
         {profile && about ? (
           <>
-            <View style={styles.header}>
-              <View style={styles.flex}>
+            <View style={[styles.header, portrait && styles.portraitHeader]}>
+              <View
+                style={[
+                  !portrait && styles.flex,
+                  widePlayer && styles.playerName,
+                ]}
+              >
                 <ProfileHeader
                   profile={profile}
                   size="landscape"
@@ -127,30 +176,10 @@ export function ProfileLandscape({
                     label={t('PROFILE_EDIT_PROFILE_CAPS')}
                     onPress={onEdit}
                   />
-                ) : (
-                  <>
-                    <Button
-                      small
-                      tone="secondary"
-                      icon="friends"
-                      label={t('MENU_SOCIAL_TAB_FRIENDS')}
-                      onPress={() => {
-                        onClose();
-                        openMenu('social');
-                      }}
-                    />
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={t('BADGES_ACTIONS')}
-                      hitSlop={8}
-                      style={styles.close}
-                      onPress={() => setActions(!actions)}
-                    >
-                      <AppText variant="H3">⋮</AppText>
-                    </Pressable>
-                  </>
-                )}
-                {!fullscreen && (
+                ) : player ? (
+                  <PlayerActions name={profile.name} player={player} />
+                ) : null}
+                {(!fullscreen || (widePlayer && !overview)) && (
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={t('PROFILE_CLOSE')}
@@ -163,18 +192,6 @@ export function ProfileLandscape({
                 )}
               </View>
             </View>
-            {actions && (
-              <Pressable
-                accessibilityRole="button"
-                style={styles.menu}
-                onPress={() => {
-                  onCopyAddress();
-                  setActions(false);
-                }}
-              >
-                <AppText variant="B2">{t('PROFILE_COPY_ADDRESS')}</AppText>
-              </Pressable>
-            )}
             <View style={styles.tabs}>
               <Tabs
                 items={[
@@ -187,7 +204,6 @@ export function ProfileLandscape({
                   if (next === 'badges') openBadges();
                   else {
                     setTab('overview');
-                    setActions(false);
                   }
                 }}
               />
@@ -197,7 +213,11 @@ export function ProfileLandscape({
                 style={styles.flex}
                 showsVerticalScrollIndicator={false}
               >
-                <BadgeShelf source={badges} select={openBadges} />
+                <BadgeShelf
+                  source={badges}
+                  select={openBadges}
+                  player={widePlayer}
+                />
                 <View style={styles.panel}>
                   <Pressable
                     accessibilityRole="button"
@@ -206,22 +226,29 @@ export function ProfileLandscape({
                     style={styles.wallet}
                     onPress={onCopyAddress}
                   >
-                    <Icon name="wallet" size={16} />
+                    <Icon name="wallet" size={widePlayer ? 24 : 16} />
                     <AppText variant="B4">
                       {shortAddress(profile.address)}
                     </AppText>
-                    <Icon name="copy" size={15} />
+                    <Icon name="copy" size={widePlayer ? 20 : 15} />
                   </Pressable>
                   {about.mode !== 'none' && (
                     <View style={styles.about}>
-                      <AppText variant="label" style={styles.title}>
+                      <AppText
+                        variant="label"
+                        style={[styles.title, widePlayer && styles.playerTitle]}
+                      >
                         {t('PROFILE_ABOUT_ME')}
                       </AppText>
                       {about.showDescription && (
                         <AppText
                           variant="body"
                           numberOfLines={
-                            expanded ? undefined : fullscreen ? 3 : 2
+                            expanded
+                              ? undefined
+                              : fullscreen || portrait
+                              ? 3
+                              : 2
                           }
                           style={styles.description}
                         >
@@ -289,6 +316,8 @@ export function ProfileLandscape({
               <BadgePanel
                 key={profile.address}
                 source={badges}
+                widePlayer={widePlayer}
+                initialCategory={initialCategory}
                 own={!!onEdit}
                 initial={selected}
                 onJump={onJump}
@@ -296,7 +325,7 @@ export function ProfileLandscape({
             )}
           </>
         ) : (
-          <ProfileSkeleton />
+          <ProfileSkeleton player={widePlayer} />
         )}
       </View>
     </View>
@@ -308,21 +337,23 @@ export function ProfileLandscape({
         <BrandBackground glow />
         <AvatarBackground style={styles.spotlight} />
         {body}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('PROFILE_BACK')}
-          onPress={onClose}
-          hitSlop={12}
-          style={styles.back}
-        >
-          <Icon name="chevronLeft" size={24} />
-        </Pressable>
+        {(!widePlayer || overview) && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('PROFILE_BACK')}
+            onPress={onClose}
+            hitSlop={12}
+            style={styles.back}
+          >
+            <Icon name="chevronLeft" size={24} />
+          </Pressable>
+        )}
       </View>
     );
   }
   return (
     <View style={styles.page}>
-      <View style={styles.card}>
+      <View style={portrait ? styles.flex : styles.card}>
         <LinearFill stops={CARD_STOPS} angle={145} />
         {body}
       </View>
@@ -366,11 +397,34 @@ const styles = StyleSheet.create({
     minHeight: space['2xl'],
   },
 
-  menu: {
-    alignSelf: 'flex-end',
-    backgroundColor: colors.purple550,
-    padding: u(10),
-    borderRadius: u(8),
+  playerName: { paddingTop: space['3xs'] },
+  portraitHeader: { flexDirection: 'column', gap: space.md },
+  playerStage: { width: u(245) },
+  playerHole: {
+    position: 'absolute',
+    left: u(112),
+    top: u(38),
+    width: u(152),
+    bottom: u(59),
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mutual: {
+    position: 'absolute',
+    left: u(54),
+    width: u(265.5),
+    bottom: space.xl,
+    height: u(36),
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  face: { marginRight: -space['20'] },
+  count: {
+    marginLeft: space['30'],
+    fontFamily: fonts.semibold,
+    color: colors.lavenderLight,
+    lineHeight: u(12),
   },
   contentFull: {
     paddingTop: u(29),
@@ -389,6 +443,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.black40,
   },
   about: { marginTop: space.lg },
+  playerTitle: { marginBottom: space.xs, lineHeight: u(13.5) },
   title: {
     fontSize: u(11),
     fontFamily: fonts.bold,

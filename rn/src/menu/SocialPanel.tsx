@@ -29,7 +29,7 @@ export type SocialPanelProps = {
   /** Gallery states. */
   initialCollapsed?: string[];
   forcePressed?: { address: string; kind: 'accept' | 'decline' };
-  /** Opens a nearby player's profile; absent leaves the rows inert. */
+  /** Opens the selected player's profile; absent leaves the rows inert. */
   onProfile?: (address: string) => void;
 };
 
@@ -116,6 +116,8 @@ export function SocialPanel({
 }: SocialPanelProps) {
   const [tab, setTab] = useState<SocialTab>(initialTab);
   const [collapsed, setCollapsed] = useState(new Set(initialCollapsed));
+  const open = (address: string) =>
+    onProfile ? () => onProfile(address) : undefined;
   const toggle = (key: string) =>
     setCollapsed(prev => {
       const next = new Set(prev);
@@ -160,6 +162,7 @@ export function SocialPanel({
             <PersonRow
               key={f.address}
               person={f}
+              onPress={open(f.address)}
               subtitle={f.samePlace ? t('MENU_SOCIAL_SAME_PLACE') : f.place}
               dim={f.samePlace}
               right={
@@ -177,7 +180,12 @@ export function SocialPanel({
           'offline',
           t('MENU_SOCIAL_OFFLINE', { count: offline.length }),
           offline.map(f => (
-            <PersonRow key={f.address} person={f} subtitle={f.place} />
+            <PersonRow
+              key={f.address}
+              person={f}
+              onPress={open(f.address)}
+              subtitle={f.place}
+            />
           )),
         )}
         {section(
@@ -187,6 +195,7 @@ export function SocialPanel({
             <PersonRow
               key={f.address}
               person={f}
+              onPress={open(f.address)}
               right={
                 <Pressable
                   accessibilityRole="button"
@@ -227,6 +236,7 @@ export function SocialPanel({
           t('MENU_SOCIAL_RECEIVED', { count: received.length }),
           received.map(r => (
             <PersonRow
+              onPress={open(r.address)}
               key={r.address}
               person={r}
               subtitle={r.place}
@@ -252,6 +262,7 @@ export function SocialPanel({
           t('MENU_SOCIAL_SENT', { count: sent.length }),
           sent.map(r => (
             <PersonRow
+              onPress={open(r.address)}
               key={r.address}
               person={r}
               subtitle={r.place}
@@ -286,7 +297,7 @@ export function SocialPanel({
         key={p.address}
         person={p}
         subtitle={p.place}
-        onPress={onProfile ? () => onProfile(p.address) : undefined}
+        onPress={open(p.address)}
         right={<AddFriendButton onPress={() => actions.add(p.address)} />}
       />
     ));

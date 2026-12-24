@@ -47,6 +47,13 @@ pub fn set_blocked_users(addresses: Vec<String>) -> Result<(), CoreError> {
     Ok(())
 }
 
+/// Text only: the engine's social blacklist would also suppress voice.
+#[uniffi::export]
+pub fn set_chat_mutes(addresses: Vec<String>) -> Result<(), CoreError> {
+    core()?.with_app(|app| app.set_chat_mutes(addresses));
+    Ok(())
+}
+
 /// The remote players of the current world; `nearby` events bring the changes.
 #[uniffi::export]
 pub fn nearby_players() -> Result<Vec<NearbyPlayer>, CoreError> {
