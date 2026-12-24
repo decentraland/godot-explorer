@@ -109,6 +109,26 @@ impl INode for AppFocusWatcher {
     }
 }
 
+/// Aims the services at the gateway `--gateway` names, or the link's on a non-production build.
+/// Only at launch: a link that reaches a running session does not move it.
+fn select_gateway(link: &Gd<DclParseDeepLink>) {
+    let mut wanted = globals::cli().bind().gateway.to_string();
+    if wanted.is_empty() && !DclGlobal::is_production() {
+        wanted = link.bind().get_gateway().to_string();
+    }
+    if wanted.is_empty() {
+        return;
+    }
+    match dcl_core::env::allowed_gateway(&wanted) {
+        Some(gateway) if dcl_core::env::gateway() != Some(gateway) => {
+            dcl_core::env::set_gateway(gateway);
+            godot_print!("[GATEWAY] Services resolve against {gateway}");
+        }
+        Some(_) => {}
+        None => tracing::warn!("Gateway not in the allow-list, ignored: {wanted}"),
+    }
+}
+
 /// Applies a deep link the core routed (`EngineCommand::ApplyLink`): on a cold start (the link
 /// launched the app) or later.
 pub(crate) fn apply_launch_link(url: &str, cold: bool) {
@@ -125,6 +145,7 @@ pub(crate) fn apply_launch_link(url: &str, cold: bool) {
             DclGlobal::set_dcl_environment(env.as_str().into());
             DclGlobal::singleton().bind_mut().dcl_env_explicit = true;
         }
+        select_gateway(&parsed);
     }
     let mut router = DclGlobal::singleton().bind().deep_link_router.clone();
     router
@@ -256,6 +277,7 @@ async fn finish_boot(started_ms: u64) {
     if env != "org" {
         godot_print!("[GLOBAL] Environment set to: {env} (source: {source})");
     }
+    select_gateway(&link);
 
     // Dev/testing: no profile deploys, so fake-owned wearables never publish.
     if !DclGlobal::is_production() && link.bind().get_disable_profile_deploy() {

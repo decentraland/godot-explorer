@@ -307,6 +307,97 @@ pub fn suffix_for(group: ServiceGroup) -> &'static str {
     get_config().suffix_for(group)
 }
 
+/// The dcl.dev deployment: one origin serving every service under a path.
+pub const DCL_DEV_GATEWAY: &str = "https://dcl.dev";
+
+/// The only origins a session may be aimed at, from the command line or a deeplink alike:
+/// a gateway receives the sign-in and every signed request. These are the dcl-one
+/// deployments and the Decentraland domains that deployment rolls out to.
+pub const GATEWAY_ALLOWLIST: &[&str] = &[
+    DCL_DEV_GATEWAY,
+    "https://dcl2.dev",
+    "https://dcl.live",
+    "https://decentraland.org",
+    "https://decentraland.zone",
+];
+
+#[cfg(not(test))]
+mod selected_gateway {
+    use std::sync::RwLock;
+
+    static CURRENT: RwLock<Option<&'static str>> = RwLock::new(None);
+
+    pub fn get() -> Option<&'static str> {
+        *CURRENT.read().unwrap_or_else(|e| e.into_inner())
+    }
+
+    pub fn set(gateway: Option<&'static str>) {
+        *CURRENT.write().unwrap_or_else(|e| e.into_inner()) = gateway;
+    }
+}
+
+/// Per thread, so the tests running in parallel don't see the gateway one of them selects.
+#[cfg(test)]
+mod selected_gateway {
+    use std::cell::Cell;
+
+    thread_local! {
+        static CURRENT: Cell<Option<&'static str>> = const { Cell::new(None) };
+    }
+
+    pub fn get() -> Option<&'static str> {
+        CURRENT.get()
+    }
+
+    pub fn set(gateway: Option<&'static str>) {
+        CURRENT.set(gateway);
+    }
+}
+
+/// The allow-listed gateway origin `url` names, if any. The match is on the whole origin of
+/// a url without credentials, path, query or fragment, so a lookalike host never passes.
+pub fn allowed_gateway(url: &str) -> Option<&'static str> {
+    let parsed = url::Url::parse(url.trim()).ok()?;
+    let plain = parsed.username().is_empty()
+        && parsed.password().is_none()
+        && parsed.query().is_none()
+        && parsed.fragment().is_none();
+    let origin = parsed.as_str().trim_end_matches('/');
+    GATEWAY_ALLOWLIST
+        .iter()
+        .copied()
+        .find(|allowed| plain && *allowed == origin)
+}
+
+/// The gateway origin the services resolve against, when one was selected.
+pub fn gateway() -> Option<&'static str> {
+    selected_gateway::get()
+}
+
+/// Select the gateway from an origin `allowed_gateway` returned.
+pub fn set_gateway(gateway: &'static str) {
+    tracing::info!("Gateway set to: {gateway}");
+    selected_gateway::set(Some(gateway));
+}
+
+/// Leaves no gateway selected when dropped: libtest can run the next test on the same thread.
+#[cfg(test)]
+pub(crate) struct GatewayReset;
+
+#[cfg(test)]
+impl Drop for GatewayReset {
+    fn drop(&mut self) {
+        selected_gateway::set(None);
+    }
+}
+
+#[cfg(test)]
+#[must_use]
+pub(crate) fn select_gateway_for_test(gateway: &'static str) -> GatewayReset {
+    set_gateway(gateway);
+    GatewayReset
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -431,6 +522,46 @@ mod tests {
         let config = DclEnvConfig::parse("auth::zone,org").unwrap();
         assert_eq!(config.suffix_for(ServiceGroup::Auth), "zone");
         assert_eq!(config.suffix_for(ServiceGroup::Comms), "org");
+    }
+
+    #[test]
+    fn test_allowed_gateway() {
+        for accepted in [
+            " https://dcl.dev/ ",
+            "https://dcl.dev",
+            "https://DCL.DEV:443/",
+        ] {
+            assert_eq!(
+                allowed_gateway(accepted),
+                Some(DCL_DEV_GATEWAY),
+                "{accepted}"
+            );
+        }
+        for origin in GATEWAY_ALLOWLIST {
+            assert_eq!(allowed_gateway(&format!("{origin}/")), Some(*origin));
+        }
+        for rejected in [
+            "",
+            "dcl.dev",
+            "ftp://dcl.dev",
+            "http://dcl.dev",
+            "https://dcl.dev:8443",
+            "https://user@dcl.dev",
+            "https://dcl.dev/?a=1",
+            "https://dcl.dev/#top",
+            "https://dcl.dev/path",
+            "https://dcl.dev.example.com",
+            "https://evil-dcl.dev",
+            "https://sub.dcl.dev",
+            "https://dcl.gg",
+            "http://decentraland.org",
+            "https://peer.decentraland.org",
+            "https://decentraland.org.example.com",
+            "https://decentraland.today",
+            "http://localhost:8080",
+        ] {
+            assert_eq!(allowed_gateway(rejected), None, "{rejected}");
+        }
     }
 
     #[test]

@@ -637,6 +637,36 @@ async fn profile_slots_are_independent_and_keep_the_guest_profile() {
     assert!(SessionStore::new(s.dir.path()).slot("_other").is_none());
 }
 
+#[test]
+fn only_a_launch_link_outside_production_selects_the_gateway() {
+    use crate::{deep_link_route::StartKind, env, urls};
+    let s = setup();
+    let route = |start, gateway: &str| {
+        let url = format!("decentraland://open?gateway={gateway}");
+        s.hub.route_deep_link(&url, start, crate::Platform::Android);
+        env::gateway()
+    };
+    assert_eq!(route(StartKind::Cold, "https://dcl.dev"), None);
+
+    s.hub.set_production(false);
+    assert_eq!(route(StartKind::Warm, "https://dcl.dev"), None);
+    assert_eq!(route(StartKind::Cold, "https://evil.example.com"), None);
+
+    let reset = env::GatewayReset;
+    assert_eq!(
+        route(StartKind::Cold, "https://dcl.dev"),
+        Some("https://dcl.dev")
+    );
+    assert_eq!(urls::auth_mobile_frontend(), "https://dcl.dev/auth/mobile");
+    drop(reset);
+
+    let _command_line = env::select_gateway_for_test("https://dcl2.dev");
+    assert_eq!(
+        route(StartKind::Cold, "https://dcl.dev"),
+        Some("https://dcl2.dev")
+    );
+}
+
 #[tokio::test]
 async fn a_warm_link_finishes_the_browser_sign_in_that_this_process_started() {
     use crate::deep_link_route::{Effect, StartKind};
