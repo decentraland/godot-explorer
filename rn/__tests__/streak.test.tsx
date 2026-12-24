@@ -459,7 +459,7 @@ describe('Streak copy', () => {
     expect(copy(StreakModalKind.Progress, 1).title).toBe('1 day streak!');
     expect(copy(StreakModalKind.Progress, 2).title).toBe('2 days streak!');
     expect(copy(StreakModalKind.LastDay, 7).body).toBe(
-      'Last day to unlock your final reward',
+      'Last day to unlock\nyour final reward',
     );
     expect(copy(StreakModalKind.LostAfterCheckpoint).body).toContain('Day 3');
     expect(copy(StreakModalKind.ClaimCheckpoint).body).toBeUndefined();

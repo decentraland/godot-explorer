@@ -3,14 +3,14 @@ import type { streak as en } from '../en/streak';
 export const streak: Partial<Record<keyof typeof en, string>> = {
   STREAK_WIDGET_LABEL: 'Racha de 7 días',
   STREAK_WELCOME_TITLE: 'Activa tu racha',
-  STREAK_WELCOME_BODY: 'Entra todos los días durante 7 días para {highlight}',
+  STREAK_WELCOME_BODY: 'Entra todos los días durante 7 días\npara {highlight}',
   STREAK_WELCOME_HIGHLIGHT: 'desbloquear 2 recompensas',
   STREAK_DAYS_TITLE: '¡Racha de {day} día!',
   STREAK_DAYS_TITLE_PLURAL: '¡Racha de {day} días!',
-  STREAK_PROGRESS_BODY: 'Sigue así para desbloquear {highlight}',
+  STREAK_PROGRESS_BODY: 'Sigue así para desbloquear\n{highlight}',
   STREAK_PROGRESS_HIGHLIGHT: 'la recompensa del día 3',
-  STREAK_PROGRESS_FINAL_BODY: 'Sigue así para desbloquear tu recompensa final',
-  STREAK_LAST_DAY_BODY: 'Último día para desbloquear tu recompensa final',
+  STREAK_PROGRESS_FINAL_BODY: 'Sigue así para desbloquear\ntu recompensa final',
+  STREAK_LAST_DAY_BODY: 'Último día para desbloquear\ntu recompensa final',
   STREAK_LOST_TITLE: 'Tu racha terminó',
   STREAK_LOST_BODY:
     '{highlight} pero puedes empezar una nueva racha de 7 días hoy.',

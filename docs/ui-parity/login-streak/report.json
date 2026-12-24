@@ -264,16 +264,16 @@
     {
       "sev": "designer",
       "what": {
-        "es": "Saltos de línea de títulos y subtítulos",
-        "en": "Title and subtitle line breaks"
+        "es": "Saltos de línea de los subtítulos (revisión de diseño)",
+        "en": "Subtitle line breaks (design review)"
       },
       "figma": {
         "es": "saltos a mano (“Jump in daily for 7 days⏎to unlock 2 rewards”)",
         "en": "hard breaks (“Jump in daily for 7 days⏎to unlock 2 rewards”)"
       },
       "app": {
-        "es": "corte natural, equilibrado en Android: el catálogo no lleva `\\n` dentro de una frase para que las traducciones no queden desalineadas",
-        "en": "natural wrap, balanced on Android: the catalogue carries no `\\n` inside a sentence so translations do not misalign"
+        "es": "corte fijo con `\\n` antes del resaltado en en/es/pt_BR, como el Figma; todas las mitades caben en 514 px (la más ancha, es: 425 px)",
+        "en": "fixed break with `\\n` before the highlight in en/es/pt_BR, as Figma; every half fits in 514 px (the widest, es: 425 px)"
       },
       "where": "rn/src/i18n/en/streak.ts"
     },
@@ -444,6 +444,19 @@
         {
           "es": "Widget con la racha terminada (352:63940, 352:63366 y sus versiones de invitado): los frames dibujan el widget sin botón detrás del modal “Your streak ended”. 1.x muestra CLAIM ahí aunque el modal que abre es el de racha terminada. Se implementó lo del frame: sin CLAIM hasta el siguiente jump-in. Ningún frame dibuja una racha terminada con el día 3 sin reclamar: ¿se confirma que no hay botón, o se quiere CLAIM como en 1.x?",
           "en": "Widget with the streak ended (352:63940, 352:63366 and their guest versions): the frames draw the widget without a button behind the “Your streak ended” modal. 1.x shows CLAIM there even though the modal it opens is the streak-ended one. The frame's state was implemented: no CLAIM until the next jump-in. No frame draws an ended streak with day 3 unclaimed: is no button confirmed, or is CLAIM wanted as in 1.x?"
+        }
+      ]
+    },
+    {
+      "tab": "design",
+      "title": {
+        "es": "Notas para diseño",
+        "en": "Notes for design"
+      },
+      "items": [
+        {
+          "es": "La captura de Elizabeth muestra dos paneles con la línea del día 3 en UNA línea; el Figma actual (HiFi D2-Streak, ATLAS Atlas-Streak-Modals, cajas de 514 px) la dibuja en DOS con un salto fijo, que es lo que hace la app ahora: ¿cuál es la fuente correcta?",
+          "en": "Elizabeth's screenshot shows two panels with the day-3 line on ONE line; the current Figma (HiFi D2-Streak, ATLAS Atlas-Streak-Modals, 514 px boxes) draws it on TWO lines with a hard break, which is what the app now does: which source is right?"
         }
       ]
     }
