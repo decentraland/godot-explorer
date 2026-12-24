@@ -7,7 +7,8 @@
 // Backpack/Premium Title text styles on 2026-12-02; Accordion, Credits/Pack, Credits/Image,
 // Modal/CreditsPurchase and the Credits/Amount text style on 2026-12-03; Streak/Day, Streak/Panel
 // and Streak/Reward on 2026-12-08; the loading screen's Tip, ByLine, CoverImage and LoaderBar's
-// caption and value on 2026-12-15.
+// caption and value on 2026-12-15. ChatBox (the chat window of the chat file, not in the design
+// system) on 2026-12-16.
 import { useState } from 'react';
 import { Image, ScrollView, StyleSheet, View, ViewStyle } from 'react-native';
 import {
@@ -27,6 +28,7 @@ import {
   CoverImage,
   ButtonProfileLink,
   ButtonSeeMore,
+  ChatBox,
   ChatHeader,
   ChatMessage,
   EmoteName,
@@ -447,6 +449,15 @@ registerPreview('extra/ds-chat', {
             active
             badge
           />
+          <HudCircleButton
+            icon="chat"
+            activeIcon="chatFilled"
+            label="Chat"
+            size={44}
+            onPress={noop}
+            active
+            badge
+          />
           <NameChat name="NameLongExample" tag="#edea" />
           <NameChat name="NamePlayer" type="claimed" />
           <NameChat name="NamePlayer" type="foundation" />
@@ -462,15 +473,10 @@ registerPreview('extra/ds-chat', {
         <View style={styles.chatRow}>
           <View style={styles.headers}>
             <View style={styles.chatSmall}>
-              <ChatHeader title="Nearby" actionLabel="Menu" onAction={noop} />
+              <ChatHeader title="Nearby" />
             </View>
             <View style={styles.headerBig}>
-              <ChatHeader
-                title="Nearby"
-                actionLabel="Menu"
-                onAction={noop}
-                size="big"
-              />
+              <ChatHeader title="Nearby" size="big" />
             </View>
             {(
               [
@@ -556,6 +562,63 @@ registerPreview('extra/ds-chat', {
             />
           </View>
         ))}
+        <View style={styles.chatRow}>
+          <ChatBox
+            title="Nearby"
+            style={styles.chatBox}
+            field={
+              <InputChat
+                value=""
+                onChangeText={noop}
+                onSend={noop}
+                placeholder="Message Nearby…"
+                sendLabel="Send"
+                editable={false}
+              />
+            }
+          >
+            <ChatMessage
+              sender={other}
+              message={[
+                { text: 'Meet me at ' },
+                { text: '12,45', kind: 'link', onPress: noop },
+              ]}
+              context="chatOpen"
+            />
+            <ChatMessage
+              sender={{ name: 'PlayerName', tag: '#edea' }}
+              message={[
+                { text: '@PlayerName', kind: 'mention' },
+                { text: ' Hey! Is anyone heading to the Genesis Plaza?' },
+              ]}
+              type="mention"
+              context="chatOpen"
+            />
+          </ChatBox>
+          <ChatBox title="Nearby" big style={styles.chatBox}>
+            <ChatMessage
+              sender={other}
+              message="Hey! Is anyone heading to the Genesis Plaza event tonight?"
+              context="vertical"
+              size="big"
+            />
+          </ChatBox>
+          <ChatBox
+            typing
+            style={styles.chatBoxTyping}
+            suggestions={
+              <CommandList items={commands} selected={1} onSelect={noop} />
+            }
+          >
+            <ChatMessage
+              sender={own}
+              message={chatText}
+              type="own"
+              context="typing"
+              fill
+            />
+          </ChatBox>
+        </View>
         <View style={styles.vertical}>
           <ChatMessage
             sender={other}
@@ -809,6 +872,8 @@ const styles = StyleSheet.create({
   headerBig: { width: u(336) },
   strip: { height: u(180), width: u(60) },
   mentionSmall: { width: u(360) },
+  chatBox: { width: u(225) },
+  chatBoxTyping: { width: u(360), height: u(118) },
   emotes: { padding: space['2xl'], gap: space.lg },
   premiumTitle: { color: colors.lavenderLight },
   tips: { width: u(300), gap: space.lg },

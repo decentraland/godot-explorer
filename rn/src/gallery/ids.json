@@ -650,14 +650,79 @@
     "orientation": "landscape"
   },
   {
-    "id": "extra/hud-chat-open",
-    "source": "extra",
+    "id": "extra/chat-welcome__472-1740",
+    "source": "extra/chat-welcome",
     "orientation": "landscape"
   },
   {
-    "id": "extra/hud-chat-writing",
-    "source": "extra",
+    "id": "extra/chat-close__543-3372",
+    "source": "extra/chat-close",
     "orientation": "landscape"
+  },
+  {
+    "id": "extra/chat-system-messages__543-3457",
+    "source": "extra/chat-system-messages",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/chat-open__479-4288",
+    "source": "extra/chat-open",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/chat-help-command-list__549-1002",
+    "source": "extra/chat-help-command-list",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/chat-writing__479-4792",
+    "source": "extra/chat-writing",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/chat-writing-mention__480-5082",
+    "source": "extra/chat-writing-mention",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/chat-writing-command__539-658",
+    "source": "extra/chat-writing-command",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/chat-writing-help__549-950",
+    "source": "extra/chat-writing-help",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/chat-vertical-open__491-5490",
+    "source": "extra/chat-vertical-open",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/chat-vertical-writing__491-6672",
+    "source": "extra/chat-vertical-writing",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/chat-vertical-help-list__561-3015",
+    "source": "extra/chat-vertical-help-list",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/chat-vertical-writing-help__561-3120",
+    "source": "extra/chat-vertical-writing-help",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/chat-vertical-writing-mention__492-6825",
+    "source": "extra/chat-vertical-writing-mention",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/chat-vertical-writing-commands__543-3082",
+    "source": "extra/chat-vertical-writing-commands",
+    "orientation": "portrait"
   },
   {
     "id": "discover__discover__133-5392",

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { u } from '@dcl/ui-native';
 import { registerPreview } from '../gallery/registry';
 import { GodotPlaceholder } from '../godot/GodotPlaceholder';
 import { LoadingCover, CoverPlace } from '../world/LoadingCover';
@@ -52,7 +53,11 @@ const FIVE_LINES: ChatLine[] = [
 ];
 
 /** A frozen engine: replays `lines` once and answers profile lookups from `known`. */
-function staticApi(lines: ChatLine[], known: ChatProfile[]): HudApi {
+function staticApi(
+  lines: ChatLine[],
+  known: ChatProfile[],
+  nearby = known.filter(p => !p.own),
+): HudApi {
   return {
     ...coreHudApi,
     subscribe(listener) {
@@ -73,8 +78,8 @@ function staticApi(lines: ChatLine[], known: ChatProfile[]): HudApi {
     enterWorld: noop,
     resolveProfile: async address =>
       known.find(p => p.address === address) ?? CLARA,
-    ownProfile: async () => ME,
-    nearby: async () => known.filter(p => !p.own),
+    ownProfile: async () => known.find(p => p.own) ?? ME,
+    nearby: async () => nearby,
   };
 }
 
@@ -164,21 +169,29 @@ function hudPreview(
   opts: {
     ui?: HudUiState;
     notes?: string;
+    known?: ChatProfile[];
+    nearby?: ChatProfile[];
+    draft?: string;
+    keyboardHeight?: number;
+    portrait?: boolean;
   } = {},
 ) {
   return {
     title,
-    orientation: 'landscape' as const,
+    orientation: opts.portrait ? ('portrait' as const) : ('landscape' as const),
     settleMs: 1500,
     notes: opts.notes ?? 'RN layer only: joystick and gamepad are native Godot',
     render: () => (
       <World>
         <Hud
-          api={staticApi(lines, [CLARA, ME, SALLY])}
+          api={staticApi(lines, opts.known ?? [CLARA, ME, SALLY], opts.nearby)}
           initialUi={opts.ui}
           rowLifetimeMs={Infinity}
           welcome={false}
           animate={false}
+          orientation={opts.portrait ? 'portrait' : undefined}
+          draft={opts.draft}
+          keyboardHeight={opts.keyboardHeight}
         />
       </World>
     ),
@@ -216,14 +229,225 @@ registerPreview(
   hudPreview('Hide UI', FIVE_LINES, { ui: { ...initialHud, hidden: true } }),
 );
 registerPreview('menu__hud__367-4161', hudPreview('HUD with chat'));
+// The chat file (DCL-RL-ChatPortrait `a2U7k7484MNHxGvsPUV6XQ`, page HiFi - New): its sample names and
+// texts, with "You" as the player so the mention row mentions them.
+const NAME_PLAYER: ChatProfile = {
+  address: '0xa11',
+  name: 'NamePlayer',
+  tag: '',
+  claimed: true,
+  color: '#A0ABFF',
+  own: false,
+};
+const YOU: ChatProfile = {
+  address: '0xb0b',
+  name: 'You',
+  tag: '#edea',
+  claimed: false,
+  color: '#34FEE6',
+  own: true,
+};
+const PLAYER_NAME: ChatProfile = {
+  ...YOU,
+  address: '0xc0c',
+  name: 'PlayerName',
+  own: false,
+};
+const CHAT_PEOPLE = [NAME_PLAYER, YOU, PLAYER_NAME];
+const HEY =
+  'Hey! Is anyone heading to the Genesis Plaza event tonight? Meet me by the fountain.';
+const OPEN_LINES: ChatLine[] = [
+  line(1, NAME_PLAYER.address, HEY),
+  line(2, NAME_PLAYER.address, 'Hey! Is anyone heading'),
+  line(3, YOU.address, HEY),
+  line(
+    4,
+    PLAYER_NAME.address,
+    '@You Hey! Is anyone heading to the Genesis Plaza event tonight?',
+  ),
+];
+const TYPING_LINES: ChatLine[] = [
+  line(1, NAME_PLAYER.address, 'Teleported sdk sjflk s vnsd vnds vnkv '),
+  line(
+    2,
+    NAME_PLAYER.address,
+    'Teleported sdk sjflk s vnsd vnds vnkv sxaxadc as dneoif snfoa',
+  ),
+  line(
+    3,
+    YOU.address,
+    'Teleported sdk sjflk s vnsd vnds vnkv xcv dxx . dcsdcc sd nmlk',
+  ),
+  line(
+    4,
+    PLAYER_NAME.address,
+    '@You Teleported sdk sjflk s vnsd vnds vnkv xcv dxx . dcsdcc sd',
+  ),
+];
+/** The frames' keyboard: 405 px from 5 px above the bottom, under an input 8 px above it. */
+const KEYBOARD = u(205);
+const open = { ...initialHud, chat: 'open' as const };
+const writing = { ...initialHud, chat: 'writing' as const };
+
 registerPreview(
-  'extra/hud-chat-open',
-  hudPreview('Chat open', FIVE_LINES, { ui: { ...initialHud, chat: 'open' } }),
+  'extra/chat-welcome__472-1740',
+  hudPreview(
+    'Chat: welcome message (472:1740)',
+    [line(1, 'system', '[info]Type /help for available commands.[/info]')],
+    { known: CHAT_PEOPLE },
+  ),
 );
 registerPreview(
-  'extra/hud-chat-writing',
-  hudPreview('Chat writing', FIVE_LINES, {
-    ui: { ...initialHud, chat: 'writing' },
+  'extra/chat-close__543-3372',
+  hudPreview(
+    'Chat: closed (543:3372)',
+    [
+      line(1, NAME_PLAYER.address, HEY),
+      line(2, YOU.address, HEY),
+      line(
+        3,
+        PLAYER_NAME.address,
+        '@You Hey! Is anyone heading to the Genesis Plaza event tonight?',
+      ),
+    ],
+    { known: CHAT_PEOPLE },
+  ),
+);
+registerPreview(
+  'extra/chat-system-messages__543-3457',
+  hudPreview(
+    'Chat: system messages (543:3457)',
+    [
+      line(1, 'system', '[info][/info]'),
+      line(2, 'system', '[error]Unknown command. Type /help[/error]'),
+      line(3, 'system', '[success]You have been teleported.[/success]'),
+    ],
+    { known: CHAT_PEOPLE },
+  ),
+);
+registerPreview(
+  'extra/chat-open__479-4288',
+  hudPreview('Chat: open (479:4288)', OPEN_LINES, {
+    ui: open,
+    known: CHAT_PEOPLE,
+  }),
+);
+registerPreview(
+  'extra/chat-help-command-list__549-1002',
+  hudPreview(
+    'Chat: /help reply (549:1002)',
+    [...OPEN_LINES, line(5, 'system', '[help][/help]')],
+    { ui: open, known: CHAT_PEOPLE },
+  ),
+);
+registerPreview(
+  'extra/chat-writing__479-4792',
+  hudPreview('Chat: typing (479:4792)', TYPING_LINES, {
+    ui: writing,
+    known: CHAT_PEOPLE,
+    draft: 'Writing a message',
+    keyboardHeight: KEYBOARD,
+  }),
+);
+registerPreview(
+  'extra/chat-writing-mention__480-5082',
+  hudPreview('Chat: typing a mention (480:5082)', TYPING_LINES, {
+    ui: writing,
+    known: CHAT_PEOPLE,
+    nearby: [
+      PLAYER_NAME,
+      { ...PLAYER_NAME, address: '0xc1c', tag: '#1a2b' },
+      { ...PLAYER_NAME, address: '0xc2c', tag: '#77fc' },
+    ],
+    draft: '@play',
+    keyboardHeight: KEYBOARD,
+  }),
+);
+registerPreview(
+  'extra/chat-writing-command__539-658',
+  hudPreview('Chat: typing a command (539:658)', TYPING_LINES, {
+    ui: writing,
+    known: CHAT_PEOPLE,
+    draft: '/',
+    keyboardHeight: KEYBOARD,
+  }),
+);
+registerPreview(
+  'extra/chat-writing-help__549-950',
+  hudPreview('Chat: typing /help (549:950)', TYPING_LINES, {
+    ui: writing,
+    known: CHAT_PEOPLE,
+    draft: '/help',
+    keyboardHeight: KEYBOARD,
+  }),
+);
+
+/** The vertical chat frames: 720x1600 with the keyboard 682 px tall. */
+const KEYBOARD_VERTICAL = u(341);
+const vertical = { known: CHAT_PEOPLE, portrait: true };
+const typingVertical = {
+  ...vertical,
+  ui: writing,
+  keyboardHeight: KEYBOARD_VERTICAL,
+};
+const VERTICAL_LINES: ChatLine[] = [
+  line(1, NAME_PLAYER.address, HEY),
+  line(2, YOU.address, HEY),
+  line(3, NAME_PLAYER.address, HEY),
+  line(
+    4,
+    PLAYER_NAME.address,
+    '@You Hey! Is anyone heading to the Genesis Plaza event tonight? Meet me by the fountain.',
+  ),
+];
+const NEARBY = [
+  PLAYER_NAME,
+  { ...PLAYER_NAME, address: '0xc1c' },
+  { ...PLAYER_NAME, address: '0xc2c' },
+];
+
+registerPreview(
+  'extra/chat-vertical-open__491-5490',
+  hudPreview('Chat vertical: open (491:5490)', VERTICAL_LINES, {
+    ...vertical,
+    ui: open,
+  }),
+);
+registerPreview(
+  'extra/chat-vertical-writing__491-6672',
+  hudPreview('Chat vertical: typing (491:6672)', VERTICAL_LINES, {
+    ...typingVertical,
+    draft: 'Writing a message',
+  }),
+);
+registerPreview(
+  'extra/chat-vertical-help-list__561-3015',
+  hudPreview(
+    'Chat vertical: /help reply (561:3015)',
+    [...VERTICAL_LINES, line(5, 'system', '[help][/help]')],
+    { ...vertical, ui: open },
+  ),
+);
+registerPreview(
+  'extra/chat-vertical-writing-help__561-3120',
+  hudPreview('Chat vertical: typing /help (561:3120)', VERTICAL_LINES, {
+    ...typingVertical,
+    draft: '/help',
+  }),
+);
+registerPreview(
+  'extra/chat-vertical-writing-mention__492-6825',
+  hudPreview('Chat vertical: typing a mention (492:6825)', VERTICAL_LINES, {
+    ...typingVertical,
+    nearby: NEARBY,
+    draft: '@play',
+  }),
+);
+registerPreview(
+  'extra/chat-vertical-writing-commands__543-3082',
+  hudPreview('Chat vertical: typing a command (543:3082)', VERTICAL_LINES, {
+    ...typingVertical,
+    draft: '/',
   }),
 );
 

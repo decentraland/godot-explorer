@@ -28,7 +28,7 @@ export function MentionList({
         <Pressable
           key={`${item.name}${item.tag ?? ''}`}
           accessibilityRole="button"
-          accessibilityLabel={item.name}
+          accessibilityLabel={`${item.name}${item.tag ?? ''}`}
           accessibilityState={{ selected: index === selected }}
           onPress={() => onSelect(index)}
           style={[styles.item, index === selected && styles.selected]}

@@ -4,7 +4,7 @@ import { core } from '../core';
 import { Place } from '../discover/api';
 import { useCoreState } from '../core/useCoreState';
 import { useFtueEntry } from '../ftue/useFtueEntry';
-import { setOrientation } from '../platform/orientation';
+import { setOrientation, setWorldOrientation } from '../platform/orientation';
 import { getHudApi } from '../hud/activeApi';
 import { Hud } from '../hud/Hud';
 import { VersionFps } from '../hud/VersionFps';
@@ -45,6 +45,8 @@ export function WorldScreen({
     if (coreState.tag === 'InWorld') {
       setArrived(true);
     } else if (coreState.tag === 'Loading' && arrived) {
+      // The loading cover is drawn for landscape.
+      setWorldOrientation('landscape');
       // A field still focused when the load starts (a scene's teleport while typing) is under the
       // cover now.
       Keyboard.dismiss();
@@ -59,8 +61,11 @@ export function WorldScreen({
   }, [loadingInside, loadingPlace]);
 
   useEffect(() => {
-    setOrientation('landscape');
-    return () => setOrientation('portrait');
+    setWorldOrientation('landscape');
+    return () => {
+      setWorldOrientation('landscape');
+      setOrientation('portrait');
+    };
   }, []);
 
   // The place could not be asked about (no network): the cover offers to try again.

@@ -227,8 +227,14 @@ fn on_orientation_changed(world: &World, portrait: bool) {
         wheel.hide();
     } else {
         world.mobile_ui.clone().show();
-        update_virtual_controls_visibility(world);
-        wheel.show();
+        // Turning back while the chat is still up leaves the movement controls under it.
+        if world.chat_open.get() {
+            world.joypad.clone().hide();
+            world.joystick.clone().hide();
+        } else {
+            update_virtual_controls_visibility(world);
+            wheel.show();
+        }
     }
     let mut base_ui = globals::scene_runner().bind().base_ui.clone();
     if base_ui.is_instance_valid() {

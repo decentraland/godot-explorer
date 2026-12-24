@@ -216,6 +216,7 @@ export function AppText({
   children,
   numberOfLines,
   textBreakStrategy,
+  onPress,
 }: {
   variant?: TextVariant;
   style?: StyleProp<TextStyle>;
@@ -223,12 +224,14 @@ export function AppText({
   numberOfLines?: number;
   /** `simple` breaks greedily, as Figma does; Android's default balances the lines. */
   textBreakStrategy?: 'simple' | 'highQuality' | 'balanced';
+  onPress?: () => void;
 }) {
   return (
     <Text
       allowFontScaling={false}
       numberOfLines={numberOfLines}
       textBreakStrategy={textBreakStrategy}
+      onPress={onPress}
       style={[variants[variant], style]}
     >
       {children}
