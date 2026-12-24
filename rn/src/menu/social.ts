@@ -66,11 +66,15 @@ export function socialReducer(
         ...state,
         requests: state.requests.filter(r => r.address !== address),
       };
-    case 'requested':
-      return {
-        ...state,
-        nearby: state.nearby.filter(p => p.address !== address),
-      };
+    case 'requested': {
+      const person = state.nearby.find(p => p.address === address);
+      return person && !state.requests.some(r => r.address === address)
+        ? {
+            ...state,
+            requests: [...state.requests, { ...person, direction: 'sent' }],
+          }
+        : state;
+    }
     case 'unblocked':
       return {
         ...state,
@@ -94,7 +98,9 @@ export function showsEdit(data: SocialData, edit: SocialEdit): boolean {
     case 'removed':
       return !data.requests.some(r => r.address === address);
     case 'requested':
-      return !data.nearby.some(p => p.address === address);
+      return data.requests.some(
+        r => r.address === address && r.direction === 'sent',
+      );
     case 'unblocked':
       return !data.friends.some(
         f => f.address === address && f.status === 'blocked',
@@ -126,6 +132,14 @@ export function groupRequests(requests: FriendRequest[]) {
     received: requests.filter(r => r.direction === 'received'),
     sent: requests.filter(r => r.direction === 'sent'),
   };
+}
+
+/** FRIENDS, or NEARBY while the player has no friends yet, so they can add some. */
+export function defaultTab(state: SocialState): SocialTab {
+  return state.status === 'ready' &&
+    !state.friends.some(f => f.status !== 'blocked')
+    ? 'nearby'
+    : 'friends';
 }
 
 /** Counts shown next to the tabs and used for the REQUESTS dot. */

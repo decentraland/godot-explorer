@@ -134,7 +134,7 @@ export { Notification } from './Notification';
 export { BugReportDialog, BUG_DESCRIPTION_MAX } from './BugReportDialog';
 export { FriendCard } from './FriendCard';
 export { FriendHeader } from './FriendHeader';
-export { FriendRow } from './FriendRow';
+export { FriendRow, FriendRowSkeleton } from './FriendRow';
 export type { FriendAction } from './FriendRow';
 export { MenuDrawer } from './MenuDrawer';
 export { NotificationRow } from './NotificationRow';
@@ -159,6 +159,7 @@ export {
   lightRainbow,
   minTouchTarget,
   notificationTitle,
+  opacity,
   radii,
   radius,
   space,

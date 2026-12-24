@@ -14,13 +14,13 @@ export type MenuSection =
 export type DrawerState = {
   open: boolean;
   section: MenuSection;
-  socialTab: SocialTab;
+  /** Unset opens the Social panel on its default tab. */
+  socialTab?: SocialTab;
 };
 
 const INITIAL: DrawerState = {
   open: false,
   section: 'discover',
-  socialTab: 'friends',
 };
 
 let state: DrawerState = INITIAL;
@@ -37,7 +37,7 @@ function set(next: DrawerState) {
 
 /** The HUD avatar button calls this: the menu always opens on Discover, as 1.x did. */
 export function openMenu(section: MenuSection = 'discover'): void {
-  set({ open: true, section, socialTab: 'friends' });
+  set({ open: true, section, socialTab: undefined });
 }
 
 export function closeMenu(): void {
@@ -49,7 +49,7 @@ export function closeMenu(): void {
 /** `socialTab` picks the Social tab the panel opens on. */
 export function selectSection(
   section: MenuSection,
-  socialTab: SocialTab = state.socialTab,
+  socialTab: SocialTab | undefined = state.socialTab,
 ): void {
   set({ ...state, section, socialTab });
 }

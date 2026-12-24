@@ -220,7 +220,7 @@ describe('social session', () => {
     jest.useRealTimers();
   });
 
-  it('lists the nearby players with no tie yet and tells listeners when they change', async () => {
+  it('lists the nearby players but the blocked, and tells listeners when they change', async () => {
     const player = (address: string, picture = ''): NearbyPlayer => ({
       address,
       name: `p-${address.slice(-1)}`,
@@ -238,6 +238,8 @@ describe('social session', () => {
     session.start();
 
     expect(await session.nearby()).toEqual([
+      { address: ANA, name: 'p-1', claimed: false, picture: '' },
+      { address: CAT, name: 'p-3', claimed: false, picture: '' },
       {
         address: GUS,
         name: 'p-7',
@@ -249,6 +251,21 @@ describe('social session', () => {
     const before = changes.count;
     emitNearby();
     expect([changes.count, changes.last]).toEqual([before + 1, 'nearby']);
+    session.stop();
+  });
+
+  it('locates the friends and anyone else asked for in Genesis City', async () => {
+    const { session, server } = setup();
+    server.state.peers = [
+      { address: ANA, parcel: [1, 2] },
+      { address: GUS, parcel: [3, 4] },
+      { address: HAL, parcel: [5, 6] },
+    ];
+    session.start();
+
+    const located = await session.locate([GUS, ANA.toUpperCase()]);
+
+    expect([...located.keys()].sort()).toEqual([ANA, GUS]);
     session.stop();
   });
 

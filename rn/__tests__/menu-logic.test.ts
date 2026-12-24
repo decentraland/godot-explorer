@@ -30,6 +30,7 @@ import {
 } from '../src/menu/notifications';
 import { sceneShareMessage } from '../src/menu/share';
 import {
+  defaultTab,
   groupFriends,
   groupRequests,
   showsEdit,
@@ -154,7 +155,11 @@ describe('social', () => {
     expect(tabBadges(removed).requests).toBe(1);
     const nearby = mockSocial.nearby[0].address;
     const sent = socialReducer(ready, { type: 'requested', address: nearby });
-    expect(tabBadges(sent).nearby).toBe(9);
+    expect(tabBadges(sent).nearby).toBe(10);
+    expect(
+      sent.status === 'ready' &&
+        sent.requests.find(r => r.address === nearby)?.direction,
+    ).toBe('sent');
     const blocked = mockSocial.friends.find(f => f.status === 'blocked')!;
     const un = socialReducer(ready, {
       type: 'unblocked',
@@ -206,15 +211,16 @@ describe('social', () => {
       data: mockSocial,
       pending,
     });
-    expect(tabBadges(stale)).toEqual({ requests: 0, nearby: 9 });
+    expect(tabBadges(stale)).toEqual({ requests: 0, nearby: 10 });
     const moved = socialReducer(stale, {
       type: 'nearby',
       nearby: mockSocial.nearby,
       pending,
     });
     expect(
-      moved.status === 'ready' && moved.nearby.some(p => p.address === person),
-    ).toBe(false);
+      moved.status === 'ready' &&
+        moved.requests.filter(r => r.address === person).map(r => r.direction),
+    ).toEqual(['sent']);
   });
 
   it('drops an edit once the lists show it', () => {
@@ -229,6 +235,14 @@ describe('social', () => {
     };
     expect(showsEdit(confirmed, edit)).toBe(true);
   });
+
+  it('opens on FRIENDS, or on NEARBY while the player has no friends yet', () => {
+    expect(defaultTab({ status: 'loading' })).toBe('friends');
+    expect(defaultTab(ready)).toBe('friends');
+    expect(defaultTab({ ...ready, friends: [] })).toBe('nearby');
+    const blockedOnly = mockSocial.friends.filter(f => f.status === 'blocked');
+    expect(defaultTab({ ...ready, friends: blockedOnly })).toBe('nearby');
+  });
 });
 
 describe('drawer state and close zones', () => {
@@ -241,6 +255,24 @@ describe('drawer state and close zones', () => {
     selectSection('notifications');
     closeMenu();
     expect(seen).toEqual([true]);
+  });
+
+  it('leaves the Social tab to the panel unless a caller picks one', () => {
+    let seen: DrawerState | undefined;
+    function Probe() {
+      seen = useDrawerState();
+      return null;
+    }
+    act(() => {
+      create(createElement(Probe));
+    });
+    act(() => openMenu('social'));
+    expect(seen?.socialTab).toBeUndefined();
+    act(() => selectSection('social', 'requests'));
+    expect(seen?.socialTab).toBe('requests');
+    act(() => closeMenu());
+    act(() => openMenu('social'));
+    expect(seen?.socialTab).toBeUndefined();
   });
 
   it('opens on Discover even when the last tab was another one', () => {
@@ -352,7 +384,12 @@ describe('mockApi', () => {
     await api.acceptRequest(mockSocial.requests[0].address);
     expect((await api.social()).requests).toHaveLength(2);
     await api.sendRequest(mockSocial.nearby[0].address);
-    expect((await api.social()).nearby).toHaveLength(9);
+    expect((await api.social()).nearby).toHaveLength(10);
+    expect(
+      (await api.social()).requests.some(
+        r => r.address === mockSocial.nearby[0].address,
+      ),
+    ).toBe(true);
     await api.unblock(mockSocial.friends[4].address);
     await api.markAllRead();
     const result = await api.notifications();

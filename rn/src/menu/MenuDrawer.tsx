@@ -311,10 +311,8 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
             key={socialTab}
             state={social}
             initialTab={socialTab}
-            onProfile={address => {
-              closeMenu();
-              emitIntent({ type: 'open_profile', address });
-            }}
+            // The drawer stays mounted under the profile, so closing it lands back on this tab.
+            onProfile={address => emitIntent({ type: 'open_profile', address })}
             actions={{
               jump: address => {
                 closeMenu();
