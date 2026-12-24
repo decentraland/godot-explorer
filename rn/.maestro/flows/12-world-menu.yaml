@@ -8,13 +8,21 @@ name: World HUD, chat and menu
 
 # Chat: the mock lists a fixed conversation and accepts a message.
 - tapOn: "Chat"
-- assertVisible: "NEARBY"
-- assertVisible: "Welcome to Decentraland! Respect others and have fun."
+- assertVisible: "Nearby"
+- assertVisible: "Type /help for available commands."
 - assertVisible: "hey! anyone going to the theatre at 12,45?"
 - assertVisible: "@Mateo welcome to Genesis Plaza"
-- tapOn: "Write a message"
-# The tap swaps the panel for a compact input above the keyboard; typing goes to it only once it is tapped.
-- tapOn: "Write a message\\.\\.\\."
+- tapOn: "Message Nearby…"
+# The tap swaps the panel for the typing chat, an input as wide as the screen above the keyboard; typing
+# goes to it only once it is tapped.
+- tapOn: "Message Nearby…"
+- inputText: "/"
+- assertVisible: "/world"
+- tapOn: "/help"
+- pressKey: Enter
+- assertVisible: "Available commands"
+- tapOn: "Message Nearby…"
+- tapOn: "Message Nearby…"
 - inputText: "hello from maestro"
 - pressKey: Enter
 - assertVisible: ".*hello from maestro.*"

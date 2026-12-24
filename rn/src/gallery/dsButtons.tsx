@@ -17,7 +17,12 @@ import { registerPreview } from './registry';
 
 const noop = () => {};
 
-type State = 'Default / Pressed' | 'Selected' | 'Disabled' | 'Notifications';
+type State =
+  | 'Default / Pressed'
+  | 'Selected'
+  | 'Disabled'
+  | 'Loading'
+  | 'Notifications';
 type Row = { label: string; render: (state: State) => ReactNode };
 
 function Section({
@@ -88,8 +93,9 @@ function Block({
   );
 }
 
-const STATES: State[] = ['Default / Pressed', 'Disabled'];
+const STATES: State[] = ['Default / Pressed', 'Disabled', 'Loading'];
 const off = (s: State) => s === 'Disabled';
+const busy = (s: State) => s === 'Loading';
 const on = (s: State) => s === 'Selected';
 
 const PRIMARY_SPEC = {
@@ -106,6 +112,7 @@ const primaryRows = (size: { big?: boolean; small?: boolean }): Row[] => [
         {...size}
         label="Button"
         disabled={off(s)}
+        loading={busy(s)}
         fullWidth
         onPress={noop}
       />
@@ -119,6 +126,7 @@ const primaryRows = (size: { big?: boolean; small?: boolean }): Row[] => [
         label="Button"
         icon="check"
         disabled={off(s)}
+        loading={busy(s)}
         fullWidth
         onPress={noop}
       />
@@ -132,6 +140,7 @@ const primaryRows = (size: { big?: boolean; small?: boolean }): Row[] => [
         label="Jump in"
         trailingIcon="jumpIn"
         disabled={off(s)}
+        loading={busy(s)}
         fullWidth
         onPress={noop}
       />
@@ -148,6 +157,7 @@ const secondaryRows = (size: { big?: boolean; small?: boolean }): Row[] => [
         tone="secondary"
         label="Button"
         disabled={off(s)}
+        loading={busy(s)}
         fullWidth
         onPress={noop}
       />
@@ -162,6 +172,7 @@ const secondaryRows = (size: { big?: boolean; small?: boolean }): Row[] => [
         label="Button"
         icon="check"
         disabled={off(s)}
+        loading={busy(s)}
         fullWidth
         onPress={noop}
       />
@@ -175,6 +186,7 @@ const secondaryRows = (size: { big?: boolean; small?: boolean }): Row[] => [
         tone="outline"
         label="Button"
         disabled={off(s)}
+        loading={busy(s)}
         fullWidth
         onPress={noop}
       />
@@ -189,6 +201,7 @@ const secondaryRows = (size: { big?: boolean; small?: boolean }): Row[] => [
         label="Button"
         icon="check"
         disabled={off(s)}
+        loading={busy(s)}
         fullWidth
         onPress={noop}
       />
@@ -232,24 +245,26 @@ function DsButtons() {
               render: s => (
                 <Button
                   tone="claim"
-                  label={off(s) ? 'Claimed' : 'Claim'}
+                  label={off(s) ? 'Claimed' : busy(s) ? 'Claiming' : 'Claim'}
                   disabled={off(s)}
+                  loading={busy(s)}
                   onPress={noop}
                 />
               ),
             },
             {
               label: 'Icon=True · Text=False (Dice)',
-              render: s => (
-                <IconButton
-                  variant="primary"
-                  big
-                  icon="dice"
-                  disabled={off(s)}
-                  accessibilityLabel="Random"
-                  onPress={noop}
-                />
-              ),
+              render: s =>
+                busy(s) ? null : (
+                  <IconButton
+                    variant="primary"
+                    big
+                    icon="dice"
+                    disabled={off(s)}
+                    accessibilityLabel="Random"
+                    onPress={noop}
+                  />
+                ),
             },
           ]}
         />
@@ -261,15 +276,16 @@ function DsButtons() {
             ...primaryRows({ small: true }),
             {
               label: 'Type=JumpIn · Text=False',
-              render: s => (
-                <IconButton
-                  variant="primary"
-                  icon="jumpIn"
-                  disabled={off(s)}
-                  accessibilityLabel="Jump in"
-                  onPress={noop}
-                />
-              ),
+              render: s =>
+                busy(s) ? null : (
+                  <IconButton
+                    variant="primary"
+                    icon="jumpIn"
+                    disabled={off(s)}
+                    accessibilityLabel="Jump in"
+                    onPress={noop}
+                  />
+                ),
             },
           ]}
         />
@@ -331,6 +347,7 @@ function DsButtons() {
                 provider={e.provider}
                 label={e.text}
                 disabled={off(s)}
+                loading={busy(s)}
                 fullWidth
                 onPress={noop}
               />
@@ -411,7 +428,7 @@ function DsButtons() {
         <Block
           label="Social"
           spec="54x54 px · Corner 8px · Icon 40x40 · variant=outline accentColor"
-          columns={STATES}
+          columns={['Default / Pressed', 'Disabled']}
           rows={[
             {
               label: 'Icon=Cancel',
@@ -588,7 +605,7 @@ function DsButtons() {
         <Block
           label="Link"
           spec="Height 54px · Font 24pt Medium Underline · text/link"
-          columns={STATES}
+          columns={['Default / Pressed', 'Disabled']}
           rows={[
             {
               label: '',

@@ -1,107 +1,107 @@
 [
   {
     "id": "extra/add-email__upgrade-otp-start__2492-49465",
-    "source": "extra/add-email",
+    "source": "extra",
     "orientation": "portrait"
   },
   {
     "id": "extra/add-email__upgrade-otp-start-focus__2492-49590",
-    "source": "extra/add-email",
+    "source": "extra",
     "orientation": "portrait"
   },
   {
     "id": "extra/add-email__upgrade-otp-submit__2492-49715",
-    "source": "extra/add-email",
+    "source": "extra",
     "orientation": "portrait"
   },
   {
     "id": "extra/add-email__upgrade-otp-emailinvalid__2492-50592",
-    "source": "extra/add-email",
+    "source": "extra",
     "orientation": "portrait"
   },
   {
     "id": "extra/add-email__email-too-many-attempts",
-    "source": "extra/add-email",
+    "source": "extra",
     "orientation": "portrait"
   },
   {
     "id": "extra/add-email__send-failed",
-    "source": "extra/add-email",
+    "source": "extra",
     "orientation": "portrait"
   },
   {
     "id": "extra/add-email__upgrade-otp-entercode__2492-49840",
-    "source": "extra/add-email",
+    "source": "extra",
     "orientation": "portrait"
   },
   {
     "id": "extra/add-email__upgrade-otp-entercode-resend__2492-49965",
-    "source": "extra/add-email",
+    "source": "extra",
     "orientation": "portrait"
   },
   {
     "id": "extra/add-email__upgrade-otp-entercode-paste__2492-50090",
-    "source": "extra/add-email",
+    "source": "extra",
     "orientation": "portrait"
   },
   {
     "id": "extra/add-email__upgrade-otp-verify__2492-50222",
-    "source": "extra/add-email",
+    "source": "extra",
     "orientation": "portrait"
   },
   {
     "id": "extra/add-email__upgrade-otp-error__2492-50347",
-    "source": "extra/add-email",
+    "source": "extra",
     "orientation": "portrait"
   },
   {
     "id": "extra/add-email__code-failed",
-    "source": "extra/add-email",
+    "source": "extra",
     "orientation": "portrait"
   },
   {
     "id": "extra/add-email__upgrade-otp-emailbusy__2492-49441",
-    "source": "extra/add-email",
+    "source": "extra",
     "orientation": "portrait"
   },
   {
     "id": "extra/add-email__account-upgrade-success__2492-50472",
-    "source": "extra/add-email",
+    "source": "extra",
     "orientation": "portrait"
   },
   {
     "id": "extra/add-email__reward",
-    "source": "extra/add-email",
+    "source": "extra",
     "orientation": "portrait"
   },
   {
     "id": "extra/add-email__reward-claiming",
-    "source": "extra/add-email",
+    "source": "extra",
     "orientation": "portrait"
   },
   {
     "id": "extra/add-email__reward-claimed",
-    "source": "extra/add-email",
+    "source": "extra",
     "orientation": "portrait"
   },
   {
     "id": "extra/add-email__reward-owned",
-    "source": "extra/add-email",
+    "source": "extra",
     "orientation": "portrait"
   },
   {
     "id": "extra/add-email__reward-offline",
-    "source": "extra/add-email",
+    "source": "extra",
     "orientation": "portrait"
   },
   {
     "id": "extra/add-email__reward-unavailable",
-    "source": "extra/add-email",
+    "source": "extra",
     "orientation": "portrait"
   },
   {
     "id": "extra/add-email__reward-failed",
-    "source": "extra/add-email",
+    "source": "extra",
     "orientation": "portrait"
   },
   {
@@ -645,7 +645,7 @@
     "orientation": "landscape"
   },
   {
-    "id": "extra/hud-chat-open",
+    "id": "extra/chat-welcome__472-1740",
     "source": "extra",
     "orientation": "landscape"
   },
@@ -655,9 +655,74 @@
     "orientation": "landscape"
   },
   {
-    "id": "extra/hud-chat-writing",
+    "id": "extra/chat-close__543-3372",
     "source": "extra",
     "orientation": "landscape"
+  },
+  {
+    "id": "extra/chat-system-messages__543-3457",
+    "source": "extra",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/chat-open__479-4288",
+    "source": "extra",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/chat-help-command-list__549-1002",
+    "source": "extra",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/chat-writing__479-4792",
+    "source": "extra",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/chat-writing-mention__480-5082",
+    "source": "extra",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/chat-writing-command__539-658",
+    "source": "extra",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/chat-writing-help__549-950",
+    "source": "extra",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/chat-vertical-open__491-5490",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/chat-vertical-writing__491-6672",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/chat-vertical-help-list__561-3015",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/chat-vertical-writing-help__561-3120",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/chat-vertical-writing-mention__492-6825",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/chat-vertical-writing-commands__543-3082",
+    "source": "extra",
+    "orientation": "portrait"
   },
   {
     "id": "discover__discover__133-5392",
@@ -1976,57 +2041,57 @@
   },
   {
     "id": "extra/ds-tooltip__1163-4",
-    "source": "extra/ds-tooltip",
+    "source": "extra",
     "orientation": "portrait"
   },
   {
     "id": "extra/ds-tooltip__1252-13",
-    "source": "extra/ds-tooltip",
+    "source": "extra",
     "orientation": "portrait"
   },
   {
     "id": "extra/ds-tooltip__1163-6",
-    "source": "extra/ds-tooltip",
+    "source": "extra",
     "orientation": "portrait"
   },
   {
     "id": "extra/ds-tooltip__1163-9",
-    "source": "extra/ds-tooltip",
+    "source": "extra",
     "orientation": "portrait"
   },
   {
     "id": "extra/ds-tooltip__1163-12",
-    "source": "extra/ds-tooltip",
+    "source": "extra",
     "orientation": "portrait"
   },
   {
     "id": "extra/ds-tooltip__1163-15",
-    "source": "extra/ds-tooltip",
+    "source": "extra",
     "orientation": "portrait"
   },
   {
     "id": "extra/ds-tooltip__1252-15",
-    "source": "extra/ds-tooltip",
+    "source": "extra",
     "orientation": "portrait"
   },
   {
     "id": "extra/ds-tooltip__1252-18",
-    "source": "extra/ds-tooltip",
+    "source": "extra",
     "orientation": "portrait"
   },
   {
     "id": "extra/ds-tooltip__1252-21",
-    "source": "extra/ds-tooltip",
+    "source": "extra",
     "orientation": "portrait"
   },
   {
     "id": "extra/ds-tooltip__1252-24",
-    "source": "extra/ds-tooltip",
+    "source": "extra",
     "orientation": "portrait"
   },
   {
     "id": "extra/ds-tooltip__102-1278",
-    "source": "extra/ds-tooltip",
+    "source": "extra",
     "orientation": "portrait"
   },
   {

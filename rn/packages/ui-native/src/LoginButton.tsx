@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
-import { AppText } from './AppText';
 import { Icon } from './Icon';
+import { ButtonLabel } from './internal/ButtonLabel';
 import { PressableBase } from './internal/PressableBase';
 import { colors, fonts, radii } from './tokens';
 import { u } from './scale';
@@ -19,27 +19,32 @@ export function LoginButton({
   label,
   onPress,
   disabled = false,
+  loading = false,
   fullWidth = false,
 }: {
   provider: LoginProvider;
   label: string;
   onPress: () => void;
   disabled?: boolean;
+  /** Figma `State=Loading`: disabled, with three animated dots after the label. */
+  loading?: boolean;
   /** Figma's `Fill container` width mode (default is `Hug`). */
   fullWidth?: boolean;
 }) {
   const spec = PROVIDER[provider];
-  const contentColor = spec.dark && disabled ? colors.textDisabled : spec.color;
+  const inactive = disabled || loading;
+  const contentColor = spec.dark && inactive ? colors.textDisabled : spec.color;
   return (
     <PressableBase
       onPress={onPress}
-      disabled={disabled}
+      disabled={inactive}
       accessibilityLabel={label}
+      accessibilityState={loading ? { busy: true } : undefined}
       style={pressed => [
         styles.button,
         fullWidth && styles.fullWidth,
         {
-          backgroundColor: disabled
+          backgroundColor: inactive
             ? spec.disabledBg
             : pressed
             ? spec.pressedBg
@@ -54,7 +59,7 @@ export function LoginButton({
           // "Light" providers (Google/Apple/Wallet) keep DCL Shadow text even when disabled —
           // Figma dims the whole content to 60% instead of swapping the text colour, unlike
           // Mail's explicit `theme.colors.text.disabled`.
-          !spec.dark && disabled && styles.lightDisabledContent,
+          !spec.dark && inactive && styles.lightDisabledContent,
         ]}
       >
         <Icon
@@ -62,12 +67,11 @@ export function LoginButton({
           size={spec.iconSize}
           color={spec.dark ? contentColor : undefined}
         />
-        <AppText
-          variant="button"
+        <ButtonLabel
+          label={label}
+          loading={loading}
           style={[styles.label, { color: contentColor }]}
-        >
-          {label}
-        </AppText>
+        />
       </View>
     </PressableBase>
   );

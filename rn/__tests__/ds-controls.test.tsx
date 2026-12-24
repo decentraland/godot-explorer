@@ -1,6 +1,6 @@
 import { ReactElement } from 'react';
+import { AccessibilityInfo, Animated, StyleSheet, Text } from 'react-native';
 import { act, create, ReactTestInstance } from 'react-test-renderer';
-import { StyleSheet, Text } from 'react-native';
 import {
   Button,
   Checkbox,
@@ -8,6 +8,7 @@ import {
   Dropdown,
   Header,
   IconButton,
+  LoginButton,
   SearchField,
   Slider,
   Switch,
@@ -24,6 +25,8 @@ function render(element: ReactElement) {
   });
   return tree;
 }
+
+const noop = () => {};
 
 const text = (tree: ReturnType<typeof create>) => JSON.stringify(tree.toJSON());
 
@@ -430,6 +433,87 @@ describe('Button', () => {
     expect(pressable(plain, 'PLAIN').props.accessibilityState).toEqual({
       disabled: false,
     });
+  });
+});
+
+describe('Loading state', () => {
+  const dots = (tree: ReturnType<typeof create>) =>
+    tree.root
+      .findAll(n => typeof n.type === 'string' && n.props.children === '.')
+      .map(dot => {
+        // The Animated.View's own opacity: the host view only has the value it last rendered.
+        let node = dot.parent!;
+        while (!StyleSheet.flatten(node.props.style)?.opacity?.__getValue) {
+          node = node.parent!;
+        }
+        return StyleSheet.flatten(node.props.style).opacity.__getValue();
+      });
+  const buttons: [string, ReactElement][] = [
+    ['Button', <Button label="SAVE" icon="check" loading onPress={noop} />],
+    ['claim', <Button tone="claim" label="SAVE" loading onPress={noop} />],
+    [
+      'LoginButton',
+      <LoginButton provider="email" label="SAVE" loading onPress={noop} />,
+    ],
+  ];
+
+  it.each(buttons)(
+    '%s keeps its label, adds three dots and cannot be pressed',
+    async (_, element) => {
+      const tree = render(element);
+      await act(async () => {});
+      expect(text(tree)).toContain('SAVE');
+      expect(dots(tree)).toHaveLength(3);
+      expect(pressable(tree, 'SAVE').props.disabled).toBe(true);
+      expect(pressable(tree, 'SAVE').props.accessibilityState).toMatchObject({
+        busy: true,
+      });
+      act(() => tree.unmount());
+    },
+  );
+
+  // Jest's Animated never advances a loop, so the test drives its value.
+  it('loops 1200 ms with one more dot every 300 ms', async () => {
+    const loop = jest.spyOn(Animated, 'loop');
+    const timing = jest.spyOn(Animated, 'timing');
+    const tree = render(buttons[0][1]);
+    await act(async () => {});
+    expect(loop).toHaveBeenCalledTimes(1);
+    const [elapsed, config] = timing.mock.calls[0];
+    expect(config).toMatchObject({ toValue: 1200, duration: 1200 });
+    const seen = [0, 150, 300, 600, 900, 1199].map(ms => {
+      (elapsed as Animated.Value).setValue(ms);
+      return dots(tree);
+    });
+    expect(seen).toEqual([
+      [0, 0, 0],
+      [0, 0, 0],
+      [1, 0, 0],
+      [1, 1, 0],
+      [1, 1, 1],
+      [1, 1, 1],
+    ]);
+    loop.mockRestore();
+    timing.mockRestore();
+  });
+
+  it('shows the three dots still with Reduce Motion', async () => {
+    jest
+      .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+      .mockResolvedValueOnce(true);
+    const loop = jest.spyOn(Animated, 'loop');
+    const tree = render(buttons[0][1]);
+    await act(async () => {});
+    expect(dots(tree)).toEqual([1, 1, 1]);
+    expect(loop).not.toHaveBeenCalled();
+    loop.mockRestore();
+  });
+
+  it('has no dots on the reminder', () => {
+    const tree = render(
+      <Button tone="reminder" label="REMIND ME" loading onPress={noop} />,
+    );
+    expect(dots(tree)).toHaveLength(0);
   });
 });
 

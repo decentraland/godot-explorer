@@ -57,3 +57,16 @@ export const useUiHidden = (): boolean =>
 
 export const useChatOpen = (): boolean =>
   useSyncExternalStore(subscribeState, () => chatOpen);
+
+let flipTipShown = false;
+
+/** True once the flip button's tooltip has run its full time; a tooltip cut short shows again. */
+export const flipTipSeen = (): boolean => flipTipShown;
+
+export function markFlipTipSeen(): void {
+  flipTipShown = true;
+}
+
+export function resetFlipTip(): void {
+  flipTipShown = false;
+}
