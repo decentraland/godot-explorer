@@ -22,6 +22,13 @@ export type ChatCommand = {
   description: string;
   example?: string;
 };
+/** A run of a message with its own look: `mention` is an `@name` (bold `text/link`), `link` a place,
+ * world or url (`text/link`). Tappable when it has `onPress`. */
+export type ChatMessagePart = {
+  text: string;
+  kind?: 'mention' | 'link';
+  onPress?: () => void;
+};
 /** Where the chat is: the bubble's max width follows it; `vertical` fills its container. */
 export type ChatMessageContext = 'inGame' | 'chatOpen' | 'typing' | 'vertical';
 
@@ -47,9 +54,10 @@ const MENTION_BORDER = [
 ];
 
 /** A chat bubble: `NameChat` over the message. `mention` (a message that mentions you) starts with
- * the `@name` in bold `text/link` and the text wraps under it. `system*` types are one row, icon and
+ * the `@name` in `text/link` (bold, regular in `big`) and the text wraps under it. `system*` types are one row, icon and
  * italic message, with no sender. `commandList` is the reply to `/help`: `message` is its title and
- * `commands` go under it, at the context's full width. `big` (28 px text) is for vertical.
+ * `commands` go under it, at the context's full width. `big` (28 px text) is for vertical. `fill`
+ * stretches the bubble to its container, as the typing chat draws its rows.
  * Figma Chat/Message: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=1227-22
  */
 export function ChatMessage({
@@ -60,10 +68,12 @@ export function ChatMessage({
   type = 'default',
   context = 'inGame',
   size = 'small',
+  fill = false,
 }: {
   /** Required except for the `system*` and `commandList` types, which have no sender. */
   sender?: Omit<ComponentProps<typeof NameChat>, 'size'>;
-  message: string;
+  /** The text, or its runs when parts of it are mentions or links. */
+  message: string | ChatMessagePart[];
   /** The `@name` a `mention` message starts with. */
   mention?: string;
   /** The commands a `commandList` message lists. */
@@ -71,11 +81,16 @@ export function ChatMessage({
   type?: ChatMessageType;
   context?: ChatMessageContext;
   size?: 'small' | 'big';
+  fill?: boolean;
 }) {
   const big = size === 'big';
   const corner = big ? radius.lg : radius.sm;
   const width =
-    context === 'vertical' ? styles.fill : { maxWidth: MAX_WIDTH[context] };
+    context === 'vertical'
+      ? styles.fill
+      : [{ maxWidth: MAX_WIDTH[context] }, fill && styles.fill];
+  const plain =
+    typeof message === 'string' ? message : message.map(p => p.text).join('');
   const system = SYSTEM[type];
   if (system) {
     return (
@@ -93,7 +108,7 @@ export function ChatMessage({
           variant={big ? 'MessageChat/Big' : 'Caption3'}
           style={[styles.systemText, { color: system.color }]}
         >
-          {message}
+          {plain}
         </AppText>
       </View>
     );
@@ -119,7 +134,7 @@ export function ChatMessage({
             variant={strong}
             style={[styles.command, styles.shrink, strongSize]}
           >
-            {message}
+            {plain}
           </AppText>
         </View>
         <View style={[styles.commands, big && styles.commandsBig]}>
@@ -169,9 +184,24 @@ export function ChatMessage({
         style={styles.message}
       >
         {type === 'mention' && !!mention && (
-          <Text style={styles.atName}>{`${mention} `}</Text>
+          <Text style={[styles.atName, big && styles.atNameBig]}>
+            {`${mention} `}
+          </Text>
         )}
-        {message}
+        {typeof message === 'string'
+          ? message
+          : message.map((part, i) => (
+              <Text
+                key={`${i}-${part.text}`}
+                style={[
+                  part.kind && PART_STYLE[part.kind],
+                  part.kind === 'mention' && big && styles.atNameBig,
+                ]}
+                onPress={part.onPress}
+              >
+                {part.text}
+              </Text>
+            ))}
       </AppText>
     </View>
   );
@@ -180,7 +210,7 @@ export function ChatMessage({
 const styles = StyleSheet.create({
   bubble: {
     alignSelf: 'flex-start',
-    gap: u(2.67),
+    gap: space['3xs'],
     paddingVertical: space.xs,
     paddingHorizontal: space.sm,
     borderRadius: radius.sm,
@@ -232,10 +262,15 @@ const styles = StyleSheet.create({
   commandExample: { fontFamily: fonts.italic },
   // Figma keeps `Badge/Title` here with only the size overridden to 28.
   commandStrongBig: { fontSize: u(14) },
-  // Shadow at 50% and Purple 450 at 80%: raw opacities in Figma, no token.
+  // Shadow at 50% and Modal (#4C147C) at 80%: raw opacities in Figma, no token.
   default: { backgroundColor: `${colors.shadow}80` },
   own: { backgroundColor: color.surface.navbar },
-  mention: { backgroundColor: `${colors.purple450}CC` },
+  mention: { backgroundColor: `${colors.modal}CC` },
   message: { color: colors.white },
   atName: { fontFamily: fonts.bold, color: color.text.link },
+  // Figma draws the Big mention's `@name` in Regular, the small ones in Bold.
+  atNameBig: { fontFamily: fonts.regular },
+  link: { color: color.text.link },
 });
+
+const PART_STYLE = { mention: styles.atName, link: styles.link } as const;

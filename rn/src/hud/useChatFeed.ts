@@ -1,8 +1,9 @@
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { t } from '../i18n';
 import type { HudApi } from './hudApi';
 import { chatFeedReducer, initialChatFeed } from './chatFeed';
-import type { ChatProfile } from './types';
+import { SYSTEM_ADDRESS, systemLine } from './chatModel';
+import type { ChatProfile, SystemKind } from './types';
 
 export const fullName = (p: ChatProfile): string => `${p.name}${p.tag}`;
 
@@ -40,9 +41,10 @@ export function useChatFeed(api: HudApi, chatOpen: boolean, welcome = true) {
         chatOpen: false,
         line: {
           id: 'welcome',
-          address: 'system',
+          address: SYSTEM_ADDRESS,
           message: t('CHAT_SYSTEM_WELCOME'),
           timestamp: Date.now(),
+          kind: 'info',
         },
       });
     }
@@ -50,19 +52,18 @@ export function useChatFeed(api: HudApi, chatOpen: boolean, welcome = true) {
       if (event.type === 'chat') {
         seq.current += 1;
         const { address, message, timestamp, profile } = event.data;
+        const id = `${timestamp}-${seq.current}`;
         dispatch({
           type: 'line',
           chatOpen: open.current,
-          line: {
-            id: `${timestamp}-${seq.current}`,
-            address,
-            message,
-            timestamp,
-          },
+          line:
+            address === SYSTEM_ADDRESS
+              ? { id, address, timestamp, ...systemLine(message) }
+              : { id, address, message, timestamp },
         });
         if (profile) {
           remember(profile);
-        } else if (address !== 'system') {
+        } else if (address !== SYSTEM_ADDRESS) {
           api
             .resolveProfile(address)
             .then(remember)
@@ -78,5 +79,27 @@ export function useChatFeed(api: HudApi, chatOpen: boolean, welcome = true) {
     };
   }, [api, welcome]);
 
-  return { feed, profiles, own, markRead: () => dispatch({ type: 'read' }) };
+  /** A line the chat writes itself, such as the `/help` reply. */
+  const say = useCallback((kind: SystemKind, message = '') => {
+    seq.current += 1;
+    dispatch({
+      type: 'line',
+      chatOpen: open.current,
+      line: {
+        id: `local-${seq.current}`,
+        address: SYSTEM_ADDRESS,
+        message,
+        timestamp: Date.now(),
+        kind,
+      },
+    });
+  }, []);
+
+  return {
+    feed,
+    profiles,
+    own,
+    say,
+    markRead: () => dispatch({ type: 'read' }),
+  };
 }

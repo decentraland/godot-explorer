@@ -16,6 +16,7 @@ export function NameChat({
   type = 'unclaimed',
   size = 'small',
   nameColor = color.text.username,
+  onPress,
 }: {
   name: string;
   /** The `#1a2b` suffix of an unclaimed name. */
@@ -24,12 +25,19 @@ export function NameChat({
   size?: NameChatSize;
   /** The user's colour; `text/username` when unknown. */
   nameColor?: string;
+  /** Makes the name tappable (opens the sender's profile). */
+  onPress?: () => void;
 }) {
   const big = size === 'big';
   const variant = big ? 'NameChat/Big' : 'Badge/Date';
   return (
     <View style={[styles.row, big && styles.rowBig]}>
-      <AppText variant={variant} style={{ color: nameColor }} numberOfLines={1}>
+      <AppText
+        variant={variant}
+        style={{ color: nameColor }}
+        numberOfLines={1}
+        onPress={onPress}
+      >
         {name}
       </AppText>
       {type === 'unclaimed' && !!tag && (
