@@ -307,18 +307,18 @@
    "where": "rn/packages/ui-native/src/Button.tsx"
   },
   {
-   "sev": "visible",
+   "sev": "designer",
    "what": {
-    "es": "Círculo negro sobre la cara del avatar sin conexión",
-    "en": "Black circle over the offline avatar's face"
+    "es": "Fila de amigo sin conexión",
+    "en": "Offline friend's row"
    },
    "figma": {
-    "es": "sin círculo: la capa `Offline` está oculta",
-    "en": "no circle: the `Offline` layer is hidden"
+    "es": "sin estado: la capa `Offline` (círculo negro 60 %) está oculta",
+    "en": "no state: the `Offline` layer (60% black circle) is hidden"
    },
    "app": {
-    "es": "sin círculo, el avatar se dibuja igual que el de un amigo conectado",
-    "en": "no circle, the avatar is drawn like an online friend's"
+    "es": "sin círculo; la fila entera al 70 % de opacidad (pedido de diseño en el chat, 2026-12-24)",
+    "en": "no circle; the whole row at 70% opacity (design's chat request, 2026-12-24)"
    },
    "where": "rn/packages/ui-native/src/FriendRow.tsx"
   }
@@ -373,8 +373,8 @@
      "en": "Design review: the subtitle is always the scene or world name (not «Same place»); Nearby shows every player with their states (no button, ADD FRIEND, PENDING); the list returns to the top when the tab changes. An untitled world is named by its name (not its URL) and each Genesis City player carries their own scene. PENDING in Nearby does nothing (inert) until design rules; cancelling stays in Requests > Sent. This round the Figma frames were pixel-compared with the previous round's (identical except the sample name of the sent row in `1787:9354`) and the node-by-node measurement was reused."
     },
     {
-     "es": "Los avatares de amigos sin conexión no llevan ninguna capa encima, como Figma: antes la app dibujaba un círculo negro al 60 % sobre la cara (la capa `Offline` `1086:51`, oculta en todas las variantes de `List/Friend`).",
-     "en": "Offline friends' avatars have no overlay, as Figma: the app used to draw a 60% black circle over the face (the `Offline` layer `1086:51`, hidden in every `List/Friend` variant)."
+     "es": "Las filas de amigos sin conexión se dibujan enteras (foto, nombre y lugar) al 70 % de opacidad: lo pidió diseño en el chat el 2026-12-24 y los frames de Figma todavía no lo dibujan. Es una diferencia aceptada. Antes la app ponía un círculo negro sobre la cara (la capa `Offline` `1086:51`, oculta en todas las variantes de `List/Friend`).",
+     "en": "Offline friends' rows are drawn whole (picture, name and place) at 70% opacity: design asked for it in chat on 2026-12-24 and the Figma frames do not draw it yet. Accepted difference. The app used to draw a black circle over the face (the `Offline` layer `1086:51`, hidden in every `List/Friend` variant)."
     }
    ]
   },
@@ -461,6 +461,10 @@
     {
      "es": "Cerca: los frames dibujan ADD FRIEND en todas las filas. Por la revisión de diseño la app lista a todos: amigos sin botón, solicitud enviada con PENDING (botón de `List/Friend`) y, al enviar una solicitud, la fila se queda y pasa de ADD FRIEND a PENDING. Una solicitud recibida de ese jugador no está dibujada: la app muestra ACCEPT / DECLINE como en Solicitudes. ¿Confirmar o preferir otro estado?",
      "en": "Nearby: the frames draw ADD FRIEND on every row. Per the design review the app lists everyone: friends without a button, a sent request with PENDING (the `List/Friend` button) and, when a request is sent, the row stays and flips from ADD FRIEND to PENDING. A request received from that player is not drawn: the app shows ACCEPT / DECLINE as in Requests. Confirm, or prefer another state?"
+    },
+    {
+     "es": "Actualizar los frames de la fila Offline (`List/Friend`) a 70 % de opacidad en todo el componente, y retirar o ocultar la capa `Offline` (círculo negro).",
+     "en": "Update the Offline row frames (`List/Friend`) to 70% opacity on the whole component, and remove the `Offline` layer (black circle)."
     }
    ]
   }
