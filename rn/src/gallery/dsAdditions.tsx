@@ -445,6 +445,18 @@ registerPreview('extra/ds-chat', {
             badge
           />
           <HudCircleButton
+            icon="focusExit"
+            label="Exit focus mode"
+            size={33}
+            onPress={noop}
+          />
+          <HudCircleButton
+            icon="rotate"
+            label="Rotate screen"
+            size={33}
+            onPress={noop}
+          />
+          <HudCircleButton
             icon="chat"
             activeIcon="chatFilled"
             label="Chat"

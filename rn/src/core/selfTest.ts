@@ -56,6 +56,7 @@ export async function runCoreSelfTest(): Promise<void> {
         faceSnapshot: () => {},
         sceneRequest: () => {},
         engineNotice: () => {},
+        focusMode: () => {},
         report: () => {},
         reportTag: () => {},
         flagsLoaded: () => {},

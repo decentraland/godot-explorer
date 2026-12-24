@@ -15,3 +15,4 @@ pub mod scene_cache;
 pub mod scene_manager;
 pub mod tick_stats;
 mod update_scene;
+mod video_focus;

@@ -82,6 +82,7 @@ describe('mock core', () => {
       nearby: () => {},
       sceneRequest: () => {},
       engineNotice: () => {},
+      focusMode: () => {},
       report: () => {},
       reportTag: () => {},
       flagsLoaded: () => {},

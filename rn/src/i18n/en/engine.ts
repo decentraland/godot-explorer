@@ -19,6 +19,7 @@ export const engine = {
   CHAT_SYSTEM_GOTO_USAGE: 'Add where to go. Example: /goto 0,0',
   CHAT_SYSTEM_WORLD_USAGE: 'Add a World name. Example: /world world-name',
   TOOLTIP_VIEW_PROFILE: 'View profile',
+  TOOLTIP_FOCUS_MODE: 'Focus Mode',
   NAMEPLATE_PROFILE_LOADING: 'Loading profile…',
   NAMEPLATE_NO_PROFILE: 'No profile',
   NAMEPLATE_PROFILE_UNAVAILABLE: 'Profile unavailable',

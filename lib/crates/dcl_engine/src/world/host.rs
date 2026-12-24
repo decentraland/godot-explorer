@@ -14,6 +14,7 @@ use super::hud::Hud;
 use super::nearby::Nearby;
 use super::session_watch::SessionWatch;
 use super::state;
+use super::video_focus::VideoFocus;
 use crate::engine::local_task::{next_frame, spawn_local};
 use crate::fetcher::api::DclNavigator;
 use crate::fetcher::globals;
@@ -43,6 +44,7 @@ struct Host {
     backpack: Rc<Backpack>,
     hud: Rc<Hud>,
     nearby: Nearby,
+    video_focus: VideoFocus,
     watch: Rc<SessionWatch>,
     /// The world the host believes is up (set when the explorer shows, cleared as it leaves).
     world_up: Cell<bool>,
@@ -101,6 +103,7 @@ impl INode for EngineHost {
             backpack: Rc::new(Backpack::new(me.clone().upcast())),
             hud: Rc::new(Hud::default()),
             nearby: Nearby::default(),
+            video_focus: VideoFocus::new(me.clone().upcast()),
             watch: Rc::new(SessionWatch::default()),
             world_up: Cell::new(false),
             avatar_host_up: Cell::new(false),
@@ -120,6 +123,15 @@ impl INode for EngineHost {
             .connect_other_gd(&me, |_, kind, args| {
                 if let Some(host) = host_rc() {
                     host.on_core_command(&kind.to_string(), &args);
+                }
+            });
+        globals::scene_runner()
+            .signals()
+            .open_video_focus_mode()
+            .builder()
+            .connect_other_gd(&me, |_, player| {
+                if let Some(host) = host_rc() {
+                    host.video_focus.tapped(player);
                 }
             });
         // The profile of whoever the player clicks: neither the Reticle nor the avatar keeps a
@@ -186,6 +198,7 @@ pub fn on_avatar_host_ready() {
 
 impl Host {
     fn process(&self, delta: f32) {
+        self.video_focus.process();
         if self.avatar_host_up.get() {
             return;
         }
@@ -238,6 +251,7 @@ impl Host {
             }
             "preview_clip" => self.backpack.clip_bottom(int("bottom")),
             "hide_avatar_preview" => self.backpack.close(),
+            "focus_mode" => self.video_focus.control(args),
             "preview_profile" => {
                 let address = text("address");
                 let me = self.clone();
@@ -354,6 +368,7 @@ impl Host {
             self.entering.set(false);
         } else if self.world_up.get() {
             self.backpack.close();
+            self.video_focus.close();
             self.hud.reset();
             self.nearby.reset();
             self.world_up.set(false);

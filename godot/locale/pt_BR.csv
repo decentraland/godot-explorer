@@ -19,6 +19,7 @@
 "CHAT_SYSTEM_GOTO_USAGE";"";"";"Adicione para onde ir. Exemplo: /goto 0,0"
 "CHAT_SYSTEM_WORLD_USAGE";"";"";"Adicione o nome de um World. Exemplo: /world nome-do-world"
 "TOOLTIP_VIEW_PROFILE";"";"";"Ver perfil"
+"TOOLTIP_FOCUS_MODE";"";"";"Modo foco"
 "NAMEPLATE_PROFILE_LOADING";"";"";"Carregando perfil…"
 "NAMEPLATE_NO_PROFILE";"";"";"Sem perfil"
 "NAMEPLATE_PROFILE_UNAVAILABLE";"";"";"Perfil indisponível"

@@ -19,11 +19,12 @@ use crate::{
     godot_classes::{
         dcl_avatar::DclAvatar, dcl_camera_3d::DclCamera3D, dcl_global::DclGlobal,
         dcl_locomotion_settings::DclLocomotionSettings, dcl_ui_control::DclUiControl,
-        dcl_virtual_camera::DclVirtualCamera,
+        dcl_video_player::DclVideoPlayer, dcl_virtual_camera::DclVirtualCamera,
         rpc_sender::take_and_compare_snapshot_response::DclRpcSenderTakeAndCompareSnapshotResponse,
     },
     realm::dcl_scene_entity_definition::DclSceneEntityDefinition,
     tools::network_inspector::NETWORK_INSPECTOR_ENABLE,
+    ui::tooltip_label::FOCUS_MODE_KEY,
 };
 use godot::{
     classes::{
@@ -66,6 +67,7 @@ use super::{
         SceneUpdateState,
     },
     update_scene::_process_scene,
+    video_focus::{hovered_screen, ray_occluded, ScreenTap},
 };
 
 // Deriving GodotClass makes the class available to Godot
@@ -174,6 +176,9 @@ pub struct SceneManager {
 
     // Track when pointer was pressed on avatar for click-and-release mechanism
     avatar_pointer_press_time: Option<Instant>,
+    // Origin and unit direction of this tick's pointer ray, for the video-screen bounds test.
+    pointer_ray: Option<(Vector3, Vector3)>,
+    video_screen_tap: ScreenTap,
 
     // Global pool manager for all scene resources (physics areas, etc.)
     // Uses RefCell because we need interior mutability while iterating scenes
@@ -3028,7 +3033,10 @@ impl SceneManager {
         const CL_POINTER: u32 = 1;
         const CL_AVATAR: u32 = 536870912; // Layer 30 for avatars
 
-        let camera_node = self.base().get_viewport().and_then(|x| x.get_camera_3d())?;
+        let Some(camera_node) = self.base().get_viewport().and_then(|x| x.get_camera_3d()) else {
+            self.pointer_ray = None;
+            return None;
+        };
 
         // Outside tap-cursor mode, aim where the crosshair is drawn (mobile sets
         // it per-frame); desktop keeps the viewport center. The ray ALWAYS starts
@@ -3042,7 +3050,9 @@ impl SceneManager {
         };
 
         let raycast_from = camera_node.project_ray_origin(screen_point);
-        let raycast_to = raycast_from + camera_node.project_ray_normal(screen_point) * RAY_LENGTH;
+        let raycast_dir = camera_node.project_ray_normal(screen_point);
+        let raycast_to = raycast_from + raycast_dir * RAY_LENGTH;
+        self.pointer_ray = Some((raycast_from, raycast_dir));
         let mut space = camera_node.get_world_3d()?.get_direct_space_state()?;
 
         // Update the cached raycast query parameters
@@ -3149,6 +3159,10 @@ impl SceneManager {
 
     #[signal]
     pub fn pointer_tooltip_changed();
+
+    /// A tap on a playing video screen: the shell opens it in Focus Mode.
+    #[signal]
+    pub fn open_video_focus_mode(video_player: Gd<DclVideoPlayer>);
 
     fn create_ui_canvas_information(&self) -> PbUiCanvasInformation {
         let canvas_size = self.base_ui.get_size();
@@ -3862,6 +3876,8 @@ impl INode for SceneManager {
             cached_raycast_query: PhysicsRayQueryParameters3D::new_gd(),
             last_avatar_under_crosshair: None,
             avatar_pointer_press_time: None,
+            pointer_ray: None,
+            video_screen_tap: ScreenTap::default(),
             pool_manager: RefCell::new(PoolManager::new()),
             current_loading_session: None,
             next_session_id: 0,
@@ -4057,6 +4073,29 @@ impl INode for SceneManager {
             }
         }
 
+        // Focus Mode is the shell's: a desktop or test run keeps the scene's own pointer.
+        let hovered_screen = if crate::fetcher::globals::engine().bind().is_host_driven() {
+            let camera = self.base().get_viewport().and_then(|v| v.get_camera_3d());
+            hovered_screen(
+                &self.scenes,
+                current_pointer_raycast_result.as_ref(),
+                self.pointer_ray,
+                |from, to| ray_occluded(camera.clone(), &self.pointer_raycast_exclude, from, to),
+            )
+        } else {
+            None
+        };
+        let claimed_pointer = hovered_screen.as_ref().is_some_and(|s| s.claims_pointer);
+        if self
+            .video_screen_tap
+            .tapped(hovered_screen.is_some(), &changed_inputs)
+            && DclGlobal::try_singleton().is_none_or(|global| global.bind().ui_has_focus())
+        {
+            if let Some(screen) = hovered_screen.as_ref() {
+                self.signals().open_video_focus_mode().emit(&screen.player);
+            }
+        }
+
         let player_position = player_avatar.get_global_position();
         let camera_and_viewport = self.base().get_viewport().and_then(|viewport| {
             let size = viewport.get_visible_rect().size;
@@ -4077,6 +4116,7 @@ impl INode for SceneManager {
             &camera_and_viewport,
             &mut self.last_proximity_entity,
             &mut self.last_hover_entity,
+            claimed_pointer,
         );
 
         let mut tooltips = VarArray::new();
@@ -4121,6 +4161,13 @@ impl INode for SceneManager {
                         let input_action =
                             InputAction::from_i32(*info.button.as_ref().unwrap_or(&0))
                                 .unwrap_or(InputAction::IaAny);
+                        // The pointer prompt on a claimed screen is the client's (below); an
+                        // IA_ANY prompt would read as a second one.
+                        if claimed_pointer
+                            && matches!(input_action, InputAction::IaPointer | InputAction::IaAny)
+                        {
+                            continue;
+                        }
 
                         let is_pet_up = pointer_event.event_type == PointerEventType::PetUp as i32;
                         let is_pet_down =
@@ -4216,6 +4263,16 @@ impl INode for SceneManager {
                     }
                 }
             }
+        }
+
+        if hovered_screen.is_some() {
+            tooltips.push(
+                &vdict! {
+                    "text_pet_down" => FOCUS_MODE_KEY,
+                    "action" => "ia_pointer",
+                }
+                .to_variant(),
+            );
         }
 
         if let Some(RaycastResult::Avatar(avatar)) = &current_raycast {

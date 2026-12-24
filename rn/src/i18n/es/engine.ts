@@ -21,6 +21,7 @@ export const engine: Partial<Record<keyof typeof en, string>> = {
   CHAT_SYSTEM_WORLD_USAGE:
     'Agrega el nombre de un World. Ejemplo: /world nombre-del-world',
   TOOLTIP_VIEW_PROFILE: 'Ver perfil',
+  TOOLTIP_FOCUS_MODE: 'Modo enfoque',
   NAMEPLATE_PROFILE_LOADING: 'Cargando perfil…',
   NAMEPLATE_NO_PROFILE: 'Sin perfil',
   NAMEPLATE_PROFILE_UNAVAILABLE: 'Perfil no disponible',
