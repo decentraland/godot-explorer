@@ -261,7 +261,13 @@ impl HttpQueueRequester {
                         id: request_option.id,
                         error_message: e.to_string(),
                     })?;
-                let result = file.write_all(&content).await;
+                let result = match file.write_all(&content).await {
+                    Ok(()) => file.flush().await,
+                    Err(e) => Err(e),
+                };
+                if result.is_err() {
+                    let _ = tokio::fs::remove_file(&file_path).await;
+                }
                 let result = result.map(|_| file_path);
                 ResponseEnum::ToFile(result)
             }
