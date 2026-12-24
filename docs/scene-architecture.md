@@ -440,8 +440,9 @@ COLLECT  output: AvatarMovement → SceneManager::drive_player (player_movement.
   sit on a layer over the locomotion machine, which shows while a clip loads and when the scene names
   none. A clip that the scene preloads with `AssetLoad` is ready before it first plays.
 - **Emotes**: they play over a clip marked `idle`; any other clip ends them.
-- **Remote players**: they do not get the scene's clip. `scene_driven.rs` turns the clip's name, or the
-  speed and the ground, into the flags that peers animate from.
+- **Remote players**: they get the scene's clip over Pulse, when the server carries it (`comms.md`). The
+  others animate from the flags that `scene_driven.rs` works out from the clip's name, or from the speed
+  and the ground.
 - **Flags**: `avatar-movement` turns the components on. `movement-scene` names the world whose scene
   drives the player by default. For a local run:
 
