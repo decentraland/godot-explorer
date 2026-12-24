@@ -31,7 +31,11 @@ export function applyMention(
   if (at === -1) {
     return { text, caret };
   }
-  const mention = `@${fullName} `;
+  // The desktop client parses `@Name#tag` without spaces or symbols in the name.
+  const [name, ...tag] = fullName.split('#');
+  const mention = `@${[name.replace(/[^\p{L}\p{N}]/gu, ''), ...tag].join(
+    '#',
+  )} `;
   return {
     text: text.slice(0, at) + mention + text.slice(caret),
     caret: at + mention.length,

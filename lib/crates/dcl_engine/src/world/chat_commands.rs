@@ -3,7 +3,8 @@
 use godot::classes::Os;
 use godot::prelude::*;
 
-use super::{chat, navigate, state};
+use super::chat::{self, Kind};
+use super::{navigate, state};
 use crate::app::analytics_controller;
 use crate::fetcher::api::DclNavigator;
 use crate::fetcher::globals;
@@ -51,6 +52,13 @@ pub fn submit_message(message: &str) {
 fn run_command(command: &str, params: &[&str]) {
     match command {
         "/go" | "/goto" if params.len() > 1 => go_to(&params[1..].join(" ")),
+        "/go" | "/goto" => chat::say_translated_plain(Kind::Error, "CHAT_SYSTEM_GOTO_USAGE"),
+        "/world" => match world_command_target(params.get(1).copied()) {
+            Some(name) => {
+                DclNavigator::join_world(world_name(name).as_str().into());
+            }
+            None => chat::say_translated_plain(Kind::Error, "CHAT_SYSTEM_WORLD_USAGE"),
+        },
         "/changerealm" if params.len() > 1 => change_realm(params[1]),
         "/pos" => say_position(),
         "/clear" => navigate::clear_realm(),
@@ -58,7 +66,7 @@ fn run_command(command: &str, params: &[&str]) {
             DclNavigator::reload_current("on_reload".into());
         }
         _ if DEBUG_ONLY_COMMANDS.contains(&command) => run_debug_command(command),
-        _ => chat::say_translated_plain("CHAT_SYSTEM_UNKNOWN_COMMAND"),
+        _ => chat::say_translated_plain(Kind::Error, "CHAT_SYSTEM_UNKNOWN_COMMAND"),
     }
 }
 
@@ -66,15 +74,29 @@ fn go_to(argument: &str) {
     let argument = argument.trim();
     if let Some(parcel) = parse_coordinates(argument) {
         navigate::go_to_parcel(parcel);
-    } else if dcl_core::realm::is_dcl_ens(argument) || !argument.contains('.') {
-        let world = if argument.ends_with(".dcl.eth") {
-            argument.to_string()
-        } else {
-            format!("{argument}.dcl.eth")
-        };
-        DclNavigator::join_world(world.as_str().into());
+    } else if is_world_name(argument) {
+        DclNavigator::join_world(world_name(argument).as_str().into());
     } else {
         navigate::change_realm_with_notice(argument, "on_goto_realm");
+    }
+}
+
+/// The `/world` argument when it names a World: a coordinate pair is a parcel, which `/goto` handles.
+fn world_command_target(argument: Option<&str>) -> Option<&str> {
+    argument.filter(|name| parse_coordinates(name).is_none() && is_world_name(name))
+}
+
+/// A World's name, with or without `.dcl.eth`; anything else with a dot is a realm.
+fn is_world_name(name: &str) -> bool {
+    !name.is_empty() && (dcl_core::realm::is_dcl_ens(name) || !name.contains('.'))
+}
+
+/// `name` or `name.dcl.eth` as the world's ENS name.
+fn world_name(name: &str) -> String {
+    if name.ends_with(".dcl.eth") {
+        name.to_string()
+    } else {
+        format!("{name}.dcl.eth")
     }
 }
 
@@ -88,7 +110,10 @@ fn change_realm(target: &str) {
 
 fn run_debug_command(command: &str) {
     if DclGlobal::is_production() {
-        chat::say("🔴 Debug commands are disabled in production builds");
+        chat::say(
+            Kind::Error,
+            "Debug commands are disabled in production builds",
+        );
         return;
     }
     match command {
@@ -112,10 +137,10 @@ fn run_debug_command(command: &str) {
 
 fn block_main_loop() {
     // Trips the Rust main-thread stall detector (memory_monitor.rs).
-    chat::say_dim(&format!(
-        "Blocking the main loop for {}s",
-        DEBUG_BLOCK_MS / 1000
-    ));
+    chat::say(
+        Kind::Info,
+        &format!("Blocking the main loop for {}s", DEBUG_BLOCK_MS / 1000),
+    );
     Os::singleton().delay_msec(DEBUG_BLOCK_MS as i32);
 }
 
@@ -124,10 +149,13 @@ fn block_main_loop() {
 /// times out.
 fn block_ui_thread() {
     if dcl_core::platform::device().is_some_and(|device| device.block_ui_thread(DEBUG_BLOCK_MS)) {
-        chat::say_dim(&format!(
-            "Blocking the UI thread for {}s - keep tapping the screen",
-            DEBUG_BLOCK_MS / 1000
-        ));
+        chat::say(
+            Kind::Info,
+            &format!(
+                "Blocking the UI thread for {}s - keep tapping the screen",
+                DEBUG_BLOCK_MS / 1000
+            ),
+        );
         return;
     }
     block_main_loop();
@@ -161,7 +189,7 @@ fn say_position() {
         .get_viewport()
         .and_then(|v| v.get_camera_3d())
     else {
-        chat::say_translated_plain("CHAT_SYSTEM_NO_CAMERA");
+        chat::say_translated_plain(Kind::Error, "CHAT_SYSTEM_NO_CAMERA");
         return;
     };
     // Decentraland is X right, Y up, Z north; Godot's Z points backward: dcl = (x, y, -z).
@@ -228,7 +256,7 @@ fn say_position() {
         forward.y,
         forward.z,
     );
-    chat::say(&message);
+    chat::say(Kind::Info, &message);
 }
 
 /// The realm's display name and kind (main, world, preview or other).
@@ -268,6 +296,28 @@ mod tests {
         assert_eq!(parse_coordinates("1,x"), None);
         assert_eq!(parse_coordinates("+1,2"), None);
         assert_eq!(parse_coordinates("1.5,2"), None);
+    }
+
+    #[test]
+    fn world_names_are_bare_or_dcl_eth() {
+        assert!(is_world_name("boedo"));
+        assert!(is_world_name("boedo.dcl.eth"));
+        assert!(!is_world_name("foo.bar"));
+        assert!(!is_world_name(""));
+    }
+
+    #[test]
+    fn world_command_target_is_a_name_not_a_coordinate_pair() {
+        assert_eq!(world_command_target(Some("0,0")), None);
+        assert_eq!(world_command_target(Some("-12,40")), None);
+        assert_eq!(world_command_target(Some("boedo")), Some("boedo"));
+        assert_eq!(world_command_target(None), None);
+    }
+
+    #[test]
+    fn world_names_take_the_dcl_eth_suffix_once() {
+        assert_eq!(world_name("boedo"), "boedo.dcl.eth");
+        assert_eq!(world_name("boedo.dcl.eth"), "boedo.dcl.eth");
     }
 
     #[test]

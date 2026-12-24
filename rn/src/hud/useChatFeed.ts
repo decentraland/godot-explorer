@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useReducer,
   useRef,
@@ -9,7 +10,8 @@ import { socialSession, subscribeSocial } from '../social';
 import { t } from '../i18n';
 import type { HudApi } from './hudApi';
 import { chatFeedReducer, initialChatFeed } from './chatFeed';
-import type { ChatProfile } from './types';
+import { SYSTEM_ADDRESS, systemLine } from './chatModel';
+import type { ChatProfile, SystemKind } from './types';
 
 export const fullName = (p: ChatProfile): string => `${p.name}${p.tag}`;
 
@@ -60,35 +62,39 @@ export function useChatFeed(api: HudApi, chatOpen: boolean, welcome = true) {
         chatOpen: false,
         line: {
           id: 'welcome',
-          address: 'system',
+          address: SYSTEM_ADDRESS,
           message: t('CHAT_SYSTEM_WELCOME'),
           timestamp: Date.now(),
+          kind: 'info',
         },
       });
     }
     const stop = api.subscribe(async event => {
       if (event.type === 'chat') {
         const chatWasOpen = open.current;
-        if (session && !session.mutesReady && event.data.address !== 'system') {
+        if (
+          session &&
+          !session.mutesReady &&
+          event.data.address !== SYSTEM_ADDRESS
+        ) {
           await session.loadMutes().catch(() => undefined);
           if (!alive) return;
         }
         seq.current += 1;
         const { address, message, timestamp, profile } = event.data;
         if (session !== socialSession() || session?.hidesChat(address)) return;
+        const id = `${timestamp}-${seq.current}`;
         dispatch({
           type: 'line',
           chatOpen: chatWasOpen || open.current,
-          line: {
-            id: `${timestamp}-${seq.current}`,
-            address,
-            message,
-            timestamp,
-          },
+          line:
+            address === SYSTEM_ADDRESS
+              ? { id, address, timestamp, ...systemLine(message) }
+              : { id, address, message, timestamp },
         });
         if (profile) {
           remember(profile);
-        } else if (address !== 'system') {
+        } else if (address !== SYSTEM_ADDRESS) {
           api
             .resolveProfile(address)
             .then(remember)
@@ -105,5 +111,27 @@ export function useChatFeed(api: HudApi, chatOpen: boolean, welcome = true) {
     };
   }, [api, welcome, session]);
 
-  return { feed, profiles, own, markRead: () => dispatch({ type: 'read' }) };
+  /** A line the chat writes itself, such as the `/help` reply. */
+  const say = useCallback((kind: SystemKind, message = '') => {
+    seq.current += 1;
+    dispatch({
+      type: 'line',
+      chatOpen: open.current,
+      line: {
+        id: `local-${seq.current}`,
+        address: SYSTEM_ADDRESS,
+        message,
+        timestamp: Date.now(),
+        kind,
+      },
+    });
+  }, []);
+
+  return {
+    feed,
+    profiles,
+    own,
+    say,
+    markRead: () => dispatch({ type: 'read' }),
+  };
 }
