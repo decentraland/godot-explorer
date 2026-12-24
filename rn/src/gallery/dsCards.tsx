@@ -451,7 +451,7 @@ for (const state of ['default', 'loading', 'claimed'] as ClaimState[]) {
             state === 'default'
               ? 'Claim reward'
               : state === 'loading'
-              ? 'Claiming...'
+              ? 'Claiming'
               : 'Claimed'
           }
           continueLabel="Tap to continue"
