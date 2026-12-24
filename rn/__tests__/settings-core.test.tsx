@@ -1,3 +1,4 @@
+import Clipboard from '@react-native-clipboard/clipboard';
 import { act, create } from 'react-test-renderer';
 import { setCoreForTests } from '../src/core';
 import type { CoreApi } from '../src/core';
@@ -66,6 +67,11 @@ afterEach(() => {
 });
 
 describe('core settings api', () => {
+  it('copies the full version to the platform clipboard', async () => {
+    await createCoreSettingsApi().copyText('1.14.0-dev');
+    expect(Clipboard.setString).toHaveBeenCalledWith('1.14.0-dev');
+  });
+
   it('lays engine values over the shell defaults and drops empty text', async () => {
     const h = setup();
     h.core.setSetting(

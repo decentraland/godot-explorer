@@ -11,8 +11,15 @@ export function destinationOf(place: Place): Destination {
   };
 }
 
+let requested: Place | undefined;
+
+/** The place the last `enterPlace` was asked for, so the loading cover can name it from the first
+ * frame instead of waiting for the places service. */
+export const requestedPlace = (): Place | undefined => requested;
+
 /** Teleports within the realm the player stands in; anywhere else it replaces the destination. */
 export function enterPlace(place: Place): void {
+  requested = place;
   const state = core().state();
   if (state.tag === 'InWorld' && state.inner.realm === place.realm) {
     core().control(

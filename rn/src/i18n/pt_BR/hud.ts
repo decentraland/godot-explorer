@@ -4,11 +4,7 @@ export const hud: Partial<Record<keyof typeof en, string>> = {
   LOADING_ENJOY_EXPERIENCE: 'Curta sua experiência',
   LOADING_PERCENT: '{value}%',
   TIP_EMOTES:
-    'Use Emotes para acenar, reagir e celebrar. Toque no ícone de Emote para abrir a roda',
-  TIP_CREATOR_HUB:
-    'Use o Creator Hub e crie seus próprios locais e experiências.',
-  TIP_WEARABLES:
-    'Wearables feitos pela comunidade definem seu visual com o tempo.',
+    'Use Emotes para acenar, reagir ou comemorar. Toque no ícone de Emote para abrir a roda de Emotes.',
   MODAL_SCENE_TIMEOUT_TITLE: 'Carregamento demora mais que o esperado',
   MODAL_SCENE_TIMEOUT_BODY:
     'Recarregue a experiência ou entre agora. Ela deve continuar a carregar em segundo plano.',
@@ -27,13 +23,10 @@ export const hud: Partial<Record<keyof typeof en, string>> = {
   LOADING_BY: 'Por',
   LOADING_PROGRESS: '{loaded}/{total} recursos a {speed} mb/s',
   LOADING_CLOSE: 'Cancelar carregamento',
-  LOADING_TIP_LABEL: 'Dica:',
   LOADING_TIP_FRIENDS:
-    'Adicione amigos para se encontrarem de novo. Abra o perfil e toque em "Adicionar amigo".',
+    'Adicione amigos para se encontrarem de novo. Abra o perfil e toque em “Adicionar amigo”.',
   LOADING_TIP_CHAT:
     'Abra o chat e comece uma conversa com quem está por perto.',
-  TIP_CARD_EXPLORE:
-    'Explore milhares de cenas feitas por criadores do mundo todo.',
   LOADING_FAILED_TITLE: 'Não foi possível carregar este lugar',
   LOADING_FAILED_BODY: 'Confira sua conexão e tente novamente.',
   LOADING_FAILED_BACK: 'VOLTAR',

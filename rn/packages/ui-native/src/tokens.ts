@@ -113,6 +113,10 @@ export const colors = {
   magenta: '#D400DF',
   /** Figma `color/gold`. */
   gold: '#FEC817',
+  /** Loading screen place title; the frames paint it without a variable. */
+  loadingTitle: '#F2F0F6',
+  /** Loading screen overlay gradient, opaque from the left edge to 20%. */
+  loadingOverlay: '#2C153D',
 } as const;
 
 /** The Figma `alpha/*` primitives by name: `alpha/white-30` is `alpha['white-30']`. */
