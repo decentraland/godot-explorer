@@ -21,6 +21,7 @@ import { setOrientation } from '../platform/orientation';
 import { AddEmailApi, coreAddEmailApi, REWARD_CAMPAIGN } from './api';
 import type { AddEmailError } from './api';
 import { closeAddEmail, emailLinked, useAddEmailOpen } from './store';
+import type { AddEmailSource } from './store';
 
 const rewardArt = require('../assets/claim-reward.webp');
 
@@ -101,6 +102,7 @@ export function AddEmailFlow({ api = coreAddEmailApi }: { api?: AddEmailApi }) {
         key={open.id}
         api={api}
         reward={REWARD_CAMPAIGN}
+        source={open.source}
         held={!turned}
         turnsBack={overWorld}
         onDone={closeAddEmail}
@@ -116,6 +118,7 @@ export function AddEmailFlow({ api = coreAddEmailApi }: { api?: AddEmailApi }) {
 export function AddEmailSteps({
   api,
   reward,
+  source,
   onDone: onClosed,
   preview,
   held = false,
@@ -123,6 +126,7 @@ export function AddEmailSteps({
 }: {
   api: AddEmailApi;
   reward: string | null;
+  source?: AddEmailSource;
   onDone: () => void;
   /** The email dialog waits (the phone is turning to portrait). */
   held?: boolean;
@@ -277,7 +281,10 @@ export function AddEmailSteps({
     setVerifying(false);
     if (!error) {
       trackScreen('ACCOUNT_UPGRADE_SUCCESS', { method: 'otp' });
-      trackScreen('AUTH_SUCCESS', { login_type: 'fully_registered' });
+      trackScreen('AUTH_SUCCESS', {
+        login_type: 'fully_registered',
+        ...(source && { source }),
+      });
       Keyboard.dismiss();
       emailLinked(address);
       setStep(reward ? 'claim' : 'done');
@@ -326,7 +333,11 @@ export function AddEmailSteps({
         onDismiss={dismissed}
         form
         autoKeyboard
-        title={t('ADD_EMAIL_TITLE')}
+        title={t(
+          source === 'login_streak'
+            ? 'ADD_EMAIL_TITLE_STREAK'
+            : 'ADD_EMAIL_TITLE',
+        )}
         onRequestClose={onDone}
         // `autoFocus` inside a Modal takes the field before the dialog's window is ready: iOS then
         // reports zero-height keyboard frames and Android marks it focused without raising the

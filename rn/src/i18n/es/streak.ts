@@ -1,0 +1,41 @@
+import type { streak as en } from '../en/streak';
+
+export const streak: Partial<Record<keyof typeof en, string>> = {
+  STREAK_WIDGET_LABEL: 'Racha de 7 días',
+  STREAK_WELCOME_TITLE: 'Activa tu racha',
+  STREAK_WELCOME_BODY: 'Entra todos los días durante 7 días\npara {highlight}',
+  STREAK_WELCOME_HIGHLIGHT: 'desbloquear 2 recompensas',
+  STREAK_DAYS_TITLE: '¡Racha de {day} día!',
+  STREAK_DAYS_TITLE_PLURAL: '¡Racha de {day} días!',
+  STREAK_PROGRESS_BODY: 'Sigue así para desbloquear\n{highlight}',
+  STREAK_PROGRESS_HIGHLIGHT: 'la recompensa del día 3',
+  STREAK_PROGRESS_FINAL_BODY: 'Sigue así para desbloquear\ntu recompensa final',
+  STREAK_LAST_DAY_BODY: 'Último día para desbloquear\ntu recompensa final',
+  STREAK_LOST_TITLE: 'Tu racha terminó',
+  STREAK_LOST_BODY:
+    '{highlight} pero puedes empezar una nueva racha de 7 días hoy.',
+  STREAK_LOST_HIGHLIGHT: 'Te perdiste un día,',
+  STREAK_LOST_LATE_BODY:
+    'Puedes reiniciar desde el día 3 y seguir para tu recompensa final',
+  STREAK_CLAIM_DAY_3_TITLE: '¡Reclama tu recompensa del día 3!',
+  STREAK_COMPLETE_TITLE: '¡Completado!',
+  STREAK_COMPLETE_LEAD: '¡Lo lograste!',
+  STREAK_FINAL_BODY: 'Reclama tu recompensa final.',
+  STREAK_BOTH_BODY: 'Reclama tus recompensas.',
+  STREAK_EXCLUSIVE_REWARD: 'Recompensa exclusiva',
+  STREAK_FOOTER: 'Un día cuenta cuando entras a una experiencia.',
+  STREAK_FOOTER_GUEST:
+    'Termina de configurar tu cuenta para reclamar tus recompensas.',
+  STREAK_LETS_GO: '¡Vamos!',
+  STREAK_GOT_IT: 'Entendido',
+  STREAK_START_AGAIN: 'Empezar de nuevo',
+  STREAK_CLAIM: 'Reclamar',
+  STREAK_CLAIM_REWARDS: 'Reclamar recompensas',
+  STREAK_CLAIM_FAILED_LEAD: 'No se pudo reclamar tu recompensa.',
+  STREAK_CLAIM_FAILED: 'Inténtalo de nuevo.',
+  STREAK_CLAIM_FAILED_CONNECTION: 'Revisa tu conexión e inténtalo de nuevo.',
+  SETTINGS_STREAK_SIMULATE_JUMP_IN: 'Simular entrada',
+  SETTINGS_STREAK_ADVANCE_DAY: 'Avanzar día de racha',
+  SETTINGS_STREAK_REWIND_DAY: 'Retroceder día de racha',
+  SETTINGS_STREAK_RESET: 'Reiniciar racha',
+};

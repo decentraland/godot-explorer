@@ -11,6 +11,7 @@ import { createMockProfile } from './profile';
 import { createMockScene } from './scene';
 import { createMockSession } from './session';
 import { createMockSettings } from './settings';
+import { createMockStreak } from './streak';
 
 /**
  * Implements the same interface as the native binding, for builds without the engine library. All
@@ -54,5 +55,6 @@ export function createMockCore(options: { signedIn?: boolean } = {}): CoreApi {
     seasonalSkinTakeFetchAttempt: () => true,
     ...createMockGates(),
     ...createMockScene(bus),
+    ...createMockStreak(),
   };
 }

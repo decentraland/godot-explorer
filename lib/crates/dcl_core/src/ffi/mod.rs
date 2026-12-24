@@ -26,6 +26,7 @@ mod session;
 mod session_tracker;
 mod settings;
 mod social;
+mod streak;
 
 #[derive(Debug, uniffi::Error)]
 pub enum CoreError {

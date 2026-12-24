@@ -475,6 +475,23 @@ interface NativeModuleInterface {
   ubrn_uniffi_dcl_core_fn_func_state(
     uniffi_out_err: UniffiRustCallStatus,
   ): Uint8Array;
+  ubrn_uniffi_dcl_core_fn_func_streak_claim(): bigint;
+  ubrn_uniffi_dcl_core_fn_func_streak_debug(
+    action: Uint8Array,
+    uniffi_out_err: UniffiRustCallStatus,
+  ): void;
+  ubrn_uniffi_dcl_core_fn_func_streak_landing_modal(
+    uniffi_out_err: UniffiRustCallStatus,
+  ): Uint8Array;
+  ubrn_uniffi_dcl_core_fn_func_streak_modal(
+    uniffi_out_err: UniffiRustCallStatus,
+  ): Uint8Array;
+  ubrn_uniffi_dcl_core_fn_func_streak_requeue_landing(
+    uniffi_out_err: UniffiRustCallStatus,
+  ): void;
+  ubrn_uniffi_dcl_core_fn_func_streak_view(
+    uniffi_out_err: UniffiRustCallStatus,
+  ): Uint8Array;
   ubrn_uniffi_dcl_core_fn_func_submit_bug_report(report: Uint8Array): bigint;
   ubrn_uniffi_dcl_core_fn_func_terms_accepted_version(
     uniffi_out_err: UniffiRustCallStatus,
@@ -746,6 +763,12 @@ interface NativeModuleInterface {
   ubrn_uniffi_dcl_core_checksum_func_snooze_version_gate(): number;
   ubrn_uniffi_dcl_core_checksum_func_social_signed_headers(): number;
   ubrn_uniffi_dcl_core_checksum_func_state(): number;
+  ubrn_uniffi_dcl_core_checksum_func_streak_claim(): number;
+  ubrn_uniffi_dcl_core_checksum_func_streak_debug(): number;
+  ubrn_uniffi_dcl_core_checksum_func_streak_landing_modal(): number;
+  ubrn_uniffi_dcl_core_checksum_func_streak_modal(): number;
+  ubrn_uniffi_dcl_core_checksum_func_streak_requeue_landing(): number;
+  ubrn_uniffi_dcl_core_checksum_func_streak_view(): number;
   ubrn_uniffi_dcl_core_checksum_func_submit_bug_report(): number;
   ubrn_uniffi_dcl_core_checksum_func_terms_accepted_version(): number;
   ubrn_uniffi_dcl_core_checksum_func_terms_version(): number;

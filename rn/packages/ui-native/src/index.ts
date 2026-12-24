@@ -41,6 +41,8 @@ export { indexFromOffset, PageDots, SnapCarousel } from './Carousel';
 export { HsvSliders, Swatch, SwatchRow } from './ColorPicker';
 export { Accordion } from './Accordion';
 export { ClaimDialog } from './ClaimDialog';
+export { RewardTag, StreakDialog } from './StreakDialog';
+export type { StreakDialogButton } from './StreakDialog';
 export type { ClaimState } from './ClaimDialog';
 export { CreditsImage, CreditsPack } from './CreditsPack';
 export type { CreditsImageSize } from './CreditsPack';

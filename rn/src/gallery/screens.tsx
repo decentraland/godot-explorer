@@ -10,6 +10,7 @@ import '../hud/gallery';
 import '../menu/gallery';
 import '../profile/gallery';
 import '../settings/gallery';
+import '../streak/gallery';
 import { StyleSheet, View } from 'react-native';
 import { AppText, BottomNav, colors, Menu, space } from '@dcl/ui-native';
 import './dsButtons';

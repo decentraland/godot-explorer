@@ -49,6 +49,7 @@ import { showsEdit, socialReducer, type SocialEdit } from './social';
 import { SocialPanel } from './SocialPanel';
 import type { SceneInfo } from './types';
 import { useLoad } from './useLoad';
+import { useStreakOpen } from '../streak/store';
 
 type Overlay =
   | { kind: 'modal'; target: ModalTarget }
@@ -378,8 +379,14 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
   };
 
   const sheetOpen = SHEET_ROUTES.includes(useOptionalNav()?.route.name ?? '');
+  const streakOpen = useStreakOpen() !== null;
   const discover = (
-    <View style={[StyleSheet.absoluteFill, sheetOpen && behindSheet]}>
+    <View
+      style={[
+        StyleSheet.absoluteFill,
+        (sheetOpen || streakOpen) && behindSheet,
+      ]}
+    >
       <DiscoverScreen
         onBack={leaveDiscover}
         onJumpIn={place => {

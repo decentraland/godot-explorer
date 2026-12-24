@@ -16,11 +16,22 @@ import {
   setLiveAvatarPreview,
   subscribeLiveAvatarPreview,
 } from '../backpack/stillPreview';
-import { t } from '../i18n';
+import { StreakDebugAction } from '../core/native';
+import { I18nKey, t } from '../i18n';
+import { streakDebug } from '../streak/api';
+import { streakChanged } from '../streak/store';
 import { ImageCacheRow } from './ImageCacheRow';
 import { devRealms } from './links';
 import { Group, SectionCaption, ToggleRow } from './rows';
 import type { SettingsModel } from './useSettings';
+
+/** Walks the login streak without waiting out the days (1.x's Streak Day row). */
+const STREAK_ACTIONS: [StreakDebugAction, I18nKey][] = [
+  [StreakDebugAction.SimulateJumpIn, 'SETTINGS_STREAK_SIMULATE_JUMP_IN'],
+  [StreakDebugAction.AdvanceDay, 'SETTINGS_STREAK_ADVANCE_DAY'],
+  [StreakDebugAction.RewindDay, 'SETTINGS_STREAK_REWIND_DAY'],
+  [StreakDebugAction.Reset, 'SETTINGS_STREAK_RESET'],
+];
 
 /** Only mounted when `env.devTools`; text-heavy. */
 export function DevToolsSection({ m }: { m: SettingsModel }) {
@@ -101,6 +112,18 @@ export function DevToolsSection({ m }: { m: SettingsModel }) {
             api.devAction('test_notification');
           }}
         />
+        {STREAK_ACTIONS.map(([action, label]) => (
+          <Button
+            key={label}
+            big
+            tone="secondary"
+            label={t(label)}
+            onPress={() => {
+              streakDebug(action);
+              streakChanged();
+            }}
+          />
+        ))}
       </Group>
     </View>
   );
