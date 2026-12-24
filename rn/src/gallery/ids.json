@@ -2205,11 +2205,6 @@
     "orientation": "portrait"
   },
   {
-    "id": "extra/ds-section-title",
-    "source": "extra",
-    "orientation": "portrait"
-  },
-  {
     "id": "extra/ds-tooltip",
     "source": "extra",
     "orientation": "portrait"

@@ -1,5 +1,5 @@
 import { ReactElement } from 'react';
-import { act, create, ReactTestRendererJSON } from 'react-test-renderer';
+import { act, create } from 'react-test-renderer';
 import { Keyboard, StyleSheet, Text } from 'react-native';
 import {
   BugReportDialog,
@@ -13,8 +13,6 @@ import {
   PlaceModalLandscape,
   ScreenshotCard,
   SectionCollapsible,
-  SectionTitle,
-  space,
   Tabs,
 } from '@dcl/ui-native';
 
@@ -141,27 +139,6 @@ describe('Design system components from Figma', () => {
     expect(texts(tree)).toEqual(
       expect.arrayContaining(['Notifications', 'Item']),
     );
-  });
-
-  it('SectionTitle draws the caps caption over a Lavender divider', () => {
-    const tree = render(
-      <SectionTitle title="Support" spaceAfter={space.none} />,
-    );
-    expect(texts(tree)).toEqual(['Support']);
-    const root = StyleSheet.flatten(
-      (tree.toJSON() as ReactTestRendererJSON).props.style,
-    );
-    expect(root).toMatchObject({
-      borderBottomColor: colors.lavenderLight,
-      marginBottom: space.none,
-    });
-    const label = StyleSheet.flatten(
-      tree.root.findAllByType(Text)[0].props.style,
-    );
-    expect(label).toMatchObject({
-      textTransform: 'uppercase',
-      color: colors.lavenderLight,
-    });
   });
 
   it('ScreenshotCard shows the remove button only with an image', () => {

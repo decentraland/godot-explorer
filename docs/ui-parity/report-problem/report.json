@@ -211,22 +211,6 @@
     {
       "sev": "visible",
       "what": {
-        "es": "Títulos de sección de 24 px dibujados en la pantalla",
-        "en": "24 px section titles drawn in the screen"
-      },
-      "figma": {
-        "es": "`Title-Section`: Bold 26, 8 / 12, borde Lavender",
-        "en": "`Title-Section`: Bold 26, 8 / 12, Lavender border"
-      },
-      "app": {
-        "es": "`SectionTitle` (nuevo en el sistema de diseño)",
-        "en": "`SectionTitle` (new in the design system)"
-      },
-      "where": "rn/packages/ui-native/src/SectionTitle.tsx"
-    },
-    {
-      "sev": "visible",
-      "what": {
         "es": "Título → primer campo del formulario: 54 px en vez de 24",
         "en": "Title → first field of the form: 54 px instead of 24"
       },

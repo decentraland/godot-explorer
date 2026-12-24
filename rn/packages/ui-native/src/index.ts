@@ -147,7 +147,6 @@ export { PlaceModalLandscape } from './PlaceModalLandscape';
 export type { PlaceModalAction } from './PlaceModalLandscape';
 export { ScreenshotCard } from './ScreenshotCard';
 export { SectionCollapsible } from './SectionCollapsible';
-export { SectionTitle } from './SectionTitle';
 export { SCALE, u } from './scale';
 export {
   alpha,

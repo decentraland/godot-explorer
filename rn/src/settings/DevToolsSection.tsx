@@ -10,7 +10,6 @@ import {
   Slider,
   TextField,
   u,
-  SectionTitle,
 } from '@dcl/ui-native';
 import {
   liveAvatarPreview,
@@ -20,7 +19,7 @@ import {
 import { t } from '../i18n';
 import { ImageCacheRow } from './ImageCacheRow';
 import { devRealms } from './links';
-import { Group, ToggleRow } from './rows';
+import { Group, SectionCaption, ToggleRow } from './rows';
 import type { SettingsModel } from './useSettings';
 
 /** Only mounted when `env.devTools`; text-heavy. */
@@ -33,7 +32,7 @@ export function DevToolsSection({ m }: { m: SettingsModel }) {
   );
   return (
     <View>
-      <SectionTitle title={t('SETTINGS_DEV_TOOLS_CAPS')} />
+      <SectionCaption title={t('SETTINGS_DEV_TOOLS_CAPS')} />
       <Group>
         <ToggleRow
           label={t('SETTINGS_SCENE_LOGS')}
