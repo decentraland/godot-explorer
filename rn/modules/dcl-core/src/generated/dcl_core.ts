@@ -304,7 +304,7 @@ export function captureCampaignToken(token: string): boolean /*throws*/ {
 }
 
 /**
- * Captures the viewport and returns the absolute path of the PNG.
+ * Captures the viewport and returns the absolute path of the JPEG.
  */
 export async function captureScreenshot(asyncOpts_?: {
   signal: AbortSignal;
@@ -15402,7 +15402,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_dcl_core_checksum_func_capture_screenshot() !==
-    6662
+    12579
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_func_capture_screenshot',

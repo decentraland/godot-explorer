@@ -29,6 +29,7 @@ import { isSplitLayout } from './format';
 import { SectionBody, PreviewState } from './SectionBody';
 import { SectionRows, VersionRow } from './SectionList';
 import { SectionKey, sectionLabel } from './sections';
+import { useReportBug } from './useReportBug';
 import { useSettings } from './useSettings';
 
 function BackButton({ onPress, size }: { onPress: () => void; size: number }) {
@@ -72,6 +73,7 @@ export function SettingsScreen({
     [toast],
   );
   const m = useSettings(api, onSaveError);
+  const report = useReportBug(m.api);
   const split = isSplitLayout(width, height);
   const still = useStillAvatarPreview();
   const [section, setSection] = useState<SectionKey | null>(initialSection);
@@ -99,18 +101,20 @@ export function SettingsScreen({
       m={m}
       preview={preview}
       onSignedOut={onSignedOut}
+      onReportBug={report.open}
     />
   );
 
   const avoidKeyboard = Platform.OS === 'android' && current === 'dev';
 
+  let tree: ReactNode;
   if (split) {
     const account = current === 'account';
     const left = Math.max(insets.left, u(60));
     const right = Math.max(insets.right, u(account ? 51 : 54.5));
     const columnEnd = left + u(188);
     const avatarWidth = (width - columnEnd - right) / 2 - u(2);
-    return (
+    tree = (
       <KeyboardAvoidingView
         behavior="padding"
         enabled={avoidKeyboard}
@@ -174,53 +178,61 @@ export function SettingsScreen({
         </ScrollView>
       </KeyboardAvoidingView>
     );
+  } else {
+    const goBack = current ? () => setSection(null) : onClose;
+    tree = (
+      <KeyboardAvoidingView
+        behavior="padding"
+        enabled={avoidKeyboard}
+        style={styles.root}
+      >
+        <BrandBackground glow />
+        <View style={[styles.portrait, { paddingTop: insets.top + u(17) }]}>
+          <View style={[styles.header, !current && styles.headerRoot]}>
+            {goBack && <BackButton size={30} onPress={goBack} />}
+            <AppText variant="heading" style={styles.title}>
+              {t(current ? sectionLabel(current) : 'SETTINGS_SETTINGS')}
+            </AppText>
+          </View>
+          {current ? (
+            <ScrollView
+              key={current}
+              style={styles.flex}
+              automaticallyAdjustKeyboardInsets
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.detailContent}
+            >
+              {body}
+            </ScrollView>
+          ) : (
+            <ScrollView
+              style={styles.flex}
+              contentContainerStyle={styles.sectionMenu}
+              showsVerticalScrollIndicator={false}
+            >
+              <SectionRows
+                devTools={m.env.devTools}
+                size="Large"
+                onSelect={setSection}
+              />
+              <View style={styles.rootVersion}>
+                <VersionRow version={versionText} onCopy={copyVersion} />
+              </View>
+            </ScrollView>
+          )}
+        </View>
+        {footer}
+      </KeyboardAvoidingView>
+    );
   }
 
-  const goBack = current ? () => setSection(null) : onClose;
+  // Outside both trees so the form keeps its identity when the window turns.
   return (
-    <KeyboardAvoidingView
-      behavior="padding"
-      enabled={avoidKeyboard}
-      style={styles.root}
-    >
-      <BrandBackground glow />
-      <View style={[styles.portrait, { paddingTop: insets.top + u(17) }]}>
-        <View style={[styles.header, !current && styles.headerRoot]}>
-          {goBack && <BackButton size={30} onPress={goBack} />}
-          <AppText variant="heading" style={styles.title}>
-            {t(current ? sectionLabel(current) : 'SETTINGS_SETTINGS')}
-          </AppText>
-        </View>
-        {current ? (
-          <ScrollView
-            key={current}
-            style={styles.flex}
-            automaticallyAdjustKeyboardInsets
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.detailContent}
-          >
-            {body}
-          </ScrollView>
-        ) : (
-          <ScrollView
-            style={styles.flex}
-            contentContainerStyle={styles.sectionMenu}
-            showsVerticalScrollIndicator={false}
-          >
-            <SectionRows
-              devTools={m.env.devTools}
-              size="Large"
-              onSelect={setSection}
-            />
-            <View style={styles.rootVersion}>
-              <VersionRow version={versionText} onCopy={copyVersion} />
-            </View>
-          </ScrollView>
-        )}
-      </View>
-      {footer}
-    </KeyboardAvoidingView>
+    <>
+      {tree}
+      {report.modal}
+    </>
   );
 }
 

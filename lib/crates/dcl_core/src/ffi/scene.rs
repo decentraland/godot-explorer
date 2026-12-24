@@ -41,7 +41,7 @@ pub async fn current_scene() -> Result<CurrentScene, CoreError> {
     )
 }
 
-/// Captures the viewport and returns the absolute path of the PNG.
+/// Captures the viewport and returns the absolute path of the JPEG.
 #[uniffi::export]
 pub async fn capture_screenshot() -> Result<String, CoreError> {
     let provider = screenshot_provider();

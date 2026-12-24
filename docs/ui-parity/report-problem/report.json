@@ -1,0 +1,850 @@
+{
+  "title": {
+    "es": "Reportar un problema contra Figma",
+    "en": "Report a Problem vs Figma"
+  },
+  "lede": {
+    "es": "El formulario de reporte de errores desde Ajustes (vertical) y desde el menú de tres puntos del juego (horizontal), con todos sus estados, contra el archivo ReportBug. Issue #3506.",
+    "en": "The bug report form from Settings (portrait) and from the in-game three-dots menu (landscape), every state, against the ReportBug file. Issue #3506."
+  },
+  "meta": [
+    {
+      "es": "ReportBug `I1mOjAZJ8rCL2kZZFv3DXA` · `128:3860` (Hifi - DONE)",
+      "en": "ReportBug `I1mOjAZJ8rCL2kZZFv3DXA` · `128:3860` (Hifi - DONE)"
+    },
+    {
+      "es": "Rama `feat/report-problem-figma` · PR #3584",
+      "en": "Branch `feat/report-problem-figma` · PR #3584"
+    }
+  ],
+  "groups": {
+    "settings": {
+      "es": "Desde Ajustes (vertical)",
+      "en": "From Settings (portrait)"
+    },
+    "menu": {
+      "es": "Desde el menú del juego (horizontal)",
+      "en": "From the in-game menu (landscape)"
+    }
+  },
+  "screens": {
+    "report-bug-help__128-14910": {
+      "group": "settings",
+      "name": "Settings-Help",
+      "state": "same",
+      "note": {
+        "es": "Punto de entrada: la fila «Report bug» de Ayuda y soporte abre el formulario; el estado del formulario vive en `SettingsScreen` (`useReportBug`) y, en horizontal, Ajustes gira a vertical para dibujarlo.",
+        "en": "Entry point: the “Report bug” row in Help & Support opens the form; the form state lives in `SettingsScreen` (`useReportBug`) and, in landscape, Settings turns to portrait to draw it."
+      }
+    },
+    "report-bug-form__128-15039": {
+      "group": "settings",
+      "name": "Settings-Help-ReportBug · 128:15039",
+      "state": "same",
+      "note": {
+        "es": "Formulario vacío: tarjeta, título, campos, captura, botones y SUBMIT deshabilitado coinciden dentro de 2 px; el bloque Screenshot muestra la captura y un solo «+», como el frame. El texto de ejemplo del campo ocupa dos líneas (en Figma es 9 px más ancho que el campo). Afuera de la tarjeta, Ajustes con el velo negro 60% sin desenfoque.",
+        "en": "Empty form: card, title, fields, screenshot, buttons and the disabled SUBMIT within 2 px; the Screenshot block shows the capture and one “+”, as the frame does. The field's placeholder takes two lines (in Figma it is 9 px wider than the field). Outside the card, Settings under the 60% black scrim without blur."
+      }
+    },
+    "report-bug-issue-open__128-15290": {
+      "group": "settings",
+      "name": "Settings-Help-ReportBug · 128:15290",
+      "state": "same",
+      "note": {
+        "es": "Lista abierta con las ocho categorías, «Crash» elegida con el check Lavender. La lista y sus filas coinciden con el frame.",
+        "en": "Open list with the eight categories, “Crash” picked with the Lavender check. The list and its rows match the frame."
+      }
+    },
+    "report-bug-issue-set__135-7163": {
+      "group": "settings",
+      "name": "Settings-Help-ReportBug · 135:7163",
+      "state": "same",
+      "note": {
+        "es": "Categoría elegida, descripción vacía: SUBMIT sigue deshabilitado.",
+        "en": "Category picked, no description: SUBMIT stays disabled."
+      }
+    },
+    "report-bug-ready__135-7449": {
+      "group": "settings",
+      "name": "Settings-Help-ReportBug · 135:7449",
+      "state": "same",
+      "note": {
+        "es": "Los dos campos obligatorios llenos: SUBMIT en Ruby. La fila Screenshot (una captura y un «+») coincide con el frame. El contador dice 5/300 donde Figma deja 0/300.",
+        "en": "Both required fields filled: SUBMIT turns Ruby. The Screenshot row (one capture and one “+”) matches the frame. The counter reads 5/300 where Figma keeps 0/300."
+      }
+    },
+    "report-bug-two-shots__135-7632": {
+      "group": "settings",
+      "name": "Settings-Help-ReportBug · 135:7632",
+      "state": "other",
+      "note": {
+        "es": "Dos capturas y, a la derecha, un «+»: el máximo es tres. El frame dibuja solo las dos y ningún «+» (la revisión del 23/12 decía «Maximum: 2 screenshots»); la especificación del ATLAS (`43:4136`, estado `43:4755`) dice captura automática + hasta dos más, tres en total. Decisión para diseño en la pestaña de notas. La fila de tamaño, separación y botón X coincide con el frame (170 px, 32 px, X de 32 px).",
+        "en": "Two screenshots and, on the right, one “+”: the maximum is three. The frame draws only the two and no “+” (the 12/23 review said “Maximum: 2 screenshots”); the ATLAS specification (`43:4136`, state `43:4755`) says automatic capture + up to two more, three in all. A decision for design is in the notes tab. Tile size, gap and the X button match the frame (170 px, 32 px, 32 px X)."
+      }
+    },
+    "report-bug-sent__135-7827": {
+      "group": "settings",
+      "name": "Settings-Help-ReportBug · 135:7827",
+      "state": "same",
+      "note": {
+        "es": "El mismo diálogo pasa a «Bug Report Submitted!» (un solo modal). Título, texto y CLOSE iguales al frame, pero toda la tarjeta queda 29 px más arriba: el `Dialog` compartido apoya la tarjeta corta al 35% de la pantalla (560) y el frame la centra (589). El ícono de éxito mide 90 (el del sistema de diseño) donde el frame lo dibuja de 98.",
+        "en": "The same dialog turns into “Bug Report Submitted!” (one modal). Title, body and CLOSE match the frame, but the whole card sits 29 px higher: the shared `Dialog` rests a short card at 35% of the screen (560) and the frame centres it (589). The success icon is 90 (the design system's) where the frame draws 98."
+      }
+    },
+    "report-bug-photo-picker__128-4848": {
+      "group": "settings",
+      "name": "Settings-Account · 128:4848",
+      "state": "os",
+      "note": {
+        "es": "El selector de fotos del sistema sobre el formulario: lo dibuja el sistema, no la app. «+» lo abre (PHPicker en iOS, Photo Picker en Android, sin permiso). La vista previa muestra el formulario listo.",
+        "en": "The OS photo picker over the form: the system draws it, not the app. “+” opens it (PHPicker on iOS, the Photo Picker on Android, no permission). The preview shows the ready form."
+      }
+    },
+    "report-bug-photo-picker__128-5125": {
+      "group": "settings",
+      "name": "Settings-Account · 128:5125",
+      "state": "os",
+      "note": {
+        "es": "El selector con una foto elegida: la foto elegida pasa a ser una miniatura con su X. Es la capa del sistema; la vista previa muestra el formulario listo.",
+        "en": "The picker with one photo picked: the picked photo becomes a thumbnail with its X. It is the system layer; the preview shows the ready form."
+      }
+    },
+    "report-bug-kebab__128-9561": {
+      "group": "menu",
+      "name": "Discover-Menu open",
+      "state": "same",
+      "note": {
+        "es": "El menú de tres puntos con «Report bug». Es la vista previa de Discover horizontal; sus diferencias se revisan en esa página. Acá solo se mira la fila «Report bug» (coincide).",
+        "en": "The three-dots menu with “Report bug”. It is the Discover landscape preview; its differences are reviewed on that page. Here only the “Report bug” row is checked (it matches)."
+      }
+    },
+    "report-bug-menu__128-12220": {
+      "group": "menu",
+      "name": "ReportBug-Modal · 128:12220",
+      "state": "same",
+      "note": {
+        "es": "Desde el menú, el juego gira a vertical y Discover queda detrás del formulario, como dibuja el frame. La tarjeta coincide como en Ajustes; «Bug» es una categoría vieja del frame (la app tiene «Crash»). Detrás, Discover con datos de ejemplo.",
+        "en": "From the menu the game turns to portrait with Discover behind the form, as the frame draws it. The card matches as in Settings; “Bug” is an old category in the frame (the app has “Crash”). Behind it, Discover with sample data."
+      }
+    },
+    "report-bug-shot-removed__128-14453": {
+      "group": "menu",
+      "name": "ReportBug-Modal · 128:14453",
+      "state": "same",
+      "note": {
+        "es": "Tras tocar la X de la captura automática: queda un solo tile «+» (igual que el frame, que dibuja el formulario sin captura). «+» abre la galería; se pueden agregar hasta tres.",
+        "en": "After tapping the X on the automatic capture: one “+” tile is left (same as the frame, which draws the form without a capture). “+” opens the gallery; up to three can be added."
+      }
+    },
+    "report-bug-sent-landscape__128-5394": {
+      "group": "menu",
+      "name": "Modal-Success-Landscape",
+      "state": "same",
+      "note": {
+        "es": "Al enviar, el juego vuelve a horizontal y el mismo diálogo agradece sobre el mundo. El diálogo queda centrado (el frame lo sube 23 px) y el texto corta donde cabe (el frame fuerza un salto después de «Decentraland.»).",
+        "en": "On submit the game turns back to landscape and the same dialog thanks the player over the world. The dialog is centred (the frame raises it 23 px) and the body wraps where it fits (the frame forces a break after “Decentraland.”)."
+      }
+    },
+    "report-bug-submitting__150-3536": {
+      "group": "settings",
+      "name": "Settings-Help-ReportBug · 150:3536",
+      "state": "other",
+      "note": {
+        "es": "Enviando, con dos capturas y el «+» que queda libre (el frame dibuja solo las dos): el resto del formulario coincide con el frame. SUBMIT usa el estado de carga del sistema de diseño (`Button` `loading`: spinner sobre el botón apagado, CANCEL también apagado) donde el frame dibuja el rótulo «SUBMIT…»; pedido de diseño en la revisión. Las miniaturas son la imagen de muestra de la galería, no el mundo del frame.",
+        "en": "Sending, two screenshots and the free “+” (the frame draws only the two): the rest of the form matches the frame. SUBMIT uses the design system's loading state (`Button` `loading`: a spinner on the dimmed button, CANCEL dimmed too) where the frame draws the label “SUBMIT…”, as design asked in the review. The thumbnails are the gallery's sample image, not the world of the frame."
+      }
+    },
+    "report-bug-no-shots": {
+      "group": "settings",
+      "name": "",
+      "state": "na",
+      "note": {
+        "es": "Sin frame en el Figma: el formulario fuera de un mundo (Ajustes desde el inicio) no tiene captura automática, así que el bloque Screenshot muestra un solo tile «+» (`ScreenshotCard` `Empty=True`, 170 px como las miniaturas del frame); se pueden agregar hasta tres fotos.",
+        "en": "No frame in Figma: the form outside a world (Settings from home) has no automatic capture, so the Screenshot block shows a single “+” tile (`ScreenshotCard` `Empty=True`, 170 px like the frame's thumbnails); up to three photos can be added."
+      }
+    },
+    "report-bug-atlas-one-shot__43-3943": {
+      "group": "settings",
+      "name": "Modal · 43:3943 (Atlas-Modal)",
+      "state": "other",
+      "note": {
+        "es": "Estado del ATLAS: una captura y un solo «+». La app lo dibuja igual: miniatura de 170 px, «+» de 170 px, separación de 32 px (paso de 202 px, el de Figma), X de 32 px a 8 px del borde superior y derecho de la miniatura (Figma: 8 y 8). La comparación de píxeles no sirve entre estos dos: el frame es solo el modal de 624 px de ancho con 56 px de margen (contenido de 512) y la app recorta la tarjeta de 600 px (contenido de 488); no se corrió el volcado de nodos (el MCP devuelve el resultado en línea, sin archivo, y no se copia a mano). La imagen de la app es la tarjeta recortada de la vista previa. El frame no está marcado Ready for dev.",
+        "en": "ATLAS state: one capture and a single “+”. The app draws it the same way: 170 px thumbnail, 170 px “+”, 32 px gap (a 202 px pitch, Figma's), a 32 px X sitting 8 px above and to the right of the thumbnail corner (Figma: 8 and 8). A pixel comparison is not meaningful between these two: the frame is only the 624 px modal with 56 px margins (512 content) and the app crop is the 600 px card (488 content); the node dump was not run (the MCP returns it inline, not as a file, and it is not hand-copied). The app image is the card cropped from the preview. The frame is not marked Ready for dev."
+      }
+    },
+    "report-bug-atlas-one-shot__43-4648": {
+      "group": "settings",
+      "name": "Modal · 43:4648 (Atlas-Modal)",
+      "state": "other",
+      "note": {
+        "es": "Repite `43:3943` (misma fila: una captura y un «+»); se compara con la misma vista previa.",
+        "en": "Repeats `43:3943` (same row: one capture and one “+”); compared with the same preview."
+      }
+    },
+    "report-bug-atlas-three-shots__43-4755": {
+      "group": "settings",
+      "name": "Modal · 43:4755 (Atlas-Modal, «3 screenshots»)",
+      "state": "other",
+      "note": {
+        "es": "Tres capturas en una fila que se desplaza en horizontal, sin «+»: la tercera queda cortada por el borde, sin indicador de desplazamiento, como lo dibuja el ATLAS (tarjetas de 171 px, separación de 32 px, contenedor que recorta a 512 px). En la app el paso es de 202 px y la tercera asoma 84 px (en Figma 106) porque el contenido de la tarjeta mide 488 y no 512. Diferencias medidas del frame: sus botones bajan 9 px (CANCEL/SUBMIT en 960 y no 951) porque el contenedor de la fila mide 179 en vez de 170; la app reserva ese espacio dentro de la fila con un margen negativo y los botones no se mueven con 1, 2 o 3 capturas. El frame también dibuja una cuarta tarjeta `Empty=On` (`43:4766`) fuera del recorte, invisible: ver notas para diseño. No se corrió el volcado de nodos (ver `43:3943`).",
+        "en": "Three screenshots in a horizontally scrolling row, no “+”: the third is cut by the edge, no scroll indicator, as the ATLAS draws it (171 px cards, 32 px gap, a container clipping at 512 px). In the app the pitch is 202 px and the third peeks out 84 px (106 in Figma) because the card content is 488 wide, not 512. Measured differences from the frame: its buttons sit 9 px lower (CANCEL/SUBMIT at 960, not 951) because the row container is 179 tall instead of 170; the app keeps that room inside the row with a negative margin, so the buttons do not move with 1, 2 or 3 screenshots. The frame also draws a fourth `Empty=On` card (`43:4766`) outside the clip, invisible: see the notes for design. The node dump was not run (see `43:3943`)."
+      }
+    }
+  },
+  "fixes": [
+    {
+      "sev": "visible",
+      "what": {
+        "es": "Encabezado de Ajustes dibujado a mano, 28 px más arriba",
+        "en": "Hand-drawn Settings header, 28 px too high"
+      },
+      "figma": {
+        "es": "`Header` Type=Back, 176 px",
+        "en": "`Header` Type=Back, 176 px"
+      },
+      "app": {
+        "es": "`Header` del sistema de diseño",
+        "en": "design-system `Header`"
+      },
+      "where": "rn/src/settings/SettingsScreen.tsx"
+    },
+    {
+      "sev": "visible",
+      "what": {
+        "es": "Título → primer campo del formulario: 54 px en vez de 24",
+        "en": "Title → first field of the form: 54 px instead of 24"
+      },
+      "figma": {
+        "es": "24 px (`Form=True`)",
+        "en": "24 px (`Form=True`)"
+      },
+      "app": {
+        "es": "`Dialog form` usa `space.lg`",
+        "en": "`Dialog form` uses `space.lg`"
+      },
+      "where": "rn/packages/ui-native/src/Dialog.tsx"
+    },
+    {
+      "sev": "small",
+      "what": {
+        "es": "Etiqueta del desplegable sin alto de línea: 38 px",
+        "en": "Dropdown label without a line height: 38 px"
+      },
+      "figma": {
+        "es": "Medium 30 en línea de 36",
+        "en": "Medium 30 in a 36 px line"
+      },
+      "app": {
+        "es": "`lineHeight: u(18)`, como `TextField`",
+        "en": "`lineHeight: u(18)`, like `TextField`"
+      },
+      "where": "rn/packages/ui-native/src/Dropdown.tsx"
+    },
+    {
+      "sev": "small",
+      "what": {
+        "es": "Contador a la derecha y a 4 px del campo",
+        "en": "Counter on the right, 4 px under the field"
+      },
+      "figma": {
+        "es": "a la izquierda, 8 px",
+        "en": "left, 8 px"
+      },
+      "app": {
+        "es": "`counterBelow=\"start\"`, 4 px",
+        "en": "`counterBelow=\"start\"`, 4 px"
+      },
+      "where": "rn/packages/ui-native/src/TextField.tsx"
+    },
+    {
+      "sev": "visible",
+      "what": {
+        "es": "Asterisco de campo obligatorio en Snow",
+        "en": "Required asterisk in Snow"
+      },
+      "figma": {
+        "es": "`text/accent` (Ruby)",
+        "en": "`text/accent` (Ruby)"
+      },
+      "app": {
+        "es": "prop `required` en `Dropdown` y `TextField`",
+        "en": "`required` prop on `Dropdown` and `TextField`"
+      }
+    },
+    {
+      "sev": "visible",
+      "what": {
+        "es": "Formulario viejo del menú (tarjeta, colores y botones propios)",
+        "en": "Old menu form (its own card, colours and buttons)"
+      },
+      "figma": {
+        "es": "`Modal/BugReport`",
+        "en": "`Modal/BugReport`"
+      },
+      "app": {
+        "es": "`BugReportDialog` del sistema de diseño en las dos entradas",
+        "en": "the design system's `BugReportDialog` from both entry points"
+      },
+      "where": "rn/src/menu/BugReportModal.tsx"
+    },
+    {
+      "sev": "bug",
+      "what": {
+        "es": "«Report bug» en Ajustes no hacía nada",
+        "en": "“Report bug” in Settings did nothing"
+      },
+      "figma": {
+        "es": "abre el formulario",
+        "en": "opens the form"
+      },
+      "app": {
+        "es": "abre el formulario",
+        "en": "opens the form"
+      },
+      "where": "rn/src/settings/HelpSection.tsx"
+    },
+    {
+      "sev": "small",
+      "what": {
+        "es": "Categorías «Crash / Freeze» y «Wearables/Emotes»",
+        "en": "“Crash / Freeze” and “Wearables/Emotes” categories"
+      },
+      "figma": {
+        "es": "«Crash», «Wearables»",
+        "en": "“Crash”, “Wearables”"
+      },
+      "app": {
+        "es": "como Figma (en/es/pt_BR); el ticket sigue igual",
+        "en": "as Figma (en/es/pt_BR); the ticket is unchanged"
+      }
+    },
+    {
+      "sev": "visible",
+      "what": {
+        "es": "El bloque Screenshot solo aparecía en un mundo; «+» solo recapturaba el mundo y no había forma de reemplazar la captura automática",
+        "en": "The Screenshot block only showed in a world; “+” only re-captured the world and the automatic capture could not be replaced"
+      },
+      "figma": {
+        "es": "Dos tiles, «+» abre la galería, X en cada miniatura",
+        "en": "Two tiles, “+” opens the gallery, an X on each thumbnail"
+      },
+      "app": {
+        "es": "Siempre visible; «+» abre el selector del sistema; X en todas; máximo dos",
+        "en": "Always shown; “+” opens the system picker; an X on all; at most two"
+      },
+      "where": "rn/src/menu/BugReportModal.tsx"
+    },
+    {
+      "sev": "small",
+      "what": {
+        "es": "SUBMIT enviando sin el estado de carga del sistema de diseño en la revisión",
+        "en": "SUBMIT while sending: review asked for the design system's loading state"
+      },
+      "figma": {
+        "es": "`150:3536`: «SUBMIT…» apagado",
+        "en": "`150:3536`: a dimmed “SUBMIT…”"
+      },
+      "app": {
+        "es": "`Button` `loading` (spinner)",
+        "en": "`Button` `loading` (spinner)"
+      },
+      "where": "rn/packages/ui-native/src/Dialog.tsx"
+    },
+    {
+      "sev": "visible",
+      "what": {
+        "es": "El bloque Screenshot dibujaba un «+» por cada lugar libre (dos vacíos sin imágenes) y el máximo era dos",
+        "en": "The Screenshot block drew one “+” per free slot (two empty ones with no image) and the maximum was two"
+      },
+      "figma": {
+        "es": "ATLAS `43:3943`/`43:4755`: las imágenes y un solo «+»; tres imágenes en una fila que se desplaza",
+        "en": "ATLAS `43:3943`/`43:4755`: the images and a single “+”; three images in a scrolling row"
+      },
+      "app": {
+        "es": "`BugReportDialog`: imágenes + un «+» mientras haya lugar, máximo 3, fila con `ScrollView` horizontal",
+        "en": "`BugReportDialog`: images + one “+” while there is room, maximum 3, a horizontal `ScrollView` row"
+      },
+      "where": "rn/packages/ui-native/src/BugReportDialog.tsx"
+    }
+  ],
+  "sections": [
+    {
+      "tab": "how",
+      "title": {
+        "es": "Cómo leer la página",
+        "en": "How to read this page"
+      },
+      "items": [
+        {
+          "es": "Cada pantalla muestra Figma | app | superposición. En los frames del formulario el rojo de afuera de la tarjeta es la pantalla de atrás (Ajustes o Discover), que Figma desenfoca y la app oscurece al 60% sin desenfoque: no es parte de este cambio.",
+          "en": "Each screen shows Figma | app | overlay. In the form frames the red outside the card is the screen behind (Settings or Discover), which Figma blurs and the app darkens to 60% without blur: it is not part of this change."
+        },
+        {
+          "es": "La captura es react-native-web a 360×800 dp (o 800×360) con escala 1: un píxel de captura es un píxel del frame.",
+          "en": "The capture is react-native-web at 360×800 dp (or 800×360), scale 1: a capture pixel is a frame pixel."
+        },
+        {
+          "es": "La casilla de arriba muestra las líneas de datos de ejemplo y ruido de la comparación; las aceptadas quedan visibles con su motivo.",
+          "en": "The box at the top shows the sample-data and comparison-noise lines; accepted ones stay visible with their reason."
+        }
+      ]
+    },
+    {
+      "tab": "how",
+      "title": {
+        "es": "Qué se hizo en esta ronda",
+        "en": "What was done this round"
+      },
+      "items": [
+        {
+          "es": "Las dos entradas usan el `BugReportDialog` del sistema de diseño: categoría, descripción (300), hasta tres capturas (las adjuntas y un solo «+» mientras haya lugar), envío con spinner, error en línea y el mismo diálogo que agradece al terminar. «Report bug» de Ajustes ahora abre el formulario (antes no hacía nada).",
+          "en": "Both entry points use the design system's `BugReportDialog`: category, description (300), up to three screenshots (the attached ones and a single “+” while there is room), sending with a spinner, an inline error and the same dialog thanking the player at the end. Settings' “Report bug” now opens the form (it did nothing before)."
+        },
+        {
+          "es": "Comparación nodo por nodo (`figma_spec.js` + `spec_diff.py`) en los 13 frames Ready for dev; cada línea está corregida o clasificada.",
+          "en": "Node-by-node comparison (`figma_spec.js` + `spec_diff.py`) on the 13 Ready-for-dev frames; every line is fixed or classified."
+        },
+        {
+          "es": "Frames no marcados Ready for dev (`128:13796`, `135:8378`, `135:8195`, `135:8090`) repiten estados que ya están acá.",
+          "en": "Frames not marked Ready for dev (`128:13796`, `135:8378`, `135:8195`, `135:8090`) repeat states already covered here."
+        },
+        {
+          "es": "Ronda 2, correcciones del review: la lista de tipos cierra el teclado al abrirse, el error se borra al editar, una captura adjunta ya no se anuncia como control deshabilitado.",
+          "en": "Round 2, review fixes: the issue type list closes the keyboard when it opens, the error clears on edit, an attached screenshot no longer reads as a disabled control."
+        },
+        {
+          "es": "Ronda 4: la rama incorpora el `Dialog` de #3586 (main), que sube la tarjeta corta con su borde superior al 35% de la pantalla: el diálogo de éxito vertical pasó de 589 a 560 px. El resto de las pantallas quedó igual que en la ronda 3.",
+          "en": "Round 4: the branch takes the `Dialog` of #3586 (main), which puts a short card's top edge at 35% of the screen: the portrait success dialog went from 589 to 560 px. Every other screen is unchanged from round 3."
+        },
+        {
+          "es": "Ronda 5 (revisión de diseño): el bloque Screenshot se muestra siempre, dentro y fuera de un mundo (dos tiles «+» sin captura automática); «+» abre la galería del teléfono; cualquier miniatura, la automática también, se borra con su X y se reemplaza; máximo dos; SUBMIT muestra el estado de carga del sistema de diseño. Frames nuevos o ajustados por diseño: `150:3536` (enviando) y la fila de capturas de `128:12220`, `128:14453`, `128:15039`, `128:15290`, `135:7163`, `135:7449`, `135:7632`, `128:9561`. Esos nueve se comparan por superposición de píxeles; el volcado de nodos (`figma_spec.js`) se repitió solo en los cinco frames idénticos píxel a píxel a la ronda anterior (`128:14910`, `128:4848`, `128:5125`, `128:5394`, `135:7827`).",
+          "en": "Round 5 (design review): the Screenshot block is always shown, in a world and outside it (two “+” tiles with no automatic capture); “+” opens the phone's gallery; any thumbnail, the automatic one too, is deleted with its X and replaced; at most two; SUBMIT shows the design system's loading state. Frames new or adjusted by design: `150:3536` (sending) and the screenshot row of `128:12220`, `128:14453`, `128:15039`, `128:15290`, `135:7163`, `135:7449`, `135:7632`, `128:9561`. Those nine are compared by pixel overlay; the node dump (`figma_spec.js`) was repeated only for the five frames pixel-identical to the last round (`128:14910`, `128:4848`, `128:5125`, `128:5394`, `135:7827`)."
+        },
+        {
+          "es": "Ronda 6 (decisión del usuario, sustituye el límite de la ronda 5): el bloque Screenshot muestra las imágenes y **un solo** «+» mientras haya lugar, nunca un «+» por cada lugar libre; el máximo es **tres** (en un mundo: la captura automática, que también se borra, y dos más; fuera de un mundo: hasta tres fotos). Con más de dos tiles la fila se desplaza en horizontal, como el estado `43:4755` del ATLAS. Las imágenes caben en el presupuesto del reporte (3 MiB, 1 MiB cada una con tres): el selector baja a 1280 px y calidad 0,6 y la captura del motor sale ahora como JPEG de 1280 px y calidad 0,6 (era un PNG del tamaño de la pantalla). Se agregan como referencia los estados `43:3943`, `43:4648` y `43:4755` del ATLAS; las tres vistas previas nuevas (una, dos y tres capturas) se revisaron en la captura web. El volcado de nodos de esos frames no se pudo guardar a archivo, así que se midió la fila por separado.",
+          "en": "Round 6 (the owner's decision, replacing round 5's limit): the Screenshot block shows the images and **one** “+” while there is room, never one “+” per free slot; the maximum is **three** (in a world: the automatic capture, which is also deletable, plus two; outside a world: up to three photos). With more than two tiles the row scrolls sideways, as ATLAS state `43:4755` draws it. The images fit the report's budget (3 MiB, 1 MiB each with three): the picker now returns 1280 px at quality 0.6 and the engine capture is a 1280 px quality 0.6 JPEG (it was a screen-sized PNG). ATLAS states `43:3943`, `43:4648` and `43:4755` are added as references; the new previews (one, two and three screenshots) were checked in the web capture. The node dump of those frames could not be saved to a file, so the row was measured separately."
+        }
+      ]
+    },
+    {
+      "tab": "how",
+      "title": {
+        "es": "Qué no ve la comparación",
+        "en": "What the comparison cannot see"
+      },
+      "items": [
+        {
+          "es": "El teclado: con el teclado abierto la tarjeta se desplaza dentro de la pantalla y la descripción queda visible; tocar fuera de los campos cierra el teclado. Hay que probarlo en un teléfono (Android e iOS).",
+          "en": "The keyboard: with it open the card scrolls inside the screen and the description stays visible; a tap outside the fields closes the keyboard. It needs a phone (Android and iOS)."
+        },
+        {
+          "es": "El giro de pantalla (menú → vertical → horizontal al enviar), la captura real del mundo y el envío al servicio de soporte: solo con la app completa.",
+          "en": "The rotation (menu → portrait → landscape on submit), the real world capture and the send to support: only with the full app."
+        },
+        {
+          "es": "El desenfoque detrás del velo: React Native no lo dibuja.",
+          "en": "The blur behind the scrim: React Native does not draw it."
+        },
+        {
+          "es": "El selector de fotos y su comportamiento (iOS 14+, Android 12 y 14, con una foto grande de la cámara): solo en un teléfono. No hay aviso de permiso del sistema con esos selectores; hay que confirmarlo en un iPhone real y en un Android.",
+          "en": "The photo picker and how it behaves (iOS 14+, Android 12 and 14, with a large camera photo): only on a phone. These pickers show no OS permission prompt; confirm that on a real iPhone and an Android."
+        },
+        {
+          "es": "El desplazamiento horizontal de la fila con el dedo, que la tercera miniatura quede a la vista al agregarla y el selector de fotos con tres imágenes: solo en un teléfono. Tampoco se ve el tamaño real en bytes de la captura del mundo (el motor no corre en la captura web).",
+          "en": "Swiping the row sideways, whether the third thumbnail comes into view when added, and the photo picker with three images: only on a phone. The real byte size of the world capture is not visible either (the engine does not run in the web capture)."
+        }
+      ]
+    },
+    {
+      "tab": "design",
+      "title": {
+        "es": "Para decidir o corregir en el archivo",
+        "en": "To decide or fix in the file"
+      },
+      "items": [
+        {
+          "es": "«Briefly describe what happened.» es 9 px más ancho que el interior del campo: en la app ocupa dos líneas. ¿Texto más corto o se acepta?",
+          "en": "“Briefly describe what happened.” is 9 px wider than the field's inside: in the app it takes two lines. Shorter copy, or accept it?"
+        },
+        {
+          "es": "Ícono de éxito en tres tamaños (98 vertical, 84 horizontal, 90 en el sistema de diseño); la app usa 90.",
+          "en": "Success icon at three sizes (98 portrait, 84 landscape, 90 in the design system); the app uses 90."
+        },
+        {
+          "es": "Éxito vertical: el frame centra la tarjeta (arriba en 589); el `Dialog` compartido apoya toda tarjeta corta con su borde superior al 35% (560), como dibujan los otros frames. ¿Se centra o se apoya al 35%?",
+          "en": "Portrait success: the frame centres the card (top at 589); the shared `Dialog` rests every short card with its top at 35% (560), as the other frames draw it. Centred, or 35%?"
+        },
+        {
+          "es": "Éxito horizontal: el diálogo está 23 px sobre el centro y el texto lleva un salto manual después de «Decentraland.»; la app lo centra y corta donde cabe (un solo texto para las dos orientaciones).",
+          "en": "Landscape success: the dialog sits 23 px above centre and the body has a manual break after “Decentraland.”; the app centres it and wraps where it fits (one string for both orientations)."
+        },
+        {
+          "es": "Categorías: el frame del menú usa «Bug», que ya no está en la lista; «Crash» y «Wearables» reemplazan «Crash / Freeze» y «Wearables/Emotes» (el ticket de soporte no cambia).",
+          "en": "Categories: the menu frame uses “Bug”, no longer in the list; “Crash” and “Wearables” replace “Crash / Freeze” and “Wearables/Emotes” (the support ticket does not change)."
+        },
+        {
+          "es": "Ajustes en horizontal (desde el menú del juego): el formulario gira a vertical como en el flujo del menú; no hay frame horizontal del formulario.",
+          "en": "Settings in landscape (from the in-game menu): the form turns to portrait as in the menu flow; there is no landscape frame of the form."
+        },
+        {
+          "es": "Los tiles «+» no tienen un frame propio fuera del ATLAS: son el `Screenshot-Card` `Empty=True` del sistema de diseño, uno solo junto a las imágenes mientras haya lugar. ¿Se dibuja en el archivo el estado sin mundo (un «+» solo)?",
+          "en": "The “+” tile has no frame of its own outside the ATLAS: it is the design system's `Screenshot-Card` `Empty=True`, a single one beside the images while there is room. Does the file draw the no-world state (a lone “+”)?"
+        },
+        {
+          "es": "«+» abre el selector del sistema, que no pide permiso (PHPicker en iOS, Photo Picker en Android): solo lee lo que la persona elige. ¿Alcanza con eso para el «pedir permiso en ese momento» de la revisión?",
+          "en": "“+” opens the system picker, which asks for no permission (PHPicker on iOS, the Photo Picker on Android): it reads only what the player picks. Is that enough for the review's “request it at that moment”?"
+        },
+        {
+          "es": "Enviando: el frame `150:3536` dibuja SUBMIT como «SUBMIT…» apagado; la app usa el estado de carga del sistema de diseño (spinner) como pidió diseño en la revisión. ¿Se actualiza el frame, o se prefiere el rótulo con puntos?",
+          "en": "Sending: frame `150:3536` draws SUBMIT as a dimmed “SUBMIT…”; the app uses the design system's loading state (spinner), as design asked in the review. Is the frame updated, or is the dotted label preferred?"
+        },
+        {
+          "es": "Los frames dibujan el contador en 0/300 con el texto «Crash» en la descripción; la app cuenta los caracteres (5/300). Un error de los frames.",
+          "en": "The frames draw the counter at 0/300 with “Crash” in the description; the app counts the characters (5/300). A frame inconsistency."
+        },
+        {
+          "es": "Un error al abrir la galería o al enviar no tiene frame: la app usa el `Alert` del sistema de diseño sobre los botones.",
+          "en": "A failure opening the gallery or sending has no frame: the app uses the design system's `Alert` above the buttons."
+        },
+        {
+          "es": "DECISIÓN: límite de capturas. Dos fuentes de diseño se contradicen. La revisión del 23/12 dice «Maximum: 2 screenshots» y el frame `135:7632` dibuja dos. El ATLAS (`Atlas-Modal` `43:2280`) dice, en `43:4136`: «The system automatically captures a screenshot of the player's current view. Players can also attach up to 2 additional screenshots.» (la automática + dos más = tres), tiene un estado «3 screenshots» (`43:4841`, modal `43:4755`) y «X button to delete screenshot». El usuario eligió tres por el ATLAS y el núcleo ya acepta tres imágenes; la app muestra las imágenes y un solo «+», sin «+» al llegar a tres. ¿Se actualiza el frame `135:7632` (y el comentario de la revisión) a tres, o se prefiere dos?",
+          "en": "DECISION: screenshot limit. Two design sources contradict each other. The 12/23 review says “Maximum: 2 screenshots” and frame `135:7632` draws two. The ATLAS (`Atlas-Modal` `43:2280`) says, in `43:4136`: “The system automatically captures a screenshot of the player's current view. Players can also attach up to 2 additional screenshots.” (the automatic one + two more = three), has a “3 screenshots” state (`43:4841`, modal `43:4755`) and “X button to delete screenshot”. The owner chose three because of the ATLAS and the core already accepts three images; the app shows the images and a single “+”, with no “+” at three. Is frame `135:7632` (and the review comment) updated to three, or is two preferred?"
+        },
+        {
+          "es": "ATLAS `43:4755` (tres capturas): la fila recorta a 512 px y mide 179 de alto (170 + 9 para la X), por eso CANCEL/SUBMIT bajan 9 px respecto de `43:3943`; también tiene una cuarta tarjeta `Empty=On` (`43:4766`) a 609 px, fuera del recorte. Con tres imágenes la app no muestra «+». ¿La cuarta tarjeta es un resto? Además el modal del ATLAS mide 624 con contenido de 512, y los frames de ReportBug 600 con 488. Ninguno de los tres estados del ATLAS está marcado Ready for dev.",
+          "en": "ATLAS `43:4755` (three screenshots): the row clips at 512 px and is 179 tall (170 + 9 for the X), so CANCEL/SUBMIT sit 9 px lower than in `43:3943`; it also holds a fourth `Empty=On` card (`43:4766`) at 609 px, outside the clip. With three images the app shows no “+”. Is the fourth card a leftover? Also the ATLAS modal is 624 wide with 512 content, the ReportBug frames 600 with 488. None of the three ATLAS states is marked Ready for dev."
+        }
+      ]
+    }
+  ],
+  "triage": [
+    {
+      "kind": "sample",
+      "why": {
+        "es": "las miniaturas son la imagen de muestra de la galería, no el mundo del frame",
+        "en": "the thumbnails are the gallery's sample image, not the frame's world"
+      },
+      "match": {
+        "screen": "report-bug-(submitting|two-shots|ready)",
+        "region": [
+          116,
+          965,
+          500,
+          1135
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "el menú de tres puntos se revisa en la página de Discover horizontal; acá solo la fila «Report bug», que coincide",
+        "en": "the three-dots menu is reviewed on the Discover landscape page; here only the “Report bug” row, which matches"
+      },
+      "match": {
+        "screen": "report-bug-kebab"
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "la foto de perfil de la barra: el mock no tiene una",
+        "en": "the navbar profile picture: the mock has none"
+      },
+      "match": {
+        "screen": "report-bug-(help|form|issue|ready|two-shots|sent__)",
+        "region": [
+          500,
+          1440,
+          640,
+          1570
+        ]
+      }
+    },
+    {
+      "kind": "accepted",
+      "why": {
+        "es": "ritmo de Ajustes (área Settings revamp): filas de 42 dp, texto Pearl 32 px, caja del `Alert`; nota para diseño",
+        "en": "Settings rhythm (Settings revamp area): 42 dp rows, 32 px Pearl text, the `Alert` box; note for design"
+      },
+      "match": {
+        "screen": "report-bug-help__"
+      }
+    },
+    {
+      "kind": "accepted",
+      "why": {
+        "es": "`Icon/Modal`: el SVG ocupa 90×90 y el dibujo 90×68 (o el tamaño propio del frame); centros a 1 px",
+        "en": "`Icon/Modal`: the SVG box is 90×90, the drawing 90×68 (or the frame's own size); centres within 1 px"
+      },
+      "match": {
+        "list": "diffs",
+        "what": "^icon$",
+        "region": [
+          300,
+          240,
+          420,
+          640
+        ]
+      }
+    },
+    {
+      "kind": "accepted",
+      "why": {
+        "es": "`Icon/Modal` de éxito: 90 en la app, 84 en este frame; nota para diseño",
+        "en": "success `Icon/Modal`: 90 in the app, 84 in this frame; note for design"
+      },
+      "match": {
+        "list": "diffs",
+        "what": "^icon$",
+        "screen": "sent-landscape",
+        "region": [
+          740,
+          100,
+          860,
+          200
+        ]
+      }
+    },
+    {
+      "kind": "accepted",
+      "why": {
+        "es": "el diálogo se centra (el frame lo sube 23 px) y el texto corta donde cabe (el frame fuerza un salto); nota para diseño",
+        "en": "the dialog is centred (the frame raises it 23 px) and the body wraps where it fits (the frame forces a break); note for design"
+      },
+      "match": {
+        "screen": "sent-landscape",
+        "list": "diffs"
+      }
+    },
+    {
+      "kind": "accepted",
+      "why": {
+        "es": "el texto corta donde cabe y su caja web es 4 px más baja; posición y líneas iguales; en la pantalla vertical `enviado` el cuerpo además sube con la tarjeta (regla del 35%)",
+        "en": "the body wraps where it fits and its web box is 4 px shorter; same position and lines; on the portrait `sent` screen the body also moves up with the card (the 35% rule)"
+      },
+      "match": {
+        "list": "diffs",
+        "what": "text \"Thanks for helping"
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "Figma da un solo texto de dos colores (etiqueta Snow + asterisco `text/accent`); la app dibuja el asterisco aparte, en Ruby",
+        "en": "Figma reports one two-colour text (Snow label + `text/accent` asterisk); the app draws the asterisk on its own, in Ruby"
+      },
+      "match": {
+        "what": "text \"(Issue Type|Description)\\*|text \"\\*\""
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "el anillo de la foto de perfil de la barra de navegación; el frame dibuja Ajustes > Cuenta detrás del selector del sistema",
+        "en": "the navbar profile-picture ring; the frame draws Settings > Account behind the OS picker"
+      },
+      "match": {
+        "screen": "report-bug-photo-picker",
+        "list": "diffs",
+        "what": "^box$",
+        "region": [
+          500,
+          1440,
+          640,
+          1570
+        ]
+      }
+    },
+    {
+      "kind": "accepted",
+      "why": {
+        "es": "los campos del sistema de diseño guardan un borde transparente de 1 dp para foco y error; no se dibuja nada",
+        "en": "the design system's fields keep a transparent 1 dp border for focus and error; nothing is drawn"
+      },
+      "match": {
+        "list": "diffs",
+        "what": "^box$",
+        "diff": "^stroke width 0 -> 2$"
+      }
+    },
+    {
+      "kind": "accepted",
+      "why": {
+        "es": "la captura mide toda la caja de texto (180 px), no la línea; el texto de ejemplo ocupa dos líneas (nota para diseño)",
+        "en": "the capture measures the whole text input (180 px), not the line; the placeholder takes two lines (note for design)"
+      },
+      "match": {
+        "list": "diffs",
+        "what": "text \"(Briefly describe|Crash)",
+        "diff": "h 36 -> 180"
+      }
+    },
+    {
+      "kind": "accepted",
+      "why": {
+        "es": "caja de línea web de 38 px contra 36; las tarjetas de abajo quedan exactas",
+        "en": "web line box of 38 px against 36; the cards below land exactly"
+      },
+      "match": {
+        "list": "diffs",
+        "what": "text \"Screenshot\"",
+        "diff": "^y 918 -> 915.3 \\(-2.7\\)$"
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "la X es un SVG de 22 px; Figma informa su vector de 13 px; centros a 0,5 px",
+        "en": "the X is one 22 px SVG; Figma reports its 13 px vector; centres within 0.5 px"
+      },
+      "match": {
+        "list": "diffs",
+        "what": "^icon$",
+        "diff": "w 13 -> 22"
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "el «+» es un SVG de 54 px al 30%; Figma informa su vector de 31,5 px y pone el 30% en el padre (medido: mismo color)",
+        "en": "the “+” is one 54 px SVG at 30%; Figma reports its 31.5 px vector and sets the 30% on the parent (measured: same colour)"
+      },
+      "match": {
+        "list": "diffs",
+        "what": "^icon$",
+        "diff": "w 31.5 -> 54"
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "los dos brillos de la tarjeta son gradientes SVG del tamaño de la tarjeta",
+        "en": "the card's two glows are SVG gradients the size of the card"
+      },
+      "match": {
+        "list": "extra",
+        "what": "^image$",
+        "region": [
+          340,
+          340,
+          820,
+          820
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "emparejamiento con un nodo de la pantalla de atrás",
+        "en": "paired with a node of the screen behind"
+      },
+      "match": {
+        "list": "diffs",
+        "diff": "gap after (icon|text \"(live|help)\")"
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "Ajustes detrás del velo (área Settings revamp), no es parte de este cambio",
+        "en": "Settings behind the scrim (Settings revamp area), not part of this change"
+      },
+      "match": {
+        "screen": "report-bug-(form|issue|ready|two-shots|sent__)",
+        "what": "text \"(Help & Support|Device|Support|Report bug|Report Content|help|community|Discord|Legal|privacy|content policy|term of)"
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "Ajustes detrás del velo (área Settings revamp), no es parte de este cambio",
+        "en": "Settings behind the scrim (Settings revamp area), not part of this change"
+      },
+      "match": {
+        "screen": "report-bug-(form|issue|ready|two-shots|sent__)",
+        "diff": "gap after text|h 51 -> |stroke width \\[0, 0, 1, 0\\]"
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "Ajustes detrás del velo (área Settings revamp), no es parte de este cambio",
+        "en": "Settings behind the scrim (Settings revamp area), not part of this change"
+      },
+      "match": {
+        "screen": "report-bug-(form|issue|ready|two-shots|sent__)",
+        "list": "missing",
+        "region": [
+          120,
+          500,
+          330,
+          1180
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "Ajustes detrás del velo (área Settings revamp), no es parte de este cambio",
+        "en": "Settings behind the scrim (Settings revamp area), not part of this change"
+      },
+      "match": {
+        "screen": "report-bug-(form|issue|ready|two-shots|sent__)",
+        "region": [
+          0,
+          0,
+          720,
+          300
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "Ajustes detrás del velo (área Settings revamp), no es parte de este cambio",
+        "en": "Settings behind the scrim (Settings revamp area), not part of this change"
+      },
+      "match": {
+        "screen": "report-bug-(form|issue|ready|two-shots|sent__)",
+        "region": [
+          0,
+          1310,
+          720,
+          1600
+        ]
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "Discover vertical detrás del velo, con datos de ejemplo (área Discover)",
+        "en": "Portrait Discover behind the scrim, with sample data (Discover area)"
+      },
+      "match": {
+        "screen": "report-bug-(menu|shot-removed)"
+      }
+    },
+    {
+      "kind": "sample",
+      "why": {
+        "es": "el frame dibuja Ajustes > Cuenta detrás del selector de fotos del sistema; la vista previa muestra el formulario listo sobre Ayuda (el selector no está en este PR)",
+        "en": "the frame draws Settings > Account behind the OS photo picker; the preview shows the ready form over Help (the picker is not in this PR)"
+      },
+      "match": {
+        "screen": "report-bug-photo-picker"
+      }
+    },
+    {
+      "kind": "accepted",
+      "why": {
+        "es": "el `Dialog` compartido apoya la tarjeta corta al 35% de la pantalla (560) y el frame la centra (589); nota para diseño",
+        "en": "the shared `Dialog` rests a short card at 35% of the screen (560) and the frame centres it (589); note for design"
+      },
+      "match": {
+        "screen": "report-bug-sent__",
+        "list": "diffs",
+        "diff": "^y \\d+(\\.5)? -> \\d+(\\.5)? \\(-29\\.[05]\\)$"
+      }
+    }
+  ]
+}

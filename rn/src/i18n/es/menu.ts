@@ -26,11 +26,11 @@ export const menu: Partial<Record<keyof typeof en, string>> = {
   BUG_REPORT_DESCRIPTION_PLACEHOLDER: 'Describe brevemente qué ocurrió.',
   BUG_REPORT_SCREENSHOT: 'Captura de pantalla',
   BUG_REPORT_CATEGORY_PERFORMANCE: 'Rendimiento',
-  BUG_REPORT_CATEGORY_CRASH: 'Cierre / Bloqueo',
+  BUG_REPORT_CATEGORY_CRASH: 'Cierre inesperado',
   BUG_REPORT_CATEGORY_CHAT: 'Chat',
   BUG_REPORT_CATEGORY_STREAMING: 'Streaming',
   BUG_REPORT_CATEGORY_FRIENDS: 'Amigos',
-  BUG_REPORT_CATEGORY_WEARABLES: 'Wearables/Emotes',
+  BUG_REPORT_CATEGORY_WEARABLES: 'Wearables',
   BUG_REPORT_CATEGORY_PROFILE: 'Perfil',
   BUG_REPORT_CATEGORY_OTHER: 'Otro',
   MENU_KEBAB_RELOAD: 'Recargar',
@@ -101,6 +101,8 @@ export const menu: Partial<Record<keyof typeof en, string>> = {
   MENU_BUG_SENT_TITLE: '¡Reporte enviado!',
   MENU_BUG_SENT_BODY:
     'Gracias por ayudar a mejorar Decentraland. Nuestro equipo revisará tu reporte.',
-  MENU_BUG_FAILED: 'No se pudo enviar el reporte',
+  MENU_BUG_PICK_FAILED: 'No pudimos abrir tus fotos. Intenta de nuevo.',
+  MENU_BUG_FAILED:
+    'No se pudo enviar el reporte. Revisa tu conexión e inténtalo de nuevo.',
   MENU_ACTION_FAILED: 'No se pudo completar. Inténtalo de nuevo.',
 };

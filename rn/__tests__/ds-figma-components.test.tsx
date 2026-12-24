@@ -1,6 +1,6 @@
 import { ReactElement } from 'react';
 import { act, create } from 'react-test-renderer';
-import { StyleSheet, Text } from 'react-native';
+import { Keyboard, StyleSheet, Text } from 'react-native';
 import {
   BugReportDialog,
   Button,
@@ -155,13 +155,20 @@ describe('Design system components from Figma', () => {
     expect(remove(empty)).toBe(0);
     const filled = render(
       <ScreenshotCard
-        uri="file://shot.png"
+        image={{ uri: 'file://shot.png' }}
         accessibilityLabel="Shot"
         onPress={jest.fn()}
         onRemove={onRemove}
       />,
     );
     expect(remove(filled)).toBeGreaterThan(0);
+    const image = render(
+      <ScreenshotCard
+        image={{ uri: 'file://shot.png' }}
+        accessibilityLabel="Shot"
+      />,
+    ).root.findAll(n => n.props.accessibilityRole === 'image')[0];
+    expect(image.props.disabled).toBeUndefined();
   });
 
   it('BugReportDialog keeps Submit disabled until type and description are set', () => {
@@ -173,8 +180,12 @@ describe('Design system components from Figma', () => {
       descriptionPlaceholder: 'Briefly describe',
       screenshot: 'Screenshot',
       addScreenshot: 'Add',
+      removeScreenshot: 'Remove',
       cancel: 'Cancel',
       submit: 'Submit',
+      sentTitle: 'Sent',
+      sentBody: 'Thanks',
+      close: 'Close',
     };
     const props = {
       visible: true,
@@ -182,17 +193,26 @@ describe('Design system components from Figma', () => {
       issueTypes: [{ value: 'crash', label: 'Crash' }],
       onIssueTypeChange: jest.fn(),
       onDescriptionChange: jest.fn(),
+      screenshots: [],
       onAddScreenshot: jest.fn(),
       onRemoveScreenshot: jest.fn(),
       onSubmit: jest.fn(),
       onRequestClose: jest.fn(),
     };
+    const button = (tree: ReturnType<typeof create>, label: string) =>
+      tree.root.findAllByType(Button).find(b => b.props.label === label)!.props;
     const submit = (tree: ReturnType<typeof create>) =>
-      tree.root.findAllByType(Button).find(b => b.props.label === 'Submit')!
-        .props.disabled;
+      button(tree, 'Submit').disabled;
     expect(
       submit(
         render(<BugReportDialog {...props} issueType={null} description="" />),
+      ),
+    ).toBe(true);
+    expect(
+      submit(
+        render(
+          <BugReportDialog {...props} issueType="crash" description="  " />,
+        ),
       ),
     ).toBe(true);
     expect(
@@ -206,6 +226,56 @@ describe('Design system components from Figma', () => {
         ),
       ),
     ).toBe(false);
+
+    const adds = (count: number) =>
+      render(
+        <BugReportDialog
+          {...props}
+          issueType={null}
+          description=""
+          screenshots={Array.from({ length: count }, () => ({
+            uri: 'file://shot.jpg',
+          }))}
+        />,
+      )
+        .root.findAllByType(ScreenshotCard)
+        .filter(card => card.props.image === undefined).length;
+    expect([0, 1, 2, 3].map(adds)).toEqual([1, 1, 1, 0]);
+
+    const sending = render(
+      <BugReportDialog
+        {...props}
+        issueType="crash"
+        description="It froze"
+        submitting
+        error="Failed"
+      />,
+    );
+    expect(button(sending, 'Cancel').disabled).toBe(true);
+    expect(button(sending, 'Submit').loading).toBe(true);
+    expect(texts(sending)).toContain('Failed');
+
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+    const form = render(
+      <BugReportDialog {...props} issueType={null} description="" />,
+    );
+    act(() =>
+      form.root
+        .findAll(
+          n => n.props.accessibilityLabel === 'Issue Type' && !!n.props.onPress,
+        )[0]
+        .props.onPress(),
+    );
+    expect(dismiss).toHaveBeenCalled();
+    dismiss.mockRestore();
+
+    const sent = render(
+      <BugReportDialog {...props} issueType="crash" description="x" sent />,
+    );
+    expect(texts(sent)).toEqual(expect.arrayContaining(['Sent', 'Thanks']));
+    expect(texts(sent)).not.toContain('Issue Type');
+    button(sent, 'Close').onPress();
+    expect(props.onRequestClose).toHaveBeenCalled();
   });
 
   it('PlaceModalLandscape switches the action button', () => {

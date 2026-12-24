@@ -3,13 +3,14 @@ import {
   Platform,
   Pressable,
   StyleSheet,
+  Text,
   TextInput,
   TextStyle,
   View,
 } from 'react-native';
 import { AppText } from './AppText';
 import { Icon } from './Icon';
-import { colors, fonts } from './tokens';
+import { color, colors, fonts } from './tokens';
 import { u } from './scale';
 import { t } from './i18n';
 
@@ -27,6 +28,7 @@ export const counterLabel = (length: number, max: number): string =>
  */
 export function TextField({
   label,
+  required = false,
   value,
   onChangeText,
   placeholder,
@@ -51,6 +53,8 @@ export function TextField({
   reserveHint = false,
 }: {
   label: string;
+  /** Adds the `text/accent` asterisk of a required field after the label. */
+  required?: boolean;
   value: string;
   onChangeText: (text: string) => void;
   placeholder?: string;
@@ -113,6 +117,7 @@ export function TextField({
             style={[styles.label, disabled && styles.labelDisabled]}
           >
             {label}
+            {required && <Text style={styles.required}>*</Text>}
           </AppText>
           {!counterBelow && counter}
         </View>
@@ -234,6 +239,7 @@ const styles = StyleSheet.create({
     color: colors.snow,
   },
   labelDisabled: { color: colors.white30 },
+  required: { color: color.text.accent },
   box: {
     minHeight: u(35),
     borderRadius: u(6),

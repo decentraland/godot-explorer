@@ -131,7 +131,11 @@ export type { TooltipArrow, TooltipSize } from './Tooltip';
 export { Alert } from './Alert';
 export type { AlertBackground } from './Alert';
 export { Notification } from './Notification';
-export { BugReportDialog, BUG_DESCRIPTION_MAX } from './BugReportDialog';
+export {
+  BugReportDialog,
+  BUG_DESCRIPTION_MAX,
+  BUG_SCREENSHOTS_MAX,
+} from './BugReportDialog';
 export { FriendCard } from './FriendCard';
 export { FriendHeader } from './FriendHeader';
 export { FriendRow } from './FriendRow';
