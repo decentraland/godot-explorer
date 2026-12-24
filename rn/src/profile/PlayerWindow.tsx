@@ -59,12 +59,11 @@ function ConnectedPlayer({
     mounted.current = true;
     let generation = 0;
     let active = true;
-    const refresh = () => {
+    const refresh = (retryMutes = false) => {
       const mine = ++generation;
-      setState(prev => ({ ...prev, relationship: 'loading' }));
       Promise.all([
         session.relationship(address),
-        session.loadMutes().then(
+        session.loadMutes(retryMutes).then(
           () => true,
           () => false,
         ),
@@ -82,7 +81,7 @@ function ConnectedPlayer({
           if (mine === generation) setState({ relationship: 'error' });
         });
     };
-    refresh();
+    refresh(attempt > 0);
     session
       .mutual(address)
       .then(mutual => {

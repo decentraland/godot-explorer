@@ -75,9 +75,11 @@ export function createSocialSession(deps: SocialDeps) {
   const online = new Set<string>();
   /** Who blocked the user: hidden in the world like the ones the user blocked. */
   let blockedBy = new Set<string>();
+  const pendingBlocks = new Set<string>();
   let hidden = new Set<string>();
   let mutes: Set<string> | undefined;
-  let loadingMutes: Promise<void> | undefined;
+  let muteLoad: Promise<void> | undefined;
+  let muteLoadFailed = false;
   let lists: SocialLists | null = null;
   let firstLoad: Promise<SocialLists> | null = null;
   let generation = 0;
@@ -92,6 +94,7 @@ export function createSocialSession(deps: SocialDeps) {
     if (!stopped) {
       hidden = new Set([
         ...(lists?.blocked.map(p => p.address) ?? []),
+        ...pendingBlocks,
         ...blockedBy,
       ]);
       deps.setBlocked([...hidden]);
@@ -99,9 +102,11 @@ export function createSocialSession(deps: SocialDeps) {
   }
 
   // Text mutes must never reach setBlocked: that also hides avatars and voice.
-  async function loadMutes() {
-    if (mutes) return;
-    loadingMutes ??= api
+  function loadMutes(retry = false) {
+    // Share failures too: only a reconnect or an explicit retry starts another request.
+    if (muteLoad && !(retry && muteLoadFailed)) return muteLoad;
+    muteLoadFailed = false;
+    muteLoad = api
       .mutes()
       .then(rows => {
         if (stopped) return;
@@ -109,10 +114,11 @@ export function createSocialSession(deps: SocialDeps) {
         deps.setChatMutes([...mutes]);
         if (mutes.size) notify('friends');
       })
-      .finally(() => {
-        loadingMutes = undefined;
+      .catch(error => {
+        muteLoadFailed = true;
+        throw error;
       });
-    return loadingMutes;
+    return muteLoad;
   }
 
   async function fetchLists(mine: number): Promise<SocialLists> {
@@ -128,6 +134,7 @@ export function createSocialSession(deps: SocialDeps) {
     }
     const excluded = new Set([
       ...blocks.map(b => lower(b.address)),
+      ...pendingBlocks,
       ...blockedBy,
     ]);
     const visibleFriends = friends.filter(f => !excluded.has(lower(f.address)));
@@ -157,6 +164,9 @@ export function createSocialSession(deps: SocialDeps) {
     const mine = ++generation;
     return fetchLists(mine).then(next => {
       if (mine === generation && !stopped) {
+        for (const p of next.blocked) pendingBlocks.delete(p.address);
+        for (const address of pendingBlocks)
+          next.blocked.push(unresolved(address));
         lists = next;
         pushBlocked();
         notify('friends');
@@ -212,6 +222,7 @@ export function createSocialSession(deps: SocialDeps) {
       // A reconnect may have missed events: the server sends the current statuses again.
       if (wasLive) {
         online.clear();
+        loadMutes(true).catch(() => undefined);
         playerListeners.forEach(listener => listener());
         refresh();
       }
@@ -239,6 +250,8 @@ export function createSocialSession(deps: SocialDeps) {
       if (stopped) return;
       if (run === api.block || run === api.unblock) {
         ++generation;
+        if (run === api.block) pendingBlocks.add(address);
+        else pendingBlocks.delete(address);
         if (lists) {
           const blocked = lists.blocked.filter(p => p.address !== address);
           if (run === api.block) blocked.push(unresolved(address));
@@ -249,12 +262,8 @@ export function createSocialSession(deps: SocialDeps) {
             sent: lists.sent.filter(r => r.profile.address !== address),
             received: lists.received.filter(r => r.profile.address !== address),
           };
-          pushBlocked();
-        } else {
-          if (run === api.block) hidden.add(address);
-          else if (!blockedBy.has(address)) hidden.delete(address);
-          deps.setBlocked([...hidden]);
         }
+        pushBlocked();
         notify('friends');
       }
       playerListeners.forEach(listener => listener(address));
@@ -333,11 +342,19 @@ export function createSocialSession(deps: SocialDeps) {
       // A block without a previous friendship has no friendship action.
       const [status, blocks] = await Promise.all([
         api.relationship(address),
-        api.blockingStatus(),
+        api.blockingStatus().catch(() => null),
       ]);
-      const matches = (value: string) => lower(value) === lower(address);
-      if (blocks.blockedUsers.some(matches)) return 'blocked' as const;
-      if (blocks.blockedByUsers.some(matches)) return 'blockedBy' as const;
+      const key = lower(address);
+      const matches = (value: string) => lower(value) === key;
+      if (
+        pendingBlocks.has(key) ||
+        (blocks
+          ? blocks.blockedUsers.some(matches)
+          : lists?.blocked.some(p => matches(p.address)))
+      )
+        return 'blocked' as const;
+      if (blocks ? blocks.blockedByUsers.some(matches) : blockedBy.has(key))
+        return 'blockedBy' as const;
       return status;
     },
     async mutual(address: string) {
@@ -347,9 +364,6 @@ export function createSocialSession(deps: SocialDeps) {
       return { count: page.total, faces };
     },
     loadMutes,
-    get mutesReady() {
-      return !!mutes;
-    },
     isMuted: (address: string) => mutes?.has(lower(address)) ?? false,
     hidesChat(address: string) {
       const key = lower(address);

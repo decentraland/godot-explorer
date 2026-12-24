@@ -9,8 +9,7 @@ export const initialChatFeed: ChatFeed = { lines: [], unread: 0 };
 export type ChatFeedAction =
   | { type: 'line'; line: ChatLine; chatOpen: boolean }
   | { type: 'read' }
-  | { type: 'filter'; hidden: (address: string) => boolean }
-  | { type: 'unread'; count: number };
+  | { type: 'filter'; hidden: (address: string) => boolean };
 
 export function chatFeedReducer(
   state: ChatFeed,
@@ -33,7 +32,5 @@ export function chatFeedReducer(
     }
     case 'read':
       return state.unread ? { ...state, unread: 0 } : state;
-    case 'unread':
-      return { ...state, unread: action.count };
   }
 }

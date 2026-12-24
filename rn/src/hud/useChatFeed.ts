@@ -69,24 +69,15 @@ export function useChatFeed(api: HudApi, chatOpen: boolean, welcome = true) {
         },
       });
     }
-    const stop = api.subscribe(async event => {
+    const stop = api.subscribe(event => {
       if (event.type === 'chat') {
-        const chatWasOpen = open.current;
-        if (
-          session &&
-          !session.mutesReady &&
-          event.data.address !== SYSTEM_ADDRESS
-        ) {
-          await session.loadMutes().catch(() => undefined);
-          if (!alive) return;
-        }
-        seq.current += 1;
         const { address, message, timestamp, profile } = event.data;
         if (session !== socialSession() || session?.hidesChat(address)) return;
+        seq.current += 1;
         const id = `${timestamp}-${seq.current}`;
         dispatch({
           type: 'line',
-          chatOpen: chatWasOpen || open.current,
+          chatOpen: open.current,
           line:
             address === SYSTEM_ADDRESS
               ? { id, address, timestamp, ...systemLine(message) }

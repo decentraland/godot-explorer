@@ -45,8 +45,7 @@ function fixture() {
       return () => changed.delete(fn);
     },
     mutual: async () => null,
-    mutesReady: true,
-    loadMutes: async () => {},
+    loadMutes: jest.fn(async () => {}),
     isMuted: () => muted,
     hidesChat: (address: string) => muted && address === OTHER,
     setMuted: jest.fn(async (_address: string, value: boolean) => {
@@ -145,7 +144,7 @@ it.each(['friends', 'requests', 'nearby'] as const)(
           state={{
             status: 'ready',
             friends: [
-              { ...person, status: 'online' },
+              { ...person, status: 'online', place: 'Genesis Plaza' },
               { ...person, address: NEXT, name: 'Offline', status: 'offline' },
             ],
             requests: [{ ...person, direction: 'received' }],
@@ -154,7 +153,7 @@ it.each(['friends', 'requests', 'nearby'] as const)(
         />,
       );
     });
-    await press('Other');
+    await press(tab === 'friends' ? 'Other, Genesis Plaza' : 'Other');
     expect(select).toHaveBeenCalledWith(OTHER);
     if (tab === 'friends') {
       await press('Offline');
@@ -225,6 +224,22 @@ it('retries unknown status and drops late results and old-account taps', async (
   expect(mockSession.sendRequest).not.toHaveBeenCalled();
 });
 
+it('keeps the actions visible while a stream update is loading', async () => {
+  await mount();
+  let finish!: (value: Relationship) => void;
+  mockSession.relationship.mockImplementationOnce(
+    () =>
+      new Promise(resolve => {
+        finish = resolve;
+      }),
+  );
+  await act(async () => mockSession.update('received'));
+  expect(button('ADD FRIEND')).toBeDefined();
+  expect(button('Profile actions')).toBeDefined();
+  await act(async () => finish('received'));
+  expect(button('Accept')).toBeDefined();
+});
+
 it('never offers actions on self or an invalid address', async () => {
   await mount(SELF);
   expect(button('Profile actions')).toBeUndefined();
@@ -232,7 +247,7 @@ it('never offers actions on self or an invalid address', async () => {
   expect(mockSession.relationship).not.toHaveBeenCalled();
 });
 
-it('mute removes history and unread, ignores raw engine totals, and allows future text after unmute', async () => {
+async function mountChat() {
   let emit!: (event: HudEvent) => void;
   let feed!: ReturnType<typeof useChatFeed>['feed'];
   const api = {
@@ -260,14 +275,32 @@ it('mute removes history and unread, ignores raw engine totals, and allows futur
       emit({ type: 'unread_chat', data: { count: 15 } });
       emit({ type: 'chat', data: { address, message: 'hi', timestamp: 1 } });
     });
+  return { message, feed: () => feed };
+}
+
+it('chat never waits for or retries the mute endpoint, and filters history on recovery', async () => {
+  mockSession.loadMutes.mockImplementation(() => new Promise<void>(() => {}));
+  const { message, feed } = await mountChat();
+  await message(OTHER);
+  await message(NEXT);
+  await message(OTHER);
+  expect(mockSession.loadMutes).toHaveBeenCalledTimes(1);
+  expect(feed().unread).toBe(3);
+  await act(async () => mockSession.setMuted(OTHER, true));
+  expect(feed().lines.map(line => line.address)).toEqual([NEXT]);
+  expect(feed().unread).toBe(1);
+});
+
+it('mute removes history and unread, ignores raw engine totals, and allows future text after unmute', async () => {
+  const { message, feed } = await mountChat();
   await message(OTHER);
   await choose('mute');
   await message(OTHER);
-  expect(feed).toEqual({ lines: [], unread: 0 });
+  expect(feed()).toEqual({ lines: [], unread: 0 });
   await message(NEXT);
-  expect(feed.unread).toBe(1);
+  expect(feed().unread).toBe(1);
   await act(async () => tree.root.findByType(Menu).props.onSelect('unmute'));
   await message(OTHER);
-  expect(feed.lines.map(line => line.address)).toEqual([NEXT, OTHER]);
-  expect(feed.unread).toBe(2);
+  expect(feed().lines.map(line => line.address)).toEqual([NEXT, OTHER]);
+  expect(feed().unread).toBe(2);
 });

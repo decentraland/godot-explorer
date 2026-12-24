@@ -136,7 +136,6 @@ export function ProfileTab({ footer, params }: ScreenProps<'profile'>) {
     onRetryEquipped: equipped.retry,
   };
   const address = () => copy(profile?.address ?? '', t('TOAST_ADDRESS_COPIED'));
-  // Opened from the world the profile is a window over the blurred game, not the tab's sheet.
   if (remote && profile) {
     return (
       <PlayerWindow

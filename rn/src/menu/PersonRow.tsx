@@ -100,7 +100,9 @@ export function PersonRow({
           ? {
               onPress,
               accessibilityRole: 'button' as const,
-              accessibilityLabel: person.name,
+              accessibilityLabel: subtitle
+                ? `${person.name}, ${subtitle}`
+                : person.name,
             }
           : {})}
       >

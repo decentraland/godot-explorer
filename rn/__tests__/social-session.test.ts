@@ -25,6 +25,8 @@ function service() {
     peers: [] as { address: string; parcel: [number, number] }[],
   };
   const writes: string[] = [];
+  const failures = new Set<string>();
+  const requests: string[] = [];
   let reads = 0;
   const page = (results: unknown[]) => ({
     data: { results, total: results.length },
@@ -32,6 +34,8 @@ function service() {
   const fetchImpl = (async (url: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET';
     const path = url.replace(/^https:\/\/[^/]+/, '').split('?')[0];
+    requests.push(path);
+    if (failures.has(path)) throw new Error('offline');
     let body: unknown = {};
     if (url.startsWith(URLS.assetBundleRegistryProfiles)) {
       const { ids } = JSON.parse(String(init?.body)) as { ids: string[] };
@@ -81,7 +85,7 @@ function service() {
       json: async () => body,
     } as Response;
   }) as typeof fetch;
-  return { state, writes, fetchImpl, reads: () => reads };
+  return { state, writes, failures, requests, fetchImpl, reads: () => reads };
 }
 
 function setup(nearby: NearbyPlayer[] = []) {
@@ -172,6 +176,56 @@ describe('social session', () => {
     session.stop();
     await session.block(BEN);
     expect(server.writes).toEqual(['DELETE /v1/mutes', 'POST /v1/mutes']);
+  });
+
+  it('remembers a mute failure until a reconnect, then updates the engine', async () => {
+    jest.useFakeTimers();
+    const { session, server, receive, sockets, textMutes } = setup();
+    try {
+      server.failures.add('/v1/mutes');
+      session.start();
+      await jest.advanceTimersByTimeAsync(0);
+      receive({ type: 'ready' });
+      await expect(session.loadMutes()).rejects.toThrow();
+      expect(server.requests.filter(p => p === '/v1/mutes')).toHaveLength(1);
+      server.failures.clear();
+      sockets[0].onclose?.();
+      await jest.advanceTimersByTimeAsync(1000);
+      receive({ type: 'ready' });
+      await jest.advanceTimersByTimeAsync(0);
+      expect(textMutes).toEqual([[GUS]]);
+      expect(session.hidesChat(GUS)).toBe(true);
+    } finally {
+      session.stop();
+      jest.useRealTimers();
+    }
+  });
+
+  it('uses cached blocks in both directions when the status endpoint fails', async () => {
+    const { session, server } = setup();
+    await session.current();
+    server.failures.add('/v1/blocking-status');
+    expect(await session.relationship(EVE)).toBe('blocked');
+    expect(await session.relationship(FOX)).toBe('blockedBy');
+    expect(await session.relationship(HAL)).toBe('none');
+  });
+
+  it('keeps a local block through a stream update and a stale list until unblocked', async () => {
+    const { session, server, blocked, event, receive } = setup();
+    server.failures.add('/v2/blocks');
+    session.start();
+    await expect(session.current()).rejects.toThrow();
+    receive({ type: 'ready' });
+    await session.block(HAL);
+    event('block_updates', { address: GUS, isBlocked: true });
+    expect(blocked[blocked.length - 1]).toContain(HAL);
+    server.failures.clear();
+    await flush();
+    await session.current();
+    expect(session.hidesChat(HAL)).toBe(true);
+    await session.unblock(HAL);
+    expect(session.hidesChat(HAL)).toBe(false);
+    session.stop();
   });
 
   it('checks blocks even for someone with no friendship history', async () => {
