@@ -372,18 +372,6 @@ describe('Streak landing', () => {
     act(() => tree.unmount());
     expect(calls).not.toContain('requeue');
   });
-
-  it('closes when the app enters a world', async () => {
-    const { api } = fakeApi();
-    setCoreForTests({
-      ...createMockCore({ signedIn: true }),
-      state: () => ({ tag: 'InWorld' }),
-    } as never);
-    mount(<StreakFlow api={api} />);
-    act(() => openStreak(CLAIM));
-    await flush();
-    expect(isStreakOpen()).toBe(false);
-  });
 });
 
 describe('Streak rewards', () => {

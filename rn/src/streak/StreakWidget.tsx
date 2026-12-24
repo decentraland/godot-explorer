@@ -6,7 +6,12 @@ import { SIDE } from '../discover/gutter';
 import { t } from '../i18n';
 import { useStreakApi } from './api';
 import { streakDays } from './copy';
-import { openStreak, streakLanded, useStreakVersion } from './store';
+import {
+  openStreak,
+  streakLanded,
+  takeLanding,
+  useStreakVersion,
+} from './store';
 
 const SCREEN = 'LOGIN_STREAK_WIDGET_SHOW';
 
@@ -46,6 +51,8 @@ export function StreakWidget({
   useEffect(() => {
     if (active) {
       streakLanded();
+      // A landing nobody took must not open the modal over whatever comes next.
+      return takeLanding;
     }
   }, [active, visit]);
   if (!view || !visible) {

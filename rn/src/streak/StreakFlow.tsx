@@ -19,6 +19,7 @@ import {
   closeStreak,
   currentStreak,
   openStreak,
+  streakChanged,
   streakShown,
   takeLanding,
   useStreakLanded,
@@ -95,7 +96,14 @@ export function StreakFlow({ api = coreStreakApi }: { api?: StreakApi }) {
   };
   // A landing's celebration or reminder waits for whatever else is up to close.
   useEffect(() => {
-    if (!landed || open || addingEmail || modalShowing || upgrading) {
+    if (
+      !landed ||
+      open ||
+      addingEmail ||
+      modalShowing ||
+      upgrading ||
+      inWorld
+    ) {
       return;
     }
     const frame = requestAnimationFrame(() => {
@@ -106,16 +114,20 @@ export function StreakFlow({ api = coreStreakApi }: { api?: StreakApi }) {
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [landed, open, addingEmail, modalShowing, upgrading, api]);
+  }, [landed, open, addingEmail, modalShowing, upgrading, inWorld, api]);
   // A host unmount with the session still live must not lose a landing that never rendered.
   // `release` is left out: it reads `currentStreak()` and `apiRef`, so the first closure is never stale.
   useEffect(() => release, []);
-  // A world entry (a deeplink, a push) leaves no modal over the world.
+  // A world entry (a deeplink, a push) leaves no modal over the world. Only the entry: Discover
+  // opens over a live world from the menu, and its modal must stay.
+  const wasInWorld = useRef(inWorld);
   useEffect(() => {
-    if (inWorld && open) {
+    const entered = inWorld && !wasInWorld.current;
+    wasInWorld.current = inWorld;
+    if (entered && currentStreak()) {
       release();
     }
-  }, [inWorld, open]);
+  }, [inWorld]);
   useEffect(() => {
     if (!upgrading || addingEmail) {
       return;
@@ -193,6 +205,7 @@ export function StreakModalView({
     const result = await api.claim();
     claiming.current = false;
     if (result === 'granted') {
+      streakChanged();
       const after = api.modal();
       if (after) {
         setRow({ days: after.days, completed: after.completed });
