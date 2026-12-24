@@ -136,12 +136,12 @@ pub struct WalletStreak {
     pub d3_claimed: bool,
     pub d7_claimed: bool,
     pub pending: Option<Celebration>,
-    /// The not-yet-counted day whose reminder Discover already showed.
-    pub reminder_day: u32,
+    /// The local day whose reminder Discover already showed.
+    pub reminded_on: Option<i64>,
     /// What the last landing modal took, to give back if it never reached the screen. The take is
     /// saved at once but this is not, so it only covers the process that took it.
     #[serde(skip)]
-    taken: Option<(Option<Celebration>, u32)>,
+    taken: Option<(Option<Celebration>, Option<i64>)>,
 }
 
 impl WalletStreak {
@@ -179,7 +179,8 @@ impl WalletStreak {
             }
             Some(_) => {
                 self.progress_day = self.floor() + 1;
-                self.pending = Some(Celebration::Lost);
+                // The reminder already said it today: the player does not hear it twice.
+                self.pending = (self.reminded_on != Some(today)).then_some(Celebration::Lost);
             }
         }
         self.last_credit_day = Some(today);
@@ -377,11 +378,11 @@ impl WalletStreak {
     /// The modal for a Discover landing, shown once: a fresh credit's celebration, else a
     /// reminder for a day not counted yet.
     pub fn take_landing_modal(&mut self, today: i64) -> Option<StreakModal> {
-        let before = (self.pending, self.reminder_day);
+        let before = (self.pending, self.reminded_on);
         let modal = self.take_landing(today);
         if modal.is_some() {
-            // A moved reminder day means the reminder was returned: any celebration was dropped.
-            let pending = if self.reminder_day == before.1 {
+            // A moved reminder means the reminder was returned: any celebration was dropped.
+            let pending = if self.reminded_on == before.1 {
                 before.0
             } else {
                 None
@@ -393,9 +394,9 @@ impl WalletStreak {
 
     /// Gives back what the last landing modal took when it never reached the screen.
     pub fn requeue_landing(&mut self) {
-        if let Some((pending, reminder_day)) = self.taken.take() {
+        if let Some((pending, reminded_on)) = self.taken.take() {
             self.pending = pending;
-            self.reminder_day = reminder_day;
+            self.reminded_on = reminded_on;
         }
     }
 
@@ -408,10 +409,10 @@ impl WalletStreak {
             }
         }
         let pending = self.pending_day(today);
-        if pending == 0 || self.reminder_day == pending {
+        if pending == 0 || self.reminded_on == Some(today) {
             return None;
         }
-        self.reminder_day = pending;
+        self.reminded_on = Some(today);
         Some(self.current_modal(today))
     }
 

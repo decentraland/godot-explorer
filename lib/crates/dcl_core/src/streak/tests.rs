@@ -133,7 +133,7 @@ fn a_landing_modal_that_never_showed_comes_back() {
 
     assert!(streak.take_landing_modal(MONDAY + 1).is_some());
     streak.requeue_landing();
-    assert_eq!(streak.reminder_day, 0);
+    assert_eq!(streak.reminded_on, None);
     assert!(streak.take_landing_modal(MONDAY + 1).is_some());
 }
 
@@ -145,7 +145,7 @@ fn a_dropped_celebration_is_not_given_back_with_the_reminder() {
     assert!(streak.take_landing_modal(MONDAY + 3).is_some());
     streak.requeue_landing();
     assert_eq!(streak.pending, None);
-    assert_eq!(streak.reminder_day, 0);
+    assert_eq!(streak.reminded_on, None);
 }
 
 #[test]
@@ -349,4 +349,39 @@ fn local_days_follow_the_calendar() {
     assert_eq!(campaign_for(3).unwrap().name, "LoginStreakD3");
     assert_eq!(campaign_for(7).unwrap().name, "LoginStreakD7");
     assert!(campaign_for(5).is_none());
+}
+
+#[test]
+fn the_reset_reminder_shows_even_when_it_reuses_an_earlier_reminders_day_number() {
+    let mut streak = WalletStreak::default();
+    days(&mut streak, MONDAY, 3);
+    streak.take_landing_modal(MONDAY + 2);
+    // Day 4's reminder, then the player misses it and the next day too.
+    assert_eq!(streak.take_landing_modal(MONDAY + 3).unwrap().day, 4);
+    let reset = streak.take_landing_modal(MONDAY + 5).unwrap();
+    assert_eq!(reset.kind, Kind::LostAfterCheckpoint);
+}
+
+#[test]
+fn a_reset_already_announced_is_not_celebrated_again_after_the_jump_in() {
+    let mut streak = WalletStreak::default();
+    days(&mut streak, MONDAY, 3);
+    streak.take_landing_modal(MONDAY + 2);
+    assert_eq!(
+        streak.take_landing_modal(MONDAY + 5).unwrap().kind,
+        Kind::LostAfterCheckpoint
+    );
+    streak.credit(MONDAY + 5);
+    assert_eq!(streak.take_landing_modal(MONDAY + 5), None);
+}
+
+#[test]
+fn an_unannounced_reset_is_celebrated_after_the_jump_in() {
+    let mut streak = WalletStreak::default();
+    days(&mut streak, MONDAY, 3);
+    streak.credit(MONDAY + 5);
+    assert_eq!(
+        streak.take_landing_modal(MONDAY + 5).unwrap().kind,
+        Kind::LostAfterCheckpoint
+    );
 }
