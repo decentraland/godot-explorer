@@ -1,0 +1,516 @@
+appId: org.decentraland.godotexplorer
+name: Discover landscape
+---
+# The Discover panel of the world menu and the way into each section from its rail. Needs an English device.
+# Social is left out (manual: it reaches other players, and Maestro hangs reading it). Nothing is sent: the
+# report forms are only opened and closed, never tap SUBMIT.
+# Places and events are live data, so cards are tapped by position.
+# Fails today wherever the app's native crash hits: it dies some seconds after the world menu is opened.
+- runFlow: subflows/ensure-world.yaml
+- tapOn: "Menu"
+- extendedWaitUntil:
+    visible: "Featured"
+    timeout: 60000
+- assertVisible: "Genesis Plaza"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      # "by" and the creator are two texts side by side.
+      - assertVisible:
+          text: "Decentraland.*"
+          rightOf: "by"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # iOS lists "by" and the author as two elements.
+      - assertVisible:
+          text: "Decentraland.*"
+          rightOf: "by"
+- assertVisible:
+    text: ".+"
+    below: "Featured"
+- assertVisible: "Events"
+
+# A place card opens its modal, which closes with the X or by tapping outside.
+# Android takes cards by position; iOS has each card as a button named after the place.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          point: "25%,44%"
+      - extendedWaitUntil:
+          visible: "JUMP IN"
+          timeout: 15000
+      - assertVisible: "By .+"
+      - tapOn:
+          point: "80%,25%"
+      - extendedWaitUntil:
+          notVisible: "JUMP IN"
+          timeout: 10000
+      - tapOn:
+          point: "25%,44%"
+      - extendedWaitUntil:
+          visible: "JUMP IN"
+          timeout: 15000
+      - tapOn:
+          point: "6%,50%"
+      - extendedWaitUntil:
+          notVisible: "JUMP IN"
+          timeout: 10000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: "Genesis Plaza"
+          below: "Featured"
+      - extendedWaitUntil:
+          visible: "JUMP IN"
+          timeout: 15000
+      - assertVisible: "By .+"
+      - tapOn: "Close"
+      - extendedWaitUntil:
+          notVisible: "JUMP IN"
+          timeout: 10000
+      - tapOn:
+          text: "Genesis Plaza"
+          below: "Featured"
+      - extendedWaitUntil:
+          visible: "JUMP IN"
+          timeout: 15000
+      # Outside the modal, on the left margin of the screen. Percent points are not usable in landscape on iOS: the
+      # runner computes them against the portrait size.
+      - tapOn:
+          point: "20,200"
+      - extendedWaitUntil:
+          notVisible: "JUMP IN"
+          timeout: 10000
+- assertVisible: "Featured"
+
+# An event card opens the same modal, with JUMP IN when live and REMIND ME when upcoming.
+# Swipes and points are Android's; iOS scrolls to the Explore more button, takes the first card above it and closes by the X's name.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - swipe:
+          start: 30%,80%
+          end: 30%,35%
+      - swipe:
+          start: 30%,80%
+          end: 30%,20%
+      - assertVisible: "EXPLORE MORE"
+      - tapOn:
+          point: "28%,33%"
+      - extendedWaitUntil:
+          visible: "JUMP IN|REMIND ME|REMINDER SET"
+          timeout: 15000
+      - assertVisible: "By .+"
+      - tapOn:
+          point: "80%,25%"
+      - extendedWaitUntil:
+          notVisible: "JUMP IN|REMIND ME|REMINDER SET"
+          timeout: 10000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scrollUntilVisible:
+          element: "Explore more"
+      - tapOn:
+          text: ".+"
+          below: "Events"
+          above: "Explore more"
+          index: 0
+      - extendedWaitUntil:
+          visible: "JUMP IN|REMIND ME|REMINDER SET"
+          timeout: 15000
+      - assertVisible: "By .+"
+      - tapOn: "Close"
+      - extendedWaitUntil:
+          notVisible: "JUMP IN|REMIND ME|REMINDER SET"
+          timeout: 10000
+
+# Closing and reopening the menu.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          point: "75%,25%"
+      - extendedWaitUntil:
+          notVisible: "EXPLORE MORE"
+          timeout: 10000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: "Close"
+          index: 0
+      - extendedWaitUntil:
+          notVisible: "Explore more"
+          timeout: 10000
+- tapOn: "Menu"
+- extendedWaitUntil:
+    visible: "Featured"
+    timeout: 30000
+
+# Three dots: share sheet, content report form and bug report.
+- tapOn: "More options"
+- tapOn: "Share"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: ".*Join Me At Genesis Plaza.*"
+          timeout: 20000
+      - runFlow: subflows/close-external.yaml
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: "(?i).*join me at genesis plaza.*"
+          timeout: 20000
+      # iOS closes the share sheet by swiping it down, pixels of the landscape screen.
+      - swipe:
+          start: "422,250"
+          end: "422,385"
+          duration: 400
+- extendedWaitUntil:
+    visible: "More options"
+    timeout: 30000
+- tapOn: "More options"
+- tapOn: "Report Content"
+# iOS shows the form in the Safari app or a browser tab: it is checked that the menu was left.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: ".*Report Content Policy.*"
+          timeout: 60000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          notVisible: "More options"
+          timeout: 60000
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "More options"
+    timeout: 30000
+- tapOn: "More options"
+- tapOn: "Report bug"
+- extendedWaitUntil:
+    visible: "Bug Report"
+    timeout: 20000
+- assertVisible: "Issue Type.*"
+- assertVisible: "Description.*"
+- assertVisible: "SUBMIT"
+- tapOn: "CANCEL"
+- extendedWaitUntil:
+    notVisible: "Bug Report"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "More options"
+    timeout: 30000
+
+# Rail: each section opens. Notifications stays in the drawer; the others are pages over the world.
+- tapOn: "Notifications"
+- assertNotVisible: "Featured"
+- assertVisible: "Notifications"
+- tapOn: "Discover"
+- extendedWaitUntil:
+    visible: "Featured"
+    timeout: 20000
+- tapOn: "Backpack"
+- extendedWaitUntil:
+    visible: "BODY"
+    timeout: 60000
+- runFlow: subflows/back-to-world.yaml
+- tapOn: "Menu"
+- tapOn: "Settings"
+- extendedWaitUntil:
+    visible: "Graphics"
+    timeout: 60000
+- runFlow: subflows/back-to-world.yaml
+- tapOn: "Menu"
+- tapOn: "Profile"
+- extendedWaitUntil:
+    visible: "EDIT PROFILE"
+    timeout: 60000
+- runFlow: subflows/back-to-world.yaml
+
+# JUMP IN from a card leaves for that place: the second Featured one, the first being where the player is.
+- tapOn: "Menu"
+- extendedWaitUntil:
+    visible: "Featured"
+    timeout: 30000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          point: "47%,44%"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: ".+"
+          below: "Featured"
+          above: "Events"
+          index: 1
+- extendedWaitUntil:
+    visible: "JUMP IN"
+    timeout: 15000
+- tapOn: "JUMP IN"
+- extendedWaitUntil:
+    notVisible: "JUMP IN"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "Menu"
+    timeout: 180000
+- tapOn: "Menu"
+- extendedWaitUntil:
+    visible: "Featured"
+    timeout: 60000
+- assertNotVisible:
+    text: "Genesis Plaza"
+    above: "Featured"
+
+# EXPLORE MORE opens Discover full screen, and its back arrow returns to the world.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - swipe:
+          start: 30%,80%
+          end: 30%,35%
+      - swipe:
+          start: 30%,80%
+          end: 30%,20%
+      - tapOn: "(?i)explore more"
+      - extendedWaitUntil:
+          visible: "Last Played|Popular|Jump back in"
+          timeout: 30000
+      - tapOn:
+          point: "9%,8%"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scrollUntilVisible:
+          element: "Explore more"
+      - tapOn: "Explore more"
+      - extendedWaitUntil:
+          visible: "Last Played|Popular|Jump back in"
+          timeout: 30000
+      - tapOn:
+          text: "Back"
+          index: 0
+- extendedWaitUntil:
+    visible: ".*FPS.*"
+    timeout: 30000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setOrientation: LANDSCAPE_LEFT
+- extendedWaitUntil:
+    visible: "(?i)explore more"
+    timeout: 30000
+
+# Known failures from here on.
+# That Discover is the home one (04-discover.yaml) without the bottom bar. Fails today: it has no search field,
+# Popular, New in Decentraland or categories, and lists placeholder friends. The search icon in its header does
+# nothing yet (pending implementation) and is not tapped.
+- tapOn: "(?i)explore more"
+- extendedWaitUntil:
+    visible: "Last Played|Popular|Jump back in"
+    timeout: 30000
+- assertNotVisible: "PlayerName|Place Name|User p name|Username"
+- assertVisible: "Search"
+- assertVisible:
+    text: ".+"
+    below: "Search"
+    above: "Popular"
+- assertVisible:
+    text: "Genesis Plaza"
+    below: "Jump back in"
+    above: "Popular"
+# iOS does not expose the like rate of a card: the card, which is a button named after the place, is checked instead.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible:
+          text: "[0-9]+%"
+          below: "Popular"
+          above: "Friends.*|New in Decentraland"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          text: ".+"
+          below: "Popular"
+          above: "Friends.*|New in Decentraland"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - swipe:
+          start: 50%,80%
+          end: 50%,20%
+      - swipe:
+          start: 50%,80%
+          end: 50%,20%
+      - assertVisible: "New in Decentraland"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scrollUntilVisible:
+          element: "New in Decentraland"
+      - assertVisible: "New in Decentraland"
+- assertVisible: "SOCIAL"
+- assertVisible: "MUSIC"
+- assertVisible: "GAME"
+- assertVisible: "ART"
+- assertVisible: "FASHION"
+- assertVisible: "Events"
+- assertNotVisible: "explore"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          point: "9%,8%"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: "Back"
+          index: 0
+- extendedWaitUntil:
+    visible: ".*FPS.*"
+    timeout: 30000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setOrientation: LANDSCAPE_LEFT
+
+# A reminder stays set after the menu is closed. Only runs when the last event of the rail is upcoming; the
+# reminder is turned off again.
+# The reminder: iOS takes the first event of the rail by name instead of swiping to the last by position.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - swipe:
+          start: 45%,35%
+          end: 18%,35%
+      - swipe:
+          start: 45%,35%
+          end: 18%,35%
+      - swipe:
+          start: 45%,35%
+          end: 18%,35%
+      - swipe:
+          start: 45%,35%
+          end: 18%,35%
+      - tapOn:
+          point: "40%,33%"
+      - extendedWaitUntil:
+          visible: "JUMP IN|REMIND ME"
+          timeout: 15000
+      - runFlow:
+          when:
+            visible: "REMIND ME"
+          commands:
+            - tapOn: "REMIND ME"
+            - assertVisible: "REMINDER SET"
+            - tapOn:
+                point: "80%,25%"
+            - tapOn:
+                point: "75%,25%"
+            - tapOn: "Menu"
+            - swipe:
+                start: 30%,80%
+                end: 30%,35%
+            - swipe:
+                start: 30%,80%
+                end: 30%,20%
+            - swipe:
+                start: 45%,35%
+                end: 18%,35%
+            - swipe:
+                start: 45%,35%
+                end: 18%,35%
+            - swipe:
+                start: 45%,35%
+                end: 18%,35%
+            - swipe:
+                start: 45%,35%
+                end: 18%,35%
+            - tapOn:
+                point: "40%,33%"
+            - extendedWaitUntil:
+                visible: "REMINDER SET"
+                timeout: 15000
+            - tapOn: "REMINDER SET"
+            - assertVisible: "REMIND ME"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          when:
+            notVisible: "More options"
+          commands:
+            - tapOn: "Menu"
+      - scrollUntilVisible:
+          element: "Explore more"
+      - tapOn:
+          text: ".+"
+          below: "Events"
+          above: "Explore more"
+          index: 0
+      - extendedWaitUntil:
+          visible: "JUMP IN|REMIND ME"
+          timeout: 15000
+      - runFlow:
+          when:
+            visible: "REMIND ME"
+          commands:
+            - tapOn: "REMIND ME"
+            - assertVisible: "REMINDER SET"
+            - tapOn: "Close"
+            - runFlow:
+                when:
+                  notVisible: "More options"
+                commands:
+                  - tapOn: "Menu"
+            - scrollUntilVisible:
+                element: "Explore more"
+            - tapOn:
+                text: ".+"
+                below: "Events"
+                above: "Explore more"
+                index: 0
+            - extendedWaitUntil:
+                visible: "REMINDER SET"
+                timeout: 15000
+            - tapOn: "REMINDER SET"
+            - assertVisible: "REMIND ME"

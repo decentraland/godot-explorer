@@ -1,0 +1,23 @@
+# From a page opened over the world, returns to it: Android with the system Back, iOS with the page's own Back button.
+appId: org.decentraland.godotexplorer
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - pressKey: back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: "Back"
+          index: 0
+- extendedWaitUntil:
+    visible: ".*FPS.*"
+    timeout: 30000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setOrientation: LANDSCAPE_LEFT

@@ -1,0 +1,13 @@
+# Waits until BUTTON can be pressed: the entry buttons stay disabled while the avatar loads and a tap then is
+# lost. `enabled: true` does not wait: it matches the label, which is always enabled.
+appId: org.decentraland.godotexplorer
+---
+- extendedWaitUntil:
+    visible: "${BUTTON}"
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      text: "${BUTTON}"
+      enabled: false
+    # The runner can hang 10 s reading the button as it redraws: leave room for it to ask again.
+    timeout: 30000

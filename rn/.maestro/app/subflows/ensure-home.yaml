@@ -1,0 +1,12 @@
+# Starting point for the flows that work on the Discover home: clean app data, signed in as the device's
+# guest. What the services keep for that account (profile, favorites) carries over between runs.
+appId: org.decentraland.godotexplorer
+---
+- clearState
+- launchApp
+# A flow that was in a world leaves the phone in landscape, and points are then computed for that screen.
+- setOrientation: PORTRAIT
+- extendedWaitUntil:
+    visible: "PLAY AS GUEST"
+    timeout: 60000
+- runFlow: guest-sign-in.yaml

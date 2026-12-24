@@ -1,0 +1,16 @@
+# Leaves the Backpack with its back arrow and opens it again from the world menu.
+appId: org.decentraland.godotexplorer
+---
+- tapOn: "Back"
+# The world's HUD first: asked for while it closes, the runner can hang on the removed title and call it visible.
+- extendedWaitUntil:
+    visible: "Menu"
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible: "Wearables"
+    timeout: 20000
+- tapOn: "Menu"
+- tapOn: "Backpack"
+- extendedWaitUntil:
+    visible: "Wearables"
+    timeout: 60000

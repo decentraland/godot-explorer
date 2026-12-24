@@ -1,0 +1,16 @@
+# Typing can open the full-screen keyboard again; closes it when it did. iOS has an ordinary keyboard, which covers the form's buttons
+# after typing: it is closed by tapping the form's empty margin, by pixels: percent points are wrong in landscape on iOS.
+appId: org.decentraland.godotexplorer
+---
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: "Done"
+    file: close-landscape-keyboard.yaml
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          point: "830,200"
+      - waitForAnimationToEnd

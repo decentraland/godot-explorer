@@ -1,0 +1,7 @@
+# From the profile page opened over the world, back to the HUD. Android only.
+appId: org.decentraland.godotexplorer
+---
+- extendedWaitUntil:
+    visible: "EDIT PROFILE"
+    timeout: 20000
+- runFlow: back-to-world.yaml
