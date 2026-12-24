@@ -30,7 +30,10 @@ import { PortraitOverWorld } from '../src/platform/PortraitOverWorld';
 import { setSettingsApi } from '../src/settings/api';
 import { createMockApi as createSettingsMockApi } from '../src/settings/mockApi';
 
-jest.mock('../src/platform/orientation', () => ({ setOrientation: jest.fn() }));
+jest.mock('../src/platform/orientation', () => ({
+  ...jest.requireActual('../src/platform/orientation'),
+  setOrientation: jest.fn(),
+}));
 const { setOrientation } = jest.requireMock('../src/platform/orientation');
 
 const control = jest.fn();

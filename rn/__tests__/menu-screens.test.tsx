@@ -29,7 +29,10 @@ import { shareScene } from '../src/menu/share';
 import { Share, TextInput } from 'react-native';
 import { Dialog, Dropdown } from '@dcl/ui-native';
 
-jest.mock('../src/platform/orientation', () => ({ setOrientation: jest.fn() }));
+jest.mock('../src/platform/orientation', () => ({
+  ...jest.requireActual('../src/platform/orientation'),
+  setOrientation: jest.fn(),
+}));
 const { setOrientation } = jest.requireMock('../src/platform/orientation');
 
 const enterWorld = jest.fn();
