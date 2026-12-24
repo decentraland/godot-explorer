@@ -400,7 +400,11 @@ export function Hud({
               onMode={mode =>
                 setFocusChat(mode === 'writing' ? 'writing' : 'open')
               }
-              onSend={text => api.send(new Control.SendChat({ text }))}
+              onSend={text =>
+                isHelpCommand(text)
+                  ? say('help')
+                  : api.send(new Control.SendChat({ text }))
+              }
               onLink={onLink}
               onProfile={onProfile}
             />
