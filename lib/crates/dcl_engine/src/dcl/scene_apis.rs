@@ -187,14 +187,15 @@ pub enum RpcCall {
         payload: String,
         response: RpcResultSender<Result<String, String>>,
     },
-    /// Scene-test mode only: play a named touch gesture (`joystick`, `look`, `pinch`) through the
-    /// mobile controls.
+    /// Scene-test mode only: play a named touch gesture (`joystick`, `look`, `pinch`), one event of
+    /// one `finger` (`press`, `drag`, `lift`) or a `focus_out` through the mobile controls.
     SimulateGesture {
         kind: String,
         x: f32,
         y: f32,
         strength: f32,
         frames: u32,
+        finger: i32,
     },
     SendAsync {
         body: CreateRequest,

@@ -392,7 +392,10 @@ impl DclGlobalCameraController {
     }
 
     fn restore_player_camera_visibility(&self) {
-        if let Some(player) = explorer_player() {
+        if let Some(world) = crate::world::state::current() {
+            let mut camera_input = world.camera_input.clone();
+            camera_input.bind_mut().release_cinematic_pointer();
+            let player = &world.player;
             if let Some(mut outline) = player.bind().get_outline_system() {
                 outline.show();
             }
