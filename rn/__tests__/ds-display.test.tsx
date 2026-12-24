@@ -1,7 +1,7 @@
 import { ReactElement } from 'react';
 import { act, create, ReactTestInstance } from 'react-test-renderer';
-import { Image, StyleSheet, Text, TextInput } from 'react-native';
-import { Path } from 'react-native-svg';
+import { Image, StyleSheet, Text, TextInput, View } from 'react-native';
+import Svg, { Path, Rect } from 'react-native-svg';
 import {
   ActionSquareButton,
   Alert,
@@ -439,6 +439,45 @@ describe('Chat', () => {
     expect(text(tree)).toMatch(
       /Available commands.*\/goto.*Travel to a location\..*Example: \/goto 0,0.*\/reload.*Reload your current scene\./s,
     );
+  });
+
+  it.each(['default', 'mention', 'systemInfo', 'commandList'] as const)(
+    'ChatMessage big %s text is 28 px',
+    type => {
+      const tree = render(
+        <ChatMessage
+          message="Reply"
+          mention={type === 'mention' ? 'Bob' : undefined}
+          sender={{ name: 'Ana', tag: '#1a2b' }}
+          size="big"
+          type={type}
+          commands={[{ name: '/goto', description: 'Travel to a location.' }]}
+        />,
+      );
+      const sizes = tree.root
+        .findAllByType(Text)
+        .map(node => StyleSheet.flatten(node.props.style)?.fontSize)
+        .filter(size => size !== undefined);
+      expect(sizes.length).toBeGreaterThan(0);
+      expect(new Set(sizes)).toEqual(new Set([u(14)]));
+    },
+  );
+
+  it('InputChat large text is 32 px', () => {
+    const tree = render(
+      <InputChat
+        value=""
+        onChangeText={() => {}}
+        onSend={() => {}}
+        placeholder="Write a message"
+        sendLabel="Send"
+        size="large"
+      />,
+    );
+    const style = StyleSheet.flatten(
+      tree.root.findByType(TextInput).props.style,
+    );
+    expect(style.fontSize).toBe(u(16));
   });
 
   it('InputChat shows SEND only while focused', () => {
@@ -1053,6 +1092,46 @@ describe('Tooltip', () => {
     expect(left.root.findAllByType(Path)).toHaveLength(1);
     expect(left.root.findByType(Text).props.numberOfLines).toBe(1);
     act(() => left.unmount());
+  });
+
+  it('draws the Figma arrow (11.46 x 22.92 px) in the body fill, sunk into the body', () => {
+    const left = render(<Tooltip arrow="left" text="Chat" />);
+    const svg = left.root.findByType(Svg);
+    expect(svg.props.width).toBeCloseTo(u(5.73) + u(0.5), 2);
+    expect(svg.props.height).toBeCloseTo(u(11.46), 1);
+    const body = StyleSheet.flatten(
+      left.root.findAllByType(View)[0].props.style,
+    ).backgroundColor;
+    expect(left.root.findByType(Path).props.fill).toBe(body);
+    expect(left.root.findByType(Rect).props.fill).toBe(body);
+    expect(StyleSheet.flatten(svg.props.style).overflow).toBeUndefined();
+    act(() => left.unmount());
+  });
+
+  it('keeps the seam strip on the body side and inside the Svg box', () => {
+    const strip = (arrow: 'left' | 'right' | 'top' | 'bottom') => {
+      const t = render(<Tooltip arrow={arrow} text="Chat" />);
+      const svg = t.root.findByType(Svg).props;
+      const rect = t.root.findByType(Rect).props;
+      act(() => t.unmount());
+      return { svg, rect };
+    };
+    const left = strip('left');
+    expect(left.rect.x).toBeCloseTo(u(5.73), 2);
+    expect(left.rect.width).toBeCloseTo(u(0.5), 2);
+    expect(left.rect.x + left.rect.width).toBeLessThanOrEqual(
+      left.svg.width + 1e-6,
+    );
+    const right = strip('right');
+    expect(right.rect.x).toBeCloseTo(0, 2);
+    expect(right.rect.width).toBeCloseTo(u(0.5), 2);
+    const top = strip('top');
+    expect(top.rect.y).toBeCloseTo(u(5.73), 2);
+    expect(top.rect.height).toBeCloseTo(u(0.5), 2);
+    expect(top.svg.height).toBeCloseTo(u(5.73) + u(0.5), 2);
+    const bottom = strip('bottom');
+    expect(bottom.rect.y).toBeCloseTo(0, 2);
+    expect(bottom.rect.height).toBeCloseTo(u(0.5), 2);
   });
 
   it('takes the font from size: small by default without arrow, large with one', () => {
