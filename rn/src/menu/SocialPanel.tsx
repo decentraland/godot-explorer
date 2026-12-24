@@ -49,13 +49,11 @@ export type SocialPanelProps = {
 function Row({
   person,
   place = person.place,
-  offline,
   action,
   onPress,
 }: {
   person: Person;
   place?: string;
-  offline?: boolean;
   action?: FriendAction;
   onPress?: () => void;
 }) {
@@ -67,7 +65,6 @@ function Row({
       avatarBackdrop={person.color}
       nameColor={person.color}
       verified={person.claimed}
-      offline={offline}
       action={action}
       onPress={onPress}
     />
@@ -187,12 +184,7 @@ export function SocialPanel({
         'offline',
         'MENU_SOCIAL_OFFLINE',
         offline.map(f => (
-          <Row
-            key={f.address}
-            person={f}
-            offline
-            onPress={profile(f.address)}
-          />
+          <Row key={f.address} person={f} onPress={profile(f.address)} />
         )),
       ),
       section(

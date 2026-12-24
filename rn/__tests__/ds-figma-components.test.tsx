@@ -6,6 +6,7 @@ import {
   Button,
   colors,
   FriendRow,
+  ProfilePicture,
   FriendRowSkeleton,
   IconButton,
   Menu,
@@ -114,6 +115,14 @@ describe('Design system components from Figma', () => {
     const tree = render(<FriendRow name="Ana" onPress={onPress} />);
     act(() => pressables(tree)[0].props.onPress());
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('FriendRow draws only the picture in the avatar, with no overlay on the face', () => {
+    const tree = render(<FriendRow name="Ana" />);
+    const pictures = tree.root.findAllByType(ProfilePicture);
+    expect(pictures).toHaveLength(1);
+    const avatar = pictures[0].parent!;
+    expect(avatar.children).toHaveLength(1);
   });
 
   it('FriendRowSkeleton draws the avatar and the name and place lines', () => {

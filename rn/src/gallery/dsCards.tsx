@@ -297,7 +297,7 @@ registerPreview('extra/ds-friend-row', {
           expanded={false}
           onToggle={noop}
         />
-        <FriendRow name="Cleo" offline />
+        <FriendRow name="Cleo" />
         <FriendRow
           name="Dan"
           action={{ kind: 'addFriend', label: 'Add friend', onPress: noop }}

@@ -5,15 +5,7 @@ import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { ProfilePicture } from './ProfilePicture';
 import { Skeleton } from './Skeleton';
-import {
-  alpha,
-  border,
-  color,
-  colors,
-  radius,
-  rarityColors,
-  space,
-} from './tokens';
+import { border, color, colors, radius, rarityColors, space } from './tokens';
 import { u } from './scale';
 
 export type FriendAction =
@@ -33,9 +25,8 @@ export type FriendAction =
     }
   | { kind: 'cancel'; label: string; onPress: () => void };
 
-/** Friends list row: avatar, name (+ verified), place and one action. `offline` dims the avatar,
- * `blocked` draws the red ring. The picture is a skeleton until it loads and the backdrop disc
- * without one.
+/** Friends list row: avatar, name (+ verified), place and one action. `blocked` draws the red ring. The picture is a skeleton
+ * until it loads and the backdrop disc without one.
  * Figma List/Friend: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=1086-184
  */
 export function FriendRow({
@@ -45,7 +36,6 @@ export function FriendRow({
   avatarBackdrop = colors.exoticTint,
   nameColor = color.text.primary,
   verified = false,
-  offline = false,
   blocked = false,
   action,
   onPress,
@@ -57,7 +47,6 @@ export function FriendRow({
   /** The player's own name colour. */
   nameColor?: string;
   verified?: boolean;
-  offline?: boolean;
   blocked?: boolean;
   action?: FriendAction;
   /** Opens the player's profile; absent leaves the row inert. */
@@ -74,7 +63,6 @@ export function FriendRow({
       >
         <View style={styles.avatar}>
           <ProfilePicture uri={avatarUri} size={27} backdrop={avatarBackdrop} />
-          {offline && <View style={styles.offline} />}
           {blocked && (
             <View style={styles.blocked}>
               <View style={styles.slash} />
@@ -188,8 +176,6 @@ export function FriendRowSkeleton() {
 const ACTION_WIDTH = u(106.5);
 const AVATAR_SIZE = 30;
 const AVATAR = u(AVATAR_SIZE);
-// Figma's `Offline` disc: 42.857 px centred on the 60 px avatar box, so the picture's edge stays undimmed.
-const OFFLINE = u(21.43);
 
 const styles = StyleSheet.create({
   // Figma fixes the row at 100 px; the 60 px avatar and 54 px buttons are centred in it.
@@ -215,13 +201,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-  },
-  offline: {
-    position: 'absolute',
-    width: OFFLINE,
-    height: OFFLINE,
-    borderRadius: OFFLINE / 2,
-    backgroundColor: alpha['black-60'],
   },
   blocked: {
     ...StyleSheet.absoluteFill,
