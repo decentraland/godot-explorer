@@ -599,6 +599,7 @@ impl INode for CommunicationManager {
 
         if processor_reset {
             self.message_processor = None;
+            crate::av::livestream_output::reset();
         }
 
         // Emit disconnected signal if needed (after borrowing is done)
@@ -1118,6 +1119,13 @@ impl CommunicationManager {
                 "⚠️ send_scene_message called but scene_room is None — message dropped!"
             );
         }
+    }
+
+    pub fn active_video_streams(&self) -> Vec<crate::dcl::scene_apis::ActiveVideoStream> {
+        self.message_processor
+            .as_ref()
+            .map(MessageProcessor::active_video_streams)
+            .unwrap_or_default()
     }
 
     pub fn get_pending_messages(&mut self, scene_id: &str) -> Vec<(H160, Vec<u8>)> {
@@ -2353,6 +2361,7 @@ impl CommunicationManager {
             processor.clean();
         }
         self.message_processor = None;
+        crate::av::livestream_output::reset();
 
         // Clean up rooms
         if let Some(main_room) = &mut self.main_room {
