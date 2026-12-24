@@ -157,6 +157,13 @@ impl LocomotionState {
         c.push((cond!("rise_walk"), s.rise && kind < 3));
         c.push((cond!("rise_run"), s.rise && kind == 3));
         c.push((cond!("rise_bounce"), s.rise && s.jump_count == 0));
+        // #3376: the pad escape out of Grounded, for the moving case this PR rerouted. A walk/jog
+        // landing used to park in Jump_End, where `je2jr` skipped the Jump_Start wind-up on a pad
+        // hit; it now resolves to Grounded, which had no such edge. Split by gait so a running
+        // launch keeps the run chain, and left off at a standstill, where Grounded already played
+        // the wind-up before this PR.
+        c.push((cond!("rise_bounce_walk"), s.rise && s.jump_count == 0 && kind > 0 && kind < 3));
+        c.push((cond!("rise_bounce_run"), s.rise && s.jump_count == 0 && kind == 3));
         c.push((cond!("rise"), s.rise));
         c.push((cond!("fall"), s.fall));
         c.push((cond!("land"), s.land));
@@ -191,6 +198,13 @@ impl LocomotionState {
         c.push((cond!("nstunned"), !stunned));
         // Long_Fall exits: the hard landing (stunned) must beat the normal landing.
         c.push((cond!("land_soft"), s.grounded && !stunned));
+        // #3376: a landing while moving goes straight into the gait blend instead of Jump_End.
+        // `!s.rise` keeps the edge off while the avatar is going up: a bounce pad launches with no
+        // jump, so `resolve_is_grounded`'s grace window (suppressed only for JUMP_COOLDOWN after a
+        // jump) can still report grounded for a tick as the pad lifts, and the edge would drop a
+        // rising avatar back into the gait blend in mid-air. A remote cannot reach it either: there
+        // `rise` is `!grounded && vy > 1` by construction.
+        c.push((cond!("land_moving"), s.grounded && !stunned && kind > 0 && !s.rise));
 
         let mut jump_rising_edge = s.jump_count > self.last_jump_count && s.jump_count >= 2;
         if self.jump_count_sync_pending {
@@ -351,6 +365,9 @@ mod itest {
     #[derive(Default, Clone, Copy)]
     struct World {
         grounded: bool,
+        /// The short touchdown pulse. The runtime raises it together with `grounded`, so a rise
+        /// state sees it at the same time as `land_moving`.
+        land: bool,
         rise: bool,
         fall: bool,
         fall_fast: bool,
@@ -365,20 +382,23 @@ mod itest {
     }
 
     /// The condition vector the runtime publishes for a world (see `LocomotionState::step`).
-    fn vector(w: World) -> [(&'static str, bool); 21] {
+    fn vector(w: World) -> [(&'static str, bool); 24] {
         [
             ("nfall", w.grounded),
             ("rise", w.rise),
             ("rise_walk", w.rise && w.gait < 3),
             ("rise_run", w.rise && w.gait == 3),
             ("rise_bounce", w.rise && w.jump_count == 0),
+            ("rise_bounce_walk", w.rise && w.jump_count == 0 && w.gait > 0 && w.gait < 3),
+            ("rise_bounce_run", w.rise && w.jump_count == 0 && w.gait == 3),
             ("fall", w.fall),
             ("fall_fast", w.fall_fast),
             ("fall_short", w.fall_fast && !w.long_fall),
             ("long_fall", w.long_fall),
             ("apex", !w.grounded && !w.rise && !w.fall_fast),
-            ("land", false),
+            ("land", w.land),
             ("land_soft", w.grounded && !w.stunned),
+            ("land_moving", w.grounded && !w.stunned && w.gait > 0 && !w.rise),
             ("stunned", w.stunned),
             ("gliding", w.gliding),
             ("double_jump", w.double_jump),
@@ -403,6 +423,11 @@ mod itest {
 
     /// Seeds one state, publishes one world and returns the state the machine settles in.
     fn settle(ctx: &crate::framework::TestContext, seed: &str, w: World) -> String {
+        settle_path(ctx, seed, w).pop().unwrap_or_default()
+    }
+
+    /// The states the machine passes through, from the seed to where it settles.
+    fn settle_path(ctx: &crate::framework::TestContext, seed: &str, w: World) -> Vec<String> {
         let scene = load::<PackedScene>(AVATAR_SCENE);
         let mut inst = scene.instantiate().expect("avatar.tscn instantiates");
         // Only the animation half and the rig it binds to: the mixer advances no clip time with
@@ -434,12 +459,16 @@ mod itest {
         let mut playback: Gd<AnimationNodeStateMachinePlayback> =
             tree.get("parameters/Locomotion/playback").to();
         playback.start(seed);
+        let mut path = vec![seed.to_string()];
         for _ in 0..STEP_TICKS {
             tree.advance(TICK);
+            let current = playback.get_current_node().to_string();
+            if path.last() != Some(&current) {
+                path.push(current);
+            }
         }
-        let current = playback.get_current_node().to_string();
         rig.free();
-        current
+        path
     }
 
     /// Behavioural regression for the locomotion state machine (#2603, #2699): drives the real
@@ -618,6 +647,129 @@ mod itest {
             .collect();
         assert!(failures.is_empty(), "{}", failures.join("\n"));
     }
+
+    /// #3376: a landing while moving skips the landing clip, whose exit waits for its end (the
+    /// avatar slid in the landing pose); a landing from a standstill still plays it.
+    #[godot::test::itest]
+    fn itest_locomotion_moving_landing_skips_the_landing_clip(ctx: &crate::framework::TestContext) {
+        let ground = World {
+            grounded: true,
+            ..Default::default()
+        };
+        let jog = World { gait: 2, ..ground };
+        let cases: Vec<(&str, World, &[&str])> = vec![
+            ("Jump_Fall", jog, &["Jump_Fall", "Grounded"]),
+            (
+                "Run_Jump_Fall",
+                World { gait: 3, ..ground },
+                &["Run_Jump_Fall", "Grounded"],
+            ),
+            (
+                "Long_Fall",
+                World { gait: 1, ..ground },
+                &["Long_Fall", "Grounded"],
+            ),
+            ("Jump_Mid", jog, &["Jump_Mid", "Grounded"]),
+            ("Run_Jump_Mid", jog, &["Run_Jump_Mid", "Grounded"]),
+            ("Jump_Rise", jog, &["Jump_Rise", "Grounded"]),
+            ("Run_Jump_Rise", jog, &["Run_Jump_Rise", "Grounded"]),
+            ("Double_Jump_Rise", jog, &["Double_Jump_Rise", "Grounded"]),
+            ("Jump_Fall", ground, &["Jump_Fall", "Jump_End", "Grounded"]),
+            (
+                "Run_Jump_Fall",
+                ground,
+                &["Run_Jump_Fall", "Run_Jump_End", "Grounded"],
+            ),
+            // A real touchdown raises `land` together with `grounded`, so the new edge has to beat
+            // each rise state's own `land` edge into Jump_End / Run_Jump_End, not just win by
+            // being the only one enabled.
+            ("Jump_Rise", World { land: true, ..jog }, &["Jump_Rise", "Grounded"]),
+            ("Run_Jump_Rise", World { land: true, ..jog }, &["Run_Jump_Rise", "Grounded"]),
+            ("Double_Jump_Rise", World { land: true, ..jog }, &["Double_Jump_Rise", "Grounded"]),
+            ("Jump_Mid", World { land: true, ..jog }, &["Jump_Mid", "Grounded"]),
+            ("Jump_Fall", World { land: true, ..jog }, &["Jump_Fall", "Grounded"]),
+            // The same pulse from a standstill still plays the landing clip.
+            (
+                "Jump_Rise",
+                World {
+                    land: true,
+                    ..ground
+                },
+                &["Jump_Rise", "Jump_End", "Grounded"],
+            ),
+            (
+                "Run_Jump_Rise",
+                World {
+                    land: true,
+                    ..ground
+                },
+                &["Run_Jump_Rise", "Run_Jump_End", "Grounded"],
+            ),
+            // A bounce pad launches with no jump (jump_count 0). A moving landing now resolves to
+            // Grounded, so Grounded is where the pad has to skip the Jump_Start wind-up, and it
+            // keeps the gait's own chain.
+            (
+                "Grounded",
+                World {
+                    rise: true,
+                    gait: 2,
+                    ..Default::default()
+                },
+                &["Grounded", "Jump_Rise"],
+            ),
+            (
+                "Grounded",
+                World {
+                    rise: true,
+                    gait: 3,
+                    ..Default::default()
+                },
+                &["Grounded", "Run_Jump_Rise"],
+            ),
+            // A real jump (jump_count 1) still plays the wind-up: priority 0 on the pad edges must
+            // not hijack it.
+            (
+                "Grounded",
+                World {
+                    rise: true,
+                    gait: 2,
+                    jump_count: 1,
+                    ..Default::default()
+                },
+                &["Grounded", "Jump_Start", "Jump_Rise"],
+            ),
+            // A rising avatar is never dropped into the gait blend, even while `grounded` is
+            // still reported (the pad's grace-window tick).
+            (
+                "Jump_Rise",
+                World {
+                    grounded: true,
+                    rise: true,
+                    gait: 2,
+                    ..Default::default()
+                },
+                &["Jump_Rise"],
+            ),
+            // The hard landing still wins over a moving one.
+            (
+                "Long_Fall",
+                World {
+                    stunned: true,
+                    ..jog
+                },
+                &["Long_Fall", "Hard_Landing"],
+            ),
+        ];
+        let failures: Vec<String> = cases
+            .iter()
+            .filter_map(|(seed, world, expected)| {
+                let path = settle_path(ctx, seed, *world);
+                (path != *expected)
+                    .then(|| format!("seed '{seed}': went {path:?}, expected {expected:?}"))
+            })
+            .collect();
+        assert!(failures.is_empty(), "{}", failures.join("\n"));
+    }
 }
 
 #[cfg(test)]
@@ -762,6 +914,29 @@ mod tests {
         remote.grounded = true;
         remote.position_y = 0.5;
         assert!(!state.step(0.016, &remote).stunned);
+    }
+
+    #[test]
+    fn moving_landing_is_flagged_only_when_moving_and_not_stunned() {
+        let mut state = LocomotionState::default();
+        assert!(!condition(&state.step(0.016, &grounded()), "land_moving"));
+        let jog = LocomotionInput {
+            jog: true,
+            movement_speed: 7.7,
+            ..grounded()
+        };
+        assert!(condition(&state.step(0.016, &jog), "land_moving"));
+        let airborne = LocomotionInput {
+            grounded: false,
+            land: false,
+            ..jog
+        };
+        assert!(!condition(&state.step(0.016, &airborne), "land_moving"));
+        let stunned = LocomotionInput {
+            stunned: true,
+            ..jog
+        };
+        assert!(!condition(&state.step(0.016, &stunned), "land_moving"));
     }
 
     #[test]
