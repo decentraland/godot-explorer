@@ -33,8 +33,8 @@
       "name": "Settings-Help",
       "state": "same",
       "note": {
-        "es": "Punto de entrada: la fila «Report bug» abre el formulario. Encabezado (`Header` del sistema de diseño) y títulos de sección (`SectionTitle`) ya coinciden con el frame: título a 2 px, contenido desde 208. Lo que sigue difiriendo es el ritmo de Ajustes (área Settings revamp): filas de 42 dp en Pearl 32 px donde el frame dibuja Snow 30 px cada 44 px, y la caja del `Alert` 4 px más alta; las filas bajan de +10 a +33 px.",
-        "en": "Entry point: the “Report bug” row opens the form. The header (design-system `Header`) and the section titles (`SectionTitle`) now match the frame: title within 2 px, content from 208. What still differs is the Settings rhythm (Settings revamp area): 42 dp rows in 32 px Pearl where the frame draws 30 px Snow every 44 px, and the `Alert` box 4 px taller; the rows end +10 to +33 px lower."
+        "es": "Punto de entrada: la fila «Report bug» de Ayuda y soporte abre el formulario; el estado del formulario vive en `SettingsScreen` (`useReportBug`) y, en horizontal, Ajustes gira a vertical para dibujarlo.",
+        "en": "Entry point: the “Report bug” row in Help & Support opens the form; the form state lives in `SettingsScreen` (`useReportBug`) and, in landscape, Settings turns to portrait to draw it."
       }
     },
     "report-bug-form__128-15039": {
@@ -409,8 +409,8 @@
           "en": "Frames not marked Ready for dev (`128:13796`, `135:8378`, `135:8195`, `135:8090`) repeat states already covered here."
         },
         {
-          "es": "Ronda 2: Ajustes usa el `Header` del sistema de diseño (vertical y horizontal) y el fondo `BrandBackground`; los títulos de sección son el nuevo `SectionTitle`. El encabezado bajó 28 px y los títulos pasaron de 24 a 26 px, como en los frames. Correcciones del review: la lista de tipos cierra el teclado al abrirse, el error se borra al editar, una captura adjunta ya no se anuncia como control deshabilitado.",
-          "en": "Round 2: Settings uses the design system's `Header` (portrait and landscape) and the `BrandBackground`; section titles are the new `SectionTitle`. The header moved 28 px down and the titles went from 24 to 26 px, as the frames draw them. Review fixes: the issue type list closes the keyboard when it opens, the error clears on edit, an attached screenshot no longer reads as a disabled control."
+          "es": "Ronda 2, correcciones del review: la lista de tipos cierra el teclado al abrirse, el error se borra al editar, una captura adjunta ya no se anuncia como control deshabilitado.",
+          "en": "Round 2, review fixes: the issue type list closes the keyboard when it opens, the error clears on edit, an attached screenshot no longer reads as a disabled control."
         },
         {
           "es": "Ronda 4: la rama incorpora el `Dialog` de #3586 (main), que sube la tarjeta corta con su borde superior al 35% de la pantalla: el diálogo de éxito vertical pasó de 589 a 560 px. El resto de las pantallas quedó igual que en la ronda 3.",
@@ -485,10 +485,6 @@
         {
           "es": "Ajustes en horizontal (desde el menú del juego): el formulario gira a vertical como en el flujo del menú; no hay frame horizontal del formulario.",
           "en": "Settings in landscape (from the in-game menu): the form turns to portrait as in the menu flow; there is no landscape frame of the form."
-        },
-        {
-          "es": "Ajustes (Help & Support y el resto de las secciones): los dos archivos dibujan el mismo `Header` y el mismo `Title-Section`; el código ahora usa los del sistema de diseño. `Title-Section` no es un componente de Figma: se agregó `SectionTitle` al sistema de diseño (¿lo suma diseño a la biblioteca?). El ritmo de las filas de Ajustes sigue siendo del área Settings revamp.",
-          "en": "Settings (Help & Support and every other section): both files draw the same `Header` and `Title-Section`; the code now uses the design system's. `Title-Section` is not a Figma component: `SectionTitle` was added to the design system (does design add it to the library?). The Settings row rhythm stays with the Settings revamp area."
         },
         {
           "es": "Los tiles «+» no tienen un frame propio fuera del ATLAS: son el `Screenshot-Card` `Empty=True` del sistema de diseño, uno solo junto a las imágenes mientras haya lugar. ¿Se dibuja en el archivo el estado sin mundo (un «+» solo)?",
