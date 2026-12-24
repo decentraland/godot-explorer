@@ -4,7 +4,8 @@
 use godot::classes::{Control, IControl};
 use godot::prelude::*;
 
-use super::tooltip_label::PointerTooltipPill;
+use super::tooltip_label::{PointerTooltipPill, VIEW_PROFILE_KEY};
+use crate::godot_classes::dcl_avatar::DclAvatar;
 
 /// Horizontal gap between the crosshair and a pill's left edge. It places a lone pill outright and
 /// is the floor for the ring: a pill is a wide left-anchored box, not a point.
@@ -34,6 +35,14 @@ pub fn pill_center_offset(count: usize, index: usize, pill_height: f32) -> Vecto
     let mut offset = Vector2::new(0.0, -radius).rotated(angle);
     offset.x = offset.x.max(MIN_OFFSET_X);
     offset
+}
+
+pub(crate) fn add_profile_prompt(prompts: &mut VarArray, avatar: &DclAvatar) {
+    if avatar.is_avatar_shape || avatar.avatar_id.is_empty() || avatar.passport_disabled {
+        return;
+    }
+    let prompt = vdict! { "text_pet_down" => VIEW_PROFILE_KEY, "action" => "ia_pointer" };
+    prompts.push(&prompt.to_variant());
 }
 
 #[derive(GodotClass)]
@@ -102,6 +111,30 @@ impl PointerTooltip {
             );
         }
     }
+}
+
+#[godot::test::itest]
+fn profile_prompt_only_for_players_with_passports(_ctx: &crate::framework::TestContext) {
+    let mut avatar = DclAvatar::new_alloc();
+    let mut prompts = VarArray::new();
+    add_profile_prompt(&mut prompts, &avatar.bind());
+    avatar.bind_mut().avatar_id = "remote".into();
+    avatar.bind_mut().is_avatar_shape = true;
+    add_profile_prompt(&mut prompts, &avatar.bind());
+    avatar.bind_mut().is_avatar_shape = false;
+    avatar.bind_mut().passport_disabled = true;
+    add_profile_prompt(&mut prompts, &avatar.bind());
+    assert!(prompts.is_empty());
+    avatar.bind_mut().passport_disabled = false;
+    add_profile_prompt(&mut prompts, &avatar.bind());
+    avatar.free();
+    assert_eq!(prompts.len(), 1);
+    let prompt = prompts.at(0).to::<VarDictionary>();
+    assert_eq!(
+        prompt.get("text_pet_down").unwrap().to_string(),
+        VIEW_PROFILE_KEY
+    );
+    assert_eq!(prompt.get("action").unwrap().to_string(), "ia_pointer");
 }
 
 #[cfg(test)]

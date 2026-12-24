@@ -438,7 +438,7 @@ reg([362], 'Event sheet, expanded, full length', () =>
     title: 'Godot loading screen',
     orientation: 'portrait',
     notes:
-      'Legacy Godot loading screen, captured rotated; the RN loading cover is loading__loading-1',
+      'Legacy Godot loading screen, captured rotated; the RN loading cover is loading__loading-tip01',
     render: () => <GodotPlaceholder label="Loading (Godot)" />,
   }),
 );

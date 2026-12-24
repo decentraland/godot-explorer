@@ -63,8 +63,8 @@ export function TextField({
   onClear?: () => void;
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
   keyboardType?: 'default' | 'url' | 'email-address' | 'numeric';
-  /** Counter under the box, on one row with the helper or error (the Name field). */
-  counterBelow?: boolean;
+  /** Under the box, trailing any helper or error. `start` aligns a lone counter to the label. */
+  counterBelow?: boolean | 'start';
   /** Helper under the label instead of under the box (an error still shows under the box). */
   helperAbove?: boolean;
   /** Static content between the text and the clear X (a `#1234` tag). */
@@ -102,7 +102,12 @@ export function TextField({
   return (
     <View style={styles.root}>
       {(!!label || (!counterBelow && !!counter)) && (
-        <View style={styles.labelRow}>
+        <View
+          style={[
+            styles.labelRow,
+            helperAbove && !!helper && styles.withHelper,
+          ]}
+        >
           <AppText
             variant="body"
             style={[styles.label, disabled && styles.labelDisabled]}
@@ -171,7 +176,12 @@ export function TextField({
         )}
       </View>
       {counterBelow && counter ? (
-        <View style={styles.descriptionRow}>
+        <View
+          style={[
+            styles.descriptionRow,
+            counterBelow === 'start' && styles.startCounter,
+          ]}
+        >
           {hint ? (
             <AppText
               variant="caption"
@@ -183,7 +193,7 @@ export function TextField({
             >
               {hint}
             </AppText>
-          ) : (
+          ) : counterBelow === 'start' ? null : (
             <View />
           )}
           {counter}
@@ -214,6 +224,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: u(9.5),
   },
+  withHelper: { marginBottom: u(5) },
+  startCounter: { marginTop: u(4) },
   /** Figma `Input-Label`: Medium 30 px in a 36 px line, so Android and web agree on the baseline. */
   label: {
     fontFamily: fonts.medium,
@@ -242,6 +254,8 @@ const styles = StyleSheet.create({
   focused: { borderColor: colors.lavenderLight },
   error: { borderColor: colors.danger },
   input: {
+    // Android scrolls only the focused input above the keyboard, not its surrounding box.
+    alignSelf: 'stretch',
     flex: 1,
     padding: 0,
     fontFamily: fonts.medium,
@@ -253,7 +267,7 @@ const styles = StyleSheet.create({
     }),
   },
   textDisabled: { color: colors.white20 },
-  inputMultiline: { alignSelf: 'stretch', textAlignVertical: 'top' },
+  inputMultiline: { textAlignVertical: 'top' },
   helperAbove: {
     marginBottom: u(5),
     paddingBottom: u(4),

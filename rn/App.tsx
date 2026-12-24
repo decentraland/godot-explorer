@@ -20,6 +20,7 @@ import { CoreModals } from './src/modals/CoreModals';
 import { ModalProvider } from './src/modals/ModalProvider';
 import { usePushRegistration } from './src/notifications/usePushRegistration';
 import { useAppWiring } from './src/app/wiring';
+import { visibleRoutes } from './src/app/navReducer';
 import { core } from './src/core';
 import { useCoreState } from './src/core/useCoreState';
 import { useJumpIn } from './src/discover/sheetHooks';
@@ -29,7 +30,7 @@ import { EntryFlow } from './src/flow/EntryFlow';
 
 function AppBody() {
   const [entered, setEntered] = useState(false);
-  const { push, reset, setTab, route } = useNav();
+  const { push, reset, setTab, state } = useNav();
   const onDone = useCallback(() => setEntered(true), []);
 
   const locale = useLocaleSync();
@@ -100,8 +101,9 @@ function AppBody() {
   }, [reset]);
   useAppWiring(leave);
 
-  // The world draws Godot underneath, so its background must stay transparent.
-  const inWorld = route.name === 'world';
+  // The world draws Godot underneath, so its background must stay transparent while a card or
+  // sheet is open over it, not only while the world is the top route.
+  const inWorld = visibleRoutes(state)[0]?.name === 'world';
   return (
     <View style={inWorld ? styles.transparent : styles.root}>
       <CoreModals key={locale} ready={entered} />

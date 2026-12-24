@@ -41,8 +41,9 @@ export function UsernameField({
   picked,
   onPick,
   disabled = false,
-  defaultOpen = false,
+  open,
   onOpenChange,
+  onFocusChange,
 }: {
   variant: UsernameVariant;
   value: string;
@@ -54,8 +55,9 @@ export function UsernameField({
   picked: string;
   onPick: (name: string) => void;
   disabled?: boolean;
-  defaultOpen?: boolean;
+  open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  onFocusChange?: (focused: boolean) => void;
 }) {
   return (
     <InputUsername
@@ -70,12 +72,16 @@ export function UsernameField({
       onPick={onPick}
       value={value}
       onChangeText={onChange}
+      onClear={() => onChange('')}
+      onFocusChange={onFocusChange}
       suffix={variant === 'plain' ? undefined : `#${tag}`}
       placeholder={t('PROFILE_USERNAME_PLACEHOLDER')}
       maxLength={LIMITS.username}
+      showCounter={variant !== 'plain'}
+      layout="profile"
       error={usernameError(value)}
       disabled={disabled}
-      defaultOpen={defaultOpen}
+      open={open}
       onOpenChange={onOpenChange}
     />
   );

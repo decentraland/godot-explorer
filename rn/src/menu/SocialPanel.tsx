@@ -29,6 +29,8 @@ export type SocialPanelProps = {
   /** Gallery states. */
   initialCollapsed?: string[];
   forcePressed?: { address: string; kind: 'accept' | 'decline' };
+  /** Opens a nearby player's profile; absent leaves the rows inert. */
+  onProfile?: (address: string) => void;
 };
 
 function SectionHeader({
@@ -110,6 +112,7 @@ export function SocialPanel({
   initialTab = 'friends',
   initialCollapsed = [],
   forcePressed,
+  onProfile,
 }: SocialPanelProps) {
   const [tab, setTab] = useState<SocialTab>(initialTab);
   const [collapsed, setCollapsed] = useState(new Set(initialCollapsed));
@@ -283,6 +286,7 @@ export function SocialPanel({
         key={p.address}
         person={p}
         subtitle={p.place}
+        onPress={onProfile ? () => onProfile(p.address) : undefined}
         right={<AddFriendButton onPress={() => actions.add(p.address)} />}
       />
     ));

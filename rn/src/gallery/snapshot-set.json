@@ -7,7 +7,12 @@
   "extra/flow-customize-finish",
   "extra/flow-customize-discard",
   "extra/ftue-welcome",
-  "extra/hud-chat-open",
+  "extra/chat-open__479-4288",
+  "extra/chat-help-command-list__549-1002",
+  "extra/chat-writing-command__539-658",
+  "extra/chat-system-messages__543-3457",
+  "extra/chat-vertical-open__491-5490",
+  "extra/chat-vertical-writing-commands__543-3082",
   "settings-portrait__dcl-splash__738-8292",
   "settings-portrait__settings-account__303-3251",
   "settings-portrait__settings-graphics__348-1584",
@@ -43,5 +48,6 @@
   "menu__notifications__426-6356",
   "menu__settings-account__893-16220",
   "hud__hud__609-7021",
-  "loading__loading-1__13-11729"
+  "loading__loading-tip01__13-11729",
+  "extra/ds-tooltip__1163-6"
 ]

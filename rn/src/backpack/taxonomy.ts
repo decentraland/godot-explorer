@@ -100,6 +100,32 @@ export const PALETTES: Record<ColorTarget, string[]> = {
   eyes: core().avatarPalette(CoreColorTarget.Eyes),
 };
 
-/** Face slots zoom to the head (Figma backpack-a 122-130); everything else shows the whole avatar. */
+/** Focus per wearable category: the camera frames the body part the section dresses. */
+const FOCUS_BY_CATEGORY: Record<string, CameraFocus> = {
+  hair: CameraFocus.Head,
+  facial_hair: CameraFocus.Head,
+  eyes: CameraFocus.Head,
+  eyebrows: CameraFocus.Head,
+  mouth: CameraFocus.Head,
+  hat: CameraFocus.Head,
+  helmet: CameraFocus.Head,
+  tiara: CameraFocus.Head,
+  eyewear: CameraFocus.Head,
+  mask: CameraFocus.Head,
+  earring: CameraFocus.Head,
+  upper_body: CameraFocus.Torso,
+  lower_body: CameraFocus.Legs,
+  feet: CameraFocus.Feet,
+  hands_wear: CameraFocus.Hands,
+};
+
+/** Face and extras zoom to the head (Figma backpack-a 122-130); the rest shows the whole avatar. */
 export const cameraFocusFor = (tab: TabKey): CameraFocus =>
-  tab === 'face' ? CameraFocus.Head : CameraFocus.Overall;
+  tab === 'face' || tab === 'extras' ? CameraFocus.Head : CameraFocus.Overall;
+
+/** The focus of the section being dressed: its category wins over the tab. */
+export const cameraFocusForSection = (
+  tab: TabKey,
+  category?: string,
+): CameraFocus =>
+  (category ? FOCUS_BY_CATEGORY[category] : undefined) ?? cameraFocusFor(tab);

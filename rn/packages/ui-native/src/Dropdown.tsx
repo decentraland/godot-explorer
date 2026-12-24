@@ -35,7 +35,9 @@ export function Dropdown({
   readOnly = false,
   direction = 'down',
   maxVisibleRows = 5,
+  showOptionIcons = true,
   defaultOpen = false,
+  open: controlledOpen,
   onOpenChange,
   accessibilityLabel,
 }: {
@@ -50,18 +52,24 @@ export function Dropdown({
   readOnly?: boolean;
   direction?: 'down' | 'up';
   maxVisibleRows?: number;
+  /** The selected value keeps its icon even when menu rows are text-only. */
+  showOptionIcons?: boolean;
   defaultOpen?: boolean;
+  /** Controlled visibility for forms that allow only one open menu. */
+  open?: boolean;
   /** Lets a parent raise this field above its siblings while the list is open. */
   onOpenChange?: (open: boolean) => void;
   /** Read by screen readers when the visible label is drawn elsewhere (defaults to `label`). */
   accessibilityLabel?: string;
 }) {
-  const [open, setOpenState] = useState(defaultOpen);
+  const [localOpen, setLocalOpen] = useState(defaultOpen);
+  const open = controlledOpen ?? localOpen;
   const setOpen = (next: boolean) => {
-    setOpenState(next);
+    if (controlledOpen === undefined) setLocalOpen(next);
     onOpenChange?.(next);
   };
   const selected = options.find(o => o.value === value);
+  const Field = readOnly ? View : Pressable;
   const locked = disabled || readOnly;
   const isOpen = open && !locked;
   const rows = Math.min(options.length, maxVisibleRows);
@@ -76,6 +84,7 @@ export function Dropdown({
       ]}
     >
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         nestedScrollEnabled
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.options}
@@ -100,7 +109,7 @@ export function Dropdown({
               >
                 {option.label}
               </AppText>
-              {option.icon && (
+              {showOptionIcons && option.icon && (
                 <View style={styles.optionIcon}>
                   <Icon name={option.icon} size={16} color={option.iconColor} />
                 </View>
@@ -125,12 +134,16 @@ export function Dropdown({
       )}
       <View style={isOpen && styles.fieldLayer}>
         {direction === 'up' && list}
-        <Pressable
-          accessibilityRole="button"
+        <Field
+          accessible
+          accessibilityRole={readOnly ? 'text' : 'button'}
           accessibilityLabel={accessibilityLabel ?? label}
-          accessibilityState={{ expanded: isOpen, disabled: locked }}
-          disabled={locked}
-          onPress={() => setOpen(!open)}
+          accessibilityValue={{ text: selected?.label ?? placeholder }}
+          accessibilityState={
+            readOnly ? undefined : { expanded: isOpen, disabled }
+          }
+          disabled={readOnly ? undefined : disabled}
+          onPress={readOnly ? undefined : () => setOpen(!open)}
           style={[
             styles.field,
             isOpen && styles.fieldOpen,
@@ -162,7 +175,7 @@ export function Dropdown({
               color={disabled ? colors.white20 : colors.snow}
             />
           )}
-        </Pressable>
+        </Field>
         {direction === 'down' && list}
       </View>
       {error ? (

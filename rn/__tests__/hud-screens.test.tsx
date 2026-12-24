@@ -1,5 +1,6 @@
 import { ReactElement } from 'react';
-import { Keyboard } from 'react-native';
+import { Keyboard, StyleSheet, TextInput } from 'react-native';
+import { ChatMessage, CommandList, u } from '@dcl/ui-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { setCoreForTests } from '../src/core';
@@ -27,7 +28,12 @@ import { setSettingsApi } from '../src/settings/api';
 import { createMockApi } from '../src/settings/mockApi';
 import { LoadingCover } from '../src/world/LoadingCover';
 import { WorldScreen } from '../src/world/WorldScreen';
+import { destinationOf, enterPlace } from '../src/world/enterPlace';
+import { mainRealm } from '../src/discover/api';
 import { TIPS } from '../src/world/loadingModel';
+import * as places from '../src/social/places';
+import { mockUrls } from '../src/core/mock/gates';
+import { t } from '../src/i18n';
 import type { HudEvent } from '../src/hud/types';
 
 const metrics = {
@@ -49,6 +55,9 @@ function mount(node: ReactElement): ReactTestRenderer {
 
 const text = (tree: ReactTestRenderer) => JSON.stringify(tree.toJSON());
 const noop = () => {};
+/** The typing chat's input (the open chat's field is a read-only button). */
+const chatInput = (tree: ReactTestRenderer) =>
+  tree.root.findAll(n => n.type === TextInput && n.props.editable !== false);
 
 /** Presses the nearest pressable ancestor of the node showing `label`. */
 function pressText(tree: ReactTestRenderer, label: string) {
@@ -117,30 +126,72 @@ describe('LoadingCover', () => {
     const out = text(tree);
     expect(out).toContain('Genesis Plaza');
     expect(out).toContain('Decentraland Foundation');
-    expect(out).toContain('Tip:');
+    expect(out).toContain('Tap the Emote icon to open the Emote Wheel.');
+    expect(out).not.toContain('Tip:');
     expect(out).toContain('03/584 resources at 0.10 mb/s');
     expect(out).toContain('10%');
   });
 
-  it('renders each of the four tip icon variants', () => {
-    for (const icon of ['bulb', 'dancer', 'friends', 'chat']) {
-      const tip = TIPS.find(t => t.icon === icon)!;
+  it('keeps the tips where they are whether the title takes one line or two', () => {
+    const column = (title: string) => {
+      const tree = mount(
+        <LoadingCover
+          {...base}
+          phase="loading"
+          tip={TIPS[0]}
+          place={{ title, creator: 'Decentraland Foundation' }}
+        />,
+      );
+      const box = tree.root.findAll(
+        n =>
+          typeof n.type === 'string' &&
+          StyleSheet.flatten(n.props.style)?.height === u(212),
+      )[0];
+      const style = StyleSheet.flatten(box.props.style);
+      const last = box.children.filter(c => typeof c !== 'string').at(-1) as {
+        findAll: (f: (n: { props: { children?: unknown } }) => boolean) => {
+          props: { children?: unknown };
+        }[];
+      };
+      const tipAtBottom = last
+        .findAll(n => typeof n.props.children === 'string')
+        .map(n => n.props.children)
+        .join(' ');
+      return { style, tipAtBottom };
+    };
+    const one = column('Genesis Plaza');
+    const two = column('Genesis\nPlaza');
+    // Figma's Content is 424 px (212 dp) tall in both frames; the tips are its last child.
+    expect(one.style).toEqual(two.style);
+    expect(one.style).toMatchObject({
+      height: u(212),
+      justifyContent: 'space-between',
+    });
+    expect(one.tipAtBottom).toContain('Tap the Emote icon');
+    expect(two.tipAtBottom).toContain('Tap the Emote icon');
+    expect(one.tipAtBottom).not.toContain('Genesis');
+  });
+
+  it('renders each tip with its own text', () => {
+    for (const tip of TIPS) {
       const tree = mount(<LoadingCover {...base} phase="loading" tip={tip} />);
-      expect(text(tree)).toContain('Tip:');
+      expect(text(tree)).toContain(t(tip.key));
     }
   });
 
   it('falls back to the pre-data title and rotates tips', () => {
     jest.useFakeTimers();
-    const tree = mount(<LoadingCover {...base} phase="loading" />);
+    const tree = mount(<LoadingCover {...base} phase="loading" startTip={0} />);
     expect(text(tree)).toContain('Enjoy your Experience');
-    expect(text(tree)).toContain(
-      TIPS[0].key === 'TIP_EMOTES' ? 'Emote Wheel' : '',
-    );
+    expect(text(tree)).toContain('Emote Wheel');
     act(() => {
-      jest.advanceTimersByTime(7000);
+      jest.advanceTimersByTime(5000);
     });
     expect(text(tree)).toContain('Add friends');
+    act(() => {
+      jest.advanceTimersByTime(5000);
+    });
+    expect(text(tree)).toContain('Open the chat');
     jest.useRealTimers();
   });
 
@@ -185,6 +236,11 @@ describe('LoadingCover', () => {
       jest.advanceTimersByTime(600);
     });
     expect(onGone).toHaveBeenCalled();
+    // Gone, it stays mounted under the world: the tip rotation must not keep it re-rendering.
+    act(() => {
+      jest.advanceTimersByTime(20_000);
+    });
+    expect(jest.getTimerCount()).toBe(0);
     jest.useRealTimers();
   });
 });
@@ -205,6 +261,7 @@ describe('ChatRow', () => {
         line={line}
         profile={MOCK_PROFILES[1]}
         ctx={ctx}
+        context="chatOpen"
         onLink={onLink}
       />,
     );
@@ -219,21 +276,133 @@ describe('ChatRow', () => {
     );
   });
 
-  it('shortens long text in notification mode and renders system BBCode', () => {
-    const long = { ...line, message: 'a'.repeat(120) };
-    expect(text(mount(<ChatRow line={long} ctx={ctx} reduce />))).toContain(
-      `${'a'.repeat(80)}...`,
+  it('draws the @name of a user no loaded profile names as a mention part, and the bubble as default', () => {
+    const tree = mount(
+      <ChatRow
+        line={{ ...line, message: 'hi @KaelStarfall#0dc1' }}
+        profile={MOCK_PROFILES[1]}
+        ctx={{ names: [], myName: undefined }}
+        context="chatOpen"
+      />,
     );
-    const system = {
-      id: 's',
-      address: 'system',
-      message: '[color=#cfc][b]Welcome[/b][/color]',
-      timestamp: 1,
-    };
-    const out = text(mount(<ChatRow line={system} ctx={ctx} />));
-    expect(out).toContain('System');
-    expect(out).toContain('Welcome');
-    expect(out).not.toContain('[b]');
+    const props = tree.root.findByType(ChatMessage).props;
+    expect(props.type).toBe('default');
+    expect(props.message).toEqual([
+      { text: 'hi ' },
+      expect.objectContaining({ text: '@KaelStarfall#0dc1', kind: 'mention' }),
+    ]);
+  });
+
+  it('gives the bubble the mention look when the mention is me', () => {
+    const tree = mount(
+      <ChatRow
+        line={{ ...line, message: 'hi @KaelStarfall#0dc1' }}
+        profile={MOCK_PROFILES[1]}
+        ctx={{ names: [], myName: 'KaelStarfall#0dc1' }}
+        context="chatOpen"
+      />,
+    );
+    expect(tree.root.findByType(ChatMessage).props.type).toBe('mention');
+  });
+
+  it('opens the sender profile from the name only, never from the message or a system line', () => {
+    const onProfile = jest.fn();
+    const tree = mount(
+      <ChatRow
+        line={line}
+        profile={MOCK_PROFILES[1]}
+        ctx={ctx}
+        context="chatOpen"
+        onProfile={onProfile}
+      />,
+    );
+    const name = tree.root.findAll(
+      n => n.props.onPress && n.props.children === MOCK_PROFILES[1].name,
+    )[0];
+    act(() => name.props.onPress());
+    expect(onProfile).toHaveBeenCalledTimes(1);
+    const body = tree.root.findAll(
+      n =>
+        typeof n.props.children === 'string' &&
+        n.props.children.startsWith('see '),
+    );
+    expect(body.every(n => !n.props.onPress)).toBe(true);
+
+    const system = mount(
+      <ChatRow
+        line={{ id: 's', address: 'system', message: 'hi', timestamp: 1 }}
+        ctx={ctx}
+        context="chatOpen"
+        onProfile={onProfile}
+      />,
+    );
+    expect(system.root.findAll(n => n.props.onPress)).toHaveLength(0);
+  });
+
+  it('shortens long text in notification mode', () => {
+    const long = { ...line, message: 'a'.repeat(120) };
+    expect(
+      text(mount(<ChatRow line={long} ctx={ctx} context="inGame" reduce />)),
+    ).toContain(`${'a'.repeat(80)}...`);
+  });
+
+  it('draws each system kind as its Chat/Message type, without a sender', () => {
+    const types = (['info', 'error', 'success'] as const).map(kind => {
+      const tree = mount(
+        <ChatRow
+          line={{
+            id: kind,
+            address: 'system',
+            message: kind,
+            timestamp: 1,
+            kind,
+          }}
+          ctx={ctx}
+          context="chatOpen"
+        />,
+      );
+      expect(text(tree)).not.toContain('System');
+      return tree.root.findByType(ChatMessage).props.type;
+    });
+    expect(types).toEqual(['systemInfo', 'systemAlert', 'systemSuccess']);
+  });
+
+  it('lists the commands with their examples for the /help reply', () => {
+    const tree = mount(
+      <ChatRow
+        line={{
+          id: 'h',
+          address: 'system',
+          message: '',
+          timestamp: 1,
+          kind: 'help',
+        }}
+        ctx={ctx}
+        context="chatOpen"
+      />,
+    );
+    expect(text(tree)).toMatch(
+      /Available commands.*\/goto.*Travel to a location\..*Example: \/goto 0,0.*\/world.*Travel to a World\..*Example: \/world world-name.*\/reload.*Reload your current scene\./s,
+    );
+    expect(text(tree)).not.toContain('/help');
+  });
+
+  it('marks a message that mentions me and styles every link', () => {
+    const tree = mount(
+      <ChatRow
+        line={{ ...line, message: '@Mateo see 12,45' }}
+        profile={MOCK_PROFILES[1]}
+        ctx={ctx}
+        context="chatOpen"
+      />,
+    );
+    const message = tree.root.findByType(ChatMessage);
+    expect(message.props.type).toBe('mention');
+    expect(message.props.message).toEqual([
+      { text: '@Mateo', kind: 'mention', onPress: undefined },
+      { text: ' see ' },
+      { text: '12,45', kind: 'link', onPress: undefined },
+    ]);
   });
 });
 
@@ -255,6 +424,19 @@ describe('Hud', () => {
     jest.useRealTimers();
   });
 
+  const openTyping = async (tree: ReactTestRenderer) => {
+    act(() =>
+      tree.root.findByProps({ accessibilityLabel: 'Chat' }).props.onPress(),
+    );
+    act(() =>
+      tree.root
+        .findByProps({ accessibilityLabel: 'Message Nearby…' })
+        .props.onPress(),
+    );
+    await act(async () => {});
+    return chatInput(tree)[0];
+  };
+
   it('opens the chat panel, sends a message and closes with a slash command', async () => {
     const { api, sent, emit } = fakeApi();
     const tree = mount(<Hud api={api} welcome={false} />);
@@ -264,27 +446,28 @@ describe('Hud', () => {
       tree.root.findByProps({ accessibilityLabel: 'Chat' }).props.onPress(),
     );
     expect(text(tree)).toContain('Nearby');
-    expect(text(tree)).toContain('Write a message');
+    expect(text(tree)).toContain('Message Nearby…');
     act(() =>
       tree.root
-        .findByProps({ accessibilityLabel: 'Write a message' })
+        .findByProps({ accessibilityLabel: 'Message Nearby…' })
         .props.onPress(),
     );
     await act(async () => {});
-    const input = tree.root.findByProps({ placeholder: 'Write a message...' });
+    const input = chatInput(tree)[0];
     act(() => input.props.onChangeText('hola'));
     act(() => input.props.onSubmitEditing());
     expect(sent).toContainEqual(new Control.SendChat({ text: 'hola' }));
     expect(sent).toContainEqual(new Control.ChatOpen({ open: true }));
     act(() =>
       tree.root
-        .findByProps({ accessibilityLabel: 'Write a message' })
+        .findByProps({ accessibilityLabel: 'Message Nearby…' })
         .props.onPress(),
     );
     await act(async () => {});
-    const again = tree.root.findByProps({ placeholder: 'Write a message...' });
-    act(() => again.props.onChangeText('/help'));
+    const again = chatInput(tree)[0];
+    act(() => again.props.onChangeText('/goto 0,0'));
     act(() => again.props.onSubmitEditing());
+    expect(sent).toContainEqual(new Control.SendChat({ text: '/goto 0,0' }));
     expect(text(tree)).not.toContain('Nearby');
   });
 
@@ -300,27 +483,21 @@ describe('Hud', () => {
     );
     act(() =>
       tree.root
-        .findByProps({ accessibilityLabel: 'Write a message' })
+        .findByProps({ accessibilityLabel: 'Message Nearby…' })
         .props.onPress(),
     );
     await act(async () => {});
-    const input = tree.root.findByProps({ placeholder: 'Write a message...' });
+    const input = chatInput(tree)[0];
     let inputMounted = false;
     const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {
-      inputMounted =
-        tree.root.findAllByProps({ placeholder: 'Write a message...' }).length >
-        0;
+      inputMounted = chatInput(tree).length > 0;
     });
     act(() => input.props.onChangeText('hola'));
-    act(() =>
-      tree.root.findByProps({ accessibilityLabel: 'SEND' }).props.onPress(),
-    );
+    act(() => input.props.onSubmitEditing());
     expect(sent).toContainEqual(new Control.SendChat({ text: 'hola' }));
     expect(dismiss).toHaveBeenCalled();
     expect(inputMounted).toBe(true);
-    expect(
-      tree.root.findAllByProps({ placeholder: 'Write a message...' }),
-    ).toHaveLength(0);
+    expect(chatInput(tree)).toHaveLength(0);
     expect(text(tree)).toContain('Nearby');
     expect(sent[sent.length - 1]).toEqual(
       new Control.ChatOpen({ open: false }),
@@ -338,32 +515,22 @@ describe('Hud', () => {
     await act(async () => {});
     let inputMounted = false;
     const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {
-      inputMounted =
-        tree.root.findAllByProps({ placeholder: 'Write a message...' }).length >
-        0;
+      inputMounted = chatInput(tree).length > 0;
     });
-    const sendFromChat = async (message: string, sendKey = false) => {
+    const sendFromChat = async (message: string) => {
       act(() =>
         tree.root.findByProps({ accessibilityLabel: 'Chat' }).props.onPress(),
       );
       act(() =>
         tree.root
-          .findByProps({ accessibilityLabel: 'Write a message' })
+          .findByProps({ accessibilityLabel: 'Message Nearby…' })
           .props.onPress(),
       );
       await act(async () => {});
-      const input = tree.root.findByProps({
-        placeholder: 'Write a message...',
-      });
+      const input = chatInput(tree)[0];
       act(() => input.props.onChangeText(message));
       inputMounted = false;
-      act(() =>
-        sendKey
-          ? input.props.onSubmitEditing()
-          : tree.root
-              .findByProps({ accessibilityLabel: 'SEND' })
-              .props.onPress(),
-      );
+      act(() => input.props.onSubmitEditing());
     };
 
     await sendFromChat('hola');
@@ -374,7 +541,7 @@ describe('Hud', () => {
       new Control.ChatOpen({ open: false }),
     );
 
-    await sendFromChat('hola again', true);
+    await sendFromChat('hola again');
     expect(sent).toContainEqual(new Control.SendChat({ text: 'hola again' }));
     expect(inputMounted).toBe(true);
     expect(text(tree)).not.toContain('Nearby');
@@ -394,21 +561,10 @@ describe('Hud', () => {
     const { api } = fakeApi();
     const tree = mount(<Hud api={api} welcome={false} />);
     await act(async () => {});
-    act(() =>
-      tree.root.findByProps({ accessibilityLabel: 'Chat' }).props.onPress(),
-    );
-    act(() =>
-      tree.root
-        .findByProps({ accessibilityLabel: 'Write a message' })
-        .props.onPress(),
-    );
-    await act(async () => {});
-    const input = tree.root.findByProps({ placeholder: 'Write a message...' });
+    const input = await openTyping(tree);
     let inputMounted = false;
     const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {
-      inputMounted =
-        tree.root.findAllByProps({ placeholder: 'Write a message...' }).length >
-        0;
+      inputMounted = chatInput(tree).length > 0;
     });
     act(() => input.props.onChangeText('/goto 52,-52'));
     act(() => input.props.onSubmitEditing());
@@ -416,6 +572,62 @@ describe('Hud', () => {
     expect(inputMounted).toBe(true);
     expect(text(tree)).not.toContain('Nearby');
     dismiss.mockRestore();
+  });
+
+  it('answers /help itself with the command list and leaves the chat open', async () => {
+    const { api, sent } = fakeApi();
+    const tree = mount(<Hud api={api} welcome={false} />);
+    await act(async () => {});
+    const input = await openTyping(tree);
+    const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(noop);
+    act(() => input.props.onChangeText('/HELP'));
+    act(() => input.props.onSubmitEditing());
+    expect(dismiss).toHaveBeenCalled();
+    dismiss.mockRestore();
+    expect(sent.some(c => c instanceof Control.SendChat)).toBe(false);
+    expect(chatInput(tree)).toHaveLength(0);
+    expect(text(tree)).toContain('Nearby');
+    expect(text(tree)).toContain('Available commands');
+    expect(text(tree)).toContain('Example: /world world-name');
+  });
+
+  it('suggests the commands while typing a / and fills the picked one', async () => {
+    const { api } = fakeApi();
+    const tree = mount(
+      <Hud
+        api={api}
+        welcome={false}
+        initialUi={{ chat: 'writing', hidden: false, menu: false }}
+      />,
+    );
+    await act(async () => {});
+    const type = (value: string) => {
+      act(() => chatInput(tree)[0].props.onChangeText(value));
+      act(() =>
+        chatInput(tree)[0].props.onSelectionChange({
+          nativeEvent: {
+            selection: { start: value.length, end: value.length },
+          },
+        }),
+      );
+    };
+    type('/');
+    expect(tree.root.findByType(CommandList).props.items).toEqual([
+      '/goto',
+      '/world',
+      '/reload',
+      '/help',
+    ]);
+    type('/W');
+    expect(tree.root.findByType(CommandList).props.items).toEqual(['/world']);
+    act(() =>
+      tree.root.findByProps({ accessibilityLabel: '/world' }).props.onPress(),
+    );
+    expect(chatInput(tree)[0].props.value).toBe('/world ');
+    type('/world genesis');
+    expect(tree.root.findAllByType(CommandList)).toHaveLength(0);
+    type('hello');
+    expect(tree.root.findAllByType(CommandList)).toHaveLength(0);
   });
 
   it('lowers the keyboard before closing the chat from writing, not from open', async () => {
@@ -430,14 +642,12 @@ describe('Hud', () => {
       );
     const startWriting = async () => {
       press('Chat');
-      press('Write a message');
+      press('Message Nearby…');
       await act(async () => {});
     };
     let inputMounted = false;
     const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {
-      inputMounted =
-        tree.root.findAllByProps({ placeholder: 'Write a message...' }).length >
-        0;
+      inputMounted = chatInput(tree).length > 0;
     });
 
     press('Chat');
@@ -472,7 +682,7 @@ describe('Hud', () => {
       />,
     );
     await act(async () => {});
-    const input = tree.root.findByProps({ placeholder: 'Write a message...' });
+    const input = chatInput(tree)[0];
     act(() => input.props.onChangeText('hi @cl'));
     act(() =>
       input.props.onSelectionChange({
@@ -485,9 +695,7 @@ describe('Hud', () => {
         .findByProps({ accessibilityLabel: 'Clara#1f0a' })
         .props.onPress(),
     );
-    expect(
-      tree.root.findByProps({ placeholder: 'Write a message...' }).props.value,
-    ).toBe('hi @Clara#1f0a ');
+    expect(chatInput(tree)[0].props.value).toBe('hi @Clara#1f0a ');
   });
 
   it('asks before opening a tapped link', async () => {
@@ -680,6 +888,129 @@ describe('WorldScreen', () => {
     await act(async () => {});
     // Not remounted: the chat still has what was said before the load.
     expect(text(tree)).toContain('hello before the jump');
+  });
+
+  it('shows the place a load inside the world goes to, once the places service answers', async () => {
+    const lookup = jest
+      .spyOn(places, 'listedPlace')
+      .mockResolvedValue({ ...place, title: 'Wonder Mine', creator: 'Lazaro' });
+    const { api } = fakeApi();
+    setHudApi(api);
+    const tree = mount(<WorldScreen place={place} onLeave={noop} />);
+    await act(async () =>
+      bus.setState(new State.InWorld({ realm: 'r', parcel: { x: 0, y: 0 } })),
+    );
+    await act(async () =>
+      bus.setState(
+        new State.Loading({
+          destination: {
+            realm: mockUrls().mainRealm,
+            parcel: { x: 52, y: -52 },
+          },
+          progress: 0,
+          unreachable: false,
+        }),
+      ),
+    );
+    await act(async () => {});
+    expect(lookup).toHaveBeenCalledWith({ kind: 'genesis', x: 52, y: -52 });
+    expect(text(tree)).toContain('Wonder Mine');
+    expect(text(tree)).toContain('Lazaro');
+    lookup.mockRestore();
+  });
+
+  it('keeps the generic cover when the places service cannot be reached', async () => {
+    const lookup = jest
+      .spyOn(places, 'listedPlace')
+      .mockRejectedValue(new Error('offline'));
+    const { api } = fakeApi();
+    setHudApi(api);
+    const tree = mount(<WorldScreen place={place} onLeave={noop} />);
+    await act(async () =>
+      bus.setState(new State.InWorld({ realm: 'r', parcel: { x: 0, y: 0 } })),
+    );
+    await act(async () =>
+      bus.setState(
+        new State.Loading({
+          destination: { realm: mockUrls().mainRealm, parcel: { x: 7, y: 7 } },
+          progress: 0,
+          unreachable: false,
+        }),
+      ),
+    );
+    await act(async () => {});
+    expect(lookup).toHaveBeenCalled();
+    expect(text(tree)).toContain('Enjoy your Experience');
+    lookup.mockRestore();
+  });
+
+  it('names the place a jump was asked for from the first frame, never the one it left', async () => {
+    const lookup = jest
+      .spyOn(places, 'listedPlace')
+      .mockReturnValue(new Promise(() => {}));
+    const enterWorld = jest.fn();
+    setCoreForTests({
+      ...createMockCore(),
+      state: bus.state,
+      addListener: bus.add,
+      removeListener: bus.remove,
+      enterWorld,
+    });
+    const { api } = fakeApi();
+    setHudApi(api);
+    const tree = mount(<WorldScreen place={place} onLeave={noop} />);
+    await act(async () =>
+      bus.setState(new State.InWorld({ realm: 'r', parcel: { x: 0, y: 0 } })),
+    );
+    const wonder = {
+      ...place,
+      id: 'w',
+      title: 'Wonder Mine',
+      creator: 'Lazaro',
+      realm: mainRealm(),
+      x: 52,
+      y: -52,
+    };
+    act(() => enterPlace(wonder));
+    await act(async () =>
+      bus.setState(
+        new State.Loading({
+          destination: destinationOf(wonder),
+          progress: 0,
+          unreachable: false,
+        }),
+      ),
+    );
+    // The places service has not answered: the title is the one the caller had.
+    expect(text(tree)).toContain('Wonder Mine');
+    expect(text(tree)).toContain('Lazaro');
+    expect(text(tree)).not.toContain('Genesis Plaza');
+    expect(text(tree)).not.toContain('Enjoy your Experience');
+    lookup.mockRestore();
+  });
+
+  it('keeps the cover neutral for a jump that only has coordinates', async () => {
+    const lookup = jest
+      .spyOn(places, 'listedPlace')
+      .mockReturnValue(new Promise(() => {}));
+    const { api } = fakeApi();
+    setHudApi(api);
+    const tree = mount(<WorldScreen place={place} onLeave={noop} />);
+    await act(async () =>
+      bus.setState(new State.InWorld({ realm: 'r', parcel: { x: 0, y: 0 } })),
+    );
+    await act(async () =>
+      bus.setState(
+        new State.Loading({
+          destination: { realm: mockUrls().mainRealm, parcel: { x: 9, y: 9 } },
+          progress: 0,
+          unreachable: false,
+        }),
+      ),
+    );
+    expect(text(tree)).not.toContain('Genesis Plaza');
+    expect(text(tree)).toContain('Enjoy your Experience');
+    lookup.mockRestore();
   });
 
   it('reloads a load inside the world where the engine was taking the player', async () => {

@@ -47,6 +47,23 @@ describe('mock api', () => {
 });
 
 describe('profile store', () => {
+  it('ignores the previous account when its profile arrives after a new load', async () => {
+    let finish!: (value: typeof MOCK_PROFILE) => void;
+    setProfileApi({
+      ...mockApi,
+      getProfile: () =>
+        new Promise(resolve => {
+          finish = resolve;
+        }),
+    });
+    const previous = loadProfile();
+    setProfileApi(createMockApi({ profile: { ...MOCK_PROFILE, name: 'New' } }));
+    await loadProfile();
+    finish(MOCK_PROFILE);
+    await previous;
+    expect(getProfileState().profile?.name).toBe('New');
+  });
+
   it('goes loading -> ready', async () => {
     setProfileApi(createMockApi());
     const pending = loadProfile();

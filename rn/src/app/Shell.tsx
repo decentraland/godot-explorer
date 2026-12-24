@@ -31,12 +31,14 @@ export function Shell({
   return (
     <View style={styles.fill} pointerEvents={inWorld ? 'box-none' : 'auto'}>
       {routes.map((route, i) => {
-        // A new locale remounts every screen but the world: restarting it would unlock landscape
-        // and drop the chat; it re-renders in the new language instead.
-        const key =
-          route.name === 'world'
-            ? `${i}:${route.name}`
-            : `${i}:${route.name}:${locale}`;
+        // Remounting drops world chat and orientation, or the open Settings section.
+        const keepMounted =
+          route.name === 'world' ||
+          route.name === 'settings' ||
+          (route.name === 'home' && state.tab === 'settings');
+        const key = keepMounted
+          ? `${i}:${route.name}`
+          : `${i}:${route.name}:${locale}`;
         if (route.name === 'home') {
           const covered =
             flowOpen ||

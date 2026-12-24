@@ -610,8 +610,10 @@ the full box) with a Ruby arc from 141° to 300° (**159°**; both fixed 11-09, 
 360° every 1s, linear, infinite; slower under Reduce Motion; `ActivityIndicator` in `action/primary`
 is the documented fallback. Code: `Spinner` (`size` in dp, stroke keeps 16/150), used by
 `Button loading`. `LogoLoader` draws the `nameLogo` vector. `Loader/Logo` 562:8818 is a 154×154 raster of the Decentraland logo with a pulse
-at `motion.duration.slow` (no value defined on the Motion page, still PROPOSAL); `LoadingCover`
-keeps its own `logo.png` until design exports the vector.
+at `motion.duration.slow` (no value defined on the Motion page, still PROPOSAL). `LoadingCover`
+does not use it: the `Loading-Tip` frames draw `Icon/NameLogo` (`Icon` `nameLogo`) and `Loader/Bar`
+(`LoaderBar`). The page has no tip or overlay component, and no variable for the frames' title
+`#F2F0F6` or gradient `#2C153D` (nearest: `color/purple/50` `#F3ECF9`), checked 2026-12-15.
 
 ## Streak page — `StreakDay`, `StreakPanel`, `StreakReward` (`Streak.tsx`), surveyed 2026-12-16
 

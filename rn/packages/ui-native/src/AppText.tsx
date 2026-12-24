@@ -126,11 +126,12 @@ const figmaStyles = {
   },
   'Badge/Title': { fontFamily: fonts.semibold, fontSize: u(16) },
   'Badge/Date': { fontFamily: fonts.medium, fontSize: u(9) },
-  'NameChat/Big': { fontFamily: fonts.medium, fontSize: u(16) },
+  'NameChat/Big': { fontFamily: fonts.medium, fontSize: u(14) },
+  'MessageChat/Big': { fontFamily: fonts.regular, fontSize: u(14) },
   'Input/Chat Large': {
     fontFamily: fonts.medium,
-    fontSize: u(19),
-    lineHeight: u(23.5),
+    fontSize: u(16),
+    lineHeight: u(20),
   },
   'Badge/Progress': { fontFamily: fonts.bold, fontSize: u(8) },
   'Badge/Progress Total': { fontFamily: fonts.regular, fontSize: u(8) },
@@ -141,10 +142,15 @@ const figmaStyles = {
     lineHeight: u(12),
   },
   'Alert/Body': { fontFamily: fonts.regular, fontSize: u(13) },
+  /** The `Loading-Tip` frames paint it #F2F0F6 with a soft drop shadow. */
   'Loading/Title': {
     fontFamily: fonts.extrabold,
     fontSize: u(34),
     lineHeight: u(39),
+    color: colors.loadingTitle,
+    textShadowColor: colors.black10,
+    textShadowOffset: { width: 0, height: u(1) },
+    textShadowRadius: u(2.5),
   },
   'Backpack/Premium Title': {
     fontFamily: fonts.semibold,
@@ -210,6 +216,7 @@ export function AppText({
   children,
   numberOfLines,
   textBreakStrategy,
+  onPress,
 }: {
   variant?: TextVariant;
   style?: StyleProp<TextStyle>;
@@ -217,12 +224,14 @@ export function AppText({
   numberOfLines?: number;
   /** `simple` breaks greedily, as Figma does; Android's default balances the lines. */
   textBreakStrategy?: 'simple' | 'highQuality' | 'balanced';
+  onPress?: () => void;
 }) {
   return (
     <Text
       allowFontScaling={false}
       numberOfLines={numberOfLines}
       textBreakStrategy={textBreakStrategy}
+      onPress={onPress}
       style={[variants[variant], style]}
     >
       {children}

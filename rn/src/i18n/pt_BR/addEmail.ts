@@ -18,7 +18,7 @@ export const addEmail: Partial<Record<keyof typeof en, string>> = {
   REWARD_BODY: 'Seu e-mail foi validado. Aproveite o Wearable gratuito!',
   REWARD_ALREADY_OWNED: 'Você já tem essa recompensa.',
   REWARD_CLAIM: 'RESGATAR RECOMPENSA',
-  REWARD_CLAIMING: 'RESGATANDO...',
+  REWARD_CLAIMING: 'RESGATANDO',
   REWARD_CLAIMED: 'RESGATADA',
   REWARD_TAP_TO_CONTINUE: 'Toque para continuar',
   REWARD_FAILED: 'Falha ao resgatar sua recompensa. Tente novamente.',
