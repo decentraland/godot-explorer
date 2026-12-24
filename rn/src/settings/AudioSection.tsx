@@ -1,7 +1,8 @@
-import { Slider, SectionTitle, space } from '@dcl/ui-native';
+import { Slider, u } from '@dcl/ui-native';
 import { View } from 'react-native';
 import { t } from '../i18n';
-import { Group } from './rows';
+import { useSplitLayout } from './format';
+import { Group, SectionCaption } from './rows';
 import type { SettingsModel } from './useSettings';
 
 const SLIDERS = [
@@ -14,10 +15,11 @@ const SLIDERS = [
 
 /** Applies live while dragging, persists on release. */
 export function AudioSection({ m }: { m: SettingsModel }) {
+  const split = useSplitLayout();
   return (
-    <View>
-      <SectionTitle title={t('SETTINGS_VOLUME')} spaceAfter={space.lg} />
-      <Group gap={37}>
+    <View style={{ paddingTop: u(split ? 2 : 5) }}>
+      <SectionCaption title={t('SETTINGS_VOLUME')} gap={split ? 15 : 18} />
+      <Group gap={split ? 30 : 40}>
         {SLIDERS.map(([key, label]) => (
           <Slider
             key={key}

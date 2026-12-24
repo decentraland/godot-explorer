@@ -70,7 +70,7 @@ export const settings: Partial<Record<keyof typeof en, string>> = {
     'Define cuánto almacenamiento puede usar la app.',
   SETTINGS_CLEAN_CACHE: 'LIMPIAR CACHÉ',
   SETTINGS_CLEARS_DOWNLOADED_FILES_USED_TO_SPEED:
-    'Borra los archivos descargados de las escenas más visitadas. Se pueden eliminar sin problema.',
+    'Borra los archivos descargados que aceleran la carga. Se pueden eliminar sin problema.',
   SETTINGS_DEV_TOOLS_CAPS: 'DEV TOOLS',
   SETTINGS_RAYCAST_DEBUGGER: 'Debug de raycast',
   SETTINGS_LIVE_AVATAR_PREVIEW: 'Avatar 3D en vivo en el Backpack',
@@ -81,6 +81,7 @@ export const settings: Partial<Record<keyof typeof en, string>> = {
   SETTINGS_REPLAY_TUTORIAL: 'Repetir tutorial',
   SETTINGS_REPLAY: 'REPETIR',
   SETTINGS_COPY_VERSION: 'Copiar versión',
+  SETTINGS_BACK: 'Atrás',
   SETTINGS_SELECT: 'Seleccionar',
   SETTINGS_SELECT_ONE: 'Elige uno',
   SETTINGS_SAVE_FAILED: 'No se pudo guardar el ajuste. Inténtalo de nuevo.',

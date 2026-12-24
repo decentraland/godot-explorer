@@ -1,16 +1,10 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import {
-  Dropdown,
-  DropdownOption,
-  LinearFill,
-  u,
-  Alert,
-  SectionTitle,
-} from '@dcl/ui-native';
+import { Dropdown, DropdownOption, LinearFill, u, Alert } from '@dcl/ui-native';
 import { t } from '../i18n';
+import { useSplitLayout } from './format';
 import { GRAPHIC_PROFILES, SKYBOX_TIMES } from './keys';
-import { Group, ToggleRow } from './rows';
+import { Group, SectionCaption, ToggleRow } from './rows';
 import type { SettingsModel } from './useSettings';
 
 const PROFILE_LABELS = {
@@ -89,17 +83,20 @@ export function GraphicsSection({
 }) {
   const { values, env, set } = m;
   const [profileOpen, setProfileOpen] = useState(open === 'profile');
+  const split = useSplitLayout();
   const dynamicSky = values.dynamic_skybox && !env.skyboxLocked;
   const customSky =
     dynamicSky || env.skyboxLocked ? null : String(values.skybox_time);
   const showPreview = !dynamicSky && !env.skyboxLocked;
 
-  const performance = (
-    <View
-      style={profileOpen && !values.dynamic_graphics_enabled && styles.raised}
-    >
-      <SectionTitle title={t('SETTINGS_PERFORMANCE')} />
-      <Group>
+  return (
+    <View style={split ? styles.compact : styles.root}>
+      <SectionCaption title={t('SETTINGS_PERFORMANCE')} gap={split ? 19 : 17} />
+      <Group
+        gap={split ? 19 : 26}
+        after={split ? 25 : 34}
+        raised={profileOpen && !values.dynamic_graphics_enabled}
+      >
         <ToggleRow
           label={t('SETTINGS_DYNAMIC_GRAPHICS')}
           description={t(
@@ -123,14 +120,8 @@ export function GraphicsSection({
           onChange={v => set('graphic_profile', Number(v))}
         />
       </Group>
-    </View>
-  );
-
-  return (
-    <View>
-      {performance}
-      <SectionTitle title={t('SETTINGS_VISUAL')} />
-      <Group>
+      <SectionCaption title={t('SETTINGS_VISUAL')} gap={split ? 19 : 17} />
+      <Group gap={split ? 19 : 26}>
         <ToggleRow
           label={t('SETTINGS_DYNAMIC_SKYBOX')}
           description={t('SETTINGS_THE_SKY_CHANGES_OVER_TIME_AS')}
@@ -161,7 +152,8 @@ export function GraphicsSection({
 }
 
 const styles = StyleSheet.create({
-  raised: { zIndex: 1 },
+  root: { paddingTop: u(5) },
+  compact: { paddingTop: u(2) },
   preview: { height: u(175), overflow: 'hidden', borderRadius: u(2) },
   skyline: {
     position: 'absolute',

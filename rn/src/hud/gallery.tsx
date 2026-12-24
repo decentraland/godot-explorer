@@ -83,10 +83,13 @@ function staticApi(
   };
 }
 
+/** The frames' sample place (their title breaks the line by hand), with mock art for its picture. */
 const PLACE: CoverPlace = {
-  title: 'Genesis Plaza',
+  title: 'Genesis\nPlaza',
   creator: 'Decentraland Foundation',
+  image: 'mock:0',
 };
+const ONE_LINE: CoverPlace = { ...PLACE, title: 'Genesis Plaza' };
 const PROGRESS = { loaded: 0, total: 0, mbps: 0.1, percent: 10 };
 
 const tipOf = (id: string): Tip => TIPS.find(tip => tip.id === id) as Tip;
@@ -95,14 +98,14 @@ function cover(
   title: string,
   tip: Tip,
   phase: LoadingPhase = 'loading',
-  place: CoverPlace | undefined = PLACE,
+  place: CoverPlace | null = PLACE,
 ) {
   return {
     title,
     orientation: 'landscape' as const,
     render: () => (
       <LoadingCover
-        place={place}
+        place={place ?? undefined}
         phase={phase}
         progress={
           phase === 'loading'
@@ -119,32 +122,36 @@ function cover(
 }
 
 registerPreview(
-  'loading__loading-1__13-11729',
-  cover('Loading 1', { id: 'generic', icon: 'bulb', key: 'TIP_EMOTES' }),
+  'loading__loading-tip01__13-11729',
+  cover('Loading-Tip01: emotes', tipOf('emotes')),
 );
 registerPreview(
-  'loading__loading-2-tip-emotes__175-530',
-  cover('Loading 2: emotes', tipOf('emotes')),
+  'loading__loading-tip02__267-4059',
+  cover('Loading-Tip02: friends', tipOf('friends')),
 );
 registerPreview(
-  'loading__loading-3-tip-friends__178-21086',
-  cover('Loading 3: friends', tipOf('friends')),
+  'loading__loading-tip03__267-4101',
+  cover('Loading-Tip03: chat', tipOf('chat'), 'loading', ONE_LINE),
 );
 registerPreview(
-  'loading__loading-4-tip-chat__178-21128',
-  cover('Loading 4: chat', tipOf('chat')),
+  'extra/loading-title1line__291-401',
+  cover('Loading-Title1Line 291:401', tipOf('chat'), 'loading', ONE_LINE),
+);
+registerPreview(
+  'extra/loading-title2line__291-444',
+  cover('Loading-Title2Line 291:444', tipOf('chat'), 'loading', PLACE),
 );
 registerPreview(
   'extra/loading-predata',
-  cover('Loading: before place data', tipOf('explore'), 'loading', undefined),
+  cover('Loading: before place data', tipOf('emotes'), 'loading', null),
 );
 registerPreview(
   'extra/loading-slow',
-  cover('Loading: slow modal', tipOf('creator'), 'slow'),
+  cover('Loading: slow modal', tipOf('friends'), 'slow'),
 );
 registerPreview(
   'extra/loading-failed',
-  cover('Loading: failed', tipOf('explore'), 'failed'),
+  cover('Loading: failed', tipOf('chat'), 'failed'),
 );
 
 function World({ children }: { children: ReactNode }) {

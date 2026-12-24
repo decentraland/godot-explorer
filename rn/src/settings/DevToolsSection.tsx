@@ -1,10 +1,12 @@
 import { useState, useSyncExternalStore } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
 import {
   AppText,
   Button,
   Dropdown,
   colors,
+  minTouchTarget,
+  radius,
   Slider,
   TextField,
   u,
@@ -74,6 +76,7 @@ export function DevToolsSection({ m }: { m: SettingsModel }) {
             accessibilityRole="button"
             accessibilityLabel={t('SETTINGS_CONNECT')}
             onPress={() => {
+              Keyboard.dismiss();
               set('websocket_url', url);
               api.devAction('connect_websocket');
             }}
@@ -104,17 +107,24 @@ export function DevToolsSection({ m }: { m: SettingsModel }) {
   );
 }
 
+const fieldHeight = u(34);
+const fieldInset = Math.max(0, (minTouchTarget - fieldHeight) / 2);
+
 const styles = StyleSheet.create({
   urlRow: { flexDirection: 'row', alignItems: 'flex-end', gap: u(8) },
-  urlField: { flex: 1 },
+  urlField: { flex: 1, paddingBottom: fieldInset },
   connect: {
-    width: u(85),
-    height: u(34),
-    borderRadius: u(5),
-    alignItems: 'center',
+    minWidth: u(85),
+    minHeight: minTouchTarget,
     justifyContent: 'center',
-    backgroundColor: colors.ruby,
-    marginBottom: 0,
   },
-  connectText: { fontSize: u(13) },
+  connectText: {
+    fontSize: u(13),
+    lineHeight: fieldHeight,
+    textAlign: 'center',
+    paddingHorizontal: u(8),
+    borderRadius: radius.md,
+    overflow: 'hidden',
+    backgroundColor: colors.ruby,
+  },
 });

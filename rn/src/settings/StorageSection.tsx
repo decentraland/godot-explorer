@@ -4,16 +4,18 @@ import {
   Button,
   colors,
   Dropdown,
-  fonts,
   ProgressBar,
-  u,
-  SectionTitle,
   space,
 } from '@dcl/ui-native';
 import { t } from '../i18n';
-import { cacheFraction, formatCacheSize, formatMaxCache } from './format';
+import {
+  cacheFraction,
+  formatCacheSize,
+  formatMaxCache,
+  useSplitLayout,
+} from './format';
 import { CACHE_SIZES_GB } from './keys';
-import { Group } from './rows';
+import { Group, SectionCaption } from './rows';
 import type { SettingsModel } from './useSettings';
 
 export function StorageSection({
@@ -23,20 +25,21 @@ export function StorageSection({
   m: SettingsModel;
   defaultOpen?: boolean;
 }) {
+  const split = useSplitLayout();
   const maxGb = CACHE_SIZES_GB[m.values.max_cache_size] ?? CACHE_SIZES_GB[1];
   return (
-    <View>
-      <SectionTitle
+    <View style={split ? styles.compact : styles.root}>
+      <SectionCaption
         title={t('SETTINGS_TEMPORARY_FILES')}
-        spaceAfter={space.lg}
+        gap={split ? 17 : 18}
       />
-      <Group>
-        <View>
+      <Group gap={split ? 22 : 30} after={0}>
+        <View style={{ marginBottom: split ? space.xs : space['3xs'] }}>
           <View style={styles.sizeRow}>
-            <AppText variant="body" style={styles.label}>
+            <AppText variant="Input" style={styles.label}>
               {t('SETTINGS_CURRENT_CACHE_SIZE')}
             </AppText>
-            <AppText variant="body" style={styles.value}>
+            <AppText variant="Input/Value">
               {formatCacheSize(m.cacheBytes)}
             </AppText>
           </View>
@@ -60,15 +63,18 @@ export function StorageSection({
         />
         <View>
           <Button
-            big
-            tone="secondary"
+            big={!split}
+            tone="outline"
             label={t('SETTINGS_CLEAN_CACHE')}
             disabled={m.cacheBytes === 0}
             onPress={() => {
               m.clearCache();
             }}
           />
-          <AppText variant="caption" style={styles.helper}>
+          <AppText
+            variant={split ? 'Caption2' : 'B3'}
+            style={[styles.helper, split && styles.center]}
+          >
             {t('SETTINGS_CLEARS_DOWNLOADED_FILES_USED_TO_SPEED')}
           </AppText>
         </View>
@@ -78,12 +84,14 @@ export function StorageSection({
 }
 
 const styles = StyleSheet.create({
+  root: { paddingTop: space['10'] },
+  compact: { paddingTop: space['3xs'] },
+  center: { textAlign: 'center' },
   sizeRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: u(12),
+    marginBottom: space.lg,
   },
-  label: { fontFamily: fonts.medium, fontSize: u(15), color: colors.snow },
-  value: { fontSize: u(15), color: colors.snow },
-  helper: { marginTop: u(6), color: colors.lavender70, fontSize: u(9.6) },
+  label: { flexShrink: 1, marginRight: space.md },
+  helper: { marginTop: space.lg, color: colors.gray },
 });

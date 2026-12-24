@@ -1,0 +1,500 @@
+{
+  "title": {
+    "es": "Ajustes · revisión pendiente de Figma",
+    "en": "Settings · Figma review pending"
+  },
+  "lede": {
+    "es": "Figma devolvió 404. Se compara main con la rama, no con el diseño.",
+    "en": "Figma returned 404. This compares main with the branch, not with design."
+  },
+  "meta": [
+    "l6t9Qs4ZueQdFhE6Gcp6hZ",
+    "#3326",
+    "#3195"
+  ],
+  "groups": {
+    "root": {
+      "es": "Navegación",
+      "en": "Navigation"
+    },
+    "graphics": {
+      "es": "Gráficos",
+      "en": "Graphics"
+    },
+    "audio": {
+      "es": "Audio",
+      "en": "Audio"
+    },
+    "gameplay": {
+      "es": "Juego",
+      "en": "Gameplay"
+    },
+    "language": {
+      "es": "Idioma",
+      "en": "Language"
+    },
+    "account": {
+      "es": "Cuenta",
+      "en": "Account"
+    },
+    "help": {
+      "es": "Ayuda",
+      "en": "Help"
+    },
+    "storage": {
+      "es": "Almacenamiento",
+      "en": "Storage"
+    },
+    "dev": {
+      "es": "Desarrollo",
+      "en": "Dev Tools"
+    }
+  },
+  "screens": {
+    "settings-revamp__settings-account-section-menu__1397-6528": {
+      "group": "root",
+      "name": "Settings-Account (section menu)",
+      "state": "na",
+      "note": {
+        "es": "Lista de siete secciones. Copiar versión tiene área de 44 dp; probar pegado real en teléfono.",
+        "en": "Seven sections. Copy version has a 44 dp target; verify pasting on a phone."
+      }
+    },
+    "settings-revamp__settings-account-section-menu__1401-1132": {
+      "group": "root",
+      "name": "Settings-Account (section menu)",
+      "state": "na",
+      "note": {
+        "es": "Versión 1.10.0 de ejemplo. La galería registra la acción, no escribe en el portapapeles.",
+        "en": "Sample version 1.10.0. Gallery records the action instead of writing to the clipboard."
+      }
+    },
+    "settings-revamp__settings-graphics__1397-6501": {
+      "group": "graphics",
+      "name": "Settings-Graphics",
+      "state": "na",
+      "note": {
+        "es": "Gráficos dinámicos activos. Perfil y ayuda atenuados; revisar contraste.",
+        "en": "Dynamic graphics on. Profile and hint dimmed; review contrast."
+      }
+    },
+    "settings-portrait__settings-back__851-10490": {
+      "group": "graphics",
+      "name": "Settings-back",
+      "state": "na",
+      "note": {
+        "es": "Detalle sin barra inferior, con ayuda deshabilitada.",
+        "en": "Pushed detail without bottom bar, disabled hint."
+      }
+    },
+    "settings-portrait__settings-graphics__348-1584": {
+      "group": "graphics",
+      "name": "Settings-Graphics",
+      "state": "na",
+      "note": {
+        "es": "Estado inicial. Perfil automático y cielo dinámico.",
+        "en": "Default. Automatic profile and dynamic sky."
+      }
+    },
+    "settings-portrait__settings-graphics__290-2035": {
+      "group": "graphics",
+      "name": "Settings-Graphics",
+      "state": "na",
+      "note": {
+        "es": "Dinámicos desactivados: se habilita el perfil y vuelve el contraste de la ayuda.",
+        "en": "Dynamic off: profile enabled and hint contrast restored."
+      }
+    },
+    "settings-portrait__settings-graphics__348-1986": {
+      "group": "graphics",
+      "name": "Settings-Graphics",
+      "state": "na",
+      "note": {
+        "es": "Lista abierta con calidad alta.",
+        "en": "List open on High."
+      }
+    },
+    "settings-portrait__settings-graphics__718-6559": {
+      "group": "graphics",
+      "name": "Settings-Graphics",
+      "state": "na",
+      "note": {
+        "es": "Lista abierta con calidad media.",
+        "en": "List open on Medium."
+      }
+    },
+    "settings-portrait__settings-graphics__718-6713": {
+      "group": "graphics",
+      "name": "Settings-Graphics",
+      "state": "na",
+      "note": {
+        "es": "Calidad media seleccionada.",
+        "en": "Medium selected."
+      }
+    },
+    "settings-portrait__settings-graphics__718-5548": {
+      "group": "graphics",
+      "name": "Settings-Graphics",
+      "state": "na",
+      "note": {
+        "es": "Cielo personalizado: mañana. Vista previa sintética.",
+        "en": "Custom sky: Morning. Synthetic preview."
+      }
+    },
+    "settings-portrait__settings-graphics__718-5766": {
+      "group": "graphics",
+      "name": "Settings-Graphics",
+      "state": "na",
+      "note": {
+        "es": "Selector de cielo hacia arriba; mañana.",
+        "en": "Upward sky selector; Morning."
+      }
+    },
+    "settings-portrait__settings-graphics__738-7476": {
+      "group": "graphics",
+      "name": "Settings-Graphics",
+      "state": "na",
+      "note": {
+        "es": "Selector de cielo hacia arriba; mediodía.",
+        "en": "Upward sky selector; Midday."
+      }
+    },
+    "settings-portrait__settings-graphics__738-6935": {
+      "group": "graphics",
+      "name": "Settings-Graphics",
+      "state": "na",
+      "note": {
+        "es": "Mediodía seleccionado. Vista previa sintética.",
+        "en": "Midday selected. Synthetic preview."
+      }
+    },
+    "settings-portrait__settings-graphics__1099-5103": {
+      "group": "graphics",
+      "name": "Settings-Graphics",
+      "state": "na",
+      "note": {
+        "es": "Cielo bloqueado por el creador, aviso de la galería.",
+        "en": "Creator-locked sky with fixture warning."
+      }
+    },
+    "settings-revamp__settings-audio__1397-6829": {
+      "group": "audio",
+      "name": "Settings-Audio",
+      "state": "na",
+      "note": {
+        "es": "Cinco controles al 100 %. Sin cambios buscados.",
+        "en": "Five controls at 100%. No intended change."
+      }
+    },
+    "settings-portrait__settings-audio__303-2221": {
+      "group": "audio",
+      "name": "Settings-Audio",
+      "state": "na",
+      "note": {
+        "es": "Volumen inicial del diseño anterior.",
+        "en": "Default volume from earlier design."
+      }
+    },
+    "settings-portrait__settings-audio__738-7766": {
+      "group": "audio",
+      "name": "Settings-Audio",
+      "state": "na",
+      "note": {
+        "es": "General 50 %, escena 0 %. Sin salida de audio real.",
+        "en": "General 50%, scene 0%. No live audio output."
+      }
+    },
+    "settings-revamp__settings-gameplay__1397-6961": {
+      "group": "gameplay",
+      "name": "Settings-Gameplay",
+      "state": "na",
+      "note": {
+        "es": "Ocultar interfaz apagado. Controles dependientes deshabilitados.",
+        "en": "Hide interface off. Dependent controls disabled."
+      }
+    },
+    "settings-portrait__settings-gameplay__1348-4487": {
+      "group": "gameplay",
+      "name": "Settings-Gameplay",
+      "state": "na",
+      "note": {
+        "es": "Cerrar chat al enviar apagado.",
+        "en": "Close chat after sending off."
+      }
+    },
+    "settings-portrait__settings-gameplay__1348-4378": {
+      "group": "gameplay",
+      "name": "Settings-Gameplay",
+      "state": "na",
+      "note": {
+        "es": "Cerrar chat al enviar encendido.",
+        "en": "Close chat after sending on."
+      }
+    },
+    "settings-portrait__settings-gameplay__1348-4615": {
+      "group": "gameplay",
+      "name": "Settings-Gameplay",
+      "state": "na",
+      "note": {
+        "es": "Primera persona; tutorial disponible al desplazar.",
+        "en": "First person; scroll to the tutorial."
+      }
+    },
+    "settings-portrait__settings-gameplay__1349-4751": {
+      "group": "gameplay",
+      "name": "Settings-Gameplay",
+      "state": "na",
+      "note": {
+        "es": "Tercera persona; fila del tutorial con estilo Input.",
+        "en": "Third person; tutorial row uses Input."
+      }
+    },
+    "settings-portrait__settings-gameplay__1350-4893": {
+      "group": "gameplay",
+      "name": "Settings-Gameplay",
+      "state": "na",
+      "note": {
+        "es": "Cámara bloqueada en la escena de ejemplo.",
+        "en": "Camera locked in fixture scene."
+      }
+    },
+    "settings-portrait__settings-gameplay__1348-4266": {
+      "group": "gameplay",
+      "name": "Settings-Gameplay",
+      "state": "na",
+      "note": {
+        "es": "Interfaz y nombres ocultos; opciones dependientes activas.",
+        "en": "Interface and names hidden; dependent options enabled."
+      }
+    },
+    "settings-revamp__settings-language__1397-7138": {
+      "group": "language",
+      "name": "Settings-Language",
+      "state": "na",
+      "note": {
+        "es": "Selector cerrado en inglés. La prueba con Shell cubre el cambio real de idioma.",
+        "en": "English, closed. Shell test covers live locale changes."
+      }
+    },
+    "settings-revamp__settings-language__1401-1032": {
+      "group": "language",
+      "name": "Settings-Language",
+      "state": "na",
+      "note": {
+        "es": "Segunda referencia del selector en inglés.",
+        "en": "Second English selector reference."
+      }
+    },
+    "settings-revamp__settings-language-dropdown-open__1401-1082": {
+      "group": "language",
+      "name": "Settings-Language (dropdown open)",
+      "state": "na",
+      "note": {
+        "es": "Lista abierta: tres idiomas y selección actual.",
+        "en": "Open list: three languages and current choice."
+      }
+    },
+    "settings-revamp__settings-language__1401-4359": {
+      "group": "language",
+      "name": "Settings-Language",
+      "state": "na",
+      "note": {
+        "es": "Español preseleccionado, textos de galería en inglés. Ver cambio en la demo.",
+        "en": "Spanish preset with English gallery copy. See live change in demo."
+      }
+    },
+    "settings-revamp__settings-language-landscape__1401-4513": {
+      "group": "language",
+      "name": "Settings-Language landscape",
+      "state": "na",
+      "note": {
+        "es": "Horizontal: Idioma seleccionado, desplazamiento independiente.",
+        "en": "Landscape: Language selected, independent scrolling."
+      }
+    },
+    "settings-revamp__settings-language-landscape-dropdown-open__1401-4572": {
+      "group": "language",
+      "name": "Settings-Language landscape (dropdown open)",
+      "state": "na",
+      "note": {
+        "es": "Horizontal: lista abierta en inglés.",
+        "en": "Landscape: open English list."
+      }
+    },
+    "settings-revamp__settings-language-landscape__1401-4790": {
+      "group": "language",
+      "name": "Settings-Language landscape",
+      "state": "na",
+      "note": {
+        "es": "Horizontal: valor español de ejemplo, no prueba de persistencia.",
+        "en": "Landscape: Spanish fixture value, not persistence evidence."
+      }
+    },
+    "settings-revamp__settings-account-guest-upgrade__1398-7315": {
+      "group": "account",
+      "name": "Settings-Account (guest upgrade)",
+      "state": "na",
+      "note": {
+        "es": "Invitado. Tarjeta Notification existente; añadir correo se revisa en #3586.",
+        "en": "Guest. Existing Notification card; see #3586 for email upgrade."
+      }
+    },
+    "settings-revamp__settings-account-upgraded__1398-7378": {
+      "group": "account",
+      "name": "Settings-Account (upgraded)",
+      "state": "na",
+      "note": {
+        "es": "Correo de ejemplo: texto de solo lectura, no botón deshabilitado.",
+        "en": "Fixture email: read-only text, not a disabled button."
+      }
+    },
+    "settings-portrait__settings-account__303-3251": {
+      "group": "account",
+      "name": "Settings-Account",
+      "state": "na",
+      "note": {
+        "es": "Alias: muestra la cuenta actualizada del rediseño, no la pestaña anterior.",
+        "en": "Alias: shows the revamped upgraded account, not the old tab."
+      }
+    },
+    "settings-portrait__settings-account__738-7985": {
+      "group": "account",
+      "name": "Settings-Account",
+      "state": "na",
+      "note": {
+        "es": "Alias de cuenta actualizada; 738:8123 es duplicado según el inventario.",
+        "en": "Upgraded account alias; 738:8123 is a duplicate per inventory."
+      }
+    },
+    "settings-portrait__settings-account-singout__412-4763": {
+      "group": "account",
+      "name": "Settings-Account-SingOut",
+      "state": "na",
+      "note": {
+        "es": "Confirmación de salida. No se cerró ninguna sesión real.",
+        "en": "Sign-out confirmation. No real session ended."
+      }
+    },
+    "settings-portrait__settings-account-delete__432-1708": {
+      "group": "account",
+      "name": "Settings-Account-Delete",
+      "state": "na",
+      "note": {
+        "es": "Confirmación de eliminación. Sin operaciones sobre cuentas reales.",
+        "en": "Delete confirmation. No real account operation."
+      }
+    },
+    "settings-revamp__settings-help__1398-7818": {
+      "group": "help",
+      "name": "Settings-Help",
+      "state": "na",
+      "note": {
+        "es": "Aviso de dispositivo no compatible. Enlace Terms of Use; formulario de reporte en #3584.",
+        "en": "Unsupported-device alert. Terms of Use link; report form in #3584."
+      }
+    },
+    "settings-revamp__settings-help-temporary-files-dev-tools__1398-8062": {
+      "group": "storage",
+      "name": "Settings-Help (temporary files / dev tools)",
+      "state": "na",
+      "note": {
+        "es": "Caché 0,5 de 1 GB. Etiqueta Input y ayuda Caption2 de 11 dp.",
+        "en": "Cache 0.5 of 1 GB. Input label and 11 dp Caption2 helper."
+      }
+    },
+    "settings-portrait__settings-storage__348-1419": {
+      "group": "storage",
+      "name": "Settings-Storage",
+      "state": "na",
+      "note": {
+        "es": "Límite 1 GB. El inventario marca 738:8696 como duplicado.",
+        "en": "1 GB limit. Inventory marks 738:8696 as a duplicate."
+      }
+    },
+    "settings-portrait__settings-storage__412-4560": {
+      "group": "storage",
+      "name": "Settings-Storage",
+      "state": "na",
+      "note": {
+        "es": "Caché vacía. Limpiar deshabilitado.",
+        "en": "Empty cache. Clean disabled."
+      }
+    },
+    "settings-portrait__settings-storage__412-4288": {
+      "group": "storage",
+      "name": "Settings-Storage",
+      "state": "na",
+      "note": {
+        "es": "Límite abierto en 1 GB.",
+        "en": "Limit open at 1 GB."
+      }
+    },
+    "settings-portrait__settings-storage__738-8796": {
+      "group": "storage",
+      "name": "Settings-Storage",
+      "state": "na",
+      "note": {
+        "es": "Límite abierto en 2 GB.",
+        "en": "Limit open at 2 GB."
+      }
+    },
+    "settings-portrait__settings-storage__738-9027": {
+      "group": "storage",
+      "name": "Settings-Storage",
+      "state": "na",
+      "note": {
+        "es": "Límite seleccionado: 2 GB. Ayuda sobre archivos para acelerar la carga.",
+        "en": "2 GB selected. Helper explains faster loading."
+      }
+    },
+    "settings-portrait__settings-dev-tools__381-3096": {
+      "group": "dev",
+      "name": "Settings-Dev Tools",
+      "state": "na",
+      "note": {
+        "es": "Se conserva la vista 3D del avatar. Teclado y CONNECT probados con API simulada.",
+        "en": "Live avatar setting preserved. Keyboard and CONNECT exercised with mock API."
+      }
+    }
+  },
+  "sections": [
+    {
+      "tab": "how",
+      "title": {
+        "es": "Cómo leer",
+        "en": "How to read"
+      },
+      "items": [
+        {
+          "es": "45 vistas de Ajustes, dos duplicados documentados y seis vistas de contexto excluidas. La galería usa datos simulados.",
+          "en": "45 Settings views, two documented duplicates and six excluded context screens. Gallery uses fixtures."
+        },
+        {
+          "es": "Las referencias son del manifiesto. Falta verificar cada nodo, no hay aprobación visual ni de diseño.",
+          "en": "References come from the manifest. Every node needs verification. No snapshot or design approval."
+        }
+      ]
+    },
+    {
+      "tab": "design",
+      "title": {
+        "es": "Para diseño",
+        "en": "For design"
+      },
+      "items": [
+        {
+          "es": "Confirmar contraste de la ayuda. El componente 562:6667 muestra etiqueta al 30 % y valor al 20 %, sin ejemplo de ayuda.",
+          "en": "Confirm hint contrast. Component 562:6667 shows a 30% label and 20% value, without a hint example."
+        },
+        {
+          "es": "Revisar posición de las acciones de Cuenta tras ampliar el área táctil; comprobar el salto de línea de la ayuda de almacenamiento.",
+          "en": "Review Account action positions after touch target expansion and the wrapping of the storage hint."
+        },
+        {
+          "es": "Fuera de las capturas: fallo al guardar y resultado de eliminación, teclado iOS, lectores de pantalla y datos del motor. Las pruebas de lógica no equivalen a revisar esas vistas.",
+          "en": "Outside the captures: save error and deletion outcome, iOS keyboard, screen readers and engine data. Logic tests are not visual evidence."
+        }
+      ]
+    }
+  ]
+}
