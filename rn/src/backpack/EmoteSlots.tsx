@@ -9,7 +9,7 @@ const CARD = 96;
 const SLOT = 56;
 
 /**
- * The ten equipped emote slots: a row above the sheet in portrait, above the grid (with a
+ * The eight equipped emote slots: a row above the sheet in portrait, above the grid (with a
  * fade) in landscape: `Cards-Wearables` at 112 px, the selected one with the wheel's orange
  * ring, the equipped state right after an equip.
  */

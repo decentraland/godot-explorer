@@ -1,6 +1,7 @@
-//! One slot of the emote wheel: the emote's thumbnail over a rarity-tinted disc, outlined by state.
+//! One slot of the emote wheel (DS `EmoteWheelSlot-45`): the emote's upright thumbnail over a
+//! rarity-tinted sector, outlined by state; pressed grows it outward with a lavender glow.
 
-use godot::classes::{ITextureButton, Texture2D, TextureButton, TextureRect};
+use godot::classes::{BitMap, Control, ITextureButton, Texture2D, TextureButton, TextureRect};
 use godot::prelude::*;
 
 use crate::avatars::emotes;
@@ -11,21 +12,31 @@ use crate::engine::local_task::{await_promise, spawn_local};
 use crate::fetcher::globals;
 use crate::godot_classes::promise::PromiseError;
 
-/// The empty-slot disc tint: design spec #24033B at 50%.
-const EMPTY_SLOT_INNER_COLOR: Color = Color::from_rgba(0.141, 0.012, 0.231, 0.502);
+/// The empty slot: `alpha/black-40`.
+const EMPTY_SLOT_INNER_COLOR: Color = Color::from_rgba(0.0, 0.0, 0.0, 0.4);
+/// Pressed grows the slot and lifts it away from the wheel centre.
+const PRESSED_SCALE: f32 = 1.08;
+const PRESSED_LIFT: f32 = 6.0;
 
-/// The disc tint for a rarity, as 0-255 channels.
-pub fn rarity_rgb(rarity: &str) -> (u8, u8, u8) {
+/// The three paints of a slot as 0-255 channels: the sector fill, then the two radial gradients
+/// over it (`color/rarity/<r>` and `<r>-light`). Base emotes are not collectible: lilac, gray, snow.
+pub fn rarity_paints(rarity: &str) -> [(u8, u8, u8); 3] {
+    const PURPLE: (u8, u8, u8) = (105, 31, 169);
     match rarity {
-        "common" => (115, 211, 211),
-        "uncommon" => (255, 131, 98),
-        "rare" => (52, 206, 118),
-        "epic" => (67, 143, 255),
-        "legendary" => (161, 75, 243),
-        "mythic" => (255, 75, 237),
-        "unique" | "exotic" => (254, 162, 23),
-        _ => (160, 155, 168),
+        "common" => [PURPLE, (115, 211, 211), (172, 248, 248)],
+        "uncommon" => [PURPLE, (255, 131, 98), (255, 224, 178)],
+        "rare" => [PURPLE, (52, 206, 118), (115, 255, 175)],
+        "epic" => [PURPLE, (67, 143, 255), (129, 225, 255)],
+        "legendary" => [PURPLE, (161, 75, 243), (232, 185, 255)],
+        "exotic" => [PURPLE, (156, 215, 30), (219, 240, 173)],
+        "mythic" => [PURPLE, (255, 75, 237), (246, 193, 255)],
+        "unique" => [PURPLE, (254, 162, 23), (255, 242, 128)],
+        _ => [(180, 140, 215), (207, 205, 212), (252, 252, 252)],
     }
+}
+
+fn rgb((r, g, b): (u8, u8, u8)) -> Color {
+    Color::from_rgba8(r, g, b, 255)
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -58,13 +69,13 @@ pub struct EmoteItemUi {
     #[init(val = "wave".into())]
     pub emote_name: GString,
     #[export]
-    #[init(val = Color::from_html("d3d3d3").unwrap_or(Color::WHITE))]
+    #[init(val = Color::from_rgba(0.988, 0.988, 0.988, 0.7))]
     outline_color_normal: Color,
     #[export]
-    #[init(val = Color::from_html("800000").unwrap_or(Color::WHITE))]
+    #[init(val = Color::from_html("dfd0ff").unwrap_or(Color::WHITE))]
     outline_color_pressed: Color,
     #[export]
-    #[init(val = Color::from_html("ae8ad2").unwrap_or(Color::WHITE))]
+    #[init(val = Color::from_rgba(0.0, 0.0, 0.0, 0.6))]
     outline_color_empty: Color,
     rarity: String,
     picture: Option<Gd<Texture2D>>,
@@ -82,6 +93,12 @@ pub struct EmoteItemUi {
     inner_rect: OnReady<Gd<TextureRect>>,
     #[init(node = "%Glow")]
     glow_rect: OnReady<Gd<TextureRect>>,
+    #[init(node = "%Shine")]
+    shine_rect: OnReady<Gd<TextureRect>>,
+    #[init(node = "%PressedGlow")]
+    pressed_glow_rect: OnReady<Gd<TextureRect>>,
+    #[init(node = "%Control_Inner")]
+    content: OnReady<Gd<Control>>,
 }
 
 #[godot_api]
@@ -131,6 +148,7 @@ impl ITextureButton for EmoteItemUi {
             .item_rect_changed()
             .connect_other(&me, |this: &mut Self| this.keep_upright());
         self.keep_upright();
+        self.use_sector_click_mask();
         crate::ui::ui_sounds::install_audio_recursive(&me.upcast::<Node>());
         self.refresh_look();
     }
@@ -198,7 +216,25 @@ impl EmoteItemUi {
 
     fn set_selected(&mut self, selected: bool) {
         self.is_selected = selected;
+        let (scale, lift) = if selected {
+            (PRESSED_SCALE, -PRESSED_LIFT)
+        } else {
+            (1.0, 0.0)
+        };
+        self.content.set_scale(Vector2::splat(scale));
+        self.content.set_position(Vector2::new(0.0, lift));
+        self.pressed_glow_rect.set_visible(selected);
         self.update_outline();
+    }
+
+    /// Neighbouring 45° sectors overlap in their bounding boxes: only the sector itself takes taps.
+    fn use_sector_click_mask(&mut self) {
+        let Some(image) = self.inner_rect.get_texture().and_then(|t| t.get_image()) else {
+            return;
+        };
+        let mut mask = BitMap::new_gd();
+        mask.create_from_image_alpha(&image);
+        self.base_mut().set_click_mask(&mask);
     }
 
     fn update_outline(&mut self) {
@@ -211,15 +247,17 @@ impl EmoteItemUi {
     }
 
     fn refresh_look(&mut self) {
+        let [fill, dark, light] = rarity_paints(&self.rarity);
         let tint = if self.is_empty {
             EMPTY_SLOT_INNER_COLOR
         } else {
-            let (r, g, b) = rarity_rgb(&self.rarity);
-            Color::from_rgb(r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0)
+            rgb(fill)
         };
         self.inner_rect.set_self_modulate(tint);
-        self.glow_rect
-            .set_visible(!self.is_empty && self.rarity != "common");
+        self.glow_rect.set_self_modulate(rgb(dark));
+        self.shine_rect.set_self_modulate(rgb(light));
+        self.glow_rect.set_visible(!self.is_empty);
+        self.shine_rect.set_visible(!self.is_empty);
         self.picture_rect.set_texture(self.picture.as_ref());
         // An empty slot shows the "+" add icon instead of a thumbnail.
         self.add_rect.set_visible(self.is_empty);
@@ -293,10 +331,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn rarities_map_to_distinct_tints() {
-        assert_eq!(rarity_rgb("common"), (115, 211, 211));
-        assert_eq!(rarity_rgb("unique"), rarity_rgb("exotic"));
-        assert_eq!(rarity_rgb("anything else"), (160, 155, 168));
+    fn rarities_map_to_the_design_system_paints() {
+        assert_eq!(rarity_paints("common")[1], (115, 211, 211));
+        assert_ne!(rarity_paints("unique"), rarity_paints("exotic"));
+        assert_eq!(rarity_paints("anything else")[0], (180, 140, 215));
     }
 
     #[test]

@@ -1,4 +1,4 @@
-//! The emote wheel: ten slots fanned around a button. A tap on a slot plays its emote and closes
+//! The emote wheel: eight slots fanned around a button. A tap on a slot plays its emote and closes
 //! the wheel; an empty slot opens the backpack's emotes tab instead.
 
 use godot::classes::{
@@ -15,11 +15,12 @@ use crate::fetcher::globals;
 use crate::godot_classes::dcl_avatar::DclAvatar;
 use crate::godot_classes::dcl_global::DclGlobal;
 
-const SLOT_COUNT: usize = 10;
-const SLOT_ANGLE_DEGREES: f32 = 36.0;
+const SLOT_COUNT: usize = 8;
+const SLOT_ANGLE_DEGREES: f32 = 45.0;
 const NO_TOUCH: i32 = -1;
 
-/// The urn at slot `index`, or none for an unequipped slot (the avatar always reports ten).
+/// The urn at slot `index`, or none for an unequipped slot (the avatar reports ten; the wheel shows
+/// the first eight).
 pub fn slot_urn(urns: &[String], index: usize) -> Option<&str> {
     urns.get(index)
         .map(String::as_str)
@@ -102,7 +103,7 @@ impl IControl for EmoteWheel {
             });
         self.control_wheel.hide();
 
-        // Clone the template nine more times and fan them 36 degrees apart.
+        // Clone the template seven more times and fan them 45 degrees apart.
         let mut slots = vec![self.template.clone()];
         for i in 0..(SLOT_COUNT - 1) {
             let mut copy = self.template.duplicate_node();
