@@ -199,6 +199,7 @@ fn state() -> Value {
         let position = world.player.get_global_position();
         value["parcel"] = json!([parcel.x, parcel.y]);
         value["player_position"] = json!([position.x, position.y, position.z]);
+        value["player_jump_count"] = json!(world.player.bind().get_jump_count());
         value["loading"] = json!(world.loading.bind().is_running());
     }
     value
