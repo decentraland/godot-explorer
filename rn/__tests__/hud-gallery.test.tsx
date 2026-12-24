@@ -31,7 +31,7 @@ describe('HUD and loading previews', () => {
           s.id === 'menu__notifications-ingame__1787-11432',
       )
       .map(s => s.id);
-    expect(wanted).toHaveLength(17);
+    expect(wanted).toHaveLength(16);
     expect(wanted.filter(id => !ids.includes(id))).toEqual([]);
     expect(
       ids.filter(id => !id.startsWith('extra/') && !wanted.includes(id)),

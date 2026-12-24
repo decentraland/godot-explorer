@@ -5,19 +5,12 @@ export const hud = {
   LOADING_PROGRESS: '{loaded}/{total} resources at {speed} mb/s',
   LOADING_PERCENT: '{value}%',
   LOADING_CLOSE: 'Cancel loading',
-  LOADING_TIP_LABEL: 'Tip:',
   TIP_EMOTES:
     'Use Emotes to wave, react, or celebrate. Tap the Emote icon to open the Emote Wheel.',
   LOADING_TIP_FRIENDS:
-    'Add friends so you can find each other again. Open profile and tap "Add Friend".',
+    'Add friends so you can find each other again. Open profile and tap “Add Friend”.',
   LOADING_TIP_CHAT:
     'Open the chat and start a conversation with people nearby.',
-  TIP_CARD_EXPLORE:
-    'Explore thousands of scenes built by creators from around the world.',
-  TIP_CREATOR_HUB:
-    'Use the Creator Hub to build your own places and experiences.',
-  TIP_WEARABLES:
-    'Wearables shape how you appear over time. Made by the community.',
   MODAL_SCENE_TIMEOUT_TITLE: 'Loading is taking longer than expected',
   MODAL_SCENE_TIMEOUT_BODY:
     'You can reload the experience, or jump in now, it should keep loading in the background.',

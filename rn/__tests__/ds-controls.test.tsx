@@ -1,7 +1,14 @@
 import { ReactElement } from 'react';
-import { AccessibilityInfo, Animated, StyleSheet, Text } from 'react-native';
+import {
+  AccessibilityInfo,
+  Animated,
+  StyleSheet,
+  Text,
+  TextInput,
+} from 'react-native';
 import { act, create, ReactTestInstance } from 'react-test-renderer';
 import {
+  AppText,
   Button,
   Checkbox,
   controlHeight,
@@ -13,6 +20,7 @@ import {
   Slider,
   Switch,
   TextField,
+  alpha,
   counterLabel,
   sliderValueFromX,
   u,
@@ -241,12 +249,17 @@ describe('Dropdown', () => {
         label="Lang"
         value="en"
         disabled
+        helper="Hint"
         options={options}
         onChange={() => {}}
       />,
     );
     act(() => pressable(tree, 'Lang').props.onPress());
     expect(text(tree)).not.toContain('Espanol');
+    const hint = tree.root
+      .findAllByType(AppText)
+      .find(n => n.props.children === 'Hint');
+    expect(StyleSheet.flatten(hint?.props.style).color).toBe(alpha['gray-30']);
   });
 
   it('cannot open when read-only and shows an error message', () => {
@@ -260,7 +273,9 @@ describe('Dropdown', () => {
         onChange={() => {}}
       />,
     );
-    act(() => pressable(tree, 'Lang').props.onPress());
+    const field = tree.root.findByProps({ accessibilityLabel: 'Lang' });
+    expect(field.props.accessibilityRole).toBe('text');
+    expect(field.props.onPress).toBeUndefined();
     expect(text(tree)).not.toContain('Espanol');
     expect(text(tree)).toContain('Required');
   });
@@ -333,6 +348,14 @@ describe('TextField', () => {
     act(() => input.props.onFocus());
     act(() => pressable(tree, 'Clear').props.onPress());
     expect(onClear).toHaveBeenCalled();
+  });
+
+  it('makes the entire single-line field a keyboard scroll target', () => {
+    const tree = render(
+      <TextField label="URL" value="" onChangeText={() => {}} />,
+    );
+    const input = tree.root.findByType(TextInput);
+    expect(StyleSheet.flatten(input.props.style).alignSelf).toBe('stretch');
   });
 
   it('supports multiline', () => {
