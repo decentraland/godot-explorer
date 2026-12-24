@@ -42,7 +42,7 @@ export type SocialPanelProps = {
   /** Gallery states. */
   initialCollapsed?: string[];
   forcePressed?: { address: string; kind: 'accept' | 'decline' };
-  /** Opens a nearby player's profile; absent leaves the rows inert. */
+  /** Opens a player's profile; absent leaves the rows inert. */
   onProfile?: (address: string) => void;
 };
 
@@ -151,6 +151,9 @@ export function SocialPanel({
     );
   };
 
+  const profile = (address: string) =>
+    onProfile ? () => onProfile(address) : undefined;
+
   const friends = (s: Extract<SocialState, { status: 'ready' }>) => {
     if (s.friends.length === 0) {
       return (
@@ -170,6 +173,7 @@ export function SocialPanel({
           <Row
             key={f.address}
             person={f}
+            onPress={profile(f.address)}
             action={{
               kind: 'jumpIn',
               label: t('MENU_JUMP_TO_FRIEND', { name: f.name }),
@@ -182,7 +186,14 @@ export function SocialPanel({
       section(
         'offline',
         'MENU_SOCIAL_OFFLINE',
-        offline.map(f => <Row key={f.address} person={f} offline />),
+        offline.map(f => (
+          <Row
+            key={f.address}
+            person={f}
+            offline
+            onPress={profile(f.address)}
+          />
+        )),
       ),
       section(
         'blocked',
@@ -191,6 +202,7 @@ export function SocialPanel({
           <Row
             key={f.address}
             person={f}
+            onPress={profile(f.address)}
             action={{
               kind: 'unblock',
               label: t('MENU_SOCIAL_UNBLOCK'),
@@ -221,6 +233,7 @@ export function SocialPanel({
           <Row
             key={r.address}
             person={r}
+            onPress={profile(r.address)}
             action={{
               kind: 'request',
               acceptLabel: t('MENU_ACCEPT'),
@@ -242,6 +255,7 @@ export function SocialPanel({
           <Row
             key={r.address}
             person={r}
+            onPress={profile(r.address)}
             action={{
               kind: 'cancel',
               label: t('MENU_CANCEL_REQUEST'),
@@ -300,7 +314,7 @@ export function SocialPanel({
         key={p.address}
         person={p}
         action={nearbyAction(s, p)}
-        onPress={onProfile ? () => onProfile(p.address) : undefined}
+        onPress={profile(p.address)}
       />
     ));
   };

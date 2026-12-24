@@ -390,7 +390,6 @@ describe('SocialPanel', () => {
       />,
     );
     const rows = () => tree.root.findAllByType(FriendRow);
-    expect(rows().every(r => r.props.onPress === undefined)).toBe(true);
     press(tree, 'NEARBY');
     const [first] = mockSocial.nearby;
     const row = rows().find(r => r.props.name === first.name)!;
@@ -402,9 +401,56 @@ describe('SocialPanel', () => {
     expect(onProfile).toHaveBeenCalledWith(first.address);
     press(tree, t('MENU_SOCIAL_ADD_FRIEND'));
     expect(actions.add).toHaveBeenCalledWith(first.address);
-    press(tree, 'REQUESTS');
-    expect(rows().every(r => r.props.onPress === undefined)).toBe(true);
     expect(onProfile).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the profile from friend and request rows, and the action button does not', () => {
+    const onProfile = jest.fn();
+    const named = <T extends { address: string }>(list: T[]) =>
+      list.map(p => ({ ...p, name: `P${p.address.slice(-2)}` }));
+    const friends = named(mockSocial.friends);
+    const requests = named(mockSocial.requests);
+    const tree = mount(
+      <SocialPanel
+        state={{ status: 'ready', friends, requests, nearby: [] }}
+        actions={actions}
+        onProfile={onProfile}
+        initialTab="friends"
+      />,
+    );
+    const tapByName = (name: string) => {
+      const row = tree.root
+        .findAllByType(FriendRow)
+        .find(r => r.props.name === name)!;
+      const player = row.findAll(
+        n =>
+          n.props.accessibilityRole === 'button' &&
+          n.props.accessibilityLabel === name,
+      )[0];
+      act(() => player.props.onPress());
+    };
+    const addresses = (list: { address: string; name: string }[]) =>
+      list.map(p => [p.name, p.address] as const);
+    const friendRows = addresses(friends);
+    for (const [name, address] of friendRows) {
+      onProfile.mockClear();
+      tapByName(name);
+      expect(onProfile).toHaveBeenCalledWith(address);
+    }
+    press(tree, 'REQUESTS');
+    for (const [name, address] of addresses(requests)) {
+      onProfile.mockClear();
+      tapByName(name);
+      expect(onProfile).toHaveBeenCalledWith(address);
+    }
+    onProfile.mockClear();
+    press(tree, t('MENU_ACCEPT'));
+    press(tree, t('MENU_CANCEL_REQUEST'));
+    expect(onProfile).not.toHaveBeenCalled();
+    press(tree, 'FRIENDS');
+    press(tree, t('MENU_SOCIAL_UNBLOCK'));
+    expect(onProfile).not.toHaveBeenCalled();
+    Object.values(actions).forEach(fn => fn.mockClear());
   });
 
   it('never says "Same place": the line under a name is the scene or world the player is in', () => {

@@ -66,7 +66,12 @@ export function FriendRow({
   const Player = onPress ? Pressable : View;
   return (
     <View style={styles.row}>
-      <Player style={styles.player} {...(onPress ? { onPress } : {})}>
+      <Player
+        style={styles.player}
+        {...(onPress
+          ? { onPress, accessibilityRole: 'button', accessibilityLabel: name }
+          : {})}
+      >
         <View style={styles.avatar}>
           <ProfilePicture uri={avatarUri} size={27} backdrop={avatarBackdrop} />
           {offline && <View style={styles.offline} />}
