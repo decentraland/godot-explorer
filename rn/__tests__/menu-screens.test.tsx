@@ -27,12 +27,19 @@ import { SocialPanel } from '../src/menu/SocialPanel';
 import '../src/menu/register';
 import { getScreen } from '../src/app/registry';
 import { NavProvider, useNav } from '../src/app/NavProvider';
+import { Shell } from '../src/app/Shell';
+import { registerScreen } from '../src/app/registry';
+import { useAppWiring } from '../src/app/wiring';
+import { emitIntent } from '../src/hud/hudSignals';
 import { t } from '../src/i18n';
 import { ApiProvider } from '../src/discover/ApiContext';
 import { createMockApi as createDiscoverMockApi } from '../src/discover/mockApi';
 import { shareScene } from '../src/menu/share';
-import { ScrollView, Share } from 'react-native';
+import { ScrollView, Share, Text } from 'react-native';
 import { FriendRow } from '@dcl/ui-native';
+
+jest.mock('../src/world/WorldScreen', () => ({ WorldScreen: () => null }));
+jest.mock('../src/ftue/TutorialLayer', () => ({ TutorialLayer: () => null }));
 
 const enterWorld = jest.fn();
 
@@ -621,5 +628,87 @@ describe('share', () => {
         link: 'https://decentraland.org/jump/places?position=0,0',
       }),
     ).resolves.toBeUndefined();
+  });
+});
+
+describe('profile opened from the world', () => {
+  let nav!: ReturnType<typeof useNav>;
+  function Harness() {
+    nav = useNav();
+    useAppWiring(() => {});
+    return <Shell locale="en" onJumpIn={() => {}} onLeave={() => {}} />;
+  }
+  const tapPlayer = (tree: ReturnType<typeof create>, name: string) => {
+    const player = tree.root.findAll(
+      n =>
+        n.props.accessibilityRole === 'button' &&
+        n.props.accessibilityLabel === name,
+    )[0];
+    act(() => player.props.onPress());
+  };
+
+  beforeEach(() => {
+    resetDrawerForTests();
+    setMenuApi(createMockApi());
+    setCoreForTests({ ...createMockCore(), enterWorld });
+    registerScreen('profile', () => <Text>PROFILE_ROUTE</Text>);
+  });
+  afterAll(() => {
+    setMenuApi(null);
+    setCoreForTests(undefined);
+  });
+
+  async function inWorld() {
+    const tree = mount(
+      <NavProvider>
+        <Harness />
+      </NavProvider>,
+    );
+    act(() => nav.reset({ name: 'world', params: { place: {} as never } }));
+    return tree;
+  }
+
+  it.each([
+    ['FRIENDS', mockSocial.friends[0].name],
+    ['REQUESTS', mockSocial.requests[0].name],
+    ['NEARBY', mockSocial.nearby[0].name],
+  ])(
+    'returns to the %s tab of Social when the profile closes',
+    async (tab, name) => {
+      const tree = await inWorld();
+      act(() => openMenu('social'));
+      await settle();
+      press(tree, tab);
+      tapPlayer(tree, name);
+      expect(nav.route.name).toBe('profile');
+      expect(json(tree)).toContain('PROFILE_ROUTE');
+      act(() => nav.pop());
+      await settle();
+      expect(nav.route.name).toBe('world');
+      expect(json(tree)).not.toContain('PROFILE_ROUTE');
+      expect(json(tree)).toContain(name);
+      act(() => closeMenu());
+    },
+  );
+
+  it('lets the drawer close once the profile is closed', async () => {
+    const tree = await inWorld();
+    act(() => openMenu('social'));
+    await settle();
+    press(tree, 'REQUESTS');
+    tapPlayer(tree, mockSocial.requests[0].name);
+    act(() => nav.pop());
+    press(tree, t('MENU_CLOSE'));
+    expect(json(tree)).not.toContain('REQUESTS');
+  });
+
+  it('still returns to the bare world from a profile the chat or an avatar opened', async () => {
+    const tree = await inWorld();
+    act(() => emitIntent({ type: 'open_profile', address: '0xabc' }));
+    expect(nav.route.name).toBe('profile');
+    act(() => nav.pop());
+    expect(nav.route.name).toBe('world');
+    expect(json(tree)).not.toContain('PROFILE_ROUTE');
+    expect(json(tree)).not.toContain('REQUESTS');
   });
 });
