@@ -159,6 +159,7 @@ export {
   lightRainbow,
   minTouchTarget,
   notificationTitle,
+  opacity,
   radii,
   radius,
   space,

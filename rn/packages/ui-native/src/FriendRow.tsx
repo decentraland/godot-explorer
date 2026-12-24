@@ -5,7 +5,15 @@ import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { ProfilePicture } from './ProfilePicture';
 import { Skeleton } from './Skeleton';
-import { border, color, colors, radius, rarityColors, space } from './tokens';
+import {
+  border,
+  color,
+  colors,
+  opacity,
+  radius,
+  rarityColors,
+  space,
+} from './tokens';
 import { u } from './scale';
 
 export type FriendAction =
@@ -25,7 +33,8 @@ export type FriendAction =
     }
   | { kind: 'cancel'; label: string; onPress: () => void };
 
-/** Friends list row: avatar, name (+ verified), place and one action. `blocked` draws the red ring. The picture is a skeleton
+/** Friends list row: avatar, name (+ verified), place and one action. `offline` draws the whole row at 70%, `blocked` draws
+ * the red ring. The picture is a skeleton
  * until it loads and the backdrop disc without one.
  * Figma List/Friend: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=1086-184
  */
@@ -36,6 +45,7 @@ export function FriendRow({
   avatarBackdrop = colors.exoticTint,
   nameColor = color.text.primary,
   verified = false,
+  offline = false,
   blocked = false,
   action,
   onPress,
@@ -47,6 +57,7 @@ export function FriendRow({
   /** The player's own name colour. */
   nameColor?: string;
   verified?: boolean;
+  offline?: boolean;
   blocked?: boolean;
   action?: FriendAction;
   /** Opens the player's profile; absent leaves the row inert. */
@@ -54,7 +65,7 @@ export function FriendRow({
 }) {
   const Player = onPress ? Pressable : View;
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, offline && styles.rowOffline]}>
       <Player
         style={styles.player}
         {...(onPress
@@ -186,6 +197,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: space.md,
   },
+  rowOffline: { opacity: opacity.offline },
   player: {
     flexDirection: 'row',
     alignItems: 'center',

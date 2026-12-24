@@ -1,6 +1,6 @@
 import { ReactElement } from 'react';
 import { act, create } from 'react-test-renderer';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import {
   BugReportDialog,
   Button,
@@ -117,12 +117,27 @@ describe('Design system components from Figma', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it('FriendRow draws only the picture in the avatar, with no overlay on the face', () => {
-    const tree = render(<FriendRow name="Ana" />);
-    const pictures = tree.root.findAllByType(ProfilePicture);
-    expect(pictures).toHaveLength(1);
-    const avatar = pictures[0].parent!;
+  it('FriendRow dims the whole row once at 70% for offline, with no overlay and still pressable', () => {
+    const rowOf = (tree: ReturnType<typeof create>) =>
+      StyleSheet.flatten(
+        tree.toJSON() && tree.root.findAllByType(View)[0].props.style,
+      );
+    expect(rowOf(render(<FriendRow name="Ana" />)).opacity).toBeUndefined();
+    const onPress = jest.fn();
+    const tree = render(<FriendRow name="Ana" offline onPress={onPress} />);
+    expect(rowOf(tree).opacity).toBe(0.7);
+    const faded = tree.root.findAll(
+      n => StyleSheet.flatten(n.props.style ?? {})?.opacity !== undefined,
+    );
+    expect(faded.filter(n => typeof n.type === 'string')).toHaveLength(1);
+    const avatar = tree.root.findByType(ProfilePicture).parent!;
     expect(avatar.children).toHaveLength(1);
+    act(() =>
+      tree.root
+        .find(n => typeof n.props.onPress === 'function')
+        .props.onPress(),
+    );
+    expect(onPress).toHaveBeenCalledTimes(1);
   });
 
   it('FriendRowSkeleton draws the avatar and the name and place lines', () => {
