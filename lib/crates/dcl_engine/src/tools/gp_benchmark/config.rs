@@ -75,7 +75,12 @@ impl Config {
         let int = |key: &str| get(key).and_then(|v| v.parse::<i64>().ok());
         let float = |key: &str| get(key).and_then(|v| v.parse::<f64>().ok());
 
-        if let Some(tag) = get("bench-tag") {
+        if let Some(tag) = get("bench-tag").filter(|tag| {
+            tag.len() <= 128
+                && tag
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
+        }) {
             let extension = self
                 .string("output_path", "result.json")
                 .rsplit_once('.')
@@ -185,6 +190,16 @@ mod tests {
         assert!(Config::parse("[]").is_none());
         assert!(Config::parse("nope").is_none());
         assert_eq!(base().seconds("warmup_seconds", 0), 30);
+    }
+
+    #[test]
+    fn a_tag_cannot_escape_the_results_directory() {
+        let mut config = base();
+        config.apply_overrides(&params(&[("bench-tag", "../../other")]));
+        assert_eq!(
+            config.output_path(),
+            "user://output/gp-benchmark/baseline.json"
+        );
     }
 
     #[test]

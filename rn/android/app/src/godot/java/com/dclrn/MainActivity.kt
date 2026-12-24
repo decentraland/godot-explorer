@@ -44,6 +44,10 @@ class MainActivity : ReactActivity(), GodotHost {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(null)
     instance = this
+    // Create the scoped directory before the release benchmark mirrors its result.
+    if (intent.data?.isHierarchical == true && intent.data?.getQueryParameter("gp-benchmark") == "true") {
+      getExternalFilesDir(null)
+    }
     hideSystemBars()
     if (CoreHost.engineWanted) startEngine()
   }

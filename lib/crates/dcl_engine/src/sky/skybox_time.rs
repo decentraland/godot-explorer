@@ -79,7 +79,11 @@ impl INode for SkyboxTime {
                 global.fixed_skybox_time,
             )
         };
-        if sdk_active {
+        if fixed && DclGlobal::is_gp_benchmark() {
+            // A plaza scene can publish its own clock every tick.
+            self.normalized_time = FIXED_TEST_TIME;
+            self.is_transitioning = false;
+        } else if sdk_active {
             // The scene controls it: ease toward its time.
             let target = sdk_time as f32 / SECONDS_PER_DAY;
             if is_approx(self.normalized_time, target) {

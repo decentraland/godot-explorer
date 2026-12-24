@@ -10,6 +10,7 @@ use xtaskops::ops::{clean_files, cmd, confirm, remove_dir};
 use crate::{consts::RUST_LIB_PROJECT_FOLDER, install_dependency::clear_cache_dir};
 
 mod android_godot_lib;
+mod bench;
 mod build_config;
 mod consts;
 mod copy_files;
@@ -254,6 +255,144 @@ fn main() -> Result<(), anyhow::Error> {
                         .long("godot-only")
                         .help("android/ios: stop after the Godot export instead of building the React Native app (rn/) from it")
                         .takes_value(false),
+                ),
+        )
+        .subcommand(
+            Command::new("bench")
+                .about("Mobile release benchmark against a fixed Genesis Plaza preview")
+                .setting(AppSettings::SubcommandRequiredElseHelp)
+                .subcommand(
+                    Command::new("phones")
+                        .about("List connected physical Android and iOS phones and the lab queue")
+                        .arg(
+                            Arg::new("json")
+                                .long("json")
+                                .help("Print machine-readable JSON")
+                                .takes_value(false),
+                        ),
+                )
+                .subcommand(
+                    Command::new("check-content")
+                        .about("Build and serve two fresh FIXED previews without a phone"),
+                )
+                .subcommand(
+                    Command::new("compare")
+                        .about("Print a comparison between a saved baseline and a run JSON")
+                        .arg(Arg::new("reference").required(true).takes_value(true))
+                        .arg(Arg::new("candidate").required(true).takes_value(true)),
+                )
+                .subcommand(
+                    Command::new("demo")
+                        .about("Exercise baseline creation and reuse with synthetic samples")
+                        .arg(
+                            Arg::new("out")
+                                .long("out")
+                                .help("Output folder for synthetic records")
+                                .takes_value(true)
+                                .default_value("bench-results/demo"),
+                        ),
+                )
+                .subcommand(
+                    Command::new("commits")
+                        .about("Measure two commits; reuse a verified baseline on this phone")
+                        .arg(Arg::new("base").help("Reference commit SHA").required(true).takes_value(true))
+                        .arg(Arg::new("current").help("Current commit SHA").required(true).takes_value(true))
+                        .arg(
+                            Arg::new("device")
+                                .long("device")
+                                .help("Dedicated adb serial or iOS hardware UDID")
+                                .required(true)
+                                .takes_value(true),
+                        )
+                        .arg(
+                            Arg::new("platform")
+                                .long("platform")
+                                .help("Override hardware ID detection")
+                                .takes_value(true)
+                                .possible_values(["Android", "iOS"]),
+                        )
+                        .arg(
+                            Arg::new("host")
+                                .long("host")
+                                .help("LAN IPv4 reachable from the phone")
+                                .takes_value(true),
+                        )
+                        .arg(
+                            Arg::new("builds")
+                                .long("builds")
+                                .help("Directory of <full-sha>.apk or signed <full-sha>.app")
+                                .takes_value(true),
+                        )
+                        .arg(
+                            Arg::new("installed")
+                                .long("installed")
+                                .help("Use the app already installed")
+                                .takes_value(false),
+                        ),
+                )
+                .subcommand(
+                    Command::new("run")
+                        .about("Explicit single-build capture")
+                        .arg(
+                            Arg::new("platform")
+                                .long("platform")
+                                .help("Phone platform")
+                                .required(true)
+                                .takes_value(true)
+                                .possible_values(["Android", "iOS"]),
+                        )
+                        .arg(
+                            Arg::new("device")
+                                .long("device")
+                                .help("Dedicated adb serial or iOS hardware UDID")
+                                .required(true)
+                                .takes_value(true),
+                        )
+                        .arg(
+                            Arg::new("host")
+                                .long("host")
+                                .help("LAN IPv4 reachable from the phone")
+                                .required(true)
+                                .takes_value(true),
+                        )
+                        .arg(
+                            Arg::new("sha")
+                                .long("sha")
+                                .help("Full CI commit")
+                                .required(true)
+                                .takes_value(true),
+                        )
+                        .arg(
+                            Arg::new("baseline")
+                                .long("baseline")
+                                .help("Require an independent repeat")
+                                .takes_value(false),
+                        )
+                        .arg(
+                            Arg::new("against")
+                                .long("against")
+                                .help("Saved baseline JSON for a comparison")
+                                .takes_value(true),
+                        )
+                        .arg(
+                            Arg::new("install")
+                                .long("install")
+                                .help("CI APK or signed .app; refuses replacement")
+                                .takes_value(true),
+                        )
+                        .arg(
+                            Arg::new("installed")
+                                .long("installed")
+                                .help("Device with the release already installed")
+                                .takes_value(false),
+                        )
+                        .arg(
+                            Arg::new("out")
+                                .long("out")
+                                .help("Output record path")
+                                .required(true)
+                                .takes_value(true),
+                        ),
                 ),
         )
         .subcommand(Command::new("import-assets"))
@@ -1053,6 +1192,7 @@ fn main() -> Result<(), anyhow::Error> {
             sm.get_one::<String>("package")
                 .context("please provide a package with -p")?,
         ),
+        ("bench", sm) => bench::run(sm),
         ("doctor", _) => doctor::run_doctor(),
         ("maestro", sm) => {
             let flows: Vec<String> = sm
