@@ -289,9 +289,12 @@ pub fn global(core: &crate::Core) -> Option<&'static SessionTracker> {
     }))
 }
 
-/// Queues the event on the installed analytics.
+/// Queues the event on the installed analytics. An `App Opened` is also the `d1_retained` moment.
 pub fn emit(event: Option<SegmentEvent>) {
     if let (Some(event), Some(analytics)) = (event, super::global::analytics()) {
+        if let (SegmentEvent::AppOpened(opened), Some(core)) = (&event, crate::Core::try_get()) {
+            super::d1_retained::app_opened(core, opened);
+        }
         analytics.queue_event(event);
     }
 }

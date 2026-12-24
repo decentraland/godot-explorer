@@ -35,5 +35,6 @@ pub fn session_backgrounded() -> Result<(), CoreError> {
 #[uniffi::export]
 pub fn session_tick() -> Result<(), CoreError> {
     session::emit(tracker()?.tick(session::unix_now(), session::monotonic_ms()));
+    crate::analytics::d1_retained::deliver(core()?, super::eula_accepted());
     Ok(())
 }
