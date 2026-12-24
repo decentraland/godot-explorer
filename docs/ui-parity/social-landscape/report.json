@@ -305,6 +305,22 @@
     "en": "159.6 px: the design system's outline `Button` adds the border to the padding"
    },
    "where": "rn/packages/ui-native/src/Button.tsx"
+  },
+  {
+   "sev": "visible",
+   "what": {
+    "es": "Círculo negro sobre la cara del avatar sin conexión",
+    "en": "Black circle over the offline avatar's face"
+   },
+   "figma": {
+    "es": "sin círculo: la capa `Offline` está oculta",
+    "en": "no circle: the `Offline` layer is hidden"
+   },
+   "app": {
+    "es": "sin círculo, el avatar se dibuja igual que el de un amigo conectado",
+    "en": "no circle, the avatar is drawn like an online friend's"
+   },
+   "where": "rn/packages/ui-native/src/FriendRow.tsx"
   }
  ],
  "sections": [
@@ -355,6 +371,10 @@
     {
      "es": "Revisión de diseño: el subtítulo es siempre el nombre de la escena o del mundo (no «Same place»); Cerca muestra a todos los jugadores con sus estados (sin botón, ADD FRIEND, PENDING); al cambiar de pestaña la lista vuelve arriba. El nombre de un mundo sin título es el nombre del mundo (no su URL) y cada jugador de Genesis City lleva su propia escena. PENDING en Cerca no hace nada (inerte) hasta que diseño decida; cancelar sigue en Solicitudes > Enviadas. En esta ronda los frames de Figma se compararon en píxeles con los de la ronda anterior (idénticos salvo el nombre de ejemplo de la fila enviada en `1787:9354`) y se reutilizó la medición nodo por nodo.",
      "en": "Design review: the subtitle is always the scene or world name (not «Same place»); Nearby shows every player with their states (no button, ADD FRIEND, PENDING); the list returns to the top when the tab changes. An untitled world is named by its name (not its URL) and each Genesis City player carries their own scene. PENDING in Nearby does nothing (inert) until design rules; cancelling stays in Requests > Sent. This round the Figma frames were pixel-compared with the previous round's (identical except the sample name of the sent row in `1787:9354`) and the node-by-node measurement was reused."
+    },
+    {
+     "es": "Los avatares de amigos sin conexión no llevan ninguna capa encima, como Figma: antes la app dibujaba un círculo negro al 60 % sobre la cara (la capa `Offline` `1086:51`, oculta en todas las variantes de `List/Friend`).",
+     "en": "Offline friends' avatars have no overlay, as Figma: the app used to draw a 60% black circle over the face (the `Offline` layer `1086:51`, hidden in every `List/Friend` variant)."
     }
    ]
   },
@@ -376,6 +396,10 @@
     {
      "es": "El riel (último ícono «salir» en el frame, la foto del jugador en la app) es el del panel Discover y queda fuera de este issue.",
      "en": "The rail (a «leave» icon last in the frame, the player's picture in the app) is the Discover panel's and out of this issue."
+    },
+    {
+     "es": "Ningún frame dibuja la sección Sin conexión desplegada, así que el avatar sin conexión se compara con el de un amigo conectado (misma `List/Friend`, capa `Offline` oculta), no con un frame propio.",
+     "en": "No frame draws the Offline section expanded, so an offline avatar is compared with an online friend's (the same `List/Friend`, `Offline` layer hidden), not with a frame of its own."
     }
    ]
   },
