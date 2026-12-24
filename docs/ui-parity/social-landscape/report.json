@@ -92,8 +92,8 @@
    },
    "state": "same",
    "note": {
-    "es": "Filas de 100 px con 14 px entre ellas y el botón ADD FRIEND pequeño del sistema de diseño (213 × 54). Cerca lista a todos los jugadores: el frame dibuja ADD FRIEND en cada fila, y la app lo muestra solo a quien no es amigo ni tiene solicitud (los amigos van sin botón, las solicitudes enviadas con PENDING). Esos estados están en `extra/menu-social-nearby-states` de la galería.",
-    "en": "100 px rows 14 px apart and the design system's small ADD FRIEND button (213 × 54). Nearby lists every player: the frame draws ADD FRIEND on every row, and the app shows it only to who is neither a friend nor has a request (friends get no button, sent requests show PENDING). Those states are in the gallery's `extra/menu-social-nearby-states`."
+    "es": "Filas de 100 px con 14 px entre ellas y el botón ADD FRIEND pequeño del sistema de diseño (213 × 54). Cerca lista a todos los jugadores: el frame dibuja ADD FRIEND en cada fila, y la app lo muestra solo a quien no es amigo ni tiene solicitud (los amigos van sin botón, las solicitudes enviadas con PENDING, del mismo ancho que ADD FRIEND: 213 px, a pedido de diseño). Esos estados están en `extra/menu-social-nearby-states` de la galería.",
+    "en": "100 px rows 14 px apart and the design system's small ADD FRIEND button (213 × 54). Nearby lists every player: the frame draws ADD FRIEND on every row, and the app shows it only to who is neither a friend nor has a request (friends get no button, sent requests show PENDING, as wide as ADD FRIEND: 213 px, as design asked). Those states are in the gallery's `extra/menu-social-nearby-states`."
    }
   },
   "menu__social-nearby__1787-9477": {
@@ -397,6 +397,10 @@
     {
      "es": "PENDING en Cerca: ¿es un estado o es cancelar? Hoy el botón es inerte (no cancela ni llama a la red) y cancelar solo existe en Solicitudes > Enviadas.",
      "en": "PENDING in Nearby: is it a status or a cancel? Today the button is inert (no cancel, no network call) and cancelling exists only in Requests > Sent."
+    },
+    {
+     "es": "Ningún frame dibuja PENDING; su ancho de 213 px viene de la revisión. En es (AÑADIR AMIGO) y pt_BR (ADICIONAR AMIGO) el texto no entra en 213 px: el botón crece en vez de recortarse, así que la columna queda irregular. ¿Acortar la traducción o aceptar el ancho variable?",
+     "en": "No frame draws PENDING; its 213 px width comes from the review. In es (AÑADIR AMIGO) and pt_BR (ADICIONAR AMIGO) the label does not fit 213 px: the button grows instead of clipping, so the column is ragged. Shorten the translation or accept the variable width?"
     },
     {
      "es": "NEARBY 0: la app oculta las cifras en cero (regla del equipo). ¿Mostrar el 0 en esta pestaña?",

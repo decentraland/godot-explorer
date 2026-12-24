@@ -137,6 +137,20 @@ describe('Design system components from Figma', () => {
     expect(onPress).toHaveBeenCalled();
   });
 
+  it('FriendRow draws ADD FRIEND and PENDING at the same minimum width', () => {
+    const widthOf = (kind: 'addFriend' | 'pending') => {
+      const tree = render(
+        <FriendRow
+          name="Ana"
+          action={{ kind, label: 'Label', onPress: jest.fn() }}
+        />,
+      );
+      return tree.root.findByType(Button).props.minWidth;
+    };
+    expect(widthOf('addFriend')).toBeGreaterThan(0);
+    expect(widthOf('pending')).toBe(widthOf('addFriend'));
+  });
+
   it('NotificationRow hides the title for NoTitle and dims read rows', () => {
     const tree = render(
       <NotificationRow

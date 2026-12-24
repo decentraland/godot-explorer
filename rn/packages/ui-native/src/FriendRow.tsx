@@ -106,6 +106,7 @@ export function FriendRow({
       {action?.kind === 'addFriend' && (
         <Button
           small
+          minWidth={ACTION_WIDTH}
           label={action.label}
           icon="menuAddFriend"
           onPress={action.onPress}
@@ -131,6 +132,7 @@ export function FriendRow({
       {action?.kind === 'pending' && (
         <Button
           small
+          minWidth={ACTION_WIDTH}
           tone="secondary"
           label={action.label}
           icon="menuPending"
@@ -177,6 +179,8 @@ export function FriendRowSkeleton() {
   );
 }
 
+// Figma's ADD FRIEND is 213 px wide; PENDING matches it. A longer translation grows the button.
+const ACTION_WIDTH = u(106.5);
 const AVATAR_SIZE = 30;
 const AVATAR = u(AVATAR_SIZE);
 // Figma's `Offline` disc: 42.857 px centred on the 60 px avatar box, so the picture's edge stays undimmed.
