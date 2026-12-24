@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { u } from '@dcl/ui-native';
+import { space } from '@dcl/ui-native';
 import { ChatRow } from './ChatRow';
 import type { TokenizeContext } from './chatModel';
 import type { NotificationRow } from './notifications';
@@ -23,6 +23,7 @@ export function NotificationList({
           line={line}
           profile={profiles[line.address]}
           ctx={ctx}
+          context="inGame"
           reduce
         />
       ))}
@@ -30,4 +31,4 @@ export function NotificationList({
   );
 }
 
-const styles = StyleSheet.create({ list: { gap: u(2.3) } });
+const styles = StyleSheet.create({ list: { gap: space.xs } });

@@ -2,7 +2,7 @@
 
 use godot::prelude::*;
 
-use super::chat;
+use super::chat::{self, Kind};
 use crate::engine::local_task::{await_promise, spawn_local};
 use crate::fetcher::api::DclNavigator;
 use crate::fetcher::globals;
@@ -23,7 +23,7 @@ pub fn go_to_parcel(parcel: Vector2i) {
         {
             let mut replacements = VarDictionary::new();
             replacements.set("location", format!("({}, {})", parcel.x, parcel.y));
-            chat::say_translated("CHAT_SYSTEM_TELEPORTED", &replacements);
+            chat::say_translated(Kind::Success, "CHAT_SYSTEM_TELEPORTED", &replacements);
         }
     });
 }
@@ -31,7 +31,7 @@ pub fn go_to_parcel(parcel: Vector2i) {
 pub fn change_realm_with_notice(realm: &str, when: &str) {
     let mut replacements = VarDictionary::new();
     replacements.set("realm", realm);
-    chat::say_translated("CHAT_SYSTEM_CHANGING_REALM", &replacements);
+    chat::say_translated(Kind::Info, "CHAT_SYSTEM_CHANGING_REALM", &replacements);
     let (realm, when) = (realm.to_string(), when.to_string());
     spawn_local(async move {
         let promise = DclNavigator::go_input(
