@@ -7,7 +7,7 @@ import { EquipHint } from '../ftue/TutorialLayer';
 import { onCoreEvents } from '../core/events';
 import { onIntent } from '../hud/hudSignals';
 import { t } from '../i18n';
-import { openMenu } from '../menu';
+import { openMenu, openNotification } from '../menu';
 import { modalApi } from '../modals/bridge';
 import { setFacePicture } from '../profile/facePicture';
 import { clearProfile, setProfileFace } from '../profile/store';
@@ -89,6 +89,8 @@ export function useAppWiring(onLeave: () => void) {
       onIntent(intent => {
         if (intent.type === 'open_menu') {
           openMenu();
+        } else if (intent.type === 'open_notification') {
+          openNotification(intent.notification);
         } else if (intent.type === 'open_profile') {
           push({ name: 'profile', params: { address: intent.address } });
         } else if (intent.type === 'replay_tutorial') {

@@ -267,6 +267,15 @@ describe('engine notices', () => {
     expect(gone?.key).toBe('invalid-destination');
   });
 
+  it('leave to the menus through the leave path from the ban and the low-memory modals', () => {
+    const a = actions();
+    const ban = noticeModal(new EngineNotice.Banned(), a);
+    ban?.buttons[0].onPress?.();
+    const low = noticeModal(new EngineNotice.LowMemory(), a);
+    low?.buttons[0].onPress?.();
+    expect(a.home).toHaveBeenCalledTimes(2);
+  });
+
   it('keep the player in the world when a teleport there is refused', () => {
     const a = actions();
     const gone = noticeModal(

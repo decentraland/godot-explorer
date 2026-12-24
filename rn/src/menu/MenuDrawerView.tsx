@@ -23,19 +23,17 @@ const PAD_TOP = u(190);
 export function MenuDrawerView({
   section,
   unreadNotifications,
-  avatarUri = '',
   onSelect,
+  onExit,
   onClose,
   children,
-  overlay,
 }: {
   section: MenuSection;
   unreadNotifications: boolean;
-  avatarUri?: string;
   onSelect: (section: MenuSection) => void;
+  onExit: () => void;
   onClose: () => void;
   children: ReactNode;
-  overlay?: ReactNode;
 }) {
   const { width, height } = useWindowDimensions();
   const panel = {
@@ -63,12 +61,11 @@ export function MenuDrawerView({
       <DrawerShell
         active={section}
         unreadNotifications={unreadNotifications}
-        avatarUri={avatarUri}
         onSelect={onSelect}
+        onExit={onExit}
       >
         {children}
       </DrawerShell>
-      {overlay}
     </View>
   );
 }

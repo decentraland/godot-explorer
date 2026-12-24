@@ -238,6 +238,10 @@
     {
      "es": "Comprobado en un Galaxy S25 y un iPhone 15 con la app completa.",
      "en": "Checked on a Galaxy S25 and an iPhone 15 with the full app."
+    },
+    {
+     "es": "Ronda 2026-12-21: el riel termina en `Exit` (el Perfil salió del riel) y los frames de Figma ya lo dibujan así (`1765:13404` es una copia píxel por píxel de `367:5030`). Respecto de la versión anterior de esta página cambiaron el último ítem del riel en las nueve pantallas con riel y, por el cambio «sin cifras en cero» (#3582), las tarjetas ya no dibujan los jugadores en 0 ni la etiqueta LIVE los asistentes; los modales de lugar y evento no cambiaron. Se quitaron las reglas de la foto de perfil y de las cifras de ejemplo que ya no aplican.",
+     "en": "2026-12-21 round: the rail ends in `Exit` (Profile left the rail) and the Figma frames draw it that way (`1765:13404` is a pixel-for-pixel copy of `367:5030`). Against this page's previous version, the rail's last item changed on the nine screens with a rail and, because of the «no zero stats» change (#3582), the cards no longer draw a 0 player count and the LIVE tag no longer draws attendees; the place and event modals did not change. The rules for the profile picture and the sample counts that no longer apply were removed."
     }
    ]
   },
@@ -292,6 +296,10 @@
     {
      "es": "Los modales de lugar y evento llevan el mundo desenfocado detrás en Figma; React Native no puede desenfocar el mundo: ¿se acepta oscurecerlo?",
      "en": "The place and event modals carry the blurred world behind them in Figma; React Native cannot blur the world: is dimming it acceptable?"
+    },
+    {
+     "es": "Cifras en cero: el Figma dibuja «000» jugadores en las tarjetas y «12» asistentes en la etiqueta LIVE; la app no dibuja los ceros (#3582) y la etiqueta LIVE muestra solo `LIVE` cuando no hay asistentes. Confirmar que ese es el criterio para el estado vacío. Los frames de Discover no están marcados Ready for dev.",
+     "en": "Zero stats: Figma draws «000» players on the cards and «12» attendees on the LIVE tag; the app draws no zeros (#3582) and the LIVE tag shows just `LIVE` when nobody is there. Confirm that is the rule for the empty state. The Discover frames are not marked Ready for dev."
     }
    ]
   }
@@ -508,22 +516,6 @@
   {
    "kind": "sample",
    "why": {
-    "es": "punto verde dentro de la etiqueta de asistentes",
-    "en": "green dot inside the attendees tag"
-   },
-   "match": {
-    "screen": "discover-(place|event-live|event-reminder|event-set)",
-    "region": [
-     370,
-     148,
-     400,
-     170
-    ]
-   }
-  },
-  {
-   "kind": "sample",
-   "why": {
     "es": "la insignia roja es un nodo aparte en la app y parte del ícono en Figma",
     "en": "the red badge is a separate node in the app and part of the icon in Figma"
    },
@@ -568,22 +560,6 @@
      40,
      215,
      140
-    ]
-   }
-  },
-  {
-   "kind": "sample",
-   "why": {
-    "es": "foto de perfil: ícono en Figma, imagen en la app",
-    "en": "profile picture: an icon in Figma, an image in the app"
-   },
-   "match": {
-    "screen": "discover__|discover-menu-open|discover-event__",
-    "region": [
-     100,
-     540,
-     215,
-     660
     ]
    }
   },
@@ -696,28 +672,6 @@
   {
    "kind": "sample",
    "why": {
-    "es": "medido desde la cifra de una tarjeta",
-    "en": "measured from a card's count"
-   },
-   "match": {
-    "screen": "discover__|discover-menu-open|discover-event__",
-    "diff": "gap after text \"100%\""
-   }
-  },
-  {
-   "kind": "sample",
-   "why": {
-    "es": "cifra de ejemplo (000 contra 0): mueve el ícono",
-    "en": "sample count (000 vs 0): it moves the icon"
-   },
-   "match": {
-    "screen": "discover__|discover-menu-open|discover-event__",
-    "diff": "x \\d+ -> \\d+ \\(-30\\.0\\)"
-   }
-  },
-  {
-   "kind": "sample",
-   "why": {
     "es": "recortada por el borde del panel (la lista se desplaza)",
     "en": "clipped by the panel edge (the list scrolls)"
    },
@@ -805,30 +759,6 @@
    "match": {
     "screen": "discover__|discover-menu-open|discover-event__",
     "diff": "\\(\\+8\\.0\\)"
-   }
-  },
-  {
-   "kind": "sample",
-   "why": {
-    "es": "ícono de persona: su posición depende de las cifras de ejemplo",
-    "en": "person icon: its position depends on the sample counts"
-   },
-   "match": {
-    "screen": "discover__|discover-menu-open|discover-event__",
-    "what": "icon",
-    "diff": "gap after box 7.7"
-   }
-  },
-  {
-   "kind": "sample",
-   "why": {
-    "es": "cifra de ejemplo (000 contra 12) en la etiqueta de asistentes",
-    "en": "sample count (000 vs 12) in the attendees tag"
-   },
-   "match": {
-    "screen": "discover__|discover-menu-open|discover-event__",
-    "what": "box",
-    "diff": "w 95 -> 77\\.7"
    }
   },
   {
@@ -932,6 +862,23 @@
     "screen": "discover__|discover-menu-open|discover-event__",
     "what": "^text",
     "diff": "y [\\d.]+ -> [\\d.]+ \\(-[23](\\.\\d)?\\)"
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "la app no dibuja la cifra de jugadores cuando es 0 (#3582): el frame dibuja «000» y la fila de «Me gusta» de la segunda tarjeta queda 93 px más a la izquierda en la app (x 614 contra 707)",
+    "en": "the app does not draw the player count when it is 0 (#3582): the frame draws «000», so the second card's like row sits 93 px further left in the app (x 614 against 707)"
+   },
+   "match": {
+    "screen": "discover__|discover-menu-open|discover-event__",
+    "list": "missing",
+    "region": [
+     660,
+     430,
+     780,
+     480
+    ]
    }
   }
  ]

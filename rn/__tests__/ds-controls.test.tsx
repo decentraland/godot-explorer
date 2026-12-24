@@ -3,6 +3,7 @@ import {
   AccessibilityInfo,
   Animated,
   StyleSheet,
+  Text,
   TextInput,
 } from 'react-native';
 import { act, create, ReactTestInstance } from 'react-test-renderer';
@@ -10,6 +11,7 @@ import {
   AppText,
   Button,
   Checkbox,
+  controlHeight,
   Dropdown,
   Header,
   IconButton,
@@ -21,6 +23,7 @@ import {
   alpha,
   counterLabel,
   sliderValueFromX,
+  u,
 } from '@dcl/ui-native';
 
 function render(element: ReactElement) {
@@ -108,6 +111,33 @@ describe('Header', () => {
     act(() => pressable(tree, 'Search').props.onPress());
     expect(onBack).toHaveBeenCalled();
     expect(onSearch).toHaveBeenCalled();
+  });
+
+  it('forces the landscape TitleButton with a Small, disabled action', () => {
+    const action = {
+      label: 'READ ALL',
+      onPress: () => {},
+      disabled: true,
+      small: true,
+    };
+    // Jest's window is portrait: without `landscape` there is no action at all.
+    expect(
+      text(render(<Header title="Notifications" action={action} />)),
+    ).not.toContain('READ ALL');
+    const tree = render(
+      <Header landscape title="Notifications" action={action} />,
+    );
+    const title = tree.root
+      .findAllByType(Text)
+      .find(node => node.props.children === 'Notifications')!;
+    expect(StyleSheet.flatten(title.props.style)).toEqual(
+      expect.objectContaining({ fontSize: u(22), lineHeight: u(22) * 1.21 }),
+    );
+    const button = pressable(tree, 'READ ALL');
+    expect(button.props.accessibilityState.disabled).toBe(true);
+    expect(StyleSheet.flatten(button.props.style({ pressed: false }))).toEqual(
+      expect.objectContaining({ minHeight: controlHeight.sm }),
+    );
   });
 
   it('replaces the title with the search field when open', () => {

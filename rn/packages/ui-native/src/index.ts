@@ -137,7 +137,7 @@ export { FriendHeader } from './FriendHeader';
 export { FriendRow } from './FriendRow';
 export type { FriendAction } from './FriendRow';
 export { MenuDrawer } from './MenuDrawer';
-export { NotificationRow } from './NotificationRow';
+export { NotificationRow, NotificationRowSkeleton } from './NotificationRow';
 export type { NotificationKind } from './NotificationRow';
 export { PlaceModalLandscape } from './PlaceModalLandscape';
 export type { PlaceModalAction } from './PlaceModalLandscape';

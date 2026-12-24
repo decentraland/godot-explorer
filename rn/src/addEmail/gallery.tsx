@@ -23,7 +23,7 @@ const CODE = '123456';
 const resending = () => Date.now() + 2 * 60 * 1000;
 
 /** Every step over the guest's Discover, blurred as the app blurs what the flow covers and as the
- * Figma frames draw it (the in-world Settings also turns to portrait with Discover behind). */
+ * Figma frames draw it. */
 function add(
   id: string,
   title: string,

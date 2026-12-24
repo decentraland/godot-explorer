@@ -4,6 +4,7 @@ import { u } from '@dcl/ui-native';
 import { registerPreview } from '../gallery/registry';
 import { GodotPlaceholder } from '../godot/GodotPlaceholder';
 import { LoadingCover, CoverPlace } from '../world/LoadingCover';
+import type { MenuNotification } from '../menu/types';
 import { LoadingPhase, TIPS } from '../world/loadingModel';
 import type { Tip } from '../world/loadingModel';
 import { Hud } from './Hud';
@@ -169,6 +170,8 @@ function hudPreview(
   opts: {
     ui?: HudUiState;
     notes?: string;
+    /** What the toast's first poll finds. */
+    toast?: Omit<MenuNotification, 'timestamp'>;
     known?: ChatProfile[];
     nearby?: ChatProfile[];
     draft?: string;
@@ -176,6 +179,8 @@ function hudPreview(
     portrait?: boolean;
   } = {},
 ) {
+  const { toast } = opts;
+  const api = staticApi(lines, opts.known ?? [CLARA, ME, SALLY], opts.nearby);
   return {
     title,
     orientation: opts.portrait ? ('portrait' as const) : ('landscape' as const),
@@ -184,9 +189,20 @@ function hudPreview(
     render: () => (
       <World>
         <Hud
-          api={staticApi(lines, opts.known ?? [CLARA, ME, SALLY], opts.nearby)}
+          api={
+            toast
+              ? {
+                  ...api,
+                  notifications: async () => ({
+                    status: 'ok',
+                    items: [{ ...toast, timestamp: Date.now() }],
+                  }),
+                }
+              : api
+          }
           initialUi={opts.ui}
           rowLifetimeMs={Infinity}
+          toastMs={Infinity}
           welcome={false}
           animate={false}
           orientation={opts.portrait ? 'portrait' : undefined}
@@ -296,6 +312,20 @@ registerPreview(
     [line(1, 'system', '[info]Type /help for available commands.[/info]')],
     { known: CHAT_PEOPLE },
   ),
+);
+registerPreview(
+  'menu__notifications-ingame__1787-11432',
+  hudPreview('Notifications-InGame', [], {
+    notes:
+      'The toast from a just-arrived notification; joystick and gamepad are native Godot',
+    toast: {
+      id: 'toast',
+      type: 'friendship_accepted',
+      read: false,
+      subject: 'PlayerName',
+      image: '',
+    },
+  }),
 );
 registerPreview(
   'extra/chat-close__543-3372',

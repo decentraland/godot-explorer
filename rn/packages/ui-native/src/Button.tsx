@@ -190,10 +190,12 @@ const styles = StyleSheet.create({
   fullWidth: { alignSelf: 'stretch' },
   primary: { backgroundColor: colors.ruby },
   secondary: { backgroundColor: colors.black40 },
+  // Figma's stroke is inside: it overlaps the 24 px padding instead of adding to the width.
   outline: {
     backgroundColor: colors.black40,
     borderWidth: border.thin,
     borderColor: colors.snow,
+    paddingHorizontal: space.lg - border.thin,
   },
   dark: { backgroundColor: colors.black40 },
   reminder: {

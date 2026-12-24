@@ -50,13 +50,17 @@ import {
   hudInsets,
   hudPortraitInsets,
 } from './layout';
+import { useWorldCovered } from '../platform/PortraitOverWorld';
 import { LinkDialogs } from './LinkDialogs';
 import { MenuButton } from './MenuButton';
 import { NotificationList } from './NotificationList';
 import { ROW_LIFETIME_MS } from './notifications';
+import { TOAST_SHOW_MS } from './notificationToasts';
+import { NotificationToast } from './NotificationToast';
 import type { ChatProfile } from './types';
 import { fullName, useChatFeed } from './useChatFeed';
 import { useNotificationRows } from './useNotificationRows';
+import { useNotificationToasts } from './useNotificationToasts';
 
 const FLIP_TIP_MS = 10_000;
 /** The longest the turn waits for the keyboard to hide. */
@@ -95,6 +99,8 @@ export function Hud({
   rowLifetimeMs = ROW_LIFETIME_MS,
   welcome = true,
   animate = true,
+  covered = false,
+  toastMs = TOAST_SHOW_MS,
   orientation,
   draft,
   keyboardHeight,
@@ -104,6 +110,9 @@ export function Hud({
   rowLifetimeMs?: number;
   welcome?: boolean;
   animate?: boolean;
+  toastMs?: number;
+  /** Under the loading cover: notification toasts wait, as in 1.x. */
+  covered?: boolean;
   /** Gallery: the orientation to draw; by default the one the player holds the world in. */
   orientation?: Orientation;
   /** Gallery: the chat's typed text and the keyboard it sits on. */
@@ -122,6 +131,7 @@ export function Hud({
   const [ui, dispatch] = useReducer(hudReducer, initialUi);
   const menuOpen = useMenuOpen();
   const hiddenByApp = useUiHidden();
+  const flowCovers = useWorldCovered();
   const ftue = useFtue();
   // The welcome line would land under the controls overlay's labels.
   const { feed, profiles, own, say, markRead } = useChatFeed(
@@ -130,6 +140,7 @@ export function Hud({
     welcome && ftue.decided && !ftue.controls,
   );
   const rows = useNotificationRows(feed.lines, rowLifetimeMs);
+  const toasts = useNotificationToasts(api.notifications);
   const [nearby, setNearby] = useState<ChatProfile[]>([]);
   const [pending, setPending] = useState<Segment | null>(null);
   const [flipTip, setFlipTip] = useState(false);
@@ -296,6 +307,10 @@ export function Hud({
     setChat('closed');
   };
 
+  // A portrait flow over the world owns the screen: no controls, no "Show UI", no toasts.
+  if (flowCovers) {
+    return null;
+  }
   const gesture = ftue.run !== null && GESTURE_STEPS.includes(ftue.run.step);
   // Hide UI stays on through a replay, but the Chat and Menu steps point at those buttons.
   if (ui.hidden && (ftue.run === null || gesture)) {
@@ -402,6 +417,21 @@ export function Hud({
           }
           onLink={onLink}
           onProfile={address => emitIntent({ type: 'open_profile', address })}
+        />
+      )}
+      {toasts.current && !covered && (
+        <NotificationToast
+          key={toasts.current.id}
+          item={toasts.current}
+          top={ins.top}
+          now={Date.now()}
+          onOpen={notification =>
+            emitIntent({ type: 'open_notification', notification })
+          }
+          onDismiss={item => api.markNotificationRead(item.id).catch(() => {})}
+          onDone={toasts.done}
+          showMs={toastMs}
+          animate={animate}
         />
       )}
       <LinkDialogs

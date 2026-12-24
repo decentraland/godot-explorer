@@ -34,14 +34,12 @@ function useKeyboardVisible(): boolean {
 }
 
 /**
- * Discover tab: banners and rails, search mode and the category page. `onBack` makes it the pushed
- * variant (chevron, no nav); `footer` is the bottom nav of the tab shell. The `start*` props open it
- * mid-flow for the gallery.
+ * Discover tab: banners and rails, search mode and the category page. `footer` is the bottom nav of the
+ * tab shell. The `start*` props open it mid-flow for the gallery.
  */
 export function DiscoverScreen({
   footer,
   onJumpIn,
-  onBack,
   played,
   now,
   startSearch,
@@ -49,11 +47,9 @@ export function DiscoverScreen({
   startCategorySearch = false,
   bannerIndex,
   startScrolled,
-  backdrop = false,
 }: {
   footer?: ReactNode;
   onJumpIn: (place: Place) => void;
-  onBack?: () => void;
   played?: Place[];
   now?: number;
   startSearch?: Partial<SearchState>;
@@ -61,8 +57,6 @@ export function DiscoverScreen({
   startCategorySearch?: boolean;
   bannerIndex?: number;
   startScrolled?: boolean;
-  /** Drawn behind a flow that covers it: its Add email card is not reported as seen. */
-  backdrop?: boolean;
 }) {
   const open = useOpeners();
   const history = usePlayed();
@@ -91,7 +85,6 @@ export function DiscoverScreen({
       bannerIndex={bannerIndex}
       visit={visit}
       startScrolled={startScrolled}
-      backdrop={backdrop}
       onJump={onJumpIn}
       onCategory={setCategory}
       onOffline={(isOffline, reload) =>
@@ -134,7 +127,6 @@ export function DiscoverScreen({
         <>
           <DiscoverHeader
             title={t('DISCOVER_DISCOVER')}
-            onBack={onBack}
             onSearch={offline.offline ? undefined : () => setSearching(true)}
           />
           {offline.offline ? (

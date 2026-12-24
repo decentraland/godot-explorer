@@ -20,8 +20,8 @@ import { alpha, colors, layout, space } from './tokens';
 import { u } from './scale';
 
 export type NavKey = 'explore' | 'backpack' | 'settings' | 'profile';
-/** The landscape rail also has Social and Alerts. */
-export type RailKey = NavKey | 'social' | 'alerts';
+/** The landscape rail also has Social, Alerts and Exit (an action: it is never the active one). */
+export type RailKey = NavKey | 'social' | 'alerts' | 'exit';
 
 const ICONS: Record<RailKey, { idle: IconName; active: IconName }> = {
   explore: { idle: 'navExplore', active: 'navExploreActive' },
@@ -30,6 +30,7 @@ const ICONS: Record<RailKey, { idle: IconName; active: IconName }> = {
   backpack: { idle: 'navBackpack', active: 'navBackpackActive' },
   settings: { idle: 'navSettings', active: 'navSettingsActive' },
   profile: { idle: 'navProfile', active: 'navProfileActive' },
+  exit: { idle: 'navLeave', active: 'navLeaveActive' },
 };
 
 const ORDER: NavKey[] = ['explore', 'backpack', 'settings', 'profile'];
@@ -125,8 +126,8 @@ export function BottomNav<K extends RailKey = NavKey>({
   /** Destinations carrying a `Badge/Notification` dot. */
   badges?: Partial<Record<NoInfer<K>, boolean>>;
   landscape?: boolean;
-  /** The destinations, in order. The portrait bar has four; the landscape rail can add Social and
-   * Alerts (Figma NavBar Landscape). */
+  /** The destinations, in order. The portrait bar has four; the landscape rail can add Social,
+   * Alerts and Exit (Figma NavBar Landscape). */
   items?: NoInfer<K>[];
   /** Accessibility label per destination; the key by default. */
   labels?: Partial<Record<NoInfer<K>, string>>;

@@ -124,4 +124,33 @@ describe('BottomNav landscape rail', () => {
     act(() => tabs[1].props.onPress());
     expect(onChange).toHaveBeenCalledWith('social');
   });
+
+  it('ends the landscape rail with Exit, drawn with the Leave glyph', () => {
+    const onChange = jest.fn();
+    let tree!: ReturnType<typeof create>;
+    act(() => {
+      tree = create(
+        <BottomNav<RailKey>
+          landscape
+          active="explore"
+          items={['explore', 'exit']}
+          onChange={onChange}
+        />,
+      );
+    });
+    const tabs = tree.root.findAll(
+      n =>
+        n.props.accessibilityRole === 'tab' &&
+        typeof n.props.onPress === 'function',
+    );
+    expect(tabs.map(n => n.props.accessibilityLabel)).toEqual([
+      'explore',
+      'exit',
+    ]);
+    expect(
+      tabs[1].findAll(n => n.props.name === 'navLeave').length,
+    ).toBeGreaterThan(0);
+    act(() => tabs[1].props.onPress());
+    expect(onChange).toHaveBeenCalledWith('exit');
+  });
 });
