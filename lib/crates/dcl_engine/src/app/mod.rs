@@ -16,6 +16,7 @@ pub mod graphics_autotune;
 pub mod hardware_benchmark;
 pub mod locale;
 pub mod logging_selftest;
+pub mod movement_scene;
 pub mod music_player;
 pub mod phone_frame;
 pub mod position_broadcaster;

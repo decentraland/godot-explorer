@@ -418,6 +418,38 @@ if elapsed_from_kill_us > 10 * 1e6 as i64 {
 
 **Additional**: VM_HANDLES entries are now properly cleaned up when scenes are removed.
 
+## Player Movement by a Scene
+
+A scene drives the player by writing `AvatarMovement` on `PlayerEntity` in every update. It reads
+what happened from `AvatarMovementInfo` in the reply. Without such a scene, the native controller
+(`player/body.rs`) moves the player.
+
+```
+KICK     reply: AvatarMovementInfo + player/camera transforms + input + raycast results
+           ↓ scene onUpdate
+COLLECT  output: AvatarMovement → SceneManager::drive_player (player_movement.rs)
+           ↓ carry by the moving ground, slide, clamp to the realm floor
+         signal player_moved_by_scene → scene_driven.rs (avatar flags, FOV, emotes)
+```
+
+- **Who drives**: the scene of the current parcel, else the global scene that started last. A scene
+  whose latest update did not write the component lets go of the player.
+- **Missed frames**: a scene that answers late keeps moving the player with its last velocity.
+- **Teleports**: a velocity computed before a teleport is not applied after it.
+- **Animations**: the scene plays its own GLBs, props included (`avatars/avatar/scene_clip.rs`). They
+  sit on a layer over the locomotion machine, which shows while a clip loads and when the scene names
+  none. A clip that the scene preloads with `AssetLoad` is ready before it first plays.
+- **Emotes**: they play over a clip marked `idle`; any other clip ends them.
+- **Remote players**: they get the scene's clip over Pulse, when the server carries it (`comms.md`). The
+  others animate from the flags that `scene_driven.rs` works out from the clip's name, or from the speed
+  and the ground.
+- **Flags**: `avatar-movement` turns the components on. `movement-scene` names the world whose scene
+  drives the player by default. For a local run:
+
+```bash
+cargo run -- run -- --avatar-movement --movement-scene movecontroller.dcl.eth
+```
+
 ## Performance Considerations
 
 1. **Channel Capacity**: Main→Thread channel has capacity 1, preventing queue buildup

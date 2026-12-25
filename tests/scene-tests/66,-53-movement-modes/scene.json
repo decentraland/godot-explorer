@@ -1,0 +1,52 @@
+{
+  "ecs7": true,
+  "runtimeVersion": "7",
+  "display": {
+    "title": "Movement Modes Unit Test",
+    "description": "A pool, a ladder and a jetpack that a scene moves the player with",
+    "navmapThumbnail": "images/scene-thumbnail.png",
+    "favicon": "favicon_asset"
+  },
+  "owner": "",
+  "contact": {
+    "name": "",
+    "email": ""
+  },
+  "main": "bin/game.js",
+  "tags": [],
+  "scene": {
+    "parcels": [
+      "66,-53",
+      "67,-53",
+      "68,-53",
+      "66,-52",
+      "67,-52",
+      "68,-52",
+      "66,-51",
+      "67,-51",
+      "68,-51"
+    ],
+    "base": "66,-53"
+  },
+  "spawnPoints": [
+    {
+      "name": "spawn1",
+      "position": {
+        "x": 10,
+        "y": 0,
+        "z": 4
+      },
+      "cameraTarget": {
+        "x": 22,
+        "y": 1.5,
+        "z": 24
+      },
+      "default": true
+    }
+  ],
+  "requiredPermissions": [
+    "ALLOW_TO_MOVE_PLAYER_INSIDE_SCENE"
+  ],
+  "featureToggles": {},
+  "name": "mode-testing"
+}

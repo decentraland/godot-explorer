@@ -47,7 +47,7 @@ pub(super) struct MovementSystems {
     /// XZ displacement the support platform caused last frame, subtracted from the measured
     /// displacement so the animation reads avatar-relative motion, not platform carry.
     pub platform_carry_xz: Vector2,
-    platform: Option<Gd<CollisionObject3D>>,
+    pub(super) platform: Option<Gd<CollisionObject3D>>,
     platform_last_transform: Transform3D,
     /// A sphere, not a ray: a ray down the capsule axis only ever hits on that axis, so the
     /// off-axis contact the slip looks for never shows up.

@@ -23,6 +23,7 @@ pub mod dcl_locomotion_settings;
 pub mod dcl_mesh_renderer;
 pub mod dcl_node_entity_3d;
 pub mod dcl_parse_deep_link;
+pub mod dcl_player_movement;
 pub mod dcl_realm;
 pub mod dcl_realm_rules;
 #[cfg(feature = "use_resource_tracking")]

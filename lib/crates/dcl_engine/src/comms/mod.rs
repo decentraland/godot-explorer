@@ -2,6 +2,7 @@ pub mod adapter;
 pub mod communication_manager;
 mod consts;
 pub use consts::truncate_utf8_safe;
+pub mod player_clip;
 pub mod profile;
 #[cfg(feature = "use_pulse")]
 pub mod pulse;

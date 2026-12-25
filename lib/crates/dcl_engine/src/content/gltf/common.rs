@@ -1262,7 +1262,7 @@ where
 
     let gltf_result = ctx
         .resource_provider
-        .fetch_resource(url, file_hash.clone(), absolute_file_path.clone())
+        .fetch_resource(url.clone(), file_hash.clone(), absolute_file_path.clone())
         .await;
 
     #[cfg(feature = "use_resource_tracking")]
@@ -1341,9 +1341,21 @@ where
     }
 
     // Acquire thread safety guard for Godot API access
-    let _thread_guard = GodotThreadSafetyGuard::acquire(&ctx.godot_single_thread)
-        .await
-        .ok_or(anyhow::Error::msg("Failed to acquire thread safety guard"))?;
+    let _thread_guard = loop {
+        let guard = GodotThreadSafetyGuard::acquire(&ctx.godot_single_thread)
+            .await
+            .ok_or(anyhow::Error::msg("Failed to acquire thread safety guard"))?;
+        if tokio::fs::try_exists(&absolute_file_path).await? {
+            break guard;
+        }
+        // The same file as a model of a scene and as a clip loads twice, and the load that ends
+        // first deletes it (below, with the guard).
+        drop(guard);
+        ctx.resource_provider
+            .fetch_resource(url.clone(), file_hash.clone(), absolute_file_path.clone())
+            .await
+            .map_err(anyhow::Error::msg)?;
+    };
 
     // Process GLTF using Godot (all Godot objects are scoped here to drop before await)
     let (result, file_size, externalized) = {

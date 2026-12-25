@@ -28,6 +28,7 @@ use glam::Vec3;
 use prost::Message as _;
 use tokio::sync::mpsc;
 
+use super::clips::{ClipSender, FEATURE_SCENE_ANIMATION};
 use super::decoder::{from_movement, PulseDecoder, PulseEvent, PulseParcelGrid};
 use super::transport::{
     self, PulseDisconnect, PulseDriverHandle, PulseFrame, PulseLink, PulseReliability, PulseStatus,
@@ -38,6 +39,7 @@ use crate::auth::ephemeral_auth_chain::EphemeralAuthChain;
 use crate::auth::wallet::sign_pulse_connect;
 use crate::comms::adapter::message_processor::{IncomingMessage, MessageType, Rfc4Message};
 use crate::comms::consts::DEFAULT_PROTOCOL_VERSION;
+use crate::comms::player_clip::PlayerClipChange;
 use crate::dcl::components::proto_components::{kernel::comms::rfc4, pulse};
 use dcl_core::Core;
 
@@ -138,6 +140,10 @@ pub struct PulseRoom {
     /// [`INPUT_MIN_INTERVAL`] has passed since then (flushed from `poll`).
     last_input_at: Option<Instant>,
     pending_input: Option<pulse::PlayerState>,
+    offers_clips: bool,
+    /// The clip a scene plays on the local player, on this connection. None while the server does
+    /// not carry it.
+    clips: Option<ClipSender>,
     /// Last profile version announced over Pulse; announcements are reliable + stored
     /// server-side, so only send on change (the handshake itself carries the connect-time one).
     last_announced_profile_version: Option<u32>,
@@ -175,6 +181,8 @@ impl PulseRoom {
             last_state: None,
             last_input_at: None,
             pending_input: None,
+            offers_clips: false,
+            clips: None,
             last_announced_profile_version: None,
             warned_out_of_grid: false,
             warned_decode_failed: false,
@@ -270,6 +278,19 @@ impl PulseRoom {
         self.flush_input(now);
     }
 
+    /// Whether the next handshake asks for the clips that scenes play on the players.
+    pub fn offer_clips(&mut self, offer: bool) {
+        self.offers_clips = offer;
+    }
+
+    /// What a scene plays on the local player. Call it before each [`Self::send_movement`]: the
+    /// input that it sends carries it.
+    pub fn set_clip(&mut self, change: PlayerClipChange) {
+        if let Some(clips) = &mut self.clips {
+            clips.set(change);
+        }
+    }
+
     fn flush_input(&mut self, now: Instant) {
         if !self.is_established()
             || self
@@ -278,10 +299,21 @@ impl PulseRoom {
         {
             return;
         }
-        let Some(state) = self.pending_input.take() else {
+        let Some(mut state) = self.pending_input.take() else {
             return;
         };
         self.last_input_at = Some(now);
+        if let Some(clips) = &mut self.clips {
+            let (animation, files) = clips.next(now);
+            state.scene_animation = animation;
+            // Reliable, and before the input that names them.
+            for file in files {
+                self.send_client_message(
+                    pulse::client_message::Message::SceneContent(file),
+                    PulseReliability::Reliable,
+                );
+            }
+        }
         self.send_client_message(
             pulse::client_message::Message::Input(pulse::PlayerStateInput { state: Some(state) }),
             PulseReliability::UnreliableSequenced,
@@ -296,11 +328,12 @@ impl PulseRoom {
         if !self.is_established() {
             return;
         }
-        let Some(state) = self.last_state.clone() else {
+        let Some(mut state) = self.last_state.clone() else {
             // Expected in the ≤1 s window between handshake and the first movement tick.
             tracing::debug!("pulse: emote before any movement sent; skipping EmoteStart");
             return;
         };
+        state.scene_animation = self.clips.as_ref().and_then(ClipSender::last);
         self.send_client_message(
             pulse::client_message::Message::EmoteStart(pulse::EmoteStart {
                 emote_id: urn.to_owned(),
@@ -470,6 +503,7 @@ impl PulseRoom {
         self.last_state = None;
         self.last_input_at = None;
         self.pending_input = None;
+        self.clips = None;
         self.last_announced_profile_version = None;
         self.warned_decode_failed = false;
         self.flood_peer_left();
@@ -523,6 +557,11 @@ impl PulseRoom {
                 // handshake we send always carries this attempt's fresh timestamp.
                 while self.handshake_rx.try_recv().is_ok() {}
                 let tx = self.handshake_tx.clone();
+                let protocol_features = if self.offers_clips {
+                    FEATURE_SCENE_ANIMATION
+                } else {
+                    0
+                };
                 let sign_task = async move {
                     let result = sign_pulse_connect(&ephemeral).await.map(|auth_chain| {
                         pulse::ClientMessage {
@@ -531,6 +570,7 @@ impl PulseRoom {
                                     auth_chain,
                                     profile_version,
                                     initial_state: None,
+                                    protocol_features,
                                 },
                             )),
                         }
@@ -595,7 +635,7 @@ impl PulseRoom {
     fn drain_inbound(&mut self, now: Instant, events: &mut Vec<PulseRoomEvent>) {
         while let Some(Ok(bytes)) = self.link.as_mut().map(|link| link.inbound.try_recv()) {
             let decoded = match pulse::ServerMessage::decode(bytes.as_slice()) {
-                Ok(message) => self.decoder.handle(message),
+                Ok(message) => self.decoder.handle(message, now),
                 Err(err) => {
                     // A wire-format mismatch fails EVERY packet — warn once per connection.
                     if self.warned_decode_failed {
@@ -611,8 +651,15 @@ impl PulseRoom {
             };
             for event in decoded {
                 match event {
-                    PulseEvent::Connected { success, error } => {
-                        self.on_handshake_response(now, success, error, events)
+                    PulseEvent::Connected {
+                        success,
+                        error,
+                        carries_clips,
+                    } => {
+                        self.on_handshake_response(now, success, error, events);
+                        if self.is_established() && self.clips.is_none() && carries_clips {
+                            self.clips = Some(ClipSender::default());
+                        }
                     }
                     PulseEvent::Movement {
                         address,
@@ -625,6 +672,9 @@ impl PulseRoom {
                             address,
                             rfc4::packet::Message::Movement(*movement),
                         );
+                    }
+                    PulseEvent::Clip { address, change } => {
+                        self.send_to_processor(address, MessageType::SceneClip(change));
                     }
                     // The subject↔wallet alias was established: surface the peer and its
                     // connect-time profile version (idempotent downstream).
@@ -754,6 +804,7 @@ impl PulseRoom {
 mod tests {
     use super::*;
     use crate::auth::wallet::{SimpleAuthChain, Wallet};
+    use crate::comms::player_clip::PlayerClip;
     use crate::comms::pulse::transport::{pulse_channels, PulseDriverChannels};
 
     fn processor_channel() -> (
@@ -808,6 +859,7 @@ mod tests {
             pulse::HandshakeResponse {
                 success,
                 error: (!success).then(|| "rejected".to_owned()),
+                protocol_features: FEATURE_SCENE_ANIMATION,
             },
         ))
     }
@@ -860,6 +912,7 @@ mod tests {
     async fn connect_sign_handshake_established() {
         let (sender, _keep) = processor_channel();
         let (mut room, mut driver) = test_room(sender);
+        room.offer_clips(true);
         let identity = test_identity().await;
 
         driver.status.try_send(PulseStatus::Connected).unwrap();
@@ -884,6 +937,7 @@ mod tests {
             panic!("expected handshake message");
         };
         assert_eq!(handshake.profile_version, 7);
+        assert_eq!(handshake.protocol_features, FEATURE_SCENE_ANIMATION);
         let dict: serde_json::Map<String, serde_json::Value> =
             serde_json::from_slice(&handshake.auth_chain).unwrap();
         assert!(dict.contains_key("x-identity-timestamp"));
@@ -1204,6 +1258,123 @@ mod tests {
         }
         .encode_to_vec();
         assert_eq!(sent_inputs(), vec![newest]);
+    }
+
+    #[tokio::test]
+    async fn the_clip_goes_in_the_input_and_only_to_a_server_that_carries_it() {
+        for carries in [true, false] {
+            let (sender, _keep) = processor_channel();
+            let (mut room, mut driver) = test_room(sender);
+            let now = Instant::now();
+            room.state = Connection::AwaitingResponse {
+                timeout_at: now + HANDSHAKE_RESPONSE_TIMEOUT,
+            };
+            let response = pulse::HandshakeResponse {
+                success: true,
+                protocol_features: if carries { FEATURE_SCENE_ANIMATION } else { 0 },
+                ..Default::default()
+            };
+            let response = pulse::server_message::Message::Handshake(response);
+            driver
+                .inbound
+                .try_send(server_message_bytes(response))
+                .unwrap();
+            room.poll(now, || None);
+
+            room.set_clip(PlayerClipChange {
+                clip: Some(PlayerClip {
+                    scene: "scene".into(),
+                    hash: "swim".into(),
+                    speed: 1.0,
+                    ..Default::default()
+                }),
+                ..Default::default()
+            });
+            room.send_movement(&rfc4::Movement::default(), now);
+            room.send_emote_start("wave", -1);
+
+            let mut sent = Vec::new();
+            while let Ok(frame) = driver.outbound.try_recv() {
+                use pulse::client_message::Message;
+                let message = pulse::ClientMessage::decode(frame.bytes.as_slice()).unwrap();
+                sent.push(match message.message.unwrap() {
+                    Message::SceneContent(file) => {
+                        assert_eq!(frame.reliability, PulseReliability::Reliable);
+                        ("file", Some(file.index))
+                    }
+                    Message::Input(input) => {
+                        let clip = input.state.unwrap().scene_animation;
+                        ("input", clip.and_then(|clip| clip.clip))
+                    }
+                    Message::EmoteStart(emote) => {
+                        let clip = emote.player_state.unwrap().scene_animation;
+                        ("emote", clip.and_then(|clip| clip.clip))
+                    }
+                    other => panic!("unexpected {other:?}"),
+                });
+            }
+            let expected = if carries {
+                vec![("file", Some(1)), ("input", Some(1)), ("emote", Some(1))]
+            } else {
+                vec![("input", None), ("emote", None)]
+            };
+            assert_eq!(sent, expected);
+        }
+    }
+
+    #[tokio::test]
+    async fn a_peers_clip_follows_its_movement() {
+        const WALLET: &str = "0x00000000000000000000000000000000000000aa";
+        let (sender, mut processor_rx) = processor_channel();
+        let (mut room, driver) = test_room(sender);
+        let now = Instant::now();
+        room.state = Connection::AwaitingResponse {
+            timeout_at: now + HANDSHAKE_RESPONSE_TIMEOUT,
+        };
+        let key = pulse::SceneContentKey {
+            id: 5,
+            scene_hash: "scene".into(),
+            content_hash: "swim".into(),
+        };
+        let swims = pulse::SceneAnimationChange {
+            age_ms: 0,
+            animation: Some(pulse::SceneAnimation {
+                clip: Some(5),
+                ..Default::default()
+            }),
+        };
+        let delta = pulse::PlayerStateDeltaTier0 {
+            subject_id: 1,
+            baseline_seq: 1,
+            new_seq: 2,
+            scene_animation_changes: vec![swims],
+            ..Default::default()
+        };
+        use pulse::server_message::Message;
+        for bytes in [
+            handshake_response(true),
+            player_joined(1, WALLET),
+            server_message_bytes(Message::SceneContentKey(key)),
+            server_message_bytes(Message::PlayerStateDelta(delta)),
+        ] {
+            driver.inbound.try_send(bytes).unwrap();
+        }
+        room.poll(now, || None);
+
+        let mut seen = Vec::new();
+        while let Ok(message) = processor_rx.try_recv() {
+            match message.message {
+                MessageType::SceneClip(change) => {
+                    seen.push(change.clip.map_or("no clip".to_owned(), |clip| clip.hash))
+                }
+                MessageType::Rfc4(Rfc4Message {
+                    message: rfc4::packet::Message::Movement(_),
+                    ..
+                }) => seen.push("movement".to_owned()),
+                _ => {}
+            }
+        }
+        assert_eq!(seen, ["movement", "no clip", "movement", "swim"]);
     }
 
     #[tokio::test]

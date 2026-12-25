@@ -7,6 +7,7 @@ use godot::prelude::*;
 use crate::{
     avatars::avatar_scene::AvatarScene,
     comms::{
+        player_clip::PlayerClipChange,
         profile::UserProfile,
         sink::{AvatarSink, SceneSink, SocialLists},
     },
@@ -97,6 +98,10 @@ impl AvatarSink for Gd<AvatarScene> {
 
     fn stop_emote(&mut self, alias: u32) {
         self.bind_mut().stop_emote(alias);
+    }
+
+    fn play_clip(&mut self, alias: u32, change: PlayerClipChange) {
+        self.bind_mut().play_clip(alias, change);
     }
 
     fn reset_movement_dedup(&mut self, alias: u32) {

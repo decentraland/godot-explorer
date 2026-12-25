@@ -37,7 +37,7 @@ const PARCEL_HALF_SIZE: f32 = 8.0;
 const ADAPTATION_LAYER_URL: &str =
     "https://renderer-artifacts.decentraland.org/sdk6-adaption-layer/main/index.min.js";
 pub(crate) const INVALID_PARCEL: Vector2i = Vector2i::new(-1000, -1000);
-const NO_SCENE: i32 = -1;
+pub const NO_SCENE: i32 = -1;
 
 /// How long a deleted model keeps swallowing change events for its own path: just above the
 /// preview server's 800ms debounce, so the trailing event a delete emits lands inside the
@@ -66,6 +66,10 @@ impl SceneItem {
     fn is_running(&self) -> bool {
         self.scene_number_id != NO_SCENE
     }
+
+    fn is_running_global(&self) -> bool {
+        self.is_global && self.is_running()
+    }
 }
 
 #[derive(GodotClass)]
@@ -86,6 +90,9 @@ pub struct SceneFetcher {
     last_version_checked: i64,
     last_scene_group_hash: u64,
     desired_portable_experiences_urns: Vec<String>,
+    /// Global scenes the client runs for itself. Not portable experiences: no scene asked for
+    /// them, so none is told when they start or stop, and scenes do not see them listed.
+    client_scenes_urns: Vec<String>,
 
     /// Continuous loading: scenes come and go with the player, no loading screen, no terrain.
     use_dynamic_loading: bool,
@@ -138,6 +145,7 @@ impl INode for SceneFetcher {
             last_version_checked: -1,
             last_scene_group_hash: 0,
             desired_portable_experiences_urns: Vec::new(),
+            client_scenes_urns: Vec::new(),
             use_dynamic_loading: false,
             is_reloading: false,
             is_hot_reloading: false,
@@ -438,6 +446,7 @@ impl SceneFetcher {
         self.last_version_checked = -1;
         self.last_scene_group_hash = 0;
         self.desired_portable_experiences_urns.clear();
+        self.client_scenes_urns.clear();
         if let Some(islands) = &mut self.islands_manager {
             islands.bind_mut().clear_all();
         }
@@ -467,7 +476,7 @@ impl SceneFetcher {
                 self.bypass_loading_check = true;
             }
             self.kill_loaded_scenes(|_| true);
-            self.loaded_scenes.clear();
+            self.forget_all_but_running_globals();
             self.last_scene_group_hash = 0;
         }
 
@@ -560,6 +569,16 @@ impl SceneFetcher {
     fn on_scene_killed(&mut self, killed_scene_id: i32) {
         self.loaded_scenes
             .retain(|_, scene| scene.scene_number_id != killed_scene_id);
+    }
+
+    /// Whether `loadable` holds anything besides the global scenes that run already.
+    fn wants_scenes(&self, loadable: &[String]) -> bool {
+        loadable.iter().any(|id| {
+            !self
+                .loaded_scenes
+                .get(id)
+                .is_some_and(SceneItem::is_running_global)
+        })
     }
 
     fn is_there_any_new_scene_to_load(&self) -> bool {
@@ -662,10 +681,40 @@ impl SceneFetcher {
         self.push_global_urns();
         self.kill_loaded_scenes(|_| true);
         self.clear_floating_islands_state();
-        self.loaded_scenes.clear();
+        self.forget_all_but_running_globals();
     }
 
-    /// The realm's global scenes plus the running portable experiences.
+    /// Global scenes go on running in the next place: off the list, a second copy would start.
+    fn forget_all_but_running_globals(&mut self) {
+        self.loaded_scenes
+            .retain(|_, scene| scene.is_running_global());
+    }
+
+    /// Also starts again one that died.
+    pub fn run_client_scene(&mut self, urn: &str) {
+        if !self.has_client_scene(urn) {
+            self.client_scenes_urns.push(urn.to_string());
+        }
+        self.push_global_urns();
+    }
+
+    pub fn drop_client_scene(&mut self, urn: &str) {
+        self.client_scenes_urns.retain(|client| client != urn);
+        self.push_global_urns();
+    }
+
+    pub fn has_client_scene(&self, urn: &str) -> bool {
+        self.client_scenes_urns.iter().any(|client| client == urn)
+    }
+
+    /// `NO_SCENE` while the scene is still being fetched, `None` when it is not wanted.
+    pub fn scene_number_of(&self, entity_id: &str) -> Option<i32> {
+        self.loaded_scenes
+            .get(entity_id)
+            .map(|scene| scene.scene_number_id)
+    }
+
+    /// The realm's global scenes, the running portable experiences and the client's own scenes.
     fn push_global_urns(&mut self) {
         let realm = globals::realm();
         let mut urns = realm
@@ -676,7 +725,11 @@ impl SceneFetcher {
             .and_then(|c| c.get("globalScenesUrn"))
             .and_then(|v| v.try_to::<VarArray>().ok())
             .unwrap_or_default();
-        for urn in &self.desired_portable_experiences_urns {
+        for urn in self
+            .desired_portable_experiences_urns
+            .iter()
+            .chain(&self.client_scenes_urns)
+        {
             urns.push(&urn.to_variant());
         }
         self.coordinator
@@ -1171,8 +1224,8 @@ async fn async_on_desired_scene_changed(mut this: Gd<SceneFetcher>) {
         fetcher.scene_changed_counter += 1;
         let flags = (fetcher.is_reloading, fetcher.is_hot_reloading);
         // Only consumed once there is something to load, so a coordinator that has not found
-        // its scenes yet does not lose them.
-        if !loadable.is_empty() {
+        // its scenes yet does not lose them. A global scene that runs already has nothing to load.
+        if fetcher.wants_scenes(&loadable) {
             fetcher.is_reloading = false;
             fetcher.is_hot_reloading = false;
         }
@@ -1185,8 +1238,12 @@ async fn async_on_desired_scene_changed(mut this: Gd<SceneFetcher>) {
 
     // Show the loading screen when nothing is loaded yet, scenes are coming, islands are on and
     // this is not a hot reload; in dynamic mode only a teleport/reload makes the player wait.
-    let mut new_loading = this.bind().loaded_scenes.is_empty()
-        && !loadable.is_empty()
+    let mut new_loading = this
+        .bind()
+        .loaded_scenes
+        .values()
+        .all(SceneItem::is_running_global)
+        && this.bind().wants_scenes(&loadable)
         && use_islands
         && (!dynamic || is_reloading_now)
         && !is_hot_reloading_now;
@@ -1197,7 +1254,7 @@ async fn async_on_desired_scene_changed(mut this: Gd<SceneFetcher>) {
             .bind()
             .loaded_scenes
             .get(scene_id)
-            .map(SceneItem::is_running);
+            .map(|scene| scene.is_running() && !scene.is_global);
         match loaded {
             Some(true) => new_loading = false,
             Some(false) => {}

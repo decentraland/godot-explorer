@@ -17,7 +17,7 @@ const LONG_FALL_STUN_TIME: f32 = 0.75;
 /// carries (that one trips at ~3.3m). Remotes measure their own height against this.
 const HARD_LANDING_FALL_HEIGHT: f32 = 8.0;
 /// The blend space's first gait clip: every gait clip shares its length.
-const GAIT_IDLE_CLIP: &str = "loco/Idle";
+pub(super) const GAIT_IDLE_CLIP: &str = "loco/Idle";
 /// Authored cycle length per gait. The clips ship retimed to one common length so the blend space
 /// cannot phase them apart; these restore each gait's cadence.
 const GAIT_CYCLE_LENGTHS: [f32; 4] = [2.0, 1.0, 0.666_666_7, 0.533_333_3];
@@ -83,6 +83,8 @@ pub struct LocomotionInput {
     pub local: bool,
     pub emote_single: bool,
     pub emote_mixed: bool,
+    /// The scene that moves the avatar lets an emote play whatever the body does.
+    pub emote_anywhere: bool,
     /// A uniform roll in [0, 1) for the jump variation.
     pub roll: f32,
 }
@@ -126,7 +128,7 @@ impl LocomotionState {
         let mut c: Vec<(&'static str, bool)> = Vec::with_capacity(24);
         // Full-body emotes only from a standstill; masked (upper-body) mixes stay available while
         // moving.
-        let still = self.movement_blend < STILL_BLEND_THRESHOLD;
+        let still = s.emote_anywhere || self.movement_blend < STILL_BLEND_THRESHOLD;
         c.push((cond!("emote"), s.emote_single && still));
         c.push((cond!("nemote"), !s.emote_single));
         c.push((cond!("emix"), s.emote_mixed && still));
@@ -278,6 +280,7 @@ impl DclAvatar {
             local: self.is_local_player,
             emote_single: self.emote.playing_single,
             emote_mixed: self.emote.playing_mixed,
+            emote_anywhere: self.scene_clips.stands(),
             roll: godot::global::randf() as f32,
         };
         let frame = self.locomotion.step(delta as f32, &input);

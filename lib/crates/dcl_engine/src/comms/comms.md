@@ -37,6 +37,27 @@ assignment arrives, including when gatekeeper still sees a closing participant.
 - Cleanup replaces the scene-room result channel, invalidating pending requests from the
   previous session. Loading, flag callbacks, and delayed retries cannot reopen an ended session.
 
+### Clips that scenes play on the players
+
+A scene that drives the player with `AvatarMovement` can also animate it. That clip goes to the
+other players inside the Pulse player state, and never over LiveKit. The design is dcl-one's
+(`docs/adr/2026-12-09-scene-animation-rides-pulse-state.md`).
+
+- It is on only with `AvatarMovement` itself (the `avatar-movement` flag, or the link in testing
+  builds) and when the server says that it carries clips: `FEATURE_SCENE_ANIMATION` in both sides
+  of the handshake. A change of the flag counts from the next connection on.
+- A clip and its sounds go by content hash. The sender registers each file once per connection,
+  before the input that names it; the server gives the others an id for it. A change waits until
+  the names of its files arrive (`pulse/clips.rs`).
+- `ClipOutbox` (`player_clip.rs`) decides when the local clip has news. The position timer then
+  sends, also when the player stands still.
+- A remote avatar is drawn a little behind its packets. Its clip waits for the same moment, so
+  that the legs match the movement (`avatars/avatar/peer_clip.rs`).
+- A file is asked of its scene's content server when that scene runs here, and of the realm's
+  otherwise. Until it loads, or if it does not, the avatar moves with this client's animations.
+- Files of a local preview (`b64-` hashes) are never sent: they name paths of the developer's
+  machine.
+
 ### Remote profile status
 
 Nameplates distinguish loading, confirmed absence, and request failures. Remote profile

@@ -13,7 +13,7 @@ use super::scene_look::SceneLooks;
 use crate::{
     auth::wallet::AsH160,
     avatars::dcl_user_profile::DclUserProfile,
-    comms::profile::UserProfile,
+    comms::{player_clip::PlayerClipChange, profile::UserProfile},
     dcl::{
         components::{
             internal_player_data::InternalPlayerData,
@@ -108,6 +108,7 @@ struct PendingAvatar {
     blocked: bool,
     voice: Option<(u32, u32, u32)>,
     emote: Option<(String, i64)>,
+    clip: PlayerClipChange,
 }
 
 #[derive(GodotClass)]
@@ -1469,6 +1470,7 @@ impl AvatarScene {
             blocked: false,
             voice: None,
             emote: None,
+            clip: PlayerClipChange::default(),
         };
         match self.pending_avatar_mut(alias) {
             // Same alias, different peer: nothing stored for the old one applies.
@@ -1520,6 +1522,7 @@ impl AvatarScene {
         if pending.blocked {
             self.set_avatar_blocked(alias, true);
         }
+        self.play_clip(alias, pending.clip);
     }
 
     fn apply_avatar_transform(
@@ -2023,6 +2026,20 @@ impl AvatarScene {
                     -1,
                 ),
             );
+        }
+    }
+
+    /// What a scene plays on a remote avatar changed (Pulse only).
+    pub fn play_clip(&mut self, alias: u32, change: PlayerClipChange) {
+        let Some(entity_id) = self.avatar_entity.get(&alias) else {
+            if let Some(pending) = self.pending_avatar_mut(alias) {
+                // Its seek and sounds are over by the time the avatar shows.
+                pending.clip.clip = change.clip;
+            }
+            return;
+        };
+        if let Some(avatar) = self.avatar_godot_scene.get_mut(entity_id) {
+            avatar.bind_mut().queue_peer_clip(change);
         }
     }
 

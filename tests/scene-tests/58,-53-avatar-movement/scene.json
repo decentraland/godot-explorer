@@ -1,0 +1,60 @@
+{
+  "ecs7": true,
+  "runtimeVersion": "7",
+  "display": {
+    "title": "Avatar Movement Unit Test",
+    "description": "A scene that drives the player with AvatarMovement",
+    "navmapThumbnail": "images/scene-thumbnail.png",
+    "favicon": "favicon_asset"
+  },
+  "owner": "",
+  "contact": {
+    "name": "",
+    "email": ""
+  },
+  "main": "bin/game.js",
+  "tags": [],
+  "scene": {
+    "parcels": [
+      "58,-53",
+      "59,-53",
+      "60,-53",
+      "61,-53",
+      "58,-52",
+      "59,-52",
+      "60,-52",
+      "61,-52",
+      "58,-51",
+      "59,-51",
+      "60,-51",
+      "61,-51",
+      "58,-50",
+      "59,-50",
+      "60,-50",
+      "61,-50"
+    ],
+    "base": "58,-53"
+  },
+  "spawnPoints": [
+    {
+      "name": "spawn1",
+      "position": {
+        "x": 16,
+        "y": 0,
+        "z": 2
+      },
+      "cameraTarget": {
+        "x": 16,
+        "y": 1.5,
+        "z": 16
+      },
+      "default": true
+    }
+  ],
+  "requiredPermissions": [
+    "ALLOW_TO_TRIGGER_AVATAR_EMOTE",
+    "ALLOW_TO_MOVE_PLAYER_INSIDE_SCENE"
+  ],
+  "featureToggles": {},
+  "name": "mode-testing"
+}
