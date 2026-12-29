@@ -8,26 +8,19 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ChatBox,
   ChatMessageContext,
-  CommandList,
   IconButton,
   InputChat,
-  MentionList,
   space,
   u,
 } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { ChatRow } from './ChatRow';
 import { Segment, TokenizeContext } from './chatModel';
-import {
-  applyCommand,
-  commandQuery,
-  isHelpCommand,
-  matchCommands,
-} from './commands';
-import { applyMention, matchProfiles, mentionQuery } from './mentions';
+import { ChatInput, ChatSuggestions, useChatInput } from './useChatInput';
 import type { ChatMode } from './hudState';
 import {
   HUD_PORTRAIT_BUTTON,
@@ -36,7 +29,6 @@ import {
   Insets,
 } from './layout';
 import type { ChatLine, ChatProfile } from './types';
-import { fullName } from './useChatFeed';
 
 const noop = () => {};
 
@@ -80,7 +72,7 @@ const RELAYOUT_EXTRA = 6;
  * event from a layout listener and the Godot host lays out too little while the keyboard slides up, so
  * the first frame is mid-animation; a layout pass after it makes RN read the settled frame and send it.
  * Passes go on while the reported lift keeps changing. */
-function useKeyboardLift(
+export function useKeyboardLift(
   onHide: () => void,
   initial: number,
   windowHeight: number,
@@ -154,7 +146,7 @@ export function ChatPanel({
   portrait = false,
   closeOnSend = false,
   docked = false,
-  fieldBox = { left: 0, right: 0 },
+  input,
   onMode,
   onSend,
   onLink,
@@ -174,8 +166,8 @@ export function ChatPanel({
   closeOnSend?: boolean;
   /** Focus Mode: fills its container under a header the host draws, which also owns Back. */
   docked?: boolean;
-  /** Docked and landscape: how far the typing field reaches past the container, to the window edges. */
-  fieldBox?: { left: number; right: number };
+  /** Docked: the text being typed, owned by the host so the landscape field can live in its window layer. */
+  input?: ChatInput;
   onMode: (mode: ChatMode) => void;
   onSend: (text: string) => void;
   /** Opens the sender's profile (a name tapped in the list). */
@@ -196,11 +188,17 @@ export function ChatPanel({
   const scroll = useRef<ScrollView>(null);
   const atBottom = useRef(true);
   const [away, setAway] = useState(false);
-  const [text, setText] = useState(draft);
-  const [caret, setCaret] = useState(draft.length);
-  const [forced, setForced] = useState<
-    { start: number; end: number } | undefined
-  >();
+  const own = useChatInput({
+    draft,
+    writing,
+    nearby,
+    closeOnSend,
+    onSend,
+    onMode,
+  });
+  const typed = input ?? own;
+  const { text, setText, forced, commands, mentions, submit } = typed;
+  const home = useSafeAreaInsets().bottom;
 
   useEffect(() => {
     if (docked) {
@@ -219,31 +217,10 @@ export function ChatPanel({
     setAway(false);
   }, [writing]);
 
-  const command = writing ? commandQuery(text, caret) : null;
-  const commands = command === null ? [] : matchCommands(command);
-  const mention =
-    writing && command === null ? mentionQuery(text, caret) : null;
-  const mentions = mention === null ? [] : matchProfiles(mention, nearby);
-
-  const submit = () => {
-    const message = text.trim();
-    if (!message) {
-      return;
-    }
-    onSend(message);
-    setText('');
-    // While the input is mounted: Android leaves the keyboard up over a removed input.
-    Keyboard.dismiss();
-    if (message.startsWith('/')) {
-      onMode(isHelpCommand(message) ? 'open' : 'closed');
-    } else {
-      onMode(closeOnSend ? 'closed' : 'open');
-    }
-  };
-
-  const fillInput = (next: { text: string; caret: number }) => {
-    setText(next.text);
-    setForced({ start: next.caret, end: next.caret });
+  const jumpToLatest = () => {
+    scroll.current?.scrollToEnd({ animated: true });
+    atBottom.current = true;
+    setAway(false);
   };
 
   const size = portrait ? 'big' : 'small';
@@ -296,7 +273,6 @@ export function ChatPanel({
   );
 
   if (docked) {
-    const overlay = writing && !portrait;
     const field = (typing: boolean) => (
       <InputChat
         autoFocus={typing}
@@ -309,14 +285,7 @@ export function ChatPanel({
         size={portrait ? 'large' : 'small'}
         style={typing && !portrait ? styles.typingInput : undefined}
         selection={typing ? forced : undefined}
-        onSelectionChange={
-          typing
-            ? e => {
-                setCaret(e.nativeEvent.selection.start);
-                setForced(undefined);
-              }
-            : undefined
-        }
+        onSelectionChange={typing ? typed.onSelectionChange : undefined}
       />
     );
     return (
@@ -325,7 +294,7 @@ export function ChatPanel({
           styles.fill,
           portrait ? styles.dockedBig : styles.docked,
           writing && portrait && styles.dockedWriting,
-          writing && portrait && { marginBottom: keyboard },
+          writing && portrait && { marginBottom: Math.max(0, keyboard - home) },
         ]}
       >
         <View
@@ -336,28 +305,18 @@ export function ChatPanel({
         />
         <View style={[styles.fill, portrait && styles.dockedHistory]}>
           {history('chatOpen')}
-          {writing && !!(commands.length || mentions.length) && (
+          {away && (
+            <View style={styles.dockedJump}>
+              <IconButton
+                icon="chevronDown"
+                accessibilityLabel={t('CHAT_JUMP_TO_LATEST')}
+                onPress={jumpToLatest}
+              />
+            </View>
+          )}
+          {portrait && writing && !!(commands.length || mentions.length) && (
             <View style={styles.dockedSuggestions}>
-              {commands.length ? (
-                <CommandList
-                  items={commands}
-                  size={size}
-                  onSelect={i => fillInput(applyCommand(text, commands[i]))}
-                />
-              ) : (
-                <MentionList
-                  size={size}
-                  items={mentions.map(p => ({
-                    name: p.name,
-                    tag: p.tag,
-                    type: p.claimed ? 'claimed' : 'unclaimed',
-                    nameColor: p.color,
-                  }))}
-                  onSelect={i =>
-                    fillInput(applyMention(text, caret, fullName(mentions[i])))
-                  }
-                />
-              )}
+              <ChatSuggestions input={typed} size={size} />
             </View>
           )}
         </View>
@@ -371,16 +330,6 @@ export function ChatPanel({
           >
             <View pointerEvents="none">{field(false)}</View>
           </Pressable>
-        )}
-        {overlay && (
-          <View
-            style={[
-              styles.dockedOverlay,
-              { bottom: keyboard + space.xs, ...fieldBox },
-            ]}
-          >
-            {field(true)}
-          </View>
         )}
       </View>
     );
@@ -415,25 +364,8 @@ export function ChatPanel({
           title={portrait ? t('CHAT_HEADER_NEARBY') : undefined}
           style={portrait ? styles.fill : styles.typingBox}
           suggestions={
-            commands.length ? (
-              <CommandList
-                items={commands}
-                size={size}
-                onSelect={i => fillInput(applyCommand(text, commands[i]))}
-              />
-            ) : mentions.length ? (
-              <MentionList
-                size={size}
-                items={mentions.map(p => ({
-                  name: p.name,
-                  tag: p.tag,
-                  type: p.claimed ? 'claimed' : 'unclaimed',
-                  nameColor: p.color,
-                }))}
-                onSelect={i =>
-                  fillInput(applyMention(text, caret, fullName(mentions[i])))
-                }
-              />
+            commands.length || mentions.length ? (
+              <ChatSuggestions input={typed} size={size} />
             ) : undefined
           }
         >
@@ -448,10 +380,7 @@ export function ChatPanel({
           sendLabel={t('CHAT_SEND')}
           size={portrait ? 'large' : 'small'}
           selection={forced}
-          onSelectionChange={e => {
-            setCaret(e.nativeEvent.selection.start);
-            setForced(undefined);
-          }}
+          onSelectionChange={typed.onSelectionChange}
           style={portrait ? undefined : styles.typingInput}
         />
       </View>
@@ -507,11 +436,7 @@ export function ChatPanel({
           <IconButton
             icon="chevronDown"
             accessibilityLabel={t('CHAT_JUMP_TO_LATEST')}
-            onPress={() => {
-              scroll.current?.scrollToEnd({ animated: true });
-              atBottom.current = true;
-              setAway(false);
-            }}
+            onPress={jumpToLatest}
           />
         </View>
       )}
@@ -563,6 +488,6 @@ const styles = StyleSheet.create({
     maxHeight: '100%',
     overflow: 'hidden',
   },
-  dockedOverlay: { position: 'absolute' },
+  dockedJump: { position: 'absolute', right: space.xs, bottom: space.xs },
   typingInput: { height: u(HUD_SIZES.chatTypingInputHeight / 2) },
 });

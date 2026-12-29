@@ -30,7 +30,7 @@ import {
 import { getSettingsApi } from '../settings/api';
 import { getHudApi } from './activeApi';
 import { ChatPanel } from './ChatPanel';
-import { CHAT_WIDTH, FocusMode } from './FocusMode';
+import { FocusChat } from './FocusChat';
 import { Segment } from './chatModel';
 import { isHelpCommand } from './commands';
 import { ControlsOverlay } from '../ftue/ControlsOverlay';
@@ -389,41 +389,34 @@ export function Hud({
   if (focus) {
     return (
       <>
-        <FocusMode
-          aspect={focus.aspect}
-          hint={initialFocus?.hint ?? true}
-          initialCollapsed={initialFocus?.collapsed}
-          onExit={exitFocus}
-          onCollapse={() => setFocusChat('open')}
-          onVideoRect={sendVideoRect}
-          chat={
-            <ChatPanel
-              docked
-              insets={ins}
-              draft={draft}
-              keyboardHeight={keyboardHeight}
-              portrait={window.height > window.width}
-              fieldBox={{
-                left: ins.left - (window.width - device.right - CHAT_WIDTH),
-                right: Math.max(0, ins.right - device.right),
-              }}
-              mode={focusChat}
-              lines={feed.lines}
-              profiles={profiles}
-              nearby={nearby}
-              ctx={ctx}
-              onMode={mode =>
-                setFocusChat(mode === 'writing' ? 'writing' : 'open')
-              }
-              onSend={text =>
-                isHelpCommand(text)
-                  ? say('help')
-                  : api.send(new Control.SendChat({ text }))
-              }
-              onLink={onLink}
-              onProfile={onProfile}
-            />
-          }
+        <FocusChat
+          insets={ins}
+          focus={{
+            aspect: focus.aspect,
+            hint: initialFocus?.hint ?? true,
+            initialCollapsed: initialFocus?.collapsed,
+            onExit: exitFocus,
+            onCollapse: () => setFocusChat('open'),
+            onVideoRect: sendVideoRect,
+          }}
+          panel={{
+            draft,
+            keyboardHeight,
+            portrait: window.height > window.width,
+            mode: focusChat,
+            lines: feed.lines,
+            profiles,
+            nearby,
+            ctx,
+            onMode: mode =>
+              setFocusChat(mode === 'writing' ? 'writing' : 'open'),
+            onSend: text =>
+              isHelpCommand(text)
+                ? say('help')
+                : api.send(new Control.SendChat({ text })),
+            onLink,
+            onProfile,
+          }}
         />
         <LinkDialogs
           pending={pending}

@@ -55,6 +55,7 @@ export function pillarWidth(
 export function FocusMode({
   aspect,
   chat,
+  typing,
   onExit,
   onVideoRect,
   onCollapse,
@@ -64,6 +65,8 @@ export function FocusMode({
   /** The stream's width over height. */
   aspect: number;
   chat: ReactNode;
+  /** Landscape: the typing field and its suggestions, drawn across the window above the chat column. */
+  typing?: ReactNode;
   onExit: () => void;
   onVideoRect: (rect: Rect) => void;
   /** The chat folds away: whatever was being typed is dropped with the keyboard. */
@@ -184,6 +187,7 @@ export function FocusMode({
             <View style={[styles.chat, { width: CHAT_WIDTH }]}>{chat}</View>
           )}
         </View>
+        {typing}
       </View>
     );
   }

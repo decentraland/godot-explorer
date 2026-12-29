@@ -1,11 +1,23 @@
-import { BackHandler, Dimensions, PixelRatio, StyleSheet } from 'react-native';
-import { act, create, ReactTestRenderer } from 'react-test-renderer';
+import {
+  BackHandler,
+  Dimensions,
+  Keyboard,
+  PixelRatio,
+  ScrollView,
+  StyleSheet,
+} from 'react-native';
+import {
+  act,
+  create,
+  ReactTestInstance,
+  ReactTestRenderer,
+} from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { setCoreForTests } from '../src/core';
 import { createMockCore } from '../src/core/mock';
 import { Control_Tags } from '../src/core/native';
 import { CHAT_WIDTH, HINT_MS, pillarWidth } from '../src/hud/FocusMode';
-import { InputChat, space, u } from '@dcl/ui-native';
+import { CommandList, InputChat, space, u } from '@dcl/ui-native';
 import { Hud } from '../src/hud/Hud';
 import { HUD_SIZES, hudInsets } from '../src/hud/layout';
 import { HudApi, coreHudApi } from '../src/hud/hudApi';
@@ -49,11 +61,11 @@ const nativeMethods = jest.requireActual(
   '@react-native/jest-preset/jest/MockNativeMethods',
 ).default;
 
-async function mount(api: HudApi) {
+async function mount(api: HudApi, insets = metrics.insets) {
   let tree!: ReactTestRenderer;
   await act(async () => {
     tree = create(
-      <SafeAreaProvider initialMetrics={metrics}>
+      <SafeAreaProvider initialMetrics={{ ...metrics, insets }}>
         <Hud api={api} welcome={false} animate={false} />
       </SafeAreaProvider>,
     );
@@ -70,6 +82,38 @@ function press(tree: ReactTestRenderer, label: string) {
     n => typeof n.props.onPress === 'function',
   );
   act(() => node.props.onPress());
+}
+/** The window-wide layer that hosts the landscape typing field. */
+const layerOf = (tree: ReactTestRenderer) =>
+  ancestors(tree.root.findAllByType(InputChat)[1]).find(
+    n => StyleSheet.flatten(n.props.style)?.position === 'absolute',
+  ) as ReactTestInstance;
+function ancestors(node: ReactTestInstance) {
+  const list: ReactTestInstance[] = [];
+  for (let n = node.parent; n; n = n.parent) {
+    list.push(n);
+  }
+  return list;
+}
+/** The keyboard events, to every listener (the chat and its typing layer both follow them). */
+function captureKeyboard() {
+  const subs: Record<string, ((e: unknown) => void)[]> = {};
+  jest.spyOn(Keyboard, 'addListener').mockImplementation(((
+    name: string,
+    cb: (e: unknown) => void,
+  ) => {
+    (subs[name] ||= []).push(cb);
+    return { remove: noop };
+  }) as never);
+  return {
+    show: (screenY: number, height: number) =>
+      act(() =>
+        subs.keyboardDidShow?.forEach(cb =>
+          cb({ endCoordinates: { screenY, height } }),
+        ),
+      ),
+    hide: () => act(() => subs.keyboardDidHide?.forEach(cb => cb({}))),
+  };
 }
 const focusRects = (sent: Sent[]) =>
   sent
@@ -198,7 +242,8 @@ describe('Focus Mode', () => {
     expect(labelled(tree, 'SEND')).toHaveLength(0);
     press(tree, 'Message Nearby…');
     // Landscape: the column keeps its resting field and the typing one floats over the keyboard.
-    expect(fields().map(f => f.props.editable)).toEqual([false, true]);
+    expect(fields()[0].props.editable).toBe(false);
+    expect(fields()[1].props.editable).not.toBe(false);
     expect(labelled(tree, 'SEND').length).toBeGreaterThan(0);
     expect(fields()[1].props.autoFocus).toBe(true);
     // No round arrow, no clear button.
@@ -211,22 +256,111 @@ describe('Focus Mode', () => {
     const tree = await mount(api);
     emit(open);
     press(tree, 'Message Nearby…');
-    const overlay = tree.root.findAll(
-      n =>
-        StyleSheet.flatten(n.props.style)?.position === 'absolute' &&
-        StyleSheet.flatten(n.props.style)?.bottom === space.xs &&
-        StyleSheet.flatten(n.props.style)?.left < -100,
-    )[0];
-    const style = StyleSheet.flatten(overlay.props.style);
+    const layer = layerOf(tree);
+    const style = StyleSheet.flatten(layer.props.style);
     // From the HUD's margin to the HUD's margin, as the typing chat's field.
-    expect(style.left).toBeCloseTo(
-      hudInsets(metrics.insets).left - (800 - CHAT_WIDTH),
-    );
+    expect(style.left).toBeCloseTo(hudInsets(metrics.insets).left);
     expect(style.right).toBeCloseTo(hudInsets(metrics.insets).right);
-    expect(
-      StyleSheet.flatten(overlay.props.children.props.style).height,
-    ).toBeCloseTo(u(HUD_SIZES.chatTypingInputHeight / 2));
     expect(style.bottom).toBeCloseTo(space.xs);
+    const field = tree.root.findAllByType(InputChat)[1];
+    expect(StyleSheet.flatten(field.props.style).height).toBeCloseTo(
+      u(HUD_SIZES.chatTypingInputHeight / 2),
+    );
+  });
+
+  it('hosts the typing field in a container that spans the window, not in the chat column', async () => {
+    const { api, emit } = fakeApi();
+    const tree = await mount(api);
+    emit(open);
+    press(tree, 'Message Nearby…');
+    const field = tree.root.findAllByType(InputChat)[1];
+    const widths = ancestors(field).map(
+      n => StyleSheet.flatten(n.props.style)?.width,
+    );
+    // Hit-testing is clipped to the parent's frame: no ancestor is as narrow as the column.
+    expect(widths).not.toContain(CHAT_WIDTH);
+    const column = tree.root.findAll(
+      n => StyleSheet.flatten(n.props.style)?.width === CHAT_WIDTH,
+    )[0];
+    expect(column.findAllByType(InputChat)).toHaveLength(1);
+    // The layer lets touches through everywhere but the field and its list.
+    expect(layerOf(tree).props.pointerEvents).toBe('box-none');
+    expect(labelled(tree, 'Exit focus mode').length).toBeGreaterThan(0);
+  });
+
+  it('lifts the landscape suggestions with the field, above the keyboard', async () => {
+    const keyboard = captureKeyboard();
+    const { api, emit } = fakeApi();
+    const tree = await mount(api);
+    emit(open);
+    press(tree, 'Message Nearby…');
+    keyboard.show(360 - 200, 200);
+    const field = tree.root.findAllByType(InputChat)[1];
+    act(() => field.props.onChangeText('/'));
+    const list = tree.root.findAllByType(CommandList);
+    expect(list).toHaveLength(1);
+    const layer = layerOf(tree);
+    expect(StyleSheet.flatten(layer.props.style).bottom).toBeCloseTo(
+      200 + space.xs,
+    );
+    // The list and the field share the lifted layer, the list first (above the field).
+    expect(layer.findAllByType(CommandList)).toHaveLength(1);
+    expect(layer.findAllByType(InputChat)).toHaveLength(1);
+    const order = layer.findAll(
+      n => n.type === CommandList || n.type === InputChat,
+    );
+    expect(order.map(n => n.type)).toEqual([CommandList, InputChat]);
+  });
+
+  it('keeps the draft from resting to typing and back', async () => {
+    const keyboard = captureKeyboard();
+    const { api, emit } = fakeApi();
+    const tree = await mount(api);
+    emit(open);
+    press(tree, 'Message Nearby…');
+    act(() => tree.root.findAllByType(InputChat)[1].props.onChangeText('hola'));
+    keyboard.hide();
+    expect(tree.root.findAllByType(InputChat)).toHaveLength(1);
+    press(tree, 'Message Nearby…');
+    expect(tree.root.findAllByType(InputChat)[1].props.value).toBe('hola');
+  });
+
+  it('lifts the portrait chat by the keyboard minus the home indicator inset', async () => {
+    portrait();
+    const keyboard = captureKeyboard();
+    const { api, emit } = fakeApi();
+    const tree = await mount(api, { top: 0, left: 0, right: 0, bottom: 34 });
+    emit(open);
+    press(tree, 'Message Nearby…');
+    keyboard.show(800 - 300, 300);
+    const field = tree.root.findAllByType(InputChat)[0];
+    const lifted = ancestors(field).find(
+      n => StyleSheet.flatten(n.props.style)?.marginBottom !== undefined,
+    );
+    expect(StyleSheet.flatten(lifted?.props.style).marginBottom).toBeCloseTo(
+      300 - 34,
+    );
+  });
+
+  it('brings back the jump-to-latest button when the docked chat is scrolled up', async () => {
+    const { api, emit } = fakeApi();
+    const tree = await mount(api);
+    emit(open);
+    const jump = () => labelled(tree, 'Go to the latest messages');
+    expect(jump()).toHaveLength(0);
+    const [list] = tree.root.findAllByType(ScrollView);
+    act(() =>
+      list.props.onScroll({
+        nativeEvent: {
+          contentOffset: { y: 0 },
+          contentSize: { height: 1000 },
+          layoutMeasurement: { height: 100 },
+        },
+      }),
+    );
+    expect(jump().length).toBeGreaterThan(0);
+    press(tree, 'Go to the latest messages');
+    expect(jump()).toHaveLength(0);
   });
 
   it('writes in the large field in portrait, with SEND and no overlay', async () => {
