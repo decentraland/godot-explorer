@@ -145,7 +145,7 @@ it.each(['friends', 'requests', 'nearby'] as const)(
             status: 'ready',
             friends: [
               { ...person, status: 'online', place: 'Genesis Plaza' },
-              { ...person, address: NEXT, name: 'Offline', status: 'offline' },
+              { ...person, address: NEXT, name: 'Away', status: 'offline' },
             ],
             requests: [{ ...person, direction: 'received' }],
             nearby: [person],
@@ -156,7 +156,7 @@ it.each(['friends', 'requests', 'nearby'] as const)(
     await press('Other');
     expect(select).toHaveBeenCalledWith(OTHER);
     if (tab === 'friends') {
-      await press('Offline');
+      await press('Away');
       expect(select).toHaveBeenLastCalledWith(NEXT);
     }
     expect(side).not.toHaveBeenCalled();
