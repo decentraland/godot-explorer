@@ -1,14 +1,12 @@
 import '../settings/gallery';
 import { ReactElement, ReactNode } from 'react';
-import { NavProvider } from '../app/NavProvider';
-import { ApiProvider } from '../discover/ApiContext';
-import { DiscoverScreen } from '../discover/DiscoverScreen';
-import { createMockApi } from '../discover/mockApi';
+import { behindSheet } from '../discover/SheetShell';
 import { registerAlias, registerPreview } from '../gallery/registry';
 import { t } from '../i18n';
 import { Backdrop } from './Backdrop';
 import { BugReportModal } from './BugReportModal';
 import { DiscoverPanel, DiscoverPanelProps } from './DiscoverPanel';
+import { ExitSceneModal } from './ExitSceneModal';
 import { MenuDrawerView } from './MenuDrawerView';
 import {
   mockEvents,
@@ -26,7 +24,11 @@ import { ModalTarget, PlaceModal } from './PlaceModal';
 import { SocialPanel, SocialPanelProps } from './SocialPanel';
 import type { MenuSection } from './drawerState';
 import type { SocialState } from './social';
-import type { DiscoverFeed, NotificationsResult } from './types';
+import type {
+  DiscoverFeed,
+  MenuNotification,
+  NotificationsResult,
+} from './types';
 import type { Loaded } from './useLoad';
 import { Dialog, LinearFill, u } from '@dcl/ui-native';
 import { StyleSheet, View } from 'react-native';
@@ -75,7 +77,6 @@ const socialProps = (
   over: Partial<SocialPanelProps> = {},
 ): SocialPanelProps => ({ state, actions, ...over });
 
-const notes: NotificationsResult = { status: 'ok', items: mockNotifications };
 const notificationsProps = (result: Loaded<NotificationsResult>) => ({
   result,
   now: MOCK_NOW,
@@ -84,18 +85,14 @@ const notificationsProps = (result: Loaded<NotificationsResult>) => ({
   onRetry: noop,
 });
 
-const drawer = (
-  section: MenuSection,
-  panel: ReactNode,
-  overlay?: ReactNode,
-) => (
+const drawer = (section: MenuSection, panel: ReactNode) => (
   <Backdrop>
     <MenuDrawerView
       section={section}
       unreadNotifications
       onSelect={noop}
+      onExit={noop}
       onClose={noop}
-      overlay={overlay}
     >
       {panel}
     </MenuDrawerView>
@@ -117,6 +114,11 @@ const base = () => drawer('discover', discover());
 const kebab = () => drawer('discover', discover({ initialKebabOpen: true }));
 
 landscape(`${M}discover__367-5030`, 'Discover drawer', base);
+landscape(
+  'extra/menu-exit-rail__1765-13404',
+  'Discover drawer: rail with Exit (1765:13404)',
+  base,
+);
 landscape(`${M}discover__1351-15367`, 'Discover drawer (place next)', base);
 landscape(`${M}discover__888-16872`, 'Discover drawer: scrolled', () =>
   drawer('discover', discover({ scrolledToEnd: true })),
@@ -150,6 +152,24 @@ landscape(
         ]}
       />
     </Backdrop>
+  ),
+);
+
+landscape(
+  'extra/menu-exit-leave__1767-20808',
+  'Leave scene modal (1767:20808)',
+  () => (
+    <>
+      <View style={[StyleSheet.absoluteFill, behindSheet]}>
+        {drawer('discover', discover())}
+      </View>
+      <ExitSceneModal
+        sceneName="Genesis Plaza"
+        openedFrom="navbar"
+        onStay={noop}
+        onLeave={noop}
+      />
+    </>
   ),
 );
 
@@ -283,8 +303,40 @@ const notifications = (result: Loaded<NotificationsResult>) =>
     'notifications',
     <NotificationsPanel {...notificationsProps(result)} />,
   );
-landscape(`${M}notifications__426-6356`, 'Notifications', () =>
-  notifications(ready(notes)),
+const byType = (type: MenuNotification['type']) => ({
+  ...mockNotifications.find(n => n.type === type)!,
+  read: false,
+});
+/** The rows the frames draw, with their copy; the player avatars take the default periwinkle. */
+const frameRow = {
+  item: { ...byType('reward'), subject: '[Name wearables]' },
+  event: byType('event'),
+  accepted: { ...byType('friendship_accepted'), avatarColor: undefined },
+  request: { ...byType('friendship_request'), avatarColor: undefined },
+};
+type FrameRow = keyof typeof frameRow;
+const rows = (order: FrameRow[], read: FrameRow[] = []) =>
+  ready<NotificationsResult>({
+    status: 'ok',
+    items: order.map(key => ({ ...frameRow[key], read: read.includes(key) })),
+  });
+const allRows: FrameRow[] = ['item', 'event', 'accepted', 'request'];
+
+landscape(`${M}notifications__1787-11384`, 'Notifications', () =>
+  notifications(rows(allRows)),
+);
+landscape(
+  `${M}notifications-read-all__1787-11400`,
+  'Notifications-Read-all: all read',
+  () => notifications(rows(allRows, allRows)),
+);
+landscape(
+  `${M}notifications-read-all__1787-11416`,
+  'Notifications-Read-all: some read',
+  () =>
+    notifications(
+      rows(['accepted', 'event', 'item', 'request'], ['item', 'request']),
+    ),
 );
 landscape('extra/menu-notifications-empty', 'Notifications: empty', () =>
   notifications(ready({ status: 'ok', items: [] })),
@@ -298,16 +350,8 @@ landscape('extra/menu-notifications-error', 'Notifications: error', () =>
 landscape('extra/menu-notifications-loading', 'Notifications: loading', () =>
   notifications({ status: 'loading' }),
 );
-landscape('extra/menu-notifications-all-read', 'Notifications: all read', () =>
-  notifications(
-    ready({
-      status: 'ok',
-      items: mockNotifications.map(n => ({ ...n, read: true })),
-    }),
-  ),
-);
 
-const card = (index: number, inGame?: boolean) => () =>
+const card = (item: MenuNotification) => () =>
   (
     <View style={styles.cardStage}>
       <LinearFill
@@ -318,50 +362,35 @@ const card = (index: number, inGame?: boolean) => () =>
         ]}
       />
       <View style={styles.card}>
-        <NotificationCard
-          item={mockNotifications[index]}
-          now={MOCK_NOW}
-          onPress={noop}
-          inGame={inGame}
-        />
+        <NotificationCard item={item} now={MOCK_NOW} onPress={noop} />
       </View>
     </View>
   );
 landscape(
   `${M}notifications__891-8628`,
   'Notification: friend accepted',
-  card(0),
+  card(frameRow.accepted),
 );
 landscape(
   `${M}notifications__891-6976`,
   'Notification: friend request',
-  card(1),
+  card(frameRow.request),
 );
-landscape(`${M}notifications__891-6977`, 'Notification: event', card(3));
-landscape(`${M}notifications__891-6978`, 'Notification: reward', card(2));
 landscape(
-  'extra/menu-notification-in-game',
-  'Notification: in game (HUD)',
-  card(0, true),
+  `${M}notifications__891-6977`,
+  'Notification: event',
+  card(frameRow.event),
+);
+landscape(
+  `${M}notifications__891-6978`,
+  'Notification: reward',
+  card(frameRow.item),
 );
 landscape(
   'extra/menu-notification-generic',
   'Notification: generic fallback',
-  card(4),
+  card(byType('other')),
 );
-
-registerPreview(`${M}discover-ingame__889-4068`, {
-  title: 'Discover in game (portrait)',
-  orientation: 'portrait',
-  render: () => (
-    <ApiProvider api={createMockApi()}>
-      <NavProvider>
-        <DiscoverScreen onBack={noop} onJumpIn={noop} now={MOCK_NOW} />
-      </NavProvider>
-    </ApiProvider>
-  ),
-  settleMs: 1500,
-});
 
 const bug =
   (sent = false) =>

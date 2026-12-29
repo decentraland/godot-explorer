@@ -1,3 +1,4 @@
+import { useWindowDimensions } from 'react-native';
 import { t } from '../i18n';
 
 const MB = 1e6;
@@ -30,3 +31,8 @@ export function shortenAddress(address: string): string {
 /** Split layout needs a wide window; portrait phones stay master-detail. */
 export const isSplitLayout = (width: number, height: number): boolean =>
   width > height && width >= 560;
+
+export function useSplitLayout(): boolean {
+  const { width, height } = useWindowDimensions();
+  return isSplitLayout(width, height);
+}

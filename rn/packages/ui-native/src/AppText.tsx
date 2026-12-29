@@ -142,10 +142,15 @@ const figmaStyles = {
     lineHeight: u(12),
   },
   'Alert/Body': { fontFamily: fonts.regular, fontSize: u(13) },
+  /** The `Loading-Tip` frames paint it #F2F0F6 with a soft drop shadow. */
   'Loading/Title': {
     fontFamily: fonts.extrabold,
     fontSize: u(34),
     lineHeight: u(39),
+    color: colors.loadingTitle,
+    textShadowColor: colors.black10,
+    textShadowOffset: { width: 0, height: u(1) },
+    textShadowRadius: u(2.5),
   },
   'Backpack/Premium Title': {
     fontFamily: fonts.semibold,

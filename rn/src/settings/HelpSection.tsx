@@ -1,6 +1,7 @@
 import { Linking, View } from 'react-native';
-import { Alert, LinkRow } from '@dcl/ui-native';
+import { Alert, LinkRow, space } from '@dcl/ui-native';
 import { t } from '../i18n';
+import { useSplitLayout } from './format';
 import { DISCORD_URL, helpUrl, legalLinks } from './links';
 import { Group, SectionCaption } from './rows';
 import type { SettingsModel } from './useSettings';
@@ -13,20 +14,23 @@ export function HelpSection({
   openUrl?: (url: string) => unknown;
 }) {
   const { api, env } = m;
+  const split = useSplitLayout();
+  const rowHeight = split ? 36 : 42;
+  const after = split ? 14 : 30;
   return (
-    <View>
+    <View style={{ paddingTop: split ? space['3xs'] : space['10'] }}>
       {env.deviceUnsupported && (
-        <Group>
+        <Group after={34}>
           <Alert
             background="translucent"
             message={t('MODAL_END_OF_DEVICE_SUPPORT_TITLE')}
           />
         </Group>
       )}
-      <SectionCaption title={t('SETTINGS_SUPPORT_CAPS')} gap={1} />
-      <Group gap={0} after={30}>
+      <SectionCaption title={t('SETTINGS_SUPPORT_CAPS')} gap={split ? 4 : 1} />
+      <Group gap={0} after={after}>
         <LinkRow
-          height={42}
+          height={rowHeight}
           inline
           label={t('SETTINGS_REPORT_BUG')}
           onPress={() => {
@@ -34,7 +38,7 @@ export function HelpSection({
           }}
         />
         <LinkRow
-          height={42}
+          height={rowHeight}
           inline
           external
           label={t('SETTINGS_REPORT_CONTENT')}
@@ -43,7 +47,7 @@ export function HelpSection({
           }}
         />
         <LinkRow
-          height={42}
+          height={rowHeight}
           inline
           external
           label={t('SETTINGS_HELP')}
@@ -52,10 +56,13 @@ export function HelpSection({
           }}
         />
       </Group>
-      <SectionCaption title={t('SETTINGS_COMMUNITY_CAPS')} gap={1} />
-      <Group gap={0} after={30}>
+      <SectionCaption
+        title={t('SETTINGS_COMMUNITY_CAPS')}
+        gap={split ? 4 : 1}
+      />
+      <Group gap={0} after={after}>
         <LinkRow
-          height={42}
+          height={rowHeight}
           inline
           external
           label={t('SETTINGS_DISCORD')}
@@ -64,11 +71,11 @@ export function HelpSection({
           }}
         />
       </Group>
-      <SectionCaption title={t('SETTINGS_LEGAL_CAPS')} gap={1} />
-      <Group gap={0} after={30}>
+      <SectionCaption title={t('SETTINGS_LEGAL_CAPS')} gap={split ? 4 : 1} />
+      <Group gap={0} after={after}>
         {legalLinks().map(link => (
           <LinkRow
-            height={42}
+            height={rowHeight}
             key={link.url}
             inline
             external

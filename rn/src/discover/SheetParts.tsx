@@ -1,9 +1,8 @@
 import { Fragment, ReactNode } from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import {
-  AppText,
+  ByLine,
   Button,
-  colors,
   DetailRow,
   Divider,
   HeroImage,
@@ -149,12 +148,12 @@ export function StatRow({
 
 export function Byline({ creator }: { creator: string }) {
   return creator ? (
-    <AppText variant="B1" style={styles.by}>
-      {t('COMMON_BY')}{' '}
-      <AppText variant="Pill/Large" style={styles.creator}>
-        {creator}
-      </AppText>
-    </AppText>
+    <ByLine
+      label={t('COMMON_BY')}
+      name={creator}
+      variant="pill"
+      style={styles.by}
+    />
   ) : null;
 }
 
@@ -171,10 +170,5 @@ const styles = StyleSheet.create({
   statShrinks: { flexShrink: 1, minWidth: 0 },
   // Without a middle column the location spans both, clipped only past the other end's cell.
   statWide: { flex: 1, minWidth: 0, marginRight: space.lg },
-  by: {
-    marginTop: space['18'],
-    lineHeight: u(15.5),
-    color: colors.lavenderLight,
-  },
-  creator: { color: colors.white70 },
+  by: { marginTop: space['18'] },
 });

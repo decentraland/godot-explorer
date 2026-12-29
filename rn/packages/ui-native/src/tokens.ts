@@ -71,6 +71,8 @@ export const colors = {
   green: '#30CD00',
   modal: '#4C147C',
   menu: '#1B002D',
+  /** Figma `color/deep-plum`, the same colour as `menu`: the in-game `Notifications` card. */
+  deepPlum: '#1B002D',
   /** `Card-Profile` Type=Name tile: base fill and its violet / peach glows. */
   nameCard: '#604CB0',
   nameCardViolet: '#BC93FF',
@@ -113,6 +115,10 @@ export const colors = {
   magenta: '#D400DF',
   /** Figma `color/gold`. */
   gold: '#FEC817',
+  /** Loading screen place title; the frames paint it without a variable. */
+  loadingTitle: '#F2F0F6',
+  /** Loading screen overlay gradient, opaque from the left edge to 20%. */
+  loadingOverlay: '#2C153D',
 } as const;
 
 /** The Figma `alpha/*` primitives by name: `alpha/white-30` is `alpha['white-30']`. */
@@ -322,6 +328,7 @@ export const space = {
   '56': u(28),
   '60': u(30),
   '64': u(32),
+  '80': u(40),
 } as const;
 export const radius = {
   xs: u(2),

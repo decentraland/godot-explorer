@@ -9,6 +9,7 @@ import {
   Switch,
   u,
 } from '@dcl/ui-native';
+import { useSplitLayout } from './format';
 
 const CAPTION_GAP = 22;
 
@@ -21,9 +22,13 @@ export function SectionCaption({
   /** Space under the divider in dp; link rows sit closer than switches and sliders. */
   gap?: number;
 }) {
+  const split = useSplitLayout();
   return (
     <View style={{ marginBottom: u(gap) }}>
-      <AppText variant="label" style={styles.captionText}>
+      <AppText
+        variant="label"
+        style={[styles.captionText, split && styles.compactCaption]}
+      >
         {title}
       </AppText>
       <View style={styles.divider} />
@@ -71,23 +76,37 @@ export function Group({
   children,
   gap = 30,
   after = 38,
+  raised = false,
 }: {
   children: ReactNode;
   gap?: number;
   /** Space before the next caption. */
   after?: number;
+  /** A dropdown's own zIndex cannot lift it above the next group's caption. */
+  raised?: boolean;
 }) {
   return (
-    <View style={{ gap: u(gap), marginBottom: u(after) }}>{children}</View>
+    <View
+      style={[{ gap: u(gap), marginBottom: u(after) }, raised && styles.raised]}
+    >
+      {children}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  raised: { zIndex: 1 },
   captionText: {
     color: colors.lavenderLight,
     fontFamily: fonts.bold,
-    fontSize: u(12),
-    paddingBottom: u(4),
+    fontSize: u(13),
+    lineHeight: u(15.5),
+    paddingBottom: space.xs,
+  },
+  compactCaption: {
+    fontSize: u(11),
+    lineHeight: u(13.5),
+    paddingBottom: space['2xs'],
   },
   divider: { height: 1, backgroundColor: colors.lavenderLight },
   toggleRow: { marginVertical: -space.xs },

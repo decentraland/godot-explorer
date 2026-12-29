@@ -1,9 +1,17 @@
 import { ReactElement } from 'react';
-import { AccessibilityInfo, Animated, StyleSheet } from 'react-native';
+import {
+  AccessibilityInfo,
+  Animated,
+  StyleSheet,
+  Text,
+  TextInput,
+} from 'react-native';
 import { act, create, ReactTestInstance } from 'react-test-renderer';
 import {
+  AppText,
   Button,
   Checkbox,
+  controlHeight,
   Dropdown,
   Header,
   IconButton,
@@ -12,8 +20,10 @@ import {
   Slider,
   Switch,
   TextField,
+  alpha,
   counterLabel,
   sliderValueFromX,
+  u,
 } from '@dcl/ui-native';
 
 function render(element: ReactElement) {
@@ -101,6 +111,33 @@ describe('Header', () => {
     act(() => pressable(tree, 'Search').props.onPress());
     expect(onBack).toHaveBeenCalled();
     expect(onSearch).toHaveBeenCalled();
+  });
+
+  it('forces the landscape TitleButton with a Small, disabled action', () => {
+    const action = {
+      label: 'READ ALL',
+      onPress: () => {},
+      disabled: true,
+      small: true,
+    };
+    // Jest's window is portrait: without `landscape` there is no action at all.
+    expect(
+      text(render(<Header title="Notifications" action={action} />)),
+    ).not.toContain('READ ALL');
+    const tree = render(
+      <Header landscape title="Notifications" action={action} />,
+    );
+    const title = tree.root
+      .findAllByType(Text)
+      .find(node => node.props.children === 'Notifications')!;
+    expect(StyleSheet.flatten(title.props.style)).toEqual(
+      expect.objectContaining({ fontSize: u(22), lineHeight: u(22) * 1.21 }),
+    );
+    const button = pressable(tree, 'READ ALL');
+    expect(button.props.accessibilityState.disabled).toBe(true);
+    expect(StyleSheet.flatten(button.props.style({ pressed: false }))).toEqual(
+      expect.objectContaining({ minHeight: controlHeight.sm }),
+    );
   });
 
   it('replaces the title with the search field when open', () => {
@@ -212,12 +249,17 @@ describe('Dropdown', () => {
         label="Lang"
         value="en"
         disabled
+        helper="Hint"
         options={options}
         onChange={() => {}}
       />,
     );
     act(() => pressable(tree, 'Lang').props.onPress());
     expect(text(tree)).not.toContain('Espanol');
+    const hint = tree.root
+      .findAllByType(AppText)
+      .find(n => n.props.children === 'Hint');
+    expect(StyleSheet.flatten(hint?.props.style).color).toBe(alpha['gray-30']);
   });
 
   it('cannot open when read-only and shows an error message', () => {
@@ -231,7 +273,9 @@ describe('Dropdown', () => {
         onChange={() => {}}
       />,
     );
-    act(() => pressable(tree, 'Lang').props.onPress());
+    const field = tree.root.findByProps({ accessibilityLabel: 'Lang' });
+    expect(field.props.accessibilityRole).toBe('text');
+    expect(field.props.onPress).toBeUndefined();
     expect(text(tree)).not.toContain('Espanol');
     expect(text(tree)).toContain('Required');
   });
@@ -304,6 +348,14 @@ describe('TextField', () => {
     act(() => input.props.onFocus());
     act(() => pressable(tree, 'Clear').props.onPress());
     expect(onClear).toHaveBeenCalled();
+  });
+
+  it('makes the entire single-line field a keyboard scroll target', () => {
+    const tree = render(
+      <TextField label="URL" value="" onChangeText={() => {}} />,
+    );
+    const input = tree.root.findByType(TextInput);
+    expect(StyleSheet.flatten(input.props.style).alignSelf).toBe('stretch');
   });
 
   it('supports multiline', () => {

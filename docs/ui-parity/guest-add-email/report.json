@@ -226,8 +226,8 @@
   {
    "sev": "visible",
    "what": {
-    "es": "Discover detrás del flujo desenfocado, como debajo de las hojas",
-    "en": "Discover behind the flow blurred, as under the sheets"
+    "es": "Antes de entrar al mundo: Discover detrás del flujo desenfocado, como debajo de las hojas. Dentro del mundo: solo el fondo de marca (sin Discover)",
+    "en": "Before entering the world: Discover behind the flow blurred, as under the sheets. Inside the world: only the brand background (no Discover)"
    },
    "figma": "Modal/Scrim + blur",
    "app": {
@@ -361,8 +361,8 @@
      "en": "Two design-system fixes that also change the sign-in code dialog: the address in Semi Bold and the space before “Resend Code”."
     },
     {
-     "es": "Ronda 2 (decisiones del usuario): el código verificado va directo a la recompensa, que es la pantalla de éxito como en 1.x («You’re all set» solo sin recompensa). El flujo es solo vertical, como los frames: desde Ajustes dentro del mundo el teléfono gira a vertical con Discover detrás y vuelve a horizontal al terminar.",
-     "en": "Round 2 (user decisions): a verified code goes straight to the reward, which is the success screen as in 1.x (“You’re all set” only without a reward). The flow is portrait only, as the frames: from Settings inside the world the phone turns to portrait with Discover behind it and back to landscape when it ends."
+     "es": "Ronda 2 (decisiones del usuario): el código verificado va directo a la recompensa, que es la pantalla de éxito como en 1.x («You’re all set» solo sin recompensa). El flujo es solo vertical, como los frames: desde Ajustes dentro del mundo el teléfono gira a vertical sobre el fondo de marca (sin Discover; el mundo no se dibuja y no queda HUD ni panel a la vista) y vuelve a horizontal al mismo panel al terminar.",
+     "en": "Round 2 (user decisions): a verified code goes straight to the reward, which is the success screen as in 1.x (“You’re all set” only without a reward). The flow is portrait only, as the frames: from Settings inside the world the phone turns to portrait over the brand background (no Discover; the world is not drawn and no HUD or panel stays visible) and back to landscape on the same panel when it ends."
     },
     {
      "es": "Ronda 3 (revisión del usuario): los diálogos cortos con el borde superior a 560 de 1600 (regla en `Dialog`); Discover desenfocado debajo del flujo (Android 12+); sin anillo de foco en los campos ni en los casilleros; el cursor del casillero activo ya parpadeaba (`CodeSlots`).",
@@ -382,8 +382,8 @@
    },
    "items": [
     {
-     "es": "El teclado, la burbuja de pegar, el desenfoque (`filter: blur` solo dibuja en Android 12+; la captura web y iOS muestran solo el oscurecido), el parpadeo del cursor y el giro a vertical con Discover detrás cuando el flujo se abre desde Ajustes dentro del mundo: se revisan en el teléfono.",
-     "en": "The keyboard, the paste bubble, the blur (`filter: blur` only draws on Android 12+; the web capture and iOS show only the dim), the caret's blink and the turn to portrait with Discover behind when the flow opens from Settings inside the world: checked on the phone."
+     "es": "El teclado, la burbuja de pegar, el desenfoque (`filter: blur` solo dibuja en Android 12+; la captura web y iOS muestran solo el oscurecido), el parpadeo del cursor y el giro a vertical sobre el fondo de marca cuando el flujo se abre desde Ajustes dentro del mundo: se revisan en el teléfono.",
+     "en": "The keyboard, the paste bubble, the blur (`filter: blur` only draws on Android 12+; the web capture and iOS show only the dim), the caret's blink and the turn to portrait over the brand background when the flow opens from Settings inside the world: checked on the phone."
     },
     {
      "es": "Las respuestas reales de thirdweb y del servidor de recompensas: la galería usa un API simulado.",
@@ -413,6 +413,10 @@
     {
      "es": "La tarjeta de Discover promete «un Wearable exclusivo»: ahora se entrega (MobilePet).",
      "en": "The Discover card promises “an exclusive Wearable”: it is now granted (MobilePet)."
+    },
+    {
+     "es": "Dentro del mundo: los frames de DCl-RL-Discover, sección «Guest user» (2471:25318), y el de ReportBug (128:12220) dibujan un Discover o Ajustes desenfocado detrás, con un Modal/Scrim negro al 40 % y desenfoque 12. Se hicieron cuando existía un Discover sobre un mundo vivo; ese estado ya no existe en 1.x ni en 2.x. Para el caso dentro del mundo la decisión tomada es el fondo de marca (Background con brillos) más el modal, igual en las dos versiones: el mundo no se dibuja y no queda a la vista ningún HUD, panel ni notificación. Diseño debe confirmarlo o dibujarlo.",
+     "en": "Inside the world: the DCl-RL-Discover frames, section “Guest user” (2471:25318), and the ReportBug frame (128:12220) draw a blurred Discover or Settings behind, with a 40% black Modal/Scrim and a 12 blur. They were made when a Discover over a live world existed; that state no longer exists on 1.x or 2.x. For the in-world case the decision taken is the brand background (Background with glows) plus the modal, the same in both versions: the world is not drawn and no HUD, panel or notification stays visible. Design should confirm or draw it."
     }
    ]
   }

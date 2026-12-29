@@ -1,4 +1,5 @@
 import { ReactElement } from 'react';
+import { BackHandler } from 'react-native';
 import { act, create, ReactTestInstance } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { getPreview, previewIds } from '../src/gallery/registry';
@@ -13,9 +14,11 @@ import { setMenuApi } from '../src/menu/api';
 import {
   closeMenu,
   openMenu,
+  openNotification,
   resetDrawerForTests,
 } from '../src/menu/drawerState';
 import { createMockApi } from '../src/menu/mockApi';
+import { mockFeatured, mockNotifications } from '../src/menu/mockData';
 import '../src/menu/register';
 import { getScreen } from '../src/app/registry';
 import { NavProvider, useNav } from '../src/app/NavProvider';
@@ -23,7 +26,14 @@ import { t } from '../src/i18n';
 import { ApiProvider } from '../src/discover/ApiContext';
 import { createMockApi as createDiscoverMockApi } from '../src/discover/mockApi';
 import { shareScene } from '../src/menu/share';
-import { Share } from 'react-native';
+import { Share, TextInput } from 'react-native';
+import { Dialog, Dropdown } from '@dcl/ui-native';
+
+jest.mock('../src/platform/orientation', () => ({
+  ...jest.requireActual('../src/platform/orientation'),
+  setOrientation: jest.fn(),
+}));
+const { setOrientation } = jest.requireMock('../src/platform/orientation');
 
 const enterWorld = jest.fn();
 
@@ -94,7 +104,7 @@ describe('menu previews', () => {
     expect(await text('menu__social-nearby-empty__931-24777')).toContain(
       'No one nearby',
     );
-    expect(await text('menu__notifications__426-6356')).toContain('READ ALL');
+    expect(await text('menu__notifications__1787-11384')).toContain('READ ALL');
     expect(await text('extra/menu-notifications-guest')).toContain(
       'Sign in to get notifications!',
     );
@@ -152,10 +162,24 @@ describe('MenuDrawer', () => {
     act(() => openMenu('discover'));
     press(tree, 'Backpack');
     expect(navigate).toHaveBeenCalledWith('backpack');
-    act(() => openMenu('discover'));
-    press(tree, 'Profile');
-    expect(navigate).toHaveBeenCalledWith('profile');
     act(() => closeMenu());
+  });
+
+  it('has no Profile entry and ends the rail with Exit', async () => {
+    const tree = mount(<MenuDrawer navigate={jest.fn()} />);
+    act(() => openMenu('discover'));
+    await settle();
+    const labels = tree.root
+      .findAll(n => n.props.accessibilityRole === 'tab')
+      .map(n => n.props.accessibilityLabel);
+    expect([...new Set(labels)]).toEqual([
+      'Discover',
+      'Social',
+      'Notifications',
+      'Backpack',
+      'Settings',
+      'Exit',
+    ]);
   });
 
   it('closes the menu when the rail icon of the open panel is tapped', async () => {
@@ -208,6 +232,28 @@ describe('MenuDrawer', () => {
     expect(json(tree)).not.toContain('Settings');
   });
 
+  it("handles a toast's notification as a tap on its row", async () => {
+    const api = createMockApi();
+    const markRead = jest.spyOn(api, 'markRead');
+    setMenuApi(api);
+    const navigate = jest.fn();
+    const tree = mount(<MenuDrawer navigate={navigate} />);
+    const request = mockNotifications.find(
+      n => n.type === 'friendship_request',
+    )!;
+    act(() => openNotification(request));
+    await settle();
+    expect(json(tree)).toContain('RECEIVED (2)');
+    expect(markRead).toHaveBeenCalledWith(request.id);
+
+    act(() => closeMenu());
+    const reward = mockNotifications.find(n => n.type === 'reward')!;
+    act(() => openNotification(reward));
+    await settle();
+    expect(navigate).toHaveBeenCalledWith('backpack');
+    expect(markRead).toHaveBeenCalledWith(reward.id);
+  });
+
   it('accepts a friend request and marks notifications read', async () => {
     const tree = mount(<MenuDrawer navigate={jest.fn()} />);
     act(() => openMenu('social'));
@@ -228,24 +274,70 @@ describe('MenuDrawer', () => {
     expect(readAll.props.accessibilityState.disabled).toBe(true);
   });
 
-  it('opens the bug report from the kebab and restores landscape on close', async () => {
-    const tree = mount(
-      <ApiProvider api={createDiscoverMockApi()}>
-        <NavProvider>
-          <MenuDrawer navigate={jest.fn()} />
-        </NavProvider>
-      </ApiProvider>,
-    );
+  it.each(['cancel', 'android back'])(
+    'opens the bug report from the kebab and restores landscape and the panel on %s',
+    async exit => {
+      let back: (() => boolean) | undefined;
+      jest.spyOn(BackHandler, 'addEventListener').mockImplementation(((
+        _event: string,
+        handler: () => boolean,
+      ) => {
+        back = handler;
+        return { remove: () => (back = undefined) };
+      }) as never);
+      const tree = mount(
+        <ApiProvider api={createDiscoverMockApi()}>
+          <NavProvider>
+            <MenuDrawer navigate={jest.fn()} />
+          </NavProvider>
+        </ApiProvider>,
+      );
+      act(() => openMenu('discover'));
+      await settle();
+      press(tree, 'More options');
+      press(tree, 'Report bug');
+      await settle();
+      expect(json(tree)).toContain('Bug Report');
+      expect(json(tree)).not.toContain('More options');
+      expect(setOrientation).toHaveBeenLastCalledWith('portrait');
+      if (exit === 'cancel') {
+        press(tree, 'CANCEL');
+      } else {
+        act(() => {
+          back?.();
+        });
+      }
+      await settle();
+      expect(json(tree)).not.toContain('Bug Report');
+      expect(json(tree)).toContain('More options');
+      expect(setOrientation).toHaveBeenLastCalledWith('landscape');
+    },
+  );
+
+  it('submits the bug report opened from the kebab', async () => {
+    const submitBugReport = jest.fn(() => Promise.resolve());
+    setMenuApi({ ...createMockApi(), submitBugReport });
+    const tree = mount(<MenuDrawer navigate={jest.fn()} />);
     act(() => openMenu('discover'));
     await settle();
     press(tree, 'More options');
     press(tree, 'Report bug');
     await settle();
-    expect(json(tree)).toContain('Bug Report');
-    // Discover stands behind the form in portrait.
-    expect(json(tree)).toContain(t('DISCOVER_POPULAR'));
-    press(tree, 'CANCEL');
-    expect(json(tree)).not.toContain('Bug Report');
+    act(() => tree.root.findByType(Dropdown).props.onChange('profile'));
+    act(() =>
+      tree.root.findByType(TextInput).props.onChangeText('It is stuck'),
+    );
+    press(tree, 'SUBMIT');
+    await settle();
+    expect(submitBugReport).toHaveBeenCalledWith(
+      expect.objectContaining({
+        category: 'profile',
+        description: 'It is stuck',
+      }),
+    );
+    expect(json(tree)).toContain('Bug Report Submitted!');
+    // The form still covers the world: leaving it open would hide the next test's drawer.
+    act(() => tree.unmount());
   });
 
   it('asks before reloading from the kebab and reloads the place on RELOAD', async () => {
@@ -280,37 +372,136 @@ describe('MenuDrawer', () => {
     registerModalApi(null);
   });
 
-  it('shows the portrait Discover from EXPLORE MORE', async () => {
-    const tree = mount(
-      <ApiProvider api={createDiscoverMockApi()}>
+  describe('Exit', () => {
+    const trackClick = jest.fn();
+    const trackScreen = jest.fn();
+    const exitWorld = jest.fn();
+    const text = (key: string, value: string) => ({
+      key,
+      value: new PropertyValue.Text({ value }),
+    });
+    let nav!: ReturnType<typeof useNav>;
+    const Probe = () => {
+      nav = useNav();
+      return null;
+    };
+    async function openExit(
+      section: 'discover' | 'social' = 'discover',
+      from: 'navbar' | 'explore_more' = 'navbar',
+    ) {
+      const tree = mount(
         <NavProvider>
+          <Probe />
           <MenuDrawer navigate={jest.fn()} />
-        </NavProvider>
-      </ApiProvider>,
-    );
-    act(() => openMenu('discover'));
-    await settle();
-    press(tree, t('MENU_EXPLORE_MORE'));
-    await settle();
-    expect(json(tree)).toContain(t('DISCOVER_POPULAR'));
-  });
+        </NavProvider>,
+      );
+      act(() =>
+        nav.reset({ name: 'world', params: { place: mockFeatured[0] } }),
+      );
+      act(() => nav.setTab('settings'));
+      act(() => openMenu(section));
+      await settle();
+      press(tree, from === 'navbar' ? 'Exit' : 'Explore more');
+      await settle();
+      return tree;
+    }
+    const dialog = (tree: ReturnType<typeof create>) =>
+      tree.root.findByType(Dialog);
 
-  it('closes the menu when coming back from EXPLORE MORE', async () => {
-    const tree = mount(
-      <ApiProvider api={createDiscoverMockApi()}>
-        <NavProvider>
-          <MenuDrawer navigate={jest.fn()} />
-        </NavProvider>
-      </ApiProvider>,
-    );
-    act(() => openMenu('discover'));
-    await settle();
-    press(tree, t('MENU_EXPLORE_MORE'));
-    await settle();
-    press(tree, 'Back');
-    await settle();
-    expect(json(tree)).not.toContain(t('DISCOVER_POPULAR'));
-    expect(json(tree)).not.toContain('Settings');
+    beforeEach(() => {
+      trackClick.mockClear();
+      trackScreen.mockClear();
+      exitWorld.mockClear();
+      setCoreForTests({
+        ...createMockCore(),
+        trackClick,
+        trackScreen,
+        exitWorld,
+      });
+    });
+
+    it('asks "Leave {scene}?" with the name of the Discover card', async () => {
+      const tree = await openExit();
+      expect(dialog(tree).props.title).toBe('Leave Genesis Plaza PlazaPlaza?');
+      expect(dialog(tree).props.body).toBe('You’ll return to Discover.');
+      expect(dialog(tree).props.buttons.map((b: any) => b.label)).toEqual([
+        'STAY',
+        'LEAVE',
+      ]);
+      expect(trackClick).toHaveBeenCalledWith('exit', 'DISCOVER_IN_GAME', []);
+      expect(trackScreen).toHaveBeenCalledWith('EXIT_MODAL', [
+        text('opened_from', 'navbar'),
+      ]);
+    });
+
+    it('Explore more opens the same modal, reported as explore_more', async () => {
+      const tree = await openExit('discover', 'explore_more');
+      expect(dialog(tree).props.title).toBe('Leave Genesis Plaza PlazaPlaza?');
+      expect(trackScreen).toHaveBeenCalledWith('EXIT_MODAL', [
+        text('opened_from', 'explore_more'),
+      ]);
+      expect(trackClick).toHaveBeenCalledWith(
+        'explore_more',
+        'DISCOVER_IN_GAME',
+        [],
+      );
+      expect(trackClick).not.toHaveBeenCalledWith(
+        'exit',
+        expect.anything(),
+        [],
+      );
+    });
+
+    it('STAY from Explore more returns to the open Discover section', async () => {
+      const tree = await openExit('discover', 'explore_more');
+      act(() => dialog(tree).props.buttons[0].onPress());
+      expect(tree.root.findAllByType(Dialog)).toHaveLength(0);
+      expect(json(tree)).toContain('Featured');
+      expect(json(tree)).toContain('Explore more');
+      expect(exitWorld).not.toHaveBeenCalled();
+    });
+
+    it('LEAVE from Explore more leaves like the navbar path', async () => {
+      const tree = await openExit('discover', 'explore_more');
+      act(() => dialog(tree).props.buttons[1].onPress());
+      expect(exitWorld).toHaveBeenCalledTimes(1);
+      expect(nav.route.name).toBe('home');
+      expect(nav.state.tab).toBe('explore');
+    });
+
+    it('reports the section that was open when Exit was tapped', async () => {
+      await openExit('social');
+      expect(trackClick).toHaveBeenCalledWith('exit', 'SOCIAL_IN_GAME', []);
+    });
+
+    it('STAY closes the modal and keeps the section and the world', async () => {
+      const tree = await openExit('social');
+      act(() => dialog(tree).props.buttons[0].onPress());
+      expect(tree.root.findAllByType(Dialog)).toHaveLength(0);
+      expect(json(tree)).toContain('FRIENDS');
+      expect(exitWorld).not.toHaveBeenCalled();
+      expect(nav.route.name).toBe('world');
+      expect(trackClick).toHaveBeenCalledWith('stay', 'EXIT_MODAL', []);
+    });
+
+    it('Android back and a tap outside also stay', async () => {
+      const tree = await openExit();
+      act(() => dialog(tree).props.onRequestClose());
+      expect(tree.root.findAllByType(Dialog)).toHaveLength(0);
+      expect(exitWorld).not.toHaveBeenCalled();
+      expect(nav.route.name).toBe('world');
+    });
+
+    it('LEAVE exits the world and lands on the Discover tab, menu closed', async () => {
+      const tree = await openExit();
+      act(() => dialog(tree).props.buttons[1].onPress());
+      expect(exitWorld).toHaveBeenCalledTimes(1);
+      expect(nav.route.name).toBe('home');
+      expect(nav.state.tab).toBe('explore');
+      expect(trackClick).toHaveBeenCalledWith('leave', 'EXIT_MODAL', []);
+      expect(tree.root.findAllByType(Dialog)).toHaveLength(0);
+      expect(json(tree)).not.toContain('Featured');
+    });
   });
 });
 
