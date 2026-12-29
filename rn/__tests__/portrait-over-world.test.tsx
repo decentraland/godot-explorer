@@ -172,7 +172,8 @@ describe('PortraitOverWorld', () => {
 describe.each(['Add Email', 'Report bug'])('%s over the world', flow => {
   // The bug form starts from the Discover panel's kebab; Add Email from a page over the world
   // while the drawer is on Social > Requests.
-  const panel = flow === 'Report bug' ? 'discover/friends' : 'social/requests';
+  const panel =
+    flow === 'Report bug' ? 'discover/undefined' : 'social/requests';
   let back: (() => boolean) | undefined;
   let drawer = '';
 

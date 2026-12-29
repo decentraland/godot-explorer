@@ -140,6 +140,7 @@ fn op_simulate_gesture(
     y: f32,
     strength: f32,
     frames: u32,
+    finger: i32,
 ) -> Result<(), AnyError> {
     if !state.borrow::<SceneEnv>().testing_enable {
         return Err(anyhow::anyhow!("Testing mode not available"));
@@ -152,6 +153,7 @@ fn op_simulate_gesture(
             y,
             strength,
             frames,
+            finger,
         });
     Ok(())
 }

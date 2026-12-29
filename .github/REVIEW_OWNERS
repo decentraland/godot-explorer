@@ -1,0 +1,23 @@
+# Who usually looks at what. The mobile board reads this file; GitHub does not.
+# Same format as CODEOWNERS: the last matching pattern wins.
+#
+# It is only the starting point of a PR. The review decides who really looks at it
+# (.claude/skills/review-routing), and a person can change that from the board.
+#
+# main and 1.x are both here: PRs into either one are read from this file on main.
+
+# CI, tooling, docs and tests.
+* @decentraland/rgl-mobile-devs
+
+# What ships in the app, with its manifests and lockfiles: also QA.
+/lib/ @decentraland/rgl-mobile-devs @decentraland/rgl-mobile-qa
+/godot/ @decentraland/rgl-mobile-devs @decentraland/rgl-mobile-qa
+/plugins/ @decentraland/rgl-mobile-devs @decentraland/rgl-mobile-qa
+/rn/ @decentraland/rgl-mobile-devs @decentraland/rgl-mobile-qa
+
+# What players see: also Design (the product team).
+/rn/src/ @decentraland/rgl-mobile-devs @decentraland/rgl-mobile-qa @decentraland/rgl-mobile-product
+/rn/packages/ui-native/ @decentraland/rgl-mobile-devs @decentraland/rgl-mobile-qa @decentraland/rgl-mobile-product
+/godot/src/ui/ @decentraland/rgl-mobile-devs @decentraland/rgl-mobile-qa @decentraland/rgl-mobile-product
+/godot/assets/ @decentraland/rgl-mobile-devs @decentraland/rgl-mobile-qa @decentraland/rgl-mobile-product
+/godot/locale/ @decentraland/rgl-mobile-devs @decentraland/rgl-mobile-qa @decentraland/rgl-mobile-product
