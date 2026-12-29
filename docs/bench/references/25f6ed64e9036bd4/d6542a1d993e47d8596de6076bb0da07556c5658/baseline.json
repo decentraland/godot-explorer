@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "kind": "device",
+  "sha": "d6542a1d993e47d8596de6076bb0da07556c5658",
+  "build": "2.0.0.999999999-d6542a1-staging",
+  "conditions": {
+    "content": "0d8fac3cff78d254cca3842f04c1bbbe3b3790b7de8f95035f00214c783e6c20",
+    "files": 1103,
+    "models": 1512,
+    "finished": true,
+    "failed_models": 73,
+    "player_mm": [
+      2500,
+      500,
+      6700
+    ],
+    "camera_mm": [
+      2500,
+      2000,
+      9700
+    ],
+    "viewport": [
+      2340,
+      1080
+    ],
+    "scale": 1.0,
+    "lod": 2.0,
+    "far": 300.0,
+    "fov": 60.000003814697266,
+    "sky": 0.625,
+    "profile": 3,
+    "dynamic": false,
+    "device": "25f6ed64e9036bd4",
+    "platform": "Android",
+    "model": "SM-A546E",
+    "os": "Android 16",
+    "env": "staging",
+    "pin": "ea9cc738b6f5c1080043c4ae7ca9115e5c817600",
+    "sdk": "7.35.2",
+    "power": "plugged",
+    "vsync": 1,
+    "pose": "plaza-v1",
+    "cache": "single",
+    "window_s": 30,
+    "warmup_s": 30
+  },
+  "runs": [
+    {
+      "tag": "ref-60bb7b31438749aab43c1532a9eb05ef",
+      "frames": 376,
+      "thermal": {
+        "state": "nominal",
+        "checks": 145,
+        "wait_s": 0,
+        "start_c": 35.5,
+        "max_c": 36.099998474121094
+      },
+      "texture_mib": 702.6199951171875,
+      "metrics": {
+        "fps_median": 12.4913,
+        "fps_p1": 11.6955,
+        "frame_p99_ms": 85.503,
+        "rss_peak_mib": 3183.1523,
+        "rss_steady_mib": 3065.9043,
+        "cold_ms": 1864,
+        "jump_ms": 87433
+      }
+    }
+  ],
+  "discarded": []
+}

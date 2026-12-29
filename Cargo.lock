@@ -2585,6 +2585,7 @@ dependencies = [
  "glob",
  "image",
  "indicatif",
+ "libc",
  "reqwest",
  "serde",
  "serde_json",

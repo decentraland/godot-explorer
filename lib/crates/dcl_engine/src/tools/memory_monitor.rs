@@ -208,6 +208,34 @@ pub fn available_memory_mb() -> i32 {
     AVAILABLE_MB.load(Ordering::Relaxed)
 }
 
+#[cfg(target_os = "ios")]
+pub(super) fn ios_usage() -> Option<libc::rusage_info_v2> {
+    // Declared here: libc only binds it for macOS, though iOS's libSystem has it.
+    extern "C" {
+        fn proc_pid_rusage(
+            pid: libc::c_int,
+            flavor: libc::c_int,
+            buffer: *mut libc::rusage_info_t,
+        ) -> libc::c_int;
+    }
+    let mut info = std::mem::MaybeUninit::<libc::rusage_info_v2>::zeroed();
+    // SAFETY: proc_pid_rusage fills a v2 rusage struct for our own pid; the
+    // buffer is a correctly-sized, zeroed rusage_info_v2.
+    let ret = unsafe {
+        proc_pid_rusage(
+            std::process::id() as libc::c_int,
+            libc::RUSAGE_INFO_V2,
+            info.as_mut_ptr() as *mut libc::rusage_info_t,
+        )
+    };
+    if ret != 0 {
+        return None;
+    }
+    // SAFETY: proc_pid_rusage returned 0, so `info` is initialized.
+    let info = unsafe { info.assume_init() };
+    Some(info)
+}
+
 /// Current process resident memory in MB (RSS on Linux/Android/macOS,
 /// `phys_footprint` on iOS), or -1 when it cannot be determined (e.g. Windows,
 /// where the caller should fall back to another source).
@@ -244,32 +272,8 @@ pub fn used_memory_mb() -> i32 {
 
     #[cfg(target_os = "ios")]
     {
-        // phys_footprint via proc_pid_rusage — the real charge the OS tracks,
-        // GPU/IOSurface memory included (same value jetsam and Xcode report).
-        // Declared here: libc only binds it for macOS, though iOS's libSystem has it.
-        extern "C" {
-            fn proc_pid_rusage(
-                pid: libc::c_int,
-                flavor: libc::c_int,
-                buffer: *mut libc::rusage_info_t,
-            ) -> libc::c_int;
-        }
-        let mut info = std::mem::MaybeUninit::<libc::rusage_info_v2>::zeroed();
-        // SAFETY: proc_pid_rusage fills a v2 rusage struct for our own pid; the
-        // buffer is a correctly-sized, zeroed rusage_info_v2.
-        let ret = unsafe {
-            proc_pid_rusage(
-                std::process::id() as libc::c_int,
-                libc::RUSAGE_INFO_V2,
-                info.as_mut_ptr() as *mut libc::rusage_info_t,
-            )
-        };
-        if ret != 0 {
-            return -1;
-        }
-        // SAFETY: proc_pid_rusage returned 0, so `info` is initialized.
-        let info = unsafe { info.assume_init() };
-        return (info.ri_phys_footprint / (1024 * 1024)) as i32;
+        // Pressure uses jetsam's footprint, not the resident pages reported by the benchmark.
+        return ios_usage().map_or(-1, |info| (info.ri_phys_footprint / (1024 * 1024)) as i32);
     }
 
     #[cfg(target_os = "macos")]

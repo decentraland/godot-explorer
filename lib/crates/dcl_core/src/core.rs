@@ -44,6 +44,9 @@ pub struct Core {
     config: CoreConfig,
     runtime: Runtime,
     hub: Hub,
+    launched: std::time::Instant,
+    pub(crate) benchmark_preview: OnceLock<String>,
+    pub(crate) benchmark_jump: OnceLock<std::time::Instant>,
 }
 
 impl Core {
@@ -54,6 +57,7 @@ impl Core {
         INSTALLS.fetch_add(1, Ordering::Relaxed);
         let mut first = false;
         let core = CORE.get_or_init(|| {
+            let launched = std::time::Instant::now();
             first = true;
             crate::logging::init(config.platform);
             let runtime = Builder::new_multi_thread()
@@ -62,6 +66,9 @@ impl Core {
                 .build()
                 .expect("failed to build the core tokio runtime");
             Core {
+                launched,
+                benchmark_preview: OnceLock::new(),
+                benchmark_jump: OnceLock::new(),
                 hub: Hub::new(&config.data_dir, Arc::new(LiveBackend)),
                 config: config.clone(),
                 runtime,
@@ -141,6 +148,15 @@ impl Core {
         self.hub.events().state_changed(state);
     }
 
+    /// Cold host startup to the shell's first Jump In, and time since that action.
+    pub fn benchmark_times_ms(&self) -> Option<(u64, u64)> {
+        let jump = *self.benchmark_jump.get()?;
+        Some((
+            jump.duration_since(self.launched).as_millis() as u64,
+            jump.elapsed().as_millis() as u64,
+        ))
+    }
+
     /// Routes a deep link: finishes a browser sign-in it carries and returns the rest for the
     /// shell (navigation, settings, analytics).
     pub fn handle_deep_link(
@@ -150,6 +166,13 @@ impl Core {
     ) -> crate::deep_link_route::Routed {
         let outcome = self.hub.route_deep_link(url, start, self.config.platform);
         let cold = matches!(start, crate::deep_link_route::StartKind::Cold);
+        if cold && url.contains("gp-benchmark") {
+            if let Some(link) = crate::deep_link::parse_deep_link(url) {
+                if link.gp_benchmark && !link.preview.is_empty() {
+                    let _ = self.benchmark_preview.set(link.preview);
+                }
+            }
+        }
         self.with_app(|app| app.engine_link(url, cold));
         if let Some(token) = outcome.complete_sign_in {
             let hub = &self.hub;

@@ -8,6 +8,7 @@
 //! summary line by line to stdout, where it surfaces in `adb logcat`.
 
 mod config;
+mod reference;
 mod summary;
 
 use std::collections::HashMap;
@@ -74,6 +75,8 @@ pub struct GpBenchmarkRunner {
     samples: Vec<Map<String, Value>>,
     phase: Option<Phase>,
     phase_started_ms: u64,
+    reference: Option<reference::Reference>,
+    phase_times_ms: Map<String, Value>,
     loading_complete: bool,
     load_started_ms: u64,
     load_seconds: f64,
@@ -98,6 +101,10 @@ impl INode for GpBenchmarkRunner {
             return;
         };
         let params = deep_link_params();
+        if params.get("bench-reference").is_some_and(|s| s == "1") {
+            self.reference = Some(reference::Reference::default());
+            self.base_mut().set_process_priority(1000);
+        }
         let effects = config.apply_overrides(&params);
         if let Some(skip) = effects.skip_gltf {
             globals::cli().bind_mut().skip_gltf_load = skip;
@@ -125,6 +132,9 @@ impl INode for GpBenchmarkRunner {
     }
 
     fn process(&mut self, _delta: f64) {
+        if let Some(reference) = &mut self.reference {
+            reference.observe(self.loading_complete);
+        }
         match self.phase {
             Some(Phase::WaitingForExplorer) => self.wait_for_explorer(),
             Some(Phase::WaitingForLoad) => self.wait_for_load(),
@@ -163,6 +173,11 @@ fn root_viewport() -> Option<Gd<godot::classes::Window>> {
 
 impl GpBenchmarkRunner {
     fn set_phase(&mut self, phase: Phase) {
+        if let Some(previous) = self.phase {
+            let elapsed = self.phase_elapsed_ms();
+            self.phase_times_ms
+                .insert(previous.name().into(), json!(elapsed));
+        }
         self.phase = Some(phase);
         self.phase_started_ms = now_ms();
         log(&format!("phase -> {}", phase.name()));
@@ -221,6 +236,10 @@ impl GpBenchmarkRunner {
             if let Some(budget) = budget.and_then(Value::as_f64) {
                 runner.set_frame_sync_tick_budget_ms(budget as f32);
             }
+        }
+        if self.reference.is_some() {
+            self.apply_forced_graphics();
+            self.uncap_fps();
         }
         self.load_started_ms = now_ms();
         self.set_phase(Phase::WaitingForLoad);
@@ -299,7 +318,8 @@ impl GpBenchmarkRunner {
             self.settling_peak = self.settling_peak.max(loading);
         }
         let floor_reached = self.phase_elapsed_ms() >= floor_ms;
-        if self.settling_saw_loading && loading == 0 && floor_reached {
+        let cached = self.reference.is_some() && floor_reached && !containers().is_empty();
+        if (self.settling_saw_loading || cached) && loading == 0 && floor_reached {
             log(&format!(
                 "settling: peak={}, all finished after {} ms",
                 self.settling_peak,
@@ -307,6 +327,11 @@ impl GpBenchmarkRunner {
             ));
             self.set_phase(Phase::Warmup);
         } else if self.phase_elapsed_ms() >= timeout_ms {
+            if self.reference.is_some() {
+                self.write_error("settling_timeout");
+                quit(2);
+                return;
+            }
             log(&format!(
                 "WARN: settling_timeout ({timeout_ms}ms) — {loading} GltfContainers still loading; advancing to warmup anyway"
             ));
@@ -335,11 +360,18 @@ impl GpBenchmarkRunner {
             purge_skies();
         }
         self.set_phase(Phase::Sampling);
+        if let Some(reference) = &mut self.reference {
+            reference.begin();
+        }
     }
 
     fn sample(&mut self) {
         self.enforce_pose();
-        self.samples.push(collect_sample(self.phase_elapsed_ms()));
+        let mut sample = collect_sample(self.phase_elapsed_ms());
+        if let Some(reference) = &mut self.reference {
+            reference.frame(&mut sample);
+        }
+        self.samples.push(sample);
         if self.phase_elapsed_ms() >= self.config.seconds("sample_seconds", 30) as u64 * 1000 {
             self.finish();
         }
@@ -376,6 +408,10 @@ impl GpBenchmarkRunner {
         }
         let camera = DclGlobal::singleton().bind().player_camera();
         if let Some(mut camera) = camera {
+            if self.reference.is_some() {
+                reference::pin_camera(&mut camera);
+                return;
+            }
             let mut pose = camera.get_global_transform();
             pose.basis = basis;
             camera.set_global_transform(pose);
@@ -468,6 +504,8 @@ impl GpBenchmarkRunner {
             "sample_seconds": self.config.seconds("sample_seconds", 0),
             "samples_collected": self.samples.len(),
             "load_seconds": self.load_seconds,
+            "phase_times_ms": self.phase_times_ms,
+            "reference": self.reference.as_ref().map(reference::Reference::report),
             "build_mode": if Os::singleton().is_debug_build() { "debug" } else { "release" },
             "platform": Os::singleton().get_name().to_string(),
             "summary": summary,
@@ -479,7 +517,9 @@ impl GpBenchmarkRunner {
         }
         print_summary(&result);
         // Last, so a slow screenshot cannot delay the result or contaminate the sample window.
-        self.save_screenshot();
+        if self.reference.is_none() {
+            self.save_screenshot();
+        }
         if self.config.flag("keep_running", false) {
             log("keep_running=true — skipping force-quit, free-roam now");
             return;
@@ -489,7 +529,7 @@ impl GpBenchmarkRunner {
 
     fn write_result(&self, result: &Value) {
         let path = self.config.output_path();
-        write_json(&path, result, true);
+        write_json(&path, result, self.reference.is_none());
         log(&format!("wrote {path}"));
     }
 
@@ -500,15 +540,20 @@ impl GpBenchmarkRunner {
             "phase": self.phase.map(Phase::name).unwrap_or("init"),
             "loading_complete_seen": self.loading_complete,
         });
-        write_json(&self.config.output_path(), &report, false);
+        self.write_result(&report);
+        if is_android() {
+            self.mirror_to_public_path(&report);
+        }
     }
 
     /// The private sandbox of a release APK cannot be pulled; the public folder can.
     fn mirror_to_public_path(&self, result: &Value) {
-        let path = format!(
-            "{ANDROID_PUBLIC_DIR}/{}.json",
-            self.config.string("tag", "result")
-        );
+        let dir = if self.reference.is_some() {
+            "/sdcard/Android/data/org.decentraland.godotexplorer/files/gp-benchmark"
+        } else {
+            ANDROID_PUBLIC_DIR
+        };
+        let path = format!("{dir}/{}.json", self.config.string("tag", "result"));
         write_json(&path, result, false);
         log(&format!("mirrored result to {path}"));
     }
@@ -646,16 +691,23 @@ fn debug_draw(name: &str) -> Option<DebugDraw> {
 
 /// The resident set of the process: the C++ heap alone misses the Java and native allocations of
 /// an Android app.
-fn process_rss_mb() -> f64 {
-    let Ok(status) = std::fs::read_to_string("/proc/self/status") else {
-        return 0.0;
-    };
+#[cfg(not(target_os = "ios"))]
+fn process_rss_mb() -> Option<f64> {
+    let status = std::fs::read_to_string("/proc/self/status").ok()?;
     status
         .lines()
         .find_map(|line| line.strip_prefix("VmRSS:"))
         .and_then(|rest| rest.split_whitespace().next())
         .and_then(|kb| kb.parse::<f64>().ok())
-        .map_or(0.0, |kb| kb / 1024.0)
+        .filter(|kb| *kb > 0.0)
+        .map(|kb| kb / 1024.0)
+}
+
+#[cfg(target_os = "ios")]
+fn process_rss_mb() -> Option<f64> {
+    super::memory_monitor::ios_usage()
+        .filter(|info| info.ri_resident_size > 0)
+        .map(|info| info.ri_resident_size as f64 / MEGABYTE)
 }
 
 fn collect_sample(elapsed_ms: u64) -> Map<String, Value> {
@@ -732,10 +784,8 @@ fn collect_sample(elapsed_ms: u64) -> Map<String, Value> {
         "memory_static_mb",
         json!(monitor(Monitor::MEMORY_STATIC) / MEGABYTE),
     );
-    put(
-        "memory_rss_mb",
-        json!(os.get_static_memory_usage() as f64 / MEGABYTE),
-    );
+    let rss = process_rss_mb();
+    put("memory_rss_mb", json!(rss));
     put(
         "memory_peak_mb",
         json!(os.get_static_memory_peak_usage() as f64 / MEGABYTE),
@@ -744,15 +794,17 @@ fn collect_sample(elapsed_ms: u64) -> Map<String, Value> {
         "video_mem_mb",
         json!(monitor(Monitor::RENDER_VIDEO_MEM_USED) / MEGABYTE),
     );
+    // A wrapped unsigned allocation counter can look like 2^44 MiB.
+    let texture = monitor(Monitor::RENDER_TEXTURE_MEM_USED) / MEGABYTE;
     put(
         "texture_mem_mb",
-        json!(monitor(Monitor::RENDER_TEXTURE_MEM_USED) / MEGABYTE),
+        json!((texture > 0.0 && texture < 65536.0).then_some(texture)),
     );
     put(
         "buffer_mem_mb",
         json!(monitor(Monitor::RENDER_BUFFER_MEM_USED) / MEGABYTE),
     );
-    put("process_rss_mb", json!(process_rss_mb()));
+    put("process_rss_mb", json!(rss));
     put("object_count", json!(monitor(Monitor::OBJECT_COUNT)));
     put(
         "resource_count",

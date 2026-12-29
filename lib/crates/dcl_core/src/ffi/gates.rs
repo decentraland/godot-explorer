@@ -186,6 +186,11 @@ fn signed_in_address() -> Result<String, CoreError> {
 /// name, a realm URL, optionally followed by `x,y`, or a jump link naming one.
 #[uniffi::export]
 pub async fn resolve_destination(input: String) -> Result<ResolvedDestination, CoreError> {
+    // RN checks access as the first action of Jump In, before it asks the engine to enter.
+    let core = core()?;
+    if core.benchmark_preview.get() == Some(&input) {
+        let _ = core.benchmark_jump.set(std::time::Instant::now());
+    }
     resolve(input, None).await
 }
 

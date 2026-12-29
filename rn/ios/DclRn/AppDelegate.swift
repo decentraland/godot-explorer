@@ -19,6 +19,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
   ) -> Bool {
 #if DCL_WITH_GODOT
     // The process's one core, before React Native and before any engine.
+    if let arg = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix("--gp-thermal=") }),
+       let id = UUID(uuidString: String(arg.dropFirst("--gp-thermal=".count))) {
+      let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+      let file = dir.appendingPathComponent("gp-thermal-\(id.uuidString).txt")
+      try? IosDevice().readings().thermalState.write(to: file, atomically: true, encoding: .utf8)
+    }
     CoreHost.start()
 #endif
     // Menus are portrait until RN locks a scene to landscape (Android: the manifest).
