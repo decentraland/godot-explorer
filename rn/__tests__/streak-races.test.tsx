@@ -73,10 +73,10 @@ function fakeApi(landing: StreakModal | null = null) {
 }
 
 const mounted: ReactTestRenderer[] = [];
-const page = (api: StreakApi, active = true): ReactElement => (
+const page = (api: StreakApi): ReactElement => (
   <StreakApiProvider value={api}>
     <StreakFlow api={api} />
-    <StreakWidget active={active} visit={0} />
+    <StreakWidget visit={0} />
   </StreakApiProvider>
 );
 function mount(element: ReactElement) {
@@ -130,7 +130,7 @@ describe('Streak races', () => {
     expect(isStreakOpen()).toBe(false);
   });
 
-  it('keeps the landing for Discover instead of taking it while a world is up', async () => {
+  it('keeps the landing for Discover while the core state reads as a world', async () => {
     const { api, calls } = fakeApi(CLAIM);
     mockTag = 'InWorld';
     const tree = mount(page(api));
@@ -153,7 +153,7 @@ describe('Streak races', () => {
     }
     const widget = mount(
       <StreakApiProvider value={api}>
-        <StreakWidget active visit={0} />
+        <StreakWidget visit={0} />
         <Probe />
       </StreakApiProvider>,
     );
@@ -164,7 +164,7 @@ describe('Streak races', () => {
 
   it('draws the claim result on the widget while the modal is still open', async () => {
     const { api } = fakeApi();
-    const tree = mount(page(api, false));
+    const tree = mount(page(api));
     act(() => tree.root.findAllByType(Button)[0].props.onPress());
     await flush();
     const claimInModal = () =>

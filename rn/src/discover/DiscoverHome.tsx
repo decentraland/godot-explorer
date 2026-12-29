@@ -165,7 +165,7 @@ export function DiscoverHome({
         }
         onJump={(banner: Banner) => onJump(banner.place)}
       />
-      <StreakWidget active visit={visit} />
+      <StreakWidget visit={visit} />
       {firstLoad ? (
         <>
           <Rail

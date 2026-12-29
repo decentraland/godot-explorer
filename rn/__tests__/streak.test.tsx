@@ -151,7 +151,7 @@ describe('Streak widget', () => {
     const { api } = fakeApi();
     const tree = mount(
       <StreakApiProvider value={api}>
-        <StreakWidget active={false} visit={0} />
+        <StreakWidget visit={0} />
       </StreakApiProvider>,
     );
     expect(tree.root.findByType(StreakPanel).props.days[2]).toEqual({
@@ -176,7 +176,7 @@ describe('Streak widget', () => {
     const view = jest.spyOn(api, 'view');
     const tree = mount(
       <StreakApiProvider value={api}>
-        <StreakWidget active visit={0} />
+        <StreakWidget visit={0} />
       </StreakApiProvider>,
     );
     const before = view.mock.calls.length;
@@ -191,28 +191,18 @@ describe('Streak widget', () => {
     });
     const tree = mount(
       <StreakApiProvider value={api}>
-        <StreakWidget active visit={0} />
+        <StreakWidget visit={0} />
       </StreakApiProvider>,
     );
     expect(tree.toJSON()).toBeNull();
   });
 
-  it('asks for the landing modal once per landing, and never as a backdrop', async () => {
-    const backdrop = fakeApi({ landing: CLAIM });
-    mount(
-      <StreakApiProvider value={backdrop.api}>
-        <StreakFlow api={backdrop.api} />
-        <StreakWidget active={false} visit={0} />
-      </StreakApiProvider>,
-    );
-    await flush();
-    expect(backdrop.calls).not.toContain('landing');
-
+  it('asks for the landing modal once per landing', async () => {
     const live = fakeApi({ landing: CLAIM });
     const widget = (visit: number) => (
       <StreakApiProvider value={live.api}>
         <StreakFlow api={live.api} />
-        <StreakWidget active visit={visit} />
+        <StreakWidget visit={visit} />
       </StreakApiProvider>
     );
     const tree = mount(widget(0));

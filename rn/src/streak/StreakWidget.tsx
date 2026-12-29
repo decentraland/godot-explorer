@@ -17,14 +17,11 @@ const SCREEN = 'LOGIN_STREAK_WIDGET_SHOW';
 
 /**
  * The streak row on Discover, under the banners; a reward waiting adds the claim button. Either opens
- * the modal. Each landing lets the host show the day's modal; `active` is off where the row is only
- * drawn, not in use.
+ * the modal. Each landing lets the host show the day's modal.
  */
 export function StreakWidget({
-  active,
   visit,
 }: {
-  active: boolean;
   /** Changes when the player comes back to Discover: the row is read again. */
   visit: number;
 }) {
@@ -44,17 +41,15 @@ export function StreakWidget({
   }, [api]);
   const visible = view?.visible ?? false;
   useEffect(() => {
-    if (active && visible) {
+    if (visible) {
       trackScreen(SCREEN);
     }
-  }, [active, visible, visit]);
+  }, [visible, visit]);
   useEffect(() => {
-    if (active) {
-      streakLanded();
-      // A landing nobody took must not open the modal over whatever comes next.
-      return takeLanding;
-    }
-  }, [active, visit]);
+    streakLanded();
+    // A landing nobody took must not open the modal over whatever comes next.
+    return takeLanding;
+  }, [visit]);
   if (!view || !visible) {
     return null;
   }

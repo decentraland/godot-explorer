@@ -94,7 +94,8 @@ export function StreakFlow({ api = coreStreakApi }: { api?: StreakApi }) {
     }
     closeStreak();
   };
-  // A landing's celebration or reminder waits for whatever else is up to close.
+  // A landing's celebration or reminder waits for whatever else is up to close, and for a world
+  // entry the core state announces before Discover unmounts.
   useEffect(() => {
     if (
       !landed ||
@@ -118,8 +119,7 @@ export function StreakFlow({ api = coreStreakApi }: { api?: StreakApi }) {
   // A host unmount with the session still live must not lose a landing that never rendered.
   // `release` is left out: it reads `currentStreak()` and `apiRef`, so the first closure is never stale.
   useEffect(() => release, []);
-  // A world entry (a deeplink, a push) leaves no modal over the world. Only the entry: Discover
-  // opens over a live world from the menu, and its modal must stay.
+  // A world entry (a deeplink, a push) with the modal open leaves no modal over the world.
   const wasInWorld = useRef(inWorld);
   useEffect(() => {
     const entered = inWorld && !wasInWorld.current;
