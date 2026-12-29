@@ -64,7 +64,11 @@ export type StreakDayState =
         | 'completed-claimed';
     };
 
-export type StreakDayProps = StreakDayState & { day: number };
+export type StreakDayProps = StreakDayState & {
+  day: number;
+  /** Overrides the label colour; the completed panel draws every day in rare-light. */
+  labelColor?: string;
+};
 
 function labelColor({ reward, state }: StreakDayState): string {
   if (!reward) return colors.snow;
@@ -83,7 +87,7 @@ export function StreakDay(props: StreakDayProps) {
       ? (`${props.state}-reward` as const)
       : props.state;
   const [source, x, y, w, h] = art[key];
-  const color = labelColor(props);
+  const color = props.labelColor ?? labelColor(props);
   return (
     <View style={styles.day}>
       <View style={styles.slot}>
@@ -110,18 +114,28 @@ export function StreakDay(props: StreakDayProps) {
   );
 }
 
-/** The 7-day streak bar; day numbers follow the array order.
- * Figma Streak/Panel: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=1382-61
+const panels = {
+  default: require('../assets/streak-panel.png'),
+  completed: require('../assets/streak-panel-completed.png'),
+};
+
+/** The 7-day streak bar; day numbers follow the array order. `completed` is the green panel of a
+ * finished week, with every day label in rare-light.
+ * Figma Streak/Panel: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=1448-297
  */
-export function StreakPanel({ days }: { days: StreakDayState[] }) {
+export function StreakPanel({
+  days,
+  state = 'default',
+}: {
+  days: StreakDayState[];
+  state?: keyof typeof panels;
+}) {
+  const dayColor = state === 'completed' ? rarityColors.rare.light : undefined;
   return (
     <View style={styles.panel}>
-      <Image
-        source={require('../assets/streak-panel.png')}
-        style={styles.panelArt}
-      />
+      <Image source={panels[state]} style={styles.panelArt} />
       {days.map((d, i) => (
-        <StreakDay key={i} {...d} day={i + 1} />
+        <StreakDay key={i} {...d} day={i + 1} labelColor={dayColor} />
       ))}
     </View>
   );

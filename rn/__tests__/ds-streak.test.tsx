@@ -60,6 +60,21 @@ describe('Streak', () => {
     ]);
   });
 
+  it('draws every day label in rare-light on the completed panel', () => {
+    const tree = render(
+      <StreakPanel
+        state="completed"
+        days={[
+          { state: 'completed' },
+          { reward: true, state: 'completed-claimed' },
+        ]}
+      />,
+    );
+    expect(
+      tree.root.findAllByType(StreakDay).map(d => d.props.labelColor),
+    ).toEqual([rarityColors.rare.light, rarityColors.rare.light]);
+  });
+
   it('shows the reward art at the given size', () => {
     const tree = render(<StreakReward state="claimed" size={100} />);
     expect(

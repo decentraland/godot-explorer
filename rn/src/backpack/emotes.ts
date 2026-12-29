@@ -3,7 +3,8 @@ import { Rarity } from '@dcl/ui-native';
 import { contentsUrl, entitiesUrl } from './catalog';
 
 export const BASE_EMOTE_PREFIX = 'urn:decentraland:off-chain:base-emotes:';
-export const EMOTE_SLOTS = 10;
+/** Slots the emote wheel shows; the profile still stores ten, the last two unused. */
+export const EMOTE_SLOTS = 8;
 
 export type Emote = {
   id: string;

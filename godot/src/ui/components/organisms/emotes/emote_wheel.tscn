@@ -129,12 +129,12 @@ layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -70.0
-offset_top = 10.0
-offset_right = 70.0
-offset_bottom = 150.0
+offset_left = -84.308
+offset_top = 15.0
+offset_right = 84.308
+offset_bottom = 145.078
 grow_horizontal = 2
-pivot_offset = Vector2(70, 250)
+pivot_offset = Vector2(84.308, 245)
 picture = ExtResource("3_poid4")
 
 [node name="Label" type="Label" parent="Control_Wheel/TextureRect_Background" unique_id=749110177]
