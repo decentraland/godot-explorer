@@ -8,9 +8,11 @@ import type { SettingsModel } from './useSettings';
 
 export function HelpSection({
   m,
+  onReportBug,
   openUrl = url => Linking.openURL(url),
 }: {
   m: SettingsModel;
+  onReportBug: () => void;
   openUrl?: (url: string) => unknown;
 }) {
   const { api, env } = m;
@@ -33,9 +35,7 @@ export function HelpSection({
           height={rowHeight}
           inline
           label={t('SETTINGS_REPORT_BUG')}
-          onPress={() => {
-            api.openBugReport();
-          }}
+          onPress={onReportBug}
         />
         <LinkRow
           height={rowHeight}
