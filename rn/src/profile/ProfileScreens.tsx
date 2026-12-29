@@ -13,8 +13,10 @@ import { enterPlaceChecked } from '../modals/destination';
 import { recordPlayed } from '../discover/history';
 import type { Place } from '../discover/api';
 import { ProfileLandscape } from './ProfileLandscape';
+import { PlayerWindow } from './PlayerWindow';
 import { ProfileWindow } from './ProfileWindow';
 import { ProfileSheet } from './ProfileSheet';
+import { closeMenu } from '../menu/drawerState';
 import { loadProfile, saveProfile, useProfile } from './store';
 import { useEquipped } from './useEquipped';
 import type { EquippedItem, Profile, ProfileDeployPayload } from './types';
@@ -89,6 +91,7 @@ export function ProfileTab({ footer, params }: ScreenProps<'profile'>) {
     return (
       <ProfileWindow
         profile={null}
+        avatarProfile={wanted}
         avatarVisible={false}
         status={other.status === 'error' ? 'error' : 'loading'}
         onRetry={() => setAttempt(n => n + 1)}
@@ -120,8 +123,10 @@ export function ProfileTab({ footer, params }: ScreenProps<'profile'>) {
     try {
       if (await enterPlaceChecked(place)) {
         recordPlayed(place);
-        if (nav.route.name === 'profile') nav.pop();
-        else nav.push({ name: 'world', params: { place } });
+        if (nav.route.name === 'profile') {
+          closeMenu();
+          nav.pop();
+        } else nav.push({ name: 'world', params: { place } });
       }
     } catch {
       toast(t('DISCOVER_ACTION_FAILED'));
@@ -134,13 +139,26 @@ export function ProfileTab({ footer, params }: ScreenProps<'profile'>) {
     onRetryEquipped: equipped.retry,
   };
   const address = () => copy(profile?.address ?? '', t('TOAST_ADDRESS_COPIED'));
-  // Opened from the world the profile is a window over the blurred game, not the tab's sheet.
+  if (remote && profile) {
+    return (
+      <PlayerWindow
+        key={profile.address}
+        profile={profile}
+        avatarVisible={nav.route.name === 'profile'}
+        avatarProfile={profile.address}
+        onClose={nav.pop}
+        onJump={jumpToScene}
+        onCopyAddress={address}
+        onEquippedPress={playEmote}
+        onRetryEquipped={equipped.retry}
+      />
+    );
+  }
   if (params !== undefined || (nav.route.name === 'profile' && !footer)) {
     return (
       <ProfileWindow
         profile={profile}
         avatarVisible={nav.route.name === 'profile'}
-        avatarProfile={remote?.address ?? ''}
         onClose={nav.pop}
         onJump={jumpToScene}
         onEdit={common.onEdit}

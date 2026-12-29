@@ -103,7 +103,10 @@ describe('Tabs (Figma Tab/Underline)', () => {
         onChange={() => {}}
       />,
     );
-    const tab = tree.root.find(node => node.props.accessibilityRole === 'tab');
+    const tab = tree.root.find(
+      node =>
+        typeof node.type === 'string' && node.props.accessibilityRole === 'tab',
+    );
     const style = StyleSheet.flatten(tab.props.style);
     expect(style.height).toBeUndefined();
     expect(style.paddingTop).toBeUndefined();

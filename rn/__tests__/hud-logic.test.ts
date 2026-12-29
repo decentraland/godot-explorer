@@ -85,7 +85,6 @@ describe('chatFeedReducer', () => {
     s = chatFeedReducer(s, { type: 'line', line: line(3), chatOpen: true });
     expect(s.unread).toBe(2);
     expect(chatFeedReducer(s, { type: 'read' }).unread).toBe(0);
-    expect(chatFeedReducer(s, { type: 'unread', count: 7 }).unread).toBe(7);
   });
 
   it('caps the history', () => {

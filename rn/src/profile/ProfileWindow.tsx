@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { EmptyState, Spinner, u } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { ProfileLandscape } from './ProfileLandscape';
+import type { PlayerControls } from './PlayerActions';
 import type { Place } from '../discover/api';
 import type { EquippedItem, Profile } from './types';
 
@@ -12,6 +13,7 @@ import type { EquippedItem, Profile } from './types';
  */
 export function ProfileWindow({
   profile,
+  player,
   avatarVisible,
   avatarProfile = '',
   status,
@@ -24,6 +26,7 @@ export function ProfileWindow({
   onRetryEquipped,
 }: {
   profile: Profile | null;
+  player?: PlayerControls;
   avatarVisible: boolean;
   /** Whose avatar the preview shows; empty is the player's own. */
   avatarProfile?: string;
@@ -44,6 +47,7 @@ export function ProfileWindow({
     <View style={StyleSheet.absoluteFill}>
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={t('PROFILE_CLOSE')}
         onPress={onClose}
         style={styles.scrim}
       />
@@ -51,8 +55,17 @@ export function ProfileWindow({
         style={landscape ? styles.cardWide : styles.cardTall}
         pointerEvents="box-none"
       >
-        {status ? (
-          <View style={styles.centered}>
+        {landscape && status === 'loading' ? (
+          <ProfileLandscape
+            profile={null}
+            avatarProfile={avatarProfile}
+            fullscreen
+            avatarVisible={false}
+            onClose={onClose}
+            onCopyAddress={onCopyAddress}
+          />
+        ) : status ? (
+          <View pointerEvents="box-none" style={styles.centered}>
             {status === 'loading' ? (
               <Spinner />
             ) : (
@@ -69,7 +82,9 @@ export function ProfileWindow({
             key={profile?.address}
             profile={profile}
             onJump={onJump}
-            fullscreen={false}
+            fullscreen={landscape && !!avatarProfile}
+            player={player}
+            portrait={!landscape}
             avatarVisible={landscape && avatarVisible}
             avatarProfile={avatarProfile}
             onClose={onClose}
