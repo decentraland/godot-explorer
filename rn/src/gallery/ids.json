@@ -780,6 +780,16 @@
     "orientation": "portrait"
   },
   {
+    "id": "extra/focus-mode-keyboard__landscape-suggestions",
+    "source": "extra",
+    "orientation": "landscape"
+  },
+  {
+    "id": "extra/focus-mode-notch__portrait-writing",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
     "id": "extra/focus-mode__landscape-side-bars",
     "source": "extra",
     "orientation": "landscape"

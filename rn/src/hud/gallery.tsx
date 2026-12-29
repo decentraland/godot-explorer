@@ -537,6 +537,7 @@ function focusPreview(
   focus: Partial<FocusPreview> = {},
   insets?: Insets,
   fitted = false,
+  draft = FRAME_DRAFT,
 ) {
   return {
     title,
@@ -578,7 +579,7 @@ function focusPreview(
           rowLifetimeMs={Infinity}
           welcome={false}
           animate={false}
-          draft={focus.chat === 'writing' ? FRAME_DRAFT : undefined}
+          draft={focus.chat === 'writing' ? draft : undefined}
           keyboardHeight={
             focus.chat === 'writing'
               ? orientation === 'portrait'
@@ -677,6 +678,29 @@ registerPreview(
     '102:2250',
     'portrait',
     { hint: true },
+    NOTCH_PORTRAIT,
+  ),
+);
+
+registerPreview(
+  'extra/focus-mode-keyboard__landscape-suggestions',
+  focusPreview(
+    'Focus Mode: typing / with the keyboard up',
+    '102:2071',
+    'landscape',
+    { chat: 'writing' },
+    undefined,
+    false,
+    '/',
+  ),
+);
+registerPreview(
+  'extra/focus-mode-notch__portrait-writing',
+  focusPreview(
+    'Focus Mode: notch, portrait writing',
+    '102:2522',
+    'portrait',
+    { chat: 'writing' },
     NOTCH_PORTRAIT,
   ),
 );
