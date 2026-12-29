@@ -1,5 +1,24 @@
 /** Profile area. Keys mirror godot/locale/en.csv (PROFILE_*, TOAST_*, INPUTS_*); the rest are new. */
 export const profile = {
+  PROFILE_PENDING: 'Pending',
+  PROFILE_BLOCKED: 'Blocked',
+  PROFILE_MUTUAL: '{count} Mutual Friends',
+  PROFILE_MUTUAL_ONE: '1 Mutual Friend',
+  PROFILE_MUTE: 'Mute chat',
+  PROFILE_UNMUTE: 'Unmute chat',
+  PROFILE_BLOCK: 'Block',
+  PROFILE_UNBLOCK: 'Unblock',
+  PROFILE_UNFRIEND: 'Unfriend',
+  PROFILE_REPORT: 'Report',
+  PROFILE_BLOCK_TITLE: 'Block {name}?',
+  PROFILE_BLOCK_BODY:
+    'You won’t see or interact with this player in Decentraland.',
+  PROFILE_UNFRIEND_TITLE: 'Unfriend {name}?',
+  PROFILE_UNFRIEND_BODY:
+    'You’ll no longer be friends or see each other in your friends list.',
+  PROFILE_REPORT_TITLE: 'Report {name}?',
+  PROFILE_REPORT_BODY:
+    'You’ll be taken to a form in your browser to share what happened.',
   BADGES_OVERVIEW: 'OVERVIEW',
   BADGES_TAB: 'BADGES',
   BADGES_ALL: 'All',

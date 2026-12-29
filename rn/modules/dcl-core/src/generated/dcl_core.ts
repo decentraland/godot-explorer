@@ -2540,6 +2540,27 @@ export function setBlockedUsers(addresses: Array<string>): void /*throws*/ {
 }
 
 /**
+ * Text only: the engine's social blacklist would also suppress voice.
+ */
+export function setChatMutes(addresses: Array<string>): void /*throws*/ {
+  uniffiCaller.rustCallWithError(
+    /*liftError:*/ FfiConverterTypeCoreError.lift.bind(
+      FfiConverterTypeCoreError,
+    ),
+    /*caller:*/ callStatus => {
+      nativeModule().ubrn_uniffi_dcl_core_fn_func_set_chat_mutes(
+        FfiConverterSequenceString.lower(
+          addresses,
+          nativeModule().rustbuffer_alloc,
+        ),
+        callStatus,
+      );
+    },
+    /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+  );
+}
+
+/**
  * Sets or clears the user's reminder on an event.
  */
 export async function setEventReminder(
@@ -15930,6 +15951,13 @@ function uniffiEnsureInitialized() {
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       'uniffi_dcl_core_checksum_func_set_blocked_users',
+    );
+  }
+  if (
+    nativeModule().ubrn_uniffi_dcl_core_checksum_func_set_chat_mutes() !== 61839
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      'uniffi_dcl_core_checksum_func_set_chat_mutes',
     );
   }
   if (
