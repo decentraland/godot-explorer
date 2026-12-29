@@ -17,8 +17,8 @@ const SCREEN = 'LOGIN_STREAK_WIDGET_SHOW';
 
 /**
  * The streak row on Discover, under the banners; a reward waiting adds the claim button. Either opens
- * the modal. Each landing lets the host show the day's modal; `active` is off where Discover is only
- * drawn behind another flow.
+ * the modal. Each landing lets the host show the day's modal; `active` is off where the row is only
+ * drawn, not in use.
  */
 export function StreakWidget({
   active,

@@ -94,13 +94,7 @@ reg([98], 'Discover home, every rail', () =>
     { gameJam: true, friendNames: ['Username', 'Username', 'Username'] },
   ),
 );
-reg([17, 78], 'Discover pushed', () =>
-  home({ footer: undefined, onBack: noop }),
-);
-reg([77], 'Discover pushed, loading', () =>
-  home({ footer: undefined, onBack: noop }, { hang: true }),
-);
-// First entry into the app: no explorer to go back to, so no back arrow.
+// First entry into the app, with no nav.
 reg([85], 'Discover loading, first entry', () =>
   home({ footer: undefined }, { hang: true }),
 );
