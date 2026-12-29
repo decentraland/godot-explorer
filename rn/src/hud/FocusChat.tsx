@@ -5,7 +5,7 @@ import { t } from '../i18n';
 import { ChatPanel, useKeyboardLift } from './ChatPanel';
 import { FocusMode } from './FocusMode';
 import { HUD_SIZES, Insets } from './layout';
-import { ChatSuggestions, useChatInput } from './useChatInput';
+import { ScrollingSuggestions, useChatInput } from './useChatInput';
 import type { ChatInput } from './useChatInput';
 
 const noop = () => {};
@@ -50,9 +50,9 @@ function DockedTyping({
         importantForAccessibility="no-hide-descendants"
         style={[styles.relayout, { height: 1 + (relayout % 2) }]}
       />
-      <View style={styles.suggestions}>
-        <ChatSuggestions input={input} size={size} />
-      </View>
+      {!!(input.commands.length || input.mentions.length) && (
+        <ScrollingSuggestions input={input} size={size} />
+      )}
       <InputChat
         autoFocus
         value={input.text}
@@ -117,11 +117,5 @@ const styles = StyleSheet.create({
     gap: space['2xs'],
   },
   relayout: { position: 'absolute', left: 0, top: 0, width: 1 },
-  // A long list loses its top rows: the ones next to the field stay in view.
-  suggestions: {
-    flexShrink: 1,
-    overflow: 'hidden',
-    justifyContent: 'flex-end',
-  },
   field: { height: u(HUD_SIZES.chatTypingInputHeight / 2) },
 });

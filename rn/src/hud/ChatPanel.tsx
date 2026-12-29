@@ -20,7 +20,12 @@ import {
 import { t } from '../i18n';
 import { ChatRow } from './ChatRow';
 import { Segment, TokenizeContext } from './chatModel';
-import { ChatInput, ChatSuggestions, useChatInput } from './useChatInput';
+import {
+  ChatInput,
+  ChatSuggestions,
+  ScrollingSuggestions,
+  useChatInput,
+} from './useChatInput';
 import type { ChatMode } from './hudState';
 import {
   HUD_PORTRAIT_BUTTON,
@@ -316,7 +321,7 @@ export function ChatPanel({
           )}
           {portrait && writing && !!(commands.length || mentions.length) && (
             <View style={styles.dockedSuggestions}>
-              <ChatSuggestions input={typed} size={size} />
+              <ScrollingSuggestions input={typed} size={size} />
             </View>
           )}
         </View>

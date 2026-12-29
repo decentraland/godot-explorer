@@ -312,6 +312,29 @@ describe('Focus Mode', () => {
     expect(order.map(n => n.type)).toEqual([CommandList, InputChat]);
   });
 
+  it('scrolls the landscape suggestions from their first row, and a pick fills the field', async () => {
+    const keyboard = captureKeyboard();
+    const { api, emit } = fakeApi();
+    const tree = await mount(api);
+    emit(open);
+    press(tree, 'Message Nearby…');
+    keyboard.show(360 - 205, 205);
+    act(() => tree.root.findAllByType(InputChat)[1].props.onChangeText('/'));
+    const [list] = tree.root.findAllByType(CommandList);
+    expect(list.props.items[0]).toBe('/goto');
+    const scroller = ancestors(list).find(n => n.type === ScrollView);
+    expect(scroller?.props.keyboardShouldPersistTaps).toBe('handled');
+    expect(scroller?.props.bounces).toBe(false);
+    expect(StyleSheet.flatten(scroller?.props.style)).toMatchObject({
+      flexGrow: 0,
+      flexShrink: 1,
+    });
+    act(() => list.props.onSelect(0));
+    expect(
+      tree.root.findAllByType(InputChat)[1].props.value.startsWith('/goto'),
+    ).toBe(true);
+  });
+
   it('keeps the draft from resting to typing and back', async () => {
     const keyboard = captureKeyboard();
     const { api, emit } = fakeApi();

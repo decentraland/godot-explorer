@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Keyboard } from 'react-native';
+import { Keyboard, ScrollView } from 'react-native';
 import type {
   NativeSyntheticEvent,
   TextInputSelectionChangeEventData,
@@ -119,3 +119,25 @@ export function ChatSuggestions({
   }
   return null;
 }
+
+/** The suggestions in a scroll view: a list taller than the room above the keyboard starts at its first
+ * row and scrolls, and a tap picks a row without closing the keyboard. */
+export function ScrollingSuggestions({
+  input,
+  size,
+}: {
+  input: ChatInput;
+  size: 'small' | 'big';
+}) {
+  return (
+    <ScrollView
+      style={scrollStyle}
+      bounces={false}
+      keyboardShouldPersistTaps="handled"
+    >
+      <ChatSuggestions input={input} size={size} />
+    </ScrollView>
+  );
+}
+
+const scrollStyle = { flexGrow: 0, flexShrink: 1 } as const;
