@@ -81,6 +81,7 @@ export function useKeyboardLift(
   onHide: () => void,
   initial: number,
   windowHeight: number,
+  active = true,
 ): [number, number] {
   const [lift, setLift] = useState(initial);
   const [pass, setPass] = useState(0);
@@ -90,6 +91,9 @@ export function useKeyboardLift(
   const windowRef = useRef(windowHeight);
   windowRef.current = windowHeight;
   useEffect(() => {
+    if (!active) {
+      return undefined;
+    }
     let timers: ReturnType<typeof setTimeout>[] = [];
     let current = start.current;
     let seenByPass = current;
@@ -132,31 +136,11 @@ export function useKeyboardLift(
       show.remove();
       hide.remove();
     };
-  }, []);
+  }, [active]);
   return [lift, pass];
 }
 
-/** Open chat: the Nearby history under the HUD buttons with a field that starts typing. Typing: the
- * history from the top of the screen down to an input as wide as the screen above the keyboard,
- * with the command (`/`) and mention (`@`) suggestions over the history's bottom. */
-export function ChatPanel({
-  mode,
-  lines,
-  profiles,
-  nearby,
-  ctx,
-  insets,
-  draft = '',
-  keyboardHeight = 0,
-  portrait = false,
-  closeOnSend = false,
-  docked = false,
-  input,
-  onMode,
-  onSend,
-  onLink,
-  onProfile,
-}: {
+type ChatPanelProps = {
   mode: Exclude<ChatMode, 'closed'>;
   lines: ChatLine[];
   profiles: Record<string, ChatProfile>;
@@ -178,31 +162,64 @@ export function ChatPanel({
   /** Opens the sender's profile (a name tapped in the list). */
   onProfile?: (address: string) => void;
   onLink: (segment: Segment) => void;
-}) {
+};
+
+/** Open chat: the Nearby history under the HUD buttons with a field that starts typing. Typing: the
+ * history from the top of the screen down to an input as wide as the screen above the keyboard,
+ * with the command (`/`) and mention (`@`) suggestions over the history's bottom.
+ * Without a host `input`, the panel owns the one it types into. */
+export function ChatPanel(props: ChatPanelProps) {
+  return props.input ? (
+    <ChatPanelView {...props} input={props.input} />
+  ) : (
+    <OwnInputPanel {...props} />
+  );
+}
+
+function OwnInputPanel(props: ChatPanelProps) {
+  const input = useChatInput({
+    draft: props.draft,
+    writing: props.mode === 'writing',
+    nearby: props.nearby,
+    closeOnSend: props.closeOnSend,
+    onSend: props.onSend,
+    onMode: props.onMode,
+  });
+  return <ChatPanelView {...props} input={input} />;
+}
+
+function ChatPanelView({
+  mode,
+  lines,
+  profiles,
+  ctx,
+  insets,
+  keyboardHeight = 0,
+  portrait = false,
+  docked = false,
+  input,
+  onMode,
+  onLink,
+  onProfile,
+}: ChatPanelProps & { input: ChatInput }) {
   const writing = mode === 'writing';
   const closeInput = useCallback(() => {
     Keyboard.dismiss();
     onMode('open');
   }, [onMode]);
   const { height: windowHeight } = useWindowDimensions();
+  // Docked landscape typing lives in the host's layer, which follows the keyboard itself.
+  const liftsHere = !docked || portrait;
   const [keyboard, relayout] = useKeyboardLift(
     writing ? closeInput : noop,
     keyboardHeight,
     windowHeight,
+    liftsHere,
   );
   const scroll = useRef<ScrollView>(null);
   const atBottom = useRef(true);
   const [away, setAway] = useState(false);
-  const own = useChatInput({
-    draft,
-    writing,
-    nearby,
-    closeOnSend,
-    onSend,
-    onMode,
-  });
-  const typed = input ?? own;
-  const { text, setText, forced, commands, mentions, submit } = typed;
+  const { text, setText, forced, commands, mentions, submit } = input;
   const home = useSafeAreaInsets().bottom;
 
   useEffect(() => {
@@ -290,7 +307,7 @@ export function ChatPanel({
         size={portrait ? 'large' : 'small'}
         style={typing && !portrait ? styles.typingInput : undefined}
         selection={typing ? forced : undefined}
-        onSelectionChange={typing ? typed.onSelectionChange : undefined}
+        onSelectionChange={typing ? input.onSelectionChange : undefined}
       />
     );
     return (
@@ -302,12 +319,14 @@ export function ChatPanel({
           writing && portrait && { marginBottom: Math.max(0, keyboard - home) },
         ]}
       >
-        <View
-          testID="keyboard-relayout"
-          pointerEvents="none"
-          importantForAccessibility="no-hide-descendants"
-          style={[styles.relayout, { height: 1 + (relayout % 2) }]}
-        />
+        {liftsHere && (
+          <View
+            testID="keyboard-relayout"
+            pointerEvents="none"
+            importantForAccessibility="no-hide-descendants"
+            style={[styles.relayout, { height: 1 + (relayout % 2) }]}
+          />
+        )}
         <View style={[styles.fill, portrait && styles.dockedHistory]}>
           {history('chatOpen')}
           {away && (
@@ -321,7 +340,7 @@ export function ChatPanel({
           )}
           {portrait && writing && !!(commands.length || mentions.length) && (
             <View style={styles.dockedSuggestions}>
-              <ScrollingSuggestions input={typed} size={size} />
+              <ScrollingSuggestions input={input} size={size} />
             </View>
           )}
         </View>
@@ -370,7 +389,7 @@ export function ChatPanel({
           style={portrait ? styles.fill : styles.typingBox}
           suggestions={
             commands.length || mentions.length ? (
-              <ChatSuggestions input={typed} size={size} />
+              <ChatSuggestions input={input} size={size} />
             ) : undefined
           }
         >
@@ -385,7 +404,7 @@ export function ChatPanel({
           sendLabel={t('CHAT_SEND')}
           size={portrait ? 'large' : 'small'}
           selection={forced}
-          onSelectionChange={typed.onSelectionChange}
+          onSelectionChange={input.onSelectionChange}
           style={portrait ? undefined : styles.typingInput}
         />
       </View>

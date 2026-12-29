@@ -8,8 +8,6 @@ import { HUD_SIZES, Insets } from './layout';
 import { ScrollingSuggestions, useChatInput } from './useChatInput';
 import type { ChatInput } from './useChatInput';
 
-const noop = () => {};
-
 type PanelProps = Omit<
   ComponentProps<typeof ChatPanel>,
   'docked' | 'input' | 'insets'
@@ -23,14 +21,16 @@ function DockedTyping({
   insets,
   keyboardHeight,
   size,
+  onClose,
 }: {
   input: ChatInput;
   insets: Insets;
   keyboardHeight: number;
   size: 'small' | 'big';
+  onClose: () => void;
 }) {
   const { height } = useWindowDimensions();
-  const [keyboard, relayout] = useKeyboardLift(noop, keyboardHeight, height);
+  const [keyboard, relayout] = useKeyboardLift(onClose, keyboardHeight, height);
   return (
     <View
       pointerEvents="box-none"
@@ -103,6 +103,7 @@ export function FocusChat({
             insets={insets}
             keyboardHeight={panel.keyboardHeight ?? 0}
             size="small"
+            onClose={() => panel.onMode('open')}
           />
         ) : undefined
       }
