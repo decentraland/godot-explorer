@@ -87,9 +87,12 @@ Release Candidates (base `release`) are always `high`; the board enforces it.
 motion change in one that exists. Also when text gets clearly longer in a button, a tab or a title.
 
 `false` when nothing visible changes, when the only visual change is data (a translation of the same length, a
-corrected name), when it undoes a regression and looks as it did before, and when the PR's
-visual snapshots report 0 changed and 0 new. Also `false` when an existing element only shows earlier, later or
-more often, when one is just hidden, when only scenes draw differently, and when no screen uses it yet.
+corrected name), and when it undoes a regression and looks as it did before. Also `false` when an existing
+element only shows earlier, later or more often, when one is just hidden, when only scenes draw differently, and
+when no screen uses it yet. When both lists match, `true` wins.
+
+Visual snapshots with 0 changed and 0 new are evidence for `false` only if every screen the PR touches is in
+`rn/src/gallery/snapshot-set.json`. Outside that set nothing is captured, so a PR that adds a screen reads 0/0 too.
 
 ## Dev
 
@@ -114,8 +117,9 @@ always get one; the board enforces it.
 | `manuelmaceira` | the scene runner, shaders, comms, CI |
 | `EibrielInv` | scene JavaScript, the scene runner, the 1.x UI, tests |
 
-The table comes from who changed what between September and December 2026. Whoever changed those files
-lately knows them better:
+These four take the Dev reviews; other people who know the code can be asked by hand. The table comes from who
+changed what between September and December 2026. Among the four, whoever changed those files lately knows them
+better:
 
 ```bash
 gh api "repos/decentraland/godot-explorer/commits?path=<main folder of the diff>&per_page=30" --jq '[.[].author.login] | group_by(.) | map({(.[0] // "?"): length}) | add'
