@@ -185,6 +185,7 @@ enum CoreHost {
     _ = try? addHostListener(listener: listener)
     try? installAttestation(service: AppAttestAttestation())
     installDeviceService(service: IosDevice())
+    installMarketingService(service: IosMarketing())
     installVideoBackend(backend: AVVideoBackend())
   }
 

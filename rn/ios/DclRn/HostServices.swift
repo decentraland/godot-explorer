@@ -1,3 +1,5 @@
+import FirebaseAnalytics
+import FirebaseCore
 import Foundation
 import UIKit
 
@@ -158,5 +160,111 @@ final class AVVideoBackend: VideoBackend, @unchecked Sendable {
     let p = players.removeValue(forKey: player)
     lock.unlock()
     p?.releasePlayer()
+  }
+}
+
+/// Firebase Analytics for the engine's metrics. Firebase is configured on the first call, which the
+/// engine makes only after the EULA is accepted, and only when the build carries
+/// `GoogleService-Info.plist` (added when signing): without it every call is a no-op.
+final class IosMarketing: MarketingService, @unchecked Sendable {
+  private enum State { case idle, configuring, ready, off }
+
+  private let lock = NSLock()
+  private var state = State.idle
+  // Replayed once Firebase is configured: a first call from another thread configures it later.
+  private var userId: String?
+  private var properties: [String: String] = [:]
+
+  func appInstanceId() -> String {
+    isReady() ? Analytics.appInstanceID() ?? "" : ""
+  }
+
+  func setUserId(userId: String) {
+    lock.lock()
+    self.userId = userId
+    lock.unlock()
+    if isReady() { Analytics.setUserID(userId.isEmpty ? nil : userId) }
+  }
+
+  func setUserProperty(name: String, value: String) {
+    lock.lock()
+    properties[name] = value
+    lock.unlock()
+    if isReady() { Analytics.setUserProperty(value.isEmpty ? nil : value, forName: name) }
+  }
+
+  func logEvent(name: String, paramsJson: String) -> Bool {
+    guard isReady() else { return false }
+    Analytics.logEvent(name, parameters: Self.parameters(paramsJson))
+    return true
+  }
+
+  /// Install attribution is read on Android only.
+  func installReferrer() -> String { #"{"status":"not_available","error":"Android only"}"# }
+
+  func deferredDeepLink() -> String { #"{"status":"error","error":"Android only"}"# }
+
+  /// `FirebaseApp.configure` belongs on the main thread (the engine's on iOS): a first call from
+  /// another thread schedules it there and reports not ready until it ran.
+  private func isReady() -> Bool {
+    lock.lock()
+    defer { lock.unlock() }
+    switch state {
+    case .ready: return true
+    case .off, .configuring: return false
+    case .idle:
+      if Thread.isMainThread {
+        configureLocked()
+        return state == .ready
+      }
+      state = .configuring
+      DispatchQueue.main.async {
+        self.lock.lock()
+        self.configureLocked()
+        self.lock.unlock()
+      }
+      return false
+    }
+  }
+
+  /// On the main thread, holding `lock`. `configure` raises on an incomplete plist, and an
+  /// Objective-C exception cannot be caught in Swift, so the plist is checked first.
+  private func configureLocked() {
+    guard let path = Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist"),
+      let options = FirebaseOptions(contentsOfFile: path),
+      !options.googleAppID.isEmpty, !options.gcmSenderID.isEmpty
+    else {
+      NSLog("[Marketing] GoogleService-Info.plist missing or incomplete, Firebase disabled")
+      state = .off
+      return
+    }
+    if FirebaseApp.app() == nil { FirebaseApp.configure(options: options) }
+    state = FirebaseApp.app() != nil ? .ready : .off
+    guard state == .ready else { return }
+    if let userId { Analytics.setUserID(userId.isEmpty ? nil : userId) }
+    for (name, value) in properties {
+      Analytics.setUserProperty(value.isEmpty ? nil : value, forName: name)
+    }
+  }
+
+  /// The engine's JSON object as event parameters, typed as `AndroidMarketing` types them:
+  /// booleans as 1/0, anything else that is not a string or a number as its JSON text.
+  private static func parameters(_ json: String) -> [String: Any]? {
+    guard let data = json.data(using: .utf8),
+      let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+      !object.isEmpty
+    else { return nil }
+    return object.mapValues { value -> Any in
+      switch value {
+      case let number as NSNumber where CFGetTypeID(number) == CFBooleanGetTypeID():
+        return number.boolValue ? 1 : 0
+      case let number as NSNumber: return number
+      case let string as String: return string
+      case is NSNull: return "null"
+      default:
+        let text = try? JSONSerialization.data(withJSONObject: value)
+        return text.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+      }
+    }
   }
 }

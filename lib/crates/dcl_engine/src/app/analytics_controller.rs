@@ -37,7 +37,7 @@ pub fn track_first_social_action(action: &str) {
         return;
     }
     let is_guest = Core::get().with_session(|s| s.counts_as_guest());
-    // Burn the one-shot only when the event was logged (Android with the EULA accepted).
+    // Burn the one-shot only when the event was logged (a phone with the EULA accepted).
     if globals::metrics()
         .bind_mut()
         .track_first_social_action(action.to_string(), is_guest)
@@ -124,8 +124,8 @@ impl AnalyticsController {
         if !counts_as_movement(player.bind().actual_velocity_xz) {
             return;
         }
-        // Persist the one-shot flag only when Firebase actually logged the event (Android with the
-        // EULA accepted). On other platforms or before the EULA, polling still stops for this
+        // Persist the one-shot flag only when Firebase actually logged the event (a phone with the
+        // EULA accepted). On desktop or before the EULA, polling still stops for this
         // session but the flag stays false, so a future session retries.
         if globals::metrics().bind_mut().track_first_move_in_world() {
             globals::engine().bind().set_setting(

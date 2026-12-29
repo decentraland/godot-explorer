@@ -23,6 +23,13 @@ target 'DclRn' do
     :app_path => "#{Pod::Config.instance.installation_root}/.."
   )
 
+  # Firebase Analytics (IosMarketing, HostServices.swift). `Core` leaves out
+  # GoogleAppMeasurementIdentitySupport, the part that reads the IDFA. 12.19.0 is the last Firebase
+  # release published to CocoaPods.
+  pod 'FirebaseAnalytics/Core', '12.19.0'
+  # FirebaseCoreInternal is Swift and imports GoogleUtilities, which defines no module of its own.
+  pod 'GoogleUtilities', :modular_headers => true
+
   post_install do |installer|
     react_native_post_install(
       installer,

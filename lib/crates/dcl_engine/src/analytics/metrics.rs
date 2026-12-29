@@ -128,12 +128,9 @@ impl INode for Metrics {
             }
         }
 
-        // Seed the Firebase user id and a `session_id` user property so every later Firebase
-        // event (SDK auto-events like session_start / screen_view included) carries both: that is
-        // the Firebase → Segment pivot. `Firebase Init` is queued once the app instance id resolves.
-        if let Some(marketing) = platform::marketing() {
-            marketing.set_user_id(&self.queue.user_id);
-            marketing.set_user_property("session_id", &self.queue.common.session_id);
+        // `Firebase Init` is queued once the app instance id resolves.
+        if self.marketing_allowed() {
+            self.seed_marketing();
         }
     }
 
@@ -152,7 +149,7 @@ impl Metrics {
     /// Queues the Segment `Firebase Init` linking event once Firebase resolved the app instance
     /// id. Polled on the flush timer.
     fn poll_firebase_init(&mut self) {
-        if self.firebase_init_queued {
+        if self.firebase_init_queued || !self.marketing_allowed() {
             return;
         }
         let Some(id) = platform::marketing()
@@ -753,6 +750,10 @@ impl Metrics {
         self.eula_accepted = accepted;
         tracing::info!("Metrics EULA gate set to {}", accepted);
         if accepted {
+            // Before `ready()` the platform is unknown and `ready()` seeds instead.
+            if matches!(self.mobile_platform, Some(MobilePlatform::Ios)) {
+                self.seed_marketing();
+            }
             self.flush();
         }
     }
@@ -762,7 +763,7 @@ impl Metrics {
         self.eula_accepted
     }
 
-    /// Fire an `eula_accepted` event through Firebase Analytics (Android only). Intended to be
+    /// Fire an `eula_accepted` event through Firebase Analytics (mobile only). Intended to be
     /// called from GDScript right after `set_eula_accepted(true)` so this event itself respects
     /// the consent gate (we never log it before the user has actually accepted).
     #[func]
@@ -770,18 +771,10 @@ impl Metrics {
         if !self.eula_accepted {
             return;
         }
-        if !matches!(self.mobile_platform, Some(MobilePlatform::Android)) {
-            return;
-        }
-        if self.debug_level > 0 {
-            tracing::debug!("[Metrics] Firebase event 'eula_accepted'");
-        }
-        if let Some(marketing) = platform::marketing() {
-            marketing.log_event("eula_accepted", "");
-        }
+        self.log_firebase_event("eula_accepted", "");
     }
 
-    /// Fire a `login` event through Firebase Analytics (Android only).
+    /// Fire a `login` event through Firebase Analytics (mobile only).
     /// `dcl_eth_address` and `is_guest` are passed directly from the `wallet_connected` signal
     /// because `common.dcl_eth_address` is only updated later via `update_identity`.
     #[func]
@@ -789,33 +782,21 @@ impl Metrics {
         if !self.eula_accepted {
             return;
         }
-        if !matches!(self.mobile_platform, Some(MobilePlatform::Android)) {
-            return;
-        }
         let params = serde_json::json!({
             "is_guest": is_guest,
             "dcl_eth_address": dcl_eth_address,
         });
-        let params_str = params.to_string();
-        if self.debug_level > 0 {
-            tracing::debug!("[Metrics] Firebase event 'login_success': {}", params_str);
-        }
-        if let Some(marketing) = platform::marketing() {
-            marketing.log_event("login_success", &params_str);
-        }
+        self.log_firebase_event("login_success", &params.to_string());
     }
 
-    /// Fire a one-shot `first_move_in_world` event through Firebase Analytics (Android only).
+    /// Fire a one-shot `first_move_in_world` event through Firebase Analytics (mobile only).
     /// Intended to be called from GDScript the first time the player actually moves after a
     /// `loading_finished`. Returns true when the event was actually dispatched — callers should
     /// persist the `first_move_in_world_sent` config flag ONLY on `true` so we don't burn the
-    /// one-shot on platforms where the event was a no-op (non-Android, pre-EULA).
+    /// one-shot where the event was a no-op (desktop, pre-EULA, iOS without the Firebase config).
     #[func]
     pub fn track_first_move_in_world(&mut self) -> bool {
         if !self.eula_accepted {
-            return false;
-        }
-        if !matches!(self.mobile_platform, Some(MobilePlatform::Android)) {
             return false;
         }
         let params = serde_json::json!({
@@ -823,17 +804,10 @@ impl Metrics {
             "realm": self.queue.common.realm,
             "is_guest": self.queue.common.dcl_is_guest,
         });
-        let params_str = params.to_string();
-        if self.debug_level > 0 {
-            tracing::debug!(
-                "[Metrics] Firebase event 'first_move_in_world': {}",
-                params_str
-            );
-        }
-        platform::marketing().is_some_and(|m| m.log_event("first_move_in_world", &params_str))
+        self.log_firebase_event("first_move_in_world", &params.to_string())
     }
 
-    /// Fire the `first_social_action` Firebase event (Android only). `action` is one of `emote`,
+    /// Fire the `first_social_action` Firebase event (mobile only). `action` is one of `emote`,
     /// `chat`, `friend_request`, `friend_accept`. Once per install is the caller's job: persist
     /// its flag ONLY on `true`, same contract as `track_first_move_in_world`. `is_guest` comes
     /// from the caller because `common.dcl_is_guest` is false for thirdweb (Play-as-Guest) guests.
@@ -842,22 +816,12 @@ impl Metrics {
         if !self.eula_accepted {
             return false;
         }
-        if !matches!(self.mobile_platform, Some(MobilePlatform::Android)) {
-            return false;
-        }
         let params = serde_json::json!({
             "action": action,
             "is_guest": is_guest,
             "dcl_eth_address": self.queue.common.dcl_eth_address,
         });
-        let params_str = params.to_string();
-        if self.debug_level > 0 {
-            tracing::debug!(
-                "[Metrics] Firebase event 'first_social_action': {}",
-                params_str
-            );
-        }
-        platform::marketing().is_some_and(|m| m.log_event("first_social_action", &params_str))
+        self.log_firebase_event("first_social_action", &params.to_string())
     }
 
     #[func]
@@ -888,6 +852,33 @@ impl Metrics {
 }
 
 impl Metrics {
+    /// iOS configures Firebase on its first call (`IosMarketing`), so nothing may reach the
+    /// marketing host there before the EULA is accepted.
+    fn marketing_allowed(&self) -> bool {
+        self.eula_accepted || !matches!(self.mobile_platform, Some(MobilePlatform::Ios))
+    }
+
+    /// Seeds the Firebase user id and a `session_id` user property so every later Firebase event
+    /// (SDK auto-events like session_start / screen_view included) carries both: that is the
+    /// Firebase → Segment pivot.
+    fn seed_marketing(&self) {
+        if let Some(marketing) = platform::marketing() {
+            marketing.set_user_id(&self.queue.user_id);
+            marketing.set_user_property("session_id", &self.queue.common.session_id);
+        }
+    }
+
+    /// Logs a Firebase event on a phone; true when the host took it. Callers check the EULA.
+    fn log_firebase_event(&self, name: &str, params_json: &str) -> bool {
+        if self.mobile_platform.is_none() {
+            return false;
+        }
+        if self.debug_level > 0 {
+            tracing::debug!("[Metrics] Firebase event '{}': {}", name, params_json);
+        }
+        platform::marketing().is_some_and(|m| m.log_event(name, params_json))
+    }
+
     /// Stamp an event with its creation time and a stable message id, print it in debug mode, and
     /// queue it for the next flush. Every event path goes through here so the per-event
     /// `timestamp`/`messageId` are captured at creation — NOT at flush, which is what preserves

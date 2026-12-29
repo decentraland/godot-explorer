@@ -217,6 +217,9 @@ bypasses that check for local debugging only. The baked files live in
    - A `GODOT_BUILD_SHA` change reinstalls the export templates: the previous build's are deleted and
      everything is downloaded again, ignoring `--cache`; `doctor` shows which engine build they come from
    - The strip command auto-detects already-stripped templates (< 1GB) and skips
+   - iOS Firebase Analytics is configured only when `GoogleService-Info.plist` is in the app bundle.
+     It is not in this repo: godot-asc-deploy adds it from its `FIREBASE_IOS_GOOGLE_SERVICE_INFO_PLIST`
+     secret when signing; without it the app runs with Firebase off
 
 5. **Android APK hosting & mobile distribution**:
    Every Android push build of `main`/`release` (`android_builds.yml`) and every distribution
