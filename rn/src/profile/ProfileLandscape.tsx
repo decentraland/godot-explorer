@@ -12,6 +12,7 @@ import {
   Icon,
   LinearFill,
   minTouchTarget,
+  ProfilePicture,
   radius,
   space,
   Spinner,
@@ -24,7 +25,6 @@ import { LinkChips } from './LinkChips';
 import { EquippedRow } from './EquippedRow';
 import { landscapeAbout, shortAddress } from './logic';
 import { trackEvent } from '../analytics';
-import { Avatar } from '../menu/PersonRow';
 import { PlayerActions, type PlayerControls } from './PlayerActions';
 import { BadgePanel, BadgeShelf, useBadges } from './BadgePanel';
 import type { Place } from '../discover/api';
@@ -129,7 +129,11 @@ export function ProfileLandscape({
             <View style={styles.mutual}>
               {mutual.faces.map(face => (
                 <View key={face.address} style={styles.face}>
-                  <Avatar size={20} uri={face.picture} />
+                  <ProfilePicture
+                    size={20}
+                    uri={face.picture}
+                    backdrop={colors.exoticTint}
+                  />
                 </View>
               ))}
               <AppText variant="Caption3" style={styles.count}>

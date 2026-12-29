@@ -16,6 +16,7 @@ import { ProfileLandscape } from './ProfileLandscape';
 import { PlayerWindow } from './PlayerWindow';
 import { ProfileWindow } from './ProfileWindow';
 import { ProfileSheet } from './ProfileSheet';
+import { closeMenu } from '../menu/drawerState';
 import { loadProfile, saveProfile, useProfile } from './store';
 import { useEquipped } from './useEquipped';
 import type { EquippedItem, Profile, ProfileDeployPayload } from './types';
@@ -122,8 +123,10 @@ export function ProfileTab({ footer, params }: ScreenProps<'profile'>) {
     try {
       if (await enterPlaceChecked(place)) {
         recordPlayed(place);
-        if (nav.route.name === 'profile') nav.pop();
-        else nav.push({ name: 'world', params: { place } });
+        if (nav.route.name === 'profile') {
+          closeMenu();
+          nav.pop();
+        } else nav.push({ name: 'world', params: { place } });
       }
     } catch {
       toast(t('DISCOVER_ACTION_FAILED'));

@@ -10,10 +10,12 @@ import {
   withDescription,
 } from '../src/menu/bugReport';
 import {
+  clearPending,
   closeMenu,
   closeZones,
   DrawerState,
   openMenu,
+  openNotification,
   resetDrawerForTests,
   selectSection,
   useDrawerState,
@@ -30,6 +32,7 @@ import {
 } from '../src/menu/notifications';
 import { sceneShareMessage } from '../src/menu/share';
 import {
+  defaultTab,
   groupFriends,
   groupRequests,
   showsEdit,
@@ -67,30 +70,41 @@ describe('notificationView', () => {
   const byType = (type: string) =>
     notificationView(mockNotifications.find(n => n.type === type)!);
 
-  it('maps the four families to legacy copy and colours', () => {
-    expect(byType('friendship_accepted')).toMatchObject({
+  it('maps the four families to the design system types and copy', () => {
+    expect(byType('friendship_accepted')).toEqual({
+      kind: 'player',
+      title: 'PlayerName',
       body: 'Accepted your friend request',
-      titleColor: '#A0ABFF',
-      round: true,
     });
-    expect(byType('friendship_request').body).toBe('Want to be your friend!');
-    expect(byType('event')).toMatchObject({
+    expect(byType('friendship_request')).toEqual({
+      kind: 'player',
+      title: 'PlayerName',
+      body: 'Want to be your friend!',
+    });
+    expect(byType('event')).toEqual({
+      kind: 'event',
+      title: 'Event Name',
       body: 'Event started!',
-      titleColor: '#73FFAF',
-      round: false,
     });
-    expect(byType('reward')).toMatchObject({
+    expect(byType('reward')).toEqual({
+      kind: 'item',
       title: 'New Item Received',
       body: 'Space Jacket',
-      titleColor: '#DF9CFF',
     });
   });
 
-  it('falls back to a generic card for other types', () => {
-    const generic = byType('other');
-    expect(generic.title).toBe('Notification');
-    expect(generic.body).toBe('Voting has ended');
-    expect(generic.titleColor).toBe('#FCFCFC');
+  it('drops an empty sender or event name instead of drawing a blank title', () => {
+    const request = mockNotifications.find(
+      n => n.type === 'friendship_request',
+    )!;
+    expect(notificationView({ ...request, subject: '' }).title).toBeUndefined();
+  });
+
+  it('shows other types as NoTitle rows', () => {
+    expect(byType('other')).toEqual({
+      kind: 'other',
+      body: 'Voting has ended',
+    });
   });
 });
 
@@ -154,7 +168,11 @@ describe('social', () => {
     expect(tabBadges(removed).requests).toBe(1);
     const nearby = mockSocial.nearby[0].address;
     const sent = socialReducer(ready, { type: 'requested', address: nearby });
-    expect(tabBadges(sent).nearby).toBe(9);
+    expect(tabBadges(sent).nearby).toBe(10);
+    expect(
+      sent.status === 'ready' &&
+        sent.requests.find(r => r.address === nearby)?.direction,
+    ).toBe('sent');
     const blocked = mockSocial.friends.find(f => f.status === 'blocked')!;
     const un = socialReducer(ready, {
       type: 'unblocked',
@@ -206,15 +224,16 @@ describe('social', () => {
       data: mockSocial,
       pending,
     });
-    expect(tabBadges(stale)).toEqual({ requests: 0, nearby: 9 });
+    expect(tabBadges(stale)).toEqual({ requests: 0, nearby: 10 });
     const moved = socialReducer(stale, {
       type: 'nearby',
       nearby: mockSocial.nearby,
       pending,
     });
     expect(
-      moved.status === 'ready' && moved.nearby.some(p => p.address === person),
-    ).toBe(false);
+      moved.status === 'ready' &&
+        moved.requests.filter(r => r.address === person).map(r => r.direction),
+    ).toEqual(['sent']);
   });
 
   it('drops an edit once the lists show it', () => {
@@ -229,6 +248,14 @@ describe('social', () => {
     };
     expect(showsEdit(confirmed, edit)).toBe(true);
   });
+
+  it('opens on FRIENDS, or on NEARBY while the player has no friends yet', () => {
+    expect(defaultTab({ status: 'loading' })).toBe('friends');
+    expect(defaultTab(ready)).toBe('friends');
+    expect(defaultTab({ ...ready, friends: [] })).toBe('nearby');
+    const blockedOnly = mockSocial.friends.filter(f => f.status === 'blocked');
+    expect(defaultTab({ ...ready, friends: blockedOnly })).toBe('nearby');
+  });
 });
 
 describe('drawer state and close zones', () => {
@@ -241,6 +268,24 @@ describe('drawer state and close zones', () => {
     selectSection('notifications');
     closeMenu();
     expect(seen).toEqual([true]);
+  });
+
+  it('leaves the Social tab to the panel unless a caller picks one', () => {
+    let seen: DrawerState | undefined;
+    function Probe() {
+      seen = useDrawerState();
+      return null;
+    }
+    act(() => {
+      create(createElement(Probe));
+    });
+    act(() => openMenu('social'));
+    expect(seen?.socialTab).toBeUndefined();
+    act(() => selectSection('social', 'requests'));
+    expect(seen?.socialTab).toBe('requests');
+    act(() => closeMenu());
+    act(() => openMenu('social'));
+    expect(seen?.socialTab).toBeUndefined();
   });
 
   it('opens on Discover even when the last tab was another one', () => {
@@ -261,6 +306,38 @@ describe('drawer state and close zones', () => {
     act(() => closeMenu());
     act(() => openMenu());
     expect(seen?.section).toBe('discover');
+  });
+
+  it("opens a toast's notification where it leads, and closing forgets it", () => {
+    let seen: DrawerState | undefined;
+    function Probe() {
+      seen = useDrawerState();
+      return null;
+    }
+    act(() => {
+      create(createElement(Probe));
+    });
+    const request = mockNotifications.find(
+      n => n.type === 'friendship_request',
+    )!;
+    act(() => openNotification(request));
+    expect(seen).toEqual(
+      expect.objectContaining({
+        open: true,
+        section: 'social',
+        socialTab: 'requests',
+        pending: request,
+      }),
+    );
+    act(() => closeMenu());
+    expect(seen?.pending).toBeUndefined();
+    const reward = mockNotifications.find(n => n.type === 'reward')!;
+    act(() => openNotification(reward));
+    expect(seen?.section).toBe('notifications');
+    act(() => clearPending());
+    expect(seen).toEqual(
+      expect.objectContaining({ open: true, pending: undefined }),
+    );
   });
 
   it('leaves the panel and the gamepad out of the close zones', () => {
@@ -352,7 +429,12 @@ describe('mockApi', () => {
     await api.acceptRequest(mockSocial.requests[0].address);
     expect((await api.social()).requests).toHaveLength(2);
     await api.sendRequest(mockSocial.nearby[0].address);
-    expect((await api.social()).nearby).toHaveLength(9);
+    expect((await api.social()).nearby).toHaveLength(10);
+    expect(
+      (await api.social()).requests.some(
+        r => r.address === mockSocial.nearby[0].address,
+      ),
+    ).toBe(true);
     await api.unblock(mockSocial.friends[4].address);
     await api.markAllRead();
     const result = await api.notifications();

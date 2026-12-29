@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
 import { Icon, IconName } from './Icon';
 import { Button } from './Button';
-import { colors, fonts, space } from './tokens';
+import { colors, fonts, radius, space } from './tokens';
 import { u } from './scale';
 
 /** Figma `EmptyState` 2330:18604: an optional `purple/100` icon in a round badge filled with
@@ -34,11 +34,17 @@ export function EmptyState({
         </View>
       )}
       <View style={[styles.text, small && styles.textSmall]}>
-        <AppText style={[styles.title, small && styles.titleSmall]}>
+        <AppText
+          variant={small ? 'H4' : undefined}
+          style={small ? styles.copySmall : styles.title}
+        >
           {title}
         </AppText>
         {body ? (
-          <AppText style={[styles.body, small && styles.bodySmall]}>
+          <AppText
+            variant={small ? 'Caption1' : undefined}
+            style={small ? styles.copySmall : styles.body}
+          >
             {body}
           </AppText>
         ) : null}
@@ -61,7 +67,7 @@ const styles = StyleSheet.create({
     height: u(60),
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: u(30),
+    borderRadius: radius.pill,
     backgroundColor: colors.snow10,
   },
   text: { alignSelf: 'stretch', gap: space['10'] },
@@ -72,13 +78,13 @@ const styles = StyleSheet.create({
     color: colors.purple100,
     textAlign: 'center',
   },
-  titleSmall: { fontSize: u(14) },
   body: {
     fontSize: u(13),
     lineHeight: u(17),
     color: colors.purple100,
     textAlign: 'center',
   },
-  bodySmall: { fontSize: u(12), lineHeight: undefined },
+  // Small takes the frame's H4 and Caption1 styles, line heights included.
+  copySmall: { color: colors.purple100, textAlign: 'center' },
   action: { alignSelf: 'stretch' },
 });

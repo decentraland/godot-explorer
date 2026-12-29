@@ -8,6 +8,7 @@ import { getScreen } from './registry';
 import type { Place } from '../discover/api';
 import { behindSheet, SHEET_ROUTES } from '../discover/SheetShell';
 import { useAddEmailOpen } from '../addEmail/store';
+import { useWorldCovered } from '../platform/PortraitOverWorld';
 
 /** Renders the route stack: tab shell at the root, sheets above it, the world replacing both. */
 export function Shell({
@@ -25,16 +26,20 @@ export function Shell({
   const Drawer = getScreen('worldDrawer');
   // The add-email dialogs blur what they cover, as a sheet does.
   const flowOpen = useAddEmailOpen() !== null;
+  // A portrait flow over the world: the pages above it and the tutorial wait, mounted.
+  const away = useWorldCovered() ? styles.away : null;
 
   return (
     <View style={styles.fill} pointerEvents={inWorld ? 'box-none' : 'auto'}>
       {routes.map((route, i) => {
-        // A new locale remounts every screen but the world: restarting it would unlock landscape
-        // and drop the chat; it re-renders in the new language instead.
-        const key =
-          route.name === 'world'
-            ? `${i}:${route.name}`
-            : `${i}:${route.name}:${locale}`;
+        // Remounting drops world chat and orientation, or the open Settings section.
+        const keepMounted =
+          route.name === 'world' ||
+          route.name === 'settings' ||
+          (route.name === 'home' && state.tab === 'settings');
+        const key = keepMounted
+          ? `${i}:${route.name}`
+          : `${i}:${route.name}:${locale}`;
         if (route.name === 'home') {
           const covered =
             flowOpen || SHEET_ROUTES.includes(routes[i + 1]?.name ?? '');
@@ -53,13 +58,17 @@ export function Shell({
             <View key={key} style={styles.fill} pointerEvents="box-none">
               <WorldScreen place={route.params.place} onLeave={onLeave} />
               {Drawer ? <Drawer params={undefined as never} /> : null}
-              <TutorialLayer />
+              <View style={[styles.fill, away]} pointerEvents="box-none">
+                <TutorialLayer />
+              </View>
             </View>
           );
         }
         const Screen = getScreen(route.name);
         return Screen ? (
-          <Screen key={key} params={route.params as never} />
+          <View key={key} style={[styles.fill, away]} pointerEvents="box-none">
+            <Screen params={route.params as never} />
+          </View>
         ) : null;
       })}
     </View>
@@ -68,4 +77,5 @@ export function Shell({
 
 const styles = StyleSheet.create({
   fill: StyleSheet.absoluteFill,
+  away: { display: 'none' },
 });

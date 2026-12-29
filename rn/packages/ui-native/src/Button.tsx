@@ -40,6 +40,7 @@ export function Button({
   small = false,
   medium = false,
   fullWidth = false,
+  minWidth,
   icon,
   trailingIcon,
 }: {
@@ -66,6 +67,8 @@ export function Button({
   medium?: boolean;
   /** Figma's `Fill container` width mode (default is `Hug`). */
   fullWidth?: boolean;
+  /** Width floor in dp: a short label gets a column-aligned button, a longer translation grows it. */
+  minWidth?: number;
   /** Leading icon, drawn in the label colour (Figma's `leadingIcon`). */
   icon?: IconName;
   /** Trailing icon (Figma's `trailingIcon`, e.g. `jumpIn` for `Type=JumpIn`). */
@@ -109,6 +112,7 @@ export function Button({
         mediumSize && styles.medium,
         small && styles.small,
         fullWidth && styles.fullWidth,
+        minWidth !== undefined && { minWidth },
         tone === 'primary' && styles.primary,
         tone === 'secondary' && styles.secondary,
         tone === 'dark' && styles.dark,
@@ -190,10 +194,12 @@ const styles = StyleSheet.create({
   fullWidth: { alignSelf: 'stretch' },
   primary: { backgroundColor: colors.ruby },
   secondary: { backgroundColor: colors.black40 },
+  // Figma's stroke is inside: it overlaps the 24 px padding instead of adding to the width.
   outline: {
     backgroundColor: colors.black40,
     borderWidth: border.thin,
     borderColor: colors.snow,
+    paddingHorizontal: space.lg - border.thin,
   },
   dark: { backgroundColor: colors.black40 },
   reminder: {

@@ -153,7 +153,7 @@ it.each(['friends', 'requests', 'nearby'] as const)(
         />,
       );
     });
-    await press(tab === 'friends' ? 'Other, Genesis Plaza' : 'Other');
+    await press('Other');
     expect(select).toHaveBeenCalledWith(OTHER);
     if (tab === 'friends') {
       await press('Offline');

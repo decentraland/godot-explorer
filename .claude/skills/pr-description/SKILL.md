@@ -74,9 +74,14 @@ Closes #<issue>
 
 ## Test plan
 
-<See 2.3. Either "No QA needed — no behavior change" or numbered cases, each ending
- in `- [ ] **Expected:** …` lines.>
+<See 2.3. Either "No QA needed — no behavior change", or `**QA:** LOW — <reason>` /
+ `**QA:** HIGH — <reason>` and numbered cases, each ending in `- [ ] **Expected:** …` lines.>
 ```
+
+Write one `Closes #N` per issue the PR resolves, whatever its base. GitHub links them only on PRs into
+`main`, but the mobile board also reads them from the description: when the PR reaches QA it takes
+the highest **Priority** of those issues in the MobileTeam project (`0-Critical` over `1-High`). A PR
+into `1.x` without a `Closes` line reaches QA with no priority.
 
 Optional extras, in this order, only when they add clarity: a **Heads-up** line right after
 `## Why` naming who was told and where (*"Heads-up posted in #ext-foundation — touches the shared
@@ -126,7 +131,21 @@ the diff and nothing about what a player gets or why anyone wanted it.
 ### 2.3 Test plan
 
 QA runs each case by hand on a real phone, from the build that is distributed to them (iOS via
-TestFlight, Android via Firebase App Distribution). The rules:
+TestFlight, Android via Firebase App Distribution).
+
+**Start with the QA level.** Read the criteria in the `review-routing` skill (§ QA) and pick one from what the
+diff does to a player. It decides how much you write:
+
+| Level | First line of the Test plan | Then | Label |
+|---|---|---|---|
+| NO | `No QA needed — no behavior change` | nothing, or one optional verification line | `No QA Needed` |
+| LOW | `**QA:** LOW — <why it is small and contained>` | one or two short cases: the quick look before the release | `QA Low` |
+| HIGH | `**QA:** HIGH — <what breaks for players if it is wrong>` | every case that can fail, with Regression lines for what it shares | `QA High` |
+
+LOW merges without waiting for QA; HIGH waits. The level is your proposal: clawtonio confirms or changes it
+with its review, and a person can change it from the board.
+
+The rules:
 
 - **No behaviour change** (build tooling, CI, metadata, logging level, pure refactor, docs):
   write `No QA needed — no behavior change` and, if useful, one optional verification line
@@ -211,12 +230,18 @@ Anti-patterns that make a case un-executable:
    ```bash
    git push -u origin <branch>
    gh pr create -R decentraland/godot-explorer --base main --draft \
+     --label "<No QA Needed | QA Low | QA High>" \
      --title "<type>: <summary>" --body-file <scratchpad>/pr-body.md
    ```
    Drop `--draft` only on an explicit "ready for review" / "not a draft" from the author; to flip
    an existing draft later: `gh pr ready <N> -R decentraland/godot-explorer`.
    To rewrite an existing PR's body: `gh pr edit <N> -R decentraland/godot-explorer --body-file …`.
 6. Before handing over, run the checklist below on your own draft.
+7. When the author marks it ready, clawtonio reviews first. After it approves, **QA, Design and Dev look at it
+   at the same time**, and only the ones the PR needs: clawtonio decides that with its review. The mobile board
+   asks them (Dev right away; QA HIGH and Design when the build of the last commit is green), so do not
+   request reviewers by hand unless you want somebody in particular. Where each PR is:
+   https://mobile-board.dclregenesislabs.xyz
 
 ### 2.5 Self-check before it goes out
 
@@ -229,6 +254,8 @@ Anti-patterns that make a case un-executable:
 - [ ] Affected teams are named and were (or will be) told before merge.
 - [ ] Each replaced screenshot reference is listed in Details with its reason and old/new images.
 - [ ] Visible text outside `<details>` fits on one screen.
+- [ ] Every issue the PR resolves has its own `Closes #N`, also on `1.x`.
+- [ ] The Test plan opens with the QA level, the PR carries its label, and the number of cases matches it.
 - [ ] Opened as a draft, unless the author explicitly said it is ready for review.
 
 ## 3. Release Candidate PR (base `release`)
