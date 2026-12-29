@@ -15,7 +15,8 @@ export type MenuSection =
 export type DrawerState = {
   open: boolean;
   section: MenuSection;
-  socialTab: SocialTab;
+  /** Unset opens the Social panel on its default tab. */
+  socialTab?: SocialTab;
   /** A notification opened from outside the drawer (the HUD toast), for the drawer to act on. */
   pending?: MenuNotification;
 };
@@ -23,7 +24,6 @@ export type DrawerState = {
 const INITIAL: DrawerState = {
   open: false,
   section: 'discover',
-  socialTab: 'friends',
 };
 
 let state: DrawerState = INITIAL;
@@ -40,7 +40,7 @@ function set(next: DrawerState) {
 
 /** The HUD avatar button calls this: the menu always opens on Discover, as 1.x did. */
 export function openMenu(section: MenuSection = 'discover'): void {
-  set({ open: true, section, socialTab: 'friends' });
+  set({ open: true, section, socialTab: undefined });
 }
 
 /** The HUD toast's tap: the menu opens where the notification leads (Social on its tab, else the
@@ -49,11 +49,15 @@ export function openNotification(notification: MenuNotification): void {
   const target = notificationTarget(notification);
   set(
     target && 'section' in target && target.section === 'social'
-      ? { open: true, section: 'social', socialTab: target.tab, pending: notification }
+      ? {
+          open: true,
+          section: 'social',
+          socialTab: target.tab,
+          pending: notification,
+        }
       : {
           open: true,
           section: 'notifications',
-          socialTab: 'friends',
           pending: notification,
         },
   );
@@ -75,7 +79,7 @@ export function closeMenu(): void {
 /** `socialTab` picks the Social tab the panel opens on. */
 export function selectSection(
   section: MenuSection,
-  socialTab: SocialTab = state.socialTab,
+  socialTab: SocialTab | undefined = state.socialTab,
 ): void {
   set({ ...state, section, socialTab });
 }

@@ -1,4 +1,4 @@
-// Design System Mobile: the Cards_Backpack, Cards_Discover and Skeleton pages and the Modals page
+// Design System Mobile: the Cards_Backpack, Cards_Discover, Friends and Skeleton pages and the Modals page
 // `Sheet`, `Modal/Claim` and `MOdal-OTP`, every variant; the Discover sheets' parts, not in Figma yet.
 import { ScrollView, StyleSheet, View } from 'react-native';
 import {
@@ -19,6 +19,8 @@ import {
   DiscoverCardSkeleton,
   Feature,
   FriendCard,
+  FriendRow,
+  FriendRowSkeleton,
   EmptyState,
   EventBadge,
   EventTimeTag,
@@ -35,6 +37,7 @@ import {
   RarityBackground,
   rarityColors,
   Rarity,
+  SectionCollapsible,
   Scrim,
   Sheet,
   SheetTitle,
@@ -257,6 +260,73 @@ registerPreview('extra/ds-skeleton', {
             animation="pulse"
           />
         </View>
+      </View>
+    </View>
+  ),
+});
+
+registerPreview('extra/ds-friend-row', {
+  title:
+    'DS: FriendRow, FriendRowSkeleton and SectionCollapsible (List/Friend)',
+  orientation: 'portrait',
+  render: () => (
+    <View style={styles.page}>
+      <BrandBackground />
+      <View style={styles.content}>
+        <SectionCollapsible title="Online" count={2} expanded onToggle={noop}>
+          <FriendRow
+            name="Ana"
+            place="Genesis Plaza"
+            verified
+            action={{ kind: 'jumpIn', label: 'Jump in', onPress: noop }}
+          />
+          <FriendRow
+            name="Ben"
+            place="Genesis Plaza"
+            action={{
+              kind: 'jumpIn',
+              label: 'Jump in',
+              disabled: true,
+              onPress: noop,
+            }}
+          />
+        </SectionCollapsible>
+        <SectionCollapsible
+          title="Offline"
+          count={1}
+          expanded={false}
+          onToggle={noop}
+        />
+        <FriendRow name="Cleo" place="Genesis Plaza" offline />
+        <FriendRow
+          name="Dan"
+          action={{ kind: 'addFriend', label: 'Add friend', onPress: noop }}
+        />
+        <FriendRow
+          name="Hal"
+          action={{ kind: 'pending', label: 'Pending', onPress: noop }}
+        />
+        <FriendRow
+          name="Eve"
+          action={{
+            kind: 'request',
+            acceptLabel: 'Accept',
+            declineLabel: 'Decline',
+            onAccept: noop,
+            onDecline: noop,
+            pressed: 'accept',
+          }}
+        />
+        <FriendRow
+          name="Fay"
+          action={{ kind: 'cancel', label: 'Cancel request', onPress: noop }}
+        />
+        <FriendRow
+          name="Gus"
+          blocked
+          action={{ kind: 'unblock', label: 'Unblock', onPress: noop }}
+        />
+        <FriendRowSkeleton />
       </View>
     </View>
   ),

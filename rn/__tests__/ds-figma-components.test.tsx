@@ -6,6 +6,7 @@ import {
   Button,
   colors,
   FriendRow,
+  FriendRowSkeleton,
   IconButton,
   ImageNotFound,
   ItemCard,
@@ -112,6 +113,46 @@ describe('Design system components from Figma', () => {
     expect(onAccept).toHaveBeenCalled();
   });
 
+  it('FriendRow makes the player part pressable only with onPress', () => {
+    const inert = render(<FriendRow name="Ana" />);
+    const pressables = (tree: ReturnType<typeof create>) =>
+      tree.root.findAll(n => typeof n.props.onPress === 'function');
+    expect(pressables(inert)).toHaveLength(0);
+    const onPress = jest.fn();
+    const tree = render(<FriendRow name="Ana" onPress={onPress} />);
+    act(() => pressables(tree)[0].props.onPress());
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('FriendRow dims the whole row once at 70% for offline, with no overlay and still pressable', () => {
+    const rowOf = (tree: ReturnType<typeof create>) =>
+      StyleSheet.flatten(
+        tree.toJSON() && tree.root.findAllByType(View)[0].props.style,
+      );
+    expect(rowOf(render(<FriendRow name="Ana" />)).opacity).toBeUndefined();
+    const onPress = jest.fn();
+    const tree = render(<FriendRow name="Ana" offline onPress={onPress} />);
+    expect(rowOf(tree).opacity).toBe(0.7);
+    const faded = tree.root.findAll(
+      n => StyleSheet.flatten(n.props.style ?? {})?.opacity !== undefined,
+    );
+    expect(faded.filter(n => typeof n.type === 'string')).toHaveLength(1);
+    const avatar = tree.root.findByType(ProfilePicture).parent!;
+    expect(avatar.children).toHaveLength(1);
+    act(() =>
+      tree.root
+        .find(n => typeof n.props.onPress === 'function')
+        .props.onPress(),
+    );
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('FriendRowSkeleton draws the avatar and the name and place lines', () => {
+    const tree = render(<FriendRowSkeleton />);
+    expect(tree.root.findAllByType(Skeleton)).toHaveLength(3);
+    expect(texts(tree)).toEqual([]);
+  });
+
   it.each([
     ['unblock', 'Unblock', 'outline', undefined],
     ['pending', 'Pending', 'secondary', 'menuPending'],
@@ -125,6 +166,20 @@ describe('Design system components from Figma', () => {
     expect(button.props.icon).toBe(icon);
     act(() => button.props.onPress());
     expect(onPress).toHaveBeenCalled();
+  });
+
+  it('FriendRow draws ADD FRIEND and PENDING at the same minimum width', () => {
+    const widthOf = (kind: 'addFriend' | 'pending') => {
+      const tree = render(
+        <FriendRow
+          name="Ana"
+          action={{ kind, label: 'Label', onPress: jest.fn() }}
+        />,
+      );
+      return tree.root.findByType(Button).props.minWidth;
+    };
+    expect(widthOf('addFriend')).toBeGreaterThan(0);
+    expect(widthOf('pending')).toBe(widthOf('addFriend'));
   });
 
   it('NotificationRow hides the title for NoTitle and dims read rows', () => {

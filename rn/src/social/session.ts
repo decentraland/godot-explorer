@@ -224,29 +224,28 @@ export function createSocialSession(deps: SocialDeps) {
     current,
     /** Whether the stream last said `address` is online. */
     isOnline: (address: string) => online.has(lower(address)),
-    /** Where the friends are: every friend is looked for in Genesis City, the online ones in worlds. */
-    locate: async (): Promise<Map<string, FriendLocation>> => {
-      const everyone = (await current()).friends.map(f => f.address);
+    /**
+     * Where the friends are, and anyone in `also` found in Genesis City: every friend is looked for
+     * there, the online friends in worlds.
+     */
+    locate: async (
+      also: string[] = [],
+    ): Promise<Map<string, FriendLocation>> => {
+      const friends = (await current()).friends.map(f => f.address);
       return locations.locate(
-        everyone,
-        everyone.filter(a => online.has(a)),
+        [...friends, ...also],
+        friends.filter(a => online.has(a)),
       );
     },
-    /** The players in the world the user has no tie with yet, with a face where one is known. */
+    /** The players around, friends and requests included but not the blocked, with a face where one is known. */
     nearby: async (): Promise<SocialProfile[]> => {
-      const known = await current();
-      const tied = new Set(
-        [
-          ...known.friends,
-          ...known.blocked,
-          ...known.received.map(r => r.profile),
-          ...known.sent.map(r => r.profile),
-        ].map(p => p.address),
+      const blocked = new Set(
+        (await current()).blocked.map(p => lower(p.address)),
       );
       const players = deps
         .nearby()
         .map(p => ({ ...p, address: lower(p.address) }))
-        .filter(p => !tied.has(p.address) && !blockedBy.has(p.address));
+        .filter(p => !blockedBy.has(p.address) && !blocked.has(p.address));
       const faceless = players
         .filter(p => !p.profilePictureUrl)
         .map(p => p.address);
