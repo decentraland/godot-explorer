@@ -65,12 +65,11 @@ export function discoverShownIn(): ShownIn {
 
 /**
  * Whether a card offers to add an email: unknown until `check` answers, so an account that already
- * has one never sees it flash, and asked again once the flow adds one. A card with no `shownIn` is
- * drawn where nobody sees it and is not reported.
+ * has one never sees it flash, and asked again once the flow adds one.
  */
 export function useNeedsEmail(
   check: () => Promise<boolean>,
-  shownIn: ShownIn | null,
+  shownIn: ShownIn,
 ): boolean | undefined {
   const [needs, setNeeds] = useState<boolean>();
   useEffect(() => {
@@ -89,7 +88,7 @@ export function useNeedsEmail(
     };
   }, [check]);
   useEffect(() => {
-    if (needs && shownIn) {
+    if (needs) {
       trackScreen('UPGRADE_NOTICE_SHOW', { shown_in: shownIn });
     }
   }, [needs, shownIn]);

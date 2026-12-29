@@ -22,11 +22,16 @@ const metrics = {
 describe('HUD and loading previews', () => {
   const ids = previewIds();
 
-  it('covers manifest seq 0-12 and 273-275 with real manifest ids', () => {
+  it('covers manifest seq 0-12, 273-275 and the in-game notification with real manifest ids', () => {
     const wanted = manifest.screens
-      .filter(s => s.seq <= 12 || (s.seq >= 273 && s.seq <= 275))
+      .filter(
+        s =>
+          s.seq <= 12 ||
+          (s.seq >= 273 && s.seq <= 275) ||
+          s.id === 'menu__notifications-ingame__1787-11432',
+      )
       .map(s => s.id);
-    expect(wanted).toHaveLength(15);
+    expect(wanted).toHaveLength(16);
     expect(wanted.filter(id => !ids.includes(id))).toEqual([]);
     expect(
       ids.filter(id => !id.startsWith('extra/') && !wanted.includes(id)),

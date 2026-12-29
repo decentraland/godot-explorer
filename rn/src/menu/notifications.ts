@@ -1,4 +1,4 @@
-import { colors } from '@dcl/ui-native';
+import type { NotificationKind } from '@dcl/ui-native';
 import { plural, t } from '../i18n';
 import type { MenuNotification } from './types';
 
@@ -40,53 +40,42 @@ export function relativeTime(timestamp: number, now: number): string {
 }
 
 export type NotificationView = {
-  title: string;
+  /** The design system's `Type`, which sets the thumbnail and the title colour; `other` is `NoTitle`. */
+  kind: NotificationKind | 'other';
+  title?: string;
   body: string;
-  titleColor: string;
-  /** Person avatars are circles, event and item images are rounded squares. */
-  round: boolean;
 };
-
-const SOCIAL = '#A0ABFF';
-const EVENT = '#73FFAF';
-const REWARD = '#DF9CFF';
 
 export function notificationView(n: MenuNotification): NotificationView {
   switch (n.type) {
     case 'friendship_accepted':
       return {
-        title: n.subject,
+        kind: 'player',
+        title: n.subject || undefined,
         body: t('NOTIF_BODY_ACCEPT_YOUR_FRIEND_REQUEST'),
-        titleColor: SOCIAL,
-        round: true,
       };
     case 'friendship_request':
       return {
-        title: n.subject,
+        kind: 'player',
+        title: n.subject || undefined,
         body: t('NOTIF_BODY_WANT_TO_BE_YOUR_FRIEND'),
-        titleColor: SOCIAL,
-        round: true,
       };
     case 'event':
       return {
-        title: n.subject,
+        kind: 'event',
+        title: n.subject || undefined,
         body: t('NOTIF_BODY_EVENT_STARTED'),
-        titleColor: EVENT,
-        round: false,
       };
     case 'reward':
       return {
+        kind: 'item',
         title: t('NOTIF_HEADER_NEW_ITEM_RECEIVED'),
         body: n.subject,
-        titleColor: REWARD,
-        round: false,
       };
     default:
       return {
-        title: n.subject || t('NOTIF_HEADER_NOTIFICATION'),
-        body: n.text ?? '',
-        titleColor: colors.snow,
-        round: false,
+        kind: 'other',
+        body: n.text || n.subject || t('NOTIF_HEADER_NOTIFICATION'),
       };
   }
 }
