@@ -61,9 +61,12 @@ export function previewIds(): string[] {
   return [...entries.keys()];
 }
 
-/** Ids are `<manifest source>__...`; hand-made previews use `extra/...`. */
+/** Ids are `<manifest source>__...`; hand-made previews use `extra/...`, with `__<node>` when they draw a
+ * frame the manifest lacks. */
 export function previewGroup(id: string): string {
-  return id.includes('__') ? id.split('__')[0] : 'extra';
+  return id.includes('__') && !id.startsWith('extra/')
+    ? id.split('__')[0]
+    : 'extra';
 }
 
 export function resetRegistryForTests(): void {

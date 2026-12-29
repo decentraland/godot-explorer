@@ -4827,7 +4827,7 @@
    "y": 10146,
    "w": 1600,
    "h": 720,
-   "kind": "screen",
+   "kind": "superseded",
    "orient": "landscape",
    "id": "menu__notifications__426-6356",
    "file": "shots/menu/menu__notifications__426-6356.png",
@@ -5788,6 +5788,70 @@
   {
    "source": "menu",
    "fileKey": "nxP78pUCEHj3BY0meiXipe",
+   "page": "1787:11339",
+   "nodeId": "1787:11384",
+   "name": "Notifications",
+   "x": 0,
+   "y": 313,
+   "w": 1600,
+   "h": 720,
+   "kind": "screen",
+   "orient": "landscape",
+   "id": "menu__notifications__1787-11384",
+   "file": "shots/menu/menu__notifications__1787-11384.png",
+   "seq": 364
+  },
+  {
+   "source": "menu",
+   "fileKey": "nxP78pUCEHj3BY0meiXipe",
+   "page": "1787:11339",
+   "nodeId": "1787:11400",
+   "name": "Notifications-Read-all",
+   "x": 1821,
+   "y": 313,
+   "w": 1600,
+   "h": 720,
+   "kind": "screen",
+   "orient": "landscape",
+   "id": "menu__notifications-read-all__1787-11400",
+   "file": "shots/menu/menu__notifications-read-all__1787-11400.png",
+   "seq": 365
+  },
+  {
+   "source": "menu",
+   "fileKey": "nxP78pUCEHj3BY0meiXipe",
+   "page": "1787:11339",
+   "nodeId": "1787:11416",
+   "name": "Notifications-Read-all",
+   "x": 3622,
+   "y": 313,
+   "w": 1600,
+   "h": 720,
+   "kind": "screen",
+   "orient": "landscape",
+   "id": "menu__notifications-read-all__1787-11416",
+   "file": "shots/menu/menu__notifications-read-all__1787-11416.png",
+   "seq": 366
+  },
+  {
+   "source": "menu",
+   "fileKey": "nxP78pUCEHj3BY0meiXipe",
+   "page": "1787:11339",
+   "nodeId": "1787:11432",
+   "name": "Notifications-InGame",
+   "x": 5514,
+   "y": 313,
+   "w": 1600,
+   "h": 720,
+   "kind": "screen",
+   "orient": "landscape",
+   "id": "menu__notifications-ingame__1787-11432",
+   "file": "shots/menu/menu__notifications-ingame__1787-11432.png",
+   "seq": 367
+  },
+  {
+   "source": "menu",
+   "fileKey": "nxP78pUCEHj3BY0meiXipe",
    "page": "2:60",
    "nodeId": "1648:19338",
    "name": "Social-Request-Accept",
@@ -5799,7 +5863,7 @@
    "orient": "landscape",
    "id": "menu__social-request-accept__1648-19338",
    "file": "shots/menu/menu__social-request-accept__1648-19338.png",
-   "seq": 364
+   "seq": 368
   },
   {
    "source": "menu",
@@ -5815,7 +5879,7 @@
    "orient": "landscape",
    "id": "menu__social-request-decline__1648-19570",
    "file": "shots/menu/menu__social-request-decline__1648-19570.png",
-   "seq": 365
+   "seq": 369
   },
   {
    "source": "menu",
@@ -5831,7 +5895,7 @@
    "orient": "landscape",
    "id": "menu__social-nearby__1648-19802",
    "file": "shots/menu/menu__social-nearby__1648-19802.png",
-   "seq": 366
+   "seq": 370
   },
   {
    "source": "menu",
@@ -5847,7 +5911,7 @@
    "orient": "landscape",
    "id": "menu__social-nearby__1653-23929",
    "file": "shots/menu/menu__social-nearby__1653-23929.png",
-   "seq": 367
+   "seq": 371
   },
   {
    "source": "menu",
@@ -5863,7 +5927,7 @@
    "orient": "landscape",
    "id": "menu__social__1787-9328",
    "file": "shots/menu/menu__social__1787-9328.png",
-   "seq": 368
+   "seq": 372
   },
   {
    "source": "menu",
@@ -5879,7 +5943,7 @@
    "orient": "landscape",
    "id": "menu__social-request__1787-9354",
    "file": "shots/menu/menu__social-request__1787-9354.png",
-   "seq": 369
+   "seq": 373
   },
   {
    "source": "menu",
@@ -5895,7 +5959,7 @@
    "orient": "landscape",
    "id": "menu__social-request-accept__1787-9384",
    "file": "shots/menu/menu__social-request-accept__1787-9384.png",
-   "seq": 370
+   "seq": 374
   },
   {
    "source": "menu",
@@ -5911,7 +5975,7 @@
    "orient": "landscape",
    "id": "menu__social-request-decline__1787-9414",
    "file": "shots/menu/menu__social-request-decline__1787-9414.png",
-   "seq": 371
+   "seq": 375
   },
   {
    "source": "menu",
@@ -5927,7 +5991,7 @@
    "orient": "landscape",
    "id": "menu__social-nearby__1787-9444",
    "file": "shots/menu/menu__social-nearby__1787-9444.png",
-   "seq": 372
+   "seq": 376
   },
   {
    "source": "menu",
@@ -5943,7 +6007,7 @@
    "orient": "landscape",
    "id": "menu__social-nearby__1787-9477",
    "file": "shots/menu/menu__social-nearby__1787-9477.png",
-   "seq": 373
+   "seq": 377
   },
   {
    "source": "menu",
@@ -5959,7 +6023,7 @@
    "orient": "landscape",
    "id": "menu__social__1787-9505",
    "file": "shots/menu/menu__social__1787-9505.png",
-   "seq": 374
+   "seq": 378
   },
   {
    "source": "menu",
@@ -5975,7 +6039,7 @@
    "orient": "landscape",
    "id": "menu__social-request__1787-9528",
    "file": "shots/menu/menu__social-request__1787-9528.png",
-   "seq": 375
+   "seq": 379
   },
   {
    "source": "menu",
@@ -5991,7 +6055,7 @@
    "orient": "landscape",
    "id": "menu__social-nearby__1787-9551",
    "file": "shots/menu/menu__social-nearby__1787-9551.png",
-   "seq": 376
+   "seq": 380
   },
   {
    "source": "menu",
@@ -6007,7 +6071,7 @@
    "orient": "landscape",
    "id": "menu__social__1787-9577",
    "file": "shots/menu/menu__social__1787-9577.png",
-   "seq": 377
+   "seq": 381
   },
   {
    "source": "menu",
@@ -6023,7 +6087,7 @@
    "orient": "landscape",
    "id": "menu__social-collapesedsection__1787-9602",
    "file": "shots/menu/menu__social-collapesedsection__1787-9602.png",
-   "seq": 378
+   "seq": 382
   }
  ]
 }

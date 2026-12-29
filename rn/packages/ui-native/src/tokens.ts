@@ -71,6 +71,8 @@ export const colors = {
   green: '#30CD00',
   modal: '#4C147C',
   menu: '#1B002D',
+  /** Figma `color/deep-plum`, the same colour as `menu`: the in-game `Notifications` card. */
+  deepPlum: '#1B002D',
   /** `Card-Profile` Type=Name tile: base fill and its violet / peach glows. */
   nameCard: '#604CB0',
   nameCardViolet: '#BC93FF',

@@ -6,7 +6,8 @@
 // Button/Send, the Tooltip sizes and Emote/Name on 2026-12-01; Loader/Bar and the Loading/Title and
 // Backpack/Premium Title text styles on 2026-12-02; Accordion, Credits/Pack, Credits/Image,
 // Modal/CreditsPurchase and the Credits/Amount text style on 2026-12-03; Streak/Day, Streak/Panel
-// and Streak/Reward on 2026-12-08; the loading screen's Tip, ByLine, CoverImage and LoaderBar's
+// and Streak/Reward on 2026-12-08; Notifications (with its skeleton, not in Figma) on 2026-12-15,
+// and its State=InGame on 2026-12-16; the loading screen's Tip, ByLine, CoverImage and LoaderBar's
 // caption and value on 2026-12-15. ChatBox (the chat window of the chat file, not in the design
 // system) on 2026-12-16.
 import { useState } from 'react';
@@ -45,6 +46,8 @@ import {
   MenuNavItem,
   ModalSpecial,
   Notification,
+  NotificationRow,
+  NotificationRowSkeleton,
   ProfileAttribute,
   ProfileIconType,
   ScrollFade,
@@ -320,6 +323,98 @@ registerPreview('extra/ds-alert', {
         />
         <Alert background="translucent" message="Device no longer supported" />
       </ScrollView>
+    </View>
+  ),
+});
+
+registerPreview('extra/ds-notifications', {
+  title: 'DS: Notifications rows and skeleton',
+  orientation: 'landscape',
+  notes: 'No pictures: the thumbnails show their fallbacks',
+  render: () => (
+    <View style={styles.page}>
+      <BrandBackground />
+      <View style={styles.notifications}>
+        {[false, true].map(read => (
+          <View key={String(read)} style={styles.notificationColumn}>
+            <NotificationRow
+              title="Ana"
+              body="Accepted your friend request"
+              date="5m ago"
+              read={read}
+              onPress={noop}
+            />
+            <NotificationRow
+              kind="event"
+              title="Genesis Plaza Party"
+              body="Event started!"
+              date="Yesterday"
+              read={read}
+              onPress={noop}
+            />
+            <NotificationRow
+              kind="item"
+              title="New Item Received"
+              body="Blue Hoodie"
+              date="2 days ago"
+              read={read}
+              onPress={noop}
+            />
+            {read ? (
+              <NotificationRowSkeleton />
+            ) : (
+              <NotificationRow
+                body="Voting has ended"
+                date="3 days ago"
+                onPress={noop}
+              />
+            )}
+          </View>
+        ))}
+      </View>
+    </View>
+  ),
+});
+
+registerPreview('extra/ds-notifications-ingame', {
+  title: 'DS: Notifications InGame',
+  orientation: 'landscape',
+  notes:
+    'State=InGame, the HUD toast; no pictures: the thumbnails show their fallbacks',
+  render: () => (
+    <View style={styles.page}>
+      <BrandBackground />
+      <View style={styles.inGame}>
+        <NotificationRow
+          title="Ana"
+          body="Accepted your friend request"
+          date="Just now"
+          inGame
+          onPress={noop}
+        />
+        <NotificationRow
+          kind="event"
+          title="Genesis Plaza Party"
+          body="Event started!"
+          date="Just now"
+          inGame
+          onPress={noop}
+        />
+        <NotificationRow
+          kind="item"
+          title="New Item Received"
+          body="Blue Hoodie"
+          date="Just now"
+          inGame
+          onPress={noop}
+        />
+        <NotificationRow
+          body="Voting has ended"
+          date="Just now"
+          inGame
+          onPress={noop}
+        />
+      </View>
     </View>
   ),
 });
@@ -862,6 +957,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.paleBlack,
   },
   alerts: { padding: space['2xl'], gap: space.xl },
+  notifications: { flexDirection: 'row', padding: space.xl, gap: space.xl },
+  notificationColumn: { width: u(264), gap: space.md },
+  inGame: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    padding: space.xl,
+    gap: space.xl,
+  },
   chatPage: { backgroundColor: color.background.elevated },
   chat: { padding: space.xl, gap: space.xl },
   chatRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.lg },
