@@ -49,11 +49,15 @@ export function openNotification(notification: MenuNotification): void {
   const target = notificationTarget(notification);
   set(
     target && 'section' in target && target.section === 'social'
-      ? { open: true, section: 'social', socialTab: target.tab, pending: notification }
+      ? {
+          open: true,
+          section: 'social',
+          socialTab: target.tab,
+          pending: notification,
+        }
       : {
           open: true,
           section: 'notifications',
-          socialTab: 'friends',
           pending: notification,
         },
   );
