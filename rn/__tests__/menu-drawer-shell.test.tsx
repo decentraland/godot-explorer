@@ -11,8 +11,8 @@ describe('DrawerShell panel', () => {
         <DrawerShell
           active="discover"
           unreadNotifications={false}
-          avatarUri=""
           onSelect={jest.fn()}
+          onExit={jest.fn()}
         >
           <Text>content</Text>
         </DrawerShell>,

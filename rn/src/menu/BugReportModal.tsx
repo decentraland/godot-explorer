@@ -17,8 +17,6 @@ export type BugReportModalProps = {
   /** Opens the device gallery for "+"; resolves with a file URI, or `null` when cancelled. */
   pick?: () => Promise<string | null>;
   onSubmit: (form: BugForm) => Promise<void>;
-  /** The report went through and the dialog now thanks the player; it stays until `onClose`. */
-  onSent?: () => void;
   onClose: () => void;
   initial?: BugForm;
 };
@@ -46,7 +44,6 @@ export function BugReportModal({
   capture,
   pick = pickImage,
   onSubmit,
-  onSent,
   onClose,
   initial = emptyForm,
 }: BugReportModalProps) {
@@ -91,7 +88,6 @@ export function BugReportModal({
       () => {
         setBusy(false);
         setSent(true);
-        onSent?.();
       },
       () => {
         setBusy(false);

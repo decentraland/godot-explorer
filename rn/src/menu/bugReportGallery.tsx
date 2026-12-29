@@ -26,11 +26,11 @@ const help = () => (
   />
 );
 
-/** Discover in portrait: the menu turns the world to portrait for the form. */
+/** Discover in portrait: what the ReportBug menu frames draw behind the form. */
 const discover = () => (
   <ApiProvider api={createDiscoverMockApi()}>
     <NavProvider>
-      <DiscoverScreen onBack={noop} onJumpIn={noop} now={MOCK_NOW} />
+      <DiscoverScreen onJumpIn={noop} now={MOCK_NOW} />
     </NavProvider>
   </ApiProvider>
 );
