@@ -104,6 +104,12 @@ impl Frame {
                     runtime_wearable_count: None,
                     optimized_scene_pct: None,
                     optimized_wearable_pct: None,
+                    // Player input (populated by metrics.rs)
+                    seconds_since_last_input: None,
+                    input_touch: false,
+                    input_joystick: false,
+                    input_keyboard: false,
+                    input_camera: false,
                 }));
 
             self.dt_ms_vec.resize(0, 0.0);
