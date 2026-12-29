@@ -24,6 +24,18 @@ pub struct LinkOutcome {
     pub complete_sign_in: Option<PendingSignIn>,
 }
 
+/// Aims the services at the gateway of the link that launched the app. Here and not only in the
+/// engine: a sign-in can open the browser before the engine starts. `--gateway` wins.
+fn select_link_gateway(url: &str) {
+    if crate::env::gateway().is_some() {
+        return;
+    }
+    let gateway = parse_deep_link(url).and_then(|l| crate::env::allowed_gateway(&l.gateway));
+    if let Some(gateway) = gateway {
+        crate::env::set_gateway(gateway);
+    }
+}
+
 impl Hub {
     pub(super) fn new_router(clock: Arc<dyn MonotonicClock>) -> DeepLinkRouter {
         DeepLinkRouter::new(clock)
@@ -60,6 +72,9 @@ impl Hub {
 
     pub fn route_deep_link(&self, url: &str, start: StartKind, platform: Platform) -> LinkOutcome {
         let context = self.route_context(platform);
+        if matches!(start, StartKind::Cold) && !context.production {
+            select_link_gateway(url);
+        }
         let mut routed = self
             .router
             .lock()
