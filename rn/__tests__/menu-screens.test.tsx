@@ -264,7 +264,7 @@ describe('MenuDrawer', () => {
     )!;
     act(() => openNotification(request));
     await settle();
-    expect(json(tree)).toContain('RECEIVED (2)');
+    expect(json(tree)).toContain('"accessibilityLabel":"Received"');
     expect(markRead).toHaveBeenCalledWith(request.id);
 
     act(() => closeMenu());
