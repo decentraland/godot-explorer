@@ -12,6 +12,7 @@ use crate::avatars::avatar_sink::GlobalSceneSink;
 use crate::comms::consts::DISABLE_ARCHIPELAGO;
 #[cfg(feature = "use_livekit")]
 use crate::comms::livekit_room_id;
+use crate::comms::player_clip::PlayerClipChange;
 use crate::comms::redact_url_query;
 #[cfg(feature = "use_livekit")]
 use crate::comms::world_scene_adapter::{get_world_scene_adapter, WorldSceneAdapterError};
@@ -275,6 +276,7 @@ pub struct CommunicationManager {
     scene_room: Option<LivekitRoom>,
     current_scene_id: Option<GString>,
 
+    player_clips_enabled: bool,
     #[cfg(feature = "use_pulse")]
     pulse_room: Option<PulseRoom>,
     /// The initial TeleportRequest is deferred until both a valid realm name and a broadcast
@@ -388,6 +390,7 @@ impl INode for CommunicationManager {
             #[cfg(feature = "use_livekit")]
             scene_room: None,
             current_scene_id: None,
+            player_clips_enabled: false,
             #[cfg(feature = "use_pulse")]
             pulse_room: None,
             #[cfg(feature = "use_pulse")]
@@ -870,10 +873,9 @@ impl CommunicationManager {
 
         let processor_sender = self.ensure_message_processor();
         tracing::info!("pulse: room created for {host}:{port}");
-        self.pulse_room = Some(PulseRoom::new(
-            PulseTransportConfig { host, port },
-            processor_sender,
-        ));
+        let mut room = PulseRoom::new(PulseTransportConfig { host, port }, processor_sender);
+        room.offer_clips(self.player_clips_enabled);
+        self.pulse_room = Some(room);
     }
 
     /// Whether LiveKit-backed rooms may be created (see `livekit_runtime_enabled`).
@@ -1591,6 +1593,27 @@ impl CommunicationManager {
         }
         #[cfg(not(feature = "use_pulse"))]
         let _ = position;
+    }
+
+    /// What a scene plays on the local player, for the `broadcast_movement` that follows. Only
+    /// Pulse carries it.
+    pub fn set_player_clip(&mut self, change: PlayerClipChange) {
+        #[cfg(feature = "use_pulse")]
+        if let Some(pulse_room) = &mut self.pulse_room {
+            pulse_room.set_clip(change);
+        }
+        #[cfg(not(feature = "use_pulse"))]
+        let _ = change;
+    }
+
+    /// Whether to ask Pulse for the clips that scenes play on the other players. Counts from the
+    /// next connection on.
+    pub fn set_player_clips_enabled(&mut self, enabled: bool) {
+        self.player_clips_enabled = enabled;
+        #[cfg(feature = "use_pulse")]
+        if let Some(pulse_room) = &mut self.pulse_room {
+            pulse_room.offer_clips(enabled);
+        }
     }
 
     #[func]

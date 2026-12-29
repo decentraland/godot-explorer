@@ -29,9 +29,14 @@ pub fn scene_test_args() -> anyhow::Result<Vec<String>> {
     Ok(vec![
         "--scene-test".to_string(),
         serde_json::to_string(&parcels)?,
+        // The client opens where its last run ended: that scene would run its tests over the
+        // first one's.
+        "--location".to_string(),
+        format!("{},{}", parcels[0][0], parcels[0][1]),
         "--realm".to_string(),
         format!("{REALM_BASE_URL}/{realm}"),
         "--snapshot-folder".to_string(),
         snapshot_folder.to_string_lossy().to_string(),
+        "--avatar-movement".to_string(),
     ])
 }

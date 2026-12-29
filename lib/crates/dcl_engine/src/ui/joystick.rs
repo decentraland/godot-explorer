@@ -31,7 +31,9 @@ const STATE_RELEASING: i32 = 2;
 pub fn stick_output(vector: Vector2, deadzone: f32, clampzone: f32) -> (bool, Vector2) {
     if vector.length_squared() > deadzone * deadzone {
         let scaled = (vector - vector.normalized() * deadzone) / (clampzone - deadzone);
-        (true, scaled)
+        // Each action is capped at 1 on its own, which would bend a push past the edge to the
+        // diagonal.
+        (true, scaled.limit_length(Some(1.0)))
     } else {
         (false, Vector2::ZERO)
     }

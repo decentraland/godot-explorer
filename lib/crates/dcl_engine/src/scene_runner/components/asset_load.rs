@@ -59,6 +59,16 @@ pub struct AssetLoadState {
     pub timestamp: u32,
 }
 
+impl AssetLoadState {
+    /// Path, hash and scene of the GLTFs that finished loading.
+    pub fn loaded_gltfs(&self) -> impl Iterator<Item = (&str, &str, &Gd<PackedScene>)> {
+        self.entities.values().flatten().filter_map(|asset| {
+            let scene = self.preloads.get(&asset.hash)?.packed_scene.as_ref()?;
+            Some((asset.path.as_str(), asset.hash.as_str(), scene))
+        })
+    }
+}
+
 /// One asset path requested by one entity.
 pub struct TrackedAsset {
     /// The path exactly as the scene wrote it — reported back verbatim.

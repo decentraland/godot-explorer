@@ -41,6 +41,12 @@ pub async fn load_audio(
         .await
         .ok_or(anyhow::Error::msg("Failed while trying to "))?;
 
+    // A file that another player names has only a hash.
+    let extension = if extension.is_empty() {
+        extension_of(&bytes_vec).to_string()
+    } else {
+        extension
+    };
     let bytes = PackedByteArray::from_vec(&bytes_vec);
     let audio_stream: Option<Gd<AudioStream>> = match extension.as_str() {
         ".wav" => {
@@ -62,4 +68,25 @@ pub async fn load_audio(
 
     let audio_stream = audio_stream.ok_or(anyhow::Error::msg("Error creating audio stream"))?;
     Ok(Some(audio_stream.to_variant()))
+}
+
+fn extension_of(bytes: &[u8]) -> &'static str {
+    match bytes.get(..4) {
+        Some(b"RIFF") => ".wav",
+        Some(b"OggS") => ".ogg",
+        _ => ".mp3",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_sound_without_a_name_is_known_by_its_first_bytes() {
+        assert_eq!(extension_of(b"RIFF\0\0\0\0WAVE"), ".wav");
+        assert_eq!(extension_of(b"OggS\0"), ".ogg");
+        assert_eq!(extension_of(b"ID3\x04"), ".mp3");
+        assert_eq!(extension_of(b""), ".mp3");
+    }
 }

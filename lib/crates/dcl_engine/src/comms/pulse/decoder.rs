@@ -1,7 +1,8 @@
 //! Pulse decode + per-subject sliding-window state.
 //! Ported from bevy-explorer `crates/comms/src/pulse/mod.rs` @ 3f65c164 (adaptations: godot
-//! `Vec3` instead of bevy `Vec3`; no `position_precision` / `scene_driven_animation` — our
-//! vendored rfc4 predates those fields; teleports snap via `is_instant` set at bridge time).
+//! `Vec3` instead of bevy `Vec3`; no `position_precision` — our vendored rfc4 predates it; the
+//! clip a scene plays on a subject goes out as an event of its own, see [`super::clips`]; teleports
+//! snap via `is_instant` set at bridge time).
 //!
 //! Reconstructs each subject's full state into an [`rfc4::Movement`], so that everything
 //! downstream (`MessageProcessor` → `AvatarScene` transform updates) is reused verbatim — the
@@ -18,11 +19,14 @@
 //! arriving over LiveKit and converges on the same wallet address.
 
 use std::collections::{HashMap, HashSet};
+use std::time::Instant;
 
 use ethers_core::types::H160;
 use glam::Vec3;
 
+use super::clips::{ClipReceiver, FEATURE_SCENE_ANIMATION};
 use crate::auth::wallet::AsH160;
+use crate::comms::player_clip::PlayerClipChange;
 use crate::dcl::components::proto_components::{kernel::comms::rfc4, pulse};
 
 /// World ↔ parcel mapping, mirroring the server's `ParcelEncoder`. The server folds `Padding` into
@@ -125,6 +129,8 @@ pub enum PulseEvent {
     Connected {
         success: bool,
         error: Option<String>,
+        /// The server carries the clips that scenes play on the players.
+        carries_clips: bool,
     },
     /// Reconstructed full movement state for a subject, ready to push through the rfc4 pipeline.
     /// `teleport` marks state from a `TeleportPerformed` — the bridge sets `is_instant` so the
@@ -133,6 +139,11 @@ pub enum PulseEvent {
         address: H160,
         movement: Box<rfc4::Movement>,
         teleport: bool,
+    },
+    /// What a scene plays on the subject changed. Follows the `Movement` it came with.
+    Clip {
+        address: H160,
+        change: PlayerClipChange,
     },
     /// Subject entered the interest set (or connected). Establishes the subject↔wallet alias.
     Joined {
@@ -291,6 +302,8 @@ pub struct PulseDecoder {
     /// repeat the (reliable) request once per packet until the server's full state lands.
     /// Cleared when the resync resolves (an applied full state / fresh join), or on leave.
     pending_resync: HashSet<u32>,
+    /// None on a server that does not carry them.
+    clips: Option<ClipReceiver>,
 }
 
 impl PulseDecoder {
@@ -299,6 +312,7 @@ impl PulseDecoder {
             grid,
             subjects: HashMap::new(),
             pending_resync: HashSet::new(),
+            clips: None,
         }
     }
 
@@ -309,7 +323,7 @@ impl PulseDecoder {
     }
 
     /// Decode one server message, advancing per-subject state and emitting downstream events.
-    pub fn handle(&mut self, msg: pulse::ServerMessage) -> Vec<PulseEvent> {
+    pub fn handle(&mut self, msg: pulse::ServerMessage, now: Instant) -> Vec<PulseEvent> {
         use pulse::server_message::Message;
 
         let Some(message) = msg.message else {
@@ -317,14 +331,19 @@ impl PulseDecoder {
         };
 
         match message {
-            Message::Handshake(h) => vec![PulseEvent::Connected {
-                success: h.success,
-                error: h.error,
-            }],
-            Message::PlayerJoined(j) => self.on_joined(j),
+            Message::Handshake(h) => {
+                let carries_clips = h.protocol_features & FEATURE_SCENE_ANIMATION != 0;
+                self.clips = carries_clips.then(ClipReceiver::default);
+                vec![PulseEvent::Connected {
+                    success: h.success,
+                    error: h.error,
+                    carries_clips,
+                }]
+            }
+            Message::PlayerJoined(j) => self.on_joined(j, now),
             Message::PlayerLeft(l) => self.on_left(l.subject_id),
             Message::PlayerStateFull(f) => {
-                self.on_full(f.subject_id, f.sequence, f.server_tick, f.state, false)
+                self.on_full(f.subject_id, f.sequence, f.server_tick, f.state, false, now)
             }
             // Teleport / emote start / stop all piggyback full state; treat them as a full refresh
             // so the subject's position never goes stale, then (for emotes) emit the emote event so
@@ -332,7 +351,7 @@ impl PulseDecoder {
             // before the emote starts. Teleport is flagged so the avatar snaps rather than
             // interpolates across the jump.
             Message::Teleported(t) => {
-                self.on_full(t.subject_id, t.sequence, t.server_tick, t.state, true)
+                self.on_full(t.subject_id, t.sequence, t.server_tick, t.state, true, now)
             }
             Message::EmoteStarted(e) => {
                 let mut events = self.on_full(
@@ -341,6 +360,7 @@ impl PulseDecoder {
                     e.server_tick,
                     e.player_state,
                     false,
+                    now,
                 );
                 if let Some(subject) = self.subjects.get(&e.subject_id) {
                     events.push(PulseEvent::EmoteStart {
@@ -359,6 +379,7 @@ impl PulseDecoder {
                     e.server_tick,
                     e.player_state,
                     false,
+                    now,
                 );
                 if let Some(subject) = self.subjects.get(&e.subject_id) {
                     events.push(PulseEvent::EmoteStop {
@@ -367,12 +388,22 @@ impl PulseDecoder {
                 }
                 events
             }
-            Message::PlayerStateDelta(d) => self.on_delta(d),
+            Message::PlayerStateDelta(d) => self.on_delta(d, now),
+            Message::SceneContentKey(key) => {
+                let ready = self.clips.as_mut().map(|clips| clips.named(key, now));
+                let ready = ready.unwrap_or_default().into_iter();
+                ready
+                    .filter_map(|(subject_id, change)| {
+                        let address = self.subjects.get(&subject_id)?.wallet;
+                        Some(PulseEvent::Clip { address, change })
+                    })
+                    .collect()
+            }
             Message::PlayerProfileVersionAnnounced(p) => self.on_profile(p.subject_id, p.version),
         }
     }
 
-    fn on_joined(&mut self, joined: pulse::PlayerJoined) -> Vec<PulseEvent> {
+    fn on_joined(&mut self, joined: pulse::PlayerJoined, now: Instant) -> Vec<PulseEvent> {
         let Some(full) = joined.state else {
             return Vec::new();
         };
@@ -427,11 +458,18 @@ impl PulseDecoder {
             // then latches until the next update (never, for a stationary peer).
             teleport: true,
         });
+        if let Some(clips) = &mut self.clips {
+            let changes = clips.joined(full.subject_id, state.scene_animation, now);
+            events.extend(clip_events(address, changes));
+        }
         events
     }
 
     fn on_left(&mut self, subject_id: u32) -> Vec<PulseEvent> {
         self.pending_resync.remove(&subject_id);
+        if let Some(clips) = &mut self.clips {
+            clips.left(subject_id);
+        }
         match self.subjects.remove(&subject_id) {
             Some(subject) => vec![PulseEvent::Left {
                 address: subject.wallet,
@@ -449,6 +487,7 @@ impl PulseDecoder {
         server_tick: u32,
         state: Option<pulse::PlayerState>,
         teleport: bool,
+        now: Instant,
     ) -> Vec<PulseEvent> {
         let Some(state) = state else {
             return Vec::new();
@@ -463,11 +502,16 @@ impl PulseDecoder {
         // An applied full state resolves any in-flight resync for this subject.
         self.pending_resync.remove(&subject_id);
         let movement = self.to_movement_for(subject_id, server_tick);
-        vec![PulseEvent::Movement {
+        let mut events = vec![PulseEvent::Movement {
             address,
             movement: Box::new(movement),
             teleport,
-        }]
+        }];
+        if let Some(clips) = &mut self.clips {
+            let changes = clips.full(subject_id, state.scene_animation, now);
+            events.extend(clip_events(address, changes));
+        }
+        events
     }
 
     /// Emit a `ResyncRequest` unless one is already in flight for this subject: the request
@@ -485,7 +529,7 @@ impl PulseDecoder {
         }
     }
 
-    fn on_delta(&mut self, delta: pulse::PlayerStateDeltaTier0) -> Vec<PulseEvent> {
+    fn on_delta(&mut self, delta: pulse::PlayerStateDeltaTier0, now: Instant) -> Vec<PulseEvent> {
         let Some(subject) = self.subjects.get_mut(&delta.subject_id) else {
             // No baseline yet — ask the server for full state (known_seq 0 = "I have nothing").
             return self.request_resync(delta.subject_id, 0);
@@ -509,11 +553,16 @@ impl PulseDecoder {
         // A delta lining back up with our window also resolves any in-flight resync.
         self.pending_resync.remove(&delta.subject_id);
         let movement = self.to_movement_for(delta.subject_id, delta.server_tick);
-        vec![PulseEvent::Movement {
+        let mut events = vec![PulseEvent::Movement {
             address,
             movement: Box::new(movement),
             teleport: false,
-        }]
+        }];
+        if let Some(clips) = &mut self.clips {
+            let changes = clips.delta(delta.subject_id, delta.scene_animation_changes, now);
+            events.extend(clip_events(address, changes));
+        }
+        events
     }
 
     fn on_profile(&self, subject_id: u32, version: i32) -> Vec<PulseEvent> {
@@ -583,6 +632,12 @@ impl PulseDecoder {
             head_pitch: state.head_pitch.map(signed_angle).unwrap_or(0.0),
         }
     }
+}
+
+fn clip_events(address: H160, changes: Vec<PlayerClipChange>) -> impl Iterator<Item = PulseEvent> {
+    changes
+        .into_iter()
+        .map(move |change| PulseEvent::Clip { address, change })
 }
 
 fn flag(flags: u32, f: pulse::PlayerAnimationFlags) -> bool {
@@ -671,6 +726,8 @@ pub fn from_movement(movement: &rfc4::Movement, grid: &PulseParcelGrid) -> pulse
         point_at_z: movement
             .is_pointing_at
             .then(|| P::point_at_z_quantized(movement.point_at_z)),
+        // `PulseRoom` puts it in as the state goes out.
+        scene_animation: None,
     }
 }
 
@@ -763,7 +820,10 @@ mod tests {
     fn join_emits_alias_and_world_movement() {
         let mut decoder = PulseDecoder::new(PulseParcelGrid::default());
         let grounded = pulse::PlayerAnimationFlags::Grounded as u32;
-        let events = decoder.handle(server_msg(joined(5, (1.0, 2.0, 3.0), grounded)));
+        let events = decoder.handle(
+            server_msg(joined(5, (1.0, 2.0, 3.0), grounded)),
+            Instant::now(),
+        );
 
         let join = events
             .iter()
@@ -796,7 +856,7 @@ mod tests {
     #[test]
     fn in_sequence_delta_applies_and_dequantizes() {
         let mut decoder = PulseDecoder::new(PulseParcelGrid::default());
-        decoder.handle(server_msg(joined(5, (1.0, 2.0, 3.0), 0)));
+        decoder.handle(server_msg(joined(5, (1.0, 2.0, 3.0), 0)), Instant::now());
 
         // position_x is local, 8 bits over [0,16]; encoded 128 → 128/255*16 ≈ 8.031.
         let delta = pulse::PlayerStateDeltaTier0 {
@@ -807,9 +867,10 @@ mod tests {
             position_x: Some(128),
             ..Default::default()
         };
-        let movement = only_movement(decoder.handle(server_msg(
-            pulse::server_message::Message::PlayerStateDelta(delta),
-        )));
+        let movement = only_movement(decoder.handle(
+            server_msg(pulse::server_message::Message::PlayerStateDelta(delta)),
+            Instant::now(),
+        ));
 
         // local x replaced (8.031), y/z carried forward from the join (2, 3); parcel base (160, 320).
         approx(movement.position_x, 168.031);
@@ -833,19 +894,22 @@ mod tests {
         let state = from_movement(&movement, &grid);
 
         let mut decoder = PulseDecoder::new(grid);
-        let out = only_movement(decoder.handle(server_msg(
-            pulse::server_message::Message::PlayerJoined(pulse::PlayerJoined {
-                user_id: WALLET.to_string(),
-                profile_version: 1,
-                state: Some(pulse::PlayerStateFull {
-                    subject_id: SUBJECT,
-                    sequence: 1,
-                    server_tick: 1000,
-                    state: Some(state),
-                }),
-                realm: "main".to_owned(),
-            }),
-        )));
+        let out = only_movement(decoder.handle(
+            server_msg(pulse::server_message::Message::PlayerJoined(
+                pulse::PlayerJoined {
+                    user_id: WALLET.to_string(),
+                    profile_version: 1,
+                    state: Some(pulse::PlayerStateFull {
+                        subject_id: SUBJECT,
+                        sequence: 1,
+                        server_tick: 1000,
+                        state: Some(state),
+                    }),
+                    realm: "main".to_owned(),
+                },
+            )),
+            Instant::now(),
+        ));
 
         // 7 bits over 360° ≈ 2.83°/step.
         assert!(
@@ -874,19 +938,22 @@ mod tests {
         let state = from_movement(&movement, &grid);
 
         let mut decoder = PulseDecoder::new(grid);
-        let out = only_movement(decoder.handle(server_msg(
-            pulse::server_message::Message::PlayerJoined(pulse::PlayerJoined {
-                user_id: WALLET.to_string(),
-                profile_version: 1,
-                state: Some(pulse::PlayerStateFull {
-                    subject_id: SUBJECT,
-                    sequence: 1,
-                    server_tick: 1000,
-                    state: Some(state),
-                }),
-                realm: "main".to_owned(),
-            }),
-        )));
+        let out = only_movement(decoder.handle(
+            server_msg(pulse::server_message::Message::PlayerJoined(
+                pulse::PlayerJoined {
+                    user_id: WALLET.to_string(),
+                    profile_version: 1,
+                    state: Some(pulse::PlayerStateFull {
+                        subject_id: SUBJECT,
+                        sequence: 1,
+                        server_tick: 1000,
+                        state: Some(state),
+                    }),
+                    realm: "main".to_owned(),
+                },
+            )),
+            Instant::now(),
+        ));
 
         assert!(out.head_ik_yaw_enabled && out.head_ik_pitch_enabled);
         // 7 bits over 360° ≈ 2.83°/step.
@@ -901,7 +968,7 @@ mod tests {
     #[test]
     fn sequence_gap_requests_resync_without_applying() {
         let mut decoder = PulseDecoder::new(PulseParcelGrid::default());
-        decoder.handle(server_msg(joined(5, (1.0, 2.0, 3.0), 0)));
+        decoder.handle(server_msg(joined(5, (1.0, 2.0, 3.0), 0)), Instant::now());
 
         // baseline_seq 4 ≠ our last_seq 5 → we missed an intermediate delta.
         let delta = pulse::PlayerStateDeltaTier0 {
@@ -911,9 +978,10 @@ mod tests {
             position_x: Some(200),
             ..Default::default()
         };
-        let events = decoder.handle(server_msg(
-            pulse::server_message::Message::PlayerStateDelta(delta),
-        ));
+        let events = decoder.handle(
+            server_msg(pulse::server_message::Message::PlayerStateDelta(delta)),
+            Instant::now(),
+        );
 
         assert_eq!(events.len(), 1);
         match &events[0] {
@@ -928,7 +996,7 @@ mod tests {
     #[test]
     fn stale_delta_is_dropped() {
         let mut decoder = PulseDecoder::new(PulseParcelGrid::default());
-        decoder.handle(server_msg(joined(5, (1.0, 2.0, 3.0), 0)));
+        decoder.handle(server_msg(joined(5, (1.0, 2.0, 3.0), 0)), Instant::now());
 
         // new_seq 5 == last_seq 5 → already applied.
         let delta = pulse::PlayerStateDeltaTier0 {
@@ -938,16 +1006,17 @@ mod tests {
             ..Default::default()
         };
         assert!(decoder
-            .handle(server_msg(
-                pulse::server_message::Message::PlayerStateDelta(delta)
-            ))
+            .handle(
+                server_msg(pulse::server_message::Message::PlayerStateDelta(delta)),
+                Instant::now()
+            )
             .is_empty());
     }
 
     #[test]
     fn resync_requested_once_until_resolved() {
         let mut decoder = PulseDecoder::new(PulseParcelGrid::default());
-        decoder.handle(server_msg(joined(5, (1.0, 2.0, 3.0), 0)));
+        decoder.handle(server_msg(joined(5, (1.0, 2.0, 3.0), 0)), Instant::now());
 
         let gap_delta = |new_seq: u32| {
             pulse::server_message::Message::PlayerStateDelta(pulse::PlayerStateDeltaTier0 {
@@ -961,24 +1030,33 @@ mod tests {
         // First gap delta requests a resync; follow-ups while it's in flight must not —
         // a 10 Hz delta stream would otherwise repeat the reliable request per packet.
         assert!(matches!(
-            decoder.handle(server_msg(gap_delta(7))).as_slice(),
+            decoder
+                .handle(server_msg(gap_delta(7)), Instant::now())
+                .as_slice(),
             [PulseEvent::Resync(_)]
         ));
-        assert!(decoder.handle(server_msg(gap_delta(8))).is_empty());
+        assert!(decoder
+            .handle(server_msg(gap_delta(8)), Instant::now())
+            .is_empty());
 
         // The server's full state resolves it...
-        decoder.handle(server_msg(pulse::server_message::Message::PlayerStateFull(
-            pulse::PlayerStateFull {
-                subject_id: SUBJECT,
-                sequence: 9,
-                server_tick: 2000,
-                state: Some(player_state((1.0, 2.0, 3.0), 0)),
-            },
-        )));
+        decoder.handle(
+            server_msg(pulse::server_message::Message::PlayerStateFull(
+                pulse::PlayerStateFull {
+                    subject_id: SUBJECT,
+                    sequence: 9,
+                    server_tick: 2000,
+                    state: Some(player_state((1.0, 2.0, 3.0), 0)),
+                },
+            )),
+            Instant::now(),
+        );
 
         // ...and a later gap may request again.
         assert!(matches!(
-            decoder.handle(server_msg(gap_delta(12))).as_slice(),
+            decoder
+                .handle(server_msg(gap_delta(12)), Instant::now())
+                .as_slice(),
             [PulseEvent::Resync(_)]
         ));
     }
@@ -992,9 +1070,10 @@ mod tests {
             new_seq: 1,
             ..Default::default()
         };
-        let events = decoder.handle(server_msg(
-            pulse::server_message::Message::PlayerStateDelta(delta),
-        ));
+        let events = decoder.handle(
+            server_msg(pulse::server_message::Message::PlayerStateDelta(delta)),
+            Instant::now(),
+        );
         match &events[0] {
             PulseEvent::Resync(r) => {
                 assert_eq!(r.subject_id, 99);
@@ -1011,22 +1090,26 @@ mod tests {
             ..Default::default()
         };
         assert!(decoder
-            .handle(server_msg(
-                pulse::server_message::Message::PlayerStateDelta(delta)
-            ))
+            .handle(
+                server_msg(pulse::server_message::Message::PlayerStateDelta(delta)),
+                Instant::now()
+            )
             .is_empty());
     }
 
     #[test]
     fn left_drops_subject_and_emits_address() {
         let mut decoder = PulseDecoder::new(PulseParcelGrid::default());
-        decoder.handle(server_msg(joined(5, (1.0, 2.0, 3.0), 0)));
+        decoder.handle(server_msg(joined(5, (1.0, 2.0, 3.0), 0)), Instant::now());
 
-        let events = decoder.handle(server_msg(pulse::server_message::Message::PlayerLeft(
-            pulse::PlayerLeft {
-                subject_id: SUBJECT,
-            },
-        )));
+        let events = decoder.handle(
+            server_msg(pulse::server_message::Message::PlayerLeft(
+                pulse::PlayerLeft {
+                    subject_id: SUBJECT,
+                },
+            )),
+            Instant::now(),
+        );
         match &events[0] {
             PulseEvent::Left { address } => assert_eq!(*address, wallet()),
             other => panic!("expected Left, got {other:?}"),
@@ -1041,9 +1124,10 @@ mod tests {
         };
         assert!(matches!(
             decoder
-                .handle(server_msg(
-                    pulse::server_message::Message::PlayerStateDelta(delta)
-                ))
+                .handle(
+                    server_msg(pulse::server_message::Message::PlayerStateDelta(delta)),
+                    Instant::now()
+                )
                 .as_slice(),
             [PulseEvent::Resync(_)]
         ));
@@ -1052,24 +1136,27 @@ mod tests {
     #[test]
     fn subject_slot_reuse_replaces_binding() {
         let mut decoder = PulseDecoder::new(PulseParcelGrid::default());
-        decoder.handle(server_msg(joined(5, (1.0, 2.0, 3.0), 0)));
+        decoder.handle(server_msg(joined(5, (1.0, 2.0, 3.0), 0)), Instant::now());
 
         // The server recycles ENet slot indices: a new PlayerJoined on the same subject_id is a
         // different peer and must replace the wallet binding and the sequence window.
         const OTHER_WALLET: &str = "0x0000000000000000000000000000000000000002";
-        let events = decoder.handle(server_msg(pulse::server_message::Message::PlayerJoined(
-            pulse::PlayerJoined {
-                user_id: OTHER_WALLET.to_string(),
-                profile_version: 1,
-                state: Some(pulse::PlayerStateFull {
-                    subject_id: SUBJECT,
-                    sequence: 1,
-                    server_tick: 2000,
-                    state: Some(player_state((4.0, 0.0, 4.0), 0)),
-                }),
-                realm: "main".to_owned(),
-            },
-        )));
+        let events = decoder.handle(
+            server_msg(pulse::server_message::Message::PlayerJoined(
+                pulse::PlayerJoined {
+                    user_id: OTHER_WALLET.to_string(),
+                    profile_version: 1,
+                    state: Some(pulse::PlayerStateFull {
+                        subject_id: SUBJECT,
+                        sequence: 1,
+                        server_tick: 2000,
+                        state: Some(player_state((4.0, 0.0, 4.0), 0)),
+                    }),
+                    realm: "main".to_owned(),
+                },
+            )),
+            Instant::now(),
+        );
         let join_addr = events
             .iter()
             .find_map(|e| match e {
@@ -1099,9 +1186,10 @@ mod tests {
             ..Default::default()
         };
         match decoder
-            .handle(server_msg(
-                pulse::server_message::Message::PlayerStateDelta(delta),
-            ))
+            .handle(
+                server_msg(pulse::server_message::Message::PlayerStateDelta(delta)),
+                Instant::now(),
+            )
             .as_slice()
         {
             [PulseEvent::Resync(r)] => assert_eq!(r.known_seq, 1),

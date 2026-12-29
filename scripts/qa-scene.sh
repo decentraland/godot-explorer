@@ -48,6 +48,8 @@ for _ in $(seq 1 30); do curl -fs "$REALM/about" >/dev/null && break; sleep 1; d
 curl -fs "$REALM/about" >/dev/null || { echo "the QA realm did not come up on :$PORT" >&2; exit 1; }
 
 ARGS=(--path "$ROOT/godot" --realm "$REALM" --location "$PARCEL")
+# As in scripts/ci/scene-tests.sh: off by default behind a remote flag.
+ARGS+=(--avatar-movement)
 if [ -n "$SHOT" ]; then
   if ! nc -z 127.0.0.1 9231 2>/dev/null; then
     (cd "$ROOT" && exec cargo run -q -- debug-hub) >/dev/null 2>&1 &

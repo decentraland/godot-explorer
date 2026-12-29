@@ -3,7 +3,10 @@ use std::collections::HashSet;
 use ethers_core::types::H160;
 use glam::Vec3;
 
-use crate::{comms::profile::UserProfile, dcl::components::proto_components::kernel::comms::rfc4};
+use crate::{
+    comms::{player_clip::PlayerClipChange, profile::UserProfile},
+    dcl::components::proto_components::kernel::comms::rfc4,
+};
 
 /// What the comms layer drives on the avatars; the engine implements it over `AvatarScene`.
 pub trait AvatarSink {
@@ -29,6 +32,8 @@ pub trait AvatarSink {
     /// `mask` uses the internal convention: -1 = full body, 0 = upper body.
     fn play_emote(&mut self, alias: u32, urn: &str, mask: i64);
     fn stop_emote(&mut self, alias: u32);
+    /// What a scene plays on the avatar changed.
+    fn play_clip(&mut self, alias: u32, change: PlayerClipChange);
     fn reset_movement_dedup(&mut self, alias: u32);
     fn spawn_voice_channel(
         &mut self,

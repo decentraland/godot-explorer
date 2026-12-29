@@ -66,10 +66,11 @@ impl INode3D for AvatarSfxs {
         let Some(avatar) = self.avatar() else {
             return;
         };
-        let (blocked, land, run, jog, walk, rise) = {
+        let (blocked, silent, land, run, jog, walk, rise) = {
             let avatar = avatar.bind();
             (
                 avatar.blocked,
+                avatar.scene_clips.replaces_native(),
                 avatar.land,
                 avatar.run,
                 avatar.jog,
@@ -77,7 +78,11 @@ impl INode3D for AvatarSfxs {
                 avatar.rise,
             )
         };
-        if blocked {
+        if silent {
+            // The scene plays its own; a change meanwhile is not a jump to play afterwards.
+            self.last_land = land;
+        }
+        if blocked || silent {
             return;
         }
         let (Some(mut steps), Some(mut effects)) = (

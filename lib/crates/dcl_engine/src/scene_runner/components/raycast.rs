@@ -5,6 +5,7 @@ use crate::{
                 self,
                 sdk::components::{
                     common::RaycastHit, pb_raycast, PbRaycast, PbRaycastResult, RaycastQueryType,
+                    RaycastShape,
                 },
             },
             SceneComponentId, SceneEntityId,
@@ -16,16 +17,24 @@ use crate::{
     },
     engine::local_task::defer,
     godot_classes::dcl_global::DclGlobal,
-    scene_runner::{components::physics_layers, scene::Scene},
+    scene_runner::{
+        components::{avatar_cast::AvatarCast, physics_layers},
+        scene::Scene,
+    },
 };
 use godot::{
     classes::{PhysicsDirectSpaceState3D, PhysicsRayQueryParameters3D},
     prelude::*,
 };
 
-pub fn update_raycasts(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
+/// Longest ray, whatever the scene asks for.
+const MAX_RAYCAST_DISTANCE: f32 = 1000.0;
+/// Hits of a RQT_QUERY_ALL raycast at most.
+const MAX_RAYCAST_HITS: usize = 11;
+
+/// Takes note of the raycasts the output being applied asks for; `run_raycasts` casts them.
+pub fn update_raycasts(scene: &mut Scene, crdt_state: &SceneCrdtState) {
     let dirty_lww_components = &scene.current_dirty.lww_components;
-    let mut one_shot_raycast = Vec::new();
     let raycast_component = SceneCrdtStateProtoComponents::get_raycast(crdt_state);
 
     if let Some(raycast_dirty) = dirty_lww_components.get(&SceneComponentId::RAYCAST) {
@@ -40,26 +49,31 @@ pub fn update_raycasts(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
                 if raycast_value.continuous() {
                     scene.continuos_raycast.insert(*entity);
                 } else {
-                    one_shot_raycast.push(*entity);
+                    scene.continuos_raycast.remove(entity);
+                    scene.pending_raycasts.insert(*entity);
                 }
             } else {
                 scene.continuos_raycast.remove(entity);
             }
         }
     }
+}
 
-    if one_shot_raycast.is_empty() && scene.continuos_raycast.is_empty() {
+/// Casts into the reply being built, so the results match the player and camera poses that the
+/// same reply carries.
+pub fn run_raycasts(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
+    if scene.pending_raycasts.is_empty() && scene.continuos_raycast.is_empty() {
         return;
     }
 
-    let raycasts = one_shot_raycast
-        .iter()
-        .chain(scene.continuos_raycast.iter());
+    let mut raycasts = std::mem::take(&mut scene.pending_raycasts);
+    raycasts.extend(scene.continuos_raycast.iter().copied());
+    let raycast_component = SceneCrdtStateProtoComponents::get_raycast(crdt_state);
     let mut raycast_results = Vec::new();
     for entity in raycasts {
-        let (_, node_3d) = scene.godot_dcl_scene.ensure_node_3d(entity);
+        let (_, node_3d) = scene.godot_dcl_scene.ensure_node_3d(&entity);
 
-        let Some(raycast) = raycast_component.get(entity) else {
+        let Some(raycast) = raycast_component.get(&entity) else {
             continue;
         };
 
@@ -75,11 +89,11 @@ pub fn update_raycasts(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
         SceneCrdtStateProtoComponents::get_raycast_result_mut(crdt_state);
 
     for (entity, result) in raycast_results {
-        raycast_result_component.put(*entity, Some(result));
+        raycast_result_component.put(entity, Some(result));
     }
 }
 
-fn do_raycast(scene: &Scene, node_3d: &Gd<Node3D>, raycast: &PbRaycast) -> PbRaycastResult {
+fn do_raycast(scene: &mut Scene, node_3d: &Gd<Node3D>, raycast: &PbRaycast) -> PbRaycastResult {
     let tick_number = scene.tick_number;
     let query_type = match RaycastQueryType::from_i32(raycast.query_type) {
         Some(query_type) => {
@@ -140,11 +154,11 @@ fn do_raycast(scene: &Scene, node_3d: &Gd<Node3D>, raycast: &PbRaycast) -> PbRay
         None => Vector3::UP,
     }
     .normalized();
-    let raycast_distance = raycast.max_distance.max(1000.0); // engine constraints
+    let raycast_distance = raycast.max_distance.clamp(0.0, MAX_RAYCAST_DISTANCE);
     let raycast_to = raycast_from + direction * raycast_distance;
 
     // TODO: check unwrap
-    let space = node_3d
+    let mut space = node_3d
         .get_world_3d()
         .unwrap()
         .get_direct_space_state()
@@ -161,39 +175,31 @@ fn do_raycast(scene: &Scene, node_3d: &Gd<Node3D>, raycast: &PbRaycast) -> PbRay
     let (origin, target) = (raycast_from, raycast_to);
     defer(move || DclGlobal::add_raycast(id, 1.0, origin, target));
 
-    let hits = match query_type {
-        RaycastQueryType::RqtHitFirst => {
-            match get_raycast_hit(scene, space.clone(), raycast_query.clone()) {
-                Some((Some(hit), _)) => vec![hit],
-                _ => vec![],
-            }
-        }
-        RaycastQueryType::RqtQueryAll => {
-            let mut counter = 0;
-            let mut hits = vec![];
-            while let Some((hit, rid)) =
-                get_raycast_hit(scene, space.clone(), raycast_query.clone())
-            {
-                if let Some(hit) = hit {
-                    hits.push(hit);
-                }
-
-                let mut arr = raycast_query.get_exclude();
-                arr.push(rid);
-                raycast_query.set_exclude(&arr);
-
-                // Limitation up to 10 hitss
-                counter += 1;
-                if counter > 10 {
-                    break;
-                }
-            }
-            hits
-        }
-        _ => {
-            vec![]
-        }
+    let max_hits = match query_type {
+        RaycastQueryType::RqtHitFirst => 1,
+        RaycastQueryType::RqtQueryAll => MAX_RAYCAST_HITS,
+        RaycastQueryType::RqtNone => 0,
     };
+    let include_world = raycast.include_world();
+    let mut avatar_cast = (raycast.shape() == RaycastShape::RsAvatar)
+        .then(|| scene.avatar_cast.take().unwrap_or_default());
+    let mut hits = vec![];
+    for _ in 0..max_hits {
+        let found = match avatar_cast.as_mut() {
+            Some(cast) => get_avatar_hit(scene, &mut space, cast, &raycast_query, include_world),
+            None => get_raycast_hit(scene, &mut space, &raycast_query, include_world),
+        };
+        let Some((hit, rid)) = found else {
+            break;
+        };
+        hits.extend(hit);
+        let mut exclude = raycast_query.get_exclude();
+        exclude.push(rid);
+        raycast_query.set_exclude(&exclude);
+    }
+    if avatar_cast.is_some() {
+        scene.avatar_cast = avatar_cast;
+    }
 
     PbRaycastResult {
         // timestamp is a correlation id, copied from the PBRaycast
@@ -217,12 +223,73 @@ fn do_raycast(scene: &Scene, node_3d: &Gd<Node3D>, raycast: &PbRaycast) -> PbRay
     }
 }
 
+/// Whose collider a cast met, as far as the casting scene may know.
+enum HitOwner {
+    Entity(u32),
+    /// Something of another scene or of the world: its identity stays hidden.
+    World,
+}
+
+/// None when the collider ends the query without counting as a hit.
+fn hit_owner(scene: &Scene, collider: &Gd<Object>, include_world: bool) -> Option<HitOwner> {
+    if collider.has_meta("dcl_entity_id")
+        && collider.get_meta("dcl_scene_id").to::<i32>() == scene.scene_id.0
+    {
+        let entity_id = collider.get_meta("dcl_entity_id").to::<i32>();
+        return Some(HitOwner::Entity(entity_id as u32));
+    }
+    include_world.then_some(HitOwner::World)
+}
+
+fn get_avatar_hit(
+    scene: &Scene,
+    space: &mut Gd<PhysicsDirectSpaceState3D>,
+    cast: &mut AvatarCast,
+    raycast_query: &Gd<PhysicsRayQueryParameters3D>,
+    include_world: bool,
+) -> Option<(Option<RaycastHit>, Rid)> {
+    let from = raycast_query.get_from();
+    let motion = raycast_query.get_to() - from;
+    let hit = cast.nearest(
+        space,
+        from,
+        motion,
+        raycast_query.get_collision_mask(),
+        &raycast_query.get_exclude(),
+    )?;
+    let Some(collider) = hit.collider else {
+        return Some((None, hit.rid));
+    };
+    let owner = hit_owner(scene, &collider, include_world)?;
+    let (entity_id, mesh_name) = match owner {
+        HitOwner::Entity(id) => (Some(id), RaycastHit::mesh_name_of(&collider)),
+        HitOwner::World => (None, None),
+    };
+    let scene_position = scene.godot_dcl_scene.root_node_3d.get_global_position();
+    let to_scene = |v: Vector3| proto_components::common::Vector3 {
+        x: v.x,
+        y: v.y,
+        z: -v.z,
+    };
+    let raycast_hit = RaycastHit {
+        position: Some(to_scene(hit.position - scene_position)),
+        global_origin: Some(to_scene(from - scene_position)),
+        direction: Some(to_scene(motion)),
+        normal_hit: Some(to_scene(hit.normal)),
+        length: hit.distance,
+        mesh_name,
+        entity_id,
+    };
+    Some((Some(raycast_hit), hit.rid))
+}
+
 fn get_raycast_hit(
     scene: &Scene,
-    mut space: Gd<PhysicsDirectSpaceState3D>,
-    raycast_query: Gd<PhysicsRayQueryParameters3D>,
+    space: &mut Gd<PhysicsDirectSpaceState3D>,
+    raycast_query: &Gd<PhysicsRayQueryParameters3D>,
+    include_world: bool,
 ) -> Option<(Option<RaycastHit>, Rid)> {
-    let raycast_result = space.intersect_ray(&raycast_query);
+    let raycast_result = space.intersect_ray(raycast_query);
     let rid = raycast_result.get("rid")?.to::<Rid>();
     let Some(collider) = raycast_result
         .get("collider")
@@ -232,27 +299,23 @@ fn get_raycast_hit(
         return Some((None, rid));
     };
 
-    let has_dcl_entity_id = collider.has_meta("dcl_entity_id");
-
     // Note here, if the collider is not in the scene, it stops all query type
-    if !has_dcl_entity_id {
-        return None;
-    }
-
-    let dcl_entity_id = collider.get_meta("dcl_entity_id").to::<i32>();
-    let dcl_scene_id = collider.get_meta("dcl_scene_id").to::<i32>();
-
-    if dcl_scene_id != scene.scene_id.0 {
-        return None;
-    }
+    let owner = hit_owner(scene, &collider, include_world)?;
+    let entity_id = match owner {
+        HitOwner::Entity(id) => Some(id),
+        HitOwner::World => None,
+    };
 
     let scene_position = scene.godot_dcl_scene.root_node_3d.get_global_position();
-    let raycast_data: RaycastHit = RaycastHit::from_godot_raycast(
+    let mut raycast_data: RaycastHit = RaycastHit::from_godot_raycast(
         scene_position,
         raycast_query.get_from(),
         &raycast_result,
-        Some(dcl_entity_id as u32),
+        entity_id,
     )?;
+    if entity_id.is_none() {
+        raycast_data.mesh_name = None;
+    }
 
     Some((Some(raycast_data), rid))
 }

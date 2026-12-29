@@ -405,12 +405,26 @@ fn main() -> io::Result<()> {
                     .find(|(file, _, _)| Some(*file) == file_name.as_deref());
                 if file_name.as_deref() == Some("avatar_emote_command.proto") {
                     proto_files.push(patched_avatar_emote_command_proto());
+                } else if file_name.as_deref() == Some("raycast.proto") {
+                    proto_files.push(patched_raycast_proto());
                 } else if let Some((_, message, field)) = font_src_patch {
                     proto_files.push(patched_font_src_proto(&entry.path(), message, field));
                 } else {
                     proto_files.push(entry.path());
                 }
             }
+        }
+    }
+
+    // Only when the pinned @dcl/protocol build lacks them.
+    for (id, name, source) in AVATAR_MOVEMENT_PROTOS {
+        if !proto_components.iter().any(|c| c.snake_name == *name) {
+            proto_components.push(Component {
+                id: *id,
+                pascal_name: snake_to_pascal(name),
+                snake_name: name.to_string(),
+            });
+            proto_files.push(added_component_proto(name, source));
         }
     }
 
@@ -428,9 +442,7 @@ fn main() -> io::Result<()> {
     // build script feature-free. options.proto must be in the compile set so the
     // FileDescriptorSet carries the quantization extension values for build_quant.
     proto_files.push(format!("{PROTO_FILES_BASE_DIR}decentraland/common/options.proto").into());
-    proto_files.push(format!("{PROTO_FILES_BASE_DIR}decentraland/pulse/pulse_shared.proto").into());
-    proto_files.push(format!("{PROTO_FILES_BASE_DIR}decentraland/pulse/pulse_client.proto").into());
-    proto_files.push(format!("{PROTO_FILES_BASE_DIR}decentraland/pulse/pulse_server.proto").into());
+    proto_files.extend(patched_pulse_protos());
 
     // Preview hot-reload protocol: the sdk-commands preview server broadcasts
     // WsSceneMessage frames over the preview WebSocket (see PreviewWebSocket).
@@ -494,6 +506,9 @@ fn main() -> io::Result<()> {
     // `cargo run -- install` updating @dcl/protocol leaves codegen stale.
     println!(
         "cargo:rerun-if-changed={PROTO_FILES_BASE_DIR}decentraland/sdk/components/avatar_emote_command.proto"
+    );
+    println!(
+        "cargo:rerun-if-changed={PROTO_FILES_BASE_DIR}decentraland/sdk/components/raycast.proto"
     );
 
     #[cfg(feature = "use_livekit")]
@@ -622,6 +637,226 @@ fn patched_avatar_emote_command_proto() -> std::path::PathBuf {
         .join(REL);
     fs::create_dir_all(dest.parent().unwrap()).expect("create proto_patched dir");
     fs::write(&dest, source).expect("write patched avatar_emote_command.proto");
+    dest
+}
+
+/// `PBAvatarMovement` and `PBAvatarMovementInfo`, written when the pinned @dcl/protocol build
+/// does not carry them. Copied from the protocol of dcl-one; field semantics are documented there.
+const AVATAR_MOVEMENT_PROTOS: &[(u32, &str, &str)] = &[
+    (
+        1501,
+        "avatar_movement",
+        r#"syntax = "proto3";
+package decentraland.sdk.components;
+import "decentraland/sdk/components/common/id.proto";
+import "decentraland/common/vectors.proto";
+option (common.ecs_component_id) = 1501;
+message PBAvatarMovement {
+  decentraland.common.Vector3 velocity = 1;
+  float orientation = 2;
+  optional decentraland.common.Vector3 ground_direction = 3;
+  optional bool walk_success = 4;
+  optional MovementAnimation animation = 5;
+  optional float tilt_pitch = 6;
+  optional float tilt_roll = 7;
+}
+message MovementAnimation {
+  string src = 1;
+  bool loop = 2;
+  float speed = 3;
+  bool idle = 4;
+  optional float transition_seconds = 5;
+  optional float playback_time = 6;
+  repeated string sounds = 7;
+}
+"#,
+    ),
+    (
+        1500,
+        "avatar_movement_info",
+        r#"syntax = "proto3";
+package decentraland.sdk.components;
+import "decentraland/sdk/components/common/id.proto";
+import "decentraland/common/vectors.proto";
+import "decentraland/sdk/components/avatar_locomotion_settings.proto";
+import "decentraland/sdk/components/input_modifier.proto";
+option (common.ecs_component_id) = 1500;
+message PBAvatarMovementInfo {
+  float step_time = 1;
+  float previous_step_time = 2;
+  decentraland.common.Vector3 requested_velocity = 3;
+  decentraland.common.Vector3 actual_velocity = 4;
+  decentraland.common.Vector3 external_velocity = 5;
+  decentraland.sdk.components.PBAvatarLocomotionSettings active_avatar_locomotion_settings = 6;
+  decentraland.sdk.components.PBInputModifier active_input_modifier = 7;
+  optional decentraland.common.Vector3 walk_target = 8;
+  optional float walk_threshold = 9;
+  optional AvatarAnimationState active_animation_state = 10;
+  optional decentraland.common.Vector3 legacy_impulse = 11;
+  optional decentraland.common.Vector3 legacy_force = 12;
+  optional decentraland.common.Vector3 physics_impulse = 13;
+  optional decentraland.common.Vector3 physics_force = 14;
+  optional decentraland.common.Vector3 collider_velocity = 15;
+  bool controlled = 16;
+  optional decentraland.common.Vector2 move_stick = 17;
+}
+message AvatarAnimationState {
+  string src = 1;
+  bool loop = 2;
+  float speed = 3;
+  bool idle = 4;
+  float playback_time = 5;
+  float duration = 6;
+  uint32 loop_count = 7;
+}
+"#,
+    ),
+];
+
+fn added_component_proto(name: &str, source: &str) -> std::path::PathBuf {
+    let rel = format!("decentraland/sdk/components/{name}.proto");
+    let dest = patched_proto_root().join(&rel);
+    fs::create_dir_all(dest.parent().unwrap()).expect("create proto_patched dir");
+    fs::write(&dest, source).unwrap_or_else(|_| panic!("write {rel}"));
+    println!("cargo:rerun-if-changed={PROTO_FILES_BASE_DIR}{rel}");
+    dest
+}
+
+/// The clip a scene plays on a player, in the Pulse messages: (file, text to find, text to put in
+/// its place), for when the pinned @dcl/protocol build does not carry it. Copied from the protocol
+/// of dcl-one; field semantics are documented there.
+const PULSE_SCENE_ANIMATION: &[(&str, &[(&str, &str)])] = &[
+    (
+        "pulse_shared",
+        &[(
+            "message PlayerState {",
+            r#"enum SceneAnimationFlags {
+  SAF_NONE = 0;
+  SAF_LOOP = 1;
+  SAF_IDLE = 2;
+}
+message SceneAnimation {
+  optional uint32 clip = 1;
+  optional uint32 speed = 2 [(decentraland.common.quantized) = { min: 0, max: 7.96875, bits: 8 }];
+  optional uint32 transition_seconds = 3 [(decentraland.common.quantized) = { min: 0, max: 3.175, bits: 7 }];
+  optional uint32 flags = 4;
+  optional uint32 tilt_pitch = 5 [(decentraland.common.quantized_power) = { max: 90, pow: 1, bits: 8 }];
+  optional uint32 tilt_roll = 6 [(decentraland.common.quantized_power) = { max: 90, pow: 1, bits: 8 }];
+  optional float playback_time = 7;
+  optional uint32 seek_count = 8;
+  repeated uint32 sounds = 9;
+  optional uint32 sound_count = 10;
+}
+message PlayerState {
+  optional SceneAnimation scene_animation = 19;
+"#,
+        )],
+    ),
+    (
+        "pulse_client",
+        &[
+            (
+                "message HandshakeRequest {",
+                "message HandshakeRequest {\n  uint32 protocol_features = 4;\n",
+            ),
+            (
+                "message ClientMessage {",
+                r#"message SceneContentRegistration {
+  uint32 index = 1;
+  string scene_hash = 2;
+  string content_hash = 3;
+}
+message ClientMessage {"#,
+            ),
+            (
+                "    TeleportRequest teleport = 7;",
+                "    TeleportRequest teleport = 7;\n    SceneContentRegistration scene_content = 15;",
+            ),
+        ],
+    ),
+    (
+        "pulse_server",
+        &[
+            (
+                "message HandshakeResponse {",
+                "message HandshakeResponse {\n  uint32 protocol_features = 3;\n",
+            ),
+            (
+                "message PlayerStateDeltaTier0 {",
+                r#"message SceneAnimationChange {
+  uint32 age_ms = 1;
+  SceneAnimation animation = 2;
+}
+message SceneContentKey {
+  uint32 id = 1;
+  string scene_hash = 2;
+  string content_hash = 3;
+}
+message PlayerStateDeltaTier0 {
+  repeated SceneAnimationChange scene_animation_changes = 23;
+"#,
+            ),
+            (
+                "      TeleportPerformed teleported = 9;",
+                "      TeleportPerformed teleported = 9;\n      SceneContentKey scene_content_key = 17;",
+            ),
+        ],
+    ),
+];
+
+/// The Pulse protos to compile: the npm files, or copies with `PULSE_SCENE_ANIMATION`.
+fn patched_pulse_protos() -> Vec<std::path::PathBuf> {
+    PULSE_SCENE_ANIMATION
+        .iter()
+        .map(|(name, edits)| {
+            let rel = format!("decentraland/pulse/{name}.proto");
+            let npm = format!("{PROTO_FILES_BASE_DIR}{rel}");
+            println!("cargo:rerun-if-changed={npm}");
+            let mut source = fs::read_to_string(&npm).unwrap_or_else(|_| {
+                panic!("read {rel} (run `cargo run -- install` to fetch protos)")
+            });
+            if source.contains("scene_animation") || source.contains("scene_content") {
+                return npm.into();
+            }
+            for (find, replace) in edits.iter() {
+                assert!(
+                    source.contains(find),
+                    "proto patch: `{find}` not found in {rel} — update the patch in build.rs"
+                );
+                source = source.replacen(find, replace, 1);
+            }
+            let dest = patched_proto_root().join(&rel);
+            fs::create_dir_all(dest.parent().unwrap()).expect("create proto_patched dir");
+            fs::write(&dest, source).unwrap_or_else(|_| panic!("write patched {rel}"));
+            dest
+        })
+        .collect()
+}
+
+/// Adds `PBRaycast.shape` and `include_world`, which the movement scenes cast with, when the
+/// pinned @dcl/protocol build does not carry them. The enum is at FILE scope as upstream (see
+/// `patched_avatar_emote_command_proto`).
+fn patched_raycast_proto() -> std::path::PathBuf {
+    const REL: &str = "decentraland/sdk/components/raycast.proto";
+    let mut source = fs::read_to_string(format!("{PROTO_FILES_BASE_DIR}{REL}"))
+        .expect("read raycast.proto (run `cargo run -- install` to fetch protos)");
+
+    if !source.contains("RaycastShape") {
+        // The message holds a `oneof`, so its own closing brace is the one before the next enum.
+        let close = source
+            .find("enum RaycastQueryType")
+            .and_then(|end| source[..end].rfind('}'))
+            .expect("proto patch: end of PBRaycast not found, update the patch in build.rs");
+        source.insert_str(
+            close,
+            "  optional RaycastShape shape = 11;\n  optional bool include_world = 12;\n",
+        );
+        source.push_str("\nenum RaycastShape {\n  RS_RAY = 0;\n  RS_AVATAR = 1;\n}\n");
+    }
+
+    let dest = patched_proto_root().join(REL);
+    fs::create_dir_all(dest.parent().unwrap()).expect("create proto_patched dir");
+    fs::write(&dest, source).expect("write patched raycast.proto");
     dest
 }
 

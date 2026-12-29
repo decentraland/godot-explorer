@@ -19,6 +19,7 @@ use crate::{
             MESSAGE_CHANNEL_SIZE, OUTGOING_CHANNEL_SIZE, PROFILE_REQUEST_INTERVAL_SECS,
             PROFILE_UPDATE_CHANNEL_SIZE, PULSE_ROOM_ID,
         },
+        player_clip::PlayerClipChange,
         profile::{ProfileNotFound, SerializedProfile, UserProfile},
         sink::{AvatarSink, SceneSink, SocialLists},
     },
@@ -63,13 +64,18 @@ pub enum MessageType {
     InitStreamerAudio(StreamerAudioInitData),
     StreamerAudioFrame(StreamerAudioFrameData),
     VideoTrackEnded(String), // Video track ended/unsubscribed (sid)
-    VideoTrackMuted { sid: String, muted: bool },
+    VideoTrackMuted {
+        sid: String,
+        muted: bool,
+    },
     ActiveSpeakersChanged(Vec<String>), // Ordered speaker identities, loudest first
-    PeerJoined,                         // Peer joined a room
-    PeerLeft,                           // Peer left a room
-    Disconnected(DisconnectReason),     // Disconnected from the server
-    PeerMetadata(String),               // Peer metadata (e.g., version info for staging/dev builds)
-    RoomMetadataChanged(String),        // Room metadata changed (e.g., ban list update)
+    /// What a scene plays on the peer changed (Pulse only)
+    SceneClip(PlayerClipChange),
+    PeerJoined,                     // Peer joined a room
+    PeerLeft,                       // Peer left a room
+    Disconnected(DisconnectReason), // Disconnected from the server
+    PeerMetadata(String),           // Peer metadata (e.g., version info for staging/dev builds)
+    RoomMetadataChanged(String),    // Room metadata changed (e.g., ban list update)
 }
 
 #[derive(Debug, Clone)]
@@ -1103,6 +1109,9 @@ impl MessageProcessor {
                     &room_id,
                 );
             }
+            MessageType::SceneClip(change) => {
+                self.avatars.play_clip(peer_alias, change.clone());
+            }
             MessageType::PeerJoined => {
                 // Peer joined event - ensure peer exists and update room activity
                 tracing::debug!(
@@ -1212,6 +1221,9 @@ impl MessageProcessor {
             if live { "pulse" } else { "livekit" }
         );
         self.avatars.reset_movement_dedup(alias);
+        if !live {
+            self.avatars.play_clip(alias, PlayerClipChange::default());
+        }
     }
 
     fn handle_peer_left(&mut self, address: H160, room_id: String) {
@@ -1948,6 +1960,7 @@ impl MessageProcessor {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::comms::player_clip::PlayerClip;
     use std::{cell::RefCell, rc::Rc};
 
     #[derive(Default)]
@@ -1986,6 +1999,10 @@ mod tests {
         }
         fn play_emote(&mut self, _: u32, _: &str, _: i64) {}
         fn stop_emote(&mut self, _: u32) {}
+        fn play_clip(&mut self, alias: u32, change: PlayerClipChange) {
+            let hash = change.clip.map(|clip| clip.hash);
+            self.0.borrow_mut().0.push(format!("clip {alias} {hash:?}"));
+        }
         fn reset_movement_dedup(&mut self, _: u32) {}
         fn spawn_voice_channel(&mut self, _: u32, _: u32, _: u32, _: u32) {}
         fn push_voice_frame(&mut self, _: u32, _: &[i16]) {}
@@ -1997,6 +2014,43 @@ mod tests {
         fn video_frame(&mut self, _: u32, _: u32, _: &[u8]) {}
         fn init_audio(&mut self, _: u32, _: u32, _: u32) {}
         fn audio_frame(&mut self, _: &[i16]) {}
+    }
+
+    #[test]
+    fn a_peers_clip_ends_when_it_leaves_pulse() {
+        let log = Rc::new(RefCell::new(AvatarLog::default()));
+        let mut processor = MessageProcessor::new(
+            H160::from_low_u64_be(0x1000),
+            None,
+            Box::new(RecordingAvatars(log.clone())),
+            Box::new(NoScenes),
+        );
+        let swims = PlayerClipChange {
+            clip: Some(PlayerClip {
+                hash: "swim".into(),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        for (message, room_id) in [
+            (MessageType::PeerJoined, "livekit"),
+            (MessageType::SceneClip(swims), PULSE_ROOM_ID),
+            (MessageType::PeerLeft, PULSE_ROOM_ID),
+        ] {
+            processor
+                .get_message_sender()
+                .try_send(IncomingMessage {
+                    message,
+                    address: H160::from_low_u64_be(0x2000),
+                    room_id: room_id.to_string(),
+                })
+                .unwrap();
+        }
+        processor.poll();
+        assert_eq!(
+            log.borrow().0,
+            ["add 1", r#"clip 1 Some("swim")"#, "clip 1 None"]
+        );
     }
 
     #[test]

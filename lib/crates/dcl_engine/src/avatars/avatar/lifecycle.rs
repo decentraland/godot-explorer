@@ -211,8 +211,13 @@ impl DclAvatar {
 
         // `is_grounded` suppresses the all-false window at the jump apex (the rise/fall deadband)
         // so idle does not leak in mid-air.
-        let idle =
-            self.is_grounded && !self.jog && !self.walk && !self.run && !self.rise && !self.fall;
+        let idle = self.scene_clips.stands()
+            || (self.is_grounded
+                && !self.jog
+                && !self.walk
+                && !self.run
+                && !self.rise
+                && !self.fall);
         self.emote_process(idle);
 
         // Masked (upper-body) emotes keep playing while moving, so idle cannot gate them:
@@ -224,13 +229,15 @@ impl DclAvatar {
                 .set_emoting(emoting, self.emote.playing_loop);
         }
         let (grounded, stunned) = self.locomotion_process(delta);
+        self.scene_clip_process(delta);
         self.update_glider_prop();
 
         // The rig is free for the IK when nothing else owns the pose.
         let rig_free = self.lod.state == LodState::Full
             && self.spawn_reveal.is_idle()
             && !crate::avatars::avatar::spawn_reveal::world_is_loading()
-            && !self.emote.is_playing();
+            && !self.emote.is_playing()
+            && self.scene_clips.frees_rig();
         self.ik_process(delta, rig_free, grounded, stunned);
         self.spawn_reveal_trigger();
     }
