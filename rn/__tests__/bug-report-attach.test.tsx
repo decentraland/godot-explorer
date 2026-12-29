@@ -14,6 +14,7 @@ type Tree = ReturnType<typeof create>;
 const mounted: Tree[] = [];
 afterEach(() => mounted.splice(0).forEach(t => act(() => t.unmount())));
 
+const world: BugForm = { ...emptyForm, screenshots: ['file:///world.jpg'] };
 const flush = () => act(async () => undefined);
 
 async function mount(props: Partial<Parameters<typeof BugReportModal>[0]>) {
@@ -53,7 +54,7 @@ describe('bug report screenshots', () => {
   });
 
   it('opens with the world capture as the first tile, then one +', async () => {
-    const { tree } = await mount({ capture: async () => 'file:///world.jpg' });
+    const { tree } = await mount({ initial: world });
     expect(tiles(tree)).toEqual({ photos: 1, adds: 1 });
     expect(tree.root.findAllByType(ScreenshotCard)[0].props.image).toEqual({
       uri: 'file:///world.jpg',
@@ -85,7 +86,7 @@ describe('bug report screenshots', () => {
   it('in a world the capture plus two picks make 3, and no fourth is possible', async () => {
     const pick = gallery();
     const { tree, onSubmit } = await mount({
-      capture: async () => 'file:///world.jpg',
+      initial: world,
       pick,
     });
     await press(tree, 'Add screenshot');
@@ -175,7 +176,7 @@ describe('bug report screenshots', () => {
 
   it('deletes the automatic capture and replaces it with a picked image', async () => {
     const { tree, onSubmit } = await mount({
-      capture: async () => 'file:///world.jpg',
+      initial: world,
       pick: gallery(),
     });
     await press(tree, 'Remove screenshot');

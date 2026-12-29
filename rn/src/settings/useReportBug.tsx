@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { BackHandler, useWindowDimensions } from 'react-native';
 import { BugReportModal } from '../menu/BugReportModal';
+import { emptyForm } from '../menu/bugReport';
+import { captureWithin } from '../menu/captureWorld';
 import { setOrientation } from '../platform/orientation';
 import type { SettingsApi } from './api';
 
@@ -19,7 +21,10 @@ type Stage = 'closed' | 'turning' | 'open';
 export function useReportBug(api: SettingsApi) {
   const { width, height } = useWindowDimensions();
   const [stage, setStage] = useState<Stage>('closed');
+  const [shot, setShot] = useState<string | null>(null);
   const turned = useRef(false);
+  const capturing = useRef(false);
+  const alive = useRef(true);
   const apiRef = useRef(api);
   apiRef.current = api;
 
@@ -33,7 +38,8 @@ export function useReportBug(api: SettingsApi) {
     setStage('closed');
     turnBack();
   };
-  const open = () => {
+  const begin = (uri: string | null) => {
+    setShot(uri);
     if (width > height) {
       turned.current = true;
       setOrientation('portrait');
@@ -41,6 +47,25 @@ export function useReportBug(api: SettingsApi) {
     } else {
       setStage('open');
     }
+  };
+  const beginLatest = useRef(begin);
+  beginLatest.current = begin;
+  // The world frame is taken before the phone turns; outside a world the form opens empty.
+  const open = () => {
+    if (capturing.current || stage !== 'closed') {
+      return;
+    }
+    if (!api.canCaptureScreenshot()) {
+      begin(null);
+      return;
+    }
+    capturing.current = true;
+    captureWithin(api.captureScreenshot).then(uri => {
+      capturing.current = false;
+      if (alive.current) {
+        beginLatest.current(uri);
+      }
+    });
   };
 
   const portrait = width <= height;
@@ -67,6 +92,7 @@ export function useReportBug(api: SettingsApi) {
   // session that left the world has nothing to turn back to.
   useEffect(
     () => () => {
+      alive.current = false;
       if (turned.current && apiRef.current.canCaptureScreenshot()) {
         setOrientation('landscape');
       }
@@ -77,7 +103,7 @@ export function useReportBug(api: SettingsApi) {
   const modal =
     stage === 'open' ? (
       <BugReportModal
-        capture={api.canCaptureScreenshot() ? api.captureScreenshot : undefined}
+        initial={{ ...emptyForm, screenshots: shot ? [shot] : [] }}
         onSubmit={form =>
           api.submitBugReport({
             category: form.category ?? '',

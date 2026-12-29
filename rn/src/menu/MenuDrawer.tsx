@@ -30,6 +30,8 @@ import { emitIntent } from '../hud/hudSignals';
 import { getMenuApi } from './api';
 import { GuestError } from './coreNotificationsApi';
 import { BugReportModal } from './BugReportModal';
+import { emptyForm } from './bugReport';
+import { captureWithin } from './captureWorld';
 import { DiscoverPanel } from './DiscoverPanel';
 import { ExitSceneModal } from './ExitSceneModal';
 import {
@@ -56,7 +58,7 @@ import { useLoad } from './useLoad';
 
 type Overlay =
   | { kind: 'modal'; target: ModalTarget }
-  | { kind: 'bug' }
+  | { kind: 'bug'; shot: string | null }
   | { kind: 'exit'; from: 'navbar' | 'explore_more' }
   | null;
 
@@ -218,6 +220,27 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
     });
 
   const closeBug = () => setOverlay(null);
+  // The world frame is taken before the phone turns and the engine stops drawing.
+  const capturing = useRef(false);
+  const alive = useRef(true);
+  useEffect(
+    () => () => {
+      alive.current = false;
+    },
+    [],
+  );
+  const openBug = () => {
+    if (capturing.current) {
+      return;
+    }
+    capturing.current = true;
+    captureWithin(api.captureScreenshot).then(shot => {
+      capturing.current = false;
+      if (alive.current) {
+        setOverlay(current => current ?? { kind: 'bug', shot });
+      }
+    });
+  };
   const inBug = overlay?.kind === 'bug';
   // Another flow covers the world: the open panel waits, mounted, as it was.
   const away = useWorldCovered() && !inBug;
@@ -379,7 +402,7 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
               } else if (action === 'reportContent') {
                 openInPortrait(REPORT_CONTENT_URL);
               } else if (action === 'reportBug') {
-                setOverlay({ kind: 'bug' });
+                openBug();
               }
             }}
           />
@@ -398,7 +421,10 @@ function OpenDrawer({ navigate }: { navigate: Navigate }) {
       return (
         <PortraitOverWorld>
           <BugReportModal
-            capture={api.captureScreenshot}
+            initial={{
+              ...emptyForm,
+              screenshots: overlay.shot ? [overlay.shot] : [],
+            }}
             onSubmit={form =>
               api.submitBugReport({
                 category: form.category ?? '',

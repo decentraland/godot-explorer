@@ -613,6 +613,63 @@ describe('Report bug from the world, in landscape', () => {
     expect(text(tree)).not.toContain('Bug Report');
   });
 
+  describe('the world frame is taken before the phone turns', () => {
+    const deferred = (api: { captureScreenshot: () => Promise<string> }) => {
+      let resolve!: (uri: string) => void;
+      const capture = jest.fn(() => new Promise<string>(r => (resolve = r)));
+      api.captureScreenshot = capture;
+      return { capture, resolve: (uri: string) => resolve(uri) };
+    };
+
+    it('turns only after the capture resolved, and attaches it', async () => {
+      const { api, tree } = await mountInWorld();
+      const shot = deferred(api);
+      await press(tree, 'Report bug');
+      expect(shot.capture).toHaveBeenCalledTimes(1);
+      expect(setOrientation).not.toHaveBeenCalled();
+      await act(async () => shot.resolve('mock://landscape.jpg'));
+      expect(setOrientation).toHaveBeenLastCalledWith('portrait');
+      await turn(portrait);
+      await settle();
+      expect(text(tree)).toContain('mock://landscape.jpg');
+    });
+
+    it('opens without a picture when the cap passes, and ignores the late one', async () => {
+      const { api, tree } = await mountInWorld();
+      const shot = deferred(api);
+      await press(tree, 'Report bug');
+      await act(async () => jest.advanceTimersByTime(700));
+      expect(setOrientation).toHaveBeenLastCalledWith('portrait');
+      await turn(portrait);
+      await settle();
+      expect(text(tree)).toContain('Bug Report');
+      await act(async () => shot.resolve('mock://late.jpg'));
+      expect(text(tree)).not.toContain('mock://late.jpg');
+    });
+
+    it('a second press while waiting opens one form', async () => {
+      const { api, tree } = await mountInWorld();
+      const shot = deferred(api);
+      await press(tree, 'Report bug');
+      await press(tree, 'Report bug');
+      expect(shot.capture).toHaveBeenCalledTimes(1);
+      await act(async () => shot.resolve('mock://landscape.jpg'));
+      expect(
+        setOrientation.mock.calls.filter((c: string[]) => c[0] === 'portrait'),
+      ).toHaveLength(1);
+    });
+
+    it('leaving Settings while waiting turns nothing', async () => {
+      const { api, tree } = await mountInWorld();
+      const shot = deferred(api);
+      await press(tree, 'Report bug');
+      act(() => tree.unmount());
+      mounted.splice(mounted.indexOf(tree), 1);
+      await act(async () => shot.resolve('mock://landscape.jpg'));
+      expect(setOrientation).not.toHaveBeenCalled();
+    });
+  });
+
   it('opens even when the world capture fails', async () => {
     const { api, tree } = await mountInWorld();
     api.captureScreenshot = () => Promise.reject(new Error('no frame'));

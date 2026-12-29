@@ -2,7 +2,7 @@ import { ReactElement } from 'react';
 import { BackHandler, Dimensions } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { BrandBackground } from '@dcl/ui-native';
+import { BrandBackground, ScreenshotCard } from '@dcl/ui-native';
 import { NavProvider } from '../src/app/NavProvider';
 import { startAddEmail, closeAddEmail } from '../src/addEmail/store';
 import { AddEmailFlow } from '../src/addEmail/AddEmailFlow';
@@ -20,6 +20,7 @@ import { MOCK_PROFILES } from '../src/hud/mockProfiles';
 import { MenuDrawer } from '../src/menu/MenuDrawer';
 import { setMenuApi } from '../src/menu/api';
 import {
+  closeMenu,
   openMenu,
   resetDrawerForTests,
   selectSection,
@@ -273,4 +274,72 @@ describe.each(['Add Email', 'Report bug'])('%s over the world', flow => {
       }
     },
   );
+});
+
+describe('the kebab Report bug takes the world frame before covering the world', () => {
+  let resolve!: (uri: string) => void;
+  const capture = jest.fn(() => new Promise<string>(r => (resolve = r)));
+  const shots = (tree: ReactTestRenderer) =>
+    tree.root
+      .findAllByType(ScreenshotCard)
+      .map(card => card.props.image?.uri)
+      .filter(Boolean);
+
+  async function pressReport(wait = settle) {
+    const tree = mount(<MenuDrawer navigate={jest.fn()} />);
+    act(() => openMenu('discover'));
+    await wait();
+    await press(tree, 'More options');
+    await press(tree, 'Report bug');
+    return tree;
+  }
+
+  beforeEach(() => {
+    capture.mockClear();
+    setMenuApi({ ...createMockApi(), captureScreenshot: capture });
+  });
+
+  it('covers only once the capture resolved, and attaches it', async () => {
+    const tree = await pressReport();
+    expect(capture).toHaveBeenCalledTimes(1);
+    expect(covers()).toEqual([]);
+    expect(setOrientation).not.toHaveBeenCalled();
+    await act(async () => resolve('file:///landscape.jpg'));
+    expect(covers()).toEqual([true]);
+    expect(shots(tree)).toEqual(['file:///landscape.jpg']);
+  });
+
+  it('opens without a picture when the cap passes, and ignores the late one', async () => {
+    jest.useFakeTimers();
+    try {
+      const tree = await pressReport(() => act(async () => undefined));
+      await act(async () => jest.advanceTimersByTime(700));
+      expect(covers()).toEqual([true]);
+      expect(shots(tree)).toEqual([]);
+      await act(async () => resolve('file:///late.jpg'));
+      expect(shots(tree)).toEqual([]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('a second press while waiting opens one form', async () => {
+    const tree = await pressReport();
+    await press(tree, 'More options');
+    await press(tree, 'Report bug');
+    expect(capture).toHaveBeenCalledTimes(1);
+    await act(async () => resolve('file:///landscape.jpg'));
+    expect(covers()).toEqual([true]);
+    expect(tree.root.findAllByType(BrandBackground)).toHaveLength(1);
+  });
+
+  it('closing the menu while waiting opens nothing', async () => {
+    const tree = await pressReport();
+    act(() => closeMenu());
+    await settle();
+    await act(async () => resolve('file:///landscape.jpg'));
+    expect(covers()).toEqual([]);
+    expect(setOrientation).not.toHaveBeenCalled();
+    expect(tree.root.findAllByType(BrandBackground)).toHaveLength(0);
+  });
 });

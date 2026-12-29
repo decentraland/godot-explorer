@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { BugReportDialog } from '@dcl/ui-native';
 import { t } from '../i18n';
 import { pickImage } from './pickImage';
@@ -12,8 +12,6 @@ import {
 } from './bugReport';
 
 export type BugReportModalProps = {
-  /** A world capture, attached on open. Without it (outside a world) the form opens empty. */
-  capture?: () => Promise<string>;
   /** Opens the device gallery for "+"; resolves with a file URI, or `null` when cancelled. */
   pick?: () => Promise<string | null>;
   onSubmit: (form: BugForm) => Promise<void>;
@@ -41,7 +39,6 @@ export const bugReportIssueTypes = () =>
   CATEGORIES.map(c => ({ value: c.value, label: t(c.label) }));
 
 export function BugReportModal({
-  capture,
   pick = pickImage,
   onSubmit,
   onClose,
@@ -70,16 +67,6 @@ export function BugReportModal({
         picking.current = false;
       });
   };
-
-  useEffect(() => {
-    if (initial.screenshots.length === 0) {
-      capture?.()
-        .then(uri => setForm(f => addScreenshot(f, uri)))
-        .catch(() => undefined);
-    }
-    // Only the first open captures on its own.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const submit = () => {
     setBusy(true);
