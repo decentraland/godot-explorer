@@ -120,7 +120,10 @@ pub fn process_rpcs(scene: &mut Scene, current_parcel_scene_id: &SceneId, rpc_ca
                 y,
                 strength,
                 frames,
-            } => crate::test_runner::testing_tools::simulate_gesture(&kind, x, y, strength, frames),
+                finger,
+            } => crate::test_runner::testing_tools::simulate_gesture(
+                &kind, x, y, strength, frames, finger,
+            ),
             RpcCall::SendAsync { body, response } => {
                 // Wallet prompts are a restricted action: only the scene the player stands in
                 // may ask, like every other restricted action above.
