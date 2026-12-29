@@ -117,6 +117,11 @@ const styles = StyleSheet.create({
     gap: space['2xs'],
   },
   relayout: { position: 'absolute', left: 0, top: 0, width: 1 },
-  suggestions: { flexShrink: 1, overflow: 'hidden' },
+  // A long list loses its top rows: the ones next to the field stay in view.
+  suggestions: {
+    flexShrink: 1,
+    overflow: 'hidden',
+    justifyContent: 'flex-end',
+  },
   field: { height: u(HUD_SIZES.chatTypingInputHeight / 2) },
 });
