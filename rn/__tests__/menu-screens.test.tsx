@@ -377,7 +377,7 @@ describe('MenuDrawer', () => {
       screenshots: ['file:///shot.jpg'],
     });
     expect(json(tree)).toContain('Bug Report Submitted!');
-    // The thanks come back to the world: Discover is gone from behind them.
+    // The thanks stand alone over the brand background: Discover is not behind them.
     expect(json(tree)).not.toContain(t('DISCOVER_POPULAR'));
     press(tree, t('MENU_CLOSE'));
     expect(json(tree)).not.toContain('Bug Report Submitted!');
@@ -414,6 +414,7 @@ describe('MenuDrawer', () => {
     expect(json(tree)).toContain('Messages arrive twice');
     act(() => field.props.onChangeText('Messages arrive twice, always'));
     expect(json(tree)).not.toContain(t('MENU_BUG_FAILED'));
+    act(() => tree.unmount());
     setMenuApi(null);
   });
 
