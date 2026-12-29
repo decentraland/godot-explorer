@@ -429,6 +429,8 @@ impl WalletStreak {
             StreakDebugAction::AdvanceDay => {
                 if let Some(last) = self.last_credit_day.as_mut() {
                     *last -= 1;
+                    // The reminder moves with the calendar so the new day can show its own.
+                    self.reminded_on = self.reminded_on.map(|day| day - 1);
                 }
             }
             StreakDebugAction::RewindDay => {
@@ -438,8 +440,10 @@ impl WalletStreak {
                 self.progress_day -= 1;
                 if self.progress_day == 0 {
                     self.last_credit_day = None;
+                    self.reminded_on = None;
                 } else if let Some(last) = self.last_credit_day.as_mut() {
                     *last -= 1;
+                    self.reminded_on = self.reminded_on.map(|day| day - 1);
                 }
                 self.d3_claimed &= self.progress_day >= CHECKPOINT_DAY;
                 self.d7_claimed &= self.progress_day >= FINAL_DAY;

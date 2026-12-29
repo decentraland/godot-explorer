@@ -273,6 +273,67 @@ fn dev_tools_walk_the_calendar() {
     assert_eq!(streak, WalletStreak::default());
 }
 
+fn dev(streak: &mut WalletStreak, action: StreakDebugAction) {
+    streak.debug(action, MONDAY);
+}
+
+#[test]
+fn dev_tools_advance_shows_the_reset_after_a_closed_day_four_reminder() {
+    use StreakDebugAction::{AdvanceDay, SimulateJumpIn};
+    let mut streak = WalletStreak::default();
+    for _ in 0..2 {
+        dev(&mut streak, SimulateJumpIn);
+        dev(&mut streak, AdvanceDay);
+    }
+    dev(&mut streak, SimulateJumpIn);
+    dev(&mut streak, AdvanceDay);
+    assert_eq!(
+        streak.take_landing_modal(MONDAY).unwrap().kind,
+        Kind::ClaimCheckpoint
+    );
+    assert_eq!(streak.take_landing_modal(MONDAY).unwrap().day, 4);
+    dev(&mut streak, AdvanceDay);
+    dev(&mut streak, AdvanceDay);
+    assert_eq!(
+        streak.take_landing_modal(MONDAY).unwrap().kind,
+        Kind::LostAfterCheckpoint
+    );
+    assert_eq!(streak.take_landing_modal(MONDAY), None);
+}
+
+#[test]
+fn dev_tools_advance_repeats_the_days_reminder() {
+    use StreakDebugAction::{AdvanceDay, SimulateJumpIn};
+    let mut streak = WalletStreak::default();
+    dev(&mut streak, SimulateJumpIn);
+    streak.take_landing_modal(MONDAY);
+    dev(&mut streak, AdvanceDay);
+    assert_eq!(streak.take_landing_modal(MONDAY).unwrap().day, 2);
+    assert_eq!(streak.take_landing_modal(MONDAY), None);
+    dev(&mut streak, AdvanceDay);
+    assert!(streak.take_landing_modal(MONDAY).is_some());
+}
+
+#[test]
+fn dev_tools_rewind_repeats_the_days_reminder() {
+    use StreakDebugAction::{AdvanceDay, RewindDay, SimulateJumpIn};
+    let mut streak = WalletStreak::default();
+    dev(&mut streak, SimulateJumpIn);
+    dev(&mut streak, AdvanceDay);
+    dev(&mut streak, SimulateJumpIn);
+    streak.take_landing_modal(MONDAY);
+    streak.take_landing_modal(MONDAY);
+    dev(&mut streak, RewindDay);
+    assert_eq!(streak.take_landing_modal(MONDAY).unwrap().day, 2);
+    assert!(streak.reminded_on <= Some(MONDAY));
+    dev(&mut streak, RewindDay);
+    assert_eq!(streak.reminded_on, None);
+    assert_eq!(
+        streak.take_landing_modal(MONDAY).unwrap().kind,
+        Kind::Welcome
+    );
+}
+
 #[derive(Default)]
 struct Memory(Mutex<Wallets>, Mutex<u32>);
 
