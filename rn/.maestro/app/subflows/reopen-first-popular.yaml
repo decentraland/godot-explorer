@@ -1,0 +1,37 @@
+# Closes the place sheet and opens the first Popular card again, so the sheet reads its state anew.
+appId: org.decentraland.godotexplorer
+---
+# The dimmed area above the sheet closes it.
+- tapOn:
+    point: "50%,8%"
+- extendedWaitUntil:
+    notVisible: "Expand sheet"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Popular"
+    direction: UP
+- scrollUntilVisible:
+    element: "New in Decentraland"
+    direction: DOWN
+# iOS does not expose the like rate; a card is a button named after the place.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          text: "[0-9]+%"
+          below: "Popular"
+          above: "Friends.*|New in Decentraland"
+          index: 0
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: ".+"
+          below: "Popular"
+          above: "Friends.*|New in Decentraland"
+          index: 0
+- extendedWaitUntil:
+    visible: "Expand sheet"
+    timeout: 30000

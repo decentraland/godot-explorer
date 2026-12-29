@@ -1,0 +1,252 @@
+appId: org.decentraland.godotexplorer
+name: Guest entry
+---
+# The guest entry in detail; 01-entry is the short path the other flows start from. The preset
+# cards have no accessibility label: they are tapped by point and told apart by the body shape.
+- clearState
+- launchApp
+- extendedWaitUntil:
+    visible: "PLAY AS GUEST"
+    timeout: 30000
+- assertVisible: "Welcome to Decentraland"
+- assertVisible: "Discover a world shaped[\\s\\S]*by its community"
+- assertVisible: "SIGN IN"
+- assertVisible: "By continuing, you agree to.*"
+
+# Back from the avatar returns to the account home, and guest works again.
+- tapOn: "PLAY AS GUEST"
+- extendedWaitUntil:
+    visible:
+      text: "EDIT"
+      enabled: true
+    timeout: 15000
+- tapOn: "Back"
+- assertVisible: "PLAY AS GUEST"
+- tapOn: "PLAY AS GUEST"
+- extendedWaitUntil:
+    visible:
+      text: "NEXT"
+      enabled: true
+    timeout: 15000
+
+# The first preset has the female body shape.
+- waitForAnimationToEnd
+- tapOn: "EDIT"
+- assertVisible:
+    text: "FACE"
+    selected: true
+- tapOn: "BODY"
+- assertVisible:
+    text: "BaseFemale"
+    selected: true
+- tapOn: "Back"
+- tapOn: "Discard"
+- assertVisible: "Choose your look"
+
+# The second card selects a male preset.
+- waitForAnimationToEnd
+- tapOn:
+    point: "42%,74%"
+- waitForAnimationToEnd
+- tapOn: "EDIT"
+- tapOn: "BODY"
+- assertVisible:
+    text: "BaseMale"
+    selected: true
+
+# The entry's editor labels its slots and has no colour row nor filter (10-backpack covers the items).
+- assertVisible: "Shape"
+- assertVisible: "Skin"
+- tapOn: "FACE"
+- assertVisible: "Hair"
+- assertVisible: "Facial Hair"
+- assertVisible: "Eye"
+- assertVisible: "Eyebrows"
+- assertVisible: "Mouth"
+- assertVisible: "DONE"
+- assertNotVisible: "Custom color"
+- assertNotVisible: "Filter"
+
+# Equip an item. Discard asks first; CANCEL keeps the change.
+- tapOn: "short_hair"
+- assertVisible:
+    text: "short_hair"
+    selected: true
+- assertVisible: "UNEQUIP"
+- tapOn: "Back"
+- assertVisible: "Discard changes[?]"
+- assertVisible: "Your avatar changes won.t be saved[.]"
+- tapOn: "CANCEL"
+- assertVisible:
+    text: "short_hair"
+    selected: true
+
+# Discard drops the change and keeps the chosen preset.
+- tapOn: "Back"
+- tapOn: "Discard"
+- assertVisible: "Choose your look"
+- waitForAnimationToEnd
+- tapOn: "EDIT"
+- assertVisible: "short_hair"
+- assertNotVisible:
+    text: "short_hair"
+    selected: true
+- tapOn: "BODY"
+- assertVisible:
+    text: "BaseMale"
+    selected: true
+
+# DONE asks first; CANCEL stays in the editor, Yes goes on to the name.
+- tapOn: "FACE"
+- tapOn: "short_hair"
+- tapOn: "DONE"
+- assertVisible: "Finish your look[?]"
+- assertVisible: "You can change your avatar again later[.]"
+- tapOn: "CANCEL"
+- assertVisible:
+    text: "short_hair"
+    selected: true
+- tapOn: "BODY"
+- tapOn: "BaseFemale"
+- assertVisible:
+    text: "BaseFemale"
+    selected: true
+- tapOn: "DONE"
+- tapOn: "Yes"
+- extendedWaitUntil:
+    visible: "Pick your Name"
+    timeout: 15000
+
+# After a look finished in the editor, Back from the name returns to the editor and keeps the item and the
+# body shape.
+- tapOn: "Back"
+- assertVisible:
+    text: "short_hair"
+    selected: true
+- tapOn: "BODY"
+- assertVisible:
+    text: "BaseFemale"
+    selected: true
+
+# Discarding there returns to the presets; from a preset taken as is, Back from the name returns to them.
+- tapOn: "Back"
+- tapOn: "Discard"
+- assertVisible: "Choose your look"
+- tapOn:
+    text: "NEXT"
+    enabled: true
+- assertVisible: "Pick your Name"
+- tapOn: "Back"
+- assertVisible: "Choose your look"
+- tapOn:
+    text: "NEXT"
+    enabled: true
+
+# The name starts filled in, with the account tag, and the dice replaces it.
+- assertVisible: "#0001"
+- assertVisible: "Avoid using your real name for safety"
+- assertVisible: "[0-9]+/15"
+- assertVisible:
+    text: "Let.s Go"
+    enabled: true
+- copyTextFrom:
+    text: "[A-Za-z]+ [A-Za-z]+"
+    above: "Avoid using your real name for safety"
+- tapOn: "Random name"
+- assertNotVisible: "${maestro.copiedText}"
+
+# Empty: nothing to confirm. The tap at the right end of the field leaves the cursor after the text.
+- tapOn:
+    point: "62%,18%"
+- eraseText: 20
+- assertVisible: "0/15"
+- hideKeyboard
+- assertVisible:
+    text: "Let.s Go"
+    enabled: false
+
+# Characters the name does not take.
+- tapOn:
+    point: "62%,18%"
+- inputText: "Bad!"
+- assertVisible: "Letters, numbers and spaces only"
+- hideKeyboard
+- assertVisible:
+    text: "Let.s Go"
+    enabled: false
+
+# Spaces at the edges.
+- tapOn:
+    point: "62%,18%"
+- eraseText: 20
+- inputText: " Edge"
+- assertVisible: "No leading or trailing spaces"
+- hideKeyboard
+- assertVisible:
+    text: "Let.s Go"
+    enabled: false
+
+# The field stops at 15 characters.
+- tapOn:
+    point: "62%,18%"
+- eraseText: 20
+- inputText: "Abcdefghijklmnopqrs"
+- assertVisible: "Abcdefghijklmno"
+- assertVisible: "15/15"
+
+# A valid name goes on.
+- eraseText: 20
+- inputText: "Maestro QA"
+- hideKeyboard
+- tapOn:
+    text: "Let.s Go"
+    enabled: true
+
+# The first-run carousel greets by name and Explore more leads to Discover. It has no Back button, so it is the
+# one place using Android Back: that puts the app away without signing out. With exactly one first-run place
+# the app skips the carousel and goes into the world.
+- extendedWaitUntil:
+    visible: "Explore more|.*mock.*FPS.*|Welcome to Decentraland!"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Explore more"
+    commands:
+      - assertVisible: "Welcome[\\s\\S]*@Maestro QA[\\s\\S]*"
+      - assertVisible: "Let.s get you started"
+      - extendedWaitUntil:
+          visible: "JUMP IN"
+          timeout: 15000
+      - assertVisible: "Recommended places"
+      - back
+      - assertNotVisible: "Explore more"
+      - launchApp:
+          stopApp: false
+      # Still signed in (not the account home). The mock does not save the name, so it is asked again.
+      - extendedWaitUntil:
+          visible: "Choose your look"
+          timeout: 30000
+      - tapOn:
+          text: "NEXT"
+          enabled: true
+      - tapOn:
+          text: "Let.s Go"
+          enabled: true
+      - extendedWaitUntil:
+          visible: "Explore more"
+          timeout: 30000
+      - tapOn: "Explore more"
+      - extendedWaitUntil:
+          visible: "Popular"
+          timeout: 30000
+- runFlow:
+    when:
+      visible: "Welcome to Decentraland!"
+    commands:
+      - assertVisible: "Want a quick tutorial.*"
+      - assertVisible: "START"
+      - tapOn: "SKIP"
+      - extendedWaitUntil:
+          visible: ".*mock.*FPS.*"
+          timeout: 15000
+      - assertNotVisible: "SKIP"

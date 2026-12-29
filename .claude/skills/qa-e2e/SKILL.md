@@ -13,9 +13,11 @@ posts the result on GitHub. How the suite works, how to write flows and their li
 
 - **What to test**: a PR number, a branch, a SHA or `main`. Default: the current branch's PR.
 - **Where**: `android`, `ios` or `both`. Default: every phone that is connected.
-- **Which flows**: all of `rn/.maestro/app/` unless a prefix is given (`01`, `02-discover`).
+- **Which flows**: all of `rn/.maestro/app/` unless a prefix is given (`01`, `04-discover`).
 - **The phones get wiped**: every flow starts with `clearState`, so the app's session on the
   phone is lost. Confirm it once per session unless the requester already said so.
+- **A full run deletes the phone's guest account** (`19-delete-account`), for good. Say so
+  explicitly in that confirmation.
 
 ## 1. Preconditions
 

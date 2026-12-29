@@ -1,0 +1,34 @@
+# Leaves the Backpack, gives a save time to finish and restarts the app keeping its data.
+appId: org.decentraland.godotexplorer
+---
+- tapOn: "explore"
+- assertVisible: "Popular"
+# A wait: nothing on screen tells a save has finished.
+- extendedWaitUntil:
+    visible: "no-such-element"
+    timeout: 15000
+    optional: true
+- launchApp:
+    stopApp: true
+    clearState: false
+- extendedWaitUntil:
+    visible: "Welcome back|Popular|Choose your look|PLAY AS GUEST"
+    timeout: 60000
+# Fails here while a new guest is not kept (#3429).
+- runFlow:
+    when:
+      visible: "Choose your look|PLAY AS GUEST"
+    commands:
+      - assertVisible: "The app did not keep the session after restarting (#3429)"
+- runFlow:
+    when:
+      visible: "Welcome back"
+    commands:
+      - runFlow:
+          file: wait-enabled.yaml
+          env:
+            BUTTON: "Let.s Go"
+      - tapOn: "Let.s Go"
+- extendedWaitUntil:
+    visible: "Popular"
+    timeout: 60000

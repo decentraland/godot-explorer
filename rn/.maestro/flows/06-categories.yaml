@@ -2,7 +2,8 @@ appId: org.decentraland.godotexplorer
 name: Categories
 ---
 # Each chip opens a screen titled with the category and a grid of places (live data, so only "some content
-# below the header" is checked). The home and its chips are gone while the category shows.
+# below the header" is checked). The home and its chips are gone while the category shows. The home is told
+# apart by the Friends rail, whose data is mock: a live rail is hidden when its service returns nothing.
 - runFlow: ../subflows/ensure-home.yaml
 
 # Social
@@ -14,7 +15,7 @@ name: Categories
 - extendedWaitUntil:
     visible: "Social"
     timeout: 30000
-- assertNotVisible: "Popular"
+- assertNotVisible: "Friends [0-9]+"
 - assertVisible:
     text: ".+"
     below: "Search"
@@ -23,7 +24,7 @@ name: Categories
     text: "Back"
     index: 0
 - extendedWaitUntil:
-    visible: "Popular"
+    visible: "Friends [0-9]+"
     timeout: 30000
 
 # Music
@@ -35,7 +36,7 @@ name: Categories
 - extendedWaitUntil:
     visible: "Music"
     timeout: 30000
-- assertNotVisible: "Popular"
+- assertNotVisible: "Friends [0-9]+"
 - assertVisible:
     text: ".+"
     below: "Search"
@@ -44,7 +45,7 @@ name: Categories
     text: "Back"
     index: 0
 - extendedWaitUntil:
-    visible: "Popular"
+    visible: "Friends [0-9]+"
     timeout: 30000
 
 # Game
@@ -56,7 +57,7 @@ name: Categories
 - extendedWaitUntil:
     visible: "Game"
     timeout: 30000
-- assertNotVisible: "Popular"
+- assertNotVisible: "Friends [0-9]+"
 - assertVisible:
     text: ".+"
     below: "Search"
@@ -65,7 +66,7 @@ name: Categories
     text: "Back"
     index: 0
 - extendedWaitUntil:
-    visible: "Popular"
+    visible: "Friends [0-9]+"
     timeout: 30000
 
 # Art
@@ -77,7 +78,7 @@ name: Categories
 - extendedWaitUntil:
     visible: "Art"
     timeout: 30000
-- assertNotVisible: "Popular"
+- assertNotVisible: "Friends [0-9]+"
 - assertVisible:
     text: ".+"
     below: "Search"
@@ -86,7 +87,7 @@ name: Categories
     text: "Back"
     index: 0
 - extendedWaitUntil:
-    visible: "Popular"
+    visible: "Friends [0-9]+"
     timeout: 30000
 
 # Fashion
@@ -98,7 +99,7 @@ name: Categories
 - extendedWaitUntil:
     visible: "Fashion"
     timeout: 30000
-- assertNotVisible: "Popular"
+- assertNotVisible: "Friends [0-9]+"
 - assertVisible:
     text: ".+"
     below: "Search"
@@ -107,7 +108,7 @@ name: Categories
     text: "Back"
     index: 0
 - extendedWaitUntil:
-    visible: "Popular"
+    visible: "Friends [0-9]+"
     timeout: 30000
 
 # Business
@@ -123,7 +124,7 @@ name: Categories
 - extendedWaitUntil:
     visible: "Business"
     timeout: 30000
-- assertNotVisible: "Popular"
+- assertNotVisible: "Friends [0-9]+"
 - assertVisible:
     text: ".+"
     below: "Search"
@@ -132,5 +133,5 @@ name: Categories
     text: "Back"
     index: 0
 - extendedWaitUntil:
-    visible: "Popular"
+    visible: "Friends [0-9]+"
     timeout: 30000

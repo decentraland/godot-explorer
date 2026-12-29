@@ -1,0 +1,14 @@
+# Closes the full-screen keyboard Android shows in landscape, by its Done button. Points of a Galaxy A54.
+# iOS shows an ordinary keyboard in landscape, which does not stop typing, so nothing is done there.
+appId: org.decentraland.godotexplorer
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - waitForAnimationToEnd
+      - tapOn:
+          point: "86%,27%"
+      - extendedWaitUntil:
+          notVisible: "Done"
+          timeout: 10000

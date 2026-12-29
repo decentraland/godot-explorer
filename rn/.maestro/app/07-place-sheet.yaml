@@ -1,0 +1,188 @@
+appId: org.decentraland.godotexplorer
+name: Place sheet
+---
+# The first Popular card is live data, so the sheet is checked by its structure. Favorite, Like and Dislike write
+# to the real service: each is turned on and off again, and has to start off so nothing already there is changed. Needs an English device.
+- runFlow: subflows/ensure-home.yaml
+- scrollUntilVisible:
+    element: "Popular"
+    direction: UP
+- scrollUntilVisible:
+    element: "New in Decentraland"
+    direction: DOWN
+# iOS does not expose the like rate; a card is a button named after the place.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          text: "[0-9]+%"
+          below: "Popular"
+          above: "Friends.*|New in Decentraland"
+          index: 0
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: ".+"
+          below: "Popular"
+          above: "Friends.*|New in Decentraland"
+          index: 0
+
+# Half sheet: who made it, its stats (users, like rate, parcel or World name) and the four actions.
+- extendedWaitUntil:
+    visible: "Expand sheet"
+    timeout: 30000
+- assertVisible: "by .+"
+- assertVisible: "[0-9]+%|—"
+# A parcel, or the name of the World it runs in.
+- assertVisible: "-?[0-9]+,-?[0-9]+|.+[.]eth"
+- assertVisible: "Favorite"
+- assertVisible: "Share"
+- assertVisible: "Like"
+- assertVisible: "Dislike"
+- assertVisible: "JUMP IN"
+
+# Favorite and Like on, and still on after reopening.
+- extendedWaitUntil:
+    visible:
+      text: "Favorite"
+      selected: false
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      text: "Like"
+      selected: false
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      text: "Dislike"
+      selected: false
+    timeout: 15000
+- tapOn: "Favorite"
+- extendedWaitUntil:
+    visible:
+      text: "Favorite"
+      selected: true
+    timeout: 15000
+- tapOn: "Like"
+- extendedWaitUntil:
+    visible:
+      text: "Like"
+      selected: true
+    timeout: 15000
+- runFlow: subflows/reopen-first-popular.yaml
+- extendedWaitUntil:
+    visible:
+      text: "Favorite"
+      selected: true
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      text: "Like"
+      selected: true
+    timeout: 15000
+
+# Favorite off, and Dislike replaces Like.
+- tapOn: "Favorite"
+- extendedWaitUntil:
+    visible:
+      text: "Favorite"
+      selected: false
+    timeout: 15000
+- tapOn: "Dislike"
+- extendedWaitUntil:
+    visible:
+      text: "Dislike"
+      selected: true
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      text: "Like"
+      selected: false
+    timeout: 15000
+- runFlow: subflows/reopen-first-popular.yaml
+- extendedWaitUntil:
+    visible:
+      text: "Favorite"
+      selected: false
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      text: "Dislike"
+      selected: true
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      text: "Like"
+      selected: false
+    timeout: 15000
+
+# Dislike off: everything is as it was.
+- tapOn: "Dislike"
+- extendedWaitUntil:
+    visible:
+      text: "Dislike"
+      selected: false
+    timeout: 15000
+- runFlow: subflows/reopen-first-popular.yaml
+- extendedWaitUntil:
+    visible:
+      text: "Favorite"
+      selected: false
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      text: "Like"
+      selected: false
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      text: "Dislike"
+      selected: false
+    timeout: 15000
+
+# Swiping up expands the sheet to the full screen and shows the details; Collapse brings it back.
+- swipe:
+    from:
+      text: "Expand sheet"
+    direction: UP
+- extendedWaitUntil:
+    visible: "Collapse sheet"
+    timeout: 15000
+- assertVisible: "Close"
+- assertVisible: "(?i)description"
+- tapOn: "Collapse sheet"
+- assertVisible: "Expand sheet"
+
+# Share opens the system sheet with the place link; nothing is sent.
+- tapOn: "Share"
+- extendedWaitUntil:
+    visible: ".*decentraland.org/jump.*"
+    timeout: 15000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - runFlow: subflows/close-external.yaml
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # Tapping outside the iOS share sheet closes the place sheet too; dragging it down closes only the share sheet.
+      - swipe:
+          start: "50%,70%"
+          end: "50%,97%"
+          duration: 400
+- assertVisible: "Expand sheet"
+
+# Dragging the sheet down dismisses it.
+- swipe:
+    from:
+      text: "Expand sheet"
+    direction: DOWN
+- extendedWaitUntil:
+    notVisible: "Expand sheet"
+    timeout: 20000
+- assertVisible: "Popular"

@@ -1,0 +1,127 @@
+appId: org.decentraland.godotexplorer
+name: Chat
+---
+# The nearby chat panel and its input. Needs an English device. Nothing is sent: never tap SEND or press Enter.
+# Runs in the kuruk.dcl.eth world, which is usually empty, so what others send does not move the panel.
+# Received messages, mentions and chat links need a second person and are checked by hand. So is the line shown
+# with the chat closed: it lasts 6.5 s, less than the runner takes to get there.
+# The panel's X and the dimmed world behind it are both named "Close chat": the X is the one right of the header.
+- runFlow: subflows/ensure-home.yaml
+- openLink: "decentraland://open?realm=kuruk.dcl.eth"
+- runFlow: subflows/wait-in-world.yaml
+
+- assertNotVisible: "NEARBY"
+
+# Opening it, and each way of closing it.
+- tapOn: "Chat"
+- assertVisible: "NEARBY"
+- assertVisible: "Welcome to Decentraland! Respect.*"
+- assertVisible: "Write a message"
+- tapOn:
+    text: "Close chat"
+    rightOf: "NEARBY"
+- assertNotVisible: "NEARBY"
+# The first "Close chat" is the dimmed world, tapped at its centre, clear of the panel.
+- tapOn: "Chat"
+- tapOn:
+    text: "Close chat"
+    index: 0
+- assertNotVisible: "NEARBY"
+- tapOn: "Chat"
+- tapOn: "Chat"
+- assertNotVisible: "NEARBY"
+
+# SEND only takes a message with something in it.
+- tapOn: "Chat"
+- tapOn: "Write a message"
+- assertVisible: "Close keyboard"
+- assertVisible:
+    text: "SEND"
+    enabled: false
+# The runner's inputText takes the keyboard down on iOS, which returns to the panel: there the keys are tapped.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - inputText: "   "
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "space"
+      - tapOn: "space"
+- assertVisible:
+    text: "SEND"
+    enabled: false
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - inputText: "draft"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "d"
+      - tapOn: "r"
+      - tapOn: "a"
+      - tapOn: "f"
+      - tapOn: "t"
+- assertVisible:
+    text: "SEND"
+    enabled: true
+
+# Closing the keyboard keeps the draft; closing the chat drops it.
+- tapOn: "Close keyboard"
+- assertVisible: "Write a message"
+- tapOn: "Write a message"
+- assertVisible: "(?i)\\s*draft"
+- tapOn: "Close keyboard"
+- tapOn:
+    text: "Close chat"
+    rightOf: "NEARBY"
+- tapOn: "Chat"
+- tapOn: "Write a message"
+- assertNotVisible: "(?i)\\s*draft"
+- tapOn: "Close keyboard"
+
+# Back goes from the input to the panel, then to the world.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: "Write a message"
+      - assertVisible: "Close keyboard"
+      # The first Back takes the keyboard down, which returns to the panel.
+      - back
+      - assertNotVisible: "Close keyboard"
+      - assertVisible: "NEARBY"
+      - back
+      - assertNotVisible: "NEARBY"
+      - tapOn: "Chat"
+
+# Leaving the app and coming back keeps the chat open. Android returns to the panel; iOS brings the keyboard back.
+- tapOn: "Write a message"
+- assertVisible: "Close keyboard"
+# The keyboard has to be up: on Android it is its closing that returns to the panel.
+- waitForAnimationToEnd
+- pressKey: home
+- launchApp:
+    stopApp: false
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: "NEARBY"
+          timeout: 30000
+      - assertNotVisible: "Close keyboard"
+      - assertVisible: "Write a message"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: "Close keyboard"
+          timeout: 30000
+      - assertVisible: "SEND"

@@ -25,13 +25,18 @@ appId: org.decentraland.godotexplorer
 - tapOn: "(?i)(let.s go|vamos|vamos lá)"
 # A new guest then gets the first-run places, or goes straight into the only one with the tutorial.
 - extendedWaitUntil:
-    visible: "(?i)(popular|explore more|explorar más|explorar mais|.*FPS.*)"
+    visible: "(?i)(popular|explore more|explorar más|explorar mais|tap the screen to start exploring|welcome to decentraland!|.*FPS.*)"
     timeout: 120000
 - runFlow:
     when:
       visible: "(?i)(explore more|explorar más|explorar mais)"
     commands:
       - tapOn: "(?i)(explore more|explorar más|explorar mais)"
+# The first-run overlay and tutorial cover the HUD.
+- runFlow:
+    when:
+      visible: "(?i)(tap the screen to start exploring|welcome to decentraland!)"
+    file: subflows/skip-first-world.yaml
 - runFlow:
     when:
       visible: ".*FPS.*"
@@ -44,7 +49,10 @@ appId: org.decentraland.godotexplorer
 - extendedWaitUntil:
     visible: "(?i)(jump in|entrar|acessar)"
     timeout: 15000
-- tapOn: "(?i)(jump in|entrar|acessar)"
+# The sheet's button: the home banners behind it carry the same label.
+- tapOn:
+    text: "(?i)(jump in|entrar|acessar)"
+    below: "by .+"
 - extendedWaitUntil:
     visible: ".*FPS.*"
     timeout: 180000

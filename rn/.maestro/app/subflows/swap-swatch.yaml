@@ -1,0 +1,38 @@
+# In the world Backpack, when ${FROM} is the selected swatch of the ${SLOT} colour: picks ${TO}, checks it is kept
+# after leaving and coming back, and picks ${FROM} again. Does nothing when ${FROM} is not the one selected, so a
+# row of these calls, one per swatch, changes the colour the avatar has and puts it back.
+# The swatches scroll sideways and only the first ones are in the screen: SIDE is "left" for the ones the strip shows
+# when it opens, and "right" for the rest, which are shown by swiping from ${ANCHOR}, a swatch of the first ones.
+appId: org.decentraland.godotexplorer
+---
+- runFlow:
+    when:
+      visible:
+        text: ${FROM}
+        selected: true
+    commands:
+      - tapOn: ${TO}
+      - assertVisible:
+          text: ${TO}
+          selected: true
+      - runFlow: reopen-world-backpack.yaml
+      - tapOn: "FACE"
+      - tapOn: ${SLOT}
+      - runFlow:
+          when:
+            true: ${SIDE == 'right'}
+          commands:
+            - repeat:
+                times: 2
+                commands:
+                  - swipe:
+                      from:
+                        text: ${ANCHOR}
+                      direction: LEFT
+      - assertVisible:
+          text: ${TO}
+          selected: true
+      - tapOn: ${FROM}
+      - assertVisible:
+          text: ${FROM}
+          selected: true

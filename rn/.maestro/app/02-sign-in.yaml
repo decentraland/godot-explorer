@@ -1,0 +1,185 @@
+appId: org.decentraland.godotexplorer
+name: Sign in
+---
+# Needs an English device.
+# The sign-in methods up to the point where an account would be needed: no credential is typed and no valid
+# email is submitted (that sends a real one-time code).
+- clearState
+- launchApp
+- extendedWaitUntil:
+    visible: "PLAY AS GUEST"
+    timeout: 60000
+
+# Sign in offers four methods.
+- tapOn: "SIGN IN"
+- extendedWaitUntil:
+    visible: "Sign in to Decentraland"
+    timeout: 15000
+- assertVisible: "Google"
+- assertVisible: "Wallet Connect"
+- assertVisible: "Apple"
+- assertVisible: "Continue with email"
+- assertVisible: "By continuing, you agree to.*"
+
+# The screen's Back and Android's Back both return to the account home.
+- tapOn: "Back"
+- assertVisible: "PLAY AS GUEST"
+- tapOn: "SIGN IN"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - pressKey: back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "Back"
+- assertVisible: "PLAY AS GUEST"
+- tapOn: "SIGN IN"
+
+# Google opens the sign-in page in a browser tab. Closing the tab leaves the app waiting, and Cancel returns
+# to the methods.
+- tapOn: "Google"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: ".*(entraland[.]org|google[.]com).*"
+          timeout: 30000
+# On iOS the tab's URL and content are not in the accessibility tree, only the tab itself (a full-screen Toolbar).
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: "Toolbar"
+          timeout: 30000
+# The provider's page can redirect, so Back until the tab is gone.
+- repeat:
+    times: 4
+    while:
+      notVisible: "Cancel"
+    commands:
+      - runFlow: subflows/close-external.yaml
+- assertVisible: "Opening[\\s\\S]*browser[.]{3}"
+- tapOn: "Cancel"
+- assertVisible: "Continue with email"
+
+# Wallet Connect: Android hands over to the MetaMask app; iOS shows the wallet list.
+- tapOn: "Wallet Connect"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: "io.metamask:id/action_bar_root"
+          timeout: 45000
+      - takeScreenshot: metamask
+      # Nothing is typed in MetaMask; the flow returns to the app.
+      - launchApp:
+          stopApp: false
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # The wallet list is a browser tab whose content is not in the accessibility tree: only the tab itself
+      # (a full-screen Toolbar) is visible, so the list is checked by hand in the screenshot.
+      - extendedWaitUntil:
+          visible: "Toolbar"
+          timeout: 45000
+      - takeScreenshot: wallet-list
+
+# Android is left waiting for MetaMask: Cancel returns to the methods.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: "Cancel"
+          timeout: 15000
+      # Android drops a tap sent in the first moments after the app comes back to the front, so Cancel is
+      # tapped after 3 s, as a person would. Without the wait, 4 of 6 runs failed here.
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - tapOn: "Cancel"
+      - extendedWaitUntil:
+          visible: "Continue with email"
+          timeout: 20000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # A return link the server does not know closes the tab and reports the failure.
+      - openLink: "decentraland://open?signin=maestro"
+      - extendedWaitUntil:
+          visible: "Could not sign in. Try again."
+          timeout: 30000
+      - assertVisible: "Continue with email"
+
+# Apple opens a browser tab too.
+- tapOn: "Apple"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: ".*(entraland[.]org|apple[.]com).*"
+          timeout: 30000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: "Toolbar"
+          timeout: 30000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      # The provider's page can redirect, so Back until the tab is gone.
+      - repeat:
+          times: 4
+          while:
+            notVisible: "Cancel"
+          commands:
+            - runFlow: subflows/close-external.yaml
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # Apple opens the system "Sign in with Apple" sheet over a browser tab, a moment after it. Its close
+      # button is labelled by the phone's language.
+      - extendedWaitUntil:
+          visible: "(?i)(close|cerrar|fechar)"
+          timeout: 30000
+      - tapOn: "(?i)(close|cerrar|fechar)"
+      # Under the sheet the browser tab stays open: close it too.
+      - runFlow: subflows/close-external.yaml
+- tapOn: "Cancel"
+- assertVisible: "Continue with email"
+- assertNotVisible: "Could not sign in. Try again."
+
+# Email: the button waits for an address and rejects a bad format.
+- tapOn: "Continue with email"
+- assertVisible: "Sign in with[\\s\\S]*your email"
+- assertVisible:
+    text: "NEXT"
+    enabled: false
+- tapOn: "name@email.com"
+- inputText: "tester"
+- tapOn: "NEXT"
+- assertVisible: "Invalid format[.]"
+# iOS cannot dismiss this keyboard with hideKeyboard, and it does not cover Back.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible: "Continue with email"
+    timeout: 15000
+- assertVisible: "Sign in to Decentraland"
