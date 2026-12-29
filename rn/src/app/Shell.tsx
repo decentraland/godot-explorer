@@ -8,6 +8,7 @@ import { getScreen } from './registry';
 import type { Place } from '../discover/api';
 import { behindSheet, SHEET_ROUTES } from '../discover/SheetShell';
 import { useAddEmailOpen } from '../addEmail/store';
+import { useStreakOpen } from '../streak/store';
 import { useWorldCovered } from '../platform/PortraitOverWorld';
 
 /** Renders the route stack: tab shell at the root, sheets above it, the world replacing both. */
@@ -26,6 +27,7 @@ export function Shell({
   const Drawer = getScreen('worldDrawer');
   // The add-email dialogs blur what they cover, as a sheet does.
   const flowOpen = useAddEmailOpen() !== null;
+  const streakOpen = useStreakOpen() !== null;
   // A portrait flow over the world: the pages above it and the tutorial wait, mounted.
   const away = useWorldCovered() ? styles.away : null;
 
@@ -42,7 +44,9 @@ export function Shell({
           : `${i}:${route.name}:${locale}`;
         if (route.name === 'home') {
           const covered =
-            flowOpen || SHEET_ROUTES.includes(routes[i + 1]?.name ?? '');
+            flowOpen ||
+            streakOpen ||
+            SHEET_ROUTES.includes(routes[i + 1]?.name ?? '');
           return (
             <View
               key={key}

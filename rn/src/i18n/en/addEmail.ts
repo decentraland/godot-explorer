@@ -1,6 +1,7 @@
 /** Adding an email to a guest account, and the Wearable it grants. */
 export const addEmail = {
   ADD_EMAIL_TITLE: 'Add my email',
+  ADD_EMAIL_TITLE_STREAK: 'Finish Account Setup to claim your reward',
   ADD_EMAIL_ADD: 'ADD',
   ADD_EMAIL_TOO_MANY_ATTEMPTS:
     'Too many attempts. Please wait a moment and try again.',

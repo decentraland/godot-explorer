@@ -2046,88 +2046,248 @@
   },
   {
     "id": "extra/player-overview__685-9973",
-    "source": "extra/player-overview",
+    "source": "extra",
     "orientation": "landscape"
   },
   {
     "id": "extra/player-add__685-13917",
-    "source": "extra/player-add",
+    "source": "extra",
     "orientation": "landscape"
   },
   {
     "id": "extra/player-pending__685-14248",
-    "source": "extra/player-pending",
+    "source": "extra",
     "orientation": "landscape"
   },
   {
     "id": "extra/player-friend__685-14602",
-    "source": "extra/player-friend",
+    "source": "extra",
     "orientation": "landscape"
   },
   {
     "id": "extra/player-seemore__685-14939",
-    "source": "extra/player-seemore",
+    "source": "extra",
     "orientation": "landscape"
   },
   {
     "id": "extra/player-seeless__693-15270",
-    "source": "extra/player-seeless",
+    "source": "extra",
     "orientation": "landscape"
   },
   {
     "id": "extra/player-friend-menu__693-19921",
-    "source": "extra/player-friend-menu",
+    "source": "extra",
     "orientation": "landscape"
   },
   {
     "id": "extra/player-add-menu__693-20635",
-    "source": "extra/player-add-menu",
+    "source": "extra",
     "orientation": "landscape"
   },
   {
     "id": "extra/player-friend-menu-unmute__693-21711",
-    "source": "extra/player-friend-menu-unmute",
+    "source": "extra",
     "orientation": "landscape"
   },
   {
     "id": "extra/player-blockfriend-modal__698-23941",
-    "source": "extra/player-blockfriend-modal",
+    "source": "extra",
     "orientation": "landscape"
   },
   {
     "id": "extra/player-blocked__698-23199",
-    "source": "extra/player-blocked",
+    "source": "extra",
     "orientation": "landscape"
   },
   {
     "id": "extra/player-blocked-menu__698-23573",
-    "source": "extra/player-blocked-menu",
+    "source": "extra",
     "orientation": "landscape"
   },
   {
     "id": "extra/player-unfriend-modal__698-25409",
-    "source": "extra/player-unfriend-modal",
+    "source": "extra",
     "orientation": "landscape"
   },
   {
     "id": "extra/player-report-modal__698-29617",
-    "source": "extra/player-report-modal",
+    "source": "extra",
     "orientation": "landscape"
   },
   {
     "id": "extra/player-badges__698-27269",
-    "source": "extra/player-badges",
+    "source": "extra",
     "orientation": "landscape"
   },
   {
     "id": "extra/player-badges-scene__698-27399",
-    "source": "extra/player-badges-scene",
+    "source": "extra",
     "orientation": "landscape"
   },
   {
     "id": "extra/player-friend-skeleton__698-26717",
-    "source": "extra/player-friend-skeleton",
+    "source": "extra",
     "orientation": "landscape"
+  },
+  {
+    "id": "extra/streak__widget-discover__345-25997",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__widget-discover-complete__345-25563",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__widget-discover-d2__87-18896",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__widget-discover-d5__349-43222",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__widget-discover-d5-complete__349-42777",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__widget-discover-d7__349-44891",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__widget-discover-d7-claim__349-45984",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__widget-discover-completed__349-47178",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__widget-discover-claimpendient__349-49172",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__widget-discover-claimpendient-claimed__349-48702",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__d7-streak-discover-2claims__269-21794",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__completed-claimed__272-23994",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__welcome-streak__345-26433",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__d2-streak__345-32391",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__d5-streak__349-43670",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__d7-streak__349-44268",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__d7-streak-guest__349-47648",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__d7-streak-claim__349-45336",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__d7-streak-claimed__349-46435",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__d3-streak-claiming__352-67181",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__d3-streak-claimed__352-68248",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__d3-streak-error__352-69666",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__d3-streak-error-connection__352-70294",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__missed-a-day-1-2-3__352-63366",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__missed-a-day-4-5-6-7__352-63940",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__missed-a-day-1-2-3-guest__352-64560",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__missed-a-day-4-5-6-7-guest__352-66085",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__d7-streak-2claims__352-70929",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__claiming__352-71653",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__claimed__352-72299",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__widget-discover-claimpendient-guest__349-49172",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/streak__welcome-streak-guest__345-26433",
+    "source": "extra",
+    "orientation": "portrait"
   },
   {
     "id": "extra/ds-buttons",
@@ -2321,6 +2481,11 @@
   },
   {
     "id": "extra/ds-credits-purchase",
+    "source": "extra",
+    "orientation": "portrait"
+  },
+  {
+    "id": "extra/ds-streak-dialog",
     "source": "extra",
     "orientation": "portrait"
   },

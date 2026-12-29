@@ -11,6 +11,7 @@ import '../menu/gallery';
 import '../profile/gallery';
 import '../profile/playerGallery';
 import '../settings/gallery';
+import '../streak/gallery';
 import { StyleSheet, View } from 'react-native';
 import {
   AppText,

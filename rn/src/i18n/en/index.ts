@@ -11,6 +11,7 @@ import { modals } from './modals';
 import { profile } from './profile';
 import { push } from './push';
 import { settings } from './settings';
+import { streak } from './streak';
 
 /** One table per area, merged here; add a file and spread it in to start a new area. */
 export const en = {
@@ -27,4 +28,5 @@ export const en = {
   ...profile,
   ...push,
   ...settings,
+  ...streak,
 };

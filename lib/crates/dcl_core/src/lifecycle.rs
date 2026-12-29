@@ -45,4 +45,5 @@ pub(crate) fn wire(core: &'static Core) {
         });
     }));
     settings::global(core.data_dir()).add_listener(Arc::new(SettingsToEvents(events.clone())));
+    crate::streak::wire(core);
 }

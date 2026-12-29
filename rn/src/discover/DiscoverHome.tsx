@@ -19,6 +19,7 @@ import {
   startAddEmail,
   useNeedsEmail,
 } from '../addEmail/store';
+import { StreakWidget } from '../streak/StreakWidget';
 import { useOpeners } from './useOpeners';
 import { SIDE } from './gutter';
 
@@ -164,6 +165,7 @@ export function DiscoverHome({
         }
         onJump={(banner: Banner) => onJump(banner.place)}
       />
+      <StreakWidget visit={visit} />
       {firstLoad ? (
         <>
           <Rail

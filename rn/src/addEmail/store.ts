@@ -7,8 +7,16 @@ import { forgetEmailCheck } from './api';
 /** Where the card was tapped, as 1.x's `shown_in`. */
 export type ShownIn = 'discover_pregame' | 'discover_ingame' | 'settings';
 
+/** A flow started by something other than the upgrade card: it tags the account creation, as 1.x's
+ * `SOURCE_LOGIN_STREAK` did. */
+export type AddEmailSource = 'login_streak';
+
 /** One opening of the flow; `landscape` when it was started from the in-world Settings. */
-export type AddEmailOpening = { id: number; landscape: boolean };
+export type AddEmailOpening = {
+  id: number;
+  landscape: boolean;
+  source?: AddEmailSource;
+};
 
 let open: AddEmailOpening | null = null;
 let opened = 0;
@@ -23,14 +31,16 @@ export function subscribeAddEmail(listener: () => void): () => void {
   };
 }
 
-/** Opens the flow over whatever screen the card is on. */
-export function startAddEmail(shownIn: ShownIn): void {
-  trackClick('UPGRADE_NOTICE_TAP', 'UPGRADE_NOTICE_SHOW', {
-    shown_in: shownIn,
-  });
+/** Opens the flow over whatever screen the card is on; a `source` is not the card's tap. */
+export function startAddEmail(shownIn: ShownIn, source?: AddEmailSource): void {
+  if (!source) {
+    trackClick('UPGRADE_NOTICE_TAP', 'UPGRADE_NOTICE_SHOW', {
+      shown_in: shownIn,
+    });
+  }
   if (!open) {
     const { width, height } = Dimensions.get('window');
-    open = { id: ++opened, landscape: width > height };
+    open = { id: ++opened, landscape: width > height, source };
     notify();
   }
 }

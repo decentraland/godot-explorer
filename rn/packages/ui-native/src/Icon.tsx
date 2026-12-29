@@ -5,6 +5,7 @@ import {
   buttonPaths,
   creditsSvg,
   discordSvg,
+  giftSvg,
   Glyph,
   GlyphFamily,
   googleSvg,
@@ -45,6 +46,7 @@ import { colors } from './tokens';
 const sources = {
   credits: creditsSvg,
   discord: discordSvg,
+  gift: giftSvg,
   google: googleSvg,
   menuBanMember: menuBanMemberSvg,
   menuClearChat: menuClearChatSvg,
