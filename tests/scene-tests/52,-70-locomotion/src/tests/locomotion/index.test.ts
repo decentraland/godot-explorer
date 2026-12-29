@@ -131,8 +131,8 @@ test('locomotion: a sideways impulse pushes the player along it', async function
   assert(to.x - from.x > 1, `the impulse pushed the player ${(to.x - from.x).toFixed(2)} m along +x, expected more than 1`)
 })
 
-// The force is added against gravity, which is stronger: a lift of 12 makes jumps go higher, it
-// does not lift a standing player.
+// The force is added against gravity, which is stronger while rising: a lift of 12 makes jumps go
+// higher, and a standing player only bobs on the ground (Unity's grounded rule).
 test('locomotion: a continuous upward force makes jumps higher until it is removed', async function (context) {
   const normal = await peakHeight(context, () => tap(context, 'ia_jump'))
   const source = engine.addEntity()
