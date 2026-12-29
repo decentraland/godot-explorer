@@ -1,3 +1,4 @@
+pub mod d1_retained;
 pub mod data_definition;
 pub mod discover;
 pub mod frame;

@@ -53,10 +53,25 @@ pub enum SettingKey {
     FtueTutorialCompleted,
     FtueNewPlayerWallet,
     FirstSocialActionSent,
+    /// `d1_retained` (#3631): the first launch, per install, and whether the event fired. 1.x
+    /// writes the same names under `[config]`.
+    D1FirstOpenLocalDate,
+    D1FirstOpenUtcOffsetMinutes,
+    D1FirstOpenAt,
+    D1RetainedSent,
+    D1Ineligible,
+    /// A `d1_retained` 1.x fired that Segment had not confirmed: `{message_id, created_at, event}`.
+    D1RetainedPending,
+    /// The Segment batch item of a fired `d1_retained` until it is delivered; empty otherwise.
+    D1RetainedSegmentItem,
+    /// Firebase took the `d1_retained`; shared with 1.x.
+    D1RetainedFirebaseSent,
+    /// Tenjin took it on 1.x; kept for the Tenjin port, unused until then.
+    D1RetainedTenjinSent,
 }
 
 impl SettingKey {
-    pub const ALL: [SettingKey; 46] = [
+    pub const ALL: [SettingKey; 55] = [
         Self::SubmitMessageClosesChat,
         Self::Locale,
         Self::GraphicProfile,
@@ -103,6 +118,15 @@ impl SettingKey {
         Self::FtueTutorialCompleted,
         Self::FtueNewPlayerWallet,
         Self::FirstSocialActionSent,
+        Self::D1FirstOpenLocalDate,
+        Self::D1FirstOpenUtcOffsetMinutes,
+        Self::D1FirstOpenAt,
+        Self::D1RetainedSent,
+        Self::D1Ineligible,
+        Self::D1RetainedPending,
+        Self::D1RetainedSegmentItem,
+        Self::D1RetainedFirebaseSent,
+        Self::D1RetainedTenjinSent,
     ];
 
     /// The name used by `settings.cfg` and the shell's `keys.ts`.
@@ -154,6 +178,15 @@ impl SettingKey {
             Self::FtueTutorialOffered => "ftue_tutorial_offered",
             Self::FtueTutorialCompleted => "ftue_tutorial_completed",
             Self::FtueNewPlayerWallet => "ftue_new_player_wallet",
+            Self::D1FirstOpenLocalDate => "d1_first_open_local_date",
+            Self::D1FirstOpenUtcOffsetMinutes => "d1_first_open_utc_offset_minutes",
+            Self::D1FirstOpenAt => "d1_first_open_at",
+            Self::D1RetainedSent => "d1_retained_sent",
+            Self::D1Ineligible => "d1_ineligible",
+            Self::D1RetainedPending => "d1_retained_pending",
+            Self::D1RetainedSegmentItem => "d1_retained_segment_item",
+            Self::D1RetainedFirebaseSent => "d1_retained_firebase_sent",
+            Self::D1RetainedTenjinSent => "d1_retained_tenjin_sent",
         }
     }
 
@@ -176,11 +209,19 @@ impl SettingKey {
             | Self::DebugRotateGuestAnchor
             | Self::Day1NotificationScheduled
             | Self::FtueTutorialOffered
-            | Self::FtueTutorialCompleted => SettingKind::Bool,
+            | Self::FtueTutorialCompleted
+            | Self::D1RetainedSent
+            | Self::D1Ineligible
+            | Self::D1RetainedFirebaseSent
+            | Self::D1RetainedTenjinSent => SettingKind::Bool,
             Self::Locale
             | Self::LastRealmJoined
             | Self::ControlsFtueShown
-            | Self::FtueNewPlayerWallet => SettingKind::Text,
+            | Self::FtueNewPlayerWallet
+            | Self::D1FirstOpenLocalDate
+            | Self::D1FirstOpenAt
+            | Self::D1RetainedPending
+            | Self::D1RetainedSegmentItem => SettingKind::Text,
             Self::GraphicProfile
             | Self::SkyboxTime
             | Self::ParticleQuality
@@ -196,7 +237,8 @@ impl SettingKey {
             | Self::LastParcelX
             | Self::LastParcelY
             | Self::LocalAssetsCacheVersion
-            | Self::Day1NotificationAt => SettingKind::Int,
+            | Self::Day1NotificationAt
+            | Self::D1FirstOpenUtcOffsetMinutes => SettingKind::Int,
             Self::ViewDistance
             | Self::AudioGeneralVolume
             | Self::AudioSceneVolume
@@ -258,6 +300,15 @@ impl SettingKey {
             Self::ControlsFtueShown | Self::FtueNewPlayerWallet => {
                 SettingValue::Text(String::new())
             }
+            Self::D1FirstOpenLocalDate
+            | Self::D1FirstOpenAt
+            | Self::D1RetainedPending
+            | Self::D1RetainedSegmentItem => SettingValue::Text(String::new()),
+            Self::D1FirstOpenUtcOffsetMinutes => SettingValue::Int(0),
+            Self::D1RetainedSent
+            | Self::D1Ineligible
+            | Self::D1RetainedFirebaseSent
+            | Self::D1RetainedTenjinSent => SettingValue::Bool(false),
         }
     }
 

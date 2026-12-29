@@ -7,7 +7,7 @@ use std::{
     time::Duration,
 };
 
-use chrono::{SecondsFormat, Utc};
+use chrono::{DateTime, SecondsFormat, Utc};
 use tokio::{runtime::Handle, sync::watch, task::JoinHandle};
 use uuid::Uuid;
 
@@ -129,18 +129,41 @@ impl Analytics {
 
     /// Queues an event built by the engine or the core (loading funnel, performance, friends).
     pub fn queue_event(&self, event: SegmentEvent) {
-        let mut state = self.state();
+        if let Some(json) = self.batch_item(event, Utc::now(), Uuid::new_v4().to_string()) {
+            self.state().push(json);
+        }
+    }
+
+    /// The event as the batch item `queue_event` queues, for a caller that has to keep it across
+    /// restarts and ship it with `send_item`.
+    pub fn batch_item(
+        &self,
+        event: SegmentEvent,
+        created_at: DateTime<Utc>,
+        message_id: String,
+    ) -> Option<String> {
+        let state = self.state();
         let item = build_segment_event_batch_item(
             state.user_id.clone(),
             &state.common,
             event,
-            Utc::now(),
-            Uuid::new_v4().to_string(),
+            created_at,
+            message_id,
         );
-        match serde_json::to_string(&item) {
-            Ok(json) => state.push(json),
-            Err(e) => tracing::error!("analytics event not serializable: {e}"),
-        }
+        serde_json::to_string(&item)
+            .inspect_err(|e| tracing::error!("analytics event not serializable: {e}"))
+            .ok()
+    }
+
+    /// Ships one batch item now, outside the queue. The caller holds the consent; false when the
+    /// transport failed and the item should be kept.
+    pub async fn send_item(&self, item: String) -> bool {
+        let write_key = self.state().write_key.clone();
+        self.transport
+            .send_batch(batch_body(&write_key, &[item]))
+            .await
+            .inspect_err(|e| tracing::debug!("Segment item not sent: {e}"))
+            .is_ok()
     }
 
     /// The push `identify`: the user's current push state, one row per user in the warehouse.
