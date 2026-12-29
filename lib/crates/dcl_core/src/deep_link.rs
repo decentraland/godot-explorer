@@ -1,6 +1,6 @@
 use url::Url;
 
-use crate::env::DclEnvConfig;
+use crate::env::{self, DclEnvConfig};
 
 /// Pure-Rust result of parsing a Decentraland deep link.
 /// Free of any Godot types so it can be unit-tested without the engine.
@@ -19,6 +19,8 @@ pub struct DeepLinkResult {
     pub signin_identity_id: String,
     /// Environment override (e.g. "org", "zone", "today", or per-group)
     pub dclenv: String,
+    /// Gateway deployment to resolve services against; empty unless allow-listed
+    pub gateway: String,
     /// WalletConnect callback flag
     pub is_walletconnect_callback: bool,
     /// Numbered profile slot
@@ -188,6 +190,11 @@ pub fn parse_deep_link(url_str: &str) -> Option<DeepLinkResult> {
             "dclenv" => {
                 if DclEnvConfig::parse(&value).is_some() {
                     result.dclenv = value.to_string();
+                }
+            }
+            "gateway" => {
+                if let Some(gateway) = env::allowed_gateway(&value) {
+                    result.gateway = gateway.to_string();
                 }
             }
             "saved-profile" => {
@@ -380,6 +387,27 @@ mod tests {
     }
 
     // ---- HTTPS app links: decentraland.zone ---------------------------------
+
+    #[test]
+    fn gateway_accepts_only_the_dcl_dev_origin() {
+        assert_eq!(
+            parse("decentraland://open?gateway=https://dcl.dev/").gateway,
+            "https://dcl.dev"
+        );
+        assert_eq!(
+            parse("decentraland://open?gateway=https%3A%2F%2Fdcl.dev").gateway,
+            "https://dcl.dev"
+        );
+        for rejected in [
+            "decentraland://open?gateway=https://dcl.dev.example.com",
+            "decentraland://open?gateway=https://example.com",
+            "decentraland://open?gateway=http://dcl.dev",
+            "decentraland://open?gateway=https://dcl.dev/path",
+            "decentraland://open?gateway=dcl.dev",
+        ] {
+            assert_eq!(parse(rejected).gateway, "", "{rejected}");
+        }
+    }
 
     #[test]
     fn https_zone_infers_dclenv() {

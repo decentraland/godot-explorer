@@ -87,10 +87,13 @@ export function createMockApi(options: MockOptions = {}): MenuApi {
     cancelRequest: address => later(() => dropRequest(address)),
     sendRequest: address =>
       later(() => {
-        social = {
-          ...social,
-          nearby: social.nearby.filter(p => p.address !== address),
-        };
+        const person = social.nearby.find(p => p.address === address);
+        if (person) {
+          social = {
+            ...social,
+            requests: [...social.requests, { ...person, direction: 'sent' }],
+          };
+        }
       }),
     unblock: address =>
       later(() => {

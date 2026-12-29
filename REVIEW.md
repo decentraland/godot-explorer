@@ -25,13 +25,15 @@ The reviewer has one job: read the diff and the code around it, and say what is 
 
 - CI: passing, failing, pending or skipped checks, missing iOS/Android builds, artifacts, the mobile build card. Which checks must be green to merge is set in the branch rulesets, and a red check belongs to the author and to whoever merges.
 - Branch state: behind the base, merge conflicts, mergeability.
-- Labels, assignees, linked issues, draft state.
+- Labels, assignees, linked issues, draft state. (You do say who else should look at the PR: see the routing block below.)
 - Who approved, who reviewed, whether a promoted PR had a review.
 - The description's shape: `## What` / `## Why`, the AG rule, the test plan, QA cases, changelog wording, version and build-number lines. The author owns those (`pr-description` skill).
 
 The generic review skill has slots for some of these (CI status, review status). Leave them out for this repo, in the GitHub review and in the Slack brief.
 
 **The verdict comes from code findings only**, ranked by Section 3. Never withhold a code review, or an approval, over an item in the out-of-scope list.
+
+**Every review ends with the routing block.** One hidden line that says how much QA the PR needs, whether Design looks at it, and which Dev, if any. The mobile board reads it and asks those people. The criteria and the exact format are in the `review-routing` skill (`.claude/skills/review-routing/SKILL.md`): read it before you post. It is not a finding, never changes the verdict, and stays out of the Slack brief.
 
 **A draft gets the same review.** Post it as a comment and state the verdict it would carry once the PR is ready.
 
