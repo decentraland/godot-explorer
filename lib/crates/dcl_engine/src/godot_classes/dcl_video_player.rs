@@ -68,6 +68,13 @@ pub fn native_video_state(current: i32, duration: f32, is_playing: bool) -> i32 
     }
 }
 
+/// Whether a screen shows a running video: the scene asked for it (`PBVideoPlayer.playing`) and the
+/// backend has not stopped it, as at the end of a non-looping clip, a dead stream or a failed
+/// source. The Noop backend never leaves `VIDEO_STATE_NONE`, so desktop follows the scene alone.
+pub fn screen_is_playing(scene_playing: bool, video_state: i32) -> bool {
+    scene_playing && !matches!(video_state, VIDEO_STATE_PAUSED | VIDEO_STATE_ERROR)
+}
+
 /// How a LiveKit stream reads given the time since its last frame: `(state, got_frame_flag)`.
 pub fn livekit_state(current: i32, since_last_frame: f64) -> (i32, Option<bool>) {
     match current {
@@ -236,6 +243,11 @@ impl DclVideoPlayer {
     #[func]
     pub fn get_backend_type(&self) -> i32 {
         self.backend_type.to_gd_int()
+    }
+
+    /// Whether the screen shows a running video (see `screen_is_playing`).
+    pub fn shows_running_video(&self) -> bool {
+        screen_is_playing(self.is_playing, self.video_state)
     }
 
     /// Check if this is a LiveKit backend
@@ -760,6 +772,24 @@ mod tests {
             livekit_state(VIDEO_STATE_BUFFERING, 11.0),
             (VIDEO_STATE_PAUSED, Some(false))
         );
+    }
+
+    #[test]
+    fn a_screen_plays_while_the_scene_wants_it_unless_the_backend_stopped() {
+        for state in [
+            VIDEO_STATE_NONE,
+            VIDEO_STATE_LOADING,
+            VIDEO_STATE_READY,
+            VIDEO_STATE_PLAYING,
+            VIDEO_STATE_BUFFERING,
+            VIDEO_STATE_SEEKING,
+        ] {
+            assert!(screen_is_playing(true, state), "state {state}");
+            assert!(!screen_is_playing(false, state), "state {state}");
+        }
+        for state in [VIDEO_STATE_PAUSED, VIDEO_STATE_ERROR] {
+            assert!(!screen_is_playing(true, state), "state {state}");
+        }
     }
 
     #[test]

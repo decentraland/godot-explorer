@@ -15,9 +15,11 @@ use super::touch_controls::{custom_icon_for_action, load_custom_icon};
 use crate::engine::local_task::spawn_local;
 
 /// The avatar "View profile" prompt, emitted as a KEY by the scene manager. The text label never
-/// translates (it normally carries creator copy), so only this one marker is resolved here.
-// i18n-keys: TOOLTIP_VIEW_PROFILE
+/// translates (it normally carries creator copy), so only the client's own markers are resolved.
+// i18n-keys: TOOLTIP_VIEW_PROFILE, TOOLTIP_FOCUS_MODE
 pub const VIEW_PROFILE_KEY: &str = "TOOLTIP_VIEW_PROFILE";
+/// The prompt on a playing video screen, emitted the same way.
+pub const FOCUS_MODE_KEY: &str = "TOOLTIP_FOCUS_MODE";
 
 /// The pill fill (#161518 at 70%); the pressed tint is tap feedback the design does not specify.
 const BG_NORMAL: Color = Color::from_rgba(0.0863, 0.0824, 0.0941, 0.7);
@@ -337,7 +339,7 @@ impl PointerTooltipPill {
 
 /// Resolves only our own prompt; anything else is creator copy and passes through untouched.
 fn resolve(value: &str) -> String {
-    if value == VIEW_PROFILE_KEY {
+    if value == VIEW_PROFILE_KEY || value == FOCUS_MODE_KEY {
         TranslationServer::singleton().translate(value).to_string()
     } else {
         value.to_string()

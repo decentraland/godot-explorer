@@ -7,6 +7,7 @@ import {
   useState,
 } from 'react';
 import {
+  BackHandler,
   Keyboard,
   Linking,
   PixelRatio,
@@ -18,6 +19,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HudCircleButton, Tooltip, space, u } from '@dcl/ui-native';
 import { Control } from '../core/native';
+import type { Rect } from '../core/native';
 import { worldRealm } from '../discover/api';
 import { t } from '../i18n';
 import {
@@ -28,11 +30,13 @@ import {
 import { getSettingsApi } from '../settings/api';
 import { getHudApi } from './activeApi';
 import { ChatPanel } from './ChatPanel';
+import { FocusChat } from './FocusChat';
 import { Segment } from './chatModel';
 import { isHelpCommand } from './commands';
 import { ControlsOverlay } from '../ftue/ControlsOverlay';
 import { dismissControls, ftueTuning, useFtue } from '../ftue/store';
 import { GESTURE_STEPS } from '../ftue/tutorial';
+import { setOrientation } from '../platform/orientation';
 import type { HudApi } from './hudApi';
 import {
   flipTipSeen,
@@ -43,7 +47,7 @@ import {
   useMenuOpen,
   useUiHidden,
 } from './hudSignals';
-import { HudUiState, hudReducer, initialHud } from './hudState';
+import { ChatMode, HudUiState, hudReducer, initialHud } from './hudState';
 import {
   HUD_PORTRAIT_BUTTON,
   HUD_SIZES,
@@ -61,6 +65,16 @@ import type { ChatProfile } from './types';
 import { fullName, useChatFeed } from './useChatFeed';
 import { useNotificationRows } from './useNotificationRows';
 import { useNotificationToasts } from './useNotificationToasts';
+
+type FocusChat = Exclude<ChatMode, 'closed'>;
+
+/** A Focus Mode state to open on, for the gallery. */
+export type FocusPreview = {
+  aspect: number;
+  collapsed: boolean;
+  chat: FocusChat;
+  hint: boolean;
+};
 
 const FLIP_TIP_MS = 10_000;
 /** The longest the turn waits for the keyboard to hide. */
@@ -96,6 +110,7 @@ function turnWorld(mode: Orientation) {
 export function Hud({
   api = getHudApi(),
   initialUi = initialHud,
+  initialFocus,
   rowLifetimeMs = ROW_LIFETIME_MS,
   welcome = true,
   animate = true,
@@ -107,6 +122,7 @@ export function Hud({
 }: {
   api?: HudApi;
   initialUi?: HudUiState;
+  initialFocus?: FocusPreview;
   rowLifetimeMs?: number;
   welcome?: boolean;
   animate?: boolean;
@@ -133,10 +149,17 @@ export function Hud({
   const hiddenByApp = useUiHidden();
   const flowCovers = useWorldCovered();
   const ftue = useFtue();
+  const [focus, setFocus] = useState<{ aspect: number } | null>(
+    initialFocus ? { aspect: initialFocus.aspect } : null,
+  );
+  const [focusChat, setFocusChat] = useState<FocusChat>(
+    initialFocus?.chat ?? 'open',
+  );
+  const focused = focus !== null;
   // The welcome line would land under the controls overlay's labels.
   const { feed, profiles, own, say, markRead } = useChatFeed(
     api,
-    ui.chat !== 'closed',
+    ui.chat !== 'closed' || focused,
     welcome && ftue.decided && !ftue.controls,
   );
   const rows = useNotificationRows(feed.lines, rowLifetimeMs);
@@ -175,11 +198,60 @@ export function Hud({
       api.subscribe(event => {
         if (event.type === 'open_backpack') {
           emitIntent({ type: 'edit_emotes' });
+        } else if (event.type === 'focus_mode') {
+          setFocus(event.data);
+          if (!event.data) {
+            Keyboard.dismiss();
+            setOrientation('landscape');
+          }
         }
       }),
     [api],
   );
   useEffect(() => setChatOpen(ui.chat !== 'closed'), [ui.chat]);
+
+  const exitFocus = useCallback(() => {
+    Keyboard.dismiss();
+    api.send(new Control.FocusMode({ rect: undefined }));
+    setFocus(null);
+    setOrientation('landscape');
+  }, [api]);
+  const sendVideoRect = useCallback(
+    (rect: Rect) => api.send(new Control.FocusMode({ rect })),
+    [api],
+  );
+  const wasFocused = useRef(focused);
+  useEffect(() => {
+    // The HUD chat and its keyboard would stay open under Focus Mode.
+    if (focused && !wasFocused.current) {
+      Keyboard.dismiss();
+      dispatch({ type: 'chat', mode: 'closed' });
+      setFocusChat('open');
+    }
+    wasFocused.current = focused;
+  }, [focused]);
+  useEffect(() => {
+    if (focused && menuOpen) {
+      exitFocus();
+    }
+  }, [focused, menuOpen, exitFocus]);
+  useEffect(() => {
+    if (!focused) {
+      return undefined;
+    }
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (focusChat === 'writing') {
+        Keyboard.dismiss();
+        setFocusChat('open');
+      } else {
+        exitFocus();
+      }
+      return true;
+    });
+    return () => sub.remove();
+  }, [focused, focusChat, exitFocus]);
+
+  const writing = ui.chat === 'writing' || (focused && focusChat === 'writing');
 
   // While the flip button is on screen in landscape (chat open), it says what it does for a few
   // seconds, until it has run its full time once.
@@ -211,7 +283,7 @@ export function Hud({
   }, []);
 
   useEffect(() => {
-    if (ui.chat !== 'writing') {
+    if (!writing) {
       return undefined;
     }
     let live = true;
@@ -222,7 +294,7 @@ export function Hud({
     return () => {
       live = false;
     };
-  }, [api, ui.chat]);
+  }, [api, writing]);
 
   const ratio = PixelRatio.get();
   useEffect(() => {
@@ -274,6 +346,9 @@ export function Hud({
     [markRead, held],
   );
 
+  const onProfile = (address: string) =>
+    emitIntent({ type: 'open_profile', address });
+
   const onLink = (segment: Segment) => {
     if (segment.kind === 'mention') {
       // The profile is drawn for landscape; the vertical chat leaves the mention as text.
@@ -310,6 +385,46 @@ export function Hud({
   // A portrait flow over the world owns the screen: no controls, no "Show UI", no toasts.
   if (flowCovers) {
     return null;
+  }
+  if (focus) {
+    return (
+      <>
+        <FocusChat
+          insets={ins}
+          focus={{
+            aspect: focus.aspect,
+            hint: initialFocus?.hint ?? true,
+            initialCollapsed: initialFocus?.collapsed,
+            onExit: exitFocus,
+            onCollapse: () => setFocusChat('open'),
+            onVideoRect: sendVideoRect,
+          }}
+          panel={{
+            draft,
+            keyboardHeight,
+            portrait: window.height > window.width,
+            mode: focusChat,
+            lines: feed.lines,
+            profiles,
+            nearby,
+            ctx,
+            onMode: mode =>
+              setFocusChat(mode === 'writing' ? 'writing' : 'open'),
+            onSend: text =>
+              isHelpCommand(text)
+                ? say('help')
+                : api.send(new Control.SendChat({ text })),
+            onLink,
+            onProfile,
+          }}
+        />
+        <LinkDialogs
+          pending={pending}
+          onCancel={() => setPending(null)}
+          onConfirm={confirm}
+        />
+      </>
+    );
   }
   const gesture = ftue.run !== null && GESTURE_STEPS.includes(ftue.run.step);
   // Hide UI stays on through a replay, but the Chat and Menu steps point at those buttons.
@@ -416,7 +531,7 @@ export function Hud({
               : api.send(new Control.SendChat({ text }))
           }
           onLink={onLink}
-          onProfile={address => emitIntent({ type: 'open_profile', address })}
+          onProfile={onProfile}
         />
       )}
       {toasts.current && !covered && (

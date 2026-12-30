@@ -33,6 +33,7 @@ export function GalleryHost({
       scrollTo={entry.scrollTo}
       frameHeight={entry.frameHeight}
       scrollEnd={entry.scrollEnd}
+      insets={entry.insets}
     >
       {entry.render(state)}
     </PreviewFrame>

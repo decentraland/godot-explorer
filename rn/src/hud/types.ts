@@ -37,7 +37,9 @@ export type HudEvent =
   | ChatEvent
   | { type: 'loading_progress'; data: LoadingProgress }
   | { type: 'unread_chat'; data: { count: number } }
-  | { type: 'open_backpack'; data: { emotes: boolean } };
+  | { type: 'open_backpack'; data: { emotes: boolean } }
+  /** The video the player tapped (`null`: Focus Mode ended without the player). */
+  | { type: 'focus_mode'; data: { aspect: number } | null };
 
 /** How the chat draws a `system` line: the engine's info, error and success replies, and `/help`. */
 export type SystemKind = 'info' | 'error' | 'success' | 'help';

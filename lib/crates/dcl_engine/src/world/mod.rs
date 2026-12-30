@@ -18,6 +18,7 @@ mod preview_place;
 mod session_watch;
 pub mod state;
 mod tick;
+mod video_focus;
 
 pub use chat_commands::submit_message;
 pub use controls::{capture_mouse, release_mouse, reset_cursor_position, set_cursor_position};

@@ -14,6 +14,10 @@ export type ChatHeaderType =
   | 'focusPortrait'
   | 'focusPortraitCollapsed';
 
+const BIG_BOX = u(36);
+/** The width of the collapsed `focusLandscapeCollapsed` strip: its padding and the action button. */
+export const CHAT_STRIP_WIDTH = space.sm + BIG_BOX;
+
 const ACTION_ICON: Record<ChatHeaderType, IconName> = {
   default: 'menuDot',
   focusLandscape: 'chevronRight',
@@ -47,7 +51,7 @@ export function ChatHeader({
   | { onAction?: undefined; actionLabel?: undefined }
 )) {
   const big = size === 'big' || type !== 'default';
-  const box = big ? u(36) : u(24);
+  const box = big ? BIG_BOX : u(24);
   const strip = type === 'focusLandscapeCollapsed';
   return (
     <View
@@ -112,14 +116,17 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-start',
     backgroundColor: colors.black,
   },
+  // Each side on its own: the bar's `paddingLeft` would win over a `paddingHorizontal`.
   focusPortrait: {
-    paddingHorizontal: space.lg,
+    paddingLeft: space.lg,
+    paddingRight: space.lg,
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
     backgroundColor: colors.black,
   },
   focusPortraitCollapsed: {
-    paddingHorizontal: space.lg,
+    paddingLeft: space.lg,
+    paddingRight: space.lg,
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
     backgroundColor: colors.black,

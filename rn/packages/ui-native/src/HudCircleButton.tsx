@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Badge } from './Badge';
 import { LinearFill, RadialFill } from './Gradient';
 import { Icon, IconName } from './Icon';
-import { alpha, color, colors } from './tokens';
+import { alpha, color, colors, minTouchTarget } from './tokens';
 import { u } from './scale';
 
 const BACK = [
@@ -19,6 +19,9 @@ const SHINE = [
   { offset: 0.68, color: colors.snow, opacity: 0.11 },
   { offset: 0.85, color: colors.snow, opacity: 0.28 },
 ];
+
+/** The glyph's box in the 66 px button by Figma `Type`: 46, but Rotate draws its glyph at 60. */
+const GLYPH_BOX: Partial<Record<IconName, number>> = { rotate: 60 };
 
 /** The badge is drawn for the 33 dp landscape button; the vertical one (44 dp) scales it with the button. */
 const BADGE_BASE_SIZE = 33;
@@ -40,6 +43,7 @@ export function HudCircleButton({
   badge,
   active = false,
   size = 40,
+  glyphOffset = 0,
 }: {
   icon: IconName;
   activeIcon?: IconName;
@@ -48,6 +52,8 @@ export function HudCircleButton({
   badge?: boolean | number;
   active?: boolean;
   size?: number;
+  /** Moves the glyph down by this many dp, for a frame that draws it off the button's centre. */
+  glyphOffset?: number;
 }) {
   const round = { borderRadius: u(size / 2) };
   const scale = size / BADGE_BASE_SIZE;
@@ -61,6 +67,7 @@ export function HudCircleButton({
       accessibilityLabel={label}
       accessibilityState={{ selected: active }}
       onPress={onPress}
+      hitSlop={Math.max(0, (minTouchTarget - u(size)) / 2)}
       style={[styles.button, { width: u(size), height: u(size) }, round]}
     >
       {({ pressed }) => {
@@ -89,11 +96,15 @@ export function HudCircleButton({
             {pressed && (
               <View style={[styles.outline, round]} pointerEvents="none" />
             )}
-            <Icon
-              name={active ? activeIcon : icon}
-              size={(size * 46) / 66}
-              color={color.icon.hud}
-            />
+            <View style={{ transform: [{ translateY: glyphOffset }] }}>
+              <Icon
+                name={active ? activeIcon : icon}
+                size={
+                  (size * (GLYPH_BOX[active ? activeIcon : icon] ?? 46)) / 66
+                }
+                color={color.icon.hud}
+              />
+            </View>
             {badge !== undefined && badge !== false && (
               <View
                 style={[styles.badge, badgeBox, { transform: [{ scale }] }]}

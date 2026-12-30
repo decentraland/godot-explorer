@@ -107,6 +107,9 @@ pub trait AppListener: Send + Sync {
     fn scene_request(&self, id: u32, request: crate::scene_requests::SceneRequest);
     /// Something the engine tells the player: a refused entry, a disconnect, a ban.
     fn engine_notice(&self, notice: crate::app::EngineNotice);
+    /// Focus Mode opens on the video the player tapped, or its aspect changed (`Some`); it ended
+    /// because the screen went away or the player left the world (`None`).
+    fn focus_mode(&self, video: Option<crate::app::FocusVideo>);
     /// A panic or error to send to the crash reporter, already past the keep/drop policy.
     fn report(&self, payload: crate::hub::ReportPayload);
     /// A tag for every later crash report; `None` removes it. Batched by the core.
@@ -247,6 +250,9 @@ impl AppEvents for ListenerAdapter {
         let notice = notice.clone();
         self.deliver(move |l| l.engine_notice(notice));
     }
+    fn focus_mode(&self, video: Option<crate::app::FocusVideo>) {
+        self.deliver(move |l| l.focus_mode(video));
+    }
     fn report(&self, payload: &crate::hub::ReportPayload) {
         let payload = payload.clone();
         self.deliver(move |l| l.report(payload));
@@ -371,6 +377,7 @@ mod adapter_tests {
         fn open_profile(&self, _: String) {}
         fn scene_request(&self, _: u32, _: crate::scene_requests::SceneRequest) {}
         fn engine_notice(&self, _: crate::app::EngineNotice) {}
+        fn focus_mode(&self, _: Option<crate::app::FocusVideo>) {}
         fn report(&self, _: crate::hub::ReportPayload) {}
         fn report_tag(&self, _: String, _: Option<String>) {}
         fn flags_loaded(&self) {}
