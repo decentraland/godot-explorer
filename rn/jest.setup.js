@@ -20,3 +20,8 @@ jest.mock('react-native-inappbrowser-reborn', () => ({
     close: () => {},
   },
 }));
+
+// The system photo picker is native: tests pick through `BugReportModal`'s `pick` prop instead.
+jest.mock('react-native-image-picker', () => ({
+  launchImageLibrary: jest.fn(() => Promise.resolve({ didCancel: true })),
+}));

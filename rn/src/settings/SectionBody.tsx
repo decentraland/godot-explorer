@@ -21,11 +21,13 @@ export function SectionBody({
   m,
   preview,
   onSignedOut,
+  onReportBug,
 }: {
   section: SectionKey;
   m: SettingsModel;
   preview?: PreviewState;
   onSignedOut?: () => void;
+  onReportBug: () => void;
 }) {
   switch (section) {
     case 'graphics':
@@ -45,7 +47,7 @@ export function SectionBody({
         />
       );
     case 'help':
-      return <HelpSection m={m} />;
+      return <HelpSection m={m} onReportBug={onReportBug} />;
     case 'storage':
       return <StorageSection m={m} defaultOpen={preview?.open === 'list'} />;
     case 'dev':
