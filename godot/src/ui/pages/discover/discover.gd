@@ -19,6 +19,8 @@ var _music_before_seasonal: String = ""
 # take_current_reminder() being one-shot consuming reads doesn't stop two concurrent calls from
 # each resolving a different state and racing to show/suppress-nudge/resume-nudge independently.
 var _showing_streak_modal: bool = false
+# True from the moment a Discover visit is counted until Discover is hidden again.
+var _visit_counted: bool = false
 
 @onready var texture_rect_background: TextureRect = $TextureRect
 @onready var vbox_page: VBoxContainer = $TextureRect/VBoxContainer
@@ -38,7 +40,7 @@ var _showing_streak_modal: bool = false
 @onready var places_favorites: VBoxContainer = %PlacesFavorites
 @onready var places_my_places: VBoxContainer = %PlacesMyPlaces
 @onready var search_container: SearchSuggestions = %SearchSugestionsContainer
-@onready var button_back_to_explorer: Button = %Button_BackToExplorer
+@onready var button_back: Button = %Button_Back
 @onready var label_title: Label = %Label_Title
 @onready var container_content: ScrollRubberContainer = %ScrollContainer_Content
 @onready var friend_jump_in: SidePanelWrapper = %FriendJumpIn
@@ -57,7 +59,7 @@ static var _device_support_modal_resolved_this_session: bool = false
 
 func _ready():
 	UiSounds.install_audio_recusirve(self)
-	button_back_to_explorer.hide()
+	button_back.hide()
 	jump_in.hide()
 	event_details.hide()
 	search_bar.close_searchbar()
@@ -85,6 +87,8 @@ func _ready():
 	if streak_widget_card:
 		streak_widget_card.refresh_visibility()
 	_show_streak_modal_if_pending()
+	if is_visible_in_tree():
+		_count_discover_visit()
 
 	friends_online.generator.report_loading_status.connect(
 		_on_report_loading_status.bind(friends_online)
@@ -294,6 +298,7 @@ func _on_visibility_changed():
 		if streak_widget_card:
 			streak_widget_card.refresh_visibility()
 		_show_streak_modal_if_pending()
+		_count_discover_visit()
 		# Must run before set_orientation_portrait() below: if a device-support modal is due, it
 		# suppresses UpgradeNudgeCoordinator synchronously so the orientation-change signal that
 		# call fires can't open the guest-upgrade modal first (#2936 / #2935 outrank it).
@@ -303,9 +308,6 @@ func _on_visibility_changed():
 			"DISCOVER", JSON.stringify({"location": get_ui_location()})
 		)
 		_show_low_spec_warning_if_needed()
-		if Global.get_explorer():
-			if button_back_to_explorer:
-				button_back_to_explorer.show()
 		# Before the seasonal swap, which keeps the lobby track as the one to restore.
 		Global.music_player.enter_discover()
 		# Fire-and-forget, no-op after the first call — see async_request_assets().
@@ -313,6 +315,7 @@ func _on_visibility_changed():
 		_apply_seasonal_skin()
 		_apply_seasonal_featured_tag()
 	else:
+		_visit_counted = false
 		# Only restore if the seasonal track is still playing (don't fight a later change), and
 		# stop() rather than play("") when nothing played before — the latter just no-ops.
 		if Global.music_player.get_current_music() == SEASONAL_MUSIC_NAME:
@@ -322,6 +325,28 @@ func _on_visibility_changed():
 				Global.music_player.play(_music_before_seasonal)
 			_music_before_seasonal = ""
 		Global.music_player.exit_discover()
+
+
+# Each guest account's first Discover visit keeps the upgrade card hidden; later visits let it show.
+# Called from _ready() too, because the standalone menu adds Discover visible and no visibility
+# change fires.
+func _count_discover_visit() -> void:
+	if _visit_counted:
+		return
+	_visit_counted = true
+	var config: ConfigData = Global.get_config()
+	var guest_address: String = ""
+	if Global.player_identity != null and Global.player_identity.is_thirdweb_guest():
+		guest_address = String(Global.player_identity.get_address_str())
+	var first_visit: bool = (
+		not guest_address.is_empty() and config.guest_first_discover_visit_address != guest_address
+	)
+	if first_visit:
+		config.guest_first_discover_visit_address = guest_address
+		config.save_to_settings_file()
+	if guest_upgrade_card and guest_upgrade_card.held_hidden != first_visit:
+		guest_upgrade_card.held_hidden = first_visit
+		guest_upgrade_card.refresh_visibility()
 
 
 # Shown on arrival (the standalone menu adds it visible, so no visibility change fires) and gone
@@ -490,7 +515,7 @@ func _show_low_spec_warning_if_needed():
 
 
 func _on_search_bar_opened() -> void:
-	button_back_to_explorer.show()
+	button_back.show()
 	label_title.hide()
 	search_container.show()
 	container_content.hide()
@@ -804,7 +829,7 @@ func _async_on_keyword_selected(keyword: SearchSuggestions.Keyword) -> void:
 	container_content.show()
 
 
-func _on_button_back_to_explorer_pressed() -> void:
+func _on_button_back_pressed() -> void:
 	if not search_bar.closed:
 		Global.metrics.track_click_button("SEARCH_GOBACK", "SEARCH_CLICK", "")
 		search_bar.close_searchbar()
@@ -816,12 +841,4 @@ func _on_button_back_to_explorer_pressed() -> void:
 		label_title.show()
 		if button_credits:
 			button_credits.visible = Iap.is_available()
-		if not Global.get_explorer():
-			button_back_to_explorer.hide()
-		return
-
-	if Global.get_explorer():
-		if Global.modal_manager.reshow_ban_modal():
-			return
-		Global.close_menu.emit()
-		Global.set_orientation_landscape()
+		button_back.hide()

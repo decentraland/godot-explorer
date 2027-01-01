@@ -161,7 +161,6 @@ Layouts ship as scripts only (no `.tscn`); each is a reusable container/wrapper 
 | --- | --- | --- | --- |
 | `navbar.tscn` | `components/organisms/navbar/` | `components/navbar/` | Bottom navigation bar |
 | `menu.tscn` | `components/organisms/menu/` | `components/menu/` | Main menu controller |
-| `menu_profile_button.tscn` | `components/organisms/menu/` | `components/menu/` | Profile entry in menu |
 | `account_deletion_popup.tscn` | `components/organisms/menu/` | `components/menu/` | Account-deletion confirmation |
 | `modal.tscn` | `components/organisms/modal/` | `components/modal/` | Generic modal scaffold |
 | `travel_modal.tscn` | `components/organisms/modal/` | `components/modal/` | Travel/realm-change modal |

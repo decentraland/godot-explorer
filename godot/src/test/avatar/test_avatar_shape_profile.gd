@@ -5,7 +5,7 @@ extends SceneTree
 # Since every AvatarShape.id reaches avatar_id, a plain scene id like "npc-1" is
 # not a profile: tapping that NPC must not try to open a passport. An NPC whose
 # id is a real address still has one. And when the scene clears the id, the
-# avatar must drop it too, or AvatarModifierArea.excludeIds keeps matching it.
+# click area must drop the old id too.
 #
 # Run headless:
 #   Godot --headless --path godot \

@@ -261,7 +261,14 @@ var first_move_in_world_sent: bool = false
 # who later signs in to another account must not count as a second conversion.
 var first_social_action_sent: bool = false
 
+# The thirdweb guest whose first Discover visit is used up; the upgrade card stays hidden on that
+# visit only. Another guest on this install gets its own first visit.
+var guest_first_discover_visit_address: String = ""
+
 var local_assets_cache_version: int = 0
+
+# Optimized-assets bucket version for this launch; FeatureFlags saves the one for the next.
+var optimized_assets_version: int = 6
 
 var local_notifications_version: int = 0
 
@@ -708,9 +715,18 @@ func load_from_settings_file():
 	self.first_social_action_sent = settings_file.get_value(
 		"user", "first_social_action_sent", data_default.first_social_action_sent
 	)
+	self.guest_first_discover_visit_address = settings_file.get_value(
+		"user",
+		"guest_first_discover_visit_address",
+		data_default.guest_first_discover_visit_address
+	)
 
 	self.local_assets_cache_version = settings_file.get_value(
 		"user", "local_assets_cache_version", data_default.local_assets_cache_version
+	)
+
+	self.optimized_assets_version = settings_file.get_value(
+		"user", "optimized_assets_version", data_default.optimized_assets_version
 	)
 
 	self.local_notifications_version = settings_file.get_value(
@@ -839,8 +855,12 @@ func save_to_settings_file():
 	new_settings_file.set_value("user", "first_move_in_world_sent", self.first_move_in_world_sent)
 	new_settings_file.set_value("user", "first_social_action_sent", self.first_social_action_sent)
 	new_settings_file.set_value(
+		"user", "guest_first_discover_visit_address", self.guest_first_discover_visit_address
+	)
+	new_settings_file.set_value(
 		"user", "local_assets_cache_version", self.local_assets_cache_version
 	)
+	new_settings_file.set_value("user", "optimized_assets_version", self.optimized_assets_version)
 	new_settings_file.set_value(
 		"user", "local_notifications_version", self.local_notifications_version
 	)

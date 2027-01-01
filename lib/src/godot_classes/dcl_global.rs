@@ -446,9 +446,7 @@ impl INode for DclGlobal {
         // If --only-no-optimized flag is set, disable optimized wearable/emote loading
         if only_no_optimized {
             tracing::info!("--only-no-optimized: Disabling optimized wearable/emote loading");
-            content_provider
-                .bind_mut()
-                .set_optimized_wearable_base_url(GString::new());
+            content_provider.bind_mut().disable_optimized_wearables();
         }
 
         set_scene_log_enabled(preview_mode || testing_scene_mode || developer_mode);
@@ -879,6 +877,22 @@ impl DclGlobal {
     #[func]
     pub fn get_dcl_environment() -> GString {
         GString::from(&crate::env::get_config().to_string_repr())
+    }
+
+    /// Select the gateway deployment whose services `DclUrls` resolves against,
+    /// e.g. "https://dcl.dev". Origins outside `env::allowed_gateway` are ignored.
+    #[func]
+    pub fn set_dcl_gateway(gateway: GString) {
+        match crate::env::allowed_gateway(&gateway.to_string()) {
+            Some(origin) => crate::env::set_gateway(origin),
+            None => tracing::warn!("Gateway not in the allow-list, ignored: {}", gateway),
+        }
+    }
+
+    /// The selected gateway origin, or empty when the services resolve by environment.
+    #[func]
+    pub fn get_dcl_gateway() -> GString {
+        GString::from(&crate::env::gateway().unwrap_or_default())
     }
 
     /// Change the Rust log filter at runtime.

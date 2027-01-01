@@ -12,8 +12,8 @@ extends Node
 ##
 ## Fail-open: on timeout, network error or malformed payload every flag keeps
 ## its default and the feature stays enabled. Exceptions: `sentry-error-events`,
-## `async-shader-compilation` and `tester-wallets` are fail-closed — they activate
-## only when the payload explicitly enables them.
+## `async-shader-compilation`, `tester-wallets` and `ftue-skip-to-discover` are
+## fail-closed — they activate only when the payload explicitly enables them.
 
 signal flags_loaded
 
@@ -52,6 +52,15 @@ const FLAG_FORCE_BACKFACE_CULLING := "alfa-force-backface-culling"
 const FLAG_TESTER_WALLETS := "tester-wallets"
 # The RENDER_READY metric (render_ready_probe.gd). Fail-open kill switch for its Segment volume.
 const FLAG_RENDER_READY_PROBE := "render-ready-probe"
+# A new player with no campaign to boot into goes to Discover instead of the FTUE carousel or
+# its single place (#3589). Fail-closed: absent = today's FTUE. CLI `--ftue-skip-to-discover` /
+# `--no-ftue-skip-to-discover` and the deeplink `ftue-skip-to-discover=true/false` win over the
+# flag, so QA can test both routes without changing it for everyone.
+const FLAG_FTUE_SKIP_TO_DISCOVER := "ftue-skip-to-discover"
+# Optimized-assets version to read, served as a whole number: 7 reads the bucket's v7 folder.
+# Absent = 6. Takes effect on the next launch, see _save_optimized_assets_version.
+const FLAG_OPTIMIZED_ASSETS_VERSION := "optimized-assets-version"
+const DEFAULT_OPTIMIZED_ASSETS_VERSION := 6
 
 var _flags: Dictionary = {}
 var _loaded := false
@@ -120,6 +129,16 @@ func is_force_backface_culling_enabled() -> bool:
 	if not local_override.is_empty():
 		return local_override == "true"
 	return is_enabled(FLAG_FORCE_BACKFACE_CULLING, false)
+
+
+# The remote flag, with the local override on top (see FLAG_FTUE_SKIP_TO_DISCOVER).
+func is_ftue_skip_to_discover_enabled() -> bool:
+	var local_override := _local_override(
+		"--ftue-skip-to-discover", "--no-ftue-skip-to-discover", "ftue-skip-to-discover"
+	)
+	if not local_override.is_empty():
+		return local_override == "true"
+	return is_enabled(FLAG_FTUE_SKIP_TO_DISCOVER, false)
 
 
 # Dev Tools are always on outside production. On production only for a signed-in wallet listed
@@ -202,6 +221,34 @@ func _apply_flags() -> void:
 
 	NotificationsManager.set_day1_notification_enabled(is_enabled(FLAG_DAY1_NOTIFICATION, true))
 	_update_async_shader_compilation()
+	_save_optimized_assets_version()
+
+
+# Saved, not applied: bakes of every version share their file names on disk, so the switch needs
+# the cache clear global.gd runs at startup. Resetting local_assets_cache_version asks for it.
+func _save_optimized_assets_version() -> void:
+	# The asset server never clears its cache, so it can't change version.
+	if Global.cli.asset_server:
+		return
+	var config: ConfigData = Global.get_config()
+	var version := next_optimized_assets_version(config.optimized_assets_version)
+	if version == config.optimized_assets_version:
+		return
+	print("[FeatureFlags] optimized assets: v%d from the next launch" % version)
+	config.optimized_assets_version = version
+	config.local_assets_cache_version = 0
+	config.save_to_settings_file()
+
+
+# A failed fetch keeps the current version; a value that is not a whole number from 1 up is
+# the default.
+func next_optimized_assets_version(current: int) -> int:
+	if _flags.is_empty():
+		return current
+	var version := get_number(FLAG_OPTIMIZED_ASSETS_VERSION, DEFAULT_OPTIMIZED_ASSETS_VERSION)
+	if version < 1.0 or version != floorf(version):
+		return DEFAULT_OPTIMIZED_ASSETS_VERSION
+	return int(version)
 
 
 func _update_async_shader_compilation() -> void:

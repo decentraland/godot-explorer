@@ -36,6 +36,8 @@ use super::{
 
 // Constants
 const CHANNEL_SIZE: usize = 1000;
+/// How long a dropped room gets to leave the server politely before its runtime goes.
+const CLOSE_GRACE: std::time::Duration = std::time::Duration::from_secs(2);
 
 /// True when a LiveKit participant identity belongs to a media streamer rather
 /// than a regular player. Streamer identities come in three shapes
@@ -122,6 +124,8 @@ pub struct LivekitRoom {
         tokio::sync::mpsc::Sender<crate::comms::adapter::message_processor::IncomingMessage>,
     >,
     connection_state: Arc<AtomicU8>,
+    /// Dropped with the room: tells its thread to stop.
+    _alive: tokio::sync::oneshot::Sender<()>,
 }
 
 impl LivekitRoom {
@@ -170,6 +174,7 @@ impl LivekitRoom {
         };
         let connection_state = Arc::new(AtomicU8::new(LK_STATE_CONNECTING));
         let connection_state_for_thread = connection_state.clone();
+        let (alive, dropped) = tokio::sync::oneshot::channel();
         let _ = std::thread::Builder::new()
             .name("livekit dcl thread".into())
             .spawn(move || {
@@ -182,6 +187,7 @@ impl LivekitRoom {
                     auto_subscribe,
                     lambdas_endpoint,
                     connection_state_for_thread,
+                    dropped,
                 );
             })
             .unwrap();
@@ -194,6 +200,7 @@ impl LivekitRoom {
             room_id,
             message_processor_sender: None,
             connection_state,
+            _alive: alive,
         }
     }
 
@@ -342,6 +349,7 @@ fn spawn_livekit_task(
     auto_subscribe: bool,
     lambdas_endpoint: String,
     connection_state: Arc<AtomicU8>,
+    dropped: tokio::sync::oneshot::Receiver<()>,
 ) {
     let Some((address, token)) = parse_conn_string(&remote_address) else {
         tracing::warn!("invalid livekit connection string for room '{}'", room_id);
@@ -349,14 +357,13 @@ fn spawn_livekit_task(
         return;
     };
 
-    let rt = Arc::new(
-        tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .unwrap(),
-    );
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
 
-    let rt2 = rt.clone();
+    // A handle, not the runtime: tasks must not keep the runtime alive past the room.
+    let rt2 = rt.handle().clone();
 
     let connection_state_in_task = connection_state.clone();
     let task = rt.spawn(async move {
@@ -990,7 +997,19 @@ fn spawn_livekit_task(
         }
     });
 
-    let _ = rt.block_on(task);
+    rt.block_on(async move {
+        let mut task = task;
+        tokio::select! {
+            _ = &mut task => {}
+            _ = dropped => {
+                // A room still joining or resuming would reach the server once the network is
+                // back and evict the player's next session (DuplicateIdentity): after the grace,
+                // shutting the runtime down cancels it and the SDK's reconnect loop with it.
+                let _ = tokio::time::timeout(CLOSE_GRACE, &mut task).await;
+            }
+        }
+    });
+    rt.shutdown_background();
     // Covers a panicked/aborted task too — anyone still holding the handle sees disconnected
     mark_disconnected(&connection_state);
 }

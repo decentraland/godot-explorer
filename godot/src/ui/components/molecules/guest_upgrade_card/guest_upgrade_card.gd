@@ -36,6 +36,9 @@ extends MarginContainer
 		landscape_paragraph_font_size = value
 		_apply_font_sizes()
 
+## Keeps the card hidden whatever the upgrade state. Discover sets it for a guest's first visit.
+var held_hidden: bool = false
+
 ## True once the network check has completed with an authoritative result
 ## (prevents re-checking every time the parent becomes visible afterwards).
 var _upgrade_checked: bool = false
@@ -153,7 +156,7 @@ func _async_update_visibility() -> void:
 
 	if _upgrade_checked:
 		# Already have an authoritative result — use the Rust-cached flag.
-		visible = not Global.player_identity.is_thirdweb_guest_upgraded()
+		visible = not held_hidden and not Global.player_identity.is_thirdweb_guest_upgraded()
 		return
 
 	if _upgrade_check_in_flight:
@@ -176,7 +179,7 @@ func _async_update_visibility() -> void:
 	else:
 		# result is the authoritative upgraded bool.
 		is_upgraded = bool(result)
-	visible = not is_upgraded
+	visible = not held_hidden and not is_upgraded
 	Global.guest_upgrade_state_refreshed.emit(is_upgraded)
 
 
@@ -217,25 +220,9 @@ func _async_on_add_email_pressed() -> void:
 	Global.metrics.track_click_button(
 		"UPGRADE_NOTICE_TAP", "UPGRADE_NOTICE_SHOW", JSON.stringify({"shown_in": _get_shown_in()})
 	)
-	# In-game the Settings panel is landscape but the Add Email modal is portrait-only, so route the
-	# guest through Discover first (which closes Settings and switches the app to portrait) before
-	# starting the flow, so the modal renders in portrait like everywhere else (issue #2403).
-	if shown_in == "settings" and Global.get_explorer():
-		Global.open_discover.emit()
-		await _async_wait_for_portrait()
 	# The full Add Email → OTP → reward flow lives in the modal manager so this notice and the
 	# aspirational upgrade modal share one identical experience (issues #2377 / #2372).
 	await Global.add_email_flow.async_start_add_email_flow()
-
-
-# Discover switches the app to portrait asynchronously; wait a few frames so the Add Email modal is
-# created at the portrait size instead of mid-rotation. Bail out after a short cap so we never hang
-# if the orientation never changes.
-func _async_wait_for_portrait() -> void:
-	var frames: int = 0
-	while not Global.is_orientation_portrait() and frames < 30:
-		await get_tree().process_frame
-		frames += 1
 
 
 # The shared flow emits guest_upgrade_state_refreshed(true) once the guest upgrades — hide the

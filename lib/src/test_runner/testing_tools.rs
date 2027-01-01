@@ -9,6 +9,93 @@ pub struct DclTestingTools {
 
 #[godot_api]
 impl DclTestingTools {
+    // Build the SDK components here; the GDScript test can then wait for real physics overlaps.
+    #[func]
+    fn create_avatar_modifier_scene() -> Gd<crate::godot_classes::dcl_scene_node::DclSceneNode> {
+        use crate::{
+            avatars::avatar_type::DclAvatarWireFormat,
+            comms::profile::AvatarWireFormat,
+            dcl::{
+                components::{
+                    proto_components::{
+                        common,
+                        sdk::components::{
+                            AvatarModifierType, PbAvatarModifierArea, PbAvatarShape,
+                        },
+                    },
+                    SceneEntityId,
+                },
+                crdt::{
+                    last_write_wins::LastWriteWinsComponentOperation, SceneCrdtStateProtoComponents,
+                },
+            },
+            scene_runner::{
+                components::{
+                    avatar_modifier_area::update_avatar_modifier_area,
+                    avatar_shape::update_avatar_shape,
+                },
+                scene::Scene,
+            },
+        };
+
+        let mut scene = Scene::unsafe_default();
+        let crdt = scene.dcl_scene.scene_crdt.clone();
+        let mut state = crdt.lock().unwrap();
+        SceneCrdtStateProtoComponents::get_avatar_modifier_area_mut(&mut state).put(
+            SceneEntityId::new(512, 0),
+            Some(PbAvatarModifierArea {
+                area: Some(common::Vector3 {
+                    x: 48.,
+                    y: 24.,
+                    z: 48.,
+                }),
+                modifiers: vec![
+                    AvatarModifierType::AmtHideAvatars as i32,
+                    AvatarModifierType::AmtHideNametags as i32,
+                ],
+                exclude_ids: vec![],
+            }),
+        );
+        for (number, id) in [
+            (513, "carer"),
+            (514, "0x1111111111111111111111111111111111111111"),
+        ] {
+            SceneCrdtStateProtoComponents::get_avatar_shape_mut(&mut state).put(
+                SceneEntityId::new(number, 0),
+                Some(PbAvatarShape {
+                    id: id.into(),
+                    ..Default::default()
+                }),
+            );
+        }
+        scene.current_dirty.lww_components = state.take_dirty().lww;
+        update_avatar_shape(&mut scene, &mut state);
+        update_avatar_modifier_area(&mut scene, &mut state);
+        crate::scene_runner::scene_cache::clear();
+
+        // Seed the same look before the deferred update, so it applies the shape id without
+        // fetching wearables. The test uses the bundled spawn body for visibility checks.
+        let nodes = scene.godot_dcl_scene;
+        for mut shape in nodes
+            .root_node_3d
+            .find_children_ex("AvatarShape")
+            .owned(false)
+            .done()
+            .iter_shared()
+        {
+            let look = DclAvatarWireFormat::from_gd(AvatarWireFormat {
+                wearables: vec![],
+                force_render: None,
+                ..Default::default()
+            });
+            shape.set("avatar_data", &look.to_variant());
+            shape.set("finish_loading", &true.to_variant());
+        }
+        nodes.root_node_ui.free();
+        nodes.parent_node_ui.free();
+        nodes.root_node_3d
+    }
+
     #[func]
     fn compute_image_similarity(
         &self,

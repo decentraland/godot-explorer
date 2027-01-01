@@ -19,6 +19,11 @@ thread_local! {
     static CACHE: RefCell<HashMap<&'static str, Gd<PackedScene>>> = RefCell::new(HashMap::new());
 }
 
+// A headless scene test must drop its PackedScenes before GDExtension teardown, not at TLS exit.
+pub(crate) fn clear() {
+    CACHE.with(|cache| cache.borrow_mut().clear());
+}
+
 /// The `PackedScene` at `path`, loaded once per thread and kept alive.
 pub fn packed_scene(path: &'static str) -> Gd<PackedScene> {
     CACHE.with(|cache| {

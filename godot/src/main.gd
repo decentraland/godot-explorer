@@ -24,7 +24,7 @@ func start():
 		get_tree().quit(0)
 		return
 
-	if Global.cli.test_runner:
+	if Global.cli.test_runner or TestingTools.is_local_scene_test():
 		return
 
 	if not OS.has_feature("Server"):

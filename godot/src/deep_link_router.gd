@@ -184,6 +184,9 @@ func process_deep_link(url: String, start_kind: String = "warm") -> void:
 	if Global._check_dclenv_change():
 		return
 
+	if GatewayLaunch.switch_running_session(Global.deep_link_obj):
+		return
+
 	# Handle signin deep link for mobile auth flow
 	if Global.deep_link_obj.is_signin_request():
 		_handle_signin_deep_link(

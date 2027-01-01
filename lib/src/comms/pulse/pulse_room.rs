@@ -695,6 +695,21 @@ impl PulseRoom {
         );
     }
 
+    /// The network came back: a room waiting out its cooldown tries again now, and its backoff
+    /// starts over. The first attempt often fails while the network settles (DNS); a grown
+    /// backoff then kept the player "Disconnected" for 30 s. A client-fault kick keeps its wait.
+    pub fn retry_now(&mut self, now: Instant) {
+        if self.client_fault_backoff {
+            return;
+        }
+        self.retry_cooldown = RETRY_COOLDOWN;
+        match &mut self.state {
+            Connection::Down { respawn_at } => *respawn_at = (*respawn_at).min(now),
+            Connection::Idle { retry_after } => *retry_after = (*retry_after).min(now),
+            _ => {}
+        }
+    }
+
     fn next_retry_at(&mut self, now: Instant) -> Instant {
         let retry_at = now + self.retry_cooldown;
         self.retry_cooldown = (self.retry_cooldown * 2).min(MAX_RETRY_COOLDOWN);
@@ -946,6 +961,29 @@ mod tests {
             panic!("expected reconnect")
         };
         assert_eq!(respawn_at.duration_since(now), RETRY_COOLDOWN);
+    }
+
+    #[test]
+    fn the_network_coming_back_cuts_the_cooldown_short_but_not_a_kick_backoff() {
+        let (sender, _keep) = processor_channel();
+        let (mut room, _driver) = test_room(sender);
+        let now = Instant::now();
+        room.retry_cooldown = MAX_RETRY_COOLDOWN;
+        room.state = Connection::Down {
+            respawn_at: now + MAX_RETRY_COOLDOWN,
+        };
+        room.retry_now(now);
+        assert!(matches!(room.state, Connection::Down { respawn_at } if respawn_at == now));
+        assert_eq!(room.retry_cooldown, RETRY_COOLDOWN);
+
+        room.client_fault_backoff = true;
+        room.state = Connection::Idle {
+            retry_after: now + MAX_RETRY_COOLDOWN,
+        };
+        room.retry_now(now);
+        assert!(
+            matches!(room.state, Connection::Idle { retry_after } if retry_after == now + MAX_RETRY_COOLDOWN)
+        );
     }
 
     #[test]

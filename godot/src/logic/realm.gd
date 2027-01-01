@@ -39,7 +39,8 @@ static func is_genesis_city(_realm_name: String) -> bool:
 	_realm_name = Realm.ensure_starts_with_https(_realm_name)
 	if DAO_SERVERS.has(_realm_name):
 		return true
-	return false
+	var gateway := DclGlobal.get_dcl_gateway()
+	return not gateway.is_empty() and _realm_name == gateway + "/"
 
 
 static func is_local_preview(_realm_name: String) -> bool:
@@ -153,6 +154,7 @@ func async_clear_realm():
 	realm_name = ""
 	network_id = 0
 	content_base_url = ""
+	realm_credential = ""
 	Global.scene_runner.kill_all_scenes()
 
 

@@ -34,6 +34,10 @@ pub struct DclParseDeepLink {
     #[var]
     dclenv: GString,
 
+    /// The gateway deployment from deep link `decentraland://open?gateway=https://dcl.dev`
+    #[var]
+    gateway: GString,
+
     /// True if this is a WalletConnect callback that should be ignored
     #[var]
     is_walletconnect_callback: bool,
@@ -122,6 +126,7 @@ impl DclParseDeepLink {
             signin_identity_id: GString::new(),
             is_walletconnect_callback: false,
             dclenv: GString::new(),
+            gateway: GString::new(),
             saved_profile: GString::new(),
             multiplayer_debug: false,
             path: GString::new(),
@@ -156,6 +161,7 @@ impl DclParseDeepLink {
             params,
             signin_identity_id: GString::from(&r.signin_identity_id),
             dclenv: GString::from(&r.dclenv),
+            gateway: GString::from(&r.gateway),
             is_walletconnect_callback: r.is_walletconnect_callback,
             saved_profile: GString::from(&r.saved_profile),
             multiplayer_debug: r.multiplayer_debug,

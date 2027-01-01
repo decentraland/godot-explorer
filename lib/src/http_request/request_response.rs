@@ -172,15 +172,16 @@ pub fn send_result_to_promise(
                 promise.reject_deferred(response.get_error());
             } else if !(200..=299).contains(&status_code) {
                 let payload = response.get_response_as_string();
-                if payload.is_nil() {
+                let reason = if payload.is_nil() {
                     let reason = http::StatusCode::from_u16(status_code as u16)
                         .ok()
                         .and_then(|code| code.canonical_reason())
                         .unwrap_or("unknown reason");
-                    promise.reject_deferred(GString::from(reason));
+                    GString::from(reason)
                 } else {
-                    promise.reject_deferred(payload.to_string().as_str().into());
-                }
+                    payload.to_string().as_str().into()
+                };
+                promise.reject_with_status_deferred(reason, status_code);
             } else {
                 promise.resolve_with_data_deferred(Variant::from(Gd::from_object(response)));
             }

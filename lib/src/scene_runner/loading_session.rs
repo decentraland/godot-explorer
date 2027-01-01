@@ -231,6 +231,12 @@ impl LoadingSession {
             .insert(scene_entity_id.to_string());
     }
 
+    /// A scene whose boot files could not be fetched does not spawn in this session.
+    pub fn report_scene_fetch_failed(&mut self, scene_entity_id: &str) {
+        self.expected_scene_entities.remove(scene_entity_id);
+        self.fetched_scene_entities.remove(scene_entity_id);
+    }
+
     /// Report that a scene was spawned (maps entity ID to SceneId)
     /// Note: expected_assets is NOT set here - it's discovered dynamically as GLTF components are created
     pub fn report_scene_spawned(&mut self, scene_id: SceneId, _expected_assets: u32) {
@@ -443,6 +449,20 @@ impl LoadingSession {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_scene_whose_boot_files_failed_does_not_hold_spawning() {
+        let ids = vec!["scene1".to_string(), "scene2".to_string()];
+        let mut session = LoadingSession::new(1, ids);
+        session.report_scene_fetched("scene1");
+        session.report_scene_fetch_failed("scene2");
+        session.check_phase_transition();
+        assert_eq!(session.phase, LoadingPhase::Spawning);
+
+        session.report_scene_spawned(SceneId(1), 0);
+        session.check_phase_transition();
+        assert_eq!(session.phase, LoadingPhase::Assets);
+    }
 
     #[test]
     fn test_empty_session_completes_immediately() {

@@ -4,6 +4,8 @@ use godot::prelude::*;
 #[class(init, base=Object)]
 pub struct PromiseError {
     pub error_description: GString,
+    /// The HTTP status a server answered with; 0 when no answer came back.
+    pub status_code: i32,
     base: Base<Object>,
 }
 
@@ -12,6 +14,11 @@ impl PromiseError {
     #[func]
     fn get_error(&self) -> GString {
         self.error_description.clone()
+    }
+
+    #[func]
+    fn get_status_code(&self) -> i32 {
+        self.status_code
     }
 }
 
@@ -62,6 +69,18 @@ impl Promise {
             return;
         }
         self.data = PromiseError::new(reason).to_variant();
+        self.resolve();
+    }
+
+    /// Rejects with the non-2xx status a server answered with.
+    #[func]
+    pub fn reject_with_status(&mut self, reason: GString, status_code: i32) {
+        if self.is_resolved() {
+            return;
+        }
+        let mut error = PromiseError::new(reason);
+        error.bind_mut().status_code = status_code;
+        self.data = error.to_variant();
         self.resolve();
     }
 
@@ -125,6 +144,7 @@ pub trait PromiseDeferred {
     fn resolve_deferred(&mut self);
     fn resolve_with_data_deferred(&mut self, data: Variant);
     fn reject_deferred(&mut self, reason: GString);
+    fn reject_with_status_deferred(&mut self, reason: GString, status_code: i32);
 }
 
 impl PromiseDeferred for Gd<Promise> {
@@ -138,5 +158,12 @@ impl PromiseDeferred for Gd<Promise> {
 
     fn reject_deferred(&mut self, reason: GString) {
         self.call_deferred("reject", &[reason.to_variant()]);
+    }
+
+    fn reject_with_status_deferred(&mut self, reason: GString, status_code: i32) {
+        self.call_deferred(
+            "reject_with_status",
+            &[reason.to_variant(), status_code.to_variant()],
+        );
     }
 }

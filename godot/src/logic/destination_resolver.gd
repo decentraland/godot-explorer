@@ -7,8 +7,9 @@ class_name DestinationResolver
 ## legitimate destination and an absent catalog entry can never produce a failure.
 
 ## The whole resolve, not per request: three sequential calls each under their own
-## timeout is how the hang this replaces stayed alive.
-const DEADLINE_MS := 8000
+## timeout is how the hang this replaces stayed alive. Sized for a slow phone link:
+## Genesis Plaza's /entities/active alone is ~80 KB, several seconds at 400 kbps.
+const DEADLINE_MS := 20000
 
 ## A preview server on the LAN answers fast or is not reachable at all (#2684).
 const PREVIEW_DEADLINE_MS := 3000
@@ -375,13 +376,19 @@ static func _async_resolve_kind(dest: Destination) -> Destination:
 ## City's bounds are known and gated, a custom catalyst's are whatever it advertises.
 static func _async_resolve_catalyst(dest: Destination) -> Destination:
 	var about = await _async_about(dest)
-	if about == null or not about_is_usable(about):
+	if not about is Dictionary or not about_is_usable(about):
 		return dest.resolved_failed(Destination.Failure.FETCH_FAILED)
 	if not has_target(dest):
 		return dest.resolved_ready(about)
 
 	var content_url := Realm.ensure_ends_with_slash(about.get("content").get("publicUrl"))
-	var found := await _async_scene_at(content_url, dest.target_parcel)
+	var found = await _async_scene_at(content_url, dest.target_parcel)
+	if found == null:
+		# An unanswered lookup is not an empty parcel. A restoration does not wait on it: it
+		# lands, and the scene fetcher asks for the parcel again.
+		if dest.is_intent:
+			return dest.resolved_failed(Destination.Failure.FETCH_FAILED)
+		found = {}
 	if dest.kind == Destination.Kind.GENESIS and should_check_parcel(dest):
 		var bounds := parse_bounds(about)
 		var reason := genesis_failure(
@@ -394,10 +401,12 @@ static func _async_resolve_catalyst(dest: Destination) -> Destination:
 
 static func _async_resolve_world(dest: Destination) -> Destination:
 	var about = await _async_about(dest)
-	# No status code survives the rejection, so an /about that does not come back is
-	# reported as not found -- the dominant cause, and the copy is the same anyway.
-	if about == null:
-		return dest.resolved_failed(Destination.Failure.WORLD_NOT_FOUND)
+	# Only a 404 says the world does not exist. No answer, or an overloaded server's, is
+	# told to the player as "check your connection".
+	if about is int:
+		if about == 404:
+			return dest.resolved_failed(Destination.Failure.WORLD_NOT_FOUND)
+		return dest.resolved_failed(Destination.Failure.FETCH_FAILED)
 	if not about_is_usable(about):
 		return dest.resolved_failed(Destination.Failure.FETCH_FAILED)
 
@@ -438,7 +447,7 @@ static func _async_resolve_preview(dest: Destination) -> Destination:
 	var about = await _async_about(dest)
 	# Anything with an IPv4 host classifies as a preview, so this gate is what keeps a
 	# `preview=` deep link to a server without a usable /about away from the commit.
-	if about == null or not about_is_usable(about):
+	if not about is Dictionary or not about_is_usable(about):
 		return dest.resolved_failed(Destination.Failure.PREVIEW_UNREACHABLE)
 
 	# A local preview serves its own content, so the pointer lookup works on it like any
@@ -446,8 +455,8 @@ static func _async_resolve_preview(dest: Destination) -> Destination:
 	# is why the urn read below is the fallback and not the other way round.
 	if has_target(dest):
 		var content_url := Realm.ensure_ends_with_slash(about.get("content").get("publicUrl"))
-		var found := await _async_scene_at(content_url, dest.target_parcel)
-		if not found.is_empty():
+		var found = await _async_scene_at(content_url, dest.target_parcel)
+		if found != null and not found.is_empty():
 			return dest.resolved_ready(about, found)
 	return dest.resolved_ready(about, await _async_urn_scene(about))
 
@@ -481,7 +490,8 @@ static func _async_verify_credential(dest: Destination, about: Dictionary):
 
 
 ## Reuses the copy in memory when this is the realm we are in, and is handed to Realm
-## afterwards, so a navigation costs one /about rather than three.
+## afterwards, so a navigation costs one /about rather than three. On failure, the status
+## the server answered with: 0 when no answer came back.
 static func _async_about(dest: Destination):
 	var url := Realm.normalize_realm_url(dest.realm_string)
 	if is_instance_valid(Global.realm) and Global.realm.get_realm_url() == url:
@@ -493,19 +503,22 @@ static func _async_about(dest: Destination):
 		url + "about", HTTPClient.METHOD_GET, "", {}
 	)
 	var res = await PromiseUtils.async_awaiter(promise)
+	if res is PromiseError:
+		return res.get_status_code()
 	if not res is RequestResponse:
-		return null
+		return 0
 	var json = res.get_string_response_as_json()
 	if not json is Dictionary:
-		return null
+		return res.status_code()
 	return normalize_about(json)
 
 
-## The scene at `parcel`, or {} when it holds none; `id` doubles as the existence answer.
+## The scene at `parcel`, {} when it holds none, or null when the content server did not
+## answer; `id` doubles as the existence answer.
 ##
 ## The coordinator answers "" for both "no scene there" and "never asked", so a miss
 ## always falls through to the network -- reading it as an answer is #2473.
-static func _async_scene_at(content_base_url: String, parcel: Vector2i) -> Dictionary:
+static func _async_scene_at(content_base_url: String, parcel: Vector2i):
 	if is_instance_valid(Global.realm) and Global.realm.content_base_url == content_base_url:
 		var coordinator = Global.scene_fetcher.scene_entity_coordinator
 		var cached: String = coordinator.get_scene_entity_id(parcel)
@@ -521,9 +534,11 @@ static func _async_scene_at(content_base_url: String, parcel: Vector2i) -> Dicti
 	)
 	var res = await PromiseUtils.async_awaiter(promise)
 	if not res is RequestResponse:
-		return {}
+		return null
 	var json = res.get_string_response_as_json()
-	if json is Array and not json.is_empty() and json[0] is Dictionary:
+	if not json is Array:
+		return null
+	if not json.is_empty() and json[0] is Dictionary:
 		return scene_info(json[0], content_base_url)
 	return {}
 

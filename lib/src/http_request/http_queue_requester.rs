@@ -64,6 +64,9 @@ impl HttpQueueRequester {
             client: Arc::new(
                 Client::builder()
                     .user_agent(crate::USER_AGENT)
+                    // A pooled connection a network cut left dead is dropped instead of reused.
+                    .http2_keep_alive_interval(std::time::Duration::from_secs(10))
+                    .http2_keep_alive_timeout(std::time::Duration::from_secs(10))
                     .build()
                     .expect("failed to build reqwest client"),
             ),
@@ -256,7 +259,13 @@ impl HttpQueueRequester {
                         id: request_option.id,
                         error_message: e.to_string(),
                     })?;
-                let result = file.write_all(&content).await;
+                let result = match file.write_all(&content).await {
+                    Ok(()) => file.flush().await,
+                    Err(e) => Err(e),
+                };
+                if result.is_err() {
+                    let _ = tokio::fs::remove_file(&file_path).await;
+                }
                 let result = result.map(|_| file_path);
                 ResponseEnum::ToFile(result)
             }

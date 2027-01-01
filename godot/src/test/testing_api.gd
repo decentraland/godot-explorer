@@ -52,7 +52,15 @@ func _ready():
 	start.call_deferred()
 
 
+static func is_local_scene_test() -> bool:
+	return Global.cli.get_arg("--scene-test") == "local"
+
+
 func start():
+	if is_local_scene_test():
+		_async_run_local_scene_tests()
+		return
+
 	var scene_test_index := -1
 	if Global.cli.scene_test_mode:
 		scene_test_index = 0
@@ -128,6 +136,16 @@ func start():
 	)
 
 	Global.set_scene_log_enabled(true)
+
+
+func _async_run_local_scene_tests() -> void:
+	# A script error can terminate a coroutine without resuming its caller.
+	get_tree().create_timer(DEFAULT_TIMEOUT_TEST_SECONDS).timeout.connect(exit_gracefully.bind(1))
+	for path: String in ["res://src/test/avatar/test_avatar_modifier_area_shape.gd"]:
+		var scene := SceneTestItem.new(SceneTestItem.INVALID_PARCEL_POSITION, path)
+		scene_tests.append(scene)
+		scene.test_result = await load(path).async_test(get_tree())
+	self.exit_gracefully(0 if dump_test_result_and_get_ok() else 1)
 
 
 func on_realm_changed():
@@ -307,7 +325,7 @@ func dump_test_result_and_get_ok() -> bool:
 		return false
 
 	prints("All test of all scene passed")
-	return false
+	return true
 
 
 func _process(_delta):

@@ -136,7 +136,7 @@ pub struct DclCli {
     // Override the default optimized-content base URL. When set, runtime
     // fetches `<base_url>/<hash>-mobile.zip` instead of the hardcoded
     // production endpoint. Empty = use default
-    // (https://optimized-assets.dclregenesislabs.xyz/v6).
+    // (the bucket folder picked by `ContentProvider::set_optimized_assets_version`).
     //
     // Custom setter mirrors the value into a thread-safe static
     // (`OPTIMIZED_URL_OVERRIDE` in content_provider.rs) because tokio
@@ -176,6 +176,8 @@ pub struct DclCli {
     pub fake_deeplink: GString,
     #[var(get)]
     pub dcl_env: GString,
+    #[var(get)]
+    pub gateway: GString,
     #[var(get)]
     pub fi_benchmark_output: GString,
     #[var(get)]
@@ -780,6 +782,12 @@ impl DclCli {
                 category: "Environment".to_string(),
             },
             ArgDefinition {
+                name: "--gateway".to_string(),
+                description: "Resolve every service the gateway deployment serves against its origin instead of the environment. Only allow-listed origins are accepted, e.g. \"https://dcl.dev\". Wins over a deeplink-supplied value when both are present.".to_string(),
+                arg_type: ArgType::Value("<url>".to_string()),
+                category: "Environment".to_string(),
+            },
+            ArgDefinition {
                 name: "--social-api-url".to_string(),
                 description: "Use another social service HTTP API, e.g. http://192.168.1.10:3101 for a social-service running on a laptop in the same network".to_string(),
                 arg_type: ArgType::Value("<url>".to_string()),
@@ -824,6 +832,18 @@ impl DclCli {
             ArgDefinition {
                 name: "--no-force-backface-culling".to_string(),
                 description: "Keep the authored cull mode of scene glTF materials for this run, whatever the server feature flag says".to_string(),
+                arg_type: ArgType::Flag,
+                category: "Testing".to_string(),
+            },
+            ArgDefinition {
+                name: "--ftue-skip-to-discover".to_string(),
+                description: "Send a new player with no campaign to Discover instead of the FTUE, even when the server feature flag is absent or off".to_string(),
+                arg_type: ArgType::Flag,
+                category: "Testing".to_string(),
+            },
+            ArgDefinition {
+                name: "--no-ftue-skip-to-discover".to_string(),
+                description: "Show a new player the FTUE for this run, whatever the server feature flag says".to_string(),
                 arg_type: ArgType::Flag,
                 category: "Testing".to_string(),
             },
@@ -1136,6 +1156,11 @@ impl INode for DclCli {
             .and_then(|v| v.as_ref())
             .map(GString::from)
             .unwrap_or_default();
+        let gateway = args_map
+            .get("--gateway")
+            .and_then(|v| v.as_ref())
+            .map(GString::from)
+            .unwrap_or_default();
         let fi_benchmark_output = args_map
             .get("--fi-benchmark-output")
             .and_then(|v| v.as_ref())
@@ -1246,6 +1271,7 @@ impl INode for DclCli {
             snapshot_folder,
             fake_deeplink,
             dcl_env,
+            gateway,
             fi_benchmark_output,
             avatar_impostor_benchmark_output,
             saved_profile,
