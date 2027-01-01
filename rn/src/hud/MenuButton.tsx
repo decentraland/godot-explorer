@@ -1,3 +1,4 @@
+import { useFacePicture } from '../profile/facePicture';
 import { Pressable, StyleSheet, View } from 'react-native';
 import {
   alpha,
@@ -24,6 +25,7 @@ export function MenuButton({
   face?: string;
   onPress: () => void;
 }) {
+  const uri = useFacePicture() ?? face;
   const size = u(HUD_SIZES.menu / 2);
   const round = { width: size, height: size, borderRadius: size / 2 };
   return (
@@ -41,8 +43,12 @@ export function MenuButton({
               start={{ x: 0.09, y: 0.23 }}
               end={{ x: 0.79, y: 0.92 }}
             />
-            {face ? (
-              <RemoteImage uri={face} style={styles.face} />
+            {uri ? (
+              <RemoteImage
+                uri={uri}
+                style={styles.face}
+                failure={<Icon name="user" size={22} color={colors.silver} />}
+              />
             ) : (
               <Icon name="user" size={22} color={colors.silver} />
             )}

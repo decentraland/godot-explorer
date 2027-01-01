@@ -82,6 +82,10 @@ pub fn install(
         },
     });
     if first {
+        // The flag the engine's build.rs reads: the link that launched the app is routed before
+        // the engine starts, and developer links only work outside production.
+        core.hub()
+            .set_production(option_env!("DECENTRALAND_PROD_BUILD").is_some());
         core.hub().set_device_anchor(&device_anchor);
         let session_id = uuid::Uuid::new_v4().to_string();
         core.hub().set_report_tag("dcl_session_id", &session_id);

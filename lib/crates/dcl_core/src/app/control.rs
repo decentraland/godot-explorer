@@ -66,8 +66,8 @@ pub enum Control {
     FocusCamera {
         focus: CameraFocus,
     },
-    /// The avatar window is drawn only above this screen row, in device pixels: a card that slides
-    /// over it covers the avatar instead of the avatar showing over the card. Negative: no limit.
+    /// How much of the avatar window is visible, in device pixels from its top edge: a category is
+    /// framed inside that strip, so the camera follows the drawer. Negative: the whole window.
     PreviewClip {
         bottom: i32,
     },
@@ -92,6 +92,10 @@ pub enum Control {
     SetColor {
         target: ColorTarget,
         color: String,
+    },
+    /// Whose avatar the preview shows; `address` empty goes back to the player's own.
+    PreviewProfile {
+        address: String,
     },
     /// An emote played on the preview avatar.
     PlayPreviewEmote {

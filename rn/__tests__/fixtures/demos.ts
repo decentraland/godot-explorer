@@ -4,6 +4,7 @@ import {
   Alert,
   BadgeDCL,
   BottomSheet,
+  ChatBox,
   ChatHeader,
   ChatMessage,
   Checkbox,
@@ -172,6 +173,10 @@ export const demos = {
     actionLabel: 'Menu',
     onAction: noop,
   } satisfies ComponentProps<typeof ChatHeader>,
+  ChatBox: {
+    title: 'Nearby',
+    children: null,
+  } satisfies ComponentProps<typeof ChatBox>,
   MentionList: {
     items: [{ name: 'PlayerName', tag: '#edea' }],
     onSelect: noop,

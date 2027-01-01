@@ -21,7 +21,7 @@ use crate::avatars::dcl_user_profile::DclUserProfile;
 use crate::avatars::emotes;
 use crate::avatars::preview::{AvatarPreview, PreviewSpinner};
 use crate::comms::profile::{SerializedProfile, UserProfile};
-use crate::engine::local_task::{await_all, next_frame};
+use crate::engine::local_task::{await_all, await_promise, next_frame};
 use crate::fetcher::globals;
 
 const PREVIEW_SCENE: &str = "res://src/ui/pages/backpack/avatar_preview.tscn";
@@ -38,11 +38,14 @@ pub struct Backpack {
     layer: RefCell<Option<Gd<CanvasLayer>>>,
     clipper: RefCell<Option<Gd<Control>>>,
     preview: RefCell<Option<Gd<AvatarPreview>>>,
+    preview_rect_px: Cell<Option<Rect2>>,
+    visible_px: Cell<i32>,
     canvas_cull_mask: Cell<u32>,
     preload_pending: Cell<bool>,
-    preloaded_for: RefCell<String>,
+    try_on: RefCell<Option<(String, String)>>,
+    try_on_request: Cell<u64>,
     applying: Cell<bool>,
-    pending_apply: RefCell<Option<VarDictionary>>,
+    pending_apply: RefCell<Option<(String, VarDictionary)>>,
     frozen: RefCell<Option<Gd<TextureRect>>>,
     spinner: RefCell<Option<Gd<PreviewSpinner>>>,
     shown: Cell<bool>,
@@ -52,6 +55,8 @@ pub struct Backpack {
     closes: Cell<u64>,
     /// The shell draws images of the preview (`Stills`) instead of the preview itself.
     stills: Stills,
+    /// The card owns the preview until close, including while its avatar is loading.
+    remote_profile: RefCell<Option<String>>,
 }
 
 impl Backpack {
@@ -61,9 +66,12 @@ impl Backpack {
             layer: RefCell::new(None),
             clipper: RefCell::new(None),
             preview: RefCell::new(None),
+            preview_rect_px: Cell::new(None),
+            visible_px: Cell::new(-1),
             canvas_cull_mask: Cell::new(0),
             preload_pending: Cell::new(false),
-            preloaded_for: RefCell::new(String::new()),
+            try_on: RefCell::new(None),
+            try_on_request: Cell::new(0),
             applying: Cell::new(false),
             pending_apply: RefCell::new(None),
             frozen: RefCell::new(None),
@@ -72,6 +80,7 @@ impl Backpack {
             opening: Cell::new(false),
             closes: Cell::new(0),
             stills: Stills::default(),
+            remote_profile: RefCell::new(None),
         }
     }
 
@@ -96,8 +105,7 @@ impl Backpack {
         preview.clone().set_visible(false);
         set_update_mode(&preview, UpdateMode::DISABLED);
         let address = Self::address();
-        if self.refresh_avatar().await {
-            *self.preloaded_for.borrow_mut() = address;
+        if self.refresh_avatar().await && Self::address() == address {
             // The shell can dress the first look before it opens the preview.
             self.emit_avatar();
         }
@@ -118,6 +126,12 @@ impl Backpack {
     async fn open_now(&self, rect: Rect2, still: bool) {
         let preview = self.ensure_preview();
         if self.shown.get() {
+            // Two measurements can queue before the first open runs. Closing on a relayout
+            // would discard the Passport address selected between them.
+            if self.is_still() == still {
+                self.place(rect);
+                return;
+            }
             self.close();
         }
         if still {
@@ -132,7 +146,16 @@ impl Backpack {
                 return;
             }
         }
+        // The previous frame can belong to another account or to a closed Passport.
+        self.set_avatar_visible(false);
+        // Activate the overlay/world-hidden mode first, then keep the preview control off screen
+        // while rendering two blank frames: this clears the stale SubViewport texture without
+        // showing the world (or the previous avatar) in the hole for a frame.
         self.show_preview(&preview, true);
+        self.clear_preview_control(&preview).await;
+        if self.closes.get() != closes {
+            return;
+        }
         self.place(rect);
         while self.preload_pending.get() {
             next_frame().await;
@@ -140,20 +163,50 @@ impl Backpack {
                 return;
             }
         }
-        let preloaded = *self.preloaded_for.borrow() == Self::address();
-        self.preloaded_for.borrow_mut().clear();
-        // A still shows nothing before its capture, so it gains nothing from the preloaded look,
-        // which after a restart can be older than the player's.
-        if still || !preloaded {
-            self.refresh_avatar().await;
+        if self.closes.get() != closes {
+            return;
+        }
+        let remote = self.remote_profile.borrow().clone();
+        if let Some(address) = remote {
+            self.load_remote(&address, false).await;
+        } else if self.refresh_avatar().await
+            && self.closes.get() == closes
+            && self.remote_profile.borrow().is_none()
+        {
+            self.set_avatar_visible(true);
         }
         if self.closes.get() != closes {
             return;
         }
-        self.place(rect);
+        self.reposition();
         self.emit_avatar();
         self.opening.set(false);
         self.request_still();
+    }
+
+    /// Hides the preview control while it renders blank frames with the overlay mode already
+    /// active: the old SubViewport frame is cleared without ever showing the world or the
+    /// previous avatar in the hole.
+    async fn clear_preview_control(&self, preview: &Gd<AvatarPreview>) {
+        let mut control = preview.clone();
+        // Keep the control visible in the tree so its SubViewport actually renders, but fully
+        // transparent so the stale frame never reaches the hole while it is replaced.
+        control.set_visible(true);
+        control.set_modulate(Color::from_rgba(1.0, 1.0, 1.0, 0.0));
+        set_update_mode(preview, UpdateMode::WHEN_VISIBLE);
+        next_frame().await;
+        next_frame().await;
+        control.set_modulate(Color::from_rgba(1.0, 1.0, 1.0, 1.0));
+        let drawn = self.is_shown() && !self.stills.is_active();
+        control.set_visible(drawn);
+        set_update_mode(
+            preview,
+            if drawn {
+                UpdateMode::WHEN_VISIBLE
+            } else {
+                UpdateMode::DISABLED
+            },
+        );
     }
 
     fn ensure_preview(&self) -> Gd<AvatarPreview> {
@@ -211,46 +264,80 @@ impl Backpack {
 
     /// RN reports device pixels; Godot positions UI in its scaled viewport units.
     pub fn place(&self, rect: Rect2) {
+        self.preview_rect_px.set(Some(rect));
+        self.reposition();
+    }
+
+    // Reparenting the render view can change Godot's scale after React has reported its final rect.
+    pub fn reposition(&self) {
+        let Some(rect) = self.preview_rect_px.get() else {
+            return;
+        };
         let Some(mut preview) = self.preview() else {
             return;
         };
         preview.set_anchors_preset(LayoutPreset::TOP_LEFT);
-        let window_width = DisplayServer::singleton().window_get_size().x;
-        let scale = match self.host.get_viewport() {
-            Some(v) if window_width > 0 => v.get_visible_rect().size.x / window_width as f32,
-            _ => 1.0,
+        let Some(scale) = self.viewport_scale() else {
+            return;
         };
-        preview.set_position(rect.position * scale);
-        preview.set_size(rect.size * scale);
+        let placed = super::preview_place::placement(preview.get_size(), rect, scale);
+        preview.set_position(placed.position);
+        // A size the shell already asked for is left alone: the resize reallocates the render
+        // target and refits the camera for nothing.
+        if let Some(size) = placed.size {
+            preview.set_size(size);
+        }
+        self.clip_bottom(self.visible_px.get());
     }
 
-    /// Draws the preview only above this screen row, in device pixels; negative lifts the limit.
-    pub fn clip_bottom(&self, bottom: i32) {
-        let Some(mut clipper) = self.clipper.borrow().clone() else {
+    fn viewport_scale(&self) -> Option<f32> {
+        let width = DisplayServer::singleton().window_get_size().x;
+        let units = self.host.get_viewport()?.get_visible_rect().size.x;
+        (width > 0 && units > 0.0).then(|| units / width as f32)
+    }
+
+    /// How much of the window the drawer leaves visible, in device pixels: a focused category is
+    /// framed inside that strip. The window itself is never cut nor resized.
+    pub fn clip_bottom(&self, visible: i32) {
+        self.visible_px.set(visible);
+        let Some(mut preview) = self.preview() else {
             return;
         };
-        if bottom < 0 {
-            clipper.set_anchors_and_offsets_preset(LayoutPreset::FULL_RECT);
+        let symmetric = visible == -2;
+        preview.bind_mut().set_symmetric_margins(symmetric);
+        if symmetric || visible < 0 {
+            preview.bind_mut().set_visible_height(-1.0);
             return;
         }
-        let Some(viewport) = self.host.get_viewport() else {
+        let Some(scale) = self.viewport_scale() else {
             return;
         };
-        let width = viewport.get_visible_rect().size.x;
-        let window_width = DisplayServer::singleton().window_get_size().x;
-        let scale = if window_width > 0 {
-            width / window_width as f32
-        } else {
-            1.0
-        };
-        clipper.set_anchors_preset(LayoutPreset::TOP_LEFT);
-        clipper.set_position(Vector2::ZERO);
-        clipper.set_size(Vector2::new(width, bottom as f32 * scale));
+        preview
+            .bind_mut()
+            .set_visible_height(visible as f32 * scale);
+    }
+
+    /// Drops the preview and its avatar when the account logs out; the next session starts clean.
+    pub fn reset(&self) {
+        self.close();
+        self.thaw();
+        self.set_avatar_visible(false);
+        if let Some(mut preview) = self.preview() {
+            preview.bind_mut().reset_avatar_rotation();
+        }
     }
 
     pub fn close(&self) {
         self.closes.set(self.closes.get() + 1);
         self.opening.set(false);
+        if self.try_on.borrow_mut().take().is_some() {
+            self.thaw();
+        }
+        self.preview_rect_px.set(None);
+        if self.remote_profile.borrow_mut().take().is_some() {
+            self.thaw();
+            self.set_avatar_visible(true);
+        }
         self.clip_bottom(-1);
         if let Some(preview) = self.preview() {
             self.show_preview(&preview, false);
@@ -263,20 +350,24 @@ impl Backpack {
     /// One edit at a time: builds overlapping on the same loader drop the wearables still
     /// downloading, so a burst of edits waits for the one in flight and only the last one runs.
     pub async fn apply_avatar(&self, args: &VarDictionary) {
+        let edit = (Self::address(), args.clone());
         if self.applying.replace(true) {
-            *self.pending_apply.borrow_mut() = Some(args.clone());
+            *self.pending_apply.borrow_mut() = Some(edit);
             return;
         }
-        let mut next = Some(args.clone());
-        while let Some(args) = next {
-            self.apply_avatar_now(&args).await;
+        self.try_on.borrow_mut().take();
+        let mut next = Some(edit);
+        while let Some((owner, args)) = next {
+            if owner == Self::address() {
+                self.apply_avatar_now(&args, &owner).await;
+            }
             next = self.pending_apply.borrow_mut().take();
         }
         self.applying.set(false);
         self.request_still();
     }
 
-    async fn apply_avatar_now(&self, args: &VarDictionary) {
+    async fn apply_avatar_now(&self, args: &VarDictionary, owner: &str) {
         let replace = args
             .get("replace")
             .and_then(|v| v.try_to::<bool>().ok())
@@ -300,6 +391,10 @@ impl Backpack {
                 .fetch_wearables(wearables.to_var_array(), base_url)
         };
         await_all(fetches.iter_shared().collect()).await;
+        if Self::address() != owner {
+            self.thaw();
+            return;
+        }
         if !replace {
             self.freeze();
         }
@@ -318,7 +413,13 @@ impl Backpack {
         self.refresh_avatar().await;
         next_frame().await;
         self.thaw();
-        if replace {
+        if Self::address() != owner {
+            return;
+        }
+        globals::player_identity()
+            .bind_mut()
+            .finish_avatar_edit(avatar.clone());
+        if replace && self.remote_profile.borrow().is_none() {
             self.set_avatar_visible(true);
         }
         if !same_wearables(
@@ -415,7 +516,12 @@ impl Backpack {
         let Some(preview_avatar) = preview.bind().avatar.clone() else {
             return;
         };
+        let owner = Self::address();
+        let request = self.try_on_request.get() + 1;
+        self.try_on_request.set(request);
+        *self.try_on.borrow_mut() = (!urn.is_empty()).then(|| (owner.clone(), urn.to_owned()));
         if urn.is_empty() {
+            self.thaw();
             self.refresh_avatar().await;
             self.request_still();
             return;
@@ -442,6 +548,12 @@ impl Backpack {
         };
         self.show_spinner(false);
         await_all(fetches.iter_shared().collect()).await;
+        if self.try_on_request.get() != request
+            || self.try_on.borrow().is_none()
+            || owner != Self::address()
+        {
+            return;
+        }
         let category_of = |id: &str| {
             globals::content_provider()
                 .bind_mut()
@@ -449,6 +561,7 @@ impl Backpack {
                 .map(|item| item.bind().get_category().to_string())
         };
         let Some(category) = category_of(urn) else {
+            self.try_on.borrow_mut().take();
             self.thaw();
             return;
         };
@@ -506,6 +619,43 @@ impl Backpack {
                 viewport.set_canvas_cull_mask(self.canvas_cull_mask.get());
             }
             world.ui_root.clone().set_visible(!on);
+            if !on {
+                // Hiding it took the focus away, and a world tap only opens a profile while the
+                // world's UI has it: without this the first avatar clicked after closing a card
+                // was ignored until something else grabbed the focus.
+                crate::godot_classes::dcl_global::DclGlobal::explorer_grab_focus();
+            }
+        }
+    }
+
+    /// The account's profile landed or changed: a preview showing the owner's own avatar is rebuilt
+    /// for the new look, and a card showing someone else is left alone. Without this the preview
+    /// kept the previous account's avatar until the screen was opened again.
+    pub async fn on_identity_changed(&self) {
+        if self.remote_profile.borrow().is_some() || self.applying.get() {
+            return;
+        }
+        if !self.is_shown() {
+            // Avatar Create waits for the owner's look before opening the window. The profile
+            // can arrive after preload has already finished without one.
+            if self.preview().is_some() {
+                self.emit_avatar();
+            }
+            return;
+        }
+        let tried = self.try_on.borrow().clone();
+        if let Some((owner, urn)) = tried {
+            if owner == Self::address() {
+                self.preview_wearable(&urn).await;
+                return;
+            }
+            self.try_on.borrow_mut().take();
+        }
+        if self.refresh_avatar().await && self.is_shown() && self.remote_profile.borrow().is_none()
+        {
+            self.set_avatar_visible(true);
+            self.emit_avatar();
+            self.request_still();
         }
     }
 
@@ -514,6 +664,10 @@ impl Backpack {
         let identity = globals::player_identity();
         let (mut profile, avatar) = {
             let identity = identity.bind();
+            // The initial mutable profile is a factory look, not the connected wallet's.
+            if !identity.has_current_profile() {
+                return false;
+            }
             (
                 identity.get_mutable_profile(),
                 identity.get_mutable_avatar(),
@@ -526,8 +680,73 @@ impl Backpack {
             return false;
         };
         profile.bind_mut().set_avatar(avatar);
+        // The face the shell shows comes from this avatar (ADR-290: no snapshot is deployed).
+        crate::app::snapshot::request_face(profile.clone());
         update_from_profile(preview_avatar, profile, None).await;
         true
+    }
+
+    pub async fn show_profile(&self, address: &str) {
+        let remote = (!address.is_empty()).then(|| address.to_string());
+        if self.remote_profile.replace(remote.clone()) == remote {
+            return;
+        }
+        if remote.is_some() {
+            if let Some(mut preview) = self.preview() {
+                preview.bind_mut().reset_avatar_rotation();
+            }
+        }
+        if self.try_on.borrow_mut().take().is_some() {
+            self.thaw();
+        }
+        // If the window is not ready, open() will load the requested address after preload.
+        if !self.is_shown() || self.preload_pending.get() {
+            return;
+        }
+        if let Some(address) = remote {
+            self.load_remote(&address, true).await;
+        } else {
+            self.thaw();
+            self.set_avatar_visible(false);
+            if self.refresh_avatar().await && self.remote_profile.borrow().is_none() {
+                self.set_avatar_visible(true);
+                self.emit_avatar();
+            }
+        }
+    }
+
+    async fn load_remote(&self, address: &str, clear_frame: bool) {
+        self.set_avatar_visible(false);
+        if clear_frame && self.is_drawn() {
+            if let Some(preview) = self.preview() {
+                self.clear_preview_control(&preview).await;
+            }
+            if !self.is_shown() || self.remote_profile.borrow().as_deref() != Some(address) {
+                return;
+            }
+        }
+        self.show_spinner(false);
+        let promise = globals::content_provider()
+            .bind_mut()
+            .fetch_profile(address.into());
+        let fetched = await_promise(promise).await;
+        if self.remote_profile.borrow().as_deref() != Some(address) {
+            return;
+        }
+        let Ok(profile) = fetched.try_to::<Gd<DclUserProfile>>() else {
+            self.thaw();
+            tracing::warn!("Could not load the requested avatar preview");
+            return;
+        };
+        let Some(avatar) = self.preview().and_then(|p| p.bind().avatar.clone()) else {
+            return;
+        };
+        update_from_profile(avatar, profile, None).await;
+        if self.remote_profile.borrow().as_deref() == Some(address) {
+            self.thaw();
+            self.set_avatar_visible(true);
+            self.emit_avatar();
+        }
     }
 
     /// The avatar is hidden while a new look assembles: a still of the old one stays up meanwhile.
@@ -575,6 +794,9 @@ impl Backpack {
             0.5
         });
         spinner.set_visibility_layer(OVERLAY_CANVAS_LAYER);
+        // Above the frozen frame of the look being replaced, which `freeze` adds later: the ring
+        // has to read as in front of the avatar on every edit, not on the ones that add it last.
+        spinner.set_z_index(1);
         preview.add_child(&spinner);
         *self.spinner.borrow_mut() = Some(spinner);
     }
@@ -604,7 +826,11 @@ impl Backpack {
     }
 
     fn emit_avatar(&self) {
-        let avatar = globals::player_identity().bind().get_mutable_avatar();
+        let identity = globals::player_identity();
+        if !identity.bind().has_current_profile() {
+            return;
+        }
+        let avatar = identity.bind().get_mutable_avatar();
         let avatar = avatar.bind();
         let hex = |color: Color| format!("#{}", color.to_html_without_alpha());
         globals::engine().bind().report_avatar(
@@ -637,32 +863,30 @@ fn same_wearables(a: &[String], b: &[String]) -> bool {
 }
 
 #[godot::test::itest]
-fn close_before_first_poll_cancels_the_preview(ctx: &crate::framework::TestContext) {
+fn passport_relayout_keeps_the_requested_profile(ctx: &crate::framework::TestContext) {
     use futures_util::FutureExt;
 
-    let backpack = Rc::new(Backpack::new(ctx.scene_tree.clone()));
+    let backpack = std::rc::Rc::new(Backpack::new(ctx.scene_tree.clone()));
     let preview = AvatarPreview::new_alloc();
     *backpack.preview.borrow_mut() = Some(preview.clone());
     backpack.preload_pending.set(true);
-    for still in [false, true] {
-        let open = backpack.open(Rect2::default(), still);
-        backpack.close();
-        let result = open.now_or_never();
-        assert!(!backpack.is_shown());
-        assert!(!backpack.is_still());
-        assert!(result.is_some());
 
-        // A fresh request reaches the preload wait, with only the live preview on screen.
-        assert!(backpack
-            .open(Rect2::default(), still)
-            .now_or_never()
-            .is_none());
-        assert!(backpack.is_shown());
-        assert_eq!(preview.is_visible(), !still);
-        backpack.close();
-        assert!(!preview.is_visible());
-    }
+    // Both measurements reached the host before either deferred open ran.
+    let mut first = std::pin::pin!(backpack.open(Rect2::default(), false));
+    let rect = Rect2::new(Vector2::ZERO, Vector2::new(180.0, 320.0));
+    let second = backpack.open(rect, false);
+    assert!(first.as_mut().now_or_never().is_none());
+    backpack.show_profile("remote").now_or_never().unwrap();
+    let placed = second.now_or_never();
+    let remote = backpack.remote_profile.borrow().clone();
+    let last_rect = backpack.preview_rect_px.get();
+    backpack.close();
     preview.free();
+
+    assert_eq!(remote.as_deref(), Some("remote"));
+    assert_eq!(last_rect, Some(rect));
+    assert!(placed.is_some());
+    assert!(backpack.remote_profile.borrow().is_none());
 }
 
 #[cfg(test)]

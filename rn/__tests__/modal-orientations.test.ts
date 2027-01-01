@@ -1,6 +1,7 @@
 /// <reference types="node" />
 import fs from 'fs';
 import path from 'path';
+import { MODAL_ORIENTATIONS } from '@dcl/ui-native/src/modalOrientations';
 
 // iOS presents a <Modal> in portrait unless told otherwise, and UIKit aborts the app when the
 // screen is locked to landscape (in a world): GODOT-EXPLORER-37F.
@@ -51,7 +52,10 @@ describe('React Native modals', () => {
   it('every <Modal> also supports landscape', () => {
     const portraitOnly = tags
       .filter(
-        ({ tag }) => !/supportedOrientations=\{[^}]*'landscape'/.test(tag),
+        ({ tag }) =>
+          !/supportedOrientations=\{[^}]*'landscape'/.test(tag) &&
+          !(tag.includes('supportedOrientations={MODAL_ORIENTATIONS}') &&
+            MODAL_ORIENTATIONS?.includes('landscape')),
       )
       .map(({ file }) => file);
     expect(portraitOnly).toEqual([]);

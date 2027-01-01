@@ -14,6 +14,8 @@ import {
 } from '../core/native';
 import type { SettingEntry } from '../core/native';
 import { localeFromDevice } from '../i18n';
+import { getMenuApi } from '../menu/api';
+import { copyText } from '../platform/clipboard';
 import type { SettingsApi } from './api';
 import {
   defaultEnv,
@@ -103,8 +105,7 @@ export function createCoreSettingsApi(): SettingsApi {
       const version = core().version();
       return { short: version, full: version };
     },
-    // No clipboard or support-flow functions in the core yet.
-    copyText: async () => {},
+    copyText: async text => copyText(text),
     needsEmail: coreAddEmailApi.needsEmail,
     startEmailUpgrade: async () => startAddEmail('settings'),
     signOut: async () => {
@@ -118,7 +119,9 @@ export function createCoreSettingsApi(): SettingsApi {
         return { ok: false, error: e instanceof Error ? e.message : String(e) };
       }
     },
-    openBugReport: async () => {},
+    canCaptureScreenshot: () => core().state().tag === 'InWorld',
+    captureScreenshot: () => getMenuApi().captureScreenshot(),
+    submitBugReport: report => getMenuApi().submitBugReport(report),
     openReportContent: async () => {},
     devAction: async () => {},
     subscribe: listener => {

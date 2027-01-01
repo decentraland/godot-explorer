@@ -1,6 +1,9 @@
 export { AvatarCard } from './AvatarCard';
 export { AvatarBackground } from './AvatarBackground';
 export { BrandBackground } from './BrandBackground';
+export { ByLine } from './ByLine';
+export type { ByLineVariant } from './ByLine';
+export { CoverImage } from './CoverImage';
 export {
   DetailRow,
   DISCOVER_CARD,
@@ -63,12 +66,14 @@ export { GradientView, LinearFill, RadialFill } from './Gradient';
 export { Header } from './Header';
 export { CreditsBadge } from './CreditsBadge';
 export { HudCircleButton } from './HudCircleButton';
+export { ChatBox } from './ChatBox';
 export { ChatHeader } from './ChatHeader';
 export type { ChatHeaderType } from './ChatHeader';
 export { ChatMessage } from './ChatMessage';
 export type {
   ChatCommand,
   ChatMessageContext,
+  ChatMessagePart,
   ChatMessageType,
 } from './ChatMessage';
 export { EmoteName, EMOTE_NAME_MAX } from './EmoteName';
@@ -121,17 +126,22 @@ export { counterLabel, TextField } from './TextField';
 export { ToastBubble, ToastProvider, toastReducer, useToast } from './Toast';
 export { SendButton } from './SendButton';
 export { Tooltip } from './Tooltip';
+export { Tip } from './Tip';
 export type { TooltipArrow, TooltipSize } from './Tooltip';
 export { Alert } from './Alert';
 export type { AlertBackground } from './Alert';
 export { Notification } from './Notification';
-export { BugReportDialog, BUG_DESCRIPTION_MAX } from './BugReportDialog';
+export {
+  BugReportDialog,
+  BUG_DESCRIPTION_MAX,
+  BUG_SCREENSHOTS_MAX,
+} from './BugReportDialog';
 export { FriendCard } from './FriendCard';
 export { FriendHeader } from './FriendHeader';
-export { FriendRow } from './FriendRow';
+export { FriendRow, FriendRowSkeleton } from './FriendRow';
 export type { FriendAction } from './FriendRow';
 export { MenuDrawer } from './MenuDrawer';
-export { NotificationRow } from './NotificationRow';
+export { NotificationRow, NotificationRowSkeleton } from './NotificationRow';
 export type { NotificationKind } from './NotificationRow';
 export { PlaceModalLandscape } from './PlaceModalLandscape';
 export type { PlaceModalAction } from './PlaceModalLandscape';
@@ -153,6 +163,7 @@ export {
   lightRainbow,
   minTouchTarget,
   notificationTitle,
+  opacity,
   radii,
   radius,
   space,

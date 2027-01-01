@@ -3,21 +3,15 @@ import {
   Keyboard,
   Platform,
   TextInput,
-  StyleSheet,
   useWindowDimensions,
-  View,
 } from 'react-native';
 import { ClaimDialog, Dialog, TextField } from '@dcl/ui-native';
 import type { ClaimState } from '@dcl/ui-native';
 import { trackClick, trackScreen } from '../analytics';
-import { core } from '../core';
-import { Control } from '../core/native';
-import { DiscoverScreen } from '../discover/DiscoverScreen';
-import { behindSheet } from '../discover/SheetShell';
 import { AuthOtpEntercode } from '../flow/AuthOtpEntercode';
 import { isValidEmail } from '../flow/screens';
 import { t } from '../i18n';
-import { setOrientation } from '../platform/orientation';
+import { PortraitOverWorld } from '../platform/PortraitOverWorld';
 import { AddEmailApi, coreAddEmailApi, REWARD_CAMPAIGN } from './api';
 import type { AddEmailError } from './api';
 import { closeAddEmail, emailLinked, useAddEmailOpen } from './store';
@@ -51,8 +45,6 @@ export type AddEmailPreview = {
   unavailable?: boolean;
 };
 
-const noop = () => {};
-
 /** Android takes the field's focus request only once the dialog's window has focus. */
 const KEYBOARD_TRIES = 4;
 const KEYBOARD_RETRY_MS = 300;
@@ -62,7 +54,7 @@ const REFOCUS_GAP_MS = 80;
 
 /**
  * The flow over the screen that opened it. It is portrait only: from the in-world Settings the phone
- * turns to portrait with Discover behind it, as the frames draw it, and back when it ends.
+ * turns to portrait over the brand background, and back to the same landscape world when it ends.
  */
 export function AddEmailFlow({ api = coreAddEmailApi }: { api?: AddEmailApi }) {
   const open = useAddEmailOpen();
@@ -72,41 +64,20 @@ export function AddEmailFlow({ api = coreAddEmailApi }: { api?: AddEmailApi }) {
   const turned = !overWorld || height > width;
   // A sign-out unmounts the host: the next account must not find the flow open.
   useEffect(() => closeAddEmail, []);
-  useEffect(() => {
-    if (!overWorld) {
-      return;
-    }
-    setOrientation('portrait');
-    // Discover hides the whole world: the engine stops drawing it meanwhile.
-    core().control(new Control.WorldCovered({ covered: true }));
-    return () => {
-      core().control(new Control.WorldCovered({ covered: false }));
-      setOrientation('landscape');
-    };
-  }, [overWorld]);
   if (!open) {
     return null;
   }
-  return (
-    <>
-      {overWorld && (
-        <View
-          pointerEvents="none"
-          style={[StyleSheet.absoluteFill, behindSheet]}
-        >
-          <DiscoverScreen backdrop onJumpIn={noop} />
-        </View>
-      )}
-      <AddEmailSteps
-        key={open.id}
-        api={api}
-        reward={REWARD_CAMPAIGN}
-        held={!turned}
-        turnsBack={overWorld}
-        onDone={closeAddEmail}
-      />
-    </>
+  const steps = (
+    <AddEmailSteps
+      key={open.id}
+      api={api}
+      reward={REWARD_CAMPAIGN}
+      held={!turned}
+      turnsBack={overWorld}
+      onDone={closeAddEmail}
+    />
   );
+  return overWorld ? <PortraitOverWorld>{steps}</PortraitOverWorld> : steps;
 }
 
 /**

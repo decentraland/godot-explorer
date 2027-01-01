@@ -17,20 +17,20 @@ export const DRAWER_H = u(320);
 export const DRAWER_LEFT = u(54);
 export const DRAWER_TOP = u(16);
 
-/** The rail's entries as the design system's `NavBar` names them; the profile is last. */
-const RAIL: { key: MenuSection; rail: RailKey; label: string }[] = [
+/** The rail's entries as the design system's `NavBar` names them; Exit is last and not a section. */
+const RAIL: { key: MenuSection | 'exit'; rail: RailKey; label: string }[] = [
   { key: 'discover', rail: 'explore', label: 'MENU_DISCOVER' },
   { key: 'social', rail: 'social', label: 'MENU_SOCIAL' },
   { key: 'notifications', rail: 'alerts', label: 'MENU_NOTIFICATIONS' },
   { key: 'backpack', rail: 'backpack', label: 'MENU_BACKPACK' },
   { key: 'settings', rail: 'settings', label: 'MENU_SETTINGS' },
-  { key: 'profile', rail: 'profile', label: 'MENU_PROFILE' },
+  { key: 'exit', rail: 'exit', label: 'MENU_EXIT' },
 ];
 
 const RAIL_PAD = u(20);
 const ITEM_H = u(32);
 
-/** The rail, and one of its entries, on screen: entries are spread evenly with the profile last. */
+/** The rail, and one of its entries, on screen: entries are spread evenly with Exit last. */
 export function railRect(section?: MenuSection) {
   const rail = {
     left: DRAWER_LEFT,
@@ -57,18 +57,16 @@ export function railRect(section?: MenuSection) {
 export function DrawerShell({
   active,
   unreadNotifications,
-  avatarUri,
   onSelect,
+  onExit,
   children,
 }: {
   active: MenuSection;
   unreadNotifications: boolean;
-  avatarUri: string;
   onSelect: (section: MenuSection) => void;
+  onExit: () => void;
   children: ReactNode;
 }) {
-  const section = (key: RailKey) =>
-    RAIL.find(item => item.rail === key)?.key ?? 'discover';
   return (
     <View style={styles.root}>
       <BottomNav<RailKey>
@@ -79,8 +77,14 @@ export function DrawerShell({
         labels={Object.fromEntries(
           RAIL.map(item => [item.rail, t(item.label as 'MENU_DISCOVER')]),
         )}
-        profilePicture={avatarUri}
-        onChange={key => onSelect(section(key))}
+        onChange={key => {
+          const found = RAIL.find(item => item.rail === key)?.key ?? 'discover';
+          if (found === 'exit') {
+            onExit();
+          } else {
+            onSelect(found);
+          }
+        }}
         style={styles.rail}
       />
       <View style={styles.panel}>

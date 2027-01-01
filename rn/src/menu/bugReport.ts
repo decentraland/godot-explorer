@@ -1,7 +1,8 @@
+import { BUG_DESCRIPTION_MAX, BUG_SCREENSHOTS_MAX } from '@dcl/ui-native';
 import type { I18nKey } from '../i18n';
 
-export const MAX_DESCRIPTION = 300;
-export const MAX_SCREENSHOTS = 3;
+export const MAX_DESCRIPTION = BUG_DESCRIPTION_MAX;
+export const MAX_SCREENSHOTS = BUG_SCREENSHOTS_MAX;
 
 export const CATEGORIES: { value: string; label: I18nKey }[] = [
   { value: 'performance', label: 'BUG_REPORT_CATEGORY_PERFORMANCE' },
@@ -25,10 +26,6 @@ export const emptyForm: BugForm = {
   description: '',
   screenshots: [],
 };
-
-/** Both the issue type and a description are required. */
-export const canSubmit = (form: BugForm): boolean =>
-  form.category !== null && form.description.trim().length > 0;
 
 export const addScreenshot = (form: BugForm, uri: string): BugForm =>
   form.screenshots.length >= MAX_SCREENSHOTS

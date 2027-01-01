@@ -847,14 +847,23 @@ fn leaving_the_world_closes_the_overlay() {
     let recorder = Arc::new(Recorder::default());
     let mut app = App::new(recorder.clone());
     app.finish_boot(true).unwrap();
-    with_engine(&mut app);
+    let engine = with_engine(&mut app);
     app.enter_world(plaza()).unwrap();
     app.engine_event(EngineEvent::LoadingFinished {
         realm: "main".into(),
         parcel: Parcel::new(0, 0),
     });
     app.show_avatar_preview(RECT, false).unwrap();
+    engine.take();
     app.exit_world().unwrap();
+    assert_eq!(
+        engine.take(),
+        vec![
+            EngineCommand::HideAvatarPreview,
+            EngineCommand::ExitWorld,
+            EngineCommand::SetRendering(false)
+        ]
+    );
     assert_eq!(*recorder.preview_modes.lock().unwrap(), vec![true, false]);
 }
 
@@ -912,6 +921,17 @@ fn reported(app: &mut App) {
         hair: "#000000".into(),
         eyes: "#000000".into(),
     }));
+}
+
+#[test]
+fn signing_out_discards_the_look_and_ignores_late_avatar_events() {
+    let (mut app, _) = signed_in();
+    reported(&mut app);
+    let previous = app.avatar().unwrap().clone();
+    app.sign_out().unwrap();
+    assert!(app.avatar().is_none());
+    app.engine_event(EngineEvent::Avatar(previous));
+    assert!(app.avatar().is_none());
 }
 
 #[test]
@@ -1213,6 +1233,22 @@ fn blocked_users_wait_for_the_engine_without_starting_it() {
     assert!(engine.take().is_empty(), "an unchanged list is not resent");
     app.set_blocked(vec![]);
     assert_eq!(engine.take(), vec![EngineCommand::SetBlocked(vec![])]);
+}
+
+#[test]
+fn text_mutes_are_account_scoped_and_never_sent_as_engine_blocks() {
+    let (mut app, _) = signed_in();
+    let engine = with_engine(&mut app);
+    engine.take();
+    app.set_chat_mutes(vec!["0xB".into()]);
+    assert!(app.chat_muted("0xb"));
+    assert!(!app.chat_muted("0xa"));
+    app.set_chat_mutes(Vec::new());
+    assert!(!app.chat_muted("0xB"));
+    app.set_chat_mutes(vec!["0xb".into()]);
+    assert!(engine.take().is_empty());
+    app.sign_out().unwrap();
+    assert!(!app.chat_muted("0xb"));
 }
 
 #[test]

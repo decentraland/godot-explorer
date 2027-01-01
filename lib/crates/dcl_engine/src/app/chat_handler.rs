@@ -1,6 +1,7 @@
 //! Turns the room's chat messages into the app's chat events. Messages that start with a control
 //! character are protocol, not chat, and never reach the chat.
 
+use dcl_core::Core;
 use godot::classes::{INode, Node};
 use godot::prelude::*;
 
@@ -51,7 +52,11 @@ impl ChatHandler {
             ) else {
                 continue;
             };
-            if is_chat_text(&message.to_string()) {
+            // Both the HUD and the avatar's speech bubble listen to this signal.
+            if is_chat_text(&message.to_string())
+                && !Core::try_get()
+                    .is_some_and(|core| core.with_app(|app| app.chat_muted(&address.to_string())))
+            {
                 DclGlobal::singleton()
                     .signals()
                     .on_chat_message()

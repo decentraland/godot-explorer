@@ -39,8 +39,11 @@ export const HUD_SIZES = {
   hideUi: 64,
   /** Figma `space/40` between the Menu and Chat buttons. */
   groupGap: 40,
-  listGap: 14,
-  chatPanelWidth: 420,
+  chatPanelWidth: 450,
+  chatMessagesHeight: 278,
+  /** The chat while typing: messages column and the input above the keyboard. */
+  chatTypingWidth: 720,
+  chatTypingInputHeight: 60,
   notificationsWidth: 337,
 } as const;
 
@@ -104,4 +107,29 @@ export function isNativeTouchZone(x: number, y: number): boolean {
     y >= JOYSTICK_ZONE.y &&
     y < JOYSTICK_ZONE.y + JOYSTICK_ZONE.height;
   return gamepad || joystick;
+}
+
+/** `Button/HUD` of the vertical chat (Chat and flip), in Figma px. */
+export const HUD_PORTRAIT_BUTTON = 88;
+
+/** The chat panel starts 42 px under the buttons: Figma draws it with no spacing variable. */
+export const HUD_PORTRAIT_PANEL_GAP = u(21);
+
+/** `hud_margins.tres` portrait floor, in 720-wide viewport px: the notch row, the 24 px gutters and the
+ * 64 px under the chat panel. */
+export const HUD_PORTRAIT_FLOOR: Insets = {
+  left: 24,
+  top: 92,
+  right: 24,
+  bottom: 64,
+};
+
+/** Effective HUD insets of the vertical layout, in dp. */
+export function hudPortraitInsets(device: Insets): Insets {
+  return {
+    left: Math.max(device.left, u(HUD_PORTRAIT_FLOOR.left / 2)),
+    top: Math.max(device.top, u(HUD_PORTRAIT_FLOOR.top / 2)),
+    right: Math.max(device.right, u(HUD_PORTRAIT_FLOOR.right / 2)),
+    bottom: Math.max(device.bottom, u(HUD_PORTRAIT_FLOOR.bottom / 2)),
+  };
 }

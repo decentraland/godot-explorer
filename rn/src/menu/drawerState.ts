@@ -1,26 +1,29 @@
 import { useSyncExternalStore } from 'react';
 import { setMenuOpen } from '../hud/hudSignals';
+import { notificationTarget } from './notifications';
 import type { SocialTab } from './social';
+import type { MenuNotification } from './types';
 
-/** Rail items; the last three leave the drawer for fullscreen pages. */
+/** Rail items; the last two leave the drawer for fullscreen pages. */
 export type MenuSection =
   | 'discover'
   | 'social'
   | 'notifications'
   | 'backpack'
-  | 'settings'
-  | 'profile';
+  | 'settings';
 
 export type DrawerState = {
   open: boolean;
   section: MenuSection;
-  socialTab: SocialTab;
+  /** Unset opens the Social panel on its default tab. */
+  socialTab?: SocialTab;
+  /** A notification opened from outside the drawer (the HUD toast), for the drawer to act on. */
+  pending?: MenuNotification;
 };
 
 const INITIAL: DrawerState = {
   open: false,
   section: 'discover',
-  socialTab: 'friends',
 };
 
 let state: DrawerState = INITIAL;
@@ -37,19 +40,46 @@ function set(next: DrawerState) {
 
 /** The HUD avatar button calls this: the menu always opens on Discover, as 1.x did. */
 export function openMenu(section: MenuSection = 'discover'): void {
-  set({ open: true, section, socialTab: 'friends' });
+  set({ open: true, section, socialTab: undefined });
+}
+
+/** The HUD toast's tap: the menu opens where the notification leads (Social on its tab, else the
+ * bell), and the drawer then handles it as a tap on its row. */
+export function openNotification(notification: MenuNotification): void {
+  const target = notificationTarget(notification);
+  set(
+    target && 'section' in target && target.section === 'social'
+      ? {
+          open: true,
+          section: 'social',
+          socialTab: target.tab,
+          pending: notification,
+        }
+      : {
+          open: true,
+          section: 'notifications',
+          pending: notification,
+        },
+  );
+}
+
+/** The drawer took the pending notification. */
+export function clearPending(): void {
+  if (state.pending) {
+    set({ ...state, pending: undefined });
+  }
 }
 
 export function closeMenu(): void {
   if (state.open) {
-    set({ ...state, open: false });
+    set({ ...state, open: false, pending: undefined });
   }
 }
 
 /** `socialTab` picks the Social tab the panel opens on. */
 export function selectSection(
   section: MenuSection,
-  socialTab: SocialTab = state.socialTab,
+  socialTab: SocialTab | undefined = state.socialTab,
 ): void {
   set({ ...state, section, socialTab });
 }

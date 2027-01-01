@@ -22,9 +22,10 @@ const ACTION_ICON: Record<ChatHeaderType, IconName> = {
   focusPortraitCollapsed: 'chevronUp',
 };
 
-/** The top bar of the chat: the channel (the Nearby logo and its title) and an action button,
- * `Button/Filter` without background. `big` is the vertical-mode size; the Focus types are always
- * big. Width comes from the container; `focusLandscapeCollapsed` is a strip that fills the height.
+/** The top bar of the chat: the channel (the Nearby logo and its title) and, when `onAction` is
+ * given, an action button, `Button/Filter` without background (`default` hides it in Figma). `big` is
+ * the vertical-mode size; the Focus types are always big. Width comes from the container;
+ * `focusLandscapeCollapsed` is a strip that fills the height.
  * Figma Chat/Header: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=1243-135
  */
 export function ChatHeader({
@@ -35,17 +36,28 @@ export function ChatHeader({
   size = 'small',
 }: {
   title: string;
-  onAction: () => void;
-  /** What the action does (open the menu, collapse, expand), already translated. */
-  actionLabel: string;
   type?: ChatHeaderType;
   size?: 'small' | 'big';
-}) {
+} & (
+  | {
+      onAction: () => void;
+      /** What the action does (open the menu, collapse, expand), already translated. */
+      actionLabel: string;
+    }
+  | { onAction?: undefined; actionLabel?: undefined }
+)) {
   const big = size === 'big' || type !== 'default';
   const box = big ? u(36) : u(24);
   const strip = type === 'focusLandscapeCollapsed';
   return (
-    <View style={[styles.bar, !strip && { height: box }, styles[type]]}>
+    <View
+      style={[
+        styles.bar,
+        !strip && { height: box },
+        styles[type],
+        type === 'default' && big && styles.defaultBig,
+      ]}
+    >
       {!strip && (
         <View style={styles.channel}>
           <Icon name="nameLogo" size={big ? 18 : 14} />
@@ -54,19 +66,21 @@ export function ChatHeader({
           </AppText>
         </View>
       )}
-      <PressableBase
-        onPress={onAction}
-        accessibilityLabel={actionLabel}
-        style={() => [styles.action, { width: box, height: box }]}
-      >
-        {pressed => (
-          <Icon
-            name={ACTION_ICON[type]}
-            size={big ? 26.67 : 17.78}
-            color={pressed ? colors.lavenderLight : colors.snow}
-          />
-        )}
-      </PressableBase>
+      {onAction && actionLabel !== undefined && (
+        <PressableBase
+          onPress={onAction}
+          accessibilityLabel={actionLabel}
+          style={() => [styles.action, { width: box, height: box }]}
+        >
+          {pressed => (
+            <Icon
+              name={ACTION_ICON[type]}
+              size={big ? 26.67 : 17.78}
+              color={pressed ? colors.lavenderLight : colors.snow}
+            />
+          )}
+        </PressableBase>
+      )}
     </View>
   );
 }
@@ -83,9 +97,13 @@ const styles = StyleSheet.create({
   title: { color: color.text.primary },
   action: { alignItems: 'center', justifyContent: 'center' },
   default: {
+    borderTopLeftRadius: radius.sm,
+    borderTopRightRadius: radius.sm,
+    backgroundColor: alpha['shadow-90'],
+  },
+  defaultBig: {
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
-    backgroundColor: alpha['shadow-90'],
   },
   focusLandscape: { backgroundColor: colors.black },
   focusLandscapeCollapsed: {

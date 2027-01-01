@@ -7,12 +7,14 @@ import {
   Dialog,
   Dropdown,
   fonts,
+  minTouchTarget,
   Notification,
+  space,
   u,
 } from '@dcl/ui-native';
 import { useNeedsEmail } from '../addEmail/store';
 import { t } from '../i18n';
-import { shortenAddress } from './format';
+import { shortenAddress, useSplitLayout } from './format';
 import type { SettingsModel } from './useSettings';
 
 type DialogKind =
@@ -21,8 +23,6 @@ type DialogKind =
   | 'deleteFailed'
   | 'deleteRequested'
   | null;
-
-const DELETE_LINK = '#FF5F77';
 
 /** Identity, guest upgrade or email, then sign out and delete pinned to the bottom of the pane. */
 export function AccountSection({
@@ -35,6 +35,7 @@ export function AccountSection({
   initialDialog?: DialogKind;
 }) {
   const { account, api } = m;
+  const split = useSplitLayout();
   const [dialog, setDialog] = useState<DialogKind>(initialDialog);
   // A guest's card waits for the check, so one that already added an email never sees it flash.
   const needsEmail = useNeedsEmail(api.needsEmail, 'settings');
@@ -59,13 +60,13 @@ export function AccountSection({
 
   return (
     <View style={styles.root}>
-      <View style={styles.top}>
+      <View>
         <View style={styles.identity}>
-          <AppText variant="heading" numberOfLines={1} style={styles.name}>
+          <AppText variant="Title/Screen" numberOfLines={1} style={styles.name}>
             {account.name}
           </AppText>
           {!!account.tag && (
-            <AppText variant="body" style={styles.tag}>
+            <AppText variant="Account/Suffix" style={styles.tag}>
               {account.tag}
             </AppText>
           )}
@@ -73,7 +74,7 @@ export function AccountSection({
         <AppText variant="caption" style={styles.address}>
           {shortenAddress(account.address)}
         </AppText>
-        <View style={styles.gap}>
+        <View style={split && account.guest ? styles.compactGap : styles.gap}>
           {account.guest && needsEmail !== false ? (
             needsEmail && (
               <Notification
@@ -98,10 +99,10 @@ export function AccountSection({
           )}
         </View>
       </View>
-      <View style={styles.bottom}>
+      <View style={[styles.bottom, split && styles.compactBottom]}>
         <Button
-          big
-          tone="secondary"
+          big={!split}
+          tone="outline"
           icon="logout"
           label={t('CUSTOM_BUTTON_SIGN_OUT')}
           onPress={() => setDialog('signOut')}
@@ -109,10 +110,13 @@ export function AccountSection({
         <Pressable
           accessibilityRole="link"
           accessibilityLabel={t('SETTINGS_DELETE_LINK')}
-          hitSlop={8}
+          style={styles.deleteTarget}
           onPress={() => setDialog('delete')}
         >
-          <AppText variant="body" style={styles.delete}>
+          <AppText
+            variant="B1"
+            style={[styles.delete, split && styles.compactDelete]}
+          >
             {t('SETTINGS_DELETE_PROMPT')}
             <Text style={styles.deleteLink}>{t('SETTINGS_DELETE_LINK')}</Text>
           </AppText>
@@ -168,23 +172,26 @@ export function AccountSection({
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, justifyContent: 'space-between' },
-  top: { marginTop: -u(4) },
+  root: { flexGrow: 1, justifyContent: 'space-between' },
   identity: {
     flexDirection: 'row',
     alignItems: 'baseline',
     justifyContent: 'space-between',
   },
-  name: { flex: 1, fontSize: u(18) },
-  tag: { fontSize: u(14), color: colors.lavender70, marginLeft: u(8) },
+  name: { flex: 1, fontFamily: fonts.semibold },
+  tag: { color: colors.white70, marginLeft: space.md },
   address: {
-    fontFamily: fonts.bold,
+    fontFamily: fonts.semibold,
     fontSize: u(12),
     color: colors.lavenderLight,
-    marginTop: u(4),
+    marginTop: space.md,
   },
-  gap: { marginTop: u(26) },
-  bottom: { gap: u(32), paddingTop: u(32) },
-  delete: { textAlign: 'center', fontSize: u(13), color: colors.snow },
-  deleteLink: { color: DELETE_LINK, textDecorationLine: 'underline' },
+  gap: { marginTop: space['40'] },
+  compactGap: { marginTop: space.xl },
+  bottom: { gap: space.xl, paddingTop: space['64'] },
+  compactBottom: { gap: space['20'], paddingTop: space['2xl'] },
+  compactDelete: { fontSize: u(12), lineHeight: u(14.5) },
+  deleteTarget: { minHeight: minTouchTarget, justifyContent: 'center' },
+  delete: { textAlign: 'center' },
+  deleteLink: { color: colors.ruby200 },
 });

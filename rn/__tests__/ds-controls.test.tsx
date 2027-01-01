@@ -1,17 +1,29 @@
 import { ReactElement } from 'react';
+import {
+  AccessibilityInfo,
+  Animated,
+  StyleSheet,
+  Text,
+  TextInput,
+} from 'react-native';
 import { act, create, ReactTestInstance } from 'react-test-renderer';
 import {
+  AppText,
   Button,
   Checkbox,
+  controlHeight,
   Dropdown,
   Header,
   IconButton,
+  LoginButton,
   SearchField,
   Slider,
   Switch,
   TextField,
+  alpha,
   counterLabel,
   sliderValueFromX,
+  u,
 } from '@dcl/ui-native';
 
 function render(element: ReactElement) {
@@ -21,6 +33,8 @@ function render(element: ReactElement) {
   });
   return tree;
 }
+
+const noop = () => {};
 
 const text = (tree: ReturnType<typeof create>) => JSON.stringify(tree.toJSON());
 
@@ -97,6 +111,33 @@ describe('Header', () => {
     act(() => pressable(tree, 'Search').props.onPress());
     expect(onBack).toHaveBeenCalled();
     expect(onSearch).toHaveBeenCalled();
+  });
+
+  it('forces the landscape TitleButton with a Small, disabled action', () => {
+    const action = {
+      label: 'READ ALL',
+      onPress: () => {},
+      disabled: true,
+      small: true,
+    };
+    // Jest's window is portrait: without `landscape` there is no action at all.
+    expect(
+      text(render(<Header title="Notifications" action={action} />)),
+    ).not.toContain('READ ALL');
+    const tree = render(
+      <Header landscape title="Notifications" action={action} />,
+    );
+    const title = tree.root
+      .findAllByType(Text)
+      .find(node => node.props.children === 'Notifications')!;
+    expect(StyleSheet.flatten(title.props.style)).toEqual(
+      expect.objectContaining({ fontSize: u(22), lineHeight: u(22) * 1.21 }),
+    );
+    const button = pressable(tree, 'READ ALL');
+    expect(button.props.accessibilityState.disabled).toBe(true);
+    expect(StyleSheet.flatten(button.props.style({ pressed: false }))).toEqual(
+      expect.objectContaining({ minHeight: controlHeight.sm }),
+    );
   });
 
   it('replaces the title with the search field when open', () => {
@@ -208,12 +249,17 @@ describe('Dropdown', () => {
         label="Lang"
         value="en"
         disabled
+        helper="Hint"
         options={options}
         onChange={() => {}}
       />,
     );
     act(() => pressable(tree, 'Lang').props.onPress());
     expect(text(tree)).not.toContain('Espanol');
+    const hint = tree.root
+      .findAllByType(AppText)
+      .find(n => n.props.children === 'Hint');
+    expect(StyleSheet.flatten(hint?.props.style).color).toBe(alpha['gray-30']);
   });
 
   it('cannot open when read-only and shows an error message', () => {
@@ -227,7 +273,9 @@ describe('Dropdown', () => {
         onChange={() => {}}
       />,
     );
-    act(() => pressable(tree, 'Lang').props.onPress());
+    const field = tree.root.findByProps({ accessibilityLabel: 'Lang' });
+    expect(field.props.accessibilityRole).toBe('text');
+    expect(field.props.onPress).toBeUndefined();
     expect(text(tree)).not.toContain('Espanol');
     expect(text(tree)).toContain('Required');
   });
@@ -300,6 +348,14 @@ describe('TextField', () => {
     act(() => input.props.onFocus());
     act(() => pressable(tree, 'Clear').props.onPress());
     expect(onClear).toHaveBeenCalled();
+  });
+
+  it('makes the entire single-line field a keyboard scroll target', () => {
+    const tree = render(
+      <TextField label="URL" value="" onChangeText={() => {}} />,
+    );
+    const input = tree.root.findByType(TextInput);
+    expect(StyleSheet.flatten(input.props.style).alignSelf).toBe('stretch');
   });
 
   it('supports multiline', () => {
@@ -400,6 +456,87 @@ describe('Button', () => {
     expect(pressable(plain, 'PLAIN').props.accessibilityState).toEqual({
       disabled: false,
     });
+  });
+});
+
+describe('Loading state', () => {
+  const dots = (tree: ReturnType<typeof create>) =>
+    tree.root
+      .findAll(n => typeof n.type === 'string' && n.props.children === '.')
+      .map(dot => {
+        // The Animated.View's own opacity: the host view only has the value it last rendered.
+        let node = dot.parent!;
+        while (!StyleSheet.flatten(node.props.style)?.opacity?.__getValue) {
+          node = node.parent!;
+        }
+        return StyleSheet.flatten(node.props.style).opacity.__getValue();
+      });
+  const buttons: [string, ReactElement][] = [
+    ['Button', <Button label="SAVE" icon="check" loading onPress={noop} />],
+    ['claim', <Button tone="claim" label="SAVE" loading onPress={noop} />],
+    [
+      'LoginButton',
+      <LoginButton provider="email" label="SAVE" loading onPress={noop} />,
+    ],
+  ];
+
+  it.each(buttons)(
+    '%s keeps its label, adds three dots and cannot be pressed',
+    async (_, element) => {
+      const tree = render(element);
+      await act(async () => {});
+      expect(text(tree)).toContain('SAVE');
+      expect(dots(tree)).toHaveLength(3);
+      expect(pressable(tree, 'SAVE').props.disabled).toBe(true);
+      expect(pressable(tree, 'SAVE').props.accessibilityState).toMatchObject({
+        busy: true,
+      });
+      act(() => tree.unmount());
+    },
+  );
+
+  // Jest's Animated never advances a loop, so the test drives its value.
+  it('loops 1200 ms with one more dot every 300 ms', async () => {
+    const loop = jest.spyOn(Animated, 'loop');
+    const timing = jest.spyOn(Animated, 'timing');
+    const tree = render(buttons[0][1]);
+    await act(async () => {});
+    expect(loop).toHaveBeenCalledTimes(1);
+    const [elapsed, config] = timing.mock.calls[0];
+    expect(config).toMatchObject({ toValue: 1200, duration: 1200 });
+    const seen = [0, 150, 300, 600, 900, 1199].map(ms => {
+      (elapsed as Animated.Value).setValue(ms);
+      return dots(tree);
+    });
+    expect(seen).toEqual([
+      [0, 0, 0],
+      [0, 0, 0],
+      [1, 0, 0],
+      [1, 1, 0],
+      [1, 1, 1],
+      [1, 1, 1],
+    ]);
+    loop.mockRestore();
+    timing.mockRestore();
+  });
+
+  it('shows the three dots still with Reduce Motion', async () => {
+    jest
+      .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+      .mockResolvedValueOnce(true);
+    const loop = jest.spyOn(Animated, 'loop');
+    const tree = render(buttons[0][1]);
+    await act(async () => {});
+    expect(dots(tree)).toEqual([1, 1, 1]);
+    expect(loop).not.toHaveBeenCalled();
+    loop.mockRestore();
+  });
+
+  it('has no dots on the reminder', () => {
+    const tree = render(
+      <Button tone="reminder" label="REMIND ME" loading onPress={noop} />,
+    );
+    expect(dots(tree)).toHaveLength(0);
   });
 });
 

@@ -1,0 +1,342 @@
+{
+ "title": {
+  "es": "Tooltip (sistema de diseño) contra Figma",
+  "en": "Tooltip (design system) vs Figma"
+ },
+ "lede": {
+  "es": "El `Tooltip` del sistema de diseño en sus diez variantes (flecha ninguna/izquierda/arriba/derecha/abajo, tamaños small y large), la flecha medida contra el frame, el antes y después del PR #3601 y la flecha del frame de Focus Mode.",
+  "en": "The design-system `Tooltip` in its ten variants (arrow none/left/top/right/bottom, small and large), the arrow measured against the frame, the before and after of PR #3601, and the arrow in the Focus Mode frame."
+ },
+ "meta": [
+  "Design-System-Mobile `Jis8xv58qaDNy53OCGLeoh` · `Tooltip` `1163:18`",
+  "Focus Mode `Rnw44k2sO4UW3mreQmM35l` · `99:1140` (Ready for dev)",
+  "`fix/ui-tooltip-arrow`"
+ ],
+ "groups": {
+  "variants": {
+   "es": "Variantes del sistema de diseño (después)",
+   "en": "Design-system variants (after)"
+  },
+  "focus": {
+   "es": "Frame de Focus Mode (segunda referencia)",
+   "en": "Focus Mode frame (second reference)"
+  },
+  "before": {
+   "es": "Antes (origen/main)",
+   "en": "Before (origin/main)"
+  }
+ },
+ "screens": {
+  "ds-tooltip__1163-4": {
+   "group": "variants",
+   "name": "Arrow=None, Size=Small",
+   "state": "same",
+   "note": {
+    "es": "Sin flecha (`Arrow=None`): cajas, relleno, borde de 1 px y radio dentro de 2 px de Figma (el diff no lista ninguna). El texto: la caja de línea del DOM es más alta que la tinta de Figma; la tinta medida en el recorte cae a 0–2 px de Figma.",
+    "en": "No arrow (`Arrow=None`): boxes, fill, 1 px border and radius within 2 px of Figma (the diff lists none). Text: the DOM line box is taller than Figma's ink; the ink measured on the crop lands 0–2 px from Figma's."
+   }
+  },
+  "ds-tooltip__1252-13": {
+   "group": "variants",
+   "name": "Arrow=None, Size=Large",
+   "state": "same",
+   "note": {
+    "es": "Sin flecha (`Arrow=None`): cajas, relleno, borde de 1 px y radio dentro de 2 px de Figma (el diff no lista ninguna). El texto: la caja de línea del DOM es más alta que la tinta de Figma; la tinta medida en el recorte cae a 0–2 px de Figma.",
+    "en": "No arrow (`Arrow=None`): boxes, fill, 1 px border and radius within 2 px of Figma (the diff lists none). Text: the DOM line box is taller than Figma's ink; the ink measured on the crop lands 0–2 px from Figma's."
+   }
+  },
+  "ds-tooltip__1163-6": {
+   "group": "variants",
+   "name": "Arrow=Left, Size=Large",
+   "state": "same",
+   "note": {
+    "es": "Cajas, relleno, radio y flecha dentro de 2 px de Figma (el diff no lista ninguna). La flecha dibuja 10 px de profundidad y 22,9 de base, igual que el frame. El texto: la caja de línea del DOM es más alta que la tinta de Figma; la tinta medida en el recorte cae a 0–2 px de Figma.",
+    "en": "Boxes, fill, radius and arrow within 2 px of Figma (the diff lists none). The arrow draws 10 px deep and 22.9 wide, like the frame. Text: the DOM line box is taller than Figma's ink; the ink measured on the crop lands 0–2 px from Figma's."
+   }
+  },
+  "ds-tooltip-before__1163-6": {
+   "group": "before",
+   "name": "Arrow=Left, Size=Large (antes / before)",
+   "state": "other",
+   "note": {
+    "es": "Antes de este PR (`origin/main`), capturado igual: la flecha medía 22,9 dp de profundidad por 45,8 de base, el doble del frame (en `1163:6` la base a 8 px del cuerpo mide 40 px contra 20 en Figma). Es el defecto que corrige este PR.",
+    "en": "Before this PR (`origin/main`), captured the same way: the arrow was 22.9 dp deep by 45.8 wide, twice the frame (in `1163:6` the base 8 px from the body is 40 px against Figma's 20). This is the defect the PR fixes."
+   }
+  },
+  "ds-tooltip__1163-9": {
+   "group": "variants",
+   "name": "Arrow=Top, Size=Large",
+   "state": "same",
+   "note": {
+    "es": "Cajas, relleno, radio y flecha dentro de 2 px de Figma (el diff no lista ninguna). La flecha dibuja 10 px de profundidad y 22,9 de base, igual que el frame. El texto: la caja de línea del DOM es más alta que la tinta de Figma; la tinta medida en el recorte cae a 0–2 px de Figma.",
+    "en": "Boxes, fill, radius and arrow within 2 px of Figma (the diff lists none). The arrow draws 10 px deep and 22.9 wide, like the frame. Text: the DOM line box is taller than Figma's ink; the ink measured on the crop lands 0–2 px from Figma's."
+   }
+  },
+  "ds-tooltip-before__1163-9": {
+   "group": "before",
+   "name": "Arrow=Top, Size=Large (antes / before)",
+   "state": "other",
+   "note": {
+    "es": "Antes de este PR (`origin/main`), capturado igual: la flecha medía 22,9 dp de profundidad por 45,8 de base, el doble del frame (en `1163:6` la base a 8 px del cuerpo mide 40 px contra 20 en Figma). Es el defecto que corrige este PR.",
+    "en": "Before this PR (`origin/main`), captured the same way: the arrow was 22.9 dp deep by 45.8 wide, twice the frame (in `1163:6` the base 8 px from the body is 40 px against Figma's 20). This is the defect the PR fixes."
+   }
+  },
+  "ds-tooltip__1163-12": {
+   "group": "variants",
+   "name": "Arrow=Right, Size=Large",
+   "state": "same",
+   "note": {
+    "es": "Cajas, relleno, radio y flecha dentro de 2 px de Figma (el diff no lista ninguna). La flecha dibuja 10 px de profundidad y 22,9 de base, igual que el frame. El texto: la caja de línea del DOM es más alta que la tinta de Figma; la tinta medida en el recorte cae a 0–2 px de Figma.",
+    "en": "Boxes, fill, radius and arrow within 2 px of Figma (the diff lists none). The arrow draws 10 px deep and 22.9 wide, like the frame. Text: the DOM line box is taller than Figma's ink; the ink measured on the crop lands 0–2 px from Figma's."
+   }
+  },
+  "ds-tooltip-before__1163-12": {
+   "group": "before",
+   "name": "Arrow=Right, Size=Large (antes / before)",
+   "state": "other",
+   "note": {
+    "es": "Antes de este PR (`origin/main`), capturado igual: la flecha medía 22,9 dp de profundidad por 45,8 de base, el doble del frame (en `1163:6` la base a 8 px del cuerpo mide 40 px contra 20 en Figma). Es el defecto que corrige este PR.",
+    "en": "Before this PR (`origin/main`), captured the same way: the arrow was 22.9 dp deep by 45.8 wide, twice the frame (in `1163:6` the base 8 px from the body is 40 px against Figma's 20). This is the defect the PR fixes."
+   }
+  },
+  "ds-tooltip__1163-15": {
+   "group": "variants",
+   "name": "Arrow=Bottom, Size=Large",
+   "state": "same",
+   "note": {
+    "es": "Cajas, relleno, radio y flecha dentro de 2 px de Figma (el diff no lista ninguna). La flecha dibuja 10 px de profundidad y 22,9 de base, igual que el frame. El texto: la caja de línea del DOM es más alta que la tinta de Figma; la tinta medida en el recorte cae a 0–2 px de Figma.",
+    "en": "Boxes, fill, radius and arrow within 2 px of Figma (the diff lists none). The arrow draws 10 px deep and 22.9 wide, like the frame. Text: the DOM line box is taller than Figma's ink; the ink measured on the crop lands 0–2 px from Figma's."
+   }
+  },
+  "ds-tooltip-before__1163-15": {
+   "group": "before",
+   "name": "Arrow=Bottom, Size=Large (antes / before)",
+   "state": "other",
+   "note": {
+    "es": "Antes de este PR (`origin/main`), capturado igual: la flecha medía 22,9 dp de profundidad por 45,8 de base, el doble del frame (en `1163:6` la base a 8 px del cuerpo mide 40 px contra 20 en Figma). Es el defecto que corrige este PR.",
+    "en": "Before this PR (`origin/main`), captured the same way: the arrow was 22.9 dp deep by 45.8 wide, twice the frame (in `1163:6` the base 8 px from the body is 40 px against Figma's 20). This is the defect the PR fixes."
+   }
+  },
+  "ds-tooltip__1252-15": {
+   "group": "variants",
+   "name": "Arrow=Left, Size=Small",
+   "state": "same",
+   "note": {
+    "es": "Cajas, relleno, radio y flecha dentro de 2 px de Figma (el diff no lista ninguna). La flecha dibuja 10 px de profundidad y 22,9 de base, igual que el frame. El texto: la caja de línea del DOM es más alta que la tinta de Figma; la tinta medida en el recorte cae a 0–2 px de Figma.",
+    "en": "Boxes, fill, radius and arrow within 2 px of Figma (the diff lists none). The arrow draws 10 px deep and 22.9 wide, like the frame. Text: the DOM line box is taller than Figma's ink; the ink measured on the crop lands 0–2 px from Figma's."
+   }
+  },
+  "ds-tooltip-before__1252-15": {
+   "group": "before",
+   "name": "Arrow=Left, Size=Small (antes / before)",
+   "state": "other",
+   "note": {
+    "es": "Antes de este PR (`origin/main`), capturado igual: la flecha medía 22,9 dp de profundidad por 45,8 de base, el doble del frame (en `1163:6` la base a 8 px del cuerpo mide 40 px contra 20 en Figma). Es el defecto que corrige este PR.",
+    "en": "Before this PR (`origin/main`), captured the same way: the arrow was 22.9 dp deep by 45.8 wide, twice the frame (in `1163:6` the base 8 px from the body is 40 px against Figma's 20). This is the defect the PR fixes."
+   }
+  },
+  "ds-tooltip__1252-18": {
+   "group": "variants",
+   "name": "Arrow=Top, Size=Small",
+   "state": "same",
+   "note": {
+    "es": "Cajas, relleno, radio y flecha dentro de 2 px de Figma (el diff no lista ninguna). La flecha dibuja 10 px de profundidad y 22,9 de base, igual que el frame. El texto: la caja de línea del DOM es más alta que la tinta de Figma; la tinta medida en el recorte cae a 0–2 px de Figma.",
+    "en": "Boxes, fill, radius and arrow within 2 px of Figma (the diff lists none). The arrow draws 10 px deep and 22.9 wide, like the frame. Text: the DOM line box is taller than Figma's ink; the ink measured on the crop lands 0–2 px from Figma's."
+   }
+  },
+  "ds-tooltip-before__1252-18": {
+   "group": "before",
+   "name": "Arrow=Top, Size=Small (antes / before)",
+   "state": "other",
+   "note": {
+    "es": "Antes de este PR (`origin/main`), capturado igual: la flecha medía 22,9 dp de profundidad por 45,8 de base, el doble del frame (en `1163:6` la base a 8 px del cuerpo mide 40 px contra 20 en Figma). Es el defecto que corrige este PR.",
+    "en": "Before this PR (`origin/main`), captured the same way: the arrow was 22.9 dp deep by 45.8 wide, twice the frame (in `1163:6` the base 8 px from the body is 40 px against Figma's 20). This is the defect the PR fixes."
+   }
+  },
+  "ds-tooltip__1252-21": {
+   "group": "variants",
+   "name": "Arrow=Right, Size=Small",
+   "state": "same",
+   "note": {
+    "es": "Cajas, relleno, radio y flecha dentro de 2 px de Figma (el diff no lista ninguna). La flecha dibuja 10 px de profundidad y 22,9 de base, igual que el frame. El texto: la caja de línea del DOM es más alta que la tinta de Figma; la tinta medida en el recorte cae a 0–2 px de Figma.",
+    "en": "Boxes, fill, radius and arrow within 2 px of Figma (the diff lists none). The arrow draws 10 px deep and 22.9 wide, like the frame. Text: the DOM line box is taller than Figma's ink; the ink measured on the crop lands 0–2 px from Figma's."
+   }
+  },
+  "ds-tooltip-before__1252-21": {
+   "group": "before",
+   "name": "Arrow=Right, Size=Small (antes / before)",
+   "state": "other",
+   "note": {
+    "es": "Antes de este PR (`origin/main`), capturado igual: la flecha medía 22,9 dp de profundidad por 45,8 de base, el doble del frame (en `1163:6` la base a 8 px del cuerpo mide 40 px contra 20 en Figma). Es el defecto que corrige este PR.",
+    "en": "Before this PR (`origin/main`), captured the same way: the arrow was 22.9 dp deep by 45.8 wide, twice the frame (in `1163:6` the base 8 px from the body is 40 px against Figma's 20). This is the defect the PR fixes."
+   }
+  },
+  "ds-tooltip__1252-24": {
+   "group": "variants",
+   "name": "Arrow=Bottom, Size=Small",
+   "state": "same",
+   "note": {
+    "es": "Cajas, relleno, radio y flecha dentro de 2 px de Figma (el diff no lista ninguna). La flecha dibuja 10 px de profundidad y 22,9 de base, igual que el frame. El texto: la caja de línea del DOM es más alta que la tinta de Figma; la tinta medida en el recorte cae a 0–2 px de Figma.",
+    "en": "Boxes, fill, radius and arrow within 2 px of Figma (the diff lists none). The arrow draws 10 px deep and 22.9 wide, like the frame. Text: the DOM line box is taller than Figma's ink; the ink measured on the crop lands 0–2 px from Figma's."
+   }
+  },
+  "ds-tooltip-before__1252-24": {
+   "group": "before",
+   "name": "Arrow=Bottom, Size=Small (antes / before)",
+   "state": "other",
+   "note": {
+    "es": "Antes de este PR (`origin/main`), capturado igual: la flecha medía 22,9 dp de profundidad por 45,8 de base, el doble del frame (en `1163:6` la base a 8 px del cuerpo mide 40 px contra 20 en Figma). Es el defecto que corrige este PR.",
+    "en": "Before this PR (`origin/main`), captured the same way: the arrow was 22.9 dp deep by 45.8 wide, twice the frame (in `1163:6` the base 8 px from the body is 40 px against Figma's 20). This is the defect the PR fixes."
+   }
+  },
+  "ds-tooltip__102-1278": {
+   "group": "focus",
+   "name": "FocusMode-On-Landscape-tooltip (Tooltip `102:1278`)",
+   "state": "same",
+   "note": {
+    "es": "Recorte de la instancia `Arrow=Left, Size=Small` en el frame `99:1140` (Ready for dev). La flecha mide 10 × 22,9 px, igual que la del sistema de diseño. El texto de Figma dice \"Exit fous mode\" (errata): la app conserva \"Exit focus mode\", y por eso el cuerpo mide 10 px más de ancho (167 contra 157).",
+    "en": "Crop of the `Arrow=Left, Size=Small` instance in frame `99:1140` (Ready for dev). The arrow is 10 × 22.9 px, the same as the design system's. Figma's text reads \"Exit fous mode\" (typo): the app keeps \"Exit focus mode\", which is why the body is 10 px wider (167 against 157)."
+   }
+  }
+ },
+ "fixes": [
+  {
+   "sev": "designer",
+   "what": {
+    "es": "Texto del frame `99:1140`: \"Exit fous mode\"",
+    "en": "Text in frame `99:1140`: \"Exit fous mode\""
+   },
+   "figma": {
+    "es": "\"fous\" (errata)",
+    "en": "\"fous\" (typo)"
+   },
+   "app": {
+    "es": "\"focus\"",
+    "en": "\"focus\""
+   }
+  },
+  {
+   "sev": "designer",
+   "what": {
+    "es": "Flecha: el vector mide 11,46 × 22,92 px, pero Figma la dibuja con 10 px de profundidad (punta redondeada, radio 3,46)",
+    "en": "Arrow: the vector is 11.46 × 22.92 px, but Figma renders it 10 px deep (rounded tip, 3.46 radius)"
+   },
+   "figma": {
+    "es": "10 × 22,9 px dibujada",
+    "en": "10 × 22.9 px drawn"
+   },
+   "app": {
+    "es": "igual: vector 5,73 × 11,46 dp con la misma punta",
+    "en": "same: 5.73 × 11.46 dp vector with the same tip"
+   }
+  }
+ ],
+ "sections": [
+  {
+   "tab": "how",
+   "title": {
+    "es": "Cómo leer la página",
+    "en": "How to read this page"
+   },
+   "items": [
+    {
+     "es": "Cada fold muestra Figma | app | superposición con rojo donde difieren. Un píxel de captura es un píxel del frame. Las variantes llevan el texto \"Text\" como el frame; la app se captura con react-native-web (galería `extra/ds-tooltip`, una vista por variante).",
+     "en": "Each fold shows Figma | app | overlay with red where they differ. A capture pixel is a frame pixel. Variants carry the text \"Text\" like the frame; the app is captured with react-native-web (gallery `extra/ds-tooltip`, one preview per variant)."
+    },
+    {
+     "es": "El grupo \"Antes\" es `origin/main` capturado de la misma forma: el mismo preview con el `Tooltip.tsx` anterior. Su estado es \"otro estado\": la flecha de \"Antes\" mide el doble que la del frame; la de \"Después\" coincide.",
+     "en": "The \"Before\" group is `origin/main` captured the same way: the same preview with the previous `Tooltip.tsx`. Its state is \"another state\": the \"Before\" arrow is twice the frame's; the \"After\" one matches."
+    },
+    {
+     "es": "Medida de la flecha (`Arrow=Left, Size=Large`, píxeles de frame): Figma 10 de profundidad y 20 de base a 8 px del cuerpo; después 9–10 y 20; antes 10 visibles y 40 de base (el vector real: 22,9 de profundidad × 45,8).",
+     "en": "Arrow measurement (`Arrow=Left, Size=Large`, frame px): Figma 10 deep and 20 wide at 8 px from the body; after 9–10 and 20; before 10 visible and 40 wide (the real vector: 22.9 deep × 45.8)."
+    },
+    {
+     "es": "Los previews con flecha a la izquierda o arriba dejan 14 px (7 dp) de margen del lado de la flecha; la captura se recorta a la caja del frame (4 px) para que el cuerpo caiga donde cae en Figma.",
+     "en": "Previews with the arrow on the left or top leave 14 px (7 dp) of room on the arrow side; the capture is cropped (4 px) to the frame's box so the body lands where it does in Figma."
+    }
+   ]
+  },
+  {
+   "tab": "how",
+   "title": {
+    "es": "Qué se hizo en esta ronda",
+    "en": "What was done this round"
+   },
+   "items": [
+    {
+     "es": "`Tooltip.tsx`: flecha de 5,73 dp de profundidad por 11,46 de base con radio de punta 1,73 dp, y una franja de 0,5 dp bajo la base dentro de la caja del Svg (sin `overflow: visible`) para que la unión no muestre línea. Se agregó un preview por variante a la galería y uno al conjunto de snapshots.",
+     "en": "`Tooltip.tsx`: arrow 5.73 dp deep by 11.46 wide with a 1.73 dp tip radius, plus a 0.5 dp strip under the base inside the Svg box (no `overflow: visible`) so the join shows no line. One gallery preview per variant was added, and one to the snapshot set."
+    }
+   ]
+  },
+  {
+   "tab": "how",
+   "title": {
+    "es": "Qué no ve la comparación",
+    "en": "What the comparison cannot see"
+   },
+   "items": [
+    {
+     "es": "Medido en la captura web, no en un teléfono. El desenfoque de fondo de Figma sobre el mundo no lo dibuja React Native. Los píxeles de texto pueden caer 1–2 px distinto dentro de la línea; pendiente de confirmar en el teléfono.",
+     "en": "Measured on the web capture, not on a phone. Figma's background blur over the world is not drawn by React Native. Text pixels can fall 1–2 px differently inside the line; to confirm on the phone."
+    }
+   ]
+  },
+  {
+   "tab": "design",
+   "title": {
+    "es": "Notas para diseño",
+    "en": "Notes for design"
+   },
+   "items": [
+    {
+     "es": "El texto del frame `99:1140` dice \"Exit fous mode\" (errata). La app conserva \"focus\".",
+     "en": "The text in frame `99:1140` reads \"Exit fous mode\" (typo). The app keeps \"focus\"."
+    },
+    {
+     "es": "La flecha del componente publicado es la de Figma (vector 11,46 × 22,92 px, dibujada 10 de profundidad); los frames `1163:18` y `99:1140` coinciden, así que no hay decisión pendiente.",
+     "en": "The arrow of the shipped component is the Figma one (11.46 × 22.92 px vector, drawn 10 deep); frames `1163:18` and `99:1140` agree, so there is no open decision."
+    }
+   ]
+  }
+ ],
+ "triage": [
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "Aceptado, no visible en el teléfono: la caja de línea del DOM es más alta que la tinta de Figma; la tinta medida en la captura cae a 0–2 px.",
+    "en": "Accepted, not visible on devices: the DOM line box is taller than Figma's ink; the ink measured on the capture lands 0–2 px away."
+   },
+   "match": {
+    "list": "diffs",
+    "what": "^text",
+    "screen": "^ds-tooltip(-before)?__"
+   }
+  },
+  {
+   "kind": "sample",
+   "why": {
+    "es": "Verificado en el árbol de Figma: el nodo `Arrow` de esta variante (11,46 × 22,92 px) queda fuera de la caja del frame, así que `figma_spec.js` lo recorta y no lo lista; la flecha se mide contra el recorte del frame y contra la variante Left, que sí aparece.",
+    "en": "Checked in the Figma tree: this variant's `Arrow` node (11.46 × 22.92 px) sits outside the frame box, so `figma_spec.js` clips it and does not list it; the arrow is measured on the frame crop and against the Left variant, which does appear."
+   },
+   "match": {
+    "list": "extra",
+    "what": "^icon",
+    "screen": "^ds-tooltip__(1163-12|1163-15|1252-21|1252-24|102-1278)$"
+   }
+  },
+  {
+   "kind": "accepted",
+   "why": {
+    "es": "Es el defecto que corrige el PR: la flecha de antes medía 22,9 × 45,8, el doble del frame; el nodo `Arrow` de Figma queda fuera de la caja del frame y no se lista.",
+    "en": "This is the defect the PR fixes: the old arrow was 22.9 × 45.8, twice the frame; Figma's `Arrow` node sits outside the frame box and is not listed."
+   },
+   "match": {
+    "list": "extra",
+    "what": "^icon",
+    "screen": "^ds-tooltip-before__"
+   }
+  }
+ ]
+}

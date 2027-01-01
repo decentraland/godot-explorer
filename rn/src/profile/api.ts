@@ -4,7 +4,7 @@ import type { Profile, ProfileDeployPayload } from './types';
 
 /** Everything the profile screens need from the engine. */
 export interface ProfileApi {
-  getProfile(): Promise<Profile>;
+  getProfile(address?: string): Promise<Profile>;
   /** Claimed (minted) names of the account. */
   getNames(): Promise<string[]>;
   deployProfile(patch: ProfileDeployPayload): Promise<Profile>;

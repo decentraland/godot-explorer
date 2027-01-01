@@ -1,5 +1,5 @@
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Path, Rect } from 'react-native-svg';
 import { AppText } from './AppText';
 import { colors, radius, space } from './tokens';
 import { u } from './scale';
@@ -7,16 +7,21 @@ import { u } from './scale';
 export type TooltipArrow = 'none' | 'left' | 'top' | 'right' | 'bottom';
 export type TooltipSize = 'small' | 'large';
 
-// The outer half of an 18 px rounded diamond (3.46 corner), in dp.
-const DEPTH = u(11.46);
+// Figma Arrow vector: 11.46 x 22.92 px with a 3.46 px tip radius (the tangent length), in dp.
+const DEPTH = u(5.73);
 const BASE = 2 * DEPTH;
 const TIP_RADIUS = u(1.73);
+// The arrow sinks this far into the body so the join has no anti-aliasing seam.
+const OVERLAP = u(0.5);
 
 type Point = [number, number];
 
-function arrowPath(side: Exclude<TooltipArrow, 'none'>) {
+// The Svg box is the arrow plus the overlap strip on the body side, so nothing is painted outside it.
+function arrowShape(side: Exclude<TooltipArrow, 'none'>) {
   const [w, h] =
     side === 'left' || side === 'right' ? [DEPTH, BASE] : [BASE, DEPTH];
+  const [ox, oy] =
+    side === 'right' ? [OVERLAP, 0] : side === 'bottom' ? [0, OVERLAP] : [0, 0];
   const points: Record<typeof side, [Point, Point, Point]> = {
     left: [
       [w, 0],
@@ -39,7 +44,11 @@ function arrowPath(side: Exclude<TooltipArrow, 'none'>) {
       [w, 0],
     ],
   };
-  const [a, tip, b] = points[side];
+  const [a, tip, b] = points[side].map(([x, y]): Point => [x + ox, y + oy]) as [
+    Point,
+    Point,
+    Point,
+  ];
   const toward = (p: Point): Point => {
     const dx = p[0] - tip[0];
     const dy = p[1] - tip[1];
@@ -47,10 +56,17 @@ function arrowPath(side: Exclude<TooltipArrow, 'none'>) {
     return [tip[0] + (dx / len) * TIP_RADIUS, tip[1] + (dy / len) * TIP_RADIUS];
   };
   const [t1, t2] = [toward(a), toward(b)];
+  const strip = {
+    left: { x: w, y: 0, width: OVERLAP, height: h },
+    right: { x: 0, y: 0, width: OVERLAP, height: h },
+    top: { x: 0, y: h, width: w, height: OVERLAP },
+    bottom: { x: 0, y: 0, width: w, height: OVERLAP },
+  }[side];
   return {
-    w,
-    h,
+    w: w + ox + (side === 'left' ? OVERLAP : 0),
+    h: h + oy + (side === 'top' ? OVERLAP : 0),
     d: `M${a} L${t1} Q${tip} ${t2} L${b} Z`,
+    strip,
   };
 }
 
@@ -84,7 +100,7 @@ export function Tooltip({
   const shape =
     arrow === 'none'
       ? null
-      : { ...arrowPath(arrow), position: ARROW_POSITION[arrow] };
+      : { ...arrowShape(arrow), position: ARROW_POSITION[arrow] };
   return (
     <View
       style={[
@@ -101,6 +117,7 @@ export function Tooltip({
           style={[styles.arrow, shape.position]}
         >
           <Path d={shape.d} fill={colors.purple350} />
+          <Rect {...shape.strip} fill={colors.purple350} />
         </Svg>
       )}
       <AppText

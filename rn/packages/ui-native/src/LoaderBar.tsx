@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
+import { AppText } from './AppText';
 import { LinearFill } from './Gradient';
-import { alpha, colors, radius } from './tokens';
+import { alpha, colors, radius, space } from './tokens';
 import { u } from './scale';
 
 // Raw in Figma too: the draft's inner shadow has no token.
@@ -20,22 +21,30 @@ const STOPS = [
   { offset: 1, color: colors.purple350 },
 ];
 
-/** The loading screen's progress bar; `progress` is 0..1. Width comes from the container.
+/** The loading screen's progress bar; `progress` is 0..1. Width comes from the container. With
+ * `caption` and `value` (the resources line, the percent) it draws them above the bar, as the
+ * `Loading-Tip` frames do.
  * Figma Loader/Bar: https://www.figma.com/design/Jis8xv58qaDNy53OCGLeoh/Design-System-Mobile?node-id=1273-2
  */
 export function LoaderBar({
   progress,
   label,
+  caption,
+  value,
 }: {
   progress: number;
-  /** What is loading, already translated. */
+  /** What is loading, already translated; `caption` by default. */
   label?: string;
+  /** Left of the row above the bar, Caption3. */
+  caption?: string;
+  /** Right of the row above the bar, H6. */
+  value?: string;
 }) {
   const clamped = Math.min(1, Math.max(0, progress));
-  return (
+  const bar = (
     <View
       accessibilityRole="progressbar"
-      accessibilityLabel={label}
+      accessibilityLabel={label ?? caption}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(clamped * 100) }}
       style={styles.track}
     >
@@ -50,9 +59,27 @@ export function LoaderBar({
       </View>
     </View>
   );
+  if (caption === undefined && value === undefined) {
+    return bar;
+  }
+  return (
+    <View style={styles.labelled}>
+      <View style={styles.labels}>
+        <AppText variant="Caption3">{caption}</AppText>
+        <AppText variant="H6">{value}</AppText>
+      </View>
+      {bar}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
+  labelled: { alignSelf: 'stretch', gap: space.xs },
+  labels: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
   track: {
     alignSelf: 'stretch',
     height: u(8),

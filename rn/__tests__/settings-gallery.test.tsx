@@ -40,7 +40,16 @@ describe('settings previews', () => {
     revamp.forEach(e => expect(ids).toContain(e.id));
   });
 
-  it('forces landscape for the three landscape frames', () => {
+  it('keeps a traceable preview for each additional Settings frame', () => {
+    const extra = previewIds().filter(id => id.startsWith('extra/settings-'));
+    expect(extra).toHaveLength(15);
+    for (const id of extra) {
+      const node = id.slice('extra/settings-'.length).replace('-', ':');
+      expect(getPreview(id)?.notes).toContain(`node-id=${node}`);
+    }
+  });
+
+  it('forces landscape for the manifest landscape frames', () => {
     const land = ids.filter(id => getPreview(id)?.orientation === 'landscape');
     expect(land).toHaveLength(5);
   });

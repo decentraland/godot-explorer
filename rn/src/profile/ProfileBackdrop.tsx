@@ -1,20 +1,18 @@
 import { StyleSheet, View } from 'react-native';
-import { LinearFill } from '@dcl/ui-native';
+import {
+  AvatarBackground,
+  BrandBackground,
+  LinearFill,
+  u,
+} from '@dcl/ui-native';
 
 export type Backdrop = 'purple' | 'lavender';
 
-const STOPS: Record<Backdrop, { offset: number; color: string }[]> = {
-  purple: [
-    { offset: 0, color: '#6B1FB5' },
-    { offset: 0.5, color: '#A24BF3' },
-    { offset: 1, color: '#C040D8' },
-  ],
-  lavender: [
-    { offset: 0, color: '#C9A0F5' },
-    { offset: 0.5, color: '#E8B9FF' },
-    { offset: 1, color: '#F4D8FF' },
-  ],
-};
+const LAVENDER = [
+  { offset: 0, color: '#C9A0F5' },
+  { offset: 0.5, color: '#E8B9FF' },
+  { offset: 1, color: '#F4D8FF' },
+];
 
 /** Gradient the avatar stands on; Godot draws the 3D avatar over it. */
 export function ProfileBackdrop({
@@ -22,9 +20,29 @@ export function ProfileBackdrop({
 }: {
   variant?: Backdrop;
 }) {
+  if (variant === 'purple') {
+    return (
+      <View style={styles.backdrop} pointerEvents="none">
+        <BrandBackground glow />
+        <AvatarBackground style={styles.spotlight} />
+      </View>
+    );
+  }
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <LinearFill stops={STOPS[variant]} angle={30} />
+      <LinearFill stops={LAVENDER} angle={30} />
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  backdrop: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
+  // The spotlight in 9:509 is centered on the screen, not on the visible part above the sheet.
+  spotlight: {
+    width: u(1463.5),
+    height: u(1573.5),
+    top: -u(442.5),
+    left: '50%',
+    marginLeft: -u(731.75),
+  },
+});

@@ -381,16 +381,16 @@ describe('Hud', () => {
     setCoreForTests(createMockCore());
     const tree = mount(<Hud api={quietApi} animate={false} />);
     await act(async () => {});
-    expect(text(tree)).not.toContain('Welcome to Decentraland');
+    expect(text(tree)).not.toContain('Type /help for available commands');
     act(() => {
       showControls([ControlsFtueElement.Menu]);
       entryDecided();
     });
     expect(text(tree)).toContain('Tap the screen');
-    expect(text(tree)).not.toContain('Welcome to Decentraland');
+    expect(text(tree)).not.toContain('Type /help for available commands');
     act(() => dismissControls(1));
     await act(async () => {});
-    expect(text(tree)).toContain('Welcome to Decentraland');
+    expect(text(tree)).toContain('Type /help for available commands');
   });
 
   it('posts the welcome chat line once, however many loads follow', async () => {
@@ -403,6 +403,8 @@ describe('Hud', () => {
     await act(async () => {});
     act(() => entryDecided());
     await act(async () => {});
-    expect(text(tree).split('Welcome to Decentraland')).toHaveLength(2);
+    expect(text(tree).split('Type /help for available commands')).toHaveLength(
+      2,
+    );
   });
 });

@@ -1,4 +1,4 @@
-import { ComponentRef, useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   PixelRatio,
@@ -15,9 +15,11 @@ import {
   space,
   u,
 } from '@dcl/ui-native';
-import type { SnapConfig } from '@dcl/ui-native';
-import { AvatarHole, BackpackStage, StageBackground } from './AvatarStage';
+import type { Snap, SnapConfig } from '@dcl/ui-native';
+import { core } from '../core';
+import { CameraFocus, Control } from '../core/native';
 import { useStillAvatarPreview } from './stillPreview';
+import { AvatarHole, BackpackStage, StageBackground } from './AvatarStage';
 import {
   BackButton,
   FilterOverlay,
@@ -27,10 +29,8 @@ import {
 import { EmoteChip } from './EmoteChip';
 import { EmoteSlots } from './EmoteSlots';
 import { chipEmote } from './emoteLogic';
-import { SheetContent } from './SheetContent';
-import { core } from '../core';
-import { CameraFocus, Control } from '../core/native';
 import { cameraFocusFor } from './taxonomy';
+import { SheetContent } from './SheetContent';
 
 /** Sheet heights as fractions of the area above the footer (Figma 720x1600 frames). */
 /** `peek` is Figma `Sheet` Height=Collapsed: 54 px, the handle alone. */
@@ -42,6 +42,7 @@ const SPOTLIGHT = { top: -u(180.5), scale: 1 };
 const SPOTLIGHT_PEEK = { top: -u(442.5), scale: 2927 / 1372 };
 /** Figma `Emote Wheel`: 16 px above the sheet, half of it the row's own ring padding. */
 const SLOTS_GAP = space.xs;
+const ORDER: Snap[] = ['peek', 'half', 'full'];
 
 export function PortraitLayout({
   controller,
@@ -52,16 +53,13 @@ export function PortraitLayout({
   onBack,
   tools = true,
 }: LayoutProps) {
-  const still = useStillAvatarPreview();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [area, setArea] = useState(0);
+  const still = useStillAvatarPreview();
   const [slotRow, setSlotRow] = useState(0);
-  const areaRef = useRef<ComponentRef<typeof View>>(null);
-  const areaTop = useRef(0);
+  const sheetTop = useRef(new Animated.Value(Number.MAX_SAFE_INTEGER)).current;
   const { state, dispatch, catalog } = controller;
-  // The avatar window is sized for the snap the sheet rests at, not for the one it is heading to:
-  // it keeps its size while the sheet slides over it.
   const [rest, setRest] = useState(state.sheet);
   const heading = useRef(state.sheet);
   heading.current = state.sheet;
@@ -78,79 +76,61 @@ export function PortraitLayout({
       : base;
   }, [emotes, area, headerBottom]);
   const heights = snapHeights(area, config);
+  // How collapsed the sheet is, 0 at rest to 1 at peek, driven by the drawer on every frame: the
+  // spotlight and the camera both ride it instead of switching states when the sheet lands.
+  const collapsed = useRef(
+    new Animated.Value(state.sheet === 'peek' ? 1 : 0),
+  ).current;
 
-  // The avatar window is above every RN view: the engine cuts it at the sheet's top edge, so the
-  // sheet covers the avatar while it moves, instead of the avatar showing over the sheet.
-  // The still image follows the sheet's top edge frame by frame, without the engine.
-  const sheetTop = useRef(new Animated.Value(Number.MAX_SAFE_INTEGER)).current;
-  const zoom = !emotes && cameraFocusFor(state.tab) === CameraFocus.Head;
-  // The still avatar grows as the sheet goes down, so its spotlight follows the sheet too, from
-  // the half snap to the peek one; the live view resizes only at rest, and so does its spotlight.
+  // The window covers the stage behind the sheet and is never cut or resized: the wearables camera
+  // frames the avatar inside the strip the drawer leaves visible and rides the drawer on every
+  // frame. The still snapshot fits itself above the sheet instead.
+  const visible = useCallback(
+    (amount: number) =>
+      Math.round(Math.max(0, area - amount - headerBottom) * PixelRatio.get()),
+    [area, headerBottom],
+  );
   const slotsSpace = showSlots ? slotRow + SLOTS_GAP : 0;
-  const halfTop = area - heights.half - slotsSpace;
-  const peekTop = area - heights.peek - slotsSpace;
-  const spotlightFollow = useMemo(() => {
-    if (!still || peekTop <= halfTop) {
-      return null;
-    }
-    const share = sheetTop.interpolate({
-      inputRange: [halfTop, peekTop],
-      outputRange: [0, 1],
-      extrapolate: 'clamp',
-    });
-    return {
-      top: share.interpolate({
-        inputRange: [0, 1],
-        outputRange: [SPOTLIGHT.top, SPOTLIGHT_PEEK.top],
-      }),
-      scale: share.interpolate({
-        inputRange: [0, 1],
-        outputRange: [SPOTLIGHT.scale, SPOTLIGHT_PEEK.scale],
-      }),
-    };
-  }, [still, sheetTop, halfTop, peekTop]);
   const clip = useCallback(
-    (visible: number) => {
+    (amount: number) => {
       if (!area) {
         return;
       }
-      // The emote slots sit on the sheet's edge: the avatar ends above them.
-      sheetTop.setValue(area - visible - slotsSpace);
+      const span = heights.half - heights.peek;
+      collapsed.setValue(
+        span > 0 ? Math.max(0, (heights.half - amount) / span) : 0,
+      );
       if (still) {
+        sheetTop.setValue(area - amount - slotsSpace);
         return;
       }
       try {
         core().control(
-          new Control.PreviewClip({
-            bottom: Math.round(
-              (areaTop.current + area - visible) * PixelRatio.get(),
-            ),
-          }),
+          new Control.PreviewClip({ bottom: emotes ? -1 : visible(amount) }),
         );
       } catch {
-        // The window is not open (yet): there is nothing to cut.
+        // The window is not open (yet): there is nothing to frame.
       }
     },
-    [area, sheetTop, still, slotsSpace],
+    [area, heights, collapsed, visible, emotes, still, sheetTop, slotsSpace],
   );
 
   return (
-    <View style={styles.root}>
+    // `box-none` all the way to the hole: a touch over the avatar has to fall through to the engine
+    // on Android, where the shell only gets the touches no React view claims.
+    <View style={styles.root} pointerEvents="box-none">
       <View
-        ref={areaRef}
+        pointerEvents="box-none"
         style={styles.area}
-        onLayout={event => {
-          setArea(event.nativeEvent.layout.height);
-          areaRef.current?.measureInWindow((_x, y) => {
-            areaTop.current = y;
-          });
-        }}
+        onLayout={event => setArea(event.nativeEvent.layout.height)}
       >
         {tools ? (
           <BackpackStage
             center={width / 2}
-            {...(spotlightFollow ??
-              (rest === 'peek' ? SPOTLIGHT_PEEK : SPOTLIGHT))}
+            top={SPOTLIGHT.top}
+            scale={SPOTLIGHT.scale}
+            peek={SPOTLIGHT_PEEK}
+            progress={collapsed}
           />
         ) : (
           <StageBackground bottom={heights.peek} />
@@ -169,27 +149,27 @@ export function PortraitLayout({
             <HeaderRow controller={controller} filterFirst credits={credits} />
           ) : null}
         </View>
-        {covered && !still ? (
-          <View style={styles.hole} />
-        ) : (
-          // The engine draws over RN here, so the avatar must end above the emote chip and slots.
-          <AvatarHole
-            still={still}
-            zoom={zoom}
-            coverTop={sheetTop}
-            ready={area > 0}
-            style={[
-              styles.hole,
-              {
-                // A still is cropped by the sheet as it moves (`coverTop`), so its window spans
-                // down to the lowest snap; the live view is cut at the snap the sheet rests at.
-                marginBottom:
-                  heights[still ? 'peek' : rest] +
-                  (showSlots ? slotRow + SLOTS_GAP : 0),
-              },
-            ]}
-          />
-        )}
+        <AvatarHole
+          still={still}
+          zoom={!emotes && cameraFocusFor(state.tab) === CameraFocus.Head}
+          coverTop={sheetTop}
+          ready={area > 0}
+          loading={controller.dressing}
+          style={
+            still
+              ? [styles.hole, { marginBottom: heights.peek + slotsSpace }]
+              : styles.hole
+          }
+          clip={area > 0 && !emotes ? visible(heights[state.sheet]) : undefined}
+          // The native view reports vertical swipes; horizontal drags rotate the avatar.
+          onSwipe={direction => {
+            const next =
+              ORDER[ORDER.indexOf(state.sheet) + (direction > 0 ? 1 : -1)];
+            if (next) {
+              dispatch({ type: 'sheet', sheet: next });
+            }
+          }}
+        />
         {showSlots && (
           <View
             pointerEvents="box-none"

@@ -71,8 +71,10 @@ export function createMockApi(seed: MockSeed = {}): MockSettingsApi {
       calls.push('deleteAccount');
       return { ok: true, deleted: true };
     },
-    openBugReport: async () => {
-      calls.push('bugReport');
+    canCaptureScreenshot: () => env.inWorld,
+    captureScreenshot: async () => 'mock://world-capture.jpg',
+    submitBugReport: async report => {
+      calls.push(`bugReport:${report.category}`);
     },
     openReportContent: async () => {
       calls.push('reportContent');

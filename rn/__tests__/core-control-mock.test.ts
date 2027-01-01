@@ -14,6 +14,8 @@ const silent: AppListener = {
   hud: nothing,
   chat: nothing,
   unreadChat: nothing,
+  openProfile: nothing,
+  faceSnapshot: () => {},
   uiState: nothing,
   openBackpack: nothing,
   loadingDetail: nothing,

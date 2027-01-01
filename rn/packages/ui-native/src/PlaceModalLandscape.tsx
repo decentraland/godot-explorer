@@ -2,11 +2,12 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { ReactNode } from 'react';
 import { AppText } from './AppText';
 import { Button } from './Button';
+import { ByLine } from './ByLine';
 import { Icon } from './Icon';
 import { t } from './i18n';
 import { RemoteImage } from './RemoteImage';
 import { EventBadge, EventTimeKind, EventTimeTag } from './Tags';
-import { color, colors, radius, space } from './tokens';
+import { color, radius, space } from './tokens';
 import { u } from './scale';
 
 export type PlaceModalAction = {
@@ -75,12 +76,7 @@ export function PlaceModalLandscape({
           <AppText variant="Modal/Title" style={styles.title}>
             {title}
           </AppText>
-          <AppText variant="B1" style={styles.creator}>
-            <AppText variant="B1" style={styles.by}>
-              {byLabel}{' '}
-            </AppText>
-            {creator}
-          </AppText>
+          <ByLine label={byLabel} name={creator} />
         </View>
         {action.kind === 'jumpIn' ? (
           <Button
@@ -140,7 +136,5 @@ const styles = StyleSheet.create({
   },
   text: { gap: space.md },
   title: { color: color.text.primary },
-  creator: { color: color.text.primary },
-  by: { color: colors.lavenderLight },
   close: { position: 'absolute', top: space.sm, right: space.sm },
 });

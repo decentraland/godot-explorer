@@ -1,8 +1,17 @@
-import { useEffect, useReducer, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useReducer,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
+import { socialSession, subscribeSocial } from '../social';
 import { t } from '../i18n';
 import type { HudApi } from './hudApi';
 import { chatFeedReducer, initialChatFeed } from './chatFeed';
-import type { ChatProfile } from './types';
+import { SYSTEM_ADDRESS, systemLine } from './chatModel';
+import type { ChatProfile, SystemKind } from './types';
 
 export const fullName = (p: ChatProfile): string => `${p.name}${p.tag}`;
 
@@ -15,6 +24,19 @@ export function useChatFeed(api: HudApi, chatOpen: boolean, welcome = true) {
   const seq = useRef(0);
   const welcomed = useRef(false);
   open.current = chatOpen;
+
+  const session = useSyncExternalStore(subscribeSocial, socialSession);
+  useEffect(() => {
+    dispatch({ type: 'filter', hidden: () => true });
+    setProfiles({});
+    setOwn(null);
+    welcomed.current = false;
+    return subscribeSocial(change => {
+      if (session && change === 'friends') {
+        dispatch({ type: 'filter', hidden: session.hidesChat });
+      }
+    });
+  }, [session]);
 
   useEffect(() => {
     let alive = true;
@@ -40,43 +62,67 @@ export function useChatFeed(api: HudApi, chatOpen: boolean, welcome = true) {
         chatOpen: false,
         line: {
           id: 'welcome',
-          address: 'system',
+          address: SYSTEM_ADDRESS,
           message: t('CHAT_SYSTEM_WELCOME'),
           timestamp: Date.now(),
+          kind: 'info',
         },
       });
     }
     const stop = api.subscribe(event => {
       if (event.type === 'chat') {
-        seq.current += 1;
         const { address, message, timestamp, profile } = event.data;
+        if (session !== socialSession() || session?.hidesChat(address)) return;
+        seq.current += 1;
+        const id = `${timestamp}-${seq.current}`;
         dispatch({
           type: 'line',
           chatOpen: open.current,
-          line: {
-            id: `${timestamp}-${seq.current}`,
-            address,
-            message,
-            timestamp,
-          },
+          line:
+            address === SYSTEM_ADDRESS
+              ? { id, address, timestamp, ...systemLine(message) }
+              : { id, address, message, timestamp },
         });
         if (profile) {
           remember(profile);
-        } else if (address !== 'system') {
+        } else if (address !== SYSTEM_ADDRESS) {
           api
             .resolveProfile(address)
             .then(remember)
             .catch(() => {});
         }
-      } else if (event.type === 'unread_chat') {
-        dispatch({ type: 'unread', count: event.data.count });
+      } else if (event.type === 'unread_chat' && event.data.count === 0) {
+        // Positive engine totals include muted senders; only delivered lines count here.
+        dispatch({ type: 'read' });
       }
     });
     return () => {
       alive = false;
       stop();
     };
-  }, [api, welcome]);
+  }, [api, welcome, session]);
 
-  return { feed, profiles, own, markRead: () => dispatch({ type: 'read' }) };
+  /** A line the chat writes itself, such as the `/help` reply. */
+  const say = useCallback((kind: SystemKind, message = '') => {
+    seq.current += 1;
+    dispatch({
+      type: 'line',
+      chatOpen: open.current,
+      line: {
+        id: `local-${seq.current}`,
+        address: SYSTEM_ADDRESS,
+        message,
+        timestamp: Date.now(),
+        kind,
+      },
+    });
+  }, []);
+
+  return {
+    feed,
+    profiles,
+    own,
+    say,
+    markRead: () => dispatch({ type: 'read' }),
+  };
 }

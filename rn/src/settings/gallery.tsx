@@ -1,5 +1,6 @@
 import '../hud/gallery';
 import { useMemo } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomNav } from '@dcl/ui-native';
 import { registerAlias, registerPreview } from '../gallery/registry';
 import { createMockApi, MockSeed } from './mockApi';
@@ -21,6 +22,7 @@ const OLD_VERSION = { short: '1.10.0', full: '1.10.0' };
 const noop = () => {};
 
 function Preview({ cfg }: { cfg: Cfg }) {
+  const insets = useSafeAreaInsets();
   const api = useMemo(
     () =>
       createMockApi({
@@ -32,11 +34,16 @@ function Preview({ cfg }: { cfg: Cfg }) {
   return (
     <SettingsScreen
       api={api}
+      onClose={noop}
       initialSection={cfg.section}
       preview={cfg.preview}
       footer={
         cfg.noNav ? undefined : (
-          <BottomNav active="settings" bottomInset={0} onChange={noop} />
+          <BottomNav
+            active="settings"
+            bottomInset={insets.bottom}
+            onChange={noop}
+          />
         )
       }
     />
@@ -292,6 +299,66 @@ for (const [id, cfg] of Object.entries(ENTRIES)) {
     title: `Settings: ${cfg.title}`,
     orientation: cfg.landscape ? 'landscape' : 'portrait',
     render: () => <Preview cfg={cfg} />,
+    settleMs: 600,
+  });
+}
+
+const REVAMP_STATES: Record<string, Cfg> = {
+  '1539:5066': { title: 'Root list: account', section: null },
+  '1539:5148': { title: 'Account: guest', section: 'account' },
+  '1539:5291': {
+    title: 'Help: unsupported device',
+    section: 'help',
+    seed: { env: { deviceUnsupported: true } },
+  },
+  '1539:5397': { title: 'Help: default', section: 'help' },
+  '1539:5213': {
+    title: 'Root list: help',
+    section: null,
+    seed: { version: OLD_VERSION },
+  },
+  '1574:6694': {
+    title: 'Root list: permissions',
+    section: null,
+    seed: { version: OLD_VERSION },
+  },
+  '1539:1247': { title: 'Graphics', section: 'graphics', landscape: true },
+  '1539:1287': { title: 'Audio', section: 'audio', landscape: true },
+  '1539:1345': {
+    title: 'Gameplay: first person',
+    section: 'gameplay',
+    landscape: true,
+    seed: inWorld(undefined, values({ camera_mode: 'first' })),
+  },
+  '1539:1412': { title: 'Account: guest', section: 'account', landscape: true },
+  '1539:5505': {
+    title: 'Account: guest upgrade',
+    section: 'account',
+    landscape: true,
+  },
+  '1539:1453': {
+    title: 'Account: upgraded',
+    section: 'account',
+    landscape: true,
+    seed: { account: { guest: false, email: 'name@email.com' } },
+  },
+  '1539:1494': { title: 'Help', section: 'help', landscape: true },
+  '1539:1531': { title: 'Language', section: 'language', landscape: true },
+  '1539:1551': {
+    title: 'Storage',
+    section: 'storage',
+    landscape: true,
+    seed: cache(0),
+  },
+};
+
+for (const [node, cfg] of Object.entries(REVAMP_STATES)) {
+  const seed = cfg.landscape ? { version: OLD_VERSION, ...cfg.seed } : cfg.seed;
+  registerPreview(`extra/settings-${node.replace(':', '-')}`, {
+    title: `Settings: ${cfg.title}`,
+    notes: `https://www.figma.com/design/l6t9Qs4ZueQdFhE6Gcp6hZ/Settings?node-id=${node}`,
+    orientation: cfg.landscape ? 'landscape' : 'portrait',
+    render: () => <Preview cfg={{ ...cfg, seed }} />,
     settleMs: 600,
   });
 }

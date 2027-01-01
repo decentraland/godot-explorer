@@ -15,7 +15,12 @@ import { setCoreForTests } from '../src/core';
 import type { CoreApi } from '../src/core';
 import { resetCoreEventsForTests } from '../src/core/events';
 import { createMockCore } from '../src/core/mock';
-import { State, type AppListener } from '../src/core/native';
+import {
+  type AppListener,
+  CameraFocus,
+  Control,
+  State,
+} from '../src/core/native';
 
 jest.mock('../src/core/hasNativeCore', () => ({
   hasNativeCore: jest.fn(() => true),
@@ -211,6 +216,37 @@ describe('still avatar preview (#3497)', () => {
     // Scaled about its centre, the image's top-left lands on the framing's.
     expect(x.translateX + (base.width * (1 - s.scale)) / 2).toBe(125);
     expect(y.translateY + (base.height * (1 - s.scale)) / 2).toBe(0);
+  });
+
+  it('applies a changed live focus without reopening the preview or resetting zoom on relayout', () => {
+    const control = jest.spyOn(core, 'control');
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(<AvatarHole focus={CameraFocus.Head} />);
+    });
+    tree.root.findByType(View).instance.measureInWindow = (
+      report: (...rect: number[]) => void,
+    ) => report(0, 0, 360, 710);
+    layout(tree);
+    expect(control).toHaveBeenCalledWith(
+      new Control.FocusCamera({ focus: CameraFocus.Head }),
+    );
+    control.mockClear();
+    layout(tree);
+    act(() => {
+      jest.runOnlyPendingTimers();
+    });
+    expect(control).not.toHaveBeenCalled();
+    jest.mocked(core.showAvatarPreview).mockClear();
+    jest.mocked(core.hideAvatarPreview).mockClear();
+    act(() => tree.update(<AvatarHole focus={CameraFocus.Overall} />));
+    expect(core.showAvatarPreview).not.toHaveBeenCalled();
+    expect(control).toHaveBeenCalledWith(
+      new Control.FocusCamera({ focus: CameraFocus.Overall }),
+    );
+    expect(core.hideAvatarPreview).not.toHaveBeenCalled();
+    control.mockRestore();
+    act(() => tree.unmount());
   });
 
   it('draws no image for the live preview', () => {

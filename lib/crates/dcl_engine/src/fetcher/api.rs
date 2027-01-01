@@ -2,7 +2,7 @@
 //! with the outcome when the caller needs to wait for it.
 
 use super::globals;
-use godot::classes::{http_client::Method, Time};
+use godot::classes::http_client::Method;
 use godot::prelude::*;
 
 use super::{
@@ -15,6 +15,7 @@ use crate::{
         dcl_global::DclGlobal,
         promise::{Promise, PromiseError},
     },
+    world::chat::{self, Kind},
 };
 
 const EXPLORER_SCENE: &str = "res://src/ui/explorer.tscn";
@@ -41,17 +42,6 @@ fn run_bool(task: impl std::future::Future<Output = bool> + 'static) -> Gd<Promi
         }
     });
     promise
-}
-
-fn say_in_chat(translation_key: &str, replacements: VarDictionary) {
-    let global = DclGlobal::singleton();
-    let text = global.tr(translation_key);
-    let text = crate::utils::template::fill_placeholders(&text.to_string(), &replacements);
-    global.signals().on_chat_message().emit(
-        "system",
-        &text,
-        Time::singleton().get_unix_time_from_system(),
-    );
 }
 
 /// A cold start from the lobby: there is no scene to protect and no explorer to route through,
@@ -142,7 +132,7 @@ impl DclNavigator {
             if went {
                 let mut replacements = VarDictionary::new();
                 replacements.set("location", format!("({}, {})", parcel.x, parcel.y));
-                say_in_chat("CHAT_SYSTEM_TELEPORTED", replacements);
+                chat::say_translated(Kind::Success, "CHAT_SYSTEM_TELEPORTED", &replacements);
             }
             went
         })
@@ -158,7 +148,7 @@ impl DclNavigator {
             }
             let mut replacements = VarDictionary::new();
             replacements.set("world", realm.as_str());
-            say_in_chat("CHAT_SYSTEM_CHANGING_WORLD", replacements);
+            chat::say_translated(Kind::Info, "CHAT_SYSTEM_CHANGING_WORLD", &replacements);
             // No parcel: the world names its own spawn point.
             navigation::go(Navigation::from_input(&realm, None), "on_world").await
         })

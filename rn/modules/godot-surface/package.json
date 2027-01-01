@@ -1,0 +1,33 @@
+{
+  "name": "dcl-godot-surface",
+  "version": "0.0.1",
+  "description": "The engine's view as a React Native component, so React places, clips and stacks it",
+  "main": "src/index",
+  "types": "src/index",
+  "license": "Apache-2.0",
+  "author": "Decentraland",
+  "homepage": "https://github.com/decentraland/godot-explorer",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/decentraland/godot-explorer.git"
+  },
+  "files": [
+    "src",
+    "ios",
+    "*.podspec"
+  ],
+  "peerDependencies": {
+    "react": "*",
+    "react-native": "*"
+  },
+  "codegenConfig": {
+    "name": "DclGodotSurface",
+    "type": "components",
+    "jsSrcsDir": "src",
+    "ios": {
+      "componentProvider": {
+        "DclGodotSurface": "DclGodotSurfaceView"
+      }
+    }
+  }
+}

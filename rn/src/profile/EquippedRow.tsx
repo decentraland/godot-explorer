@@ -1,12 +1,15 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Icon, ProfileCard, u } from '@dcl/ui-native';
+import { Icon, PillButton, ProfileCard, u } from '@dcl/ui-native';
+import { t } from '../i18n';
 import type { EquippedItem } from './types';
 
 /** Horizontal strip of equipped wearables and emotes as Figma `Card-Profile` cards. */
 export function EquippedRow({
   items,
   onPress,
+  onRetry,
 }: {
+  onRetry?: () => void;
   items: EquippedItem[];
   onPress?: (item: EquippedItem) => void;
 }) {
@@ -16,6 +19,9 @@ export function EquippedRow({
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.row}
     >
+      {onRetry && (
+        <PillButton label={t('COMMON_TRY_AGAIN')} onPress={onRetry} />
+      )}
       {items.map(item => (
         <ProfileCard
           key={item.id}

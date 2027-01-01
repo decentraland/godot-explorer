@@ -18,6 +18,7 @@ export type MenuItem<K extends string> = {
   /** The glyph's size in dp; 18.2 (a 36.4 px `Icon/Base`) by default, 16 for the 32 px `Icon/Menu`. */
   iconSize?: number;
   selected?: boolean;
+  tint?: string;
   /** Trailing check. */
   check?: boolean;
 };
@@ -52,7 +53,9 @@ export function Menu<K extends string>({
         >
           {({ pressed }) => {
             const tint =
-              item.selected || pressed ? colors.lavenderLight : colors.snow;
+              item.selected || pressed
+                ? colors.lavenderLight
+                : item.tint ?? colors.snow;
             return (
               <>
                 {item.icon && (

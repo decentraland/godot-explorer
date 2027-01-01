@@ -37,18 +37,26 @@ function bare(at: FriendLocation): Place {
       };
 }
 
+/** The place the places service lists at `at`, if it lists one. */
+export async function listedPlace(
+  at: FriendLocation,
+  fetchImpl: typeof fetch = timed(),
+): Promise<Place | undefined> {
+  const query =
+    at.kind === 'genesis'
+      ? `positions=${at.x},${at.y}`
+      : `names=${encodeURIComponent(at.name)}&only_worlds=true`;
+  return parsePlaces(
+    await getJson(`${placesApi()}?${query}&limit=1`, fetchImpl),
+  )[0];
+}
+
 /** The place at each friend's location, looked up once per spot for the life of the session. */
 export function createFriendPlaces(fetchImpl: typeof fetch = timed()) {
   const cache = new Map<string, Promise<Place>>();
 
   const lookup = async (at: FriendLocation): Promise<Place> => {
-    const query =
-      at.kind === 'genesis'
-        ? `positions=${at.x},${at.y}`
-        : `names=${encodeURIComponent(at.name)}&only_worlds=true`;
-    const found = parsePlaces(
-      await getJson(`${placesApi()}?${query}&limit=1`, fetchImpl),
-    )[0];
+    const found = await listedPlace(at, fetchImpl);
     // A Genesis place starts at its base parcel; the friend may stand elsewhere in it.
     return found && at.kind === 'genesis'
       ? { ...found, x: at.x, y: at.y }

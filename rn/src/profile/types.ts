@@ -7,6 +7,8 @@ export type EquippedItem = {
   name: string;
   rarity: Rarity;
   thumbnail?: string;
+  /** Slot the item sits in, for the corner glyph. */
+  category?: string;
   isEmote: boolean;
 };
 

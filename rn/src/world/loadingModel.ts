@@ -3,7 +3,7 @@ import { t, type I18nKey } from '../i18n';
 import type { LoadingProgress } from '../hud/types';
 
 export const SLOW_AFTER_MS = 90_000;
-export const TIP_ROTATE_MS = 7000;
+export const TIP_ROTATE_MS = 5000;
 
 export type LoadingPhase = 'loading' | 'slow' | 'failed' | 'finished';
 
@@ -69,14 +69,15 @@ export const progressValue = (percent: number): number =>
 
 export type Tip = { id: string; icon: IconName; key: I18nKey };
 
+/** The `Loading-Tip01..03` frames, in their order. */
 export const TIPS: Tip[] = [
-  { id: 'emotes', icon: 'dancer', key: 'TIP_EMOTES' },
-  { id: 'friends', icon: 'friends', key: 'LOADING_TIP_FRIENDS' },
-  { id: 'chat', icon: 'chat', key: 'LOADING_TIP_CHAT' },
-  { id: 'explore', icon: 'bulb', key: 'TIP_CARD_EXPLORE' },
-  { id: 'creator', icon: 'bulb', key: 'TIP_CREATOR_HUB' },
-  { id: 'wearables', icon: 'bulb', key: 'TIP_WEARABLES' },
+  { id: 'emotes', icon: 'menuEmote', key: 'TIP_EMOTES' },
+  { id: 'friends', icon: 'menuFriends', key: 'LOADING_TIP_FRIENDS' },
+  { id: 'chat', icon: 'menuChatDm', key: 'LOADING_TIP_CHAT' },
 ];
 
 export const tipAt = (index: number): Tip =>
   TIPS[((index % TIPS.length) + TIPS.length) % TIPS.length];
+
+export const randomTipIndex = (): number =>
+  Math.floor(Math.random() * TIPS.length);

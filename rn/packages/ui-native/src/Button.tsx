@@ -1,9 +1,8 @@
 import { StyleSheet, View } from 'react-native';
-import { AppText } from './AppText';
 import { LinearFill } from './Gradient';
 import { Icon, IconName } from './Icon';
+import { ButtonLabel } from './internal/ButtonLabel';
 import { PressableBase } from './internal/PressableBase';
-import { Spinner } from './Spinner';
 import {
   border,
   claimGradient,
@@ -41,17 +40,20 @@ export function Button({
   small = false,
   medium = false,
   fullWidth = false,
+  minWidth,
   icon,
   trailingIcon,
 }: {
   label: string;
   onPress: () => void;
   /** `claim` is `Button/Primary` `Type=Claim`: the magenta→Ruby fill, 70% while pressed or
-   * `loading` (the label stays, e.g. "Claiming…"), Purple 200 with a Snow label when disabled.
+   * `loading`, Purple 200 with a Snow label when disabled.
    * `reminder` is Figma's `Button/Reminder` toggle (bell + "Remind me"): purple overlay by
    * default, Ruby text and border on black when `selected`. The caller swaps the icon. */
   tone?: ButtonTone;
   disabled?: boolean;
+  /** Figma `State=Loading`, only for actions that make the user wait: disabled, with three animated
+   * dots after the label, so `label` carries none of its own. `reminder` has no Loading. */
   loading?: boolean;
   /** `tone="reminder"` only — the reminder is set. */
   selected?: boolean;
@@ -65,6 +67,8 @@ export function Button({
   medium?: boolean;
   /** Figma's `Fill container` width mode (default is `Hug`). */
   fullWidth?: boolean;
+  /** Width floor in dp: a short label gets a column-aligned button, a longer translation grows it. */
+  minWidth?: number;
   /** Leading icon, drawn in the label colour (Figma's `leadingIcon`). */
   icon?: IconName;
   /** Trailing icon (Figma's `trailingIcon`, e.g. `jumpIn` for `Type=JumpIn`). */
@@ -97,13 +101,18 @@ export function Button({
       onPress={onPress}
       disabled={inactive}
       accessibilityLabel={label}
-      accessibilityState={{ disabled: inactive, ...(reminder && { selected }) }}
+      accessibilityState={{
+        disabled: inactive,
+        ...(loading && { busy: true }),
+        ...(reminder && { selected }),
+      }}
       style={pressed => [
         styles.button,
         (big || largeReminder) && styles.big,
         mediumSize && styles.medium,
         small && styles.small,
         fullWidth && styles.fullWidth,
+        minWidth !== undefined && { minWidth },
         tone === 'primary' && styles.primary,
         tone === 'secondary' && styles.secondary,
         tone === 'dark' && styles.dark,
@@ -148,30 +157,20 @@ export function Button({
               <LinearFill stops={claimGradient} angle={90} />
             </View>
           )}
-          {loading && !claim ? (
-            <Spinner
-              size={big ? 16 : small ? 12 : 14}
-              color={tone === 'primary' ? colors.snow : undefined}
+          {icon && (
+            <Icon
+              name={icon}
+              size={reminder ? (largeReminder ? 27 : 21) : glyph}
+              color={labelColor}
             />
-          ) : (
-            <>
-              {icon && (
-                <Icon
-                  name={icon}
-                  size={reminder ? (largeReminder ? 27 : 21) : glyph}
-                  color={labelColor}
-                />
-              )}
-              <AppText
-                variant="button"
-                style={[styles.label, { color: labelColor, fontSize }]}
-              >
-                {label}
-              </AppText>
-              {trailingIcon && (
-                <Icon name={trailingIcon} size={glyph} color={labelColor} />
-              )}
-            </>
+          )}
+          <ButtonLabel
+            label={label}
+            loading={loading && !reminder}
+            style={[styles.label, { color: labelColor, fontSize }]}
+          />
+          {trailingIcon && (
+            <Icon name={trailingIcon} size={glyph} color={labelColor} />
           )}
         </>
       )}
@@ -195,10 +194,12 @@ const styles = StyleSheet.create({
   fullWidth: { alignSelf: 'stretch' },
   primary: { backgroundColor: colors.ruby },
   secondary: { backgroundColor: colors.black40 },
+  // Figma's stroke is inside: it overlaps the 24 px padding instead of adding to the width.
   outline: {
     backgroundColor: colors.black40,
     borderWidth: border.thin,
     borderColor: colors.snow,
+    paddingHorizontal: space.lg - border.thin,
   },
   dark: { backgroundColor: colors.black40 },
   reminder: {

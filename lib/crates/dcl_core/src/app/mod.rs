@@ -10,6 +10,7 @@ mod types;
 #[cfg(test)]
 mod tests;
 
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use rand::{rngs::StdRng, SeedableRng};
@@ -44,6 +45,7 @@ pub struct App {
     nearby: Vec<NearbyPlayer>,
     /// Who the signed-in user blocked or was blocked by; the engine gets it whenever it attaches.
     blocked: Vec<String>,
+    chat_mutes: HashSet<String>,
     /// The preview is shown over a running world (the in-world backpack), not as a state of its own.
     overlay: bool,
     /// The shown preview is still images the shell draws, so the engine surface stays behind it.
@@ -73,6 +75,7 @@ impl App {
             last_hud: None,
             nearby: Vec::new(),
             blocked: Vec::new(),
+            chat_mutes: HashSet::new(),
             overlay: false,
             preview_still: false,
             surface_on_top: false,
@@ -113,6 +116,17 @@ impl App {
         if let Some(engine) = &self.engine {
             engine.send(EngineCommand::SetBlocked(self.blocked.clone()));
         }
+    }
+
+    pub fn set_chat_mutes(&mut self, addresses: Vec<String>) {
+        self.chat_mutes = addresses
+            .into_iter()
+            .map(|a| a.to_ascii_lowercase())
+            .collect();
+    }
+
+    pub fn chat_muted(&self, address: &str) -> bool {
+        self.chat_mutes.contains(&address.to_ascii_lowercase())
     }
 
     /// The connection monitor saw the network come back.
@@ -321,7 +335,11 @@ impl App {
         if self.state.is_preview() {
             self.send(EngineCommand::HideAvatarPreview);
         }
+        self.avatar = None;
+        self.worn_tokens.clear();
+        self.catalog.set_owned(Vec::new(), TokenUrns::new());
         self.set_blocked(Vec::new());
+        self.chat_mutes.clear();
         self.clear_nearby();
         self.set_state(State::SignedOut);
         Ok(())
@@ -348,6 +366,9 @@ impl App {
     /// Keeps the session: back to the menus.
     pub fn exit_world(&mut self) -> Result<(), AppError> {
         self.expect(self.state.in_world_flow(), "exit_world")?;
+        if self.overlay {
+            self.send(EngineCommand::HideAvatarPreview);
+        }
         self.set_overlay(false);
         self.send(EngineCommand::ExitWorld);
         self.clear_nearby();
@@ -483,12 +504,16 @@ impl App {
             }
             (EngineEvent::Chat(line), _) => self.events.chat(&line),
             (EngineEvent::UnreadChat(count), _) => self.events.unread_chat(count),
+            (EngineEvent::OpenProfile(address), _) => self.events.open_profile(&address),
+            (EngineEvent::FaceSnapshot(uri), state) if state.is_signed_in() => {
+                self.events.face_snapshot(&uri)
+            }
             (EngineEvent::UiState(ui), _) => self.events.ui_state(&ui),
             (EngineEvent::OpenBackpack { emotes }, _) => self.events.open_backpack(emotes),
             (EngineEvent::LoadingDetail(detail), State::Loading { .. }) => {
                 self.events.loading_detail(&detail)
             }
-            (EngineEvent::Avatar(avatar), _) => {
+            (EngineEvent::Avatar(avatar), state) if state.is_signed_in() => {
                 let avatar = self.with_item_urns(avatar);
                 self.events.avatar_changed(&avatar);
                 self.avatar = Some(avatar);

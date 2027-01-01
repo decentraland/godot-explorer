@@ -43,9 +43,11 @@ export async function tap(context: TestFunctionContext, action: PlayerAction): P
 // Godot's ~system/Testing extension for touch gestures, played through the real mobile controls.
 declare module '~system/Testing' {
   export function simulateGesture(body: {
-    gesture: 'joystick' | 'look' | 'pinch'
+    gesture: 'joystick' | 'look' | 'pinch' | TouchEvent | 'focus_out'
     direction?: { x: number; y: number }
     delta?: { x: number; y: number }
+    at?: { x: number; y: number }
+    finger?: number
     spread?: number
     strength?: number
     frames?: number
@@ -76,4 +78,26 @@ export async function look(context: TestFunctionContext, delta: { x: number; y: 
 export async function pinch(context: TestFunctionContext, spread: number, frames: number): Promise<void> {
   await simulateGesture({ gesture: 'pinch', spread, frames })
   await context.helpers.waitNTicks(frames + 4)
+}
+
+export type TouchEvent = 'press' | 'drag' | 'lift'
+
+/**
+ * One event of one finger, for what the named gestures cannot play: fingers lifting in another
+ * order, a release that never comes. `at` is a fraction of the screen.
+ */
+export async function touch(
+  context: TestFunctionContext,
+  event: TouchEvent,
+  finger: number,
+  at: { x: number; y: number }
+): Promise<void> {
+  await simulateGesture({ gesture: event, finger, at })
+  await context.helpers.waitNTicks(8)
+}
+
+/** The app loses focus, as when it goes to the background; the fingers down get no release. */
+export async function loseFocus(context: TestFunctionContext): Promise<void> {
+  await simulateGesture({ gesture: 'focus_out' })
+  await context.helpers.waitNTicks(8)
 }

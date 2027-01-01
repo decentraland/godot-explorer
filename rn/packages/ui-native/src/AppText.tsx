@@ -142,10 +142,15 @@ const figmaStyles = {
     lineHeight: u(12),
   },
   'Alert/Body': { fontFamily: fonts.regular, fontSize: u(13) },
+  /** The `Loading-Tip` frames paint it #F2F0F6 with a soft drop shadow. */
   'Loading/Title': {
     fontFamily: fonts.extrabold,
     fontSize: u(34),
     lineHeight: u(39),
+    color: colors.loadingTitle,
+    textShadowColor: colors.black10,
+    textShadowOffset: { width: 0, height: u(1) },
+    textShadowRadius: u(2.5),
   },
   'Backpack/Premium Title': {
     fontFamily: fonts.semibold,
@@ -211,6 +216,7 @@ export function AppText({
   children,
   numberOfLines,
   textBreakStrategy,
+  onPress,
 }: {
   variant?: TextVariant;
   style?: StyleProp<TextStyle>;
@@ -218,12 +224,14 @@ export function AppText({
   numberOfLines?: number;
   /** `simple` breaks greedily, as Figma does; Android's default balances the lines. */
   textBreakStrategy?: 'simple' | 'highQuality' | 'balanced';
+  onPress?: () => void;
 }) {
   return (
     <Text
       allowFontScaling={false}
       numberOfLines={numberOfLines}
       textBreakStrategy={textBreakStrategy}
+      onPress={onPress}
       style={[variants[variant], style]}
     >
       {children}

@@ -1,5 +1,4 @@
-import { CameraFocus } from '../core/native';
-import { ReactNode, useState } from 'react';
+import { ReactNode, useRef, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -13,9 +12,9 @@ import {
   BottomSheet,
   colors,
   Icon,
-  radii,
   Snap,
   snapHeights,
+  space,
   u,
 } from '@dcl/ui-native';
 import { t } from '../i18n';
@@ -30,8 +29,9 @@ import { ProfileSkeleton } from './ProfileSkeleton';
 import type { EquippedItem, Profile } from './types';
 
 const PEEK_DP = 124;
+const HALF_OPENING_DP = 292;
 // Half is 584px from the top of the 1600px frame with About me, 718px without it.
-const HALF_WITH_ABOUT = 0.635;
+const HALF_WITH_ABOUT = 1 - HALF_OPENING_DP / 800;
 const HALF_NO_ABOUT = 0.551;
 
 export type ProfileSheetProps = {
@@ -43,10 +43,12 @@ export type ProfileSheetProps = {
   /** False while another screen covers the tab: the Godot avatar draws above RN and must not show through. */
   avatarVisible?: boolean;
   backdrop?: Backdrop;
-  onEdit: () => void;
+  /** Absent for someone else's profile: it is read-only. */
+  onEdit?: () => void;
   onCopyName: () => void;
   onCopyAddress: () => void;
   onEquippedPress?: (item: EquippedItem) => void;
+  onRetryEquipped?: () => void;
 };
 
 /** Own profile over the avatar: bottom sheet that rests at peek, half or full. */
@@ -61,7 +63,9 @@ export function ProfileSheet({
   onCopyName,
   onCopyAddress,
   onEquippedPress,
+  onRetryEquipped,
 }: ProfileSheetProps) {
+  const atTop = useRef(true);
   const { height } = useWindowDimensions();
   const [area, setArea] = useState(height);
   const hasAbout = profile ? aboutMode(profile) !== 'none' : true;
@@ -78,7 +82,6 @@ export function ProfileSheet({
     half: (screen.half - covered) / area,
     full: 1,
   };
-  const holeHeight = height - screen[snap];
   return (
     <View style={styles.root}>
       <ProfileBackdrop variant={backdrop} />
@@ -86,20 +89,28 @@ export function ProfileSheet({
         style={styles.area}
         onLayout={event => setArea(event.nativeEvent.layout.height)}
       >
-        {snap !== 'full' && avatarVisible && (
-          <AvatarHole
-            focus={CameraFocus.Head}
-            style={[styles.hole, { height: holeHeight }]}
-          />
+        {/* Not gated on the snap: unmounting on the way to `full` killed the avatar before the
+            sheet finished covering it. At `full` the sheet hides it. */}
+        {/* Keep sheet gestures inside the panel so a drag on the avatar only rotates it. */}
+        {avatarVisible && (
+          <AvatarHole profile="" inset={0.05} style={styles.hole} />
         )}
         <BottomSheet
           snap={snap}
           onSnapChange={onSnapChange}
           config={config}
           containerHeight={area}
+          edgeToEdgeWhenFull
+          contentAtTop={() => atTop.current}
         >
           <ScrollView
             contentContainerStyle={styles.content}
+            scrollEnabled={snap === 'full'}
+            bounces={false}
+            scrollEventThrottle={16}
+            onScroll={event => {
+              atTop.current = event.nativeEvent.contentOffset.y <= 0;
+            }}
             showsVerticalScrollIndicator={false}
           >
             {snap === 'full' && (
@@ -108,13 +119,13 @@ export function ProfileSheet({
                   accessibilityRole="button"
                   accessibilityLabel={t('PROFILE_CLOSE')}
                   onPress={() => onSnapChange('half')}
-                  hitSlop={8}
+                  hitSlop={10}
                   style={({ pressed }) => [
                     styles.closeButton,
                     pressed && styles.closeButtonPressed,
                   ]}
                 >
-                  <Icon name="close" size={20} />
+                  <Icon name="close" size={30} />
                 </Pressable>
               </View>
             )}
@@ -125,6 +136,7 @@ export function ProfileSheet({
                 onCopyName={onCopyName}
                 onCopyAddress={onCopyAddress}
                 onEquippedPress={onEquippedPress}
+                onRetryEquipped={onRetryEquipped}
               />
             ) : (
               <ProfileSkeleton />
@@ -132,7 +144,7 @@ export function ProfileSheet({
           </ScrollView>
         </BottomSheet>
       </View>
-      {footer}
+      {footer && <View style={styles.navBase}>{footer}</View>}
     </View>
   );
 }
@@ -143,9 +155,14 @@ function Content({
   onCopyName,
   onCopyAddress,
   onEquippedPress,
+  onRetryEquipped,
 }: Pick<
   ProfileSheetProps,
-  'onEdit' | 'onCopyName' | 'onCopyAddress' | 'onEquippedPress'
+  | 'onEdit'
+  | 'onCopyName'
+  | 'onCopyAddress'
+  | 'onEquippedPress'
+  | 'onRetryEquipped'
 > & { profile: Profile }) {
   const keys = filledAboutKeys(profile);
   const hasDescription = profile.description.trim().length > 0;
@@ -158,28 +175,34 @@ function Content({
         onCopyAddress={onCopyAddress}
       />
       <View style={styles.edit}>
-        <EditButton onPress={onEdit} />
+        {onEdit ? <EditButton onPress={onEdit} /> : null}
       </View>
-      {(hasDescription || keys.length > 0) && (
+      {hasDescription && (
         <Section title={t('PROFILE_ABOUT_ME')}>
-          {hasDescription && (
-            <AppText variant="body" style={styles.description}>
-              {profile.description}
-            </AppText>
-          )}
-          <View style={styles.fields}>
-            <AboutFields profile={profile} keys={keys} columns={2} />
-          </View>
+          <AppText variant="B1" textBreakStrategy="simple">
+            {profile.description}
+          </AppText>
         </Section>
+      )}
+      {keys.length > 0 && (
+        <View style={styles.fields}>
+          <AboutFields profile={profile} keys={keys} columns={2} />
+        </View>
       )}
       {profile.links.length > 0 && (
         <Section title={t('PROFILE_LINKS_CAPS')}>
-          <LinkChips links={profile.links} />
+          <View style={styles.links}>
+            <LinkChips links={profile.links} />
+          </View>
         </Section>
       )}
-      {profile.equipped.length > 0 && (
+      {(profile.equipped.length > 0 || onRetryEquipped) && (
         <Section title={t('PROFILE_EQUIPPED')}>
-          <EquippedRow items={profile.equipped} onPress={onEquippedPress} />
+          <EquippedRow
+            items={profile.equipped}
+            onPress={onEquippedPress}
+            onRetry={onRetryEquipped}
+          />
         </Section>
       )}
     </>
@@ -189,7 +212,7 @@ function Content({
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View style={styles.section}>
-      <AppText variant="label" style={styles.sectionTitle}>
+      <AppText variant="Title/Section Caps Small" style={styles.sectionTitle}>
         {title}
       </AppText>
       {children}
@@ -199,28 +222,25 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 const styles = StyleSheet.create({
   root: { ...StyleSheet.absoluteFill, backgroundColor: colors.purple500 },
-  hole: { position: 'absolute', top: 0, left: 0, right: 0 },
+  hole: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   /** Clipped so the sheet stops at the nav bar instead of running under it. */
   area: { flex: 1, overflow: 'hidden' },
-  content: { paddingHorizontal: u(24), paddingBottom: u(24) },
-  close: { marginBottom: u(12), alignSelf: 'flex-start' },
+  navBase: { backgroundColor: colors.purple550 },
+  content: { paddingHorizontal: space['2xl'], paddingBottom: space['2xl'] },
+  close: { marginTop: u(13), marginBottom: u(27), alignSelf: 'flex-start' },
   closeButton: {
-    width: u(36),
+    width: u(30),
     height: u(36),
-    borderRadius: radii.button,
-    backgroundColor: colors.purple550,
     alignItems: 'center',
     justifyContent: 'center',
   },
   closeButtonPressed: { opacity: 0.8 },
-  edit: { marginTop: u(26) },
-  section: { marginTop: u(30) },
+  edit: { marginTop: u(24) },
+  section: { marginTop: u(31) },
   sectionTitle: {
-    fontSize: u(12),
-    fontFamily: 'Inter-Bold',
     color: colors.lavenderLight,
-    marginBottom: u(8),
+    marginBottom: space.xs,
   },
-  description: { fontSize: u(13), lineHeight: u(19), color: colors.snow },
-  fields: { marginTop: u(18) },
+  fields: { marginTop: u(20) },
+  links: { marginTop: space['2xs'] },
 });

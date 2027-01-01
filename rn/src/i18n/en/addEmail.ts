@@ -16,7 +16,7 @@ export const addEmail = {
   REWARD_BODY: 'Your email has been verified. Enjoy the free Wearable!',
   REWARD_ALREADY_OWNED: 'You already have this reward.',
   REWARD_CLAIM: 'CLAIM REWARD',
-  REWARD_CLAIMING: 'CLAIMING...',
+  REWARD_CLAIMING: 'CLAIMING',
   REWARD_CLAIMED: 'CLAIMED',
   REWARD_TAP_TO_CONTINUE: 'Tap to continue',
   REWARD_FAILED: 'Reward claim failed. Try again.',

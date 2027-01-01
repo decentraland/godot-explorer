@@ -107,14 +107,6 @@ impl SessionObserver for IdentityObserver {
 #[godot_api]
 impl INode for DclPlayerIdentity {
     fn init(base: Base<Node>) -> Self {
-        // The core may have restored an account before this node existed (the host boots it at
-        // launch); `_sync_core_session` announces it once the node is up.
-        if let Some(core) = Core::try_get() {
-            let node = base.to_init_gd();
-            core.hub()
-                .add_observer(Arc::new(IdentityObserver(node.instance_id())));
-            on_main(node.instance_id(), |node| node.sync_core_session());
-        }
         let mutable_profile = DclUserProfile::new_gd();
         let mutable_avatar = mutable_profile.bind().get_avatar();
         Self {
@@ -132,6 +124,13 @@ impl INode for DclPlayerIdentity {
 
     fn ready(&mut self) {
         self.connect_profile_flow();
+        // The host can restore its wallet before Godot starts. Replay it only after the
+        // profile listeners are connected: the identity itself joins the tree deferred.
+        if let Some(core) = Core::try_get() {
+            core.hub()
+                .add_observer(Arc::new(IdentityObserver(self.base().instance_id())));
+            self.sync_core_session();
+        }
     }
 }
 

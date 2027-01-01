@@ -1,5 +1,11 @@
 import { StyleSheet, View } from 'react-native';
-import { AppText, colors, fonts, Icon, IconName, u } from '@dcl/ui-native';
+import {
+  AppText,
+  colors,
+  IconProfile,
+  ProfileIconType,
+  u,
+} from '@dcl/ui-native';
 import type { I18nKey } from '../i18n';
 import { t } from '../i18n';
 import {
@@ -12,17 +18,26 @@ import {
 import type { AboutKey } from './logic';
 import type { Profile } from './types';
 
-const META: Record<AboutKey, { label: I18nKey; icon: IconName }> = {
-  country: { label: 'PROFILE_COUNTRY', icon: 'globe' },
-  language: { label: 'PROFILE_LANGUAGE', icon: 'chat' },
-  pronouns: { label: 'PROFILE_PRONOUNS', icon: 'people' },
-  gender: { label: 'PROFILE_GENDER', icon: 'user' },
-  relationshipStatus: { label: 'PROFILE_RELATIONSHIP_STATUS', icon: 'heart' },
-  sexualOrientation: { label: 'PROFILE_SEXUAL_ORIENTATION', icon: 'heart' },
-  employmentStatus: { label: 'PROFILE_EMPLOYMENT_STATUS', icon: 'clock' },
-  profession: { label: 'PROFILE_PROFESSION', icon: 'flag' },
-  realName: { label: 'PROFILE_REAL_NAME', icon: 'user' },
-  hobbies: { label: 'PROFILE_HOBBY', icon: 'star' },
+const META: Record<AboutKey, { label: I18nKey; icon: ProfileIconType }> = {
+  country: { label: 'PROFILE_COUNTRY', icon: 'Country' },
+  language: { label: 'PROFILE_LANGUAGE', icon: 'Language' },
+  pronouns: { label: 'PROFILE_PRONOUNS', icon: 'Pronouns' },
+  gender: { label: 'PROFILE_GENDER', icon: 'Gender' },
+  relationshipStatus: {
+    label: 'PROFILE_RELATIONSHIP_STATUS',
+    icon: 'Relationship',
+  },
+  sexualOrientation: {
+    label: 'PROFILE_SEXUAL_ORIENTATION',
+    icon: 'SexOrientation',
+  },
+  employmentStatus: {
+    label: 'PROFILE_EMPLOYMENT_STATUS',
+    icon: 'EmploymentStatus',
+  },
+  profession: { label: 'PROFILE_PROFESSION', icon: 'Profession' },
+  realName: { label: 'PROFILE_REAL_NAME', icon: 'RealName' },
+  hobbies: { label: 'PROFILE_HOBBY', icon: 'Hobbies' },
 };
 
 const display = (profile: Profile, key: AboutKey): string => {
@@ -56,8 +71,15 @@ export function AboutFields({
   }
   return (
     <View>
-      {rows.map(row => (
-        <View key={row[0]} style={styles.row}>
+      {rows.map((row, index) => (
+        <View
+          key={row[0]}
+          style={[
+            styles.row,
+            columns === 2 && styles.portrait,
+            index > 0 && styles.nextRow,
+          ]}
+        >
           {Array.from({ length: columns }, (_, i) => {
             const key = row[i];
             return (
@@ -65,17 +87,16 @@ export function AboutFields({
                 {key && (
                   <>
                     <View style={styles.label}>
-                      <Icon
-                        name={META[key].icon}
-                        size={10}
-                        color={colors.cardLight}
-                        strokeWidth={2}
+                      <IconProfile
+                        type={META[key].icon}
+                        size={12}
+                        color={colors.lavenderLight}
                       />
-                      <AppText variant="label" style={styles.labelText}>
+                      <AppText variant="Tags" style={styles.labelText}>
                         {t(META[key].label)}
                       </AppText>
                     </View>
-                    <AppText variant="body" style={styles.value}>
+                    <AppText variant="Modal/Body" style={styles.value}>
                       {display(profile, key)}
                     </AppText>
                   </>
@@ -90,13 +111,11 @@ export function AboutFields({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', marginBottom: u(8) },
+  row: { flexDirection: 'row' },
+  nextRow: { marginTop: u(10) },
+  portrait: { gap: u(12) },
   cell: { flex: 1 },
-  label: { flexDirection: 'row', alignItems: 'center', gap: u(4) },
-  labelText: {
-    color: colors.cardLight,
-    fontFamily: fonts.medium,
-    fontSize: u(10),
-  },
-  value: { color: colors.snow, fontSize: u(12), marginTop: u(2) },
+  label: { flexDirection: 'row', alignItems: 'center' },
+  labelText: { flexShrink: 1, color: colors.lavenderLight },
+  value: { color: colors.snow, marginTop: u(2) },
 });

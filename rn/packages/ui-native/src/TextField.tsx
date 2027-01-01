@@ -3,13 +3,14 @@ import {
   Platform,
   Pressable,
   StyleSheet,
+  Text,
   TextInput,
   TextStyle,
   View,
 } from 'react-native';
 import { AppText } from './AppText';
 import { Icon } from './Icon';
-import { colors, fonts } from './tokens';
+import { color, colors, fonts } from './tokens';
 import { u } from './scale';
 import { t } from './i18n';
 
@@ -27,6 +28,7 @@ export const counterLabel = (length: number, max: number): string =>
  */
 export function TextField({
   label,
+  required = false,
   value,
   onChangeText,
   placeholder,
@@ -51,6 +53,8 @@ export function TextField({
   reserveHint = false,
 }: {
   label: string;
+  /** Adds the `text/accent` asterisk of a required field after the label. */
+  required?: boolean;
   value: string;
   onChangeText: (text: string) => void;
   placeholder?: string;
@@ -63,8 +67,8 @@ export function TextField({
   onClear?: () => void;
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
   keyboardType?: 'default' | 'url' | 'email-address' | 'numeric';
-  /** Counter under the box, on one row with the helper or error (the Name field). */
-  counterBelow?: boolean;
+  /** Under the box, trailing any helper or error. `start` aligns a lone counter to the label. */
+  counterBelow?: boolean | 'start';
   /** Helper under the label instead of under the box (an error still shows under the box). */
   helperAbove?: boolean;
   /** Static content between the text and the clear X (a `#1234` tag). */
@@ -102,12 +106,18 @@ export function TextField({
   return (
     <View style={styles.root}>
       {(!!label || (!counterBelow && !!counter)) && (
-        <View style={styles.labelRow}>
+        <View
+          style={[
+            styles.labelRow,
+            helperAbove && !!helper && styles.withHelper,
+          ]}
+        >
           <AppText
             variant="body"
             style={[styles.label, disabled && styles.labelDisabled]}
           >
             {label}
+            {required && <Text style={styles.required}>*</Text>}
           </AppText>
           {!counterBelow && counter}
         </View>
@@ -171,7 +181,12 @@ export function TextField({
         )}
       </View>
       {counterBelow && counter ? (
-        <View style={styles.descriptionRow}>
+        <View
+          style={[
+            styles.descriptionRow,
+            counterBelow === 'start' && styles.startCounter,
+          ]}
+        >
           {hint ? (
             <AppText
               variant="caption"
@@ -183,7 +198,7 @@ export function TextField({
             >
               {hint}
             </AppText>
-          ) : (
+          ) : counterBelow === 'start' ? null : (
             <View />
           )}
           {counter}
@@ -214,6 +229,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: u(9.5),
   },
+  withHelper: { marginBottom: u(5) },
+  startCounter: { marginTop: u(4) },
   /** Figma `Input-Label`: Medium 30 px in a 36 px line, so Android and web agree on the baseline. */
   label: {
     fontFamily: fonts.medium,
@@ -222,6 +239,7 @@ const styles = StyleSheet.create({
     color: colors.snow,
   },
   labelDisabled: { color: colors.white30 },
+  required: { color: color.text.accent },
   box: {
     minHeight: u(35),
     borderRadius: u(6),
@@ -242,6 +260,8 @@ const styles = StyleSheet.create({
   focused: { borderColor: colors.lavenderLight },
   error: { borderColor: colors.danger },
   input: {
+    // Android scrolls only the focused input above the keyboard, not its surrounding box.
+    alignSelf: 'stretch',
     flex: 1,
     padding: 0,
     fontFamily: fonts.medium,
@@ -253,7 +273,7 @@ const styles = StyleSheet.create({
     }),
   },
   textDisabled: { color: colors.white20 },
-  inputMultiline: { alignSelf: 'stretch', textAlignVertical: 'top' },
+  inputMultiline: { textAlignVertical: 'top' },
   helperAbove: {
     marginBottom: u(5),
     paddingBottom: u(4),

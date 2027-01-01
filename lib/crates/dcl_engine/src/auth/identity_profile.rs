@@ -28,6 +28,10 @@ impl DclPlayerIdentity {
     }
 
     fn on_wallet_connected(&mut self, address: GString, _chain_id: i64, is_guest: bool) {
+        // Wallet notifications are deferred; the disposable guest may already have been replaced.
+        if address != self.get_address_str() {
+            return;
+        }
         if is_guest {
             self.set_default_profile();
             return;
@@ -62,7 +66,29 @@ impl DclPlayerIdentity {
         }
     }
 
+    pub(crate) fn has_current_profile(&self) -> bool {
+        let address = self.get_address_str().to_string();
+        !address.is_empty()
+            && self
+                .mutable_profile
+                .bind()
+                .inner
+                .content
+                .eth_address
+                .eq_ignore_ascii_case(&address)
+    }
+
     fn on_profile_changed(&mut self, new_profile: Gd<DclUserProfile>) {
+        // A deferred change can arrive after sign-out or after the next wallet connected.
+        if !new_profile
+            .bind()
+            .inner
+            .content
+            .eth_address
+            .eq_ignore_ascii_case(&self.get_address_str().to_string())
+        {
+            return;
+        }
         self.mutable_profile = new_profile.bind().duplicated();
         self.mutable_avatar = self.mutable_profile.bind().get_avatar();
         // Blocked users come from the social service; only the muted ones live in the profile.
@@ -70,6 +96,10 @@ impl DclPlayerIdentity {
         if !muted.is_empty() {
             globals::social_blacklist().bind_mut().append_muted(muted);
         }
+        // ADR-290: the deployment carries no snapshots, so the face is rendered here.
+        crate::app::snapshot::request_face(new_profile);
+        // A preview already on screen belongs to the account that just changed.
+        crate::world::refresh_identity_avatar();
     }
 
     /// Forgets the previous account's profile and avatar, so the next account's avatar editor
@@ -80,6 +110,17 @@ impl DclPlayerIdentity {
         self.mutable_avatar = self.mutable_profile.bind().get_avatar();
     }
 
+    /// Keep the latest profile metadata if the saved look arrived during an equip.
+    pub(crate) fn finish_avatar_edit(&mut self, avatar: Gd<DclAvatarWireFormat>) {
+        if self.mutable_avatar != avatar {
+            self.mutable_avatar = avatar;
+            self.mutable_profile
+                .bind_mut()
+                .set_avatar(self.mutable_avatar.clone());
+            crate::app::snapshot::request_face(self.mutable_profile.clone());
+        }
+    }
+
     pub fn get_mutable_avatar(&self) -> Gd<DclAvatarWireFormat> {
         self.mutable_avatar.clone()
     }
@@ -87,6 +128,19 @@ impl DclPlayerIdentity {
     pub fn get_mutable_profile(&self) -> Gd<DclUserProfile> {
         self.mutable_profile.clone()
     }
+}
+
+#[godot::test::itest]
+fn delayed_guest_connection_does_not_install_a_default_profile(
+    _ctx: &crate::framework::TestContext,
+) {
+    let mut identity = DclPlayerIdentity::new_alloc();
+    identity
+        .bind_mut()
+        .on_wallet_connected("previous-guest".into(), 1, true);
+    let profile = identity.bind().get_profile_or_null();
+    identity.free();
+    assert!(profile.is_none());
 }
 
 /// Fetches the profile of `address`; a missing or failed one falls back to the default profile.

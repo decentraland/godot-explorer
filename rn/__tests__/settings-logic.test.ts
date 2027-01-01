@@ -125,14 +125,18 @@ describe('mock api', () => {
     await api.copyText('v');
     await api.signOut();
     await api.startEmailUpgrade();
-    await api.openBugReport();
+    await api.submitBugReport({
+      category: 'crash',
+      description: 'd',
+      screenshots: [],
+    });
     await api.openReportContent();
     await api.devAction('test_notification');
     expect(api.calls).toEqual([
       'copy:v',
       'signOut',
       'addEmail',
-      'bugReport',
+      'bugReport:crash',
       'reportContent',
       'dev:test_notification',
     ]);
