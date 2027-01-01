@@ -21,6 +21,7 @@
 #import <DeviceCheck/DeviceCheck.h>
 #import <Security/Security.h>
 #import <os/log.h>
+#include <atomic>
 
 const char* DCLGODOTIOS_VERSION = "1.0";
 
@@ -213,6 +214,7 @@ void DclGodotiOS::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_deeplink_url"), &DclGodotiOS::get_deeplink_url);
     ClassDB::bind_method(D_METHOD("get_mobile_device_info"), &DclGodotiOS::get_mobile_device_info);
     ClassDB::bind_method(D_METHOD("get_mobile_metrics"), &DclGodotiOS::get_mobile_metrics);
+    ClassDB::bind_method(D_METHOD("get_network_type"), &DclGodotiOS::get_network_type);
     ClassDB::bind_method(D_METHOD("add_calendar_event", "title", "description", "start_time", "end_time", "location"), &DclGodotiOS::add_calendar_event);
     ClassDB::bind_method(D_METHOD("share_text", "text"), &DclGodotiOS::share_text);
     ClassDB::bind_method(D_METHOD("share_text_with_image", "text", "image"), &DclGodotiOS::share_text_with_image);
@@ -1617,6 +1619,36 @@ DclGodotiOS *DclGodotiOS::get_singleton() {
     return instance;
 }
 
+// Latest path from NWPathMonitor, read by get_network_type(): an index into kNetworkTypes,
+// "" until the first update arrives on the monitor's queue.
+static const char *const kNetworkTypes[] = {"", "none", "wifi", "cellular", "ethernet", "other"};
+static std::atomic<int> g_network_type{0};
+static nw_path_monitor_t g_path_monitor = nil;
+
+static void start_network_monitor() {
+    g_path_monitor = nw_path_monitor_create();
+    nw_path_monitor_set_queue(g_path_monitor,
+            dispatch_queue_create("org.decentraland.network-path", DISPATCH_QUEUE_SERIAL));
+    nw_path_monitor_set_update_handler(g_path_monitor, ^(nw_path_t path) {
+        int type = 5;
+        if (nw_path_get_status(path) != nw_path_status_satisfied) {
+            type = 1;
+        } else if (nw_path_uses_interface_type(path, nw_interface_type_wifi)) {
+            type = 2;
+        } else if (nw_path_uses_interface_type(path, nw_interface_type_cellular)) {
+            type = 3;
+        } else if (nw_path_uses_interface_type(path, nw_interface_type_wired)) {
+            type = 4;
+        }
+        g_network_type.store(type);
+    });
+    nw_path_monitor_start(g_path_monitor);
+}
+
+String DclGodotiOS::get_network_type() {
+    return String(kNetworkTypes[g_network_type.load()]);
+}
+
 DclGodotiOS::DclGodotiOS() {
     instance = this;
     authSession = nullptr;
@@ -1626,6 +1658,7 @@ DclGodotiOS::DclGodotiOS() {
     nextAvPlayerId = 1;
 
     #if TARGET_OS_IOS
+    start_network_monitor();
     // Initialize notification database
     notificationDatabase = [[NotificationDatabase alloc] init];
     printf("Notification database initialized\n");

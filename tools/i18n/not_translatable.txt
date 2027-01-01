@@ -151,6 +151,9 @@ godot/src/global.gd	TRACE
 # Startup timing trace, printed to the log.
 godot/src/global.gd	[Startup] global._async_clear_cache start: %dms
 
+# printerr() diagnostic, never rendered.
+godot/src/connection_quality_monitor.gd	[ConnectionQualityMonitor] Request failed (health %.2f): %s
+
 # push_warning() diagnostic, never rendered.
 godot/src/logic/world_permissions_helper.gd	World permissions request failed for %s: %s
 
