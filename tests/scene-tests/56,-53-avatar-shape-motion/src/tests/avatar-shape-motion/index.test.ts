@@ -105,7 +105,13 @@ test('avatar shape motion: a scene-moved NPC walks, runs and stops by its speed 
       speed = metersPerSecond
       Transform.getMutable(probe).scale = Vector3.create(scale, scale, scale)
       await waitSeconds(context, 1.5)
-      const actual = gait(await npcNode(probe))
+      let actual = gait(await npcNode(probe))
+      // The software renderer in CI runs few frames in that time: give the gait longer to settle.
+      const deadline = Date.now() + 10_000
+      while (actual !== expected && Date.now() < deadline) {
+        await context.helpers.waitNTicks(1)
+        actual = gait(await npcNode(probe))
+      }
       assert(
         actual === expected,
         `${metersPerSecond} m/s at ${scale}x played ${actual}, expected ${expected}`

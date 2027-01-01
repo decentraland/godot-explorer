@@ -3,7 +3,7 @@ use std::{cell::RefCell, rc::Rc};
 use deno_core::{op2, JsBuffer, OpDecl, OpState};
 use ethers_core::types::H160;
 
-use crate::dcl::scene_apis::{NetworkMessageRecipient, RpcCall};
+use crate::dcl::scene_apis::{ActiveVideoStream, NetworkMessageRecipient, RpcCall};
 
 #[derive(Default)]
 pub(crate) struct InternalPendingBinaryMessages {
@@ -17,6 +17,7 @@ pub fn ops() -> Vec<OpDecl> {
         op_comms_send_binary(),
         op_comms_send_binary_single(),
         op_comms_recv_binary(),
+        op_get_active_video_streams(),
     ]
 }
 
@@ -169,4 +170,19 @@ async fn comms_send_single(
         .push(RpcCall::SendCommsMessage { body, recipient });
 
     Ok(())
+}
+
+#[op2(async)]
+#[serde]
+async fn op_get_active_video_streams(
+    state: Rc<RefCell<OpState>>,
+) -> Result<Vec<ActiveVideoStream>, anyhow::Error> {
+    let (sx, rx) = tokio::sync::oneshot::channel::<Vec<ActiveVideoStream>>();
+    state
+        .borrow_mut()
+        .borrow_mut::<Vec<RpcCall>>()
+        .push(RpcCall::GetActiveVideoStreams {
+            response: sx.into(),
+        });
+    rx.await.map_err(|e| anyhow::anyhow!(e))
 }

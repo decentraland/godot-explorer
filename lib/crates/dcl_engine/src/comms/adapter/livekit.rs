@@ -18,6 +18,7 @@ use livekit::{
     },
 };
 use prost::Message;
+use tokio::sync::mpsc::error::TrySendError;
 
 use crate::{
     auth::wallet::AsH160,
@@ -28,28 +29,14 @@ use crate::{
 
 use super::{
     adapter_trait::Adapter,
-    message_processor::{
-        IncomingMessage, MessageType, Rfc4Message, StreamerAudioFrameData, StreamerAudioInitData,
-        VideoFrameData, VideoInitData, VideoTrackSourceKind, VoiceFrameData, VoiceInitData,
-    },
+    message_processor::{IncomingMessage, MessageType, Rfc4Message, VoiceFrameData, VoiceInitData},
 };
+use crate::comms::livestream::{room_media::RoomMedia, StreamEvent};
 
 // Constants
 const CHANNEL_SIZE: usize = 1000;
 /// How long a dropped room gets to leave the server politely before its runtime goes.
 const CLOSE_GRACE: std::time::Duration = std::time::Duration::from_secs(2);
-
-/// True when a LiveKit participant identity belongs to a media streamer rather
-/// than a regular player. Streamer identities come in three shapes
-/// (see decentraland/comms-gatekeeper `src/logic/cast/cast.ts`):
-/// - `{identity}-streamer` — legacy RTMP ingress participants
-/// - `stream:{placeId}:{uuid}` — DCL Cast v2 browser streamers
-/// - `presentation-bot:{...}` — presentation bots (slides / video playback)
-fn is_streamer_identity(identity: &str) -> bool {
-    identity.ends_with("-streamer")
-        || identity.starts_with("stream:")
-        || identity.starts_with("presentation-bot:")
-}
 
 /// Split a `livekit:`-style connection string into the websocket address and the
 /// access token. The authority (host AND port) is preserved — production URLs
@@ -123,6 +110,9 @@ pub struct LivekitRoom {
     message_processor_sender: Option<
         tokio::sync::mpsc::Sender<crate::comms::adapter::message_processor::IncomingMessage>,
     >,
+    /// A stream event the processor had no room for: the registry keeps state from these, so
+    /// it is sent next frame instead of dropped.
+    held_stream_event: Option<IncomingMessage>,
     connection_state: Arc<AtomicU8>,
     /// Dropped with the room: tells its thread to stop.
     _alive: tokio::sync::oneshot::Sender<()>,
@@ -199,6 +189,7 @@ impl LivekitRoom {
             receiver_from_thread,
             room_id,
             message_processor_sender: None,
+            held_stream_event: None,
             connection_state,
             _alive: alive,
         }
@@ -227,13 +218,26 @@ impl LivekitRoom {
 
     fn _poll(&mut self) -> bool {
         if let Some(processor_sender) = &self.message_processor_sender {
+            if let Some(message) = self.held_stream_event.take() {
+                if let Err(TrySendError::Full(message)) = processor_sender.try_send(message) {
+                    self.held_stream_event = Some(message);
+                    return true;
+                }
+            }
             loop {
                 match self.receiver_from_thread.try_recv() {
-                    Ok(message) => {
-                        if let Err(err) = processor_sender.try_send(message) {
+                    Ok(message) => match processor_sender.try_send(message) {
+                        Ok(()) => {}
+                        Err(TrySendError::Full(message))
+                            if matches!(message.message, MessageType::Stream(_)) =>
+                        {
+                            self.held_stream_event = Some(message);
+                            return true;
+                        }
+                        Err(err) => {
                             tracing::warn!("Failed to forward message to processor: {}", err);
                         }
-                    }
+                    },
                     Err(tokio::sync::mpsc::error::TryRecvError::Empty) => return true,
                     Err(tokio::sync::mpsc::error::TryRecvError::Disconnected) => return false,
                 }
@@ -444,8 +448,20 @@ fn spawn_livekit_task(
             });
         }
 
-        // Track the current streamer audio task so we can abort it when a new one arrives
-        let mut streamer_audio_task: Option<tokio::task::JoinHandle<()>> = None;
+        let mut media = RoomMedia::default();
+        let send_stream = |event: StreamEvent| {
+            let sender = sender.clone();
+            let room_id = room_id.clone();
+            async move {
+                if let Err(e) = sender.send(IncomingMessage {
+                    message: MessageType::Stream(event),
+                    address: H160::zero(),
+                    room_id,
+                }).await {
+                    tracing::warn!("Failed to send a stream event: {e}");
+                }
+            }
+        };
 
         'stream: loop {
             tokio::select!(
@@ -459,26 +475,14 @@ fn spawn_livekit_task(
                         livekit::RoomEvent::Connected { participants_with_tracks } => {
                             tracing::debug!("Connected to LiveKit room with {} participants", participants_with_tracks.len());
 
-                            // Subscribe to media tracks already in the room
-                            // and check metadata from existing participants
+                            // Announce the stream tracks already in the room and check
+                            // metadata from existing participants
                             for (participant, publications) in participants_with_tracks {
                                 let identity = participant.identity();
                                 let identity_str = identity.0.as_str();
-
-                                // Streamer publications (audio + video) are subscribed by
-                                // identity. Video-kind publications are subscribed from ANY
-                                // participant: player tokens are mic-only (gatekeeper), so
-                                // every video track is an authorized stream (e.g. a cast
-                                // presenter promoted from the audience).
-                                let is_streamer = is_streamer_identity(identity_str);
-                                if is_streamer {
-                                    tracing::debug!("Found streamer {} with {} publications", identity_str, publications.len());
-                                }
                                 for publication in publications {
-                                    if is_streamer || publication.kind() == livekit::track::TrackKind::Video {
-                                        tracing::debug!("Subscribing to media publication from {}: {:?} (kind: {:?})",
-                                            identity_str, publication.sid(), publication.kind());
-                                        publication.set_subscribed(true);
+                                    if let Some(event) = media.published(&participant, publication) {
+                                        send_stream(event).await;
                                     }
                                 }
 
@@ -503,18 +507,14 @@ fn spawn_livekit_task(
                             }
                         }
                         livekit::RoomEvent::TrackPublished { publication, participant } => {
-                            let identity = participant.identity();
-                            let identity_str = identity.0.as_str();
-
-                            // Subscribe to streamer publications (by identity) and to
-                            // video-kind publications from any participant — player tokens
-                            // are mic-only, so a video track is always an authorized stream.
-                            if is_streamer_identity(identity_str)
-                                || publication.kind() == livekit::track::TrackKind::Video
-                            {
-                                tracing::debug!("Media publication from {}: {:?} (kind: {:?}) — subscribing",
-                                    identity_str, publication.sid(), publication.kind());
-                                publication.set_subscribed(true);
+                            // Streams are subscribed only while a screen shows them.
+                            if let Some(event) = media.published(&participant, publication) {
+                                send_stream(event).await;
+                            }
+                        }
+                        livekit::RoomEvent::TrackUnpublished { publication, .. } => {
+                            if let Some(event) = media.unpublished(publication.sid().as_str()) {
+                                send_stream(event).await;
                             }
                         }
                         livekit::RoomEvent::DataReceived { payload, participant, .. } => {
@@ -556,273 +556,62 @@ fn spawn_livekit_task(
                             }
                         },
                         livekit::RoomEvent::TrackSubscribed { track, publication, participant } => {
+                            if media.subscribed(&rt2, track.clone(), &publication) {
+                                continue;
+                            }
                             let identity = participant.identity();
                             let identity_str = identity.0.as_str();
-                            let address = identity_str.as_h160();
-                            let is_streamer = is_streamer_identity(identity_str);
-                            let track_source = match publication.source() {
-                                livekit::track::TrackSource::Screenshare => VideoTrackSourceKind::Screenshare,
-                                livekit::track::TrackSource::Camera => VideoTrackSourceKind::Camera,
-                                _ => VideoTrackSourceKind::Unknown,
-                            };
-                            let track_muted = publication.is_muted();
+                            if let (livekit::track::RemoteTrack::Audio(audio), Some(address)) =
+                                (track, identity_str.as_h160())
+                            {
+                                // Regular participant audio -> voice chat
+                                let sender = sender.clone();
+                                let room_id_clone = room_id.clone();
+                                let identity_owned = identity_str.to_string();
+                                rt2.spawn(async move {
+                                    let mut x = livekit::webrtc::audio_stream::native::NativeAudioStream::new(audio.rtc_track(), 48000, 1);
 
-                            match track {
-                                livekit::track::RemoteTrack::Audio(audio) => {
-                                    if is_streamer {
-                                        // Abort previous streamer audio task if any
-                                        if let Some(prev_task) = streamer_audio_task.take() {
-                                            tracing::debug!("Aborting previous streamer audio task before starting new one");
-                                            prev_task.abort();
+                                    tracing::debug!("voice chat audio track from {:?}", identity_owned);
+
+                                    // get first frame to set sample rate
+                                    let Some(frame) = x.next().await else {
+                                        tracing::warn!("dropped audio track without samples");
+                                        return;
+                                    };
+
+                                    if let Err(e) = sender.send(IncomingMessage {
+                                        message: MessageType::InitVoice(VoiceInitData {
+                                            sample_rate: frame.sample_rate,
+                                            num_channels: frame.num_channels,
+                                            samples_per_channel: frame.samples_per_channel,
+                                        }),
+                                        address,
+                                        room_id: room_id_clone.clone(),
+                                    }).await {
+                                        tracing::warn!("Failed to send InitVoice message: {}", e);
+                                        return;
+                                    }
+
+                                    while let Some(frame) = x.next().await {
+                                        let frame: livekit::webrtc::prelude::AudioFrame = frame;
+                                        match sender.try_send(IncomingMessage {
+                                            message: MessageType::VoiceFrame(VoiceFrameData {
+                                                data: frame.data.to_vec(),
+                                            }),
+                                            address,
+                                            room_id: room_id_clone.clone(),
+                                        }) {
+                                            Ok(()) => (),
+                                            Err(tokio::sync::mpsc::error::TrySendError::Full(_)) => (),
+                                            Err(tokio::sync::mpsc::error::TrySendError::Closed(_)) => {
+                                                tracing::warn!("livekit audio receiver dropped, exiting task");
+                                                return;
+                                            },
                                         }
-
-                                        // Streamer audio -> video player audio
-                                        let sender = sender.clone();
-                                        let room_id_clone = room_id.clone();
-                                        let identity_owned = identity_str.to_string();
-                                        // Use zero address for streamers
-                                        let address = address.unwrap_or_default();
-
-                                        streamer_audio_task = Some(rt2.spawn(async move {
-                                            let mut stream = livekit::webrtc::audio_stream::native::NativeAudioStream::new(audio.rtc_track(), 48000, 1);
-
-                                            tracing::debug!("streamer audio track from {:?}", identity_owned);
-
-                                            // get first frame to set sample rate
-                                            let Some(frame) = stream.next().await else {
-                                                tracing::warn!("dropped streamer audio track without samples");
-                                                return;
-                                            };
-
-                                            tracing::debug!(
-                                                "Streamer audio first frame: sample_rate={}, num_channels={}, samples_per_channel={}, data_len={}",
-                                                frame.sample_rate,
-                                                frame.num_channels,
-                                                frame.samples_per_channel,
-                                                frame.data.len()
-                                            );
-
-                                            if let Err(e) = sender.send(IncomingMessage {
-                                                message: MessageType::InitStreamerAudio(StreamerAudioInitData {
-                                                    sample_rate: frame.sample_rate,
-                                                    num_channels: frame.num_channels,
-                                                    samples_per_channel: frame.samples_per_channel,
-                                                }),
-                                                address,
-                                                room_id: room_id_clone.clone(),
-                                            }).await {
-                                                tracing::warn!("Failed to send InitStreamerAudio message: {}", e);
-                                                return;
-                                            }
-
-                                            while let Some(frame) = stream.next().await {
-                                                let frame: livekit::webrtc::prelude::AudioFrame = frame;
-                                                match sender.try_send(IncomingMessage {
-                                                    message: MessageType::StreamerAudioFrame(StreamerAudioFrameData {
-                                                        data: frame.data.to_vec(),
-                                                    }),
-                                                    address,
-                                                    room_id: room_id_clone.clone(),
-                                                }) {
-                                                    Ok(()) => (),
-                                                    Err(tokio::sync::mpsc::error::TrySendError::Full(_)) => {
-                                                        tracing::debug!("Streamer audio frame dropped: channel full");
-                                                    }
-                                                    Err(tokio::sync::mpsc::error::TrySendError::Closed(_)) => {
-                                                        tracing::warn!("streamer audio receiver dropped, exiting task");
-                                                        return;
-                                                    },
-                                                }
-                                            }
-
-                                            tracing::debug!("streamer audio track ended, exiting task");
-                                        }));
-                                    } else if let Some(address) = address {
-                                        // Regular participant audio -> voice chat
-                                        let sender = sender.clone();
-                                        let room_id_clone = room_id.clone();
-                                        let identity_owned = identity_str.to_string();
-                                        rt2.spawn(async move {
-                                            let mut x = livekit::webrtc::audio_stream::native::NativeAudioStream::new(audio.rtc_track(), 48000, 1);
-
-                                            tracing::debug!("voice chat audio track from {:?}", identity_owned);
-
-                                            // get first frame to set sample rate
-                                            let Some(frame) = x.next().await else {
-                                                tracing::warn!("dropped audio track without samples");
-                                                return;
-                                            };
-
-                                            if let Err(e) = sender.send(IncomingMessage {
-                                                message: MessageType::InitVoice(VoiceInitData {
-                                                    sample_rate: frame.sample_rate,
-                                                    num_channels: frame.num_channels,
-                                                    samples_per_channel: frame.samples_per_channel,
-                                                }),
-                                                address,
-                                                room_id: room_id_clone.clone(),
-                                            }).await {
-                                                tracing::warn!("Failed to send InitVoice message: {}", e);
-                                                return;
-                                            }
-
-                                            while let Some(frame) = x.next().await {
-                                                let frame: livekit::webrtc::prelude::AudioFrame = frame;
-                                                match sender.try_send(IncomingMessage {
-                                                    message: MessageType::VoiceFrame(VoiceFrameData {
-                                                        data: frame.data.to_vec(),
-                                                    }),
-                                                    address,
-                                                    room_id: room_id_clone.clone(),
-                                                }) {
-                                                    Ok(()) => (),
-                                                    Err(tokio::sync::mpsc::error::TrySendError::Full(_)) => (),
-                                                    Err(tokio::sync::mpsc::error::TrySendError::Closed(_)) => {
-                                                        tracing::warn!("livekit audio receiver dropped, exiting task");
-                                                        return;
-                                                    },
-                                                }
-                                            }
-
-                                            tracing::debug!("audio track ended, exiting task");
-                                        });
                                     }
-                                },
-                                livekit::track::RemoteTrack::Video(video) => {
-                                    // Accept every subscribed video track: we only subscribe
-                                    // to authorized streams (streamer identities or video-kind
-                                    // publications), so no further identity gating is needed.
-                                    {
-                                        let sender = sender.clone();
-                                        let room_id_clone = room_id.clone();
-                                        // Use zero address for streamers without ethereum identity
-                                        let address = address.unwrap_or_default();
-                                        let identity_owned = identity_str.to_string();
-                                        let sid = video.sid().to_string();
 
-                                        rt2.spawn(async move {
-                                            use livekit::webrtc::video_stream::native::NativeVideoStream;
-                                            use livekit::webrtc::video_frame::VideoBuffer;
-                                            use livekit::webrtc::native::yuv_helper;
-
-                                            let mut stream = NativeVideoStream::new(video.rtc_track());
-
-                                            tracing::debug!("video track {} subscribed from {:?}", sid, identity_owned);
-
-                                            // Get first frame for initialization
-                                            let Some(frame) = stream.next().await else {
-                                                tracing::warn!("dropped video track without frames");
-                                                return;
-                                            };
-
-                                            // Get buffer dimensions
-                                            let buffer = &frame.buffer;
-                                            let width = buffer.width();
-                                            let height = buffer.height();
-
-                                            tracing::debug!("Received first video frame: {}x{}, type: {:?}", width, height, buffer.buffer_type());
-
-                                            // Send init message
-                                            if let Err(e) = sender.send(IncomingMessage {
-                                                message: MessageType::InitVideo(VideoInitData {
-                                                    width,
-                                                    height,
-                                                    sid: sid.clone(),
-                                                    identity: identity_owned.clone(),
-                                                    source: track_source,
-                                                    muted: track_muted,
-                                                }),
-                                                address,
-                                                room_id: room_id_clone.clone(),
-                                            }).await {
-                                                tracing::warn!("Failed to send InitVideo: {}", e);
-                                                return;
-                                            }
-
-                                            // Helper function to convert video buffer to RGBA
-                                            fn convert_to_rgba(buffer: &dyn VideoBuffer) -> Option<Vec<u8>> {
-                                                let width = buffer.width();
-                                                let height = buffer.height();
-                                                let stride_rgba = width * 4;
-                                                let mut rgba_data = vec![0u8; (width * height * 4) as usize];
-
-                                                // Convert to I420 first (common format)
-                                                let i420 = buffer.to_i420();
-
-                                                let (stride_y, stride_u, stride_v) = i420.strides();
-                                                let (data_y, data_u, data_v) = i420.data();
-
-                                                // Use yuv_helper to convert I420 to ABGR (which is RGBA in little-endian memory)
-                                                yuv_helper::i420_to_abgr(
-                                                    data_y,
-                                                    stride_y,
-                                                    data_u,
-                                                    stride_u,
-                                                    data_v,
-                                                    stride_v,
-                                                    &mut rgba_data,
-                                                    stride_rgba,
-                                                    width as i32,
-                                                    height as i32,
-                                                );
-
-                                                Some(rgba_data)
-                                            }
-
-                                            // Convert and send the first frame
-                                            if let Some(rgba_data) = convert_to_rgba(buffer.as_ref()) {
-                                                if let Err(e) = sender.try_send(IncomingMessage {
-                                                    message: MessageType::VideoFrame(VideoFrameData {
-                                                        data: rgba_data,
-                                                        width,
-                                                        height,
-                                                        sid: sid.clone(),
-                                                    }),
-                                                    address,
-                                                    room_id: room_id_clone.clone(),
-                                                }) {
-                                                    tracing::warn!("Failed to send first video frame: {:?}", e);
-                                                }
-                                            }
-
-                                            // Process subsequent frames
-                                            while let Some(frame) = stream.next().await {
-                                                let buffer = &frame.buffer;
-                                                let width = buffer.width();
-                                                let height = buffer.height();
-
-                                                if let Some(rgba_data) = convert_to_rgba(buffer.as_ref()) {
-                                                    match sender.try_send(IncomingMessage {
-                                                        message: MessageType::VideoFrame(VideoFrameData {
-                                                            data: rgba_data,
-                                                            width,
-                                                            height,
-                                                            sid: sid.clone(),
-                                                        }),
-                                                        address,
-                                                        room_id: room_id_clone.clone(),
-                                                    }) {
-                                                        Ok(()) => (),
-                                                        Err(tokio::sync::mpsc::error::TrySendError::Full(_)) => {
-                                                            // Drop frame if channel is full (backpressure)
-                                                        },
-                                                        Err(tokio::sync::mpsc::error::TrySendError::Closed(_)) => {
-                                                            tracing::warn!("Video receiver dropped, exiting task");
-                                                            return;
-                                                        },
-                                                    }
-                                                }
-                                            }
-
-                                            tracing::debug!("video track {} ended, exiting task", sid);
-                                            let _ = sender.send(IncomingMessage {
-                                                message: MessageType::VideoTrackEnded(sid),
-                                                address,
-                                                room_id: room_id_clone,
-                                            }).await;
-                                        });
-                                    }
-                                },
+                                    tracing::debug!("audio track ended, exiting task");
+                                });
                             }
                         }
                         livekit::RoomEvent::ParticipantConnected(participant) => {
@@ -918,47 +707,32 @@ fn spawn_livekit_task(
                             }
                         }
                         livekit::RoomEvent::TrackMuted { participant: _, publication } => {
-                            let _ = sender.send(IncomingMessage {
-                                message: MessageType::VideoTrackMuted {
-                                    sid: publication.sid().to_string(),
-                                    muted: true,
-                                },
-                                address: H160::zero(),
-                                room_id: room_id.clone(),
-                            }).await;
+                            if let Some(event) = media.muted(publication.sid().as_str(), true) {
+                                send_stream(event).await;
+                            }
                         }
                         livekit::RoomEvent::TrackUnmuted { participant: _, publication } => {
-                            let _ = sender.send(IncomingMessage {
-                                message: MessageType::VideoTrackMuted {
-                                    sid: publication.sid().to_string(),
-                                    muted: false,
-                                },
-                                address: H160::zero(),
-                                room_id: room_id.clone(),
-                            }).await;
+                            if let Some(event) = media.muted(publication.sid().as_str(), false) {
+                                send_stream(event).await;
+                            }
                         }
-                        livekit::RoomEvent::TrackUnsubscribed { track, .. } => {
-                            // The frame task also notices the stream draining, but this
-                            // prunes the selection registry promptly on explicit unsubscribes.
-                            let _ = sender.send(IncomingMessage {
-                                message: MessageType::VideoTrackEnded(track.sid().to_string()),
-                                address: H160::zero(),
-                                room_id: room_id.clone(),
-                            }).await;
+                        livekit::RoomEvent::TrackUnsubscribed { publication, participant, .. } => {
+                            media.unsubscribed(&participant, publication.sid().as_str());
                         }
                         livekit::RoomEvent::ActiveSpeakersChanged { speakers } => {
                             let identities: Vec<String> = speakers
                                 .iter()
                                 .map(|p| p.identity().0.clone())
                                 .collect();
-                            let _ = sender.send(IncomingMessage {
-                                message: MessageType::ActiveSpeakersChanged(identities),
-                                address: H160::zero(),
-                                room_id: room_id.clone(),
-                            }).await;
+                            send_stream(StreamEvent::ActiveSpeakers(identities)).await;
                         }
                         _ => { tracing::debug!("Event: {:?}", incoming); }
                     };
+                }
+                command = media.next_command() => {
+                    if let Some(command) = command {
+                        media.command(&rt2, command);
+                    }
                 }
                 outgoing = receiver.recv() => {
                     let Some(outgoing) = outgoing else {
@@ -1040,7 +814,7 @@ pub mod android {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_streamer_identity, parse_conn_string};
+    use super::parse_conn_string;
 
     #[test]
     fn parse_conn_string_keeps_host_and_extracts_token() {
@@ -1073,36 +847,6 @@ mod tests {
     #[test]
     fn parse_conn_string_rejects_invalid_uri() {
         assert!(parse_conn_string("not a uri at all ::").is_none());
-    }
-
-    #[test]
-    fn detects_legacy_rtmp_ingress_streamer_suffix() {
-        assert!(is_streamer_identity(
-            "0x95e9a6bf9f8130bbfdb7b09ac1caefc8fda806f5-streamer"
-        ));
-    }
-
-    #[test]
-    fn detects_cast_v2_browser_streamer_prefix() {
-        assert!(is_streamer_identity(
-            "stream:6da24e2c-8557-4a67-96b0-1e6a56f1e546:9f0c4f9b-2f6a-4a6e-8f0e-2b8b8c0d1e2f"
-        ));
-    }
-
-    #[test]
-    fn detects_presentation_bot_prefix() {
-        assert!(is_streamer_identity("presentation-bot:room-42"));
-    }
-
-    #[test]
-    fn rejects_regular_wallet_identities() {
-        assert!(!is_streamer_identity(
-            "0x7d272f93f85d4094c889d386690a1ce925deaee7"
-        ));
-        assert!(!is_streamer_identity("authoritative-server"));
-        assert!(!is_streamer_identity(
-            "watch:world-prd-scene-room-gather.dcl.eth-bafkreid:uuid"
-        ));
     }
 }
 

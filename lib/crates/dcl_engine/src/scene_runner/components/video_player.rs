@@ -24,10 +24,7 @@ use crate::{
 
 /// Position change threshold in seconds - emit event if position changes by more than this
 const POSITION_CHANGE_THRESHOLD: f64 = 0.5;
-use godot::{
-    classes::{image::Format, Image, ImageTexture, Node},
-    prelude::*,
-};
+use godot::{classes::Node, prelude::*};
 
 /// Determines what kind of update is needed for a video player entity
 enum VideoUpdateMode {
@@ -86,6 +83,7 @@ pub fn update_video_player(
                     true
                 };
 
+                let global_scene = matches!(scene.scene_type, SceneType::Global(_));
                 let dcl_volume = next_value.volume.unwrap_or(1.0).clamp(0.0, 1.0);
                 let playing = next_value.playing.unwrap_or(true);
                 let looping = next_value.r#loop.unwrap_or(false);
@@ -162,24 +160,14 @@ pub fn update_video_player(
                             &target_src,
                             dcl_volume,
                             muted_by_current_scene,
+                            global_scene,
                             playing,
                             looping,
                         );
 
                         // Update tracking data - preserve timestamp for monotonic counter
-                        let mut video_player_data = if backend_type == BackendType::LiveKit {
-                            let texture = video_player_node
-                                .bind()
-                                .get_dcl_texture()
-                                .expect("LiveKit video player should have texture");
-                            VideoPlayerData::new_with_texture(
-                                target_src.clone(),
-                                backend_type,
-                                texture,
-                            )
-                        } else {
-                            VideoPlayerData::new(target_src.clone(), backend_type)
-                        };
+                        let mut video_player_data =
+                            VideoPlayerData::new(target_src.clone(), backend_type);
                         video_player_data.timestamp = old_timestamp;
 
                         godot_entity_node.video_player_data = Some(video_player_data);
@@ -187,6 +175,8 @@ pub fn update_video_player(
 
                         if backend_type == BackendType::LiveKit {
                             livekit_registrations.push(*entity);
+                        } else {
+                            scene.livekit_video_player_entities.remove(entity);
                         }
                     }
 
@@ -207,24 +197,13 @@ pub fn update_video_player(
                             &target_src,
                             dcl_volume,
                             muted_by_current_scene,
+                            global_scene,
                             playing,
                             looping,
                         );
 
-                        // Set up tracking data - for LiveKit, store the texture reference
-                        let video_player_data = if backend_type == BackendType::LiveKit {
-                            let texture = video_player_node
-                                .bind()
-                                .get_dcl_texture()
-                                .expect("LiveKit video player should have texture");
-                            VideoPlayerData::new_with_texture(
-                                target_src.clone(),
-                                backend_type,
-                                texture,
-                            )
-                        } else {
-                            VideoPlayerData::new(target_src.clone(), backend_type)
-                        };
+                        let video_player_data =
+                            VideoPlayerData::new(target_src.clone(), backend_type);
 
                         godot_entity_node.video_player_data = Some(video_player_data);
                         scene.video_players.insert(*entity, video_player_node);
@@ -257,6 +236,7 @@ pub fn update_video_player(
 
                 node.video_player_data = None;
                 scene.video_players.remove(entity);
+                scene.livekit_video_player_entities.remove(entity);
             }
         }
     }
@@ -291,30 +271,27 @@ fn get_or_create_video_player_node(parent: &mut Gd<Node3D>, scene_id: i32) -> Gd
     video_player_node.bind_mut().set_dcl_scene_id(scene_id);
     video_player_node.set_name("VideoPlayer");
 
-    // Create initial black placeholder texture (will be updated when video frames arrive)
-    let mut image = Image::create(2, 2, false, Format::RGBA8).expect("couldn't create video image");
-    image.fill(Color::BLACK);
-    let texture = ImageTexture::create_from_image(&image).expect("couldn't create video texture");
-    video_player_node.bind_mut().set_dcl_texture(Some(texture));
-
     add_own_visual_child(parent, &video_player_node.clone().upcast::<Node>());
 
     video_player_node
 }
 
 /// Initialize a video player with the appropriate backend
+#[allow(clippy::too_many_arguments)]
 fn initialize_video_player(
     mut video_player_node: Gd<DclVideoPlayer>,
     backend_type: BackendType,
     source: &str,
     volume: f32,
     muted: bool,
+    global_scene: bool,
     playing: bool,
     looping: bool,
 ) {
     // Set volume and mute state (actual volume application handled by GDScript _process)
     video_player_node.bind_mut().set_volume(volume);
     video_player_node.bind_mut().set_muted(muted);
+    video_player_node.bind_mut().livekit_global = global_scene;
 
     // Initialize the backend (this calls into GDScript)
     video_player_node.bind_mut().init_backend(
@@ -461,40 +438,5 @@ fn poll_video_events(scene: &mut Scene, crdt_state: &mut SceneCrdtState) {
             video_player_data.last_length = current_length;
             video_player_data.timestamp += 1;
         }
-    }
-}
-
-/// Update video texture from LiveKit video frame data.
-/// This is called from the scene when receiving video frames from LiveKit.
-pub fn update_video_texture_from_livekit(
-    video_player_data: &mut VideoPlayerData,
-    width: u32,
-    height: u32,
-    data: &[u8],
-) {
-    use crate::content::packed_array::PackedByteArrayFromVec;
-    use godot::classes::image::Format;
-    use godot::classes::Image;
-    use godot::prelude::PackedByteArray;
-
-    let Some(texture) = &mut video_player_data.texture else {
-        tracing::warn!("update_video_texture_from_livekit called but no texture available");
-        return;
-    };
-
-    let data_arr = PackedByteArray::from_vec(data);
-
-    let image =
-        Image::create_from_data(width as i32, height as i32, false, Format::RGBA8, &data_arr)
-            .unwrap();
-
-    // Check if resize needed
-    let current_size = texture.get_size();
-    if current_size.x != width as f32 || current_size.y != height as f32 {
-        // Resize: set_image replaces internal image and uploads to GPU
-        texture.set_image(&image);
-    } else {
-        // Same size: update in-place (avoids GPU reallocation)
-        texture.update(&image);
     }
 }

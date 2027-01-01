@@ -21,3 +21,6 @@ qa-scene.log
 
 # written by sdk-commands 7.35 builds
 dclcontext
+
+# scripts/livestream-world.sh deploy
+.world-deploy

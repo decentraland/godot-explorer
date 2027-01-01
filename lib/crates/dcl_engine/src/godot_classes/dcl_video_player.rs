@@ -1,11 +1,11 @@
 use godot::classes::image::Format;
 use godot::classes::{
-    AudioStreamGenerator, AudioStreamGeneratorPlayback, AudioStreamPlayer, IAudioStreamPlayer,
-    Image, ImageTexture, Os, Texture2D, Time,
+    AudioStreamPlayer, IAudioStreamPlayer, Image, ImageTexture, Os, Texture2D, Time,
 };
 use godot::prelude::*;
 
-use crate::av::backend::BackendType;
+use crate::av::{backend::BackendType, livestream_output};
+use crate::comms::livestream::StreamSource;
 use crate::engine::frame_budget;
 use crate::engine::local_task::{await_promise, next_frame, spawn_local};
 use crate::fetcher::globals;
@@ -22,11 +22,6 @@ pub const VIDEO_STATE_BUFFERING: i32 = 4;
 pub const VIDEO_STATE_SEEKING: i32 = 5;
 pub const VIDEO_STATE_PAUSED: i32 = 6;
 pub const VIDEO_STATE_ERROR: i32 = 7;
-
-/// Seconds without a LiveKit frame before the stream reads as buffering.
-const LIVEKIT_BUFFERING_THRESHOLD: f64 = 2.0;
-/// Seconds without a LiveKit frame before the stream reads as stopped.
-const LIVEKIT_STOPPED_THRESHOLD: f64 = 10.0;
 
 thread_local! {
     /// A black texture shared by every video player until its first valid frame.
@@ -65,20 +60,6 @@ pub fn native_video_state(current: i32, duration: f32, is_playing: bool) -> i32 
         VIDEO_STATE_PAUSED
     } else {
         current
-    }
-}
-
-/// How a LiveKit stream reads given the time since its last frame: `(state, got_frame_flag)`.
-pub fn livekit_state(current: i32, since_last_frame: f64) -> (i32, Option<bool>) {
-    match current {
-        VIDEO_STATE_PLAYING if since_last_frame > LIVEKIT_BUFFERING_THRESHOLD => {
-            (VIDEO_STATE_BUFFERING, None)
-        }
-        // No frames for a long time: the stream is stopped, show black.
-        VIDEO_STATE_BUFFERING if since_last_frame > LIVEKIT_STOPPED_THRESHOLD => {
-            (VIDEO_STATE_PAUSED, Some(false))
-        }
-        other => (other, None),
     }
 }
 
@@ -125,11 +106,6 @@ pub struct DclVideoPlayer {
     #[var(pub)]
     video_length: f64,
 
-    /// Timestamp of last received frame (for LiveKit buffering detection)
-    /// This is set by Rust when frames arrive
-    #[var(pub)]
-    last_frame_time: f64,
-
     /// The native player node of the ExoPlayer and AVPlayer backends.
     native: Option<Gd<NativePlayer>>,
     /// Bumped by `backend_dispose`: an init that resumes with a stale generation belongs to a
@@ -147,6 +123,10 @@ pub struct DclVideoPlayer {
     pending_play_state: i32,
     /// A valid frame was received: until then a native texture holds garbage.
     has_received_frame: bool,
+    /// What a LiveKit screen shows.
+    livekit_source: Option<StreamSource>,
+    /// A global scene's screen shows the stream wherever the player is.
+    pub livekit_global: bool,
 }
 
 #[godot_api]
@@ -320,6 +300,7 @@ impl DclVideoPlayer {
         }
         self.backend_type = BackendType::Noop;
         self.source.clear();
+        self.livekit_source = None;
         self.has_received_frame = false;
         // Reset: a new source triggers a state change event.
         self.video_state = VIDEO_STATE_NONE;
@@ -330,7 +311,7 @@ impl DclVideoPlayer {
 
     /// The texture of the backend. Before the first valid frame an ExternalTexture may hold GPU
     /// garbage, so a black placeholder is returned; after it the backend texture always, so pause
-    /// and buffering keep the last frame.
+    /// and buffering keep the last frame. A LiveKit screen has a picture only while it shows one.
     #[func]
     pub fn get_backend_texture(&mut self) -> Option<Gd<Texture2D>> {
         if !self.has_received_frame {
@@ -340,68 +321,40 @@ impl DclVideoPlayer {
             BackendType::ExoPlayer | BackendType::AVPlayer => {
                 self.native.as_ref().and_then(|n| n.bind().get_texture())
             }
-            // The LiveKit texture is set from Rust.
+            // Shared by every screen that shows the same stream.
             BackendType::LiveKit => self.dcl_texture.clone().map(|t| t.upcast()),
             BackendType::Noop => None,
-        }
-    }
-
-    /// Sets the generator's sample rate for a LiveKit stream, clearing stale audio.
-    pub fn init_livekit_audio(&mut self, sample_rate: u32) {
-        if self.backend_type != BackendType::LiveKit {
-            return;
-        }
-        if let Some(stream) = self.base().get_stream() {
-            if let Ok(mut generator) = stream.try_cast::<AudioStreamGenerator>() {
-                generator.set_mix_rate(sample_rate as f32);
-                self.clear_audio_buffer();
-            }
-        }
-    }
-
-    pub fn clear_audio_buffer(&mut self) {
-        if self.backend_type != BackendType::LiveKit {
-            return;
-        }
-        if let Some(playback) = self.base().get_stream_playback() {
-            if let Ok(mut playback) = playback.try_cast::<AudioStreamGeneratorPlayback>() {
-                playback.clear_buffer();
-            }
-        }
-    }
-
-    /// Pushes PCM of a LiveKit stream.
-    pub fn stream_buffer(&mut self, data: PackedVector2Array) {
-        if self.backend_type != BackendType::LiveKit {
-            return;
-        }
-        if !self.base().is_playing() {
-            self.base_mut().play();
-        }
-        if let Some(playback) = self.base().get_stream_playback() {
-            if let Ok(mut playback) = playback.try_cast::<AudioStreamGeneratorPlayback>() {
-                if playback.get_frames_available() as usize >= data.len() {
-                    playback.push_buffer(&data);
-                }
-            }
         }
     }
 }
 
 impl DclVideoPlayer {
+    /// The stream this screen shows and its volume, while it plays in the player's scene (or in a
+    /// global scene). The stream is subscribed only while a screen asks for it.
+    pub fn livekit_demand(&self) -> Option<(StreamSource, f32)> {
+        if self.backend_type != BackendType::LiveKit || !self.livekit_shown() {
+            return None;
+        }
+        let volume = if self.dcl_volume.is_finite() {
+            self.dcl_volume.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        Some((self.livekit_source.clone()?, volume))
+    }
+
+    fn livekit_shown(&self) -> bool {
+        self.is_playing && (self.livekit_global || !self.dcl_muted)
+    }
+
     fn init_livekit_backend(&mut self) {
         godot_print!(
             "VideoPlayer: Initializing LiveKit backend for {}",
             self.source
         );
-        // Rust sets PLAYING when frames arrive.
+        self.livekit_source = StreamSource::from_url(&self.source);
+        // The stream sets the state from its first frame on.
         self.video_state = VIDEO_STATE_LOADING;
-        // Audio through an AudioStreamGenerator; video frames are pushed from Rust.
-        let mut generator = AudioStreamGenerator::new_gd();
-        generator.set_mix_rate(48000.0);
-        generator.set_buffer_length(1.5);
-        self.base_mut().set_stream(&generator);
-        self.base_mut().play();
     }
 
     fn init_noop_backend(&mut self) {
@@ -454,19 +407,14 @@ impl DclVideoPlayer {
         if let Some(native) = self.native.as_mut() {
             native.bind_mut().play();
         }
-        // LiveKit: Rust resumes updating the texture while `is_playing`.
     }
 
     fn apply_pause(&mut self) {
         self.is_playing = false;
-        // Force a volume recalculation (mutes the LiveKit audio).
+        // Force a volume recalculation.
         self.last_effective_volume = -1.0;
         if let Some(native) = self.native.as_mut() {
             native.bind_mut().pause();
-        }
-        if self.backend_type == BackendType::LiveKit {
-            // Freeze the last frame: Rust stops updating the texture while paused.
-            self.video_state = VIDEO_STATE_PAUSED;
         }
     }
 
@@ -482,25 +430,8 @@ impl DclVideoPlayer {
                     native.bind_mut().set_volume(volume);
                 }
             }
-            BackendType::LiveKit => {
-                // Godot's buses handle master and scene volume: only the video's own applies.
-                let volume = if self.dcl_muted || !self.is_playing {
-                    0.0
-                } else {
-                    self.dcl_volume
-                };
-                if (volume - self.last_effective_volume).abs() < 0.001 {
-                    return;
-                }
-                self.last_effective_volume = volume;
-                let db = if volume <= 0.0 {
-                    -80.0
-                } else {
-                    (20.0 * volume.log10()).max(-80.0)
-                };
-                self.base_mut().set_volume_db(db);
-            }
-            BackendType::Noop => {}
+            // The stream audio plays on its own players (`livestream_output`).
+            BackendType::LiveKit | BackendType::Noop => {}
         }
     }
 
@@ -526,18 +457,18 @@ impl DclVideoPlayer {
                 self.video_state = native_video_state(self.video_state, duration, playing);
             }
             BackendType::LiveKit => {
-                // Rust sets PLAYING when frames arrive; stalls are detected here. A user pause is
-                // managed by apply_pause/apply_play.
-                if self.is_playing && self.last_frame_time > 0.0 {
-                    let now = Time::singleton().get_ticks_msec() as f64 / 1000.0;
-                    let (state, flag) = livekit_state(self.video_state, now - self.last_frame_time);
-                    self.video_state = state;
-                    if let Some(received) = flag {
-                        self.has_received_frame = received;
-                    }
-                }
-                if self.video_state == VIDEO_STATE_PLAYING {
-                    self.has_received_frame = true;
+                let (state, picture) = if self.livekit_shown() {
+                    self.livekit_source
+                        .as_ref()
+                        .map_or((VIDEO_STATE_LOADING, None), livestream_output::view)
+                } else {
+                    // Paused, or outside the scene: the stream is not shown there.
+                    (VIDEO_STATE_PAUSED, None)
+                };
+                self.video_state = state;
+                self.has_received_frame = picture.is_some();
+                if picture.is_some() {
+                    self.dcl_texture = picture;
                 }
             }
             BackendType::Noop => {}
@@ -739,26 +670,6 @@ mod tests {
         assert_eq!(
             native_video_state(VIDEO_STATE_PLAYING, 10.0, false),
             VIDEO_STATE_PAUSED
-        );
-    }
-
-    #[test]
-    fn livekit_stalls_read_as_buffering_then_stopped() {
-        assert_eq!(
-            livekit_state(VIDEO_STATE_PLAYING, 1.0),
-            (VIDEO_STATE_PLAYING, None)
-        );
-        assert_eq!(
-            livekit_state(VIDEO_STATE_PLAYING, 3.0),
-            (VIDEO_STATE_BUFFERING, None)
-        );
-        assert_eq!(
-            livekit_state(VIDEO_STATE_BUFFERING, 5.0),
-            (VIDEO_STATE_BUFFERING, None)
-        );
-        assert_eq!(
-            livekit_state(VIDEO_STATE_BUFFERING, 11.0),
-            (VIDEO_STATE_PAUSED, Some(false))
         );
     }
 

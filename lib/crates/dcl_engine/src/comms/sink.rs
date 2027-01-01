@@ -3,7 +3,15 @@ use std::collections::HashSet;
 use ethers_core::types::H160;
 use glam::Vec3;
 
-use crate::{comms::profile::UserProfile, dcl::components::proto_components::kernel::comms::rfc4};
+use crate::{
+    comms::{
+        livestream::{
+            audio_ring::AudioRing, frame_slot::RgbaFrame, registry::StreamDemand, StreamSource,
+        },
+        profile::UserProfile,
+    },
+    dcl::components::proto_components::kernel::comms::rfc4,
+};
 
 /// What the comms layer drives on the avatars; the engine implements it over `AvatarScene`.
 pub trait AvatarSink {
@@ -40,11 +48,16 @@ pub trait AvatarSink {
     fn push_voice_frame(&mut self, alias: u32, samples: &[i16]);
 }
 
-/// Livekit video and streamer audio, fanned out to every running scene.
+/// The scenes' `livekit-video://` screens and the stream audio, fed by the stream registry.
 pub trait SceneSink {
-    fn video_frame(&mut self, width: u32, height: u32, data: &[u8]);
-    fn init_audio(&mut self, sample_rate: u32, num_channels: u32, samples_per_channel: u32);
-    fn audio_frame(&mut self, samples: &[i16]);
+    /// What the screens in the player's scene show.
+    fn stream_demand(&mut self) -> StreamDemand;
+    /// The newest frame of `source`; its buffer comes back for reuse.
+    fn show_stream_frame(&mut self, source: &StreamSource, frame: RgbaFrame) -> Vec<u8>;
+    /// Whether a track backs `source`; without one its screens go black.
+    fn set_stream_live(&mut self, source: &StreamSource, live: bool);
+    fn play_stream_audio(&mut self, track_sid: &str, audio: &AudioRing, volume: f32);
+    fn stop_stream_audio(&mut self, track_sid: &str);
 }
 
 pub trait SocialLists {
