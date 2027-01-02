@@ -101,6 +101,23 @@ export function EntryFlow({
   // profile is read.
   const [returned, setReturned] = useState(false);
   useEffect(() => setReturned(false), [step]);
+  // Set while the signed-in account can't be read: RETRY resolves it.
+  const [unread, setUnread] = useState<{ retry: () => void } | null>(null);
+  const [rereading, setRereading] = useState(false);
+  // Never guesses: an account taken for a new one gets its name and its look made over.
+  const readAccount = useCallback(async () => {
+    for (;;) {
+      try {
+        const account = await welcome();
+        setUnread(null);
+        return account;
+      } catch {
+        setRereading(false);
+        await new Promise<void>(retry => setUnread({ retry }));
+        setRereading(true);
+      }
+    }
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -169,11 +186,11 @@ export function EntryFlow({
             return;
           }
           if (!previewLaunch.current) {
-            const result = await welcome().catch(() => null);
+            const result = await readAccount();
             if (cancelled) {
               return;
             }
-            if (result?.hasProfile) {
+            if (result.hasProfile) {
               acceptTerms().catch(() => {});
               dispatch({ type: 'authSucceeded', ...result });
               return;
@@ -187,7 +204,7 @@ export function EntryFlow({
     return () => {
       cancelled = true;
     };
-  }, [step, provider]);
+  }, [step, provider, readAccount]);
 
   const submitEmail = useCallback(
     async (email: string) => {
@@ -321,19 +338,15 @@ export function EntryFlow({
     }
     const preview = takePreviewLaunch();
     if (core().state().tag === 'SignedIn') {
-      try {
-        dispatch({ type: 'recovered', ...(await welcome()) });
-        return;
-      } catch {
-        // The profile could not be read: fall through to the normal start.
-      }
+      dispatch({ type: 'recovered', ...(await readAccount()) });
+      return;
     }
     if (preview) {
       dispatch({ type: 'previewGuest' });
       return;
     }
     dispatch({ type: 'booted' });
-  }, []);
+  }, [readAccount]);
   const confirmAvatar = useCallback(
     () => dispatch({ type: 'avatarConfirmed' }),
     [],
@@ -371,9 +384,30 @@ export function EntryFlow({
     askNotificationPermission().catch(() => {});
   }, []);
 
+  const connectionLost = (
+    <Dialog
+      visible={unread !== null}
+      title={t('MODAL_CONNECTION_LOST_TITLE')}
+      body={t('MODAL_CONNECTION_LOST_BODY')}
+      buttons={[
+        {
+          label: t('MODAL_CONNECTION_LOST_PRIMARY'),
+          loading: rereading,
+          onPress: () => unread?.retry(),
+        },
+      ]}
+      onRequestClose={() => {}}
+    />
+  );
+
   switch (step) {
     case 'dcl_splash':
-      return <DclSplash onDone={booted} />;
+      return (
+        <>
+          <DclSplash onDone={booted} />
+          {connectionLost}
+        </>
+      );
     case 'update_available':
       return (
         <UpdateAvailable
@@ -444,7 +478,12 @@ export function EntryFlow({
     case 'auth_verify':
       return <AuthVerify />;
     case 'account_guest_create':
-      return <AccountGuestCreate />;
+      return (
+        <>
+          <AccountGuestCreate />
+          {connectionLost}
+        </>
+      );
     case 'comeback':
       return (
         <Comeback

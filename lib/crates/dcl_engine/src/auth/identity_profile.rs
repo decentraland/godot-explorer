@@ -6,7 +6,8 @@ use godot::prelude::*;
 use super::dcl_player_identity::DclPlayerIdentity;
 use crate::avatars::avatar_type::DclAvatarWireFormat;
 use crate::avatars::dcl_user_profile::DclUserProfile;
-use crate::engine::local_task::{await_promise, spawn_local};
+use crate::comms::profile::{SerializedProfile, UserProfile};
+use crate::engine::local_task::{await_promise, on_core, spawn_local};
 use crate::fetcher::globals;
 use crate::godot_classes::promise::PromiseError;
 use crate::http_request::request_response::RequestResponse;
@@ -78,6 +79,32 @@ impl DclPlayerIdentity {
                 .eq_ignore_ascii_case(&address)
     }
 
+    /// Makes a profile the core holds the player's own: the in-world avatar, comms and the core
+    /// follow `profile_changed`.
+    pub(crate) fn set_core_profile(&mut self, content: &str) {
+        let mut content = match serde_json::from_str::<SerializedProfile>(content) {
+            Ok(content) => content,
+            Err(error) => {
+                tracing::error!("identity: the core's profile is not readable: {error}");
+                return;
+            }
+        };
+        content.convert_snapshots();
+        let base_url = self
+            .get_profile_or_null()
+            .map(|profile| profile.bind().inner.base_url.clone())
+            .unwrap_or_else(|| {
+                let realm = globals::realm();
+                let content_url = realm.bind().get_profile_content_url();
+                format!("{content_url}contents/")
+            });
+        self.set_profile(DclUserProfile::from_gd(UserProfile {
+            version: content.version as u32,
+            content,
+            base_url,
+        }));
+    }
+
     fn on_profile_changed(&mut self, new_profile: Gd<DclUserProfile>) {
         // A deferred change can arrive after sign-out or after the next wallet connected.
         if !new_profile
@@ -143,44 +170,59 @@ fn delayed_guest_connection_does_not_install_a_default_profile(
     assert!(profile.is_none());
 }
 
-/// Fetches the profile of `address`; a missing or failed one falls back to the default profile.
+/// Fetches the profile of `address`. When that fails the core says what the account has: a default
+/// profile set here would be adopted, and the next save would publish it over the real one.
 async fn fetch_profile(mut me: Gd<DclPlayerIdentity>, address: String, lambda_url: String) {
     let promise =
         ProfileService::async_fetch_profile(address.as_str().into(), lambda_url.as_str().into());
     let response = await_promise(promise).await;
-    // Dismissed when the account or the realm moved on while this was in flight.
-    if me.bind().get_address_str().to_string() != address || me.bind().lambda_url != lambda_url {
+    // The account or the realm can move on during every wait.
+    let moved_on = |me: &Gd<DclPlayerIdentity>| {
+        me.bind().get_address_str().to_string() != address || me.bind().lambda_url != lambda_url
+    };
+    if moved_on(&me) {
         return;
     }
-    if let Ok(error) = response.try_to::<Gd<PromiseError>>() {
-        let reason = error.bind().get_error().to_string();
-        // A profile deployed moments ago can 404 until the catalyst propagates it; keep it.
-        let keeps_local = me.bind().get_profile_or_null().is_some_and(|current| {
-            let current = current.bind();
-            !current.get_name().is_empty()
-                && current
-                    .get_ethereum_address()
-                    .to_string()
-                    .eq_ignore_ascii_case(&address)
-        });
-        if keeps_local {
-            godot_print!("Keeping local profile, fetch failed for {address}: {reason}");
+    let reason = if let Ok(error) = response.try_to::<Gd<PromiseError>>() {
+        error.bind().get_error().to_string()
+    } else {
+        let response = response.try_to::<Gd<RequestResponse>>();
+        if response.is_ok_and(|response| me.bind_mut()._update_profile_from_lambda(response)) {
             return;
         }
-        me.bind_mut().set_default_profile();
-        if reason.contains("404") {
-            godot_print!("Profile not found for address {address} - starting with default profile");
-        } else {
-            godot_error!("Error while fetching profile for {address}, reason: {reason}");
-        }
+        "unreadable profile".to_string()
+    };
+    // A profile deployed moments ago can 404 until the catalyst propagates it; keep it.
+    let keeps_local = me.bind().get_profile_or_null().is_some_and(|current| {
+        let current = current.bind();
+        !current.get_name().is_empty()
+            && current
+                .get_ethereum_address()
+                .to_string()
+                .eq_ignore_ascii_case(&address)
+    });
+    if keeps_local {
+        godot_print!("Keeping local profile, fetch failed for {address}: {reason}");
         return;
     }
-    let Ok(response) = response.try_to::<Gd<RequestResponse>>() else {
-        me.bind_mut().set_default_profile();
-        return;
-    };
-    let updated = me.bind_mut()._update_profile_from_lambda(response);
-    if !updated {
-        me.bind_mut().set_default_profile();
+    godot_print!("Profile of {address} left to the core, fetch failed: {reason}");
+    let own = on_core(async { dcl_core::profile::global().own_when_read().await }).await;
+    if let Some(own) = own.flatten().filter(|_| !moved_on(&me)) {
+        let content = serde_json::Value::Object(own.content().clone()).to_string();
+        me.bind_mut().set_core_profile(&content);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_new_account_in_the_core_is_a_profile_here() {
+        let new = dcl_core::profile::ProfileDocument::default_for("0x1");
+        let content = serde_json::Value::Object(new.content().clone()).to_string();
+        let profile = serde_json::from_str::<SerializedProfile>(&content).unwrap();
+        assert_eq!((profile.eth_address.as_str(), profile.version), ("0x1", 1));
+        assert!(profile.name.is_empty() && !profile.avatar.wearables.is_empty());
     }
 }
