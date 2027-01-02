@@ -266,7 +266,9 @@ impl Host {
                 let args = args.clone();
                 spawn_local(async move { me.backpack.apply_avatar(&args).await });
             }
-            "commit_avatar" => self.backpack.commit_avatar(&text("profile")),
+            "commit_avatar" => globals::player_identity()
+                .bind_mut()
+                .set_core_profile(&text("profile")),
             "play_preview_emote" => self.backpack.play_emote(&text("urn")),
             "stop_preview_emote" => self.backpack.stop_emote(),
             "preview_wearable" => {
