@@ -173,8 +173,8 @@ async fn own_address_reads_the_own_profile_and_caches_it() {
 }
 
 #[tokio::test]
-async fn a_missing_own_profile_is_the_default_one() {
-    let transport = FakeTransport::replying(vec![status(404, "{}")]);
+async fn an_own_profile_neither_server_has_is_the_default_one() {
+    let transport = FakeTransport::replying(vec![status(404, "{}"), ok(json!([]))]);
     let service = service(&transport, identity(false));
     let profile = service.profile(None).await.unwrap();
     assert_eq!(profile.address, ADDRESS);
@@ -183,8 +183,54 @@ async fn a_missing_own_profile_is_the_default_one() {
 }
 
 #[tokio::test]
+async fn a_profile_the_catalyst_lacks_comes_from_the_registry() {
+    let transport =
+        FakeTransport::replying(vec![status(404, "{}"), ok(json!([catalyst_profile(9)]))]);
+    let service = service(&transport, identity(false));
+    let profile = service.profile(None).await.unwrap();
+    assert_eq!((profile.name.as_str(), profile.version), ("Ana", 9));
+    let asked = &transport.sent()[1];
+    assert_eq!(asked.method, http::Method::POST);
+    assert_eq!(asked.url, crate::urls::asset_bundle_registry_profiles());
+    assert_eq!(
+        serde_json::from_slice::<Value>(&asked.body).unwrap(),
+        json!({ "ids": [ADDRESS] })
+    );
+}
+
+#[tokio::test]
+async fn a_registry_that_does_not_answer_leaves_the_account_unknown() {
+    for reply in [
+        Err("offline".into()),
+        status(503, "down"),
+        ok(json!({ "error": "down" })),
+    ] {
+        let transport = FakeTransport::replying(vec![status(404, "{}"), reply]);
+        let service = service(&transport, identity(false));
+        let error = service.profile(None).await.unwrap_err();
+        assert_ne!(error, ProfileError::NotFound);
+    }
+}
+
+#[tokio::test]
+async fn the_own_profile_is_waited_for_until_a_later_read_gets_it() {
+    let transport = FakeTransport::replying(vec![Err("offline".into()), ok(catalyst_profile(4))]);
+    let service = Arc::new(service(&transport, identity(false)));
+    let waiting = tokio::spawn({
+        let service = service.clone();
+        async move { service.own_when_read().await }
+    });
+    while transport.sent().is_empty() {
+        tokio::task::yield_now().await;
+    }
+    assert!(!waiting.is_finished());
+    service.profile(None).await.unwrap();
+    assert_eq!(waiting.await.unwrap().unwrap().version(), 4);
+}
+
+#[tokio::test]
 async fn a_missing_public_profile_is_not_found() {
-    let transport = FakeTransport::replying(vec![ok(json!({ "avatars": [] }))]);
+    let transport = FakeTransport::replying(vec![ok(json!({ "avatars": [] })), ok(json!([]))]);
     let service = service(&transport, identity(false));
     assert_eq!(
         service.profile(Some("0x2222")).await,

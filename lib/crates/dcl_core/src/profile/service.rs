@@ -6,6 +6,7 @@ use std::sync::{
 use http::Method;
 use serde::Serialize;
 use serde_json::{json, Value};
+use tokio::sync::watch;
 
 use super::{
     cid,
@@ -106,7 +107,7 @@ pub struct ProfileService {
     transport: Arc<dyn Transport>,
     identity: Arc<dyn Identity>,
     endpoints: Mutex<Endpoints>,
-    own: Mutex<Option<Own>>,
+    own: watch::Sender<Option<Own>>,
     names: Mutex<Option<NamesCache>>,
     deploy_disabled: AtomicBool,
 }
@@ -125,7 +126,7 @@ impl ProfileService {
             transport,
             identity,
             endpoints: Mutex::new(endpoints),
-            own: Mutex::new(None),
+            own: watch::Sender::new(None),
             names: Mutex::new(None),
             deploy_disabled: AtomicBool::new(false),
         }
@@ -143,14 +144,14 @@ impl ProfileService {
 
     /// Forgets the signed-in account's cached profile and names (sign-out, account change).
     pub fn reset(&self) {
-        *lock(&self.own) = None;
+        self.own.send_replace(None);
         *lock(&self.names) = None;
     }
 
     /// Hands over the profile the engine already holds, so the next deploy builds on it.
     pub fn adopt(&self, document: ProfileDocument) -> Result<(), ProfileError> {
         let address = self.identity.address().ok_or(ProfileError::NotSignedIn)?;
-        *lock(&self.own) = Some(Own { address, document });
+        self.own.send_replace(Some(Own { address, document }));
         Ok(())
     }
 
@@ -166,10 +167,34 @@ impl ProfileService {
         }
     }
 
+    fn held(&self, address: &str) -> Option<ProfileDocument> {
+        let own = self.own.borrow();
+        let own = own.as_ref().filter(|o| o.address == address)?;
+        Some(own.document.clone())
+    }
+
+    /// The own profile; when it can't be read now, whatever a later read (the shell's retry) finds.
+    /// `None` once the account changed.
+    pub async fn own_when_read(&self) -> Option<ProfileDocument> {
+        let address = self.identity.address()?;
+        let mut changes = self.own.subscribe();
+        match self.own_document().await {
+            Ok(document) => return Some(document),
+            Err(error) => tracing::warn!("own profile not read, waiting for it: {error}"),
+        }
+        while self.identity.address().as_deref() == Some(address.as_str()) {
+            if let Some(document) = self.held(&address) {
+                return Some(document);
+            }
+            changes.changed().await.ok()?;
+        }
+        None
+    }
+
     async fn own_document(&self) -> Result<ProfileDocument, ProfileError> {
         let address = self.identity.address().ok_or(ProfileError::NotSignedIn)?;
-        if let Some(own) = lock(&self.own).as_ref().filter(|o| o.address == address) {
-            return Ok(own.document.clone());
+        if let Some(document) = self.held(&address) {
+            return Ok(document);
         }
         let document = if self.identity.is_local_guest() {
             ProfileDocument::default_for(&address)
@@ -180,26 +205,37 @@ impl ProfileService {
                 Err(e) => return Err(e),
             }
         };
-        *lock(&self.own) = Some(Own {
+        self.own.send_replace(Some(Own {
             address,
             document: document.clone(),
-        });
+        }));
         Ok(document)
     }
 
+    /// A catalyst can be missing a profile the others have: only the registry, which follows them
+    /// all, can tell that an address has none.
     async fn fetch_document(&self, address: &str) -> Result<ProfileDocument, ProfileError> {
         let url = format!("{}profiles/{}", lock(&self.endpoints).lambdas, address);
-        let reply = self.get(&url).await?;
-        let mut body: Value = parse(&reply)?;
-        let first = body["avatars"]
-            .as_array_mut()
-            .and_then(|avatars| (!avatars.is_empty()).then(|| avatars.remove(0)));
-        match first {
-            Some(Value::Object(content)) => Ok(ProfileDocument::from_content(content)),
-            Some(_) => Err(ProfileError::InvalidResponse(
-                "profile is not an object".into(),
+        let catalyst = match self.get(&url).await {
+            Ok(reply) => first_profile(parse(&reply)?),
+            Err(error) => Err(error),
+        };
+        if catalyst != Err(ProfileError::NotFound) {
+            return catalyst;
+        }
+        let reply = self
+            .send(HttpRequest {
+                method: Method::POST,
+                url: urls::asset_bundle_registry_profiles(),
+                headers: vec![("Content-Type".into(), "application/json".into())],
+                body: json!({ "ids": [address] }).to_string().into_bytes(),
+            })
+            .await?;
+        match parse(&reply)? {
+            Value::Array(entries) => first_profile(entries.into_iter().next().unwrap_or_default()),
+            _ => Err(ProfileError::InvalidResponse(
+                "the registry sent no list".into(),
             )),
-            None => Err(ProfileError::NotFound),
         }
     }
 
@@ -287,10 +323,10 @@ impl ProfileService {
         if !self.identity.is_local_guest() && !self.deploy_disabled.load(Ordering::Relaxed) {
             self.publish(&address, &next).await?;
         }
-        *lock(&self.own) = Some(Own {
+        self.own.send_replace(Some(Own {
             address,
             document: next.clone(),
-        });
+        }));
         Ok(next)
     }
 
@@ -406,6 +442,18 @@ impl ProfileService {
             status: reply.status,
             message,
         })
+    }
+}
+
+/// The profile in a catalyst reply or a registry entry: both carry it under `avatars`.
+fn first_profile(mut entry: Value) -> Result<ProfileDocument, ProfileError> {
+    let first = entry.get_mut("avatars").and_then(|a| a.get_mut(0));
+    match first.map(Value::take) {
+        Some(Value::Object(content)) => Ok(ProfileDocument::from_content(content)),
+        Some(_) => Err(ProfileError::InvalidResponse(
+            "profile is not an object".into(),
+        )),
+        None => Err(ProfileError::NotFound),
     }
 }
 
