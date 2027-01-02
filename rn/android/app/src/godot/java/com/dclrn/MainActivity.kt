@@ -71,6 +71,12 @@ class MainActivity : ReactActivity(), GodotHost {
     super.onDestroy()
   }
 
+  // Back with nothing left to close: the default finishes the activity, which ends the engine for the
+  // life of the process, and reopening the app would find it dead.
+  override fun invokeDefaultOnBackPressed() {
+    moveTaskToBack(true)
+  }
+
   override fun onResume() {
     super.onResume()
     if (CoreHost.engineWanted) startEngine()
