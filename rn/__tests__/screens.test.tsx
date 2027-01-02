@@ -157,6 +157,69 @@ describe('screens render', () => {
     }
   });
 
+  describe('an account that can’t be read', () => {
+    const press = (tree: ReactTestRenderer, label: string) =>
+      act(async () =>
+        tree.root.findByProps({ accessibilityLabel: label }).props.onPress(),
+      );
+    const shows = (tree: ReactTestRenderer, text: string) =>
+      JSON.stringify(tree.toJSON()).includes(text);
+    let read: jest.SpyInstance;
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      read = jest.spyOn(core(), 'profile');
+      read.mockRejectedValue(new Error('offline'));
+    });
+    afterEach(() => {
+      read.mockRestore();
+      jest.useRealTimers();
+      act(() => core().signOut());
+    });
+
+    it('is asked for again at launch, never taken for a new one', async () => {
+      if (core().state().tag === 'SignedOut') {
+        await act(async () => {
+          core().signInGuest();
+          jest.advanceTimersByTime(500);
+        });
+      }
+      const onDone = jest.fn();
+      const tree = mount(<EntryFlow onDone={onDone} />);
+      await act(async () => {
+        jest.advanceTimersByTime(1500);
+      });
+      expect(shows(tree, 'Connection lost')).toBe(true);
+      await press(tree, 'RETRY');
+      expect(shows(tree, 'Connection lost')).toBe(true);
+      expect(shows(tree, 'PLAY AS GUEST')).toBe(false);
+      expect(onDone).not.toHaveBeenCalled();
+      read.mockResolvedValue({ name: 'Ana' });
+      await press(tree, 'RETRY');
+      expect(onDone).toHaveBeenCalledTimes(1);
+    });
+
+    it('is asked for again when this device’s guest signs in', async () => {
+      if (core().state().tag !== 'SignedOut') {
+        act(() => core().signOut());
+      }
+      const tree = mount(<EntryFlow onDone={() => {}} />);
+      await act(async () => {
+        jest.advanceTimersByTime(1500);
+      });
+      await press(tree, 'PLAY AS GUEST');
+      await act(async () => {
+        jest.advanceTimersByTime(500);
+      });
+      expect(shows(tree, 'Connection lost')).toBe(true);
+      expect(shows(tree, 'Choose your look')).toBe(false);
+      read.mockResolvedValue({ name: 'Ana' });
+      await press(tree, 'RETRY');
+      expect(shows(tree, 'Connection lost')).toBe(false);
+      expect(shows(tree, 'Ana')).toBe(true);
+    });
+  });
+
   describe('saving a new account', () => {
     /** The name and the worn items of each save, as they were when it started. */
     const saved: { name: string; wearables: string[] }[] = [];
