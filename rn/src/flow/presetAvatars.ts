@@ -18,6 +18,8 @@ type PeerAvatar = {
   snapshots?: { body?: string };
 };
 
+type PeerProfile = { baseUrl?: string; avatars?: { avatar?: PeerAvatar }[] };
+
 const hex = (c?: { r: number; g: number; b: number }): string =>
   c
     ? `#${[c.r, c.g, c.b]
@@ -29,25 +31,47 @@ const hex = (c?: { r: number; g: number; b: number }): string =>
         .join('')}`
     : '#000000';
 
+async function read(url: string, init?: RequestInit): Promise<unknown> {
+  const response = await fetch(url, init);
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`);
+  }
+  return response.json();
+}
+
+/** From the registry, which follows every catalyst: one of them alone can be missing the stock
+ * profiles. Asked one by one because its reply carries no ids and comes in its own order. */
+async function readProfile(id: string): Promise<PeerProfile> {
+  const urls = core().urls();
+  try {
+    const entries = (await read(urls.assetBundleRegistryProfiles, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids: [id] }),
+    })) as PeerProfile[];
+    if (entries[0]) {
+      return entries[0];
+    }
+  } catch {
+    // The catalyst may still have it.
+  }
+  return (await read(`${urls.peerLambdas}profiles/${id}`)) as PeerProfile;
+}
+
 /** The stock profiles ("default1".."default12") the lobby's preset carousel shows, same as
  * `godot/src/ui/components/atoms/controls/preset_avatar_card/preset_avatar_card.gd`. Never
  * throws: a single bad/unreachable preset resolves to null instead of failing the whole batch. */
 async function fetchPreset(id: string): Promise<PresetAvatar | null> {
   try {
-    const base = core().urls().peerLambdas;
-    const response = await fetch(`${base}profiles/${id}`);
-    if (!response.ok) {
-      return null;
-    }
-    const json = await response.json();
-    const avatar: PeerAvatar | undefined = json?.avatars?.[0]?.avatar;
+    const profile = await readProfile(id);
+    const avatar = profile.avatars?.[0]?.avatar;
     const body = avatar?.snapshots?.body;
     if (!avatar || !body) {
       return null;
     }
     const thumbnail = body.startsWith('http')
       ? body
-      : `${json.baseUrl ?? core().urls().peerContent}contents/${body}`;
+      : `${profile.baseUrl ?? core().urls().peerContent}contents/${body}`;
     return {
       id,
       thumbnail,

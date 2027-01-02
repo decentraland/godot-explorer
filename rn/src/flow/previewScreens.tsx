@@ -152,6 +152,8 @@ export function AvatarCreate({
   const insets = useSafeAreaInsets();
   const avatar = useAvatar();
   const [presets, setPresets] = useState<PresetAvatar[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   // The window stays closed until the preset is applied, so the avatar the profile holds is never
   // drawn. The engine reports its avatar after preloading it: the preset needs that to apply.
   const [released, setReleased] = useState(false);
@@ -164,19 +166,25 @@ export function AvatarCreate({
         if (!cancelled) {
           clearTimeout(giveUp);
           setPresets(found);
-          if (!found.length) setReleased(true);
+          if (!found.length) {
+            setFailed(true);
+            setReleased(true);
+          }
         }
       },
       () => {
         clearTimeout(giveUp);
-        if (!cancelled) setReleased(true);
+        if (!cancelled) {
+          setFailed(true);
+          setReleased(true);
+        }
       },
     );
     return () => {
       cancelled = true;
       clearTimeout(giveUp);
     };
-  }, []);
+  }, [attempt]);
   // An edit before the engine reports the avatar is dropped: apply again once it is there.
   const hasAvatar = avatar !== null;
   const current = presets.find(p => p.id === selected) ?? presets[0];
@@ -228,25 +236,41 @@ export function AvatarCreate({
             <AppText variant="heading" style={styles.avatarChooseTitle}>
               {t('FLOW_AVATAR_CHOOSE_LOOK')}
             </AppText>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              alwaysBounceHorizontal
-              overScrollMode="always"
-              style={styles.presetScroll}
-              contentContainerStyle={styles.presetRow}
-            >
-              {(presets.length ? presets : [null, null, null, null]).map(
-                (preset, i) => (
-                  <PresetCard
-                    key={preset?.id ?? i}
-                    preset={preset}
-                    selected={!!preset && preset === current}
-                    onPress={() => preset && onSelect(preset.id)}
-                  />
-                ),
-              )}
-            </ScrollView>
+            {failed ? (
+              <View style={styles.presetsFailed}>
+                <AppText variant="body" style={styles.presetsFailedText}>
+                  {t('DISCOVER_CONNECTION_LOST_BODY')}
+                </AppText>
+                <Button
+                  tone="secondary"
+                  label={t('COMMON_TRY_AGAIN')}
+                  onPress={() => {
+                    setFailed(false);
+                    setAttempt(n => n + 1);
+                  }}
+                />
+              </View>
+            ) : (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                alwaysBounceHorizontal
+                overScrollMode="always"
+                style={styles.presetScroll}
+                contentContainerStyle={styles.presetRow}
+              >
+                {(presets.length ? presets : [null, null, null, null]).map(
+                  (preset, i) => (
+                    <PresetCard
+                      key={preset?.id ?? i}
+                      preset={preset}
+                      selected={!!preset && preset === current}
+                      onPress={() => preset && onSelect(preset.id)}
+                    />
+                  ),
+                )}
+              </ScrollView>
+            )}
           </View>
         </Sheet>
       </View>
@@ -410,6 +434,14 @@ const styles = StyleSheet.create({
   },
   presetCardSelected: { backgroundColor: colors.black70 },
   presetThumbnail: { width: '100%', height: '100%' },
+  /** As tall as the cards, so the sheet keeps its height. */
+  presetsFailed: {
+    height: u(180),
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: u(16),
+  },
+  presetsFailedText: { textAlign: 'center', maxWidth: u(240) },
   avatarEditButton: { width: u(103) },
   avatarNextButton: { flex: 1 },
 });
