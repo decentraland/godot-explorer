@@ -77,6 +77,7 @@ fn release_thread_local_engine_objects() {
     scene_runner::components::material::release_engine_objects();
     scene_runner::gltf_loading::release_engine_objects();
     scene_runner::scene_cache::release_engine_objects();
+    sky::scene_skybox::release_engine_objects();
     text_shape::fallbacks::release_engine_objects();
     text_shape::glyph_cache::release_engine_objects();
     text_shape::node::release_engine_objects();
