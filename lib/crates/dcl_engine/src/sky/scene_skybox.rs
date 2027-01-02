@@ -72,6 +72,11 @@ thread_local! {
     static OWNER: Cell<Option<InstanceId>> = const { Cell::new(None) };
 }
 
+/// At engine shutdown: see `crate::release_thread_local_engine_objects`.
+pub(crate) fn release_engine_objects() {
+    PRISTINE.take();
+}
+
 pub struct SceneSkybox {
     sky_id: InstanceId,
     world_environment: Gd<WorldEnvironment>,

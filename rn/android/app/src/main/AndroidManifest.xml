@@ -26,7 +26,7 @@
       <activity
         android:name=".MainActivity"
         android:label="${appLabel}"
-        android:configChanges="layoutDirection|locale|orientation|keyboardHidden|screenSize|smallestScreenSize|density|keyboard|navigation|screenLayout|uiMode"
+        android:configChanges="layoutDirection|locale|orientation|keyboardHidden|screenSize|smallestScreenSize|density|keyboard|navigation|screenLayout|uiMode|fontScale|fontWeightAdjustment"
         android:screenOrientation="${screenOrientation}"
         android:launchMode="singleTask"
         android:resizeableActivity="false"
